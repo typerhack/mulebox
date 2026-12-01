@@ -51,7 +51,7 @@ version = { file = "VERSION" }
 include = ["mulebox*"]
 
 [tool.setuptools.package-data]
-"mulebox.dashboard" = ["app/*", "app/assets/*", "app/fonts/*"]
+"mulebox.dashboard" = ["app/*", "app/assets/*", "app/fonts/*", "app/icons/*"]
 "mulebox.client" = ["skill/SKILL.md"]
 "mulebox.machine" = ["install.sh", "venv.sh", "*.example", "systemd/*"]
 
