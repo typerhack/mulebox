@@ -21,7 +21,9 @@
   if (logo === "a" || logo === "b" || logo === "d") {
     var links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
     for (var i = 0; i < links.length; i++) {
-      links[i].setAttribute("href", links[i].getAttribute("href").replace(/c(-180\.png|\.svg)$/, logo + "$1"));
+      var fresh = links[i].cloneNode(false);  // a new link: browsers ignore a changed href
+      fresh.setAttribute("href", links[i].getAttribute("href").replace(/c(-180\.png|\.svg)$/, logo + "$1"));
+      links[i].parentNode.replaceChild(fresh, links[i]);
     }
   }
 })();

@@ -1,5 +1,5 @@
 <!-- mulebox logo mockup: option A, Ears, the favicon. Edges sit on even units, so they fall on whole pixels at 16 px.
      Colours are tokens of ../tokens.css, written out as a file cannot read them:
-     ink is --text-1 (#141b22 light, #e6ebf0 dark), teal is --accent (#0b7268 light, #62c6ba dark).
+     ink is the token text-1 (#141b22 light, #e6ebf0 dark), teal is the token accent (#0b7268 light, #62c6ba dark).
      The dark values apply when the browser or system is in its dark scheme. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="mulebox"><title>mulebox</title><style>.ink{fill:#141b22}.acc{fill:#0b7268}.ink-s{fill:none;stroke:#141b22}.acc-s{fill:none;stroke:#0b7268}@media (prefers-color-scheme:dark){.ink{fill:#e6ebf0}.acc{fill:#62c6ba}.ink-s{stroke:#e6ebf0}.acc-s{stroke:#62c6ba}}</style><path class="ink" fill-rule="evenodd" d="M7 14h18a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3zM8 18v6h6v-6zM18 18v6h6v-6z"/><path class="ink" d="M5 15C4 10 4.5 5 6.5 1 10 4 12 9 12 15z"/><path class="ink" d="M27 15C28 10 27.5 5 25.5 1 22 4 20 9 20 15z"/><path class="acc" d="M8 18h6v6H8z"/></svg>
