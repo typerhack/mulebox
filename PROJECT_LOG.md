@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.3 - 2026-12-01 - patch
+- docs/releasing.md: tag with `TZ=UTC`, as a signing test showed a local time zone in the tag's date.
+
 ## 1.54.2 - 2026-12-01 - patch
 - Release tags are signed from the next release on (M6.6): `.github/allowed_signers` with the release key, docs/releasing.md says how to sign, check and set it up.
 
