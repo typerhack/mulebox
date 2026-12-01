@@ -184,13 +184,16 @@ queue and returns the same result as running it locally.
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release (only when the user declares it). Declared by the user 2026-11-11 (1.0.0)
       and tagged `v1.0.0`; how the release went is in PROJECT_LOG.md.
-- [~] M6.6 Signed release tags (agreed with the user 2026-11-30): every release tag from the next
+- [x] M6.6 Signed release tags (agreed with the user 2026-11-30): every release tag from the next
       release on is signed with an SSH key (`git tag -s`), the key added on GitHub as a signing key,
       and docs/releasing.md says how. PyPI's trusted-publishing attestations already prove where a
       package came from; a signed tag proves who made the release. Done when: the next release's
       tag shows "Verified" on GitHub and `git tag -v` passes against the allowed signers file.
       Set up 2026-12-01 (1.54.2): the key made by the user, added on GitHub as a signing key,
       signing set in this repository's own git config, .github/allowed_signers, docs/releasing.md.
+      Done 2026-12-01 (1.54.5): the tag v1.54.4, made in UTC, passed `git tag -v` against the
+      allowed signers file and showed verified on GitHub; the release workflow published 1.54.4 to
+      PyPI, and `uv tool install mulebox==1.54.4` in an empty folder ran it.
 
 ## M7: Agents
 Order agreed with the user on 2026-11-04.
