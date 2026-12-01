@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.2 - 2026-12-01 - patch
+- Release tags are signed from the next release on (M6.6): `.github/allowed_signers` with the release key, docs/releasing.md says how to sign, check and set it up.
+
 ## 1.54.1 - 2026-12-01 - patch
 - `mulebox hold` sends the dev machine's name, so the dashboard's hold card and row say who holds a node; it read "hold". Found in the M14.16 drill.
 - docs/phases.md: M14.16 and M14.17 done on the deployed dashboard.
