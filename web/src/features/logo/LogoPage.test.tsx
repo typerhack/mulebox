@@ -10,7 +10,7 @@ import { LogoPage } from "./LogoPage";
 const icons = () => [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href"));
 
 beforeEach(() => {
-  document.head.innerHTML = '<link rel="icon" href="/app/icons/c.svg"><link rel="apple-touch-icon" href="/app/icons/c-180.png">';
+  document.head.innerHTML = '<link rel="icon" href="/app/icons/c.svg?v=1.57.2"><link rel="apple-touch-icon" href="/app/icons/c-180.png?v=1.57.2">';
 });
 afterEach(() => { cleanup(); setLogo(DEFAULT_LOGO); localStorage.clear(); });
 
@@ -28,11 +28,11 @@ describe("the Logo page", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));
     expect(logoStore.get()).toBe("a");
     expect(localStorage.getItem("mulebox-logo")).toBe("a");
-    expect(icons()).toEqual(["/app/icons/a.svg", "/app/icons/a-180.png"]);
+    expect(icons()).toEqual(["/app/icons/a.svg?v=1.57.2", "/app/icons/a-180.png?v=1.57.2"]);
     expect((screen.getByRole("radio", { name: /Ears/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: /Shoe gauge/ }));
     expect(localStorage.getItem("mulebox-logo")).toBeNull();  // the default is not stored
-    expect(icons()).toEqual(["/app/icons/c.svg", "/app/icons/c-180.png"]);
+    expect(icons()).toEqual(["/app/icons/c.svg?v=1.57.2", "/app/icons/c-180.png?v=1.57.2"]);
   });
 
   it("gives every mask on the page its own id, so two Shoe gauges draw alike", () => {

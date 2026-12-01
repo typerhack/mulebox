@@ -591,12 +591,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       `report/` and `missing/` showed its Files panel, "3 kept, 2.1 KB", `missing/` with "it
       matches nothing", the expiry and Download all; the route's pack held the same three files
       `mulebox fetch` brought (compared with diff). The project was reset.
-- [~] M14.18 Logo and tab icon (the user's ask, 2026-12-01): four marks made by Fable
+- [x] M14.18 Logo and tab icon (the user's ask, 2026-12-01): four marks made by Fable
       (design-system/logo/); the user picked C, Shoe gauge, as the default and kept all four as
       choices, with a Logo page like the mockups to pick one per browser. Built 2026-12-01
       (1.57.0): the mark in the header, tab icons and 180 px PNGs per mark, the Logo page,
       component tests. Done when: the picked mark shows in the header and the tab of the
       deployed dashboard in a real browser, and a pick on the Logo page changes both.
+      Done 2026-12-01 (1.57.2): on the deployed dashboard every mark drew in Chrome, and the user
+      saw the picked marks on the tab on the dev machine and on the node's own browser. Found
+      there: 1.57.0's SVG icons were not well-formed XML (1.57.1), and a browser kept its failed
+      icons until its cache was cleared (1.57.2 puts the release in their address).
 
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it

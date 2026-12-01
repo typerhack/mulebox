@@ -20,8 +20,9 @@ from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
 
+# The repository's VERSION too: the pages carry it in their icons' addresses (vite.config.ts).
 SOURCES = ("src", "public", "package.json", "package-lock.json", "index.html", "login.html",
-           "vite.config.ts")
+           "vite.config.ts", "../VERSION")
 NO_NPM = ("the dashboard's front end in web/ is {state} and npm is not on the PATH. Install "
           "Node.js (it comes with npm; https://nodejs.org or your package manager, such as "
           "`brew install node` or `apt install nodejs npm`), then run this again; or build it "

@@ -5,7 +5,9 @@
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { readFileSync } from "node:fs";
+
+import { defineConfig, type Plugin } from "vitest/config";
 
 import { mockApi } from "./dev/mock.ts";
 
@@ -22,9 +24,20 @@ function assetName(info: { names?: string[] }): string {
   return "assets/[name]-[hash][extname]";
 }
 
+// The tab and home-screen icons carry the release in their address (`icons/c.svg?v=1.57.2`), so
+// a browser never reuses an icon it fetched from an earlier release: Chrome remembers an icon that
+// failed and stops asking for it, and 1.57.0 shipped four that failed.
+const VERSION = readFileSync(new URL("../VERSION", import.meta.url), "utf-8").trim();
+function versionedIcons(): Plugin {
+  return {
+    name: "mulebox-versioned-icons",
+    transformIndexHtml: (html) => html.replace(/(icons\/[a-d](?:-180\.png|\.svg))"/g, `$1?v=${VERSION}"`),
+  };
+}
+
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), ...(dashboard ? [] : [mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), ...(dashboard ? [] : [mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,
