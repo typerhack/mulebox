@@ -2,12 +2,14 @@
 // purpose: a module would run after the page is shown and the theme would flash, and the
 // page's security policy allows no inline script. `data-mode` is the theme choice (system,
 // light or dark), `data-theme` what that gives now, `data-paint` the meter style it gives
-// (auto is Rainbow in light and Gauge in dark). src/lib/prefs.ts holds the switches.
+// (auto is Rainbow in light and Gauge in dark). It also points the tab and home-screen icons,
+// whose links come before this script, at the chosen logo. src/lib/prefs.ts holds the switches.
 (function () {
-  var mode = null, meters = null;
+  var mode = null, meters = null, logo = null;
   try {
     mode = localStorage.getItem("mulebox-theme");
     meters = localStorage.getItem("mulebox-meters");
+    logo = localStorage.getItem("mulebox-logo");
   } catch (error) { mode = null; }
   if (mode !== "light" && mode !== "dark") mode = "system";
   var light = mode === "light" ||
@@ -16,4 +18,10 @@
   root.dataset.mode = mode;
   root.dataset.theme = light ? "light" : "dark";
   root.dataset.paint = meters === "gauge" || meters === "rainbow" ? meters : light ? "rainbow" : "gauge";
+  if (logo === "a" || logo === "b" || logo === "d") {
+    var links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
+    for (var i = 0; i < links.length; i++) {
+      links[i].setAttribute("href", links[i].getAttribute("href").replace(/c(-180\.png|\.svg)$/, logo + "$1"));
+    }
+  }
 })();

@@ -178,6 +178,18 @@ One radius per level, stepped by size:
 - On cards the icon stands alone and the word is its tooltip. In tables and on a job's page the
   icon comes with its word.
 
+## Logo
+
+- Four marks, drawn on a 32 unit grid in two colours: ink (`--text-1`) for the drawing and the
+  accent (`--accent`) for the load, nothing else. Mockups and the reasoning:
+  [design-system/logo/](design-system/logo/index.html). The user picked C on 2026-12-01 and kept
+  the other three as choices: A Ears, B Pack m, C Shoe gauge (the default), D Pack mule.
+- The drawings live once, in web/src/lib/logos.ts; the header draws them inline so the theme
+  colours them. The tab icons are files of the same drawings, `web/public/icons/<letter>.svg`,
+  light or dark by the browser's colour scheme, with a 180 px PNG each for a home screen.
+- Each viewer picks theirs on the Logo page (`#/logo`, from the logo button beside the theme
+  switch), kept per browser like the theme. The sign-in page always shows the default.
+
 ## Components
 
 Drawn in the specimen, in both themes:

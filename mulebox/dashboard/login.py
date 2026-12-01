@@ -1,9 +1,10 @@
 """The LAN listener's rules and the login pages (`lan` mode, interfaces-m2.md).
 
 A request on the LAN listener must come from the LAN range and hold a session, except
-for the login page, its stylesheet and the fonts. The page is part of the front end's build
-(`web/login.html`, built to `app/login.html` and `app/login.css`; fonts under `app/fonts/`
-by fixed names, web/vite.config.ts); without a build it answers as `/` does (pages.py).
+for the login page, its stylesheet, the fonts and the tab icons. The page is part of the
+front end's build (`web/login.html`, built to `app/login.html` and `app/login.css`; fonts
+under `app/fonts/` by fixed names, web/vite.config.ts; tab icons under `app/icons/` from
+web/public/); without a build it answers as `/` does (pages.py).
 Which listener a request arrived on comes from
 its socket, never from a header, and TLS plays no part in that. The other listener is
 only ever on 127.0.0.1, where the SSH tunnel keeps working without a password.
@@ -24,7 +25,7 @@ from mulebox.dashboard.session import SESSION_TTL_S, LanAccess
 
 COOKIE = "mulebox_session"
 PUBLIC_PATHS = frozenset({"/login", "/app/login.css"})
-PUBLIC_PREFIXES = ("/app/fonts/",)  # the bundled fonts (OFL), nothing of the user's
+PUBLIC_PREFIXES = ("/app/fonts/", "/app/icons/")  # the bundled fonts (OFL) and mulebox's tab icons
 MARKER = "<!--message-->"
 # Lucide's octagon-alert, the design system's danger icon (docs/design-system.md, Icons).
 _ICON = ('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" '

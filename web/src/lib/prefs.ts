@@ -1,15 +1,17 @@
-// What a viewer chose, kept per browser: the theme (system, light or dark) and the meter style
-// (auto, gauge or rainbow; docs/design-system.md, Meter styles). public/theme.js applies both
-// before the first paint; this module holds the switches and follows the system as it changes.
+// What a viewer chose, kept per browser: the theme (system, light or dark), the meter style
+// (auto, gauge or rainbow; docs/design-system.md, Meter styles) and the logo (lib/logos.ts).
+// public/theme.js applies them before the first paint; this module holds the switches and
+// follows the system as it changes.
 // `data-theme` and `data-paint` on <html> are what the stylesheet colours by.
 
+import { DEFAULT_LOGO, LOGO_KEYS, type LogoKey } from "./logos";
 import { createStore, useStore } from "./store";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type MeterMode = "auto" | "gauge" | "rainbow";
 export const THEME_MODES: ThemeMode[] = ["system", "light", "dark"];
 export const METER_MODES: MeterMode[] = ["auto", "gauge", "rainbow"];
-const THEME_KEY = "mulebox-theme", METER_KEY = "mulebox-meters";
+const THEME_KEY = "mulebox-theme", METER_KEY = "mulebox-meters", LOGO_KEY = "mulebox-logo";
 
 function read<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   let value: string | null;
@@ -68,6 +70,26 @@ export function startLook() {
 }
 
 export const useLook = () => useStore(lookStore);
+
+// The logo: the header's mark, and the tab and home-screen icons, whose links in index.html end
+// in the logo's letter (`icons/c.svg`, `icons/c-180.png`) and are pointed at the chosen one.
+export const logoStore = createStore<LogoKey>(read(LOGO_KEY, LOGO_KEYS, DEFAULT_LOGO));
+
+export function pointIcons(key: LogoKey) {
+  document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+    const href = link.getAttribute("href") ?? "";
+    const to = href.replace(/[a-d](-180\.png|\.svg)$/, `${key}$1`);
+    if (to !== href) link.setAttribute("href", to);
+  });
+}
+
+export function setLogo(key: LogoKey) {
+  write(LOGO_KEY, key, DEFAULT_LOGO);
+  pointIcons(key);
+  logoStore.set(key);
+}
+
+export const useLogo = () => useStore(logoStore);
 export const next = <T,>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length];
 
 // A small remembered choice, such as the Jobs box's tab.

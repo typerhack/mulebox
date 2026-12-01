@@ -8,6 +8,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.57.0 - 2026-12-01 - minor
+- A logo, the user's ask: four marks made by Fable (docs/design-system/logo/), and the user picked C, Shoe gauge, a mule's shoe drawn as a gauge with the load in teal. The other three (Ears, Pack m, Pack mule) stay as choices: a Logo page (`#/logo`, from a button beside the theme switch) shows all four like the mockups, and the pick is kept per browser like the theme.
+- The mark sits beside the name in the header, and the browser tab and a home screen show it (`web/public/icons/`, an SVG per mark that follows the browser's colour scheme and a 180 px PNG). The sign-in page loads the default's icon, now public on the LAN listener with the fonts.
+- `web/node_modules`, a link to itself committed by mistake in 1.54.6, is out of git, and `.gitignore` leaves out a link of that name too.
+- docs/design-system.md, Logo; README; docs/phases.md, M14.18.
+
 ## 1.56.0 - 2026-12-01 - minor
 - `mulebox skill status` speaks in versions, the user's ask: this mulebox's version and how it was installed, the latest release from PyPI (asked only by this command; offline it says so) with the upgrade command when yours is older, and each skill copy's version with `mulebox skill update` (or ask your agent) when it is behind. It printed only "contract schema 24" and "current".
 - Each skill copy mulebox writes ends with a line naming the mulebox that wrote it, left out when copies are compared. `--json` adds `version`, `latest_release`, `installed` and each copy's `version`.
