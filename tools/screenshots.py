@@ -81,6 +81,12 @@ SHOTS = [
          env={**CLEAN, "MULEBOX_MOCK_SCENE": "tests"},
          script="[...document.querySelectorAll('a,button')].find(a => a.textContent.includes('Back to the queue'))"
                 "?.scrollIntoView(); window.scrollBy(0, -76)"),
+    Shot("holds-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_SCENE": "holds"},
+         script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
+                "?.scrollIntoView(); window.scrollBy(0, -60)"),
+    Shot("files-light", "#/job/job-01EXAMPLEF1LE01", "light", height=1000,
+         env={**CLEAN, "MULEBOX_MOCK_SCENE": "holds"},
+         script="document.querySelector('section[aria-label=Files]')?.scrollIntoView(); window.scrollBy(0, -76)"),
     Shot("stuck-dark", "#/", height=760, env={**CLEAN, "MULEBOX_MOCK_SCENE": "looks"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -60)"),
