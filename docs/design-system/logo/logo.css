@@ -1,0 +1,75 @@
+/* The logo and favicon mockups of 2026-12-01: four marks to pick from. On top of the usage
+   mockups' file; every colour, size, space and corner is a token of tokens.css or derived
+   from one. The marks themselves are in logo-marks.js and the option-*.svg files. */
+@import "../usage/usage.css";
+
+/* A mark's two colours: ink for the drawing, the accent for the load. */
+.lg .ink { fill: var(--text-1); }
+.lg .acc { fill: var(--accent); }
+.lg .ink-s { fill: none; stroke: var(--text-1); }
+.lg .acc-s { fill: none; stroke: var(--accent); }
+svg.lg { display: block; flex: none; }
+
+.word { font: 600 1em/1 var(--font-ui); letter-spacing: -0.035em; }
+.lockup { display: inline-flex; align-items: center; gap: 0.3em; font-size: calc(var(--space-7) * 1.2); min-width: 0; }
+.lockup > svg { width: 1.15em; height: 1.15em; }
+.lockup.small { font-size: var(--space-6); }
+
+/* The overview: the four marks side by side. */
+.index.logos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .index.logos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .index.logos { grid-template-columns: minmax(0, 1fr); } }
+.index.logos > a { min-width: 0; }
+.index.logos .big { display: grid; place-items: center; padding: var(--space-5) 0; border-radius: var(--radius-m); background: var(--surface-0); border: 1px solid var(--border); }
+.index.logos .big > svg { width: calc(var(--space-7) * 2.4); height: calc(var(--space-7) * 2.4); }
+.index.logos .sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.index.logos .sizes > .lockup { margin-left: auto; }
+
+/* One option in detail. */
+.sheet { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-7) * 6)), 1fr)); }
+.sheet > figure, .ctx { display: grid; gap: var(--space-2); align-content: start; min-width: 0; margin: 0; }
+.sheet figcaption, .ctx figcaption { color: var(--text-2); font-size: var(--text-sm); }
+.plate { display: grid; place-items: center; min-height: calc(var(--space-7) * 5.5); padding: var(--space-4); overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.plate.mark > svg { width: calc(var(--space-7) * 4); height: calc(var(--space-7) * 4); }
+/* The app icon: 180 px, on the page colour of the theme, with the corner a phone gives it. */
+.touch { display: grid; place-items: center; width: 180px; height: 180px; border-radius: 40px; background: var(--surface-0); border: 1px solid var(--border-strong); }
+.touch > svg { width: 116px; height: 116px; }
+.ctxs { display: grid; gap: var(--space-3); margin-top: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-7) * 11)), 1fr)); }
+.ctx > iframe { display: block; width: 100%; height: calc(var(--space-7) * 6.6); border: 1px solid var(--border-strong); border-radius: var(--radius-l); }
+@media (max-width: 560px) { .ctx > iframe { height: calc(var(--space-7) * 7.6); } }
+.why { max-width: var(--read); margin-top: var(--space-3); color: var(--text-2); }
+.why b { color: var(--text-1); font-weight: 600; }
+.files { margin-top: var(--space-2); color: var(--text-2); font-size: var(--text-sm); }
+
+/* context.html: favicon sizes, a browser's tabs and the dashboard's header, in one theme. */
+.cx { background: var(--surface-0); }
+.cx-sizes { display: flex; align-items: flex-end; gap: var(--space-5); padding: var(--space-3) var(--space-4); background: var(--surface-3); }
+.cx-sizes > span { display: grid; justify-items: center; gap: var(--space-1); color: var(--text-2); font: var(--text-xs)/1.2 var(--font-mono); }
+.cx-sizes > p { margin-left: auto; align-self: center; color: var(--text-2); font-size: var(--text-sm); }
+.btabs { display: flex; align-items: flex-end; gap: var(--space-1); height: var(--space-7); padding: 0 var(--space-2); background: var(--surface-3); border-top: 1px solid var(--border); }
+.tab { display: flex; align-items: center; gap: var(--space-2); flex: 0 1 calc(var(--space-7) * 5); min-width: 0; height: calc(var(--space-1) * 8.5); padding: 0 var(--space-3);
+  border-radius: var(--radius-l) var(--radius-l) 0 0; color: var(--text-2); font-size: var(--text-sm); }
+.tab.on { background: var(--surface-0); color: var(--text-1); }
+.tab > span { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tab > .other { flex: none; width: var(--icon); height: var(--icon); border-radius: var(--radius-s); background: var(--text-3); }
+.tab > svg.i { color: var(--text-3); }
+.addr { display: flex; align-items: center; height: calc(var(--space-1) * 9); padding: 0 var(--space-3); border-bottom: 1px solid var(--border); }
+.addr > span { flex: 1 1 auto; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); background: var(--surface-2); color: var(--text-2); font: var(--text-sm)/1.4 var(--font-mono); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: calc(var(--space-3) * 4); padding: 0 var(--gutter); border-bottom: 1px solid var(--border); }
+.head > .brand { min-height: calc(var(--space-3) * 4); display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.025em; }
+.head > .brand > svg { width: calc(var(--space-1) * 5.5); height: calc(var(--space-1) * 5.5); }
+.head > .ver { color: var(--text-3); font: var(--text-xs) var(--font-mono); }
+.head > nav { display: flex; gap: 0 var(--space-5); align-self: stretch; margin-left: var(--space-4); }
+.head > nav > a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: calc(var(--space-3) * 4); border-block: var(--hair) solid transparent;
+  color: var(--text-2); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.head > nav > a[aria-current] { border-bottom-color: var(--accent); color: var(--text-1); font-weight: 600; }
+.head > .side { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; color: var(--text-2); font-size: var(--text-sm); font-weight: 500; }
+.head > .side > span { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.head > .side > span > svg { color: var(--status-passed); }
+@media (max-width: 860px) {
+  .head > nav { order: 3; flex: 1 0 100%; flex-wrap: wrap; gap: 0 var(--space-4); margin-left: 0; border-top: 1px solid var(--border); }
+  .head > nav > a { min-height: var(--ctl-touch); }
+  .head > nav > a > svg, .cx-sizes > p { display: none; }
+}
+.case .facts dd code { display: inline; }

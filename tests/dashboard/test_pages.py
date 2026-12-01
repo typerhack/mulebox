@@ -101,8 +101,9 @@ def test_a_way_out_of_the_app_folder_is_refused(serve, tmp_path):
 def test_only_the_sign_in_page_and_what_it_loads_are_public():
     assert login.is_public("/login") and login.is_public("/app/login.css")
     assert login.is_public("/app/fonts/geist-latin-wght-normal.woff2")
+    assert login.is_public("/app/icons/c.svg")
     for path in ("/", "/app/index.html", "/app/login.html", "/app/assets/index-abc.js",
-                 "/app/fonts/../index.html", "/app/fontsx/a", "/api/queue", "/static/style.css"):
+                 "/app/fonts/../index.html", "/app/fontsx/a", "/app/icons/../index.html", "/api/queue", "/static/style.css"):
         assert not login.is_public(path), path
 
 

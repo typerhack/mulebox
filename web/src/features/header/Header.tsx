@@ -1,5 +1,5 @@
 // The header: the name and version, the views (Storage with the count of what waits there), the out-of-step mark, Queue actions, whether
-// the page is live, the Agents window, and the two switches each viewer sets for themselves.
+// the page is live, the Agents window, and the switches each viewer sets for themselves: meters, theme and logo.
 
 import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type LucideIcon } from "lucide-react";
 
@@ -13,7 +13,8 @@ import { cx } from "../../ui/cx";
 import { Tip } from "../../ui/Tip";
 import { AgentsButton } from "../asks/Agents";
 import { QueueActions } from "../jobs/QueueActions";
-import { MeterSwitch, ThemeSwitch } from "./Switches";
+import { Logo } from "../../ui/Logo";
+import { LogoSwitch, MeterSwitch, ThemeSwitch } from "./Switches";
 import { OutOfStepMark } from "./OutOfStep";
 
 const VIEWS: [Route["page"], string, string, LucideIcon][] = [
@@ -43,7 +44,9 @@ export function Header({ page }: { page: Route["page"] }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface-0">
       <div className="flex min-h-head flex-wrap items-center gap-x-3 px-gutter max-md:gap-x-2">
-        <a href="#/" className="text-lg font-semibold tracking-tight no-underline">mulebox</a>
+        <a href="#/" className="brand inline-flex items-center gap-2 text-lg font-semibold tracking-tight no-underline">
+          <Logo />mulebox
+        </a>
         <span className="font-mono text-xs text-ink-3">{health.version ?? ""}</span>
         <nav aria-label="Views"
           className="ml-4 flex gap-x-5 self-stretch touch:gap-x-2 max-md:order-3 max-md:ml-0 max-md:basis-full max-md:flex-wrap max-md:border-t max-md:border-line">
@@ -67,6 +70,7 @@ export function Header({ page }: { page: Route["page"] }) {
           <AgentsButton />
           <MeterSwitch />
           <ThemeSwitch />
+          <LogoSwitch />
           {health.sign_in && (
             <Button tone="ghost" onClick={() => void signOut()}>
               <LogOut aria-hidden className="size-icon-s" /><span className="max-md:sr-only">Sign out</span>

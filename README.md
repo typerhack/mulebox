@@ -155,7 +155,8 @@ Two kinds of machine:
 
 Live, in the browser: the line of jobs with each machine's lane, every job's stages and log as
 they happen, and controls to pause, freeze, boost, reorder or cancel. It has a dark and a light
-theme and follows the system's by default.
+theme and follows the system's by default. Its mark is a mule's shoe drawn as a gauge; three
+other marks can be picked on its Logo page, per browser.
 
 | | |
 | --- | --- |

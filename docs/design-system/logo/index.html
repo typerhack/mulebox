@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockups: logo and favicon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="logo.css">
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <div>
+      <h1>Logo and favicon</h1>
+      <p class="doc-lead"><strong>Picked 2026-12-01: C, Shoe gauge, is mulebox's mark, and the other three stay as choices each viewer can pick on the dashboard's Logo page.</strong> Mockups of 2026-12-01, to pick from before anything is built. mulebox has no mark today: the header says its name in type and the browser tab shows a blank page. Four marks follow, each a different idea of what a mule and a box are here. Every one is drawn in two colours of the design system, ink and the teal accent, and the teal is always the load.</p>
+    </div>
+    <button class="btn" type="button" data-theme-switch></button>
+  </header>
+
+  <nav class="index logos" aria-label="Options">
+    <a href="#option-a">
+      <span class="big"><i data-mark="a"></i></span>
+      <h2>A. Ears</h2>
+      <p>The box itself is the mule: two long ears on a node, its two slots as eyes.</p>
+      <span class="sizes"><i data-fav="a" data-size="16"></i><i data-fav="a" data-size="32"></i><i data-fav="a" data-size="48"></i><i data-lockup="a"></i></span>
+    </a>
+    <a class="picked" href="#option-b">
+      <span class="big"><i data-mark="b"></i></span>
+      <h2>B. Pack m</h2>
+      <span class="pick-tag">Fable suggests</span>
+      <p>A lowercase m with a load on its back. The letter is the animal, the block is the job.</p>
+      <span class="sizes"><i data-fav="b" data-size="16"></i><i data-fav="b" data-size="32"></i><i data-fav="b" data-size="48"></i><i data-lockup="b"></i></span>
+    </a>
+    <a href="#option-c">
+      <span class="big"><i data-mark="c"></i></span>
+      <h2>C. Shoe gauge</h2>
+      <p>A mule's shoe read as a gauge: the teal part is the load, the block inside is the job.</p>
+      <span class="sizes"><i data-fav="c" data-size="16"></i><i data-fav="c" data-size="32"></i><i data-fav="c" data-size="48"></i><i data-lockup="c"></i></span>
+    </a>
+    <a href="#option-d">
+      <span class="big"><i data-mark="d"></i></span>
+      <h2>D. Pack mule</h2>
+      <p>A mule in the outline of the dashboard's icons, the load its one filled part.</p>
+      <span class="sizes"><i data-fav="d" data-size="16"></i><i data-fav="d" data-size="32"></i><i data-fav="d" data-size="48"></i><i data-lockup="d"></i></span>
+    </a>
+  </nav>
+
+  <section class="case" id="suggests"><h2>What Fable suggests</h2>
+    <p>Option B, for the mark and for the favicon.</p>
+    <dl class="facts">
+      <dt>The mark</dt><dd><span class="pick-tag">B</span>It says the name and the product at once, a letter that carries a load, and it is made of the same straight stems and small corners as the rest of Gauge.</dd>
+      <dt>The favicon</dt><dd><span class="pick-tag">B</span>It needs no simpler drawing: every edge already sits on a whole pixel at 16 px, so the tab shows the same mark as the header.</dd>
+      <dt>If it should have a face</dt><dd>Then A. It is the one people would remember, at the price of a mascot on an instrument.</dd>
+    </dl>
+  </section>
+
+  <div data-details></div>
+
+  <section class="case" id="same"><h2>The same in every option</h2>
+    <p>What does not depend on the pick.</p>
+    <dl class="facts">
+      <dt>Colours</dt><dd>Ink is <code>--text-1</code> and the load is <code>--accent</code>, nothing else. On this page they come from ../tokens.css; the SVG files carry the same values written out, with the token named in a comment.</dd>
+      <dt>Both tab bars</dt><dd>Each favicon file holds the light and the dark values and switches with the browser's colour scheme, so it is dark on a light tab bar and light on a dark one, with no tile behind it.</dd>
+      <dt>The name</dt><dd>Set as today's header sets it: Geist, semibold, tight, lower case. The marks need no font.</dd>
+      <dt>Not made here</dt><dd>PNG and ICO copies for browsers that take no SVG favicon (Safari), and the 180 px app icon as a file. They follow the pick.</dd>
+    </dl>
+  </section>
+  <p class="foot">Static pages with example data; both themes with the button above, and each framed browser keeps the theme its caption names. Every colour, size and space comes from ../tokens.css.</p>
+</div>
+<script src="logo-marks.js"></script>
+<script src="logo.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>
