@@ -86,12 +86,13 @@ Only after the user has said to release.
 3. Tag that commit and push the tag:
 
    ```sh
-   git tag -s v1.1.0 -m "mulebox 1.1.0"
+   TZ=UTC git tag -s v1.1.0 -m "mulebox 1.1.0"
    git tag -v v1.1.0
    git push origin v1.1.0
    ```
 
-   The tag is signed (Signed tags, below); `git tag -v` checks it before it goes out.
+   The tag is signed (Signed tags, below); `git tag -v` checks it before it goes out. `TZ=UTC`
+   keeps the tagger's time zone out of a public tag: check that its date ends in `+0000`.
 
 4. The tag starts [.github/workflows/release.yml](../.github/workflows/release.yml). It checks
    that the tag is `VERSION`, builds the dashboard's front end and the wheel, with the README's
