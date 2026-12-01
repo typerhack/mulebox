@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.common.branch_folder import base
 from mulebox.common.safepath import RemovalDenied, remove_tree
 from mulebox.common.tree_size import sizes
 from mulebox.worker import project_home, workspace
@@ -36,10 +37,14 @@ def listing(paths: NodePaths) -> list[dict[str, Any]]:
 
 
 def unused(names: list[str], used: dict[str | None, float], cutoff: float) -> list[str]:
-    """Worktrees to clean: not used since `cutoff`, always keeping the newest of the project."""
+    """Worktrees to clean: not used since `cutoff`, always keeping the newest of the project.
+    A shard's folder counts as used when its branch was (branch_folder.base)."""
     last = {project_home.slug(branch): when for branch, when in used.items()}
-    newest_first = sorted(names, key=lambda name: last.get(name, 0.0), reverse=True)
-    return [name for name in newest_first[1:] if last.get(name, 0.0) < cutoff]
+
+    def when(name: str) -> float:
+        return last.get(base(name), 0.0)
+    newest_first = sorted(names, key=when, reverse=True)
+    return [name for name in newest_first[1:] if when(name) < cutoff]
 
 
 def remove_path(path: Path, paths: NodePaths, reclaim: Reclaim) -> None:

@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from mulebox.client import fetch, json_end
+from mulebox.client import fetch, json_end, shard_commands
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.remote import request
 from mulebox.common.protocol import MessageType
@@ -23,6 +23,10 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def _fetch(args: argparse.Namespace) -> int:
     remote = connect()
+    if shard_commands.is_group(args.job_id):
+        root = Path.cwd() if args.output is not None else project_here()[1]
+        return shard_commands.fetch_all(remote, args.job_id,
+                                        fetch.target_for(root, args.job_id, args.output), sys.stderr)
     status = remote.call(request(MessageType.STATUS, job_id=args.job_id)).body
     root = Path.cwd() if args.output is not None else project_here()[1]
     target = fetch.target_for(root, args.job_id, args.output)

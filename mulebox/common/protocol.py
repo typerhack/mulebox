@@ -128,6 +128,8 @@ class MessageType(StrEnum):
     STATS = "stats"
     HISTORY = "history"
     HISTORY_OK = "history_ok"
+    GROUP = "group"
+    GROUP_OK = "group_ok"
     STATS_OK = "stats_ok"
     USAGE = "usage"
     USAGE_OK = "usage_ok"
@@ -236,6 +238,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: finished jobs, filtered, newest first (coordinator/history_api.py).
     MessageType.HISTORY: frozenset(),
     MessageType.HISTORY_OK: frozenset({"jobs"}),
+    # client -> coordinator: a sharded job's shards, in the file's order (coordinator/groups.py).
+    MessageType.GROUP: frozenset({"group"}),
+    MessageType.GROUP_OK: frozenset({"group", "jobs"}),
     # client -> coordinator: what jobs really used, or one run (coordinator/usage_report.py).
     MessageType.USAGE: frozenset(),
     MessageType.USAGE_OK: frozenset({"machines"}),

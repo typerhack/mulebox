@@ -58,3 +58,14 @@ def test_a_heartbeat_carries_the_report_and_the_marks(store, staging):
     assert reply.body["storage_keeps"] == [{"project": "example-app", "branch": None}]
     nodes = api.handle(store, staging, request("storage"), 4.0).body["nodes"]
     assert nodes[0]["report"] == REPORT
+
+
+def test_a_shard_folder_is_named_after_its_branch(store, staging):
+    queued(store, staging, now=0.5, branch="feature/a")
+    own = slug("feature/a")
+    shard = {**REPORT, "projects": [{"project": "example-app", "folders": [
+        {"folder": own, "size": 700, "fate": "stays"},
+        {"folder": f"{own}@api", "size": 600, "fate": "stays"}]}]}
+    claim(store, staging, storage=shard)
+    names = api.handle(store, staging, request("storage"), 2.0).body["branches"]["example-app"]
+    assert names[f"{own}@api"] == "feature/a"  # a keep or reset of the branch holds it too

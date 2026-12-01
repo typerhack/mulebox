@@ -23,23 +23,27 @@ Note = Callable[[str], None]
 
 def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str, snapshot: Path,
             reclaim: project_disk.Reclaim, note: Note,
-            first: Callable[[], project_home.Synced] | None = None) -> project_home.Synced:
-    """project_home.prepare, with the branch's folder and then the project's made again on a
-    git failure. `first` is the first attempt, when the caller makes it its own way."""
-    attempt = first or (lambda: project_home.prepare(paths, project, branch, job_id, snapshot))
+            first: Callable[[], project_home.Synced] | None = None,
+            shard: str | None = None) -> project_home.Synced:
+    """project_home.prepare, with the job's folder (the branch's or its shard's) and then the
+    project's made again on a git failure. `first` is the first attempt, when the caller makes
+    it its own way."""
+    def again() -> project_home.Synced:
+        return project_home.prepare(paths, project, branch, job_id, snapshot, shard)
+    attempt = first or again
     try:
         return attempt()
     except WorkspaceError as exc:
         _made_again(note, "this branch's folder", exc)
-    name = project_home.slug(branch)
+    name = project_home.folder(branch, shard)
     try:
         if (paths.project_home(project) / "trees" / name).exists():
             project_disk.remove_worktree(paths, project, name, reclaim)
-        return project_home.prepare(paths, project, branch, job_id, snapshot)
+        return again()
     except WorkspaceError as exc:
         _made_again(note, "the project's folder, every branch", exc)
     project_disk.remove_project(paths, project, reclaim)
-    return project_home.prepare(paths, project, branch, job_id, snapshot)
+    return again()
 
 
 def _made_again(note: Note, what: str, exc: WorkspaceError) -> None:

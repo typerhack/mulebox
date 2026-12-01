@@ -57,6 +57,11 @@ RULES = (
     "node's keep_files_max (200 MB; past it the smallest go first and the rest are named); the "
     "job's end gives the command, mulebox fetch <job-id>, which puts them in "
     ".mulebox/files/<job-id>/ (git-ignored) for 7 days. Do not cat them out of the log",
+    "a job with shards: in .mulebox.yml runs its named shards side by side as jobs of their "
+    "own (<job>:<shard>) and gives one result: the first failing shard's exit code, a line per "
+    "shard and each failed shard's summary. Every shard runs to its end. --detach prints a "
+    "group id (grp-...), which wait, status, logs, cancel and fetch take like a job id. To work "
+    "on one failing shard: mulebox check <job> --shard <name>",
     "mulebox hold <node> holds a node for a person (a benchmark, a look by hand): no job starts "
     "there until it lets go. Use it only when your user asks; jobs go through mulebox check "
     "and mulebox run, which need no hold",

@@ -20,6 +20,10 @@ A `stays` folder with no job for `slim_hours` is slimmed (`slim: due`, worker/sl
 ignores in it goes, the checkout stays; one slimmed already says `slim: done`. Its `frees` is
 what slimming gives back, measured by the sweep.
 
+A shard's folder (`<branch>@<shard>`, branch_folder.py) belongs to its branch: keep marks and
+gone branches name the branch's folder, so they are compared with `base(folder)`. `running`
+stays exact: a job in one shard's folder does not hold the branch's own.
+
 An idle project (its latest folder unused for `idle_days`) gets a suggestion, not a removal.
 When the disk would still be under the reserve after the removals, `short` lists what could go
 next, oldest first, until it covers the gap: the user decides on those.
@@ -31,6 +35,7 @@ from dataclasses import dataclass, field
 from collections.abc import Callable
 from typing import Any
 
+from mulebox.common.branch_folder import base
 from mulebox.common.storage_policy import StoragePolicy
 
 DAY = 86400.0
@@ -69,7 +74,7 @@ class Plan:
 
 
 def _is_kept(folder: Folder, keeps: set[tuple[str, str | None]]) -> bool:
-    return (folder.project, None) in keeps or (folder.project, folder.folder) in keeps
+    return (folder.project, None) in keeps or (folder.project, base(folder.folder)) in keeps
 
 
 def plan(folders: list[Folder], policy: StoragePolicy, now: float,
@@ -79,14 +84,14 @@ def plan(folders: list[Folder], policy: StoragePolicy, now: float,
     """`keeps`: (project, None) for a whole project or (project, folder name); `running`:
     (project, folder name) pairs a job is in now; `free` and `reserve` in bytes, to tell
     whether the removals are enough; `gone`: (project, folder name) of branches no dev machine
-    has any more."""
+    has any more. Both name a branch's own folder, and hold its shards' folders too."""
     by_project: dict[str, list[Folder]] = {}
     for folder in folders:
         by_project.setdefault(folder.project, []).append(folder)
     out = Plan(folders)
     for project, own in sorted(by_project.items()):
         own.sort(key=lambda f: f.last_used or 0.0, reverse=True)
-        live = [f for f in own if (project, f.folder) not in gone]
+        live = [f for f in own if (project, base(f.folder)) not in gone]
         newest = live[0] if live else None  # the latest is the newest folder of a live branch
         for folder in own:
             age = (now - folder.last_used) / DAY if folder.last_used else float("inf")
@@ -94,7 +99,7 @@ def plan(folders: list[Folder], policy: StoragePolicy, now: float,
                 folder.fate = RUNNING
             elif _is_kept(folder, keeps):
                 folder.fate = KEPT
-            elif (project, folder.folder) in gone:
+            elif (project, base(folder.folder)) in gone:
                 folder.fate, folder.why = REMOVE, "gone"
             elif folder is newest and policy.keep_latest:
                 folder.fate = LATEST

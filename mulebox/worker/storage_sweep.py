@@ -133,10 +133,8 @@ class Storing(Clearing):
         yet, whose folders all count as in use until it has."""
         folders, unsure = set(), set()
         for job in [*self.active.values(), *self.finishing]:
-            if job.tree is not None:
-                folders.add((job.project, job.tree.name))
-            elif job.branch is not None:
-                folders.add((job.project, project_home.slug(job.branch)))
+            if job.tree is not None or job.branch is not None:
+                folders.add((job.project, job.folder_name))  # a shard's own, not the branch's
             else:
                 unsure.add(job.project)
         return folders, unsure

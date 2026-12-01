@@ -28,9 +28,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 23. Keep it current, in every session, before
+This skill was written for contract schema 24. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 23, run `mulebox skill update`, then read the
+its first line gives a schema higher than 24, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -147,6 +147,11 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   end names the command, `mulebox fetch <job-id>`, which puts them in `.mulebox/files/<job-id>/`
   (git-ignored). They are kept 7 days, up to 200 MB a job; past that the smallest go first and
   the rest are named. Read a failed browser test's screenshots there, not in the log.
+- A job with `shards:` in `.mulebox.yml` runs its named shards side by side, as jobs named
+  `<job>:<shard>`, and gives one result: the first failing shard's exit code, a line per shard
+  and each failed shard's summary. Every shard runs to its end. `--detach` prints a group id
+  (`grp-...`), which `wait`, `status`, `logs`, `cancel` and `fetch` take like a job id. To work on
+  one failing shard: `mulebox check <job> --shard <name>`.
 - `mulebox hold <node> -- <cmd>` holds a node for a person, so no job starts there, until the
   command ends; with no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for`
   (2 hours by default). Use it only when your user asks for it; `mulebox check` and `mulebox run`

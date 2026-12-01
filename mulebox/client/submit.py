@@ -26,7 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import attention, delta, fetch, json_end, report, rerun_lines, summary, take_back
+from mulebox.client import (attention, fetch, json_end, report, rerun_lines, send_job, summary,
+                            take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
 from mulebox.client.snapshot import current_fingerprint, make_snapshot
@@ -84,11 +85,13 @@ def run_job(
     fewer_tests: str | None = None,
     from_stage: str | None = None,
     keep: tuple[str, ...] = (),
+    extra: dict[str, Any] | None = None,
 ) -> int:
     """Run a job on the nodes as if it ran here; return its exit code. `on`: that node only.
 
     With `detach`, return 0 once the job is queued, with its id on stdout. With `warm`, `target`
-    runs only up to its command: toolchains, images, `install` and `setup`."""
+    runs only up to its command: toolchains, images, `install` and `setup`. `extra`: more of
+    the submit body, a shard's `group` and `folder` (shards.py)."""
     io = streams or Streams()
     job, argv = (WARM_JOB_NAME, WARM_ARGV) if warm else job_request(project, target)
     project, dropped = for_job(project, target if isinstance(target, str) else None, options)
@@ -106,13 +109,11 @@ def run_job(
         for path in snap.skipped_links:
             report.status(io.err, f"skipped symlink pointing outside the project: {path}")
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")
-        body = submit_body(project, job, argv, snap, detach, reuse=isinstance(target, str)
-                           and not (again or warm or fewer_tests or from_stage),
-                           take=take, on=on, fewer_tests=fewer_tests, from_stage=from_stage)
-        reply = remote.call(request(MessageType.SUBMIT, **body))
+        reply = send_job.submit(remote, submit_body(
+            project, job, argv, snap, detach,
+            reuse=isinstance(target, str) and not (again or warm or fewer_tests or from_stage),
+            take=take, on=on, fewer_tests=fewer_tests, from_stage=from_stage, **(extra or {})))
         watcher.job_id = reply.body["job_id"]
-        if on and reply.body.get("on") != on:
-            _too_old(remote, watcher.job_id, "--on")
         if said := rerun_lines.submitted(reply.body, from_stage):
             report.status(io.err, said)
         already = reply.body.get("already")
@@ -131,10 +132,8 @@ def run_job(
                     return 0
                 return report.exit_code_for(already)
         if detach and reply.body.get("detached") is not True:
-            _too_old(remote, watcher.job_id, "--detach")
-        if reply.body.get("state") == "uploading":
-            if not delta.send(remote, watcher.job_id, snap, lambda m: report.status(io.err, m)):
-                remote.upload(watcher.job_id, snap.path, snap.sha256)
+            send_job.too_old(remote, watcher.job_id, "--detach")
+        send_job.upload(remote, watcher.job_id, reply.body, snap, io.err)
         snap.discard()
         if detach:
             json_end.record(job_id=watcher.job_id, detached=True)
@@ -159,15 +158,6 @@ def left_out(names: Sequence[str]) -> str:
     what = f"env: {names[0]} is" if len(names) == 1 else f"env: {', '.join(names)} are"
     return (f"note: {what} not set for this job, as it does not run the service or `ports:` "
             "entry that gives that port; only a command that needs that address would notice")
-
-
-def _too_old(remote: RemoteLike, job_id: str, flag: str) -> None:
-    """A coordinator that did not echo `flag` ignored it: the job must not run without it."""
-    remote.call(request(MessageType.CANCEL, job_id=job_id))
-    raise CoordinatorError(f"the node's mulebox is too old for {flag}, so the job "
-                           f"was cancelled. Upgrade it (docs/install.md), or run without {flag}.",
-                           error_code="node.too_old",
-                           fix=f"`mulebox setup <host>` upgrades the node; or run without {flag}")
 
 
 def _left_running(job_id: str, io: Streams) -> None:

@@ -3,7 +3,7 @@
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import files, holds, needs, workers
+from mulebox.coordinator import files, groups, holds, needs, workers
 from mulebox.coordinator.store import ACTIVE_STATES
 
 JOB_FIELDS = (
@@ -35,6 +35,8 @@ def job_dict(job: dict[str, Any], position: int | None = None,
         data["tests"] = job["tests"]
     if job.get("kind") == "job" and job.get("pinned_worker"):
         data["on"] = job["pinned_worker"]  # sent with `--on`: that node only
+    if job.get("group_id"):  # a shard of a sharded job (groups.py)
+        data["group"] = job["group_id"]
     return data
 
 
@@ -98,11 +100,12 @@ def running_ahead(conn: Any, job: dict[str, Any]) -> dict[str, Any]:
     if job["state"] != JobState.QUEUED:
         return {}
     marks = ", ".join("?" for _ in ACTIVE_STATES)
-    rows = conn.execute(f"SELECT job_id, project, branch, kind FROM jobs WHERE state IN ({marks}) "
+    rows = conn.execute(f"SELECT job_id, project, branch, folder, kind FROM jobs "
+                        f"WHERE state IN ({marks}) "
                         "ORDER BY seq", [state.value for state in ACTIVE_STATES]).fetchall()
     ahead: dict[str, Any] = {"running_ahead": [row["job_id"] for row in rows]}
     for row in rows:
-        if (row["kind"], row["project"], row["branch"]) == ("job", job["project"], job["branch"]):
+        if row["kind"] == "job" and groups.folder_key(dict(row)) == groups.folder_key(job):
             ahead["branch_busy"] = row["job_id"]
     return ahead
 

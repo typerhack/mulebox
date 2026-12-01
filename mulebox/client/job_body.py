@@ -50,7 +50,8 @@ def client_os() -> str:
 def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapshot,
                 detach: bool = False, reuse: bool = False, take: tuple[str, ...] = (),
                 on: str | None = None, fewer_tests: str | None = None,
-                from_stage: str | None = None) -> dict:
+                from_stage: str | None = None, group: str | None = None,
+                folder: str | None = None) -> dict:
     me = dev_machine.said()
     return {
         "project": project.project,
@@ -84,4 +85,6 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         **({"keep": list(project.keep)} if project.keep else {}),  # common/keep_files.py
         **({"on": on} if on else {}),  # this node only (coordinator/api.py)
         **({"from_stage": from_stage} if from_stage else {}),  # coordinator/rerun.py
+        **({"group": group} if group else {}),  # a shard (client/shards.py)
+        **({"folder": folder} if folder else {}),
     }

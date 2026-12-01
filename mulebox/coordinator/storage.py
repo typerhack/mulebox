@@ -9,7 +9,9 @@ use and cleanup on its own).
   `storage_keeps`, so a worker always has the current set.
 - **Requests**: `storage` reads every node's report with the keep marks and, per project, the
   branch each folder name stands for (from the job history, as a folder is named after its
-  branch, worker/project_home.py); `storage_keep` sets or drops a mark.
+  branch, worker/project_home.py); `storage_keep` sets or drops a mark. A shard's folder
+  (`<branch>@<shard>`, branch_folder.py) stands for its branch too: a keep mark, `project
+  reset --branch` and the dashboard's Clean act on the branch, which holds its shards' folders.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common import storage_policy
-from mulebox.common.branch_folder import slug
+from mulebox.common.branch_folder import base, slug
 from mulebox.common.protocol import Message, MessageType
 from mulebox.coordinator import branch_lists, projects, setting_asks, storage_history, workers
 from mulebox.coordinator import validate as v
@@ -54,10 +56,19 @@ def reply_fields(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
             "storage_gone": branch_lists.gone(conn, now)}
 
 
-def _names(conn: sqlite3.Connection) -> dict[str, dict[str, str]]:
-    """Per project, the branch each folder name stands for, from the job history."""
-    return {project: {slug(branch or None): branch for branch in seen if branch}
-            for project, seen in projects.branches(conn).items()}
+def _names(conn: sqlite3.Connection, nodes: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """Per project, the branch each folder name stands for, from the job history; a shard's
+    folder in a node's report gets its branch's name."""
+    names = {project: {slug(branch or None): branch for branch in seen if branch}
+             for project, seen in projects.branches(conn).items()}
+    for node in nodes:
+        for project in (node["report"] or {}).get("projects") or ():
+            named = names.get(project.get("project"), {}) if isinstance(project, dict) else {}
+            for folder in project.get("folders") or () if named else ():
+                name = folder.get("folder") if isinstance(folder, dict) else None
+                if isinstance(name, str) and base(name) != name and base(name) in named:
+                    named[name] = named[base(name)]
+    return names
 
 
 def body(conn: sqlite3.Connection, now: float, history: int = 50) -> dict[str, Any]:
@@ -69,7 +80,7 @@ def body(conn: sqlite3.Connection, now: float, history: int = 50) -> dict[str, A
               "version": row.get("version"),
               "report": json.loads(stored[row["worker"]]) if stored.get(row["worker"]) else None}
              for row in workers.listing(conn)]
-    return {"nodes": nodes, "keeps": keeps(conn), "branches": _names(conn),
+    return {"nodes": nodes, "keeps": keeps(conn), "branches": _names(conn, nodes),
             "history": storage_history.recent(conn, history)}
 
 

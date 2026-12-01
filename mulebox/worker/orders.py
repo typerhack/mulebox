@@ -16,7 +16,7 @@ from typing import Any
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import MessageType
-from mulebox.worker import project_home, project_work
+from mulebox.worker import project_work
 from mulebox.worker.link import LinkError, request
 
 LOG = get_logger("worker.orders")
@@ -56,7 +56,7 @@ class Ordering:
             if not isinstance(order_id, str) or order_id in state["seen"]:
                 continue
             state["seen"].add(order_id)
-            skip = {(job.project, project_home.slug(job.branch)) for job in self.active.values()}
+            skip = {(job.project, job.folder_name) for job in self.active.values()}
             LOG.info("project order %s: %s", order_id, order.get("action"))
 
             if order.get("action") == "sweep":  # claims stop only while it removes

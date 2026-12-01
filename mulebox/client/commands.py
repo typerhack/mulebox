@@ -22,6 +22,7 @@ from mulebox.client import (
     queue_view,
     report,
     rerun_lines,
+    shards,
     skill_install,
     take_back,
     tui,
@@ -53,6 +54,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     check.add_argument("--fewer-tests", metavar="REASON",
                        help="let this run pass with fewer tests than the last pass, because tests "
                             "were removed on purpose; the reason is kept with the job")
+    check.add_argument("--shard", metavar="NAME",
+                       help="run one shard of a sharded job alone, as a job named <job>:<NAME>")
     _on(check)
     _from_stage(check)
     _keep(check)
@@ -156,9 +159,23 @@ def _named_job(name: str) -> tuple[ProjectConfig, Path]:
 
 def _check(args: argparse.Namespace) -> int:
     project, root = _named_job(args.job)
+    name = args.job
+    if args.shard:
+        try:
+            project, name = shards.alone(project, args.job, args.shard)
+        except ValueError as exc:
+            raise UsageError(str(exc)) from None
+    elif shards.of(project, name):
+        if args.from_stage:
+            raise UsageError("--from-stage reruns one job; for a shard: --shard <name> --from-stage")
+        return github_status.around(
+            project, root, name, args.detach, sys.stderr,
+            lambda: shards.run(project, name, root, connect(), detach=args.detach,
+                               again=args.again, on=args.on, fewer_tests=args.fewer_tests,
+                               keep=tuple(args.keep)))
     return github_status.around(
-        project, root, args.job, args.detach, sys.stderr,
-        lambda: run_job(project, args.job, root, connect(), detach=args.detach, again=args.again,
+        project, root, name, args.detach, sys.stderr,
+        lambda: run_job(project, name, root, connect(), detach=args.detach, again=args.again,
                         on=args.on, fewer_tests=args.fewer_tests, from_stage=args.from_stage,
                         keep=tuple(args.keep)),
         rerun=bool(args.from_stage))
@@ -241,6 +258,10 @@ def _projects(args: argparse.Namespace) -> int:
 
 
 def _cancel(args: argparse.Namespace) -> int:
+    from mulebox.client import shard_commands  # shard_commands -> submit -> commands
+
+    if shard_commands.is_group(args.job_id):
+        return shard_commands.cancel(connect(), args.job_id, sys.stderr)
     reply = connect().call(request(MessageType.CANCEL, job_id=args.job_id))
     state = reply.body.get("state", "unknown")
     json_end.record(job_id=args.job_id, state=state)

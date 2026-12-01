@@ -444,10 +444,9 @@ and every shard run to its end when one fails. The rest is proposed here and bui
   them as a burst of one project, and a shard's own history serves the rest unchanged: `usual`
   per shard, test counts held to the same shard's last pass, and a result given back for the
   same files per shard.
-- **One upload.** The first shard uploads the snapshot as a job does; the others name it
-  (`snapshot_of`) and are queued at once, the coordinator linking the same staged file. A
-  coordinator that does not know the field asks them to upload, and the delta path sends next
-  to nothing, as the base is the same.
+- **One upload.** The first shard uploads the snapshot as a job does, and it becomes the
+  project's base; the others go through the delta path (Job lifecycle), which finds every file
+  in that base and sends next to nothing. No new field, so an older coordinator works the same.
 - **A folder per extra shard.** On a node, the first shard in the file's order uses the
   branch's folder; any other uses `trees/<branch>@<shard>` beside it, kept, slimmed and removed
   with its branch like the branch's own (Disk use and cleanup on its own). The one-job-per-branch
