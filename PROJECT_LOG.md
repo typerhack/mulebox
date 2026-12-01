@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.4 - 2026-12-01 - patch
+- README: shards, holds and kept files on the dashboard, `--shard`.
+
 ## 1.54.3 - 2026-12-01 - patch
 - docs/releasing.md: tag with `TZ=UTC`, as a signing test showed a local time zone in the tag's date.
 
