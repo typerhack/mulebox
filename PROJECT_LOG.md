@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.55.2 - 2026-12-01 - patch
+- docs/phases.md: M26.2, the agent trials of the new features, done.
+
 ## 1.55.1 - 2026-12-01 - patch
 From a second agent trial on 1.55.0 (it needed nothing beyond the skill and the contract):
 - Kept files are only those the job wrote or changed: a report an earlier run left in the node's branch folder came back as this job's. Such a file is named as left out, "from an earlier run".
