@@ -79,7 +79,7 @@ export const logoStore = createStore<LogoKey>(read(LOGO_KEY, LOGO_KEYS, DEFAULT_
 export function pointIcons(key: LogoKey) {
   document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
     const href = link.getAttribute("href") ?? "";
-    const to = href.replace(/[a-d](-180\.png|\.svg)$/, `${key}$1`);
+    const to = href.replace(/[a-d](-180\.png|\.svg)(\?v=[\w.]+)?$/, `${key}$1$2`);
     if (to === href) return;
     const fresh = link.cloneNode() as HTMLLinkElement;
     fresh.setAttribute("href", to);

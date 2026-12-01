@@ -22,7 +22,7 @@
     var links = document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]');
     for (var i = 0; i < links.length; i++) {
       var fresh = links[i].cloneNode(false);  // a new link: browsers ignore a changed href
-      fresh.setAttribute("href", links[i].getAttribute("href").replace(/c(-180\.png|\.svg)$/, logo + "$1"));
+      fresh.setAttribute("href", links[i].getAttribute("href").replace(/c(-180\.png|\.svg)(\?v=[\w.]+)?$/, logo + "$1$2"));
       links[i].parentNode.replaceChild(fresh, links[i]);
     }
   }

@@ -105,3 +105,15 @@ def test_a_failed_build_stops_with_the_last_lines(tmp_path):
     (web / "node_modules").mkdir()
     with pytest.raises(webbuild.WebBuildError, match="error TS1: broken"):
         webbuild.ensure(package, which=found, run=Npm(package, fails=True))
+
+
+def test_a_new_version_builds_again_as_the_pages_carry_it(tmp_path):
+    package, web = checkout(tmp_path)
+    (tmp_path / "VERSION").write_text("1.0.0\n")
+    npm = Npm(package)
+    webbuild.ensure(package, which=found, run=npm)
+    index = package / "dashboard" / "app" / "index.html"
+    assert not webbuild.stale(web, index.parent)
+    later = index.stat().st_mtime + 10
+    os.utime(tmp_path / "VERSION", (later, later))
+    assert webbuild.stale(web, index.parent)

@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.57.2 - 2026-12-01 - patch
+- The tab icons carry the release in their address (`icons/c.svg?v=1.57.2`): a browser that had tried one of 1.57.0's broken icons kept showing a globe for it after the fix (seen on a node's own browser, where only the one logo never picked before showed), as Chrome remembers an icon that failed. The web build reads VERSION, so a new version builds the pages again before `mulebox setup` sends them.
+
 ## 1.57.1 - 2026-12-01 - patch
 - The tab icons showed nowhere, a globe in Chrome and nothing in Firefox: each SVG began with a comment holding `--`, which XML forbids, so browsers refused the file. The comments are fixed (also in the mockups' SVGs), and a test parses every tab icon.
 - Picking a logo replaces the icon links rather than changing their href, which browsers may ignore.
