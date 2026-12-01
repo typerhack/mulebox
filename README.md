@@ -337,6 +337,9 @@ All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the
 - **Hold a node.** `mulebox hold build-1 -- ssh build-1 ./bench.sh` waits its turn in the line,
   keeps every job off the node while the command runs, and lets go at its end. It ends by itself
   2 minutes after the dev machine goes quiet, and after 2 hours at most.
+- **One job across slots.** List `shards:` on a job, a name and a command each, and `mulebox check`
+  runs them side by side on free slots and nodes. Every shard runs to its end; you get one result,
+  with the first failing shard's exit code and its summary. `--shard <name>` runs one alone.
 - **Files back.** Name a coverage report, Playwright's report and screenshots or a build in `keep:`,
   and `mulebox fetch <id>` brings them into `.mulebox/files/<id>/` after the job, passed or failed.
 - **A pass proves its tests ran.** mulebox reads the summary of pytest, vitest, jest, Pest, PHPUnit,
@@ -495,6 +498,9 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   and a settings window per node for its slots, priority, dev mode, room kept for you and disk rules.
 - **Usage page**: each job's usual and highest peak of cores and memory, on its node's scale, and
   the size that fits every run; on a job's page, each peak under the stage it came in.
+- **Holds and kept files**: a node held for someone shows who holds it and for how long, with its
+  slots hatched and Release in its menu; a job's page lists the files it kept, what was left out
+  and when they go, with a download.
 - **Storage page**: what mulebox holds on each node and what goes when, the automatic cleanup with
   Run now, the history of every cleanup, and the settings history: every change of a node's
   setting with who asked and who confirmed, and Undo.
@@ -546,7 +552,7 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox init` | write `.mulebox.yml` from the project's own files |
-| `mulebox check [job]` | run a job from `.mulebox.yml` (default `check`) on a node; exits with its exit code. `--detach` returns at once with the id, `--again` runs even on files already tested, `--on <node>` on that node alone, `--fewer-tests "<why>"` lets a pass with fewer tests count, `--from-stage <stage>` reruns a failed compose job in its kept containers, `--keep <path>` brings files it made back for `mulebox fetch` |
+| `mulebox check [job]` | run a job from `.mulebox.yml` (default `check`) on a node; exits with its exit code. `--detach` returns at once with the id, `--again` runs even on files already tested, `--on <node>` on that node alone, `--fewer-tests "<why>"` lets a pass with fewer tests count, `--from-stage <stage>` reruns a failed compose job in its kept containers, `--keep <path>` brings files it made back for `mulebox fetch`, `--shard <name>` runs one shard of a sharded job |
 | `mulebox run -- <cmd>` | run any command there, once; `--in <service>` runs it in a compose service, `--bare` without setup and containers, `--take <path>` brings a file it made back |
 | `mulebox hold <node> [-- <cmd>]` | hold a node for yourself: it waits in line, then no job starts there until your command ends or Ctrl-C; `--slots N` for part of it, `--for 30m`, `mulebox release <id>` |
 | `mulebox fetch <id>` | bring the files a job kept (`keep:`, `--keep <path>`) into `.mulebox/files/<id>/` |
