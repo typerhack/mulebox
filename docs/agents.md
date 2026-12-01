@@ -412,7 +412,8 @@ on several nodes, and come back as one result:
 - `--detach` prints a group id (`grp-...`): `mulebox wait` (also `--json`), `status`, `logs`
   (also `--follow` and `--summary`), `cancel` and `fetch` take it like a job id (`fetch` puts
   each shard's files in `<group>/<shard>/`).
-- `keep:` applies to every shard; a shard that makes none of it says it kept nothing.
+- `keep:` applies to every shard; a shard that makes none of it says it kept nothing. Only files
+  a job wrote or changed are kept, never one an earlier run left in the node's folder.
 - `mulebox check test --shard api` runs one shard alone, as a job `test:api` in the same folder
   the group gives it, to work on one failure. `--from-stage` and `--take` are for one job: use
   them with `--shard`.

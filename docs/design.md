@@ -763,6 +763,9 @@ traces, or a build, and an agent brings them to the dev machine when it wants th
 - **What is read.** Plain files inside the folder, reached with no symlink. Symlinks, files that
   cannot be read and paths that match nothing are named in the job's log and in the result, not
   followed.
+- **Only this job's.** A branch's folder outlives its jobs, so a file a `keep:` entry matches
+  counts only if it was written or changed since the job started (2 s of slack); one an earlier
+  run left is named as left out, "from an earlier run" (1.55.1, found in an agent trial).
 - **How much.** `keep_files_max` (200 MB, a node setting, changed from afar like the others), on the
   files' own size. Past it, files go in smallest first until it is full, and the rest are named as
   left out, so a report keeps its many small files over one big trace.

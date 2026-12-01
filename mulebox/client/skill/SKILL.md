@@ -22,7 +22,9 @@ codes, error codes and rules; this skill adds how to work with them.
 Use `mulebox contract --json` if you want to read it with a tool.
 
 If a project has no `.mulebox.yml`, `mulebox init` writes a first version from its files. Read
-what it prints, and correct the file.
+what it prints, and correct the file. If `mulebox contract` itself fails with `[config.invalid]`,
+the file has a mistake: the message names the key and what is allowed. Fix that key, then run
+the contract again; tell the user what you changed.
 
 Before a project's first job, or after changing its toolchain, `needs` or compose files, run
 `mulebox doctor`.
@@ -82,7 +84,9 @@ with.
 
 ## Long jobs
 
-Do not sit blocked on a job that takes minutes. Start it detached, and go on working:
+Do not sit blocked on a job that takes minutes, or may wait minutes in line on a shared node.
+If your tool moves a long command to the background or stops it after a time limit, an attached
+`check` loses its exit code that way: start it detached, and go on working:
 
     mulebox check --detach
 
@@ -151,8 +155,9 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
           keep: [playwright-report/, test-results/**/*.png]
  The job's
   end names the command, `mulebox fetch <job-id>`, which puts them in `.mulebox/files/<job-id>/`
-  (git-ignored). They are kept 7 days, up to 200 MB a job; past that the smallest go first and
-  the rest are named. Read a failed browser test's screenshots there, not in the log.
+  (git-ignored) and lists what arrived. Only files the job wrote or changed are kept: one left in
+  the node's folder by an earlier run is named as left out. They are kept 7 days, up to 200 MB a
+  job; past that the smallest go first and the rest are named. Read a failed browser test's screenshots there, not in the log.
 - To split a slow suite, give a job `shards:`, a name and a command each, in place of `run:`
   (names: lowercase letters, digits and `-`; 2 to 16 shards):
 
@@ -169,8 +174,9 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   from an earlier result). Each shard's notices (its place in line, a check-in, a stuck warning)
   come as they happen, named after it; its log comes in one block when it ends. `--detach`
   prints a group id (`grp-...`), which `wait`, `status`, `logs` (also `--follow`, `--summary`),
-  `cancel` and `fetch` take like a job id; `mulebox wait <group> --json` gives the one result as
-  JSON. `keep:` applies to every shard, so a shard that makes none of it says it kept nothing:
+  `cancel` and `fetch` take like a job id; `check --json` or `mulebox wait <group> --json` ends
+  with one object: `exit`, `group`, `outcome`, `tests_ran` and `shards`, each with its `name`,
+  `job_id`, `outcome`, `exit_code`, `tests` and, when it failed, `summary`. `keep:` applies to every shard, so a shard that makes none of it says it kept nothing:
   that is fine. `fetch` puts each shard's files in `.mulebox/files/<group>/<shard>/`. To work on
   one failing shard: `mulebox check <job> --shard <name>`, which also takes `--from-stage`.
 - `mulebox hold <node> -- <cmd>` holds a node for a person, so no job starts there, until the

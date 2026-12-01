@@ -87,8 +87,21 @@ def fetch(remote: Any, job_id: str, status: dict[str, Any], target: Path, err: T
         os.replace(unpacked, target)
     ensure_dir(target, roots)
     report.status(err, f"{keep_files.summary(files)}, in {target}")
+    _listed(target, err)
     _left_out(files, err)
     return 0
+
+
+LISTED = 10  # file names printed after a fetch; the rest are counted
+
+
+def _listed(target: Path, err: TextIO) -> None:
+    """The files that arrived, so an agent need not look for them."""
+    names = sorted(str(p.relative_to(target)) for p in target.rglob("*") if p.is_file())
+    for name in names[:LISTED]:
+        report.status(err, f"  {name}")
+    if len(names) > LISTED:
+        report.status(err, f"  and {len(names) - LISTED} more")
 
 
 def kept_lines(job_id: str, result: dict[str, Any]) -> list[str]:
