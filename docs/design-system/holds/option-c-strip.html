@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: holds, option C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="holds.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option C</h1>
+        <p class="doc-lead"><b>In the strip.</b> A held node is said once, above the panels on every page, with Release beside it. The node and the waiting jobs carry only the hand and a few words that lead to the strip. A hold that still waits is one short row in the line.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#waiting">Waiting in line</a><a href="#held">The whole node</a><a href="#slots">One slot</a><a href="#release">Release</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="waiting"><h2>Waiting in line</h2>
+    <p>Nothing is held yet, so the strip is empty. The hold is one short row: who and how much. The job behind it says three words.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="c" data-scene="waiting"></div></div><div data-jobs="c" data-scene="waiting"></div></div></div><p class="stage-cap win-cap">The Machines box is as today until the hold has the node.</p>
+  </section>
+  <section class="case" id="held"><h2>Held: the whole node</h2>
+    <p>The strip says who holds which node until when, and how many jobs wait. The lane's state and each waiting job lead to it; the Machines box adds the hand beside the name.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><div data-strip data-scene="held"></div><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="c" data-scene="held"></div></div><div data-jobs="c" data-scene="held"></div></div></div><p class="stage-cap win-cap">The strip is plain, not amber: nothing is wrong. It shows on History, Storage and the other pages too.</p>
+  </section>
+  <section class="case" id="slots"><h2>Held: one slot of two</h2>
+    <p>The strip says one slot; the lane shows only the job in the other slot, with no card for the hold.</p>
+    <div class="stage"><div class="gap"><div data-strip data-scene="slots"></div><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="c" data-scene="slots"></div></div><div data-jobs="c" data-scene="slots"></div></div></div>
+  </section>
+  <section class="case" id="release"><h2>Release, and a hold about to end</h2>
+    <p>Release is the strip's button, asked twice in place. A hold that still waits has it in its three-dots menu.</p>
+    <div class="stage"><div class="figs"><figure class="fig"><figcaption>after Release in the strip: asked once more</figcaption><div data-ask="inline"></div></figure><figure class="menu-fig"><figcaption>the waiting row's menu</figcaption><div data-menu="waiting"></div></figure></div></div><p class="stage-cap win-cap">When dev-1 stops renewing the hold, the strip turns amber for the two minutes before the hold ends by itself:</p><div class="stage"><div data-strip data-scene="quiet"></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>The strip wraps to a few lines with its button under the text.</p>
+    <div class="stage narrow"><div class="gap"><div data-strip data-scene="held"></div><div data-box="c" data-scene="held"></div><div data-jobs="c" data-scene="held"></div></div></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>Seen from every page, said once, with its control. The lane and the top row do not change shape.</li><li><b>Costs</b>The strip is where problems are told (a resting node, low disk); a hold is a choice, and with two holds and a warning the strip grows tall. A whole lane with nothing in it but waiting jobs looks idle until the strip is read.</li><li><b>Needs</b>The same data as option A.</li></ul>
+  <p class="foot">Static page with example data: dev-1 asked for build-1 (2 slots) with <code>mulebox hold build-1</code>, for 2 hours at most. The sentences under waiting jobs are the coordinator's own (coordinator/node_hold.py, views.py). The icon is a hand, in ink like the frozen and paused marks: a hold is someone's choice, not a fault. Release answers a click; nothing is saved.</p>
+</div>
+<script src="holds.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

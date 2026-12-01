@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: kept files, option C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option C</h1>
+        <p class="doc-lead"><b>Browse the files.</b> The page lists the files themselves as a tree: each has its own download, screenshots show as pictures, and an HTML report opens in the browser. A row's count is a button that downloads the pack without opening the job.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#rows">Finished rows</a><a href="#page">The job's page</a><a href="#bits">The other situations</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="rows"><h2>Finished rows</h2>
+    <p>The count is a button. It opens a small panel with the size, the date and the download, so a pack can be taken from the list; the first row's is open here.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><p class="as-today">The top row (CPU, Memory, Disk, Machines), as today.</p><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="c" data-open="e2e" data-only=""></ol></div></section></div></div><p class="stage-cap win-cap">The panel is the first button a finished row would have.</p>
+  </section>
+  <section class="case" id="page"><h2>The job's page</h2>
+    <p>A Files panel across the page, under Stages and the log. Folders open and close; a file has its size and a download; pictures are shown small; the report has "Open report". What was left out is listed under the tree.</p>
+    <div class="stage"><div data-page="c"></div></div><p class="stage-cap win-cap">Every part of the tree needs new API: the list of files in a pack, one file out of it, and a safe way to show a job's own HTML (another origin or a sandbox, as it is code a job wrote).</p>
+  </section>
+  <section class="case" id="bits"><h2>The same panel in the other situations</h2>
+    <p>A pass with nothing left out, a job whose entries matched nothing, and a job older than 7 days.</p>
+    <div class="stage"><div class="figs" data-bits="c"></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>A file's name is cut in the middle of the row, never its size; buttons keep their icon.</p>
+    <div class="stage narrow"><div class="gap"><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="c" data-open="" data-only="e2e,unit"></ol></div></section><div data-part="c"></div></div></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>One screenshot is one click away, with no 180 MB pack to download and unpack. The owner sees the failure where the job is.</li><li><b>Costs</b>By far the most to build and to keep safe: the coordinator reads inside packs, and serves files a job wrote. It grows toward an artifact browser, which mulebox left to GitHub for CI runs.</li><li><b>Needs</b>The pack route, plus a file list (<code>GET /api/jobs/{id}/files</code>), single files (<code>/files/{path}</code>) and sandboxed HTML: all new.</li></ul>
+  <p class="foot">Static page with example data: example-app / e2e failed and kept 23 files of the 5 entries its <code>keep:</code> names; one trace went past the node's keep_files_max, one entry matched nothing, one is a link. The reasons are the worker's own words (worker/files_out.py). Sizes are 1000-based, as everywhere. What opens answers a click; nothing is downloaded.</p>
+</div>
+<script src="files.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

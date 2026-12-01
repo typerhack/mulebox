@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: holds, option A (Fable suggests)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="holds.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option A <span class="pick-tag">Fable suggests</span></h1>
+        <p class="doc-lead"><b>A row and a card, like a job's.</b> The hold waits in the line as a row of its own and, once it has the node, sits where the running jobs sit, with the time it has left. Release is in its three-dots menu, as Cancel is for a job.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#waiting">Waiting in line</a><a href="#held">The whole node</a><a href="#slots">One slot</a><a href="#release">Release</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="waiting"><h2>Waiting in line</h2>
+    <p>The hold is row 2: a hand, who it is for, how much it takes and for how long, then the coordinator's sentence on when its turn comes. It moves with the same arrows as a job. The job behind it says why it waits.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="a" data-scene="waiting"></div></div><div data-jobs="a" data-scene="waiting"></div></div></div><p class="stage-cap win-cap">The Machines box is as today: both slots of build-1 run jobs.</p>
+  </section>
+  <section class="case" id="held"><h2>Held: the whole node</h2>
+    <p>The card takes the place of the running jobs. Its meter is the time used of the 2 hours; the figure beside it counts down. Waiting jobs carry the coordinator's sentence.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="a" data-scene="held"></div></div><div data-jobs="a" data-scene="held"></div></div></div><p class="stage-cap win-cap">The Machines box shows both slots as taken, as for two running jobs. It does not say that a person holds them; the lane does.</p>
+  </section>
+  <section class="case" id="slots"><h2>Held: one slot of two</h2>
+    <p>With <code>--slots 1</code> the card sits beside the job that runs in the other slot. Waiting jobs give no reason: they wait for a slot, as on any busy node.</p>
+    <div class="stage"><div class="gap"><div class="top-row"><p class="as-today">CPU, Memory and Disk, as today.</p><div data-box="a" data-scene="slots"></div></div><div data-jobs="a" data-scene="slots"></div></div></div>
+  </section>
+  <section class="case" id="release"><h2>Release, and a hold about to end</h2>
+    <p>Release is the first item of the hold's three-dots menu, on the card and on the waiting row. It is asked twice, with Keep hold where the pointer already is.</p>
+    <div class="stage"><div class="figs"><figure class="menu-fig"><figcaption>the card's menu, open (press Release to try)</figcaption><div data-menu="held"></div></figure><figure class="menu-fig"><figcaption>after Release: asked once more</figcaption><div data-ask="menu"></div></figure><figure class="menu-fig"><figcaption>the waiting row's menu</figcaption><div data-menu="waiting"></div></figure></div></div><p class="stage-cap win-cap">When dev-1 stops renewing the hold (a closed lid, a lost link), the card says so in the warning colour for the two minutes before the hold ends by itself:</p><div class="stage"><div data-jobs="a" data-scene="quiet"></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>The card and the rows stack; the reason wraps under the name and buttons are 44 px high.</p>
+    <div class="stage narrow"><div class="gap"><div data-box="a" data-scene="held"></div><div data-jobs="a" data-scene="held"></div></div></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>Nothing new to learn: a hold reads as the two things the page already has, a waiting row and a card, and its controls are where a job's are.</li><li><b>Costs</b>The Machines box cannot tell a held slot from a busy one (option B's slot boxes fix that). The full sentence repeats under every waiting job.</li><li><b>Needs</b>No new data: queue rows already carry kind, node, slots, holder, start and limit. Release can use today's cancel route.</li></ul>
+  <p class="foot">Static page with example data: dev-1 asked for build-1 (2 slots) with <code>mulebox hold build-1</code>, for 2 hours at most. The sentences under waiting jobs are the coordinator's own (coordinator/node_hold.py, views.py). The icon is a hand, in ink like the frozen and paused marks: a hold is someone's choice, not a fault. Release answers a click; nothing is saved.</p>
+</div>
+<script src="holds.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

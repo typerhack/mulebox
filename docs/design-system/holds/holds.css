@@ -1,0 +1,84 @@
+/* The "holds on the dashboard" mockups of 2026-12-01 (M14.16): how a person's hold on a node
+   shows while it waits in line and while it holds the node or some of its slots, and where
+   Release lives. On top of the resting mockups' file; every colour, size, space, corner and
+   duration is a token of tokens.css or derived from one. */
+@import "../resting/resting.css";
+
+:root { --hatch-held: repeating-linear-gradient(135deg, var(--text-1) 0 var(--hair), transparent var(--hair) calc(var(--hair) * 2.5)); }
+
+/* A hold is a mark on a node, like paused or frozen: drawn in ink, never in a status colour.
+   Only a hold about to end because its dev machine went quiet takes the warning colour. */
+.st[data-state="held"] { --st: var(--text-1); }
+.st[data-state="held"] > svg, .hold-name > svg, .band > svg, .hold-strip > svg { stroke-width: calc(var(--icon-stroke) + 0.25); }
+[data-quiet] { --tone: var(--status-warning); }
+
+/* A lane with both halves: running on the left, the line on the right, stacked when narrow. */
+.halves { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.halves > div { display: grid; gap: var(--space-2); min-width: 0; }
+.halves > div + div { padding-left: var(--space-5); border-left: 1px solid var(--border); }
+.halves.one { grid-template-columns: minmax(0, 1fr); }
+.narrow .halves { grid-template-columns: minmax(0, 1fr); }
+.narrow .halves > div + div { padding: var(--space-3) 0 0; border-left: 0; border-top: 1px solid var(--border); }
+@media (max-width: 860px) {
+  .halves { grid-template-columns: minmax(0, 1fr); }
+  .halves > div + div { padding: var(--space-3) 0 0; border-left: 0; border-top: 1px solid var(--border); }
+}
+.job-card .job-name, .hold-name b { font-weight: 600; }
+.job-side { align-self: flex-start; }
+
+/* The hold's own words: who, how much, and until when. */
+.hold-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.hold-why { flex: 1 0 100%; max-width: var(--read); color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.hold-why.short { flex: 0 1 auto; display: inline-flex; align-items: center; gap: var(--space-1); align-self: center; white-space: nowrap; }
+a.hold-why { text-underline-offset: var(--space-1); }
+.hold-card .hold-note { color: var(--text-2); font-size: var(--text-sm); }
+.quiet { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); }
+.quiet > svg { flex: none; margin-top: var(--hair); color: var(--status-warning); stroke-width: calc(var(--icon-stroke) + 0.25); }
+.meter[data-quiet] > i { background: var(--status-warning); }
+
+/* Option B: the hold as a band on the node's lane, and as a line across the waiting list. */
+.band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+.band > svg { flex: none; }
+.band > div { display: grid; gap: var(--space-1); flex: 1 1 var(--col-l); min-width: 0; }
+.band p { max-width: var(--read); }
+.band p > span, .hold-strip p > span { color: var(--text-2); }
+.band .meter-row { max-width: calc(var(--col-xl) * 1.5); }
+.wait-row.barrier { margin: 0 calc(var(--space-2) * -1); padding: var(--space-2); border-block: 1px dashed var(--border-strong); background: var(--surface-2); }
+.wait-row.barrier + .wait-row { border-top: 0; }
+.barrier .wait-main > p { min-width: 0; }
+.barrier .wait-main > p > span { color: var(--text-2); }
+.below > .pos, .below .job-name { color: var(--text-2); }
+/* A held slot: hatched in ink, so it is told from a busy one (solid) and a free one (empty). */
+.slot-boxes > i.held { border-color: var(--text-1); background: var(--hatch-held); }
+.key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); color: var(--text-2); font-size: var(--text-sm); }
+.key > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Option C: one line in the strip above the panels. */
+.hold-strip { scroll-margin-top: var(--space-4); }
+.hold-strip.warn { border-color: var(--status-warning); background: var(--status-warning-soft); }
+.hold-strip.warn > svg { color: var(--status-warning); }
+.hold-strip.calm > svg { color: var(--text-1); }
+
+/* Release is asked twice, like Cancel job: the first press puts "Keep hold" under the pointer. */
+.rel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.rel > output { color: var(--text-2); font-size: var(--text-sm); }
+.rel .btn.danger { border-color: var(--status-danger); background: var(--surface-1); color: var(--text-1); }
+.rel .btn.danger > svg { color: var(--status-danger); }
+.rel .btn.danger:hover { background: var(--status-danger); color: var(--on-danger); }
+.rel .btn.danger:hover > svg { color: inherit; }
+.menu-fig { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.menu-fig > figcaption, .fig > figcaption { color: var(--text-2); font: var(--text-xs)/1.5 var(--font-mono); }
+.menu { --menu-w: calc(var(--space-7) * 8); }
+.menu-item { border: 0; border-radius: var(--radius-s); background: none; padding: var(--space-2); text-align: left; }
+.menu-ask { display: grid; gap: var(--space-2); padding: var(--space-2); }
+.menu-ask p { font-size: var(--text-sm); }
+.fig { display: grid; gap: var(--space-1); min-width: 0; margin: 0; }
+.figs { display: grid; gap: var(--space-4) var(--space-3); align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-xl)), 1fr)); }
+.api { margin-top: var(--space-4); }
+.api code { white-space: nowrap; }
+
+.narrow .wait-row { grid-template-columns: auto minmax(0, 1fr); }
+.narrow .wait-row > .wait-side { grid-column: 2; }
+.narrow .wait-row > .wait-side > .wait-time { margin-right: auto; }
+.case .facts dd code { display: inline; }
