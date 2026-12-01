@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.53.2 - 2026-12-01 - patch
+- docs/phases.md: M24.5 done on the real node.
+
 ## 1.53.1 - 2026-12-01 - patch
 - Mockups for M14.16 (docs/design-system/holds/) and M14.17 (docs/design-system/files/), three options each by Fable; the user picked holds A with B's hatched slots, and the Files panel of B with A's row hint.
 
