@@ -4,6 +4,7 @@ otherwise, all under the same guards. The classic page is gone, and so are its r
 import asyncio
 import re
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
@@ -116,3 +117,16 @@ def test_the_sign_in_source_works_under_the_policy_and_keeps_its_contract():
     assert 'href="/src/login/login.css"' in page
     config = (WEB / "vite.config.ts").read_text(encoding="utf-8")
     assert '"login.css"' in config and '"fonts/[name][extname]"' in config  # PUBLIC_PATHS' names
+
+
+@pytest.mark.skipif(not (WEB / "public" / "icons").is_dir(), reason="no web/ beside the package")
+def test_every_tab_icon_is_well_formed_and_has_a_home_screen_copy():
+    # A browser shows no icon at all for an SVG that is not well-formed XML, such as one with
+    # `--` inside a comment (1.57.0 shipped four).
+    icons = WEB / "public" / "icons"
+    marks = sorted(path.stem for path in icons.glob("*.svg"))
+    assert marks == ["a", "b", "c", "d"]
+    for mark in marks:
+        root = ElementTree.parse(icons / f"{mark}.svg").getroot()
+        assert root.tag == "{http://www.w3.org/2000/svg}svg"
+        assert (icons / f"{mark}-180.png").read_bytes().startswith(b"\x89PNG")

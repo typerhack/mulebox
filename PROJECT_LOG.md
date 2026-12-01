@@ -8,6 +8,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.57.1 - 2026-12-01 - patch
+- The tab icons showed nowhere, a globe in Chrome and nothing in Firefox: each SVG began with a comment holding `--`, which XML forbids, so browsers refused the file. The comments are fixed (also in the mockups' SVGs), and a test parses every tab icon.
+- Picking a logo replaces the icon links rather than changing their href, which browsers may ignore.
+
 ## 1.57.0 - 2026-12-01 - minor
 - A logo, the user's ask: four marks made by Fable (docs/design-system/logo/), and the user picked C, Shoe gauge, a mule's shoe drawn as a gauge with the load in teal. The other three (Ears, Pack m, Pack mule) stay as choices: a Logo page (`#/logo`, from a button beside the theme switch) shows all four like the mockups, and the pick is kept per browser like the theme.
 - The mark sits beside the name in the header, and the browser tab and a home screen show it (`web/public/icons/`, an SVG per mark that follows the browser's colour scheme and a 180 px PNG). The sign-in page loads the default's icon, now public on the LAN listener with the fonts.
