@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Any, TextIO
 
-from mulebox.client import json_end, report
+from mulebox.client import dev_machine, json_end, report
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
 from mulebox.common import units
@@ -61,7 +61,8 @@ def _hold(args: argparse.Namespace) -> int:
         raise UsageError("--slots must be 1 or more; leave it out for the whole node")
     remote = connect()
     made = _ask(remote, action="make", node=args.node, slots=args.slots,
-                for_s=seconds(args.for_), next=args.next)
+                for_s=seconds(args.for_), next=args.next,
+                client=dev_machine.said()["client"])  # who holds it, on the dashboard
     json_end.record(job_id=made["job_id"], node=args.node)
     return Holder(remote, made["job_id"], sys.stderr).run(argv, made)
 
