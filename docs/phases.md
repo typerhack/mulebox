@@ -184,6 +184,11 @@ queue and returns the same result as running it locally.
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release (only when the user declares it). Declared by the user 2026-11-11 (1.0.0)
       and tagged `v1.0.0`; how the release went is in PROJECT_LOG.md.
+- [ ] M6.6 Signed release tags (agreed with the user 2026-11-30): every release tag from the next
+      release on is signed with an SSH key (`git tag -s`), the key added on GitHub as a signing key,
+      and docs/releasing.md says how. PyPI's trusted-publishing attestations already prove where a
+      package came from; a signed tag proves who made the release. Done when: the next release's
+      tag shows "Verified" on GitHub and `git tag -v` passes against the allowed signers file.
 
 ## M7: Agents
 Order agreed with the user on 2026-11-04.
@@ -556,6 +561,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       (Unsaved, then "Saved"); its two jobs moved ahead, their rows saying "ahead: project high",
       the other's "in order of arrival". The rules were reset to the defaults and the drill removed.
       Found there and fixed 1.17.6: after Save the focus dropped to the page, so Escape did nothing.
+- [ ] M14.16 Holds on the dashboard (the user's ask, 2026-12-01; the hold itself is M23.10): a
+      waiting or held node shows the hold, its holder, how much it takes and when it ends, with
+      release from the page. Mockups to pick from first. Done when: on the deployed dashboard in
+      Edge, a real hold shows waiting and then held, and Release from the page frees the node.
+- [ ] M14.17 Kept files on the dashboard (the user's ask, 2026-12-01; the files are M24.3): a job
+      that kept files shows them on its page, with a download, and what was left out. Mockups to
+      pick from first. Done when: on the deployed dashboard in Edge, a real job's kept files
+      download from its page and match what `mulebox fetch` brings.
 
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it

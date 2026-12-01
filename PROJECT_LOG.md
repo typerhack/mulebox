@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.52.3 - 2026-12-01 - patch
+- docs/phases.md: M6.6 signed release tags, M14.16 holds and M14.17 kept files on the dashboard, the user's asks.
+
 ## 1.52.2 - 2026-11-26 - patch
 - docs/phases.md: M26.1 done on the real node.
 
