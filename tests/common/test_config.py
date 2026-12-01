@@ -259,3 +259,10 @@ def test_an_isolated_job_may_name_its_own_image(tmp_path):
 ])
 def test_isolation_mistakes_are_config_errors(tmp_path, extra, words):
     assert words in str(error_for(tmp_path, MINIMAL + extra))
+
+
+def test_a_toolchain_no_job_installs_is_refused(tmp_path):
+    """Found by an agent: `python` was accepted, doctor said a job would install it, and the
+    job exited 5."""
+    err = error_for(tmp_path, MINIMAL + 'toolchain:\n  python: "3.12"\n')
+    assert "toolchain.python" in str(err) and "installs only node and pnpm" in str(err)

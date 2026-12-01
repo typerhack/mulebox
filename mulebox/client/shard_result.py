@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, TextIO
 
-from mulebox.client import json_end, report, summary
+from mulebox.client import json_end, report, summary, test_lines
 from mulebox.client.test_lines import EXIT_TESTS
 
 # Worst first, after a shard's own failing command, which comes before all of them: proof of
@@ -14,12 +14,21 @@ _RANKED = (EXIT_TESTS, report.EXIT_TIMED_OUT, report.EXIT_STOPPED, report.EXIT_I
            report.EXIT_NOT_STARTED, report.EXIT_CANCELLED)
 
 
-def code_of(codes: list[int]) -> int:
-    """The group's exit code from its shards' codes, in the file's order: the first failing
+def own_failure(result: dict[str, Any]) -> bool:
+    """Did the shard's own command fail? Told by the result, never by the number: a command may
+    exit 5 or 8 itself, which are also mulebox's codes."""
+    code = result.get("exit_code")
+    return (result.get("outcome") == "failed" and isinstance(code, int) and code != 0
+            and not report.stopped(result) and not test_lines.failed_on_tests(result))
+
+
+def code_of(results: list[dict[str, Any]]) -> int:
+    """The group's exit code from its shards' results, in the file's order: the first failing
     command's own code, else the worst of mulebox's codes, else 0."""
-    for code in codes:
-        if code != 0 and code not in _RANKED:
-            return code
+    for result in results:
+        if own_failure(result):
+            return report.exit_code_for(result)
+    codes = [report.exit_code_for(result) for result in results]
     return next((code for code in _RANKED if code in codes), 0)
 
 
@@ -39,7 +48,7 @@ def tests_ran(results: list[dict[str, Any]]) -> int | None:
 def finish(group: str, sent: list[Any], err: TextIO) -> int:
     """Print the group's end and record it for --json; the group's exit code."""
     results = [shard.result or {} for shard in sent]
-    code = code_of([report.exit_code_for(result) for result in results])
+    code = code_of(results)
     ran = tests_ran(results)
     report.status(err, f"group {group}: {'passed' if code == 0 else 'failed'}, exit {code}"
                   + (f"; {ran} tests ran in all" if ran is not None else ""))

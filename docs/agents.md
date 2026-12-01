@@ -407,12 +407,16 @@ on several nodes, and come back as one result:
   block; the end gives a line per shard, the tests of all of them, and the summary of each
   failed shard. The exit code is the first failing shard's own, else the worst of mulebox's
   codes (8, 124, 76, 75, 5, 130), else 0. `--json` gives `shards` in the end object.
-- `--detach` prints a group id (`grp-...`): `mulebox wait`, `status`, `logs`, `cancel` and
-  `fetch` take it like a job id (`fetch` puts each shard's files in `<group>/<shard>/`).
-- `mulebox check test --shard api` runs one shard alone, as a plain job `test:api`, to work on
-  one failure. `--from-stage` and `--take` are for one job: use them with `--shard`.
-- With `--detach`, a group always runs: a result on the same files is given back per shard only
-  to an attached `check`.
+- Each shard's notices (its place in line, a check-in, a stuck warning) are printed as they
+  come, named after it; its log in one block when it ends.
+- `--detach` prints a group id (`grp-...`): `mulebox wait` (also `--json`), `status`, `logs`
+  (also `--follow` and `--summary`), `cancel` and `fetch` take it like a job id (`fetch` puts
+  each shard's files in `<group>/<shard>/`).
+- `keep:` applies to every shard; a shard that makes none of it says it kept nothing.
+- `mulebox check test --shard api` runs one shard alone, as a job `test:api` in the same folder
+  the group gives it, to work on one failure. `--from-stage` and `--take` are for one job: use
+  them with `--shard`.
+- A sharded check always runs: it is never answered from an earlier result.
 
 ## 2. Setting up a project (`.mulebox.yml`)
 
@@ -433,10 +437,11 @@ and pull requests.
 
 ```yaml
 project: example-app            # letters, digits, '.', '_', '-'
-toolchain:                      # exact versions, quoted
+toolchain:                      # exact versions, quoted; only node and pnpm install themselves
   node: "22.22.3"
   pnpm: "11.22.0"
   # xcode: "16.2"               # Mac nodes only; the node must have it, a job never installs it
+                                # anything else (python, php) is refused: the node's own is used
 needs: []                       # worker capabilities, e.g. [playwright]
 env:                            # throwaway CI values only, never real secrets
   CI: "1"

@@ -23,8 +23,12 @@ is_group = shard_names.is_group_id
 def members(remote: Any, group: str) -> list[shards.Shard]:
     """The group's shards, in the file's order, named by the part after `<job>:`."""
     jobs = remote.call(request(MessageType.GROUP, group=group)).body.get("jobs") or []
-    return [shards.Shard(str(job["job"]).rpartition(shard_names.SEPARATOR)[2], job["job_id"])
-            for job in jobs]
+    found = [(str(job["job"]).rpartition(shard_names.SEPARATOR)[2], job["job_id"]) for job in jobs]
+    for name, job_id in found:  # a shard's name becomes a folder here (fetch): never a path
+        if shard_names.name_problem(name):
+            raise MuleboxError(f"group {group} lists a shard {name!r} ({job_id}) that is not a "
+                               "shard name; nothing was done", error_code="request.invalid")
+    return [shards.Shard(name, job_id) for name, job_id in found]
 
 
 def wait(remote: Any, group: str, io: Streams) -> int:

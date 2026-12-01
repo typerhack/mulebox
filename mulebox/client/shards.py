@@ -38,16 +38,20 @@ def of(project: ProjectConfig, name: str) -> shards.Shards:
     return project.job_options.get(name, JobOptions()).shards
 
 
-def alone(project: ProjectConfig, name: str, shard: str) -> tuple[ProjectConfig, str]:
-    """`check <job> --shard <name>`: the project with that shard as a plain job of its own."""
+def alone(project: ProjectConfig, name: str, shard: str) -> tuple[ProjectConfig, str, dict]:
+    """`check <job> --shard <name>`: the project with that shard as a job of its own, and what
+    its submit adds: the shard's own folder on the node, so a `--from-stage` rerun reads the
+    same files its kept containers mount (a folder needs a group: one of its own)."""
     found = dict(of(project, name))
     if shard not in found:
         known = ", ".join(found) or "none"
         raise ValueError(f"job {name!r} has no shard {shard!r} (shards: {known})")
     target = shards.job_name(name, shard)
     options = dataclasses.replace(project.job_options[name], shards=())
+    folder = shards.folder_of(tuple(found.items()), shard)
+    extra = {"group": shards.new_group(), "folder": folder} if folder else {}
     return dataclasses.replace(project, jobs={**project.jobs, target: found[shard]},
-                               job_options={**project.job_options, target: options}), target
+                               job_options={**project.job_options, target: options}), target, extra
 
 
 @dataclasses.dataclass
@@ -56,6 +60,7 @@ class Shard:
     job_id: str
     result: dict[str, Any] | None = None  # set once it ended
     watcher: Watcher | None = None
+    kept: bool = True  # the coordinator kept the group (an older one does not)
 
 
 def run(project: ProjectConfig, name: str, root: Path, remote: Any,
@@ -75,7 +80,7 @@ def run(project: ProjectConfig, name: str, root: Path, remote: Any,
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")
         for shard, command in groups:
             body = submit_body(project, shards.job_name(name, shard), ["bash", "-e", "-c", command],
-                               snap, detach, reuse=not (again or fewer_tests or detach), on=on,
+                               snap, detach, reuse=False, on=on,
                                fewer_tests=fewer_tests, group=group,
                                folder=shards.folder_of(groups, shard))
             reply = send_job.submit(remote, body).body
@@ -85,12 +90,13 @@ def run(project: ProjectConfig, name: str, root: Path, remote: Any,
                 if reply.get("group") != group and "already" not in reply:
                     report.status(io.err, OLD_NODE)
             sent.append(_sent(shard, reply, io))
+            sent[-1].kept = reply.get("group") == group
             send_job.upload(remote, sent[-1].job_id, reply, snap, io.err)
         snap.discard()
         report.status(io.err, f"group {group} ({project.project} {name}): {len(sent)} shards, "
                       + ", ".join(f"{s.name} {s.job_id}" for s in sent))
         if detach:
-            return _left_running(group, sent, io)
+            return _left_running(group, sent, io, kept=sent[0].kept)
         follow(remote, sent, io)
     except KeyboardInterrupt:
         return cancel(remote, sent, io)
@@ -109,7 +115,16 @@ def _sent(shard: str, reply: dict[str, Any], io: Streams) -> Shard:
     return Shard(shard, reply["job_id"], result=done)
 
 
-def _left_running(group: str, sent: list[Shard], io: Streams) -> int:
+def _left_running(group: str, sent: list[Shard], io: Streams, kept: bool = True) -> int:
+    if not kept:  # an older coordinator: no group to wait on, only its jobs
+        for shard in sent:
+            io.out.write(f"{shard.job_id}\n")
+        io.out.flush()
+        json_end.record(detached=True, jobs={s.name: s.job_id for s in sent})
+        report.status(io.err, "the coordinator is older than shards, so there is no group to come "
+                      "back to: wait on each job, " + ", ".join(
+                          f"mulebox wait {s.job_id} ({s.name})" for s in sent))
+        return 0
     io.out.write(f"{group}\n")
     io.out.flush()
     json_end.record(group=group, detached=True, jobs={s.name: s.job_id for s in sent})
@@ -123,7 +138,7 @@ def follow(remote: Any, sent: list[Shard], io: Streams, lease: bool = True) -> N
     ended: queue.Queue[tuple[Shard, BaseException | None]] = queue.Queue()
     left = [s for s in sent if s.result is None]
     for shard in left:
-        shard.watcher = Watcher(remote, Streams(out=textio.StringIO(), err=textio.StringIO(),
+        shard.watcher = Watcher(remote, Streams(out=textio.StringIO(), err=Said(shard.name, io.err),
                                                 sleep=io.sleep, clock=io.clock))
         shard.watcher.job_id = shard.job_id
         threading.Thread(target=_follow_one, args=(shard, lease, ended), daemon=True,
@@ -142,6 +157,32 @@ def follow(remote: Any, sent: list[Shard], io: Streams, lease: bool = True) -> N
         io.out.flush()
     if lost:
         raise lost[0]
+
+
+class Said:
+    """A shard's notices as they come (its place in line, a check-in question, a stuck warning,
+    a lost connection), each line named after the shard; its log stays buffered."""
+
+    _lock = threading.Lock()
+
+    def __init__(self, name: str, err: Any) -> None:
+        self.name, self.err, self.part = name, err, ""
+
+    def write(self, text: str) -> int:
+        self.part += text
+        *lines, self.part = self.part.split("\n")
+        with self._lock:
+            for line in lines:
+                said = line.removeprefix(report.PREFIX)
+                self.err.write(f"{report.PREFIX if said != line else ''}shard {self.name}: {said}\n")
+            self.err.flush()
+        return len(text)
+
+    def flush(self) -> None:
+        pass
+
+    def isatty(self) -> bool:
+        return False
 
 
 def _next(ended: queue.Queue) -> tuple[Shard, BaseException | None]:

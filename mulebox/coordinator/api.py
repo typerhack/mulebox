@@ -105,7 +105,9 @@ def submit(req: Request) -> Message:
         if names is not None:
             branch_lists.seen(conn, fields["project"], fields["client"], names, req.now)
         job = st.find_by_key(conn, fields["idempotency_key"])
-        same = reuse.earlier(conn, fields, req.now) if job is None and v.flag(body, "reuse") else None
+        # a group never reuses: a reused job stays in its own group, and this one would miss it
+        fresh = job is None and v.flag(body, "reuse") and not fields.get("group_id")
+        same = reuse.earlier(conn, fields, req.now) if fresh else None
         if same is not None:
             return _already(req, conn, same, fields)
         again = rerun.plan(conn, fields, req.now) if job is None and fields["from_stage"] else None
