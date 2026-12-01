@@ -92,3 +92,19 @@ def test_options_go_anywhere_and_only_what_follows_dashes_is_the_command():
     assert (args.node, args.slots, args.for_, args.argv) == ("build-1", 1, "30m", [])
     args = parse(["hold", "--next", "build-1", "--", "ssh", "build-1", "-v", "--slots", "2"])
     assert args.next and args.slots == 0 and args.argv == ["ssh", "build-1", "-v", "--slots", "2"]
+
+
+def test_a_hold_names_the_dev_machine_that_holds_it(monkeypatch):
+    """The dashboard says who holds a node; without the name the coordinator had only "hold"."""
+    sent = []
+
+    class Asked(Remote):
+        def call(self, msg):
+            sent.append(msg.body)
+            return super().call(msg)
+
+    monkeypatch.setattr(hold, "connect", lambda: Asked(HELD))
+    monkeypatch.setattr(hold.Holder, "run", lambda self, argv, made: 0)
+    from mulebox import cli
+    assert cli.main(["hold", "build-1", "--slots", "1"]) == 0
+    assert sent[-1]["action"] == "make" and sent[-1]["client"] == "alice-laptop"

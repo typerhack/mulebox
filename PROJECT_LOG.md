@@ -8,6 +8,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.1 - 2026-12-01 - patch
+- `mulebox hold` sends the dev machine's name, so the dashboard's hold card and row say who holds a node; it read "hold". Found in the M14.16 drill.
+- docs/phases.md: M14.16 and M14.17 done on the deployed dashboard.
+
 ## 1.54.0 - 2026-12-01 - minor
 M14.16 and M14.17, the user's picks of the mockups (design-system/holds/, files/):
 - Holds on the dashboard: a waiting hold is a row in the line with its moves; a held node shows a card where its jobs run, with holder, how much it takes and the time left, and its held slots hatched in the Machines box; Release in the card's menu asks twice, "Keep hold" first, and goes through `POST /api/jobs/<id>/release`, recorded as `mulebox release` records it. A machine's `free_slots` now leaves out held slots.
