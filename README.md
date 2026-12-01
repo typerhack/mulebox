@@ -169,6 +169,8 @@ theme and follows the system's by default.
 | A node's slots, priority and dev mode, with the suggestion | Rules for the order of the line |
 | ![The Storage page: a node's disk as one ruler with its reserve, the automatic cleanup and what it last did, then every project and its branch folders with what happens to each](docs/images/storage-dark.png) | ![The Storage tab of a node's settings: the space mulebox may use beside the disk floor, when unused folders go and idle ones are slimmed, the latest folder, cleaning up on its own, cleaning Docker too, and idle projects](docs/images/storage-settings-light.png) |
 | What mulebox holds on a node, and what goes when | A node's disk settings, with what they would do |
+| ![Holds: build-1 held whole by one dev machine with jobs waiting for it, build-2 with one slot held beside a running job, and a hold waiting in line](docs/images/holds-dark.png) | ![A finished job's Files panel: each keep entry, what was left out and why, when the files go, Download all and the fetch command](docs/images/files-light.png) |
+| A node held for someone, and jobs waiting for it | The files a job kept, with a download |
 
 The Storage page shows, per node, what mulebox holds on its disk and what happens to each part: the
 disk as one ruler with the free-space reserve at its end, every project and its branch folders

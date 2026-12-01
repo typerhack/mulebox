@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.6 - 2026-12-01 - patch
+- README: screenshots of holds and of a job's kept files, from the stand-in data (tools/screenshots.py `holds-dark`, `files-light`).
+
 ## 1.54.5 - 2026-12-01 - patch
 - Released 1.54.4 to PyPI with the first signed tag, `v1.54.4`, verified on GitHub; M6.6 done.
 
