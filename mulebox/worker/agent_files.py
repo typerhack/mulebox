@@ -64,7 +64,7 @@ class KeepingFiles:
 
     def _pack_files(self, job: ActiveJob) -> None:
         gathered = files_out.gather(job.tree, job.keep_files,
-                                    self.node.storage.keep_files_bytes())
+                                    self.node.storage.keep_files_bytes(), since=job.started_at)
         job.files_gathered = gathered
         if gathered.files:
             job.files_pack = files_out.pack(job.tree, gathered, self.paths.staging,

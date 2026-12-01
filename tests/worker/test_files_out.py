@@ -80,3 +80,24 @@ def test_the_pack_holds_the_files_by_their_project_paths_and_no_owner(tmp_path):
         assert all(m.uid == 0 and m.uname == "" and m.isfile() for m in members.values())
         assert tar.extractfile("r/b/c.txt").read() == b"gamma"
     assert files_out.leftovers(staging, roots) == 1 and not path.exists()
+
+
+def test_a_file_from_an_earlier_run_is_not_this_jobs(tmp_path):
+    """Found by an agent: the branch's folder outlives a job, so a report an earlier run left
+    came back as if this job had made it."""
+    import time
+    make(tmp_path, {"report/old.html": b"old", "report/new.html": b"new"})
+    started = time.time()
+    os.utime(tmp_path / "report/old.html", (started - 3600, started - 3600))
+    got = files_out.gather(tmp_path, ["report/"], 10**6, since=started)
+    assert names(got) == ["report/new.html"]
+    assert got.left_out == ["report/old.html: from an earlier run: this job did not write it"]
+
+
+def test_an_entry_with_only_old_files_does_not_read_as_matching_nothing(tmp_path):
+    import time
+    make(tmp_path, {"report/old.html": b"old"})
+    started = time.time()
+    os.utime(tmp_path / "report/old.html", (started - 3600, started - 3600))
+    got = files_out.gather(tmp_path, ["report/"], 10**6, since=started)
+    assert got.files == [] and len(got.left_out) == 1 and "matches nothing" not in got.left_out[0]

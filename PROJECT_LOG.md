@@ -8,6 +8,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.55.1 - 2026-12-01 - patch
+From a second agent trial on 1.55.0 (it needed nothing beyond the skill and the contract):
+- Kept files are only those the job wrote or changed: a report an earlier run left in the node's branch folder came back as this job's. Such a file is named as left out, "from an earlier run".
+- `mulebox fetch` lists the files that arrived (up to 10).
+- The skill: start detached when a tool may move a long command to the background or stop it, the end object of a sharded `--json`, and what to do when `mulebox contract` fails on the file.
+
 ## 1.55.0 - 2026-12-01 - minor
 From a review of today's work by Sol, and two agent trials of the skill (a Claude agent, and Codex
 reading SKILL.md), each given a throwaway project and user-style requests:

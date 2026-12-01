@@ -75,7 +75,8 @@ def _unlinked(tree: Path, rel: str) -> bool:
     return os.path.realpath(os.path.join(real, rel)) == os.path.normpath(os.path.join(real, rel))
 
 
-def _walk(tree: Path, entry: str, found: dict[str, int], out: Gathered) -> None:
+def _walk(tree: Path, entry: str, found: dict[str, int], out: Gathered,
+          since: float | None = None) -> None:
     bare = entry.rstrip("/")
     start = bare if "*" not in bare else _start(bare)
     if start and not _unlinked(tree, start):
@@ -88,7 +89,7 @@ def _walk(tree: Path, entry: str, found: dict[str, int], out: Gathered) -> None:
         return
     match = _pattern(bare) if "*" in bare else None
     if stat.S_ISREG(info.st_mode):
-        _take(tree, start, info, found, out)
+        _take(tree, start, info, found, out, since)
         return
     if not stat.S_ISDIR(info.st_mode):
         out.leave(entry, "is not a file or folder")
@@ -108,7 +109,7 @@ def _walk(tree: Path, entry: str, found: dict[str, int], out: Gathered) -> None:
                 info = os.lstat(os.path.join(folder, name))
             except OSError:
                 continue
-            _take(tree, rel, info, found, out)
+            _take(tree, rel, info, found, out, since)
             if len(found) >= MAX_FILES:
                 out.leave(entry, f"has more than {MAX_FILES} files; the rest were not looked at")
                 return
@@ -116,10 +117,17 @@ def _walk(tree: Path, entry: str, found: dict[str, int], out: Gathered) -> None:
         out.leave(entry, "matches nothing")
 
 
-def _take(tree: Path, rel: str, info: os.stat_result, found: dict[str, int], out: Gathered) -> None:
+STALE_SLACK_S = 2.0  # a file written as the job began, on a coarse file system clock, still counts
+
+
+def _take(tree: Path, rel: str, info: os.stat_result, found: dict[str, int], out: Gathered,
+          since: float | None = None) -> None:
     if rel in found:
         return
-    if stat.S_ISLNK(info.st_mode):
+    if since is not None and stat.S_ISREG(info.st_mode) and info.st_mtime < since - STALE_SLACK_S:
+        # the branch's folder outlives a job: a report from an earlier run is not this job's
+        out.leave(rel, "from an earlier run: this job did not write it")
+    elif stat.S_ISLNK(info.st_mode):
         out.leave(rel, "is a link, not followed")
     elif not stat.S_ISREG(info.st_mode):
         out.leave(rel, "is not a plain file")
@@ -129,12 +137,14 @@ def _take(tree: Path, rel: str, info: os.stat_result, found: dict[str, int], out
         found[rel] = info.st_size
 
 
-def gather(tree: Path, entries: list[str], max_bytes: int) -> Gathered:
-    """What the entries name in `tree`, smallest first up to `max_bytes`."""
+def gather(tree: Path, entries: list[str], max_bytes: int, since: float | None = None
+           ) -> Gathered:
+    """What the entries name in `tree`, smallest first up to `max_bytes`; with `since`, only
+    files written or changed from then on (the job's start)."""
     out, found = Gathered(), {}
     for entry in entries:
         if keep_files.problem(entry) is None:
-            _walk(tree, entry, found, out)
+            _walk(tree, entry, found, out, since)
     total = 0
     for rel, size in sorted(found.items(), key=lambda item: (item[1], item[0])):
         if total + size > max_bytes:
