@@ -8,6 +8,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.54.0 - 2026-12-01 - minor
+M14.16 and M14.17, the user's picks of the mockups (design-system/holds/, files/):
+- Holds on the dashboard: a waiting hold is a row in the line with its moves; a held node shows a card where its jobs run, with holder, how much it takes and the time left, and its held slots hatched in the Machines box; Release in the card's menu asks twice, "Keep hold" first, and goes through `POST /api/jobs/<id>/release`, recorded as `mulebox release` records it. A machine's `free_slots` now leaves out held slots.
+- Kept files on the dashboard: a paperclip and count on finished rows (also `files` in `mulebox history --json`), and a Files panel on the job's page with each `keep:` entry, what was left out, the expiry and a download of the pack (`GET /api/jobs/<id>/files.tar.gz`, read-only, no symlink followed).
+- Stand-in scene `holds`; interfaces-m2.md, design.md and design-system.md.
+
 ## 1.53.2 - 2026-12-01 - patch
 - docs/phases.md: M24.5 done on the real node.
 

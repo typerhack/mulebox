@@ -70,13 +70,18 @@ export function makeMachines(queue: ReturnType<typeof makeQueue>,
   return Array.from({ length: COUNT }, (_, index) => {
     const n = index + 1, name = `build-${n}`;
     const jobs = queue.running.filter((row) => row.worker === name);
+    // A hold takes its slots, or all of them (dashboard/machines.py).
+    const holds = jobs.filter((row) => row.kind === "hold");
     const busy = n === 1 || n === 4 || n === 7;
     const slots = set[name]?.slots ?? (n === 1 ? 3 : 2 + (n % 3));
     const state = set[name]?.state ?? (n === 2 || n === 13 ? "offline" : n === 3 ? "draining" : n === 1 ? "busy" : "available");
     const offline = state === "offline";
+    const held = Math.min(slots, holds.reduce((sum, row) => sum + ((row.hold as { slots?: number })?.slots || slots), 0));
     return {
       name, host: n === 1, version: n === 5 && !CLEAN ? "0.0.1" : VERSION, slots, capabilities: OFFERS[index % OFFERS.length], state,
-      free_slots: offline ? 0 : Math.max(0, slots - jobs.length), last_seen: offline ? now() - 840 : now(),
+      free_slots: offline ? 0 : Math.max(0, slots - (jobs.length - holds.length) - held), held_slots: held,
+      held: holds[0] ? { job_id: holds[0].job_id, client: holds[0].client, until: (holds[0].hold as { until?: number })?.until } : null,
+      last_seen: offline ? now() - 840 : now(),
       cpu_pct: offline ? null : n === 1 ? 41 : busy ? 77 : 3 + (n * 7) % 9,
       mem_pct: offline ? null : n === 1 ? 62 : 15 + (n * 5) % 40, cores: n === 1 ? CORES : 8,
       net_in_kib_s: offline ? null : n === 1 ? 3400 : 12 + n, net_out_kib_s: offline ? null : n === 1 ? 212 : 3 + n, jobs,

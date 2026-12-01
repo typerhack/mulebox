@@ -93,9 +93,12 @@ export const repository = (job: Pick<Job, "project">) => (job.project ?? "-").re
 // [project, job name]: the two halves of a job's display name; an upgrade has one.
 export function nameParts(job: Job): [string, string | null] {
   if (job.kind === "upgrade") return [`mulebox upgrade to ${job.branch ?? "?"}`, null];
+  // A hold's `branch` is how much it takes: "the whole node" or "2 slots".
+  if (job.kind === "hold") return [`Hold of ${job.pinned_worker ?? job.worker ?? "a node"}`, job.branch ?? null];
   if (isCI(job)) return [(job.project ?? "-").split("__").pop() ?? "-", job.job ?? "CI"];
   return [job.project ?? "-", job.job ?? "-"];
 }
+export const branchOf = (job: Job) => (job.kind === "hold" ? null : job.branch);
 export const jobName = (job: Job) => nameParts(job).filter(Boolean).join(" / ");
 
 // The end of a job's id: ids made close in time start alike, their ends never do.

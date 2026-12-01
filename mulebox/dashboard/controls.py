@@ -2,6 +2,7 @@
 
     POST /api/jobs/<id>/control      {"action": "pause|resume|first|up|down|last|boost|normal"}
     POST /api/machines/<name>/control {"action": "pause|resume|check"}
+    POST /api/jobs/<id>/release      lets go of a hold, waiting or held, as `mulebox release`
 
 The same requests `mulebox pause|resume|first|up|down|last|boost|normal` and `mulebox machine pause|resume`
 send, through the canceller's `mulebox rpc`, so every rule stays in the coordinator
@@ -61,6 +62,19 @@ async def job_control(request: web.Request) -> web.Response:
                                  for key in ("paused", "boost", "priority")}})
 
 
+async def release_hold(request: web.Request) -> web.Response:
+    cancel.check(request)
+    job_id = request.match_info["job_id"]
+    try:
+        reply = await request.app[keys.CANCELLER].release(job_id)
+    except CoordinatorError as exc:
+        raise refused(exc, "hold") from None
+    _log.info("hold %s released from the dashboard by %s", job_id, request.remote)
+    body = reply.body
+    return web.json_response({"job_id": job_id, "state": body.get("state"),
+                              "outcome": body.get("outcome"), "node": body.get("node")})
+
+
 async def machine_control(request: web.Request) -> web.Response:
     cancel.check(request)
     name = request.match_info["name"]
@@ -76,4 +90,5 @@ async def machine_control(request: web.Request) -> web.Response:
 
 def add_routes(app: web.Application) -> None:
     app.router.add_post("/api/jobs/{job_id}/control", job_control)
+    app.router.add_post("/api/jobs/{job_id}/release", release_hold)
     app.router.add_post("/api/machines/{name}/control", machine_control)

@@ -83,7 +83,8 @@ function cancel(row: MockJob) {
                        finished_at: now(), position: null, duration_s: row.elapsed_s ?? 0 });
   queue.recent.unshift(row);
   renumber();
-  machines = makeMachines(queue, scene?.machines).map((m, index) => ({ ...m, state: machines[index].state === "draining" ? "draining" : m.state }));
+  machines = makeMachines(queue, scene?.machines).map((m, index) => ({ ...m,
+    state: machines[index].state === "draining" ? "draining" : m.state === "busy" && m.free_slots ? "available" : m.state }));
 }
 
 function body(req: IncomingMessage): Promise<Record<string, any>> {  // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -196,7 +197,20 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (!jobMatch[2]) return json(res, detail(row));
     if (jobMatch[2] === "log.txt") return text(res, logOf(row).join("\n"));
     if (jobMatch[2] === "log") return logStream(res, row);
+    if (jobMatch[2] === "files.tar.gz") {
+      if (!(row.files_pack as { bytes?: number } | undefined)?.bytes) return text(res, "this job has no kept files here", 404);
+      res.writeHead(200, { "Content-Type": "application/gzip", "Content-Disposition": `attachment; filename="mulebox-files-${row.job_id}.tar.gz"` });
+      return res.end("a stand-in for the job's pack\n");
+    }
     if (post && row.state === "finished") return text(res, "the job has finished", 409);
+    if (post && jobMatch[2] === "release") {
+      if (row.kind !== "hold") return text(res, `job ${row.job_id} is not a hold; \`mulebox cancel\` stops a job`, 409);
+      const held = row.state === "running";
+      cancel(row);
+      Object.assign(row, held ? { outcome: "passed", shown_state: "passed" } : {});
+      publish();
+      return json(res, { job_id: row.job_id, state: "finished", outcome: row.outcome, node: row.pinned_worker });
+    }
     if (post && jobMatch[2] === "cancel") {
       cancel(row);
       publish();

@@ -7,12 +7,14 @@
 import { useRef, type ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
+import { holdWhat, isHold } from "../../lib/hold";
 import { groupLanes, type Lane } from "../../lib/lanes";
 import type { MachinesPanel, QueueSnapshot } from "../../lib/types";
 import { Empty } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { MachineState } from "../machines/parts";
 import { OrderButton, OrderPanel } from "../order/OrderButton";
+import { HoldCard } from "./HoldBits";
 import { JobCard } from "./JobCard";
 import { WaitList } from "./WaitList";
 
@@ -40,7 +42,8 @@ const LaneBox = ({ title, state, note, sub, order, children }: LaneBoxProps) => 
 const COLUMN = "text-sm font-semibold text-ink-2";
 
 function laneNote(lane: Lane): string {
-  return [lane.running.length && `${lane.running.length} running`,
+  const holds = lane.running.filter(isHold), running = lane.running.length - holds.length;
+  return [holds.length && `${holds.map(holdWhat).join(", ")} held`, running && `${running} running`,
           lane.waiting.length && `${lane.waiting.length} waiting for it`].filter(Boolean).join(", ");
 }
 
@@ -48,7 +51,9 @@ function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: num
   const m = lane.machine;
   const offline = m?.state === "offline";
   const both = lane.running.length > 0 && lane.waiting.length > 0;
-  const cards = lane.running.map((job) => <JobCard key={job.job_id} job={job} cores={m?.cores} total={total} />);
+  const cards = lane.running.map((job) => (isHold(job) ? <HoldCard key={job.job_id} job={job} total={total} />
+    : <JobCard key={job.job_id} job={job} cores={m?.cores} total={total} />));
+  const onlyHeld = lane.running.every(isHold);
   const line = <WaitList jobs={lane.waiting} total={total} machineCount={null} label={`Waiting for ${lane.name}`} />;
   return (
     <LaneBox title={lane.name} note={laneNote(lane)} order={lane.waiting.length > 0}
@@ -56,7 +61,7 @@ function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: num
       sub={offline ? `Offline, last seen ${ago(m.last_seen, now)}. What waits for it starts when it is back.` : null}>
       {both ? (
         <div className="lane-split">
-          <div><h3 className={COLUMN}>Running</h3><div className="run-cards">{cards}</div></div>
+          <div><h3 className={COLUMN}>{onlyHeld ? "Held" : "Running"}</h3><div className="run-cards">{cards}</div></div>
           <div className="lane-wait"><h3 className={COLUMN}>Waiting in line</h3>{line}</div>
         </div>
       ) : (

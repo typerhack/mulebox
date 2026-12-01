@@ -10,6 +10,11 @@ import { IconButton } from "./Button";
 import { cx } from "./cx";
 import { Tip } from "./Tip";
 
+// Whether `text` reached the clipboard.
+export const copyText = (text: string): Promise<boolean> => (navigator.clipboard
+  ? navigator.clipboard.writeText(text).then(() => true, () => copyByField(text))
+  : Promise.resolve(copyByField(text)));
+
 export function CopyText({ text, title, className }: { text: string; title?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -17,13 +22,7 @@ export function CopyText({ text, title, className }: { text: string; title?: str
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(copyByField(text)));
-    } else {
-      setCopied(copyByField(text));
-    }
-  };
+  const copy = () => void copyText(text).then(setCopied);
   const Icon = copied ? Check : Copy;
   return (
     <span className={cx("inline-flex min-w-0 max-w-full items-center gap-1", className)}>
@@ -48,10 +47,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = () => {
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(copyByField(text)));
-    else setCopied(copyByField(text));
-  };
+  const copy = () => void copyText(text).then(setCopied);
   const Icon = copied ? Check : Copy;
   return (
     <IconButton small label={copied ? "Copied" : label} tip={copied ? "Copied" : `${label}: ${text}`} onClick={copy}>

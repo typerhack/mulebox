@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from mulebox.common.status import left_mark
-from mulebox.coordinator import health
+from mulebox.coordinator import health, node_hold
 from mulebox.coordinator.workers import OFFLINE_AFTER_S, disk_total, is_dev, is_online
 
 __all__ = ["AVAILABLE", "BUSY", "DRAINING", "OFFLINE", "OFFLINE_AFTER_S", "RESTING", "fingerprint",
@@ -23,6 +23,7 @@ RESTING = "resting"  # its own check fails: it takes no job (worker/health.py)
 DEV = "dev"  # dev mode: takes only jobs sent to it with --on (common/node_settings.py)
 JOB_FIELDS = ("job_id", "project", "job", "kind")
 READINGS = ("cpu_pct", "mem_pct")
+HOLD_KIND = node_hold.HOLD_KIND
 
 
 def _job(job: dict[str, Any]) -> dict[str, Any]:
@@ -44,11 +45,14 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
     dev = is_dev(worker)
     report = health.of(worker) if online else None
     resting = bool(report and report.get("resting"))
-    free = max(0, slots - len(jobs)) if online and not draining and not dev and not resting else 0
+    held = _held(jobs, slots)
+    free = max(0, slots - sum(job["kind"] != HOLD_KIND for job in jobs) - held["slots"]) if online and not draining and not dev and not resting else 0
     state = (OFFLINE if not online else DRAINING if draining else RESTING if resting
              else DEV if dev else AVAILABLE if free else BUSY)
     return {"name": worker["worker"], "state": state, "slots": slots, "free_slots": free,
             "capabilities": worker["capabilities"], "last_seen": worker["last_seen"],
+            # slots a person holds (design.md, Holding a node): drawn apart from busy ones
+            "held_slots": held["slots"], "held": held["by"],
             "host": host is not None and worker["worker"] == host, "version": worker.get("version"),
             # node settings (coordinator/node_settings.py): null priority before a worker reports
             "priority": (worker.get("settings") or {}).get("priority"),
@@ -58,6 +62,16 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
             "disk_total": disk_total(worker) if online else None,
             **_load(worker.get("load") if online else None),
             "jobs": [_job(job) for job in jobs]}
+
+
+def _held(jobs: list[dict[str, Any]], slots: int) -> dict[str, Any]:
+    """The slots holds take on a machine (all of them for `hold_slots` 0), and the first hold's
+    holder and latest end, for the row's words; `by` is None with no hold."""
+    holds = [job for job in jobs if job["kind"] == HOLD_KIND]
+    taken = min(slots, sum(int(job.get("hold_slots") or 0) or slots for job in holds))
+    by = {"job_id": holds[0]["job_id"], "client": holds[0].get("client"),
+          "until": node_hold.until(holds[0])} if holds else None
+    return {"slots": taken, "by": by}
 
 
 def _load(load: dict[str, Any] | None) -> dict[str, Any]:
@@ -116,7 +130,8 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
     count to the whole percent, so a live meter moves without a flood of events, and
     a waiting question's time left to the whole minute: browsers tick it."""
     whole = (lambda v: None if v is None else round(v))
-    return tuple((row["name"], row["state"], row["slots"], row["free_slots"], row.get("version"),
+    return tuple((row["name"], row["state"], row["slots"], row["free_slots"], row.get("held_slots"),
+                  row.get("version"),
                   row.get("priority"), row.get("settings_pending"), _health_mark(row),
                   _disk_mark(row),
                   tuple(row["capabilities"]), tuple((j["job_id"], left_mark(j)) for j in row["jobs"]),

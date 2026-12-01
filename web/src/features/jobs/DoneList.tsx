@@ -1,13 +1,14 @@
 // Finished jobs as rows: the state with its mark and word, the job, where a GitHub job failed
-// or what its test count did to it, then the tests it ran, the machine or the time it finished,
+// or what its test count did to it, then the files it kept and the tests it ran, the machine or the time it finished,
 // and how long it ran. Used by the Failed, Passed
 // and Recent tabs and by the History page.
 
-import { FAILED, clock, stateOf } from "../../lib/format";
+import { FAILED, branchOf, clock, stateOf } from "../../lib/format";
 import { testsView } from "../../lib/tests";
 import type { Job } from "../../lib/types";
 import { Status } from "../../ui/Status";
 import { Branch, Elapsed, JobId, JobName, Source } from "./JobBits";
+import { FileCount } from "./FilesBits";
 import { TestCount, TestsWhy } from "./TestsBits";
 
 // Where a GitHub job failed, as its completed hook read it from the runner (runners/diary.py).
@@ -23,13 +24,13 @@ export function DoneRow({ job, last }: { job: Job; last: "machine" | "finished" 
     <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-2">
       <Status state={stateOf(job)} className="min-w-col-s self-center max-touch:min-w-0" />
       <div className="flex min-w-0 flex-1 basis-col-l flex-wrap items-baseline gap-x-3">
-        <JobName job={job} /><Branch name={job.branch} /><JobId job={job} />
+        <JobName job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
         <Source job={job} className="text-sm text-ink-2" />
         {reason && <span className="basis-full text-sm break-words text-ink-2">{reason}</span>}
         <TestsWhy view={tests} />
       </div>
       <span className="num inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
-        <TestCount view={tests} /><span>{last === "machine" ? job.worker ?? "-" : clock(job.finished_at)}</span><Elapsed job={job} />
+        <FileCount job={job} /><TestCount view={tests} /><span>{last === "machine" ? job.worker ?? "-" : clock(job.finished_at)}</span><Elapsed job={job} />
       </span>
     </li>
   );

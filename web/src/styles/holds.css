@@ -1,0 +1,8 @@
+/* Holds and kept files (docs/design-system/holds/, option A with B's slot boxes;
+   docs/design-system/files/, option B). */
+
+@layer components {
+  /* A held slot: hatched in ink, so it is told from a busy one (solid) and a free one (empty). */
+  .slot-held { background: repeating-linear-gradient(135deg, var(--text-1) 0 1px,
+    transparent 1px calc(1px * 3)); }
+}

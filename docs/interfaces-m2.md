@@ -126,6 +126,35 @@ exactly one place:
 
 With no placement fields (an older server) every waiting job goes to the shared list.
 
+**Holds** (design.md, Holding a node; `web/src/features/jobs/HoldBits.tsx`, `web/src/lib/hold.ts`).
+A hold is a queue row of `kind` `hold` with `pinned_worker`, `client` (who holds) and `hold`:
+`slots` (0: the whole node), `for_s` (its `--for`), once it has the node `until`, and, when its
+dev machine has not renewed it for 60 s, `quiet_since`, `quiet_s` (how long before the snapshot)
+and `ends_at` (when it then ends by itself); `quiet_since` is in the queue's fingerprint, so the
+page hears of it. While it waits it is a row in its node's line, with a hand, "Hold for
+<client>", how much, "for 2h at most", the coordinator's `waiting_for` sentence, the four move
+arrows and three dots. Once held it is a card where the running jobs sit, under "Held" when
+nothing else runs there: "Held by <client>", how much, since and until when, a Time meter
+(time used of `for_s`, one solid fill, not load) with the time left, and one line on what the
+node still does; a quiet hold says so in the warning colour with when it ends. Its three dots
+offer Release, the moves while it waits, and Copy its id. Jobs waiting for or behind a hold
+show the coordinator's own sentence, as any `waiting_for`. A finished hold is a row named
+"Hold of <node> / the whole node".
+
+**Kept files** (design.md, Files back; `web/src/features/jobs/FilesBits.tsx`,
+`web/src/features/job/FilesPanel.tsx`, `web/src/lib/files.ts`). A finished row in `recent` and
+in `/api/history` has `files` when the job kept any or left any out: `count`, `bytes` and
+`left_out_count` only, shown as a paperclip and the count before the tests. A job's detail has
+the whole of it: `keep` (its entries), `files` (`count`, `bytes`, `left_out` as "path: why",
+`left_out_count`, `packed`) and, once finished, `files_pack`: `days` (the node's `files_days`),
+`until` (`finished_at` plus those days) and `bytes`, the pack's size on the node, null when it
+is gone or was never made. The Files panel, under Stages and Tests, has a row per entry. The
+worker reports no count per entry, so the page shows none: an entry reads "nothing" with its
+reason, "kept", or names the files of it that were left out (matched by the entry's own
+pattern); one entry alone shows the total. Then how long the pack stays, "Download all
+(.tar.gz)" (`GET /api/jobs/{id}/files.tar.gz`) and `mulebox fetch <job>` with a copy button; a
+pack past its days says when it was removed, and offers no download.
+
 `status_ok` of a `status` request has `steps`, one row per stage, and `common/status.py` reads
 them: `current_stage`, `step_duration_s`, `failed_step` ([interfaces-m4.md](interfaces-m4.md),
 Job steps). `mulebox status` shows them, and the job view as a waterfall with `steps`, `usual` and `failed_stage` in its reply. A `status` reply, a
@@ -300,7 +329,12 @@ The panel feeds the Machines box, the lanes above and `/api/machines`.
 - **Seen.** Claims stop while a worker has no free slot, so a job's heartbeats, every 3 s,
   also refresh `last_seen`. The worker lease cannot do this job: at 120 s it would keep a
   dead machine online for two minutes.
-- **Free slots** are counted from the jobs holding a slot. The stored `free_slots` is what
+- **Held slots** (design.md, Holding a node): `held_slots`, the slots a person's hold takes on
+  the machine (all of them for a hold of the whole node), and `held`, `{job_id, client, until}`
+  of the first such hold, else null. They are not free and are drawn hatched, before the solid
+  boxes of running jobs; the words and the tooltip say how many are held and by whom. A machine
+  held whole shows a hand and "Held" as its state on the page (its `state` stays `busy`).
+- **Free slots** are counted from the jobs holding a slot, and a hold's slots. The stored `free_slots` is what
   the worker last said in a claim, which is stale while it is busy. An offline machine
   offers none. They are job slots, not spare CPU; per-machine load is M5.3.
 - A worker that is gone for good stays listed as offline until removing workers exists
@@ -390,6 +424,13 @@ What the protection below keeps out is other web pages in the same browser.
   logged in, is 502 with the reason. A finished job is 409. Unknown is 404.
   A coordinator that fails or does not answer is 502, with the reason, and the job is untouched.
   Cancelling twice is harmless. Each cancel is logged with the job and the address it came from.
+- **Release** (`POST /api/jobs/{id}/release`): lets go of a hold, waiting or held, with the
+  `hold` request's `release` action, as `mulebox release` sends it, so it is recorded the same
+  way ("let go": a held one `passed`, a waiting one `cancelled`). A job that is not a hold is
+  409 with the coordinator's words, an unknown one 404. It is the first item of a hold's three
+  dots and asks once more in the menu's place: "Keep hold" first, where the pointer and the
+  focus already are, then "Release now" (`ask` on a menu item, `web/src/ui/Menu.tsx`). The
+  cancel route still refuses a hold.
 - **The other controls act at once.** None loses work and each has its way back on the same
   spot; a line under them says what is on. A coordinator's refusal is 409 with its own words.
 - **Cancel is asked twice.** In the page, not a browser dialog. The first click puts `Keep job` under the
@@ -439,6 +480,7 @@ What the protection below keeps out is other web pages in the same browser.
 | `POST /logout` | ends the session, 204; LAN listener only, else 404 |
 | `GET /api/session` | `{action_token, cancel_token}` (the same value): what this page sends with a change, null with the controls off |
 | `POST /api/jobs/{id}/cancel` | `{job_id, state, outcome, cancel_requested}`; rules in Controls |
+| `POST /api/jobs/{id}/release` | lets go of a hold: `{job_id, state, outcome, node}`; rules in Controls |
 | `POST /api/jobs/{id}/control` | body `{action}`: pause, resume, first, up, down, last, boost, normal; `{job_id, action, state, position, paused, boost, moved}` (`moved`: front, before or after, only the moved job pinned; a `priority` only on rows moved before 1.17.1), and `place_reason` and `order` for a queued job |
 | `POST /api/machines/{name}/control` | body `{action}`: pause, resume, or check (the node checks itself at once, as `mulebox machine check`; its row's `health.answers` counts one more when it did); `{machine, action, running}` |
 | `GET /api/machines/{name}/settings` | the settings window (Node settings, below); 404 for a name the store does not know |
@@ -457,6 +499,7 @@ What the protection below keeps out is other web pages in the same browser.
 | `GET /api/history?limit=&before=&project=&job=&client=&worker=&kind=&result=&q=` | `{jobs, next_before}`, finished jobs newest first, and on the first page (no `before`) `choices`, every value of each filter as `/api/stats` gives it; `limit` 1..200, default 50; page with `before = next_before`, which keeps the filters. `project`, `job`, `client`, `worker` and `kind` (job or runner) are exact values; `result` is passed, failed (timed out and interrupted too) or cancelled (stopped as stuck too), as `shown_state` shows them, a GitHub run with no result of its own matching none; `q` is part of the project, job name or branch in any case, `%` and `_` taken as typed. Values up to 200 characters; 400 on a bad value |
 | `GET /api/jobs/{id}` | job detail with redacted `command`, `cancel_requested`, `log_size`, while it runs `activity` and `looks` as in a `status` reply, and while it waits under an order rule `place_reason` and `order`; 404 if unknown |
 | `GET /api/jobs/{id}/log.txt` | the stored log as plain text |
+| `GET /api/jobs/{id}/files.tar.gz` | the job's kept files, the pack `mulebox fetch` gets (`<staging>/files/<job_id>.tar.gz`), as `application/gzip` with `Content-Disposition: attachment; filename="mulebox-files-<job_id>.tar.gz"`. Read-only: the id is checked, the pack opened inside the staging folder with no symlink followed (`coordinator/files.py` `pack`), nothing unpacked. 404 for an unknown or unfinished job, one that kept nothing, and a pack gone after `files_days` (`dashboard/files_api.py`) |
 | `GET /api/jobs/{id}/log` | live log, SSE (below) |
 | `GET /api/events` | queue, machines and metrics, SSE (below) |
 | `GET /api/metrics?machine=` | no `machine`, or the host's own name: `{history, drops, machine, host: true}`, the kept samples, viewers dropped so far and the host's worker name (null when none runs there). Another worker: `{machine, host: false, last_seen, history}` (Metrics, below); 404 for a name the store does not know |

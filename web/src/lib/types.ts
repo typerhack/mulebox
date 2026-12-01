@@ -4,8 +4,10 @@
 import type { Health } from "./health";
 
 import type { Ask, Change } from "./asks";
+import type { FilesKept, FilesPack } from "./files";
+import type { HeldBy, Hold } from "./hold";
 
-export type JobKind = "job" | "runner" | "upgrade";
+export type JobKind = "job" | "runner" | "upgrade" | "hold";
 
 export interface Question {
   number?: number;
@@ -108,6 +110,9 @@ export interface Job {
   doing?: Doing | null;
   looks?: Looks | null;
   tests?: Tests | null;
+  hold?: Hold | null;             // a person's hold on a node (lib/hold.ts)
+  keep?: string[];                // the `keep:` entries it asked for (its page only)
+  files?: FilesKept | null;       // what it kept (lib/files.ts); a row has the counts only
   needs?: string[];
   can_run_on?: string[];
   waiting_for?: string | null;
@@ -195,6 +200,7 @@ export interface JobDetail extends Job {
   failed_stage?: string | null;
   activity?: Activity | null;
   log_size?: number;
+  files_pack?: FilesPack | null;
 }
 
 export interface QueueSnapshot {
@@ -211,6 +217,8 @@ export interface Machine {
   state: MachineState | string;
   slots: number;
   free_slots: number;
+  held_slots?: number;            // slots a person holds, not free and not running a job
+  held?: HeldBy | null;
   capabilities: string[];
   last_seen?: number | null;
   cpu_pct?: number | null;
@@ -273,26 +281,4 @@ export interface MachineMetrics {
   history: Sample[];
 }
 
-export interface StatRow {
-  key: string;
-  seconds: number;
-  runs: number;
-  running: number;
-  running_seconds: number;
-  unknown: number;
-}
-
-export interface StatDay {
-  from: number;
-  runs: number;
-  kinds?: Record<string, number>;
-}
-
-export interface Stats {
-  from?: number;
-  first_started_at?: number | null;
-  total: StatRow;
-  by: Record<string, StatRow[]>;
-  days?: StatDay[];
-  choices?: Record<string, string[]>;
-}
+export type { StatDay, StatRow, Stats } from "./statTypes";

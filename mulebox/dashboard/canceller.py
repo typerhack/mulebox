@@ -40,6 +40,10 @@ class Canceller:
         """`job_control` (coordinator/job_control.py); its `status_ok` reply."""
         return await self.send(request(MessageType.JOB_CONTROL, job_id=job_id, action=action))
 
+    async def release(self, job_id: str) -> Message:
+        """Let go of a hold, as `mulebox release` does (coordinator/node_hold.py)."""
+        return await self.send(request(MessageType.HOLD, action="release", job_id=job_id))
+
     async def machine(self, worker: str, action: str) -> Message:
         """`machine` drain or resume (coordinator/machine_api.py); its `machine_ok` reply."""
         return await self.send(request(MessageType.MACHINE, worker=worker, action=action))

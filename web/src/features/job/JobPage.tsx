@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink, Server } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { tokenStore } from "../../lib/api";
-import { WAITING, clock, isCI, nameParts, repository, safeUrl, stateOf } from "../../lib/format";
+import { WAITING, branchOf, clock, isCI, nameParts, repository, safeUrl, stateOf } from "../../lib/format";
 import { quietText } from "../../lib/quiet";
 import { useStore } from "../../lib/store";
 import type { JobDetail } from "../../lib/types";
@@ -16,6 +16,7 @@ import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { Branch, JobId, Marks, Source } from "../jobs/JobBits";
 import { CiSteps } from "./CiSteps";
+import { FilesPanel } from "./FilesPanel";
 import { CancelControl, SteerButtons, cancellable, said, steers } from "./JobControls";
 import { AloneNote, GoingBack, JobFacts, resultText } from "./JobParts";
 import { LOG_ID, LogPanel } from "./LogPanel";
@@ -88,7 +89,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
         {result && <p role="status" className="basis-full text-sm text-ink-2">{result}</p>}
         {job.place_reason && WAITING.has(job.state) && <p className="basis-full text-sm text-ink-2">Its place in line: {job.place_reason}.</p>}
         <p className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
-          <Branch name={job.branch} /><JobId job={job} /><Source job={job} />
+          <Branch name={branchOf(job)} /><JobId job={job} /><Source job={job} />
           {job.worker && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Server aria-hidden className="size-icon-s" />{job.worker}</span>}
           <span className="num">{job.started_at ? `started ${clock(job.started_at)}` : `created ${clock(job.created_at)}`}</span>
         </p>
@@ -109,6 +110,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
           {ci ? <RunTimePanel job={job} live={live} cores={cores} now={now} used={used} version={node?.version} />
               : <StagesPanel job={job} live={live} cores={cores} now={now} used={used} version={node?.version} />}
           <TestsPanel job={job} now={now} />
+          <FilesPanel job={job} now={now} />
         </div>
         {ci ? <CiSteps job={job} now={now} onState={setState} onEnd={onEnd} />
             : <LogPanel jobId={job.job_id} quiet={job.state === "finished" ? "" : quietText(job.activity)} onState={setState} onEnd={onEnd} />}

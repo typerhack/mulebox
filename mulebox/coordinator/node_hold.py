@@ -35,6 +35,7 @@ HOLD_KIND = queue.HOLD_KIND
 LEASE_S = 120.0  # the dev machine renews every 30 s
 DEFAULT_FOR_S = 2 * 3600.0
 MAX_FOR_S = 24 * 3600.0
+QUIET_AFTER_S = 60.0  # two renewals missed: a view says the dev machine went quiet
 PROJECT, JOB = "mulebox", "hold"
 
 
@@ -138,6 +139,23 @@ def _view(conn: sqlite3.Connection, job: dict[str, Any], now: float) -> dict[str
             "go": held, "node": job["pinned_worker"], "holds": what(job), **({"until": until(job)} if held else {}),
             **({"ended": job.get("stop_reason") or job.get("outcome")}
                if job["state"] == JobState.FINISHED else {})}
+
+
+def row_fields(job: dict[str, Any], now: float) -> dict[str, Any]:
+    """`hold` on a hold's row, for the dashboard: `slots` (0: the whole node), `for_s`, once it
+    has the node `until`, and, when its dev machine has not asked for QUIET_AFTER_S, since
+    when (`quiet_since`, `quiet_s` ago) and when the hold then ends by itself (`ends_at`)."""
+    if job["kind"] != HOLD_KIND:
+        return {}
+    held = job["state"] in ACTIVE_STATES
+    found: dict[str, Any] = {"slots": int(job.get("hold_slots") or 0),
+                             "for_s": 60.0 * float(job.get("timeout_min") or 0)}
+    if held:
+        found["until"] = until(job)
+    lease = job.get("worker_lease_until") if held else job.get("client_lease_until")
+    if job["state"] != JobState.FINISHED and lease and now - (lease - LEASE_S) >= QUIET_AFTER_S:
+        found.update(quiet_since=lease - LEASE_S, quiet_s=now - (lease - LEASE_S), ends_at=lease)
+    return {"hold": found}
 
 
 def in_the_way(conn: sqlite3.Connection, job: dict[str, Any], now: float,
