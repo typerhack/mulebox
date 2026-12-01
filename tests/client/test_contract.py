@@ -19,7 +19,8 @@ CONFIG = ProjectConfig(project="example-app", jobs={"check": "pnpm check", "test
                        toolchain={"node": "22.22.3"}, setup="pnpm install", timeout_min=30,
                        exclude=("reports/",), env={"API_KEY": "must-not-appear"})
 FILLED = {"<service>": "api", "<job-id>": "x", "<text>": "x", "<path>": "x.lock",
-          "<node>": "build-1", "<size>": "30GB", "<why>": "x"}
+          "<node>": "build-1", "<size>": "30GB", "<why>": "x",
+          "<job>": "test", "<name>": "unit"}
 YML = "project: example-app\ntimeout_min: 30\njobs:\n  check: pnpm check\n  test: pnpm test\n"
 
 
@@ -147,7 +148,7 @@ def test_job_settings_are_in_the_contract(tmp_path):
     terms = contract.build(project, "1")
     assert terms["project"]["job_settings"] == {
         "lint": {"setup": None, "install": None, "compose": False, "ports": ["MULEBOX_PORT_VITE"],
-                 "tests": "auto", "size": None, "keep": []}}
+                 "tests": "auto", "size": None, "keep": [], "shards": []}}
     assert ("mulebox check lint: pnpm lint (setup: none, no containers, port $MULEBOX_PORT_VITE)"
             in contract.render(terms))
 

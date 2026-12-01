@@ -26,6 +26,11 @@ class Skipping:
         snapshot = scratch / "snapshot.tar.gz"
         self.link.fetch_snapshot(job.job_id, snapshot)
         job.branch = claim.get("branch")
+        try:  # a shard's own folder beside the branch's, or None; it becomes a path
+            project_home.folder(job.branch, claim.get("folder"))
+        except ValueError as exc:
+            raise MuleboxError(str(exc)) from exc
+        job.folder = claim.get("folder")
         synced = self._into_home(job, snapshot)
         src = job.tree = synced.tree
         remove_tree(snapshot, self.paths.roots)
@@ -49,18 +54,19 @@ class Skipping:
         and a power cut a folder git cannot use, which is made again (project_repair.py)."""
         return project_repair.prepare(
             self.paths, job.project, job.branch, job.job_id, snapshot, self._reclaimer(job),
-            job.tailer.note, first=lambda: self._into_home_once(job, snapshot))
+            job.tailer.note, first=lambda: self._into_home_once(job, snapshot), shard=job.folder)
 
     def _into_home_once(self, job: ActiveJob, snapshot: Path) -> project_home.Synced:
-        branch = job.branch
+        branch, shard = job.branch, job.folder
         try:
-            return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot)
+            return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot,
+                                        shard)
         except (RemovalDenied, PermissionError):
             if self.docker is None:
                 raise
-        tree = project_home.tree_for(self.paths, job.project, branch)
+        tree = project_home.tree_for(self.paths, job.project, branch, shard)
         self._reclaimer(job)(tree)
-        return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot)
+        return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot, shard)
 
     def _reclaimer(self, job: ActiveJob):
         """Make root's files in a folder the worker's, so it can go (with Docker only)."""
@@ -77,10 +83,11 @@ class Skipping:
             return claim
         key = project_home.setup_key(synced.tree, claim)
         if (not synced.lost
-                and project_home.is_current(self.paths, job.project, job.branch, key)):
+                and project_home.is_current(self.paths, job.project, job.branch, key,
+                                            shard=job.folder)):
             job.tailer.note("mulebox: setup skipped: nothing it depends on changed\n")
             return {**claim, "setup": None}
-        project_home.forget_setup(self.paths, job.project, job.branch)
+        project_home.forget_setup(self.paths, job.project, job.branch, shard=job.folder)
         job.setup_key = key
         return claim
 
@@ -91,20 +98,22 @@ class Skipping:
             return claim
         key = project_home.install_key(synced.tree, claim)
         if not synced.lost and project_home.is_current(self.paths, job.project, job.branch, key,
-                                                       project_home.INSTALL):
+                                                       project_home.INSTALL, job.folder):
             job.tailer.note("mulebox: install skipped: nothing it depends on changed\n")
             return {**claim, "install": None}
-        project_home.forget_setup(self.paths, job.project, job.branch, project_home.INSTALL)
+        project_home.forget_setup(self.paths, job.project, job.branch, project_home.INSTALL,
+                                  job.folder)
         job.install_key = key
         return claim
 
     def _keep_setup(self, job: ActiveJob) -> None:
         try:
             if job.setup_key is not None and job.steps.reached(COMMAND):
-                project_home.remember_setup(self.paths, job.project, job.branch, job.setup_key)
+                project_home.remember_setup(self.paths, job.project, job.branch, job.setup_key,
+                                            shard=job.folder)
             if job.install_key is not None and (job.steps.reached(SETUP)
                                                 or job.steps.reached(COMMAND)):
                 project_home.remember_setup(self.paths, job.project, job.branch, job.install_key,
-                                            project_home.INSTALL)
+                                            project_home.INSTALL, job.folder)
         except (MuleboxError, OSError) as exc:  # the next job only runs it again
             LOG.warning("could not record the setup of %s: %s", job.job_id, exc)

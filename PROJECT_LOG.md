@@ -8,6 +8,15 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.53.0 - 2026-12-01 - minor
+M24.5, one job across slots (docs/design.md, One job across slots):
+- `shards:` on a job in `.mulebox.yml`: 2 to 16 named commands in place of `run` (common/shards.py).
+- `mulebox check <job>` sends one job per shard, `<job>:<shard>`, with one upload and a group id, follows them all at once, prints each shard's log in one block as it ends, and gives one result: the first failing shard's exit code, else the worst of mulebox's codes; a line per shard, the summed tests, each failed shard's summary, `shards` in `--json` (client/shards.py, shard_result.py, send_job.py).
+- `--detach` prints the group id; `wait`, `status`, `logs`, `cancel` and `fetch` take it (client/shard_commands.py, the `group` request). `mulebox check <job> --shard <name>` runs one shard alone.
+- Coordinator: `jobs.group_id` and `jobs.folder` (schema 38); one job per folder, not per branch, so a branch's shards run at once; a shard's own folder only on a worker of 1.53 or later (coordinator/groups.py).
+- Node: a shard after the first runs in `trees/<branch>@<shard>`, with its own remembered setup, kept, slimmed, reset and removed with its branch (common/branch_folder.py, worker/project_home.py, storage_rules.py, project_work.py).
+- Contract schema 24, the skill, docs/agents.md (1e) and interfaces-m1.md.
+
 ## 1.52.4 - 2026-12-01 - patch
 - docs/design.md: One job across slots, the design note for M24.5 with the user's decisions (named groups, a folder per extra shard, every shard run to its end).
 

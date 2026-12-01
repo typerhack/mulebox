@@ -41,7 +41,9 @@ from mulebox.common.status import STAGES
 # 19: a failed compose job is kept for a rerun: `mulebox check --from-stage <stage>`
 # 20: files back: `keep:` in .mulebox.yml or `--keep`, and `mulebox fetch <job-id>`
 # 21: `mulebox hold <node> -- <cmd>` holds a node for a person; agents only when asked
-SCHEMA = 23
+# 22: commands the skill names, `queue --json`; 23: `history`, --json end objects
+# 24: sharded jobs: `shards:` on a job, `--shard`, group ids for wait, status, logs, cancel
+SCHEMA = 24
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -57,6 +59,7 @@ COMMANDS = {
     "fewer_tests_on_purpose": 'mulebox check --fewer-tests "<why>"',
     "rerun_from_a_stage": "mulebox check --from-stage command",  # or install, setup
     "on_one_node": "mulebox check --on <node>",
+    "one_shard_alone": "mulebox check <job> --shard <name>",
     "fetch_kept_files": "mulebox fetch <job-id>",
     "hold_a_node_when_asked": "mulebox hold <node> -- <cmd>",
     "prepare_ahead": "mulebox warm [job]",
@@ -168,7 +171,8 @@ def _settings(config: ProjectConfig) -> dict[str, dict[str, Any]]:
         out[name] = {"setup": job.setup, "install": job.install,
                      "compose": bool(job.compose),
                      "ports": [port_variable(port) for port in job.host_ports],
-                     "tests": job.tests, "size": job.size, "keep": list(job.keep)}
+                     "tests": job.tests, "size": job.size, "keep": list(job.keep),
+                     "shards": [name for name, _ in config.job_options[name].shards]}
     return out
 
 
@@ -220,7 +224,8 @@ def _setting_text(project: dict[str, Any], name: str) -> str:
     size = (f", {asked['cores']:g} cores" if "cores" in asked else "") + (
         f", {asked['memory'] / 1e9:g} GB" if "memory" in asked else "")
     keep = f", keeps {', '.join(settings['keep'])}" if settings["keep"] else ""
-    return f" (setup: {setup}{containers}{ports}{tests}{size}{keep})"
+    split = f", shards {', '.join(settings['shards'])}" if settings.get("shards") else ""
+    return f" (setup: {setup}{containers}{ports}{tests}{size}{keep}{split})"
 
 
 def _project_text(project: dict[str, Any] | None) -> list[str]:

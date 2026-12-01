@@ -13,7 +13,8 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, history_api, holds,
+from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api,
+                                 holds,
                                  job_control,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, project_orders, project_pause, projects, queue, rerun, reuse,
@@ -95,6 +96,7 @@ def submit(req: Request) -> Message:
         "keep_files": files.asked(body),  # `keep:` and `--keep` (files.py)
         "pinned_worker": v.text(body, "on", None),  # `--on <node>`: that node only
         "from_stage": rerun.asked(body),  # `--from-stage`: a rerun of a kept job (rerun.py)
+        **groups.asked(body),  # a shard of a sharded job (groups.py)
     }
     said, names = clients.fields(body), branch_lists.checked(body)
     with req.store.write() as conn:
@@ -129,6 +131,7 @@ def submit(req: Request) -> Message:
                                              **({"on": job["pinned_worker"]}
                                                 if job["pinned_worker"] else {}),
                                              **({"rerun": again} if again else {}),
+                                             **groups.echo(job),
                                              "dashboard": req.dashboard})
 
 
@@ -138,7 +141,8 @@ def _already(req: Request, conn: Any, job: dict[str, Any], fields: dict[str, Any
     return req.reply(MessageType.SUBMIT_OK, {
         "job_id": job["job_id"], "state": job["state"], "detached": fields["detached"],
         **({"on": fields["pinned_worker"]} if fields["pinned_worker"] else {}),
-        "already": result_body(job), **_news(conn, fields["project"], req.now),
+        "already": result_body(job), **groups.echo(fields),
+        **_news(conn, fields["project"], req.now),
         "dashboard": req.dashboard})
 
 
@@ -292,6 +296,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.QUEUE_RULES: line_rules.control,
     MessageType.STATS: stats_api.summary,
     MessageType.HISTORY: history_api.history,
+    MessageType.GROUP: groups.request,
     MessageType.USAGE: usage_api.usage,
     MessageType.LOGS: logs,
     MessageType.TAKE: taken.take,

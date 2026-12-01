@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable, Collection
 
 from mulebox.common import units
+from mulebox.common.branch_folder import base
 from mulebox.common.config import NodeConfig
 from mulebox.common.ids import new_id
 from mulebox.common.tree_size import size_of
@@ -62,11 +63,16 @@ def clean(node: NodeConfig, paths: NodePaths, used: dict[str, dict[str | None, f
 def reset(node: NodeConfig, paths: NodePaths, project: str, branch: str | None,
           with_caches: bool, yes: bool, say: Say, after: Callable[[], None] | None = None,
           hold: Hold = _free) -> None:
-    """A project's folder, or one branch's, and with `with_caches` its package caches.
-    `after`: what else goes with the whole folder (the coordinator's upload base)."""
+    """A project's folder, or one branch's with its shards' folders beside it, and with
+    `with_caches` its package caches. `after`: what else goes with the whole folder (the
+    coordinator's upload base)."""
     home = paths.project_home(project)
     target = home / "trees" / project_home.slug(branch) if branch else home
+    shards = [tree for tree in project_disk.trees(paths, project)
+              if branch and tree != target and base(tree.name) == target.name]
     say(f"{target}, {_size(target)}" if target.is_dir() else f"no folder at {target}")
+    for tree in shards:
+        say(f"{tree}, {_size(tree)}")
     if with_caches:
         say(f"{paths.packages_dir(project)}, {_size(paths.packages_dir(project))}")
     if not yes:
@@ -75,8 +81,9 @@ def reset(node: NodeConfig, paths: NodePaths, project: str, branch: str | None,
 
     def work() -> None:
         reclaimer = _reclaimer(node, paths)
-        if branch and target.is_dir():
-            project_disk.remove_worktree(paths, project, target.name, reclaimer)
+        if branch:
+            for tree in [target, *shards] if target.is_dir() else shards:
+                project_disk.remove_worktree(paths, project, tree.name, reclaimer)
         elif not branch:
             project_disk.remove_project(paths, project, reclaimer)
             if after is not None:

@@ -1168,6 +1168,8 @@ machine. Its place after M23 is not settled. Each needs a design note in design.
       two slots, one shard failing on purpose leaves the others to finish, `check` gives one
       result with the failed shard's exit code and summary, and `--detach` then `mulebox wait
       <group>` gives the same.
+      Built 2026-12-01 (1.53.0), with tests on the real client and coordinator code through a
+      local stand-in for ssh, and the node's folders on real git worktrees.
 - [x] M24.6 A pass on GitHub: a mulebox result on an exact pushed commit reported as a commit status
       or check run, so a PR shows it and it can be a required check, with nothing reaching in to the
       node. Built 2026-11-12 (1.14.0): `github_status: true` in `.mulebox.yml`, a commit status

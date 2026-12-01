@@ -6,7 +6,7 @@ import argparse
 import sys
 from collections.abc import Callable
 
-from mulebox.client import json_end, report, summary
+from mulebox.client import json_end, report, shard_commands, summary
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import Remote, request
 from mulebox.client.submit import Streams, Watcher
@@ -26,6 +26,9 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def _logs(args: argparse.Namespace) -> int:
     remote = connect()
+    if shard_commands.is_group(args.job_id) and not (args.summary or args.follow):
+        return shard_commands.logs(remote, args.job_id, lambda job_id: _read_log(
+            remote, job_id, 0, Watcher(remote, Streams()).write_log), sys.stderr)
     watcher = Watcher(remote, Streams())
     watcher.job_id = args.job_id
     json_end.record(job_id=args.job_id)

@@ -13,7 +13,7 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import attention, events, json_end, report, usage_commands
+from mulebox.client import attention, events, json_end, report, shard_commands, usage_commands
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
@@ -66,6 +66,8 @@ def _warn_if_stale(result: dict[str, Any], io: Streams) -> None:
 
 def _wait(args: argparse.Namespace) -> int:
     io = Streams()
+    if shard_commands.is_group(args.job_id):
+        return shard_commands.wait(connect(), args.job_id, io)
     watcher = Watcher(connect(), io)
     watcher.job_id = args.job_id
     try:
@@ -106,6 +108,8 @@ def _usage_lines(body: dict[str, Any]) -> list[str]:
 
 
 def _status(args: argparse.Namespace) -> int:
+    if shard_commands.is_group(args.job_id):
+        return shard_commands.status(connect(), args.job_id, args.json, sys.stdout)
     body = connect().call(request(MessageType.STATUS, job_id=args.job_id)).body
     if args.json:
         print(json.dumps(status.row(body, time.time()), indent=2, sort_keys=True))

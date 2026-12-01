@@ -24,8 +24,8 @@ from mulebox.common import job_size, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (holds, line, node_choice, project_pause, rerun, sizes, upgrades,
-                                 workers)
+from mulebox.coordinator import (groups, holds, line, node_choice, project_pause, rerun, sizes,
+                                 upgrades, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.attendance import LIMITS_BY_COORDINATOR
 from mulebox.coordinator.leases import WORKER_LEASE_S
@@ -77,8 +77,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         blocker = oldest_reservation(conn, worker, order)
         on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
         upgrading = upgrades.pending(conn, worker)
-        busy = {(job["project"], job["branch"]) for job in active_jobs(conn)
-                if job["kind"] == JOB_KIND}  # a branch's worktree holds one job at a time
+        busy = {groups.folder_key(job) for job in active_jobs(conn)
+                if job["kind"] == JOB_KIND}  # a folder on a node holds one job at a time
         choice = node_choice.read(conn, worker, now, priority, free)  # who else is free
         dev = dev or workers.dev_asked(conn, worker)
         budget = sizes.budget_of(workers.get(conn, worker) or {})  # None: count slots only
@@ -88,10 +88,11 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
                 return None  # the reservation ahead in line goes first
             if upgrades.blocks(conn, worker, job, order, upgrading):
                 return None  # an upgrade of this machine is ahead in line (upgrades.py)
-            if (set(job["needs"]) <= have and (job["project"], job["branch"]) not in busy
+            if (set(job["needs"]) <= have and groups.folder_key(job) not in busy
                     and job["project"] not in on_hold and not job["paused"]
                     and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
                     and node_health.may_take(job, version)  # back in line: a newer worker
+                    and groups.may_take(job, version)  # a shard's own folder: a newer worker
                     and node_choice.leave_to(conn, choice, job, now) is None):
                 size = job["size"] or None
                 if budget is not None and not job_size.fits(
@@ -188,4 +189,4 @@ def claim_body(job: dict[str, Any]) -> dict[str, Any]:
              "timeout_min", "setup", "install", "toolchain", "needs", "env", "env_order", "take",
              "keep_files")
     return {**{name: job[name] for name in names}, "limits": LIMITS_BY_COORDINATOR,
-            **node_health.claim_fields(job), **rerun.claim_fields(job)}
+            **node_health.claim_fields(job), **rerun.claim_fields(job), **groups.claim_fields(job)}

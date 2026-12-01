@@ -69,6 +69,8 @@ older mulebox stay readable. A database from a newer mulebox is refused.
   `jobs.files` (JSON), what it kept: count, bytes and what was left out (coordinator/files.py).
 - 36 -> 37: `jobs.hold_slots`, how many of its node's slots a hold takes, 0 for the whole node
   (coordinator/node_hold.py).
+- 37 -> 38: `jobs.group_id`, the group of a sharded job's shards, and `jobs.folder`, the folder of
+  its own a shard after the first runs in on a node (common/shards.py); NULL for other jobs.
 """
 
 import sqlite3
@@ -221,6 +223,8 @@ _STEPS: dict[int, tuple[str, ...]] = {
     35: ("ALTER TABLE jobs ADD COLUMN keep_files TEXT NOT NULL DEFAULT '[]'",
          "ALTER TABLE jobs ADD COLUMN files TEXT NOT NULL DEFAULT 'null'"),
     36: ("ALTER TABLE jobs ADD COLUMN hold_slots INTEGER NOT NULL DEFAULT 0",),
+    37: ("ALTER TABLE jobs ADD COLUMN group_id TEXT",
+         "ALTER TABLE jobs ADD COLUMN folder TEXT"),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (
@@ -229,6 +233,7 @@ _INDEXES = (
     # The recent finished jobs, read every second by the dashboard: without it SQLite sorted
     # every finished job to keep 20 (9.7 ms on 1273 jobs, 1.5 ms with it).
     "CREATE INDEX IF NOT EXISTS jobs_finished ON jobs (state, finished_at, seq)",
+    "CREATE INDEX IF NOT EXISTS jobs_group ON jobs (group_id)",
 )
 
 

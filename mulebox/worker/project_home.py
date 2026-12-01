@@ -2,7 +2,8 @@
 
     <projects>/<project>/repo.git            shared objects
     <projects>/<project>/trees/<branch>/     the checkout; what git ignores stays between jobs
-    <projects>/<project>/state/<branch>.setup   what the last good `setup` ran on
+    <projects>/<project>/trees/<branch>@<shard>/   a shard's own, beside it (branch_folder.py)
+    <projects>/<project>/state/<folder>.setup   what the last good `setup` ran on, per folder
 
 A job brings a snapshot, and only what differs reaches the worktree: unchanged files keep their
 times, so build tools stay incremental, and ignored files (`node_modules`, `vendor`, `.venv`,
@@ -10,8 +11,8 @@ build output) stay. Files a job left that the snapshot does not have go, unless 
 them, so a job sees what a clean checkout would. Git runs with workspace.py's fixed settings, so
 no hook of a project ever runs.
 
-A worktree belongs to one job at a time: the queue never runs two of a branch at once
-(queue.py). The git repository is the machine's own and starts empty, whatever the project's
+A worktree belongs to one job at a time: the queue never runs two jobs in one folder at once
+(queue.py); `shard` is a claim's `folder`, None for a plain job or a group's first shard. The git repository is the machine's own and starts empty, whatever the project's
 history; each job adds one throwaway commit, so git-based tools work.
 
 `setup` may be skipped when nothing it depends on changed (`setup_key`), and nothing it may have
@@ -32,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from mulebox.common.branch_folder import NO_BRANCH, slug  # noqa: F401 - used here and by callers
+from mulebox.common.branch_folder import NO_BRANCH, folder, slug  # noqa: F401 - used here and by callers
 from mulebox.common import compose, isolation
 from mulebox.common.config_jobs import HOST_PORTS_KEY
 from mulebox.common.log import get_logger
@@ -76,10 +77,11 @@ def _repository(paths: NodePaths, project: str) -> Path:
     return repo
 
 
-def tree_for(paths: NodePaths, project: str, branch: str | None) -> Path:
-    """The branch's worktree, made if this is its first job."""
+def tree_for(paths: NodePaths, project: str, branch: str | None,
+             shard: str | None = None) -> Path:
+    """The branch's worktree, or its shard's, made if this is its first job."""
     repo = _repository(paths, project)
-    name = slug(branch)
+    name = folder(branch, shard)
     tree = paths.project_home(project) / "trees" / name
     if not (tree / ".git").exists():
         ensure_dir(tree.parent, paths.roots)
@@ -156,10 +158,10 @@ def sync(incoming: Path, tree: Path, paths: NodePaths) -> tuple[int, int]:
 
 
 def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str,
-            snapshot: Path) -> Synced:
-    """Make the branch's worktree hold the snapshot."""
-    tree = tree_for(paths, project, branch)
-    remove_tree(_state(paths, project, branch, SLIM), paths.roots)  # full again after its setup
+            snapshot: Path, shard: str | None = None) -> Synced:
+    """Make the branch's worktree, or its shard's, hold the snapshot."""
+    tree = tree_for(paths, project, branch, shard)
+    remove_tree(_state(paths, project, branch, SLIM, shard), paths.roots)  # full again after its setup
     incoming = workspace.job_dir(paths, project, job_id) / INCOMING
     remove_tree(incoming, paths.roots)
     extract_tar(snapshot, incoming, paths.roots)
@@ -207,24 +209,27 @@ def _key(tree: Path, claim: dict[str, Any], line: str | None, more: list[Path]) 
     return digest.hexdigest()
 
 
-def _state(paths: NodePaths, project: str, branch: str | None, kind: str) -> Path:
-    return paths.project_home(project) / "state" / f"{slug(branch)}.{kind}"
+def _state(paths: NodePaths, project: str, branch: str | None, kind: str,
+           shard: str | None = None) -> Path:
+    """Per folder, not per branch: a shard's folder has its own `node_modules` and the rest."""
+    return paths.project_home(project) / "state" / f"{folder(branch, shard)}.{kind}"
 
 
 def is_current(paths: NodePaths, project: str, branch: str | None, key: str,
-               kind: str = SETUP) -> bool:
-    state = _state(paths, project, branch, kind)
+               kind: str = SETUP, shard: str | None = None) -> bool:
+    state = _state(paths, project, branch, kind, shard)
     return state.is_file() and not state.is_symlink() and state.read_text() == key
 
 
-def forget_setup(paths: NodePaths, project: str, branch: str | None, kind: str = SETUP) -> None:
+def forget_setup(paths: NodePaths, project: str, branch: str | None, kind: str = SETUP,
+                 shard: str | None = None) -> None:
     """Before a `setup` or `install` runs: one that dies halfway must not count."""
-    remove_tree(_state(paths, project, branch, kind), paths.roots)
+    remove_tree(_state(paths, project, branch, kind, shard), paths.roots)
 
 
 def remember_setup(paths: NodePaths, project: str, branch: str | None, key: str,
-                   kind: str = SETUP) -> None:
-    state = _state(paths, project, branch, kind)
+                   kind: str = SETUP, shard: str | None = None) -> None:
+    state = _state(paths, project, branch, kind, shard)
     ensure_dir(state.parent, paths.roots)
     remove_tree(state, paths.roots)
     fd = os.open(state, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)

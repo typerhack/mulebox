@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from mulebox.common import compose, isolation
+from mulebox.common import branch_folder, compose, isolation
 from mulebox.common.protocol import Outcome
 from mulebox.worker.controls import JobControls
 from mulebox.worker.job_meter import JobMeter
@@ -53,6 +53,7 @@ class ActiveJob:
     result_sent: bool = False
     meter: JobMeter = field(default_factory=JobMeter)
     branch: str | None = None
+    folder: str | None = None  # the claim's `folder`: a shard's own beside the branch's, or None
     tree: Any = None  # the Path of the project's worktree this job runs in
     setup_key: str | None = None  # set when this job's `setup` counts once it has passed
     install_key: str | None = None  # the same for its `install`
@@ -74,6 +75,12 @@ class ActiveJob:
     files_pack: Any = None  # (path, sha256) of the pack, or (None, "") with nothing found
     files_refused: str | None = None  # why the coordinator would not take them
     files_report: dict[str, Any] | None = None  # what was kept, for the result
+
+    @property
+    def folder_name(self) -> str:
+        """The name of the folder under `trees/` this job runs in, before it is made too."""
+        return self.tree.name if self.tree is not None else branch_folder.folder(self.branch,
+                                                                                 self.folder)
 
     @property
     def steps(self) -> StepTracker:

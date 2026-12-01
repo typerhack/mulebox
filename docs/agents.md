@@ -385,6 +385,35 @@ or a build, come back when you name them:
 - `--take` is the other way back, for a file you keep in the project such as a lockfile: it
   writes it in place, and only after a pass.
 
+## 1e. Shards: one job across slots
+
+A long suite can be split into named shards that run side by side, on free slots of one node or
+on several nodes, and come back as one result:
+
+    jobs:
+      test:
+        shards:
+          unit: pytest tests/unit
+          api: pytest tests/api
+          e2e: npx playwright test
+
+- 2 to 16 shards, each named with 1 to 20 lowercase letters, digits and `-`, in place of `run`.
+  Everything else of the job (setup, install, compose, ports, size, tests, keep) is each shard's.
+- `mulebox check test` sends one job per shard, named `test:unit` and so on, with one upload.
+  Each waits in the line like a job, and its tests are held to the same shard's last pass. On a
+  node, the first shard uses the branch's folder and the others a folder of their own beside it,
+  so the shards of one branch run at once.
+- Every shard runs to its end, even when one fails. As each ends, its log is printed in one
+  block; the end gives a line per shard, the tests of all of them, and the summary of each
+  failed shard. The exit code is the first failing shard's own, else the worst of mulebox's
+  codes (8, 124, 76, 75, 5, 130), else 0. `--json` gives `shards` in the end object.
+- `--detach` prints a group id (`grp-...`): `mulebox wait`, `status`, `logs`, `cancel` and
+  `fetch` take it like a job id (`fetch` puts each shard's files in `<group>/<shard>/`).
+- `mulebox check test --shard api` runs one shard alone, as a plain job `test:api`, to work on
+  one failure. `--from-stage` and `--take` are for one job: use them with `--shard`.
+- With `--detach`, a group always runs: a result on the same files is given back per shard only
+  to an attached `check`.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits
