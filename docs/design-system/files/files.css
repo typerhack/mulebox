@@ -1,0 +1,89 @@
+/* The "kept files on the dashboard" mockups of 2026-12-01 (M14.17): how a finished job shows
+   the files it kept for `mulebox fetch`, what was left out and why, and until when they are
+   there. On top of the tests mockups' file, which brings finished rows and the job's page;
+   every colour, size, space, corner and duration is a token of tokens.css or derived from one. */
+@import "../tests/tests.css";
+
+:root { --thumb: calc(var(--space-7) * 2.4); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.top-gap { margin-top: var(--space-3); }
+.fig { display: grid; gap: var(--space-1); min-width: 0; margin: 0; align-content: start; }
+.fig > figcaption { color: var(--text-2); font: var(--text-xs)/1.5 var(--font-mono); }
+.figs { display: grid; gap: var(--space-4) var(--space-3); align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-xl)), 1fr)); }
+.facts.api { margin-top: var(--space-4); }
+.case .facts dd code { display: inline; }
+
+/* The hint on a finished row: a paperclip and the count, as quiet as the tests count. */
+.f-count { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-1); font-weight: 500; white-space: nowrap; }
+.f-count > svg { color: var(--text-2); }
+.f-count > .w { color: var(--text-2); font-weight: 400; }
+button.f-count { min-height: var(--ctl-s); margin: calc(var(--space-1) * -1) 0; padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font: inherit; font-weight: 500; }
+button.f-count:hover, button.f-count[aria-expanded="true"] { background: var(--surface-3); border-color: var(--text-1); }
+.d-row > .f-pop { position: absolute; z-index: 3; top: calc(100% - var(--space-1)); right: 0; width: min(var(--pop-w), 100%); }
+.f-pop .float-body { display: grid; gap: var(--space-2); padding: var(--space-3); font-size: var(--text-base); color: var(--text-1); }
+.f-pop .float-foot { justify-content: flex-start; padding: var(--space-3); }
+
+/* What every option says: how many, how much, until when, and how to get them. */
+.f-until { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-2); font-size: var(--text-sm); }
+.f-until > svg { flex: none; margin-top: var(--hair); }
+.f-until b { color: var(--text-1); font-weight: 600; }
+.f-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.f-cmd { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-2); font-size: var(--text-sm); }
+.f-cmd code { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); overflow-wrap: anywhere; }
+.f-left { display: grid; gap: var(--space-1); min-width: 0; }
+.f-left > li { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; font-size: var(--text-sm); }
+.f-left > li > svg { flex: none; margin-top: var(--hair); color: var(--tone, var(--text-2)); stroke-width: calc(var(--icon-stroke) + 0.25); }
+.f-left code { overflow-wrap: anywhere; }
+.f-left span { min-width: 0; color: var(--text-2); }
+.f-left span > code { color: var(--text-1); }
+
+/* Option A: one strip under the job's header; the left-out files open in place. */
+.f-strip > svg { color: var(--text-1); }
+.f-strip .strip-lines { gap: var(--space-2); }
+.f-more { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-s); padding: 0 var(--space-1); border: 0; border-radius: var(--radius-s); background: none;
+  font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: var(--space-1); }
+.f-more:hover, .f-more[aria-expanded="true"] { background: var(--surface-3); }
+.f-more > svg { transition: transform var(--dur-base) var(--ease); }
+.f-more[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.f-strip .f-left { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+
+/* Option B: a Files panel, one row an entry of `keep:`. */
+.f-entries { display: grid; min-width: 0; }
+.f-entries > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.f-entries > div:first-child { border-top: 0; padding-top: 0; }
+.f-entries dt { min-width: 0; font: 500 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.f-entries dd { min-width: 0; }
+.f-entries dd b { font-weight: 600; }
+.f-entries .was { display: flex; align-items: flex-start; gap: var(--space-2); flex: 1 0 100%; color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.f-entries .was > svg { flex: none; margin-top: var(--hair); color: var(--tone, var(--text-2)); stroke-width: calc(var(--icon-stroke) + 0.25); }
+.f-entries .was code { color: var(--text-1); }
+.f-foot { display: grid; gap: var(--space-3); margin-top: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+
+/* Option C: the files themselves, as a tree with a download each. */
+.f-tree { display: grid; min-width: 0; border-top: 1px solid var(--border); }
+.f-tree li { min-width: 0; }
+.f-node { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--space-2); min-height: var(--ctl); padding-left: calc(var(--d, 0) * var(--space-5)); border-bottom: 1px solid var(--border); }
+.f-node > svg { color: var(--text-2); }
+.f-node > .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-sm)/1.5 var(--font-mono); }
+.f-node.dir > .name { font-weight: 500; }
+.f-node > .size { color: var(--text-2); font-size: var(--text-sm); white-space: nowrap; }
+button.f-node { width: 100%; border-width: 0 0 1px; border-radius: 0; background: none; font: inherit; text-align: left; }
+button.f-node:hover { background: var(--surface-2); }
+.f-node > .end { display: inline-flex; align-items: center; gap: var(--space-1); min-width: var(--ctl-s); justify-content: flex-end; }
+.f-node .btn { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.f-shots { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) 0 var(--space-2) calc(var(--d, 0) * var(--space-5)); border-bottom: 1px solid var(--border); }
+.f-shot { display: grid; gap: var(--space-1); width: var(--thumb); padding: 0; border: 0; background: none; font: var(--text-xs)/1.4 var(--font-mono); color: var(--text-2); text-align: left; }
+.f-shot > i { display: grid; place-items: center; aspect-ratio: 16 / 10; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface-2); font-style: normal; }
+.f-shot > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-shot:hover > i { border-color: var(--text-1); }
+.f-sub { margin-top: var(--space-3); color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+.f-sub + .f-left { margin-top: var(--space-2); }
+
+.narrow .d-row > .st { min-width: 0; }
+.narrow .f-node .btn > span { display: none; }
+.narrow .btn, .narrow .f-more, .narrow button.f-count, .narrow .f-node { min-height: var(--ctl-touch); height: auto; }
+@media (pointer: coarse), (max-width: 520px) {
+  .f-more, button.f-count, .f-node { min-height: var(--ctl-touch); }
+  .f-node .btn > span { display: none; }
+}
+.d-list:has(> .d-row > .f-pop:not([hidden])) { padding-bottom: calc(var(--space-7) * 2.5); }

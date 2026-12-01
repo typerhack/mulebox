@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: kept files, option A (Fable suggests: its row hint)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option A <span class="pick-tag">Fable suggests: its row hint</span></h1>
+        <p class="doc-lead"><b>A count and a strip.</b> A finished row gets a paperclip and a number, as quiet as its tests count. The job's page says the rest in one strip under the header: how many, how much, until when, one download, and the files left out on request.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#rows">Finished rows</a><a href="#page">The job's page</a><a href="#bits">The other situations</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="rows"><h2>Finished rows</h2>
+    <p>A job that kept files shows a paperclip and the count before its node and run time; the tooltip has the size, what was left out and the date. A job that kept none shows nothing, whatever it asked for.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><p class="as-today">The top row (CPU, Memory, Disk, Machines), as today.</p><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="a" data-open="" data-only=""></ol></div></section></div></div><p class="stage-cap win-cap">The same hint on the Failed, Passed and Recent tabs and on History.</p>
+  </section>
+  <section class="case" id="page"><h2>The job's page</h2>
+    <p>One plain strip under the header. "3 left out" opens in place to each path and the worker's reason; it is open here. The download is the whole pack; the command beside it is what an agent runs.</p>
+    <div class="stage"><div data-page="a"></div></div><p class="stage-cap win-cap">The strip is in the calm colours: kept files are a fact, not a warning.</p>
+  </section>
+  <section class="case" id="bits"><h2>The same strip in the other situations</h2>
+    <p>A pass with nothing left out, a job whose entries matched nothing, and a job older than 7 days.</p>
+    <div class="stage"><div class="figs" data-bits="a"></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>The count keeps its word; the strip's button drops under its sentence.</p>
+    <div class="stage narrow"><div class="gap"><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="a" data-open="" data-only="e2e,unit"></ol></div></section><div data-part="a"></div></div></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>The least there is to build and to read. The download is in the first screen of the page, above the log.</li><li><b>Costs</b>Another strip under the header, where the stuck and tests strips already go: a failed job can have three. The left-out files are behind a press, and nothing sets them beside the entries that were asked for.</li><li><b>Needs</b>One new route, the pack: <code>GET /api/jobs/{id}/files.tar.gz</code>. The count, size and left-out files are in the job row already.</li></ul>
+  <p class="foot">Static page with example data: example-app / e2e failed and kept 23 files of the 5 entries its <code>keep:</code> names; one trace went past the node's keep_files_max, one entry matched nothing, one is a link. The reasons are the worker's own words (worker/files_out.py). Sizes are 1000-based, as everywhere. What opens answers a click; nothing is downloaded.</p>
+</div>
+<script src="files.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

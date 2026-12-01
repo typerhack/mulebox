@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockups: holds on the dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="holds.css">
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <div>
+      <h1>Holds on the dashboard</h1>
+      <p class="doc-lead">Mockups of 2026-12-01 for M14.16, to pick from before anything is built. With <code>mulebox hold build-1</code> a person asks for a node to themselves. The hold waits in the line like a job, then holds the whole node or some of its slots until it is released, its command ends, or its time is up (2 hours unless <code>--for</code> says otherwise). The question here is what the hold is on the page: a kind of job, a state of the node, or a notice. <strong>Picked by the user on 2026-12-01: A, with the hatched slot boxes of B.</strong></p>
+    </div>
+    <button class="btn" type="button" data-theme-switch></button>
+  </header>
+  <nav class="index" aria-label="Mockups">
+    <a class="picked" href="option-a-card.html">
+      <span class="letter" aria-hidden="true">A</span>
+      <h2>A row and a card<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests</span>
+      <p>The hold is drawn like a job: a row while it waits, a card with its time left once it has the node. Release is in its three-dots menu.</p>
+      <ul><li><b>Waiting</b> a row in the line, with when its turn comes.</li><li><b>Held</b> a card where the running jobs are.</li><li><b>Machines box</b> as today: held slots look busy.</li><li><b>Release</b> three dots, on the card and the row.</li></ul>
+    </a>
+    <a href="option-b-node.html">
+      <span class="letter" aria-hidden="true">B</span>
+      <h2>On the node<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests: its slot boxes</span>
+      <p>The hold is a state of the node: a band across its lane, hatched slots in the Machines box, and a line across the waiting list while it waits.</p>
+      <ul><li><b>Waiting</b> a line across the list: jobs below it wait.</li><li><b>Held</b> a band under the node's name.</li><li><b>Machines box</b> held slots hatched, a hand by the name.</li><li><b>Release</b> a button on the band.</li></ul>
+    </a>
+    <a href="option-c-strip.html">
+      <span class="letter" aria-hidden="true">C</span>
+      <h2>In the strip<i data-i="chevron-right"></i></h2>
+      <p>A held node is said once above the panels, on every page, with Release. Node and jobs carry the hand and a few words.</p>
+      <ul><li><b>Waiting</b> one short row; nothing in the strip.</li><li><b>Held</b> a line in the strip.</li><li><b>Machines box</b> a hand by the name.</li><li><b>Release</b> a button in the strip.</li></ul>
+    </a>
+  </nav>
+
+  <section class="case" id="parts"><h2>What Fable suggests, part by part</h2>
+    <p>Option A, with the slot boxes of option B.</p>
+    <dl class="facts">
+      <dt>Waiting in line</dt><dd><span class="pick-tag">A</span>A row like the others. The hold really is one: it has a position, follows the order rules and moves with the same arrows. The row has room for the one sentence that says when its turn comes.</dd>
+      <dt>Held</dt><dd><span class="pick-tag">A</span>A card where the running jobs are. The held slots are the ones a job would fill, so the card answers "what is build-1 doing" in the place the owner already looks, and it has a job card's room for the time left.</dd>
+      <dt>Machines box</dt><dd><span class="pick-tag">B</span>Hatched slots and the hand. "0 of 2 free" with two solid boxes reads as two jobs; a hatched box says a person holds it, at no cost in height.</dd>
+      <dt>Release</dt><dd><span class="pick-tag">A</span>The three-dots menu, asked twice. It ends what someone is doing on the node by hand, so it should take a deliberate press, as Cancel job does.</dd>
+      <dt>Above the panels</dt><dd><span class="pick-tag">A</span>Nothing. The strip is for what needs the owner; a hold ends by itself.</dd>
+    </dl>
+  </section>
+
+  <section class="case" id="same"><h2>The same in every option</h2>
+    <p>The icon is a hand, drawn in ink like the frozen and paused marks, never in a status colour. Release is asked twice. Held slots are hatched in the key below (option B draws them so in the Machines box). A hold whose dev machine went quiet is the one case in the warning colour.</p>
+    <div class="stage"><div class="gap">
+      <div class="row"><span class="st" data-state="held"><i data-i="hand"></i><span>Held</span></span><span class="slots"><span class="slot-boxes"><i class="held"></i><i class="busy"></i><i></i></span><span class="sm t2">held, runs a job, free</span></span><span class="rel"><button class="btn" type="button" data-release><i data-i="undo-2" class="s"></i>Release</button></span></div>
+      <p class="quiet"><i data-i="triangle-alert" class="s"></i><span>No word from dev-1 for 1m 10s. The hold ends in 50 s unless it answers.</span></p>
+    </div></div>
+    <dl class="facts api">
+      <dt>Data</dt><dd>Nothing new. A queue row is the whole job row, so a hold already arrives with <code>kind: "hold"</code>, <code>pinned_worker</code>, <code>hold_slots</code> (0 is the whole node), <code>client</code> (the holder), <code>started_at</code> and <code>timeout_min</code> (so "until"), and its lease times (for the quiet warning). The page must stop drawing it as a job named mulebox / hold.</dd>
+      <dt>Release</dt><dd>Today's <code>POST /api/jobs/{id}/cancel</code> already lets go of a hold, recorded as "cancelled". To record "let go", as <code>mulebox release</code> does, the route would pass the hold rpc's <code>release</code>: a small addition.</dd>
+      <dt>Not shown</dt><dd>The command a hold runs (<code>mulebox hold build-1 -- ...</code>) stays on the dev machine; the coordinator never sees it. Finished holds in History, and the Machines page, follow the pick.</dd>
+    </dl>
+  </section>
+  <p class="foot">Static pages with example data; both themes with the button above. Every colour, size and space comes from ../tokens.css.</p>
+</div>
+<script src="holds.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

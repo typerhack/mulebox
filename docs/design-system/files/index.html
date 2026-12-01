@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockups: kept files on the dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <div>
+      <h1>Kept files on the dashboard</h1>
+      <p class="doc-lead">Mockups of 2026-12-01 for M14.17, to pick from before anything is built. A job can name files to keep (<code>keep:</code> in .mulebox.yml): a report, screenshots, traces, a build. The node packs them, the coordinator stores the pack for 7 days, and <code>mulebox fetch</code> brings it to the dev machine. The question here is how much of that the dashboard shows: a count and a download, what was asked for against what was kept, or the files themselves. <strong>Picked by the user on 2026-12-01: the panel of B, with the row hint of A.</strong></p>
+    </div>
+    <button class="btn" type="button" data-theme-switch></button>
+  </header>
+  <nav class="index" aria-label="Mockups">
+    <a href="option-a-strip.html">
+      <span class="letter" aria-hidden="true">A</span>
+      <h2>A count and a strip<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests: its row hint</span>
+      <p>A paperclip and a number on the row; on the job's page one strip under the header with the download, the date and the files left out on request.</p>
+      <ul><li><b>Row</b> a quiet count, the rest in its tooltip.</li><li><b>Job page</b> a strip under the header.</li><li><b>Left out</b> opens in place.</li><li><b>Download</b> the pack. One new route.</li></ul>
+    </a>
+    <a class="picked" href="option-b-panel.html">
+      <span class="letter" aria-hidden="true">B</span>
+      <h2>A Files panel<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests</span>
+      <p>A panel with Stages and Tests: one row an entry of keep:, with what it gave or why it gave nothing. A row says in words when files were left out.</p>
+      <ul><li><b>Row</b> the count, and a line when files were left out.</li><li><b>Job page</b> a Files panel beside the log.</li><li><b>Left out</b> beside the entry it came from.</li><li><b>Download</b> the pack. One new route.</li></ul>
+    </a>
+    <a href="option-c-browser.html">
+      <span class="letter" aria-hidden="true">C</span>
+      <h2>Browse the files<i data-i="chevron-right"></i></h2>
+      <p>The files themselves as a tree, each with its own download, pictures shown, a report opened in the browser. The row's count downloads the pack from the list.</p>
+      <ul><li><b>Row</b> the count is a button with the download.</li><li><b>Job page</b> a file tree across the page.</li><li><b>Left out</b> a list under the tree.</li><li><b>Download</b> the pack and single files. Much new API.</li></ul>
+    </a>
+  </nav>
+
+  <section class="case" id="parts"><h2>What Fable suggests, part by part</h2>
+    <p>Option B's panel, with option A's quiet row.</p>
+    <dl class="facts">
+      <dt>Finished row</dt><dd><span class="pick-tag">A</span>The paperclip and the count only. A list of jobs is read for results; files left out are a detail of one job, and the count already says there is something to fetch.</dd>
+      <dt>Job page</dt><dd><span class="pick-tag">B</span>The Files panel. What was left out and why needs room, and it reads best beside the entry that was asked for. It follows the Tests panel, and adds no third strip under the header.</dd>
+      <dt>Left out</dt><dd><span class="pick-tag">B</span>Under its entry, in the worker's words, always open: with three reasons (the cap, nothing matched, a link) a press to see them hides the one thing that may need a change to the project.</dd>
+      <dt>Download</dt><dd><span class="pick-tag">B</span>The whole pack, and the <code>mulebox fetch</code> command for the agent. Single files (option C) only if screenshots turn out to be wanted often: they need the coordinator to read packs and serve what a job wrote.</dd>
+      <dt>Expiry</dt><dd><span class="pick-tag">B</span>The date and the days left at the panel's foot; after it, the panel stays and says when the files went.</dd>
+    </dl>
+  </section>
+
+  <section class="case" id="same"><h2>The same in every option</h2>
+    <p>The icon is a paperclip, in the secondary text colour. A kept file is a fact, so nothing is coloured except a file the size cap cut, whose icon takes the warning colour. The reasons are the worker's own words. The date comes with the days left, and a job outlives its files.</p>
+    <div class="stage"><div class="gap">
+      <div class="row"><span class="f-count"><i data-i="paperclip" class="s"></i><span class="num">23</span><span class="w">files</span></span><a class="btn" href="#" data-dl><i data-i="download" class="s"></i><span>Download all (.tar.gz)</span></a></div>
+      <ul class="f-left"><li data-tone="warn"><i data-i="file-x" class="s"></i><span><code>test-results/cart-total-chromium/trace.zip</code> past keep_files_max (200.0 MB)</span></li><li><i data-i="circle-dashed" class="s"></i><span><code>coverage/lcov.info</code> matches nothing</span></li><li><i data-i="link-2" class="s"></i><span><code>test-results/latest</code> is a link, not followed</span></li></ul>
+      <p class="f-until"><i data-i="calendar-clock" class="s"></i><span>Here until <b>8 Dec, 14:07</b>, 6 days left. Files stay 7 days after a job (files_days).</span></p>
+    </div></div>
+    <dl class="facts api">
+      <dt>In the row today</dt><dd>A finished job's row has <code>keep</code> (the entries asked for) and <code>files</code>: <code>count</code>, <code>bytes</code>, <code>left_out</code> (up to 50 lines of "path: why") and <code>left_out_count</code>.</dd>
+      <dt>New for A and B</dt><dd>A route that sends the pack, as <code>rpc-download-files</code> does for <code>mulebox fetch</code>; and <code>files_days</code> or the date itself, so the page can say until when. For B's counts an entry, the worker reports files and bytes an entry.</dd>
+      <dt>New for C</dt><dd>The list of files in a pack, one file out of it, and a safe way to show a job's HTML report.</dd>
+      <dt>Not shown</dt><dd>Files of a GitHub run: GitHub's own artifacts do that (design.md, Files back).</dd>
+    </dl>
+  </section>
+  <p class="foot">Static pages with example data; both themes with the button above. Every colour, size and space comes from ../tokens.css.</p>
+</div>
+<script src="files.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

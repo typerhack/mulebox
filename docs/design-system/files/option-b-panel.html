@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: kept files, option B (Fable suggests)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option B <span class="pick-tag">Fable suggests</span></h1>
+        <p class="doc-lead"><b>A Files panel.</b> On the job's page a panel under Stages and Tests lists each entry of <code>keep:</code> with what it gave, so what was left out sits beside what was asked for. A row adds a line in words only when something was left out.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#rows">Finished rows</a><a href="#page">The job's page</a><a href="#bits">The other situations</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="rows"><h2>Finished rows</h2>
+    <p>The count as in option A. A job that left files out, or kept none of what it asked for, adds one line under its name, where a GitHub job says which step failed: the warning colour on the icon when the cap cut a file, plain otherwise.</p>
+    <div class="stage"><div class="app-bar"><b>mulebox</b><nav aria-label="Pages"><span class="on">Queue</span><span>Machines</span><span>Storage</span><span>History</span><span>Statistics</span><span>Usage</span></nav></div><div class="gap"><p class="as-today">The top row (CPU, Memory, Disk, Machines), as today.</p><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="b" data-open="" data-only=""></ol></div></section></div></div><p class="stage-cap win-cap">A job that kept everything it asked for adds no line.</p>
+  </section>
+  <section class="case" id="page"><h2>The job's page</h2>
+    <p>The panel sits with Stages and Tests, beside the log. One row an entry: how many files and how much, or why it gave nothing. A file cut by the cap is named under the entry it came from. The foot says until when, and has the download and the command.</p>
+    <div class="stage"><div data-page="b"></div></div><p class="stage-cap win-cap">Files and size an entry are not in the job row today: the worker would report them (a small addition). Without them the panel still works: each entry shows only "kept" or its reason.</p>
+  </section>
+  <section class="case" id="bits"><h2>The same panel in the other situations</h2>
+    <p>A pass with nothing left out, a job whose entries matched nothing, and a job older than 7 days.</p>
+    <div class="stage"><div class="figs" data-bits="b"></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>An entry's count drops under its name when the two do not fit on a line.</p>
+    <div class="stage narrow"><div class="gap"><section class="panel"><div class="panel-body"><div class="tabs" role="tablist" aria-label="Jobs"><button type="button" role="tab" aria-selected="false">Queue <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Failed <span class="count">2</span></button><button type="button" role="tab" aria-selected="false">Passed <span class="count">2</span></button><button type="button" role="tab" aria-selected="true">Recent</button></div><ol class="d-list" data-rows="b" data-open="" data-only="e2e,unit"></ol></div></section><div data-part="b"></div></div></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>Answers the question an owner has after a failure: did I get what the project asked for, and if not, why. It is the Tests panel's grammar, so nothing new to learn. No strip is added.</li><li><b>Costs</b>The download is one panel down, not in the header. The line on rows is one more kind of line under a job's name.</li><li><b>Needs</b>The pack route of option A. Files and size an entry need the worker to report them; everything else is in the row.</li></ul>
+  <p class="foot">Static page with example data: example-app / e2e failed and kept 23 files of the 5 entries its <code>keep:</code> names; one trace went past the node's keep_files_max, one entry matched nothing, one is a link. The reasons are the worker's own words (worker/files_out.py). Sizes are 1000-based, as everywhere. What opens answers a click; nothing is downloaded.</p>
+</div>
+<script src="files.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>
