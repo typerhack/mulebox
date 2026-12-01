@@ -130,6 +130,11 @@ class FakeCanceller:
         return self._answer((job_id, action), MessageType.STATUS_OK,
                             {"job_id": job_id, "state": "queued", "paused": action == "pause"})
 
+    async def release(self, job_id):
+        return self._answer((job_id, "release"), MessageType.STATUS_OK,
+                            {"job_id": job_id, "state": "finished", "outcome": "passed",
+                             "node": "wrk-a"})
+
     async def machine(self, worker, action):
         return self._answer((worker, action), MessageType.MACHINE_OK,
                             {"worker": worker, "action": action, "running": []})

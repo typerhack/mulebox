@@ -218,7 +218,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     started, the owner's controls (paused, boost, priority, moved), or a frozen job would not say
     so, and why a waiting row is where it is (`place_reason`), which aging can change with nothing
     else changing; it is said in whole aging steps (coordinator/line_why.py), so this does not
-    redraw every minute. A running job's verdict (`looks`, common/stuck.py) counts by its kind
+    redraw every minute. A hold whose dev machine went quiet says since when (`hold.quiet_since`,
+    coordinator/node_hold.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
     only: its quiet time ticks in the viewer from `since`.
 
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
@@ -228,7 +229,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          j.get("worker"), j.get("started_at"), j.get("finished_at"),
          j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
-         j.get("place_reason"), (j.get("looks") or {}).get("verdict"))
+         j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
+         (j.get("hold") or {}).get("quiet_since"))
         for j in jobs
     )
 

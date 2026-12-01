@@ -24,7 +24,7 @@ from aiohttp import web
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
-from mulebox.dashboard import (asks_api, cancel, controls, keys, login,
+from mulebox.dashboard import (asks_api, cancel, controls, files_api, keys, login,
                                metrics_api, node_settings, order_api, pages, storage_api, streams,
                                usage_api)
 from mulebox.dashboard.canceller import Canceller
@@ -101,6 +101,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     order_api.add_routes(app, writable=canceller is not None)
     app.router.add_get("/api/jobs/{job_id}", _job)
     app.router.add_get("/api/jobs/{job_id}/log.txt", streams.log_text)
+    app.router.add_get("/api/jobs/{job_id}/files.tar.gz", files_api.download)
     app.router.add_get("/api/jobs/{job_id}/log", streams.log_stream)
     app.router.add_get("/api/events", streams.events)
     if start_hub:

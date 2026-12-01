@@ -3,13 +3,15 @@
 // (`mulebox pause|resume|first|up|down|last|boost|normal|cancel`, `mulebox machine pause|resume`),
 // and only the items that apply to the job as it is now are listed.
 
-import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, ExternalLink, Minus, Pause, Play, ScrollText,
-         Snowflake, X, Zap, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Copy, ExternalLink, Minus, Pause, Play, ScrollText,
+         Snowflake, Undo2, X, Zap, type LucideIcon } from "lucide-react";
 
-import { cancelJob, controlJob, controlMachine, type JobAction } from "./api";
+import { cancelJob, controlJob, controlMachine, releaseHold, type JobAction } from "./api";
+import { holdNode, holder } from "./hold";
 import { RUNNING, WAITING, jobHref, plural, safeUrl } from "./format";
 import { go } from "./router";
 import type { Job, MachinesPanel, QueueSnapshot } from "./types";
+import { copyText } from "../ui/Copy";
 import type { MenuGroups, MenuItem } from "../ui/Menu";
 
 const item = (id: string, Icon: LucideIcon, label: string, hint: string, run: MenuItem["run"],
@@ -48,10 +50,28 @@ function runnerGroups(job: Job, total: number, open: MenuItem): MenuGroups {
     .map((group) => group.filter(Boolean) as MenuItem[]);
 }
 
+// A person's hold on a node: Release comes first and asks once more, with "Keep hold" where the
+// pointer already is (`mulebox release`); while it waits it moves in line like a job.
+function holdGroups(job: Job, total: number): MenuGroups {
+  const held = RUNNING.has(job.state), node = holdNode(job), who = holder(job);
+  const release: MenuItem = {
+    ...item("release", Undo2, "Release", held ? `Give ${node} back now; waiting jobs start`
+                                              : "Take the hold out of the line before it starts",
+            () => releaseHold(job.job_id), {}),
+    ask: { keep: "Keep hold", go: "Release now",
+           words: held ? `Give ${node} back now? Whatever ${who} runs there loses the node, and waiting jobs start.`
+                       : `Take the hold for ${who} out of the line?` },
+  };
+  return [[release], inLine(job, total),
+          [item("copy", Copy, "Copy its id", `${job.job_id}, for mulebox release or status`,
+                () => copyText(job.job_id))]];
+}
+
 export function jobGroups(job: Job, total: number): MenuGroups {
   const open = item("open", ScrollText, "Open its page", "Its log, stages and all its details",
                     () => go(jobHref(job)));
   if (job.kind === "runner") return runnerGroups(job, total, open);
+  if (job.kind === "hold") return holdGroups(job, total);
   if (job.kind === "upgrade") {
     return [moves(job, total), [open],
             [item("cancel", X, "Cancel upgrade", "Takes it out of line; the machine stays as it is",
@@ -77,7 +97,7 @@ export function steerable(job: Job): boolean {
   const live = WAITING.has(job.state) || RUNNING.has(job.state);
   const onlyMoves = job.kind === "upgrade" && WAITING.has(job.state) && Boolean(job.position);
   const run = job.kind === "runner" && (RUNNING.has(job.state) || Boolean(job.position));
-  return live && !job.cancel_requested && (job.kind === "job" || onlyMoves || run);
+  return live && !job.cancel_requested && (job.kind === "job" || job.kind === "hold" || onlyMoves || run);
 }
 
 async function each<T>(list: T[], send: (one: T) => Promise<unknown>) {

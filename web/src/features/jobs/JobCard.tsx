@@ -6,6 +6,7 @@ import { Bed, Repeat } from "lucide-react";
 
 import { stateOf, stateText } from "../../lib/format";
 import { heldWords } from "../../lib/health";
+import { isHold } from "../../lib/hold";
 import { coresText, doingWord } from "../../lib/doing";
 import { waitReason } from "../../lib/lanes";
 import { placeOf } from "../../lib/order";
@@ -17,6 +18,7 @@ import { Meter } from "../../ui/Meter";
 import { Status } from "../../ui/Status";
 import { Branch, Elapsed, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
 import { DownloadMeter } from "./DownloadMeter";
+import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
 
@@ -94,6 +96,7 @@ const BackInLine = ({ job }: { job: Job }) => (job.retries ? (
 ) : null);
 
 export function WaitRow({ job, total, machineCount }: { job: Job; total: number; machineCount: number | null }) {
+  if (isHold(job)) return <HoldRow job={job} total={total} />;
   const held = Boolean(job.held_by?.length);
   const reason = held ? null : waitReason(job, machineCount);
   return (

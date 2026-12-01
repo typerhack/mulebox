@@ -12,7 +12,7 @@ from typing import Any
 
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.status import shown_state
-from mulebox.coordinator import history_query, stats
+from mulebox.coordinator import files, history_query, stats
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -28,7 +28,8 @@ def page(conn: sqlite3.Connection, chosen: dict[str, str], before: float | None,
     where, params = history_query.where(chosen, before)
     limit = max(1, min(MAX, limit))
     jobs = st.select_jobs(conn, where, params, "finished_at DESC, seq DESC", limit=limit)
-    rows = [{**reservation_dict(job), "duration_s": job["duration_s"]} for job in jobs]
+    rows = [{**reservation_dict(job), "duration_s": job["duration_s"], **files.row_hint(job)}
+            for job in jobs]
     rows = [{**row, "shown_state": shown_state(row)} for row in rows]
     more = len(rows) == limit
     return {"jobs": rows, "next_before": rows[-1]["finished_at"] if more else None,

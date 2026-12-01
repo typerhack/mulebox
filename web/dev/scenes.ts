@@ -20,8 +20,11 @@
 //   resting: a node that rests, one that holds back Docker, one low on disk (dev/resting.ts).
 //   tests: nothing running; a finished job in each situation of "Proof that tests ran"
 //          (dev/tests.ts), on the Failed, Passed and Recent tabs, the History page and its own page.
+//   holds: a held node, a one-slot hold gone quiet, a hold waiting in line, and finished jobs
+//          that kept files in each way the Files panel shows (dev/holds.ts).
 
 import { job, type MockJob } from "./fixtures.ts";
+import { holdsScene } from "./holds.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { restingScene } from "./resting.ts";
@@ -114,7 +117,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "looks" ? looksScene()
-    : name === "tests" ? testsScene() : name === "resting" ? restingScene() : null;
+    : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene() : null;
   if (!made) return null;
   made.queued.forEach((row: MockJob, index) => { row.position = index + 1; row.elapsed_s ??= 25 * (index + 1); });
   const recent: MockJob[] = "recent" in made ? (made.recent as MockJob[]) : [];

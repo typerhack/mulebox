@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { controlMachine, problemText, tokenStore } from "../../lib/api";
 import { rate } from "../../lib/format";
+import { heldText } from "../../lib/hold";
 import { useStore } from "../../lib/store";
 import type { Machine, Notice } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
@@ -25,6 +26,8 @@ export function shownState(m: Machine): { state: string; word: string; tip?: str
   }
   if (m.state === "dev") return { state: "dev", word: "Dev", tip: "Dev mode: takes only jobs sent to it with --on" };
   if (m.state === "resting") return { state: "resting", word: "Resting", tip: "Resting: takes no job until its check passes" };
+  const held = heldText(m);
+  if (held && (m.held_slots ?? 0) >= m.slots) return { state: "held", word: "Held", tip: `${held}: nothing starts here meanwhile` };
   if (m.state === "busy") return { state: "busy", word: "Busy", tip: "Busy: every slot is in use" };
   return { state: "idle", word: m.jobs.length ? "Working" : "Idle", tip: "Takes jobs" };
 }
@@ -58,7 +61,9 @@ export function StepMark({ machine, notices }: { machine: Machine; notices: Noti
 
 export function usedSlots(m: Machine): number {
   if (!isLive(m)) return 0;
-  return isHeld(m) || m.state === "dev" || m.state === "resting" ? m.jobs.length : Math.max(0, m.slots - m.free_slots);
+  // A hold is one row that may take several slots, or all of them.
+  const taken = m.jobs.filter((job) => job.kind !== "hold").length + (m.held_slots ?? 0);
+  return isHeld(m) || m.state === "dev" || m.state === "resting" ? Math.min(m.slots, taken) : Math.max(0, m.slots - m.free_slots);
 }
 
 export function slotsText(m: Machine): string {
@@ -66,17 +71,20 @@ export function slotsText(m: Machine): string {
   if (isHeld(m)) return `takes no new jobs, ${m.jobs.length} running`;
   if (m.state === "dev") return `takes only jobs sent with --on, ${m.jobs.length} running`;
   if (m.state === "resting") return m.jobs.length ? `takes no job, ${m.jobs.length} running` : "takes no job";
-  return `${m.free_slots} of ${m.slots} ${m.slots === 1 ? "slot" : "slots"} free`;
+  return `${m.free_slots} of ${m.slots} ${m.slots === 1 ? "slot" : "slots"} free${m.held_slots ? `, ${m.held_slots} held` : ""}`;
 }
 
 export function Slots({ machine, words = true }: { machine: Machine; words?: boolean }) {
-  const used = usedSlots(machine), text = slotsText(machine);
+  // Held slots come first and are hatched in ink: told from a busy one (solid) and a free one
+  // (empty) by shape, never by colour (design-system/holds/, option B's slot boxes).
+  const used = usedSlots(machine), text = slotsText(machine), by = heldText(machine);
+  const held = isLive(machine) ? Math.min(machine.held_slots ?? 0, used) : 0;
   return (
-    <span className="inline-flex items-center gap-2" title={words ? undefined : text}>
-      <span role="img" aria-label={text} className="inline-flex gap-1">
+    <span className="inline-flex items-center gap-2" title={[words ? null : text, by].filter(Boolean).join(". ") || undefined}>
+      <span role="img" aria-label={by ? `${text}. ${by}` : text} className="inline-flex gap-1">
         {Array.from({ length: machine.slots }, (_, index) => (
           <i key={index} className={cx("block size-slot rounded-hair border",
-                                       index < used ? "border-ink-1 bg-ink-1" : "border-ink-2")} />
+                                       index < held ? "slot-held border-ink-1" : index < used ? "border-ink-1 bg-ink-1" : "border-ink-2")} />
         ))}
       </span>
       {words && <span className="num">{text}</span>}

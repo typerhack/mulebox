@@ -18,6 +18,7 @@ from pathlib import Path
 
 from mulebox.client import tunnel
 from mulebox.client.commands import guarded
+from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.config import DEFAULT_DASHBOARD_PORT, load_client_config, load_node_config
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
@@ -106,7 +107,8 @@ def run(node, port: int, lan=None, config_path: Path | None = None) -> int:
                          fix="`mulebox service status`: the coordinator must be installed and "
                              "started first (`mulebox setup <host>` from a dev machine)"), KINDS)
     try:
-        data = DashboardData(store, staging, local_name=node.name)
+        data = DashboardData(store, staging, local_name=node.name,
+                             files_days=node.retention.get("files_days", FILES_DAYS))
         access, tls = lan if lan else (None, None)
         hub = Hub(data, EventBus(), node.roots)
         app = build_app(data, hub, lan=access, canceller=_canceller(node, access, config_path))

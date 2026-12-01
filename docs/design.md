@@ -193,8 +193,15 @@ and ends by itself if it is forgotten.
 - **A row like the others.** A hold is a row of kind `hold`, pinned to its node, with no
   snapshot and nothing run by the worker: `mulebox queue` and `status` show it with its holder
   and how much it takes, and an upgrade waits for it. A worker restart does not end it.
-- **Not built.** A macOS VM held on a Mac node, as mulebox runs no VMs. The hold on the
-  dashboard follows, from mockups.
+- **On the dashboard** (M14.16, the user's pick of design-system/holds/: option A with B's slot
+  boxes). While it waits, a hold is a row in its node's line with the sentence above and the
+  same move arrows as a job; once it has the node, a card where the running jobs sit, with its
+  holder, how much it takes, the time used of `--for` and the time left. Release is in its
+  three dots and asks once more, "Keep hold" first; it sends the same `release` as
+  `mulebox release`. The Machines box draws held slots hatched, apart from busy and free ones.
+  A hold whose dev machine has been quiet for a minute says so, and when it ends
+  (interfaces-m2.md, Jobs box and Controls).
+- **Not built.** A macOS VM held on a Mac node, as mulebox runs no VMs.
 
 ## Order of the line (M23.3, M24.4, 2026-11-13)
 
@@ -763,8 +770,15 @@ traces, or a build, and an agent brings them to the dev machine when it wants th
   in `<dir>/<job>/`; fetching again replaces that job's folder, never more. Not fetched by itself: the end of a job
   that kept files says how many and the command, in `check`, `wait`, `status` and the failure
   summary.
-- **Not now.** The dashboard (a download link on a job's page, from mockups), and files of a
-  GitHub run (GitHub's own artifacts do that).
+- **On the dashboard** (M14.17, the user's pick of design-system/files/: option B's panel with
+  A's row hint). A finished row has a paperclip and the count. The job's page has a Files
+  panel beside Stages and Tests: a row per `keep:` entry with what it gave or why nothing, the
+  files left out past the cap by name, until when the pack stays (`files_days`), the command,
+  and one download of the whole pack, `GET /api/jobs/<id>/files.tar.gz`, served read-only from
+  the staging folder with no symlink followed. The worker reports totals, not a count per
+  entry, so the panel shows none it was not given (interfaces-m2.md, Jobs box).
+- **Not now.** Files of a GitHub run (GitHub's own artifacts do that), and looking at single
+  files in the browser.
 
 ## Project folders
 

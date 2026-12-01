@@ -14,11 +14,13 @@ import time
 from typing import Any
 
 from mulebox.common.download_watch import clean as clean_download
+from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
-from mulebox.coordinator import (api, attendance, clients, line, line_rules, node_settings, queue,
-                                 setting_asks, stats, stats_api, steps, storage, usual, workers)
+from mulebox.coordinator import (api, attendance, clients, files, line, line_rules, node_hold,
+                                 node_settings, queue, setting_asks, stats, stats_api, steps,
+                                 storage, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -36,9 +38,12 @@ DETAIL_FIELDS = ("base_commit", "timeout_min", "needs", "toolchain", "duration_s
 
 
 class DashboardData:
-    def __init__(self, store: Store, staging: Staging, local_name: str | None = None) -> None:
-        """`local_name`: the worker on the dashboard's own machine, if one is (`host` rows)."""
+    def __init__(self, store: Store, staging: Staging, local_name: str | None = None,
+                 files_days: int = FILES_DAYS) -> None:
+        """`local_name`: the worker on the dashboard's own machine, if one is (`host` rows).
+        `files_days`: how long a job's kept files stay (node.toml `[retention]`)."""
         self.store, self.staging, self.local_name = store, staging, local_name
+        self.files_days = files_days
         self._redactor = Redactor()
 
     def queue_jobs(self, now: float | None = None,
@@ -68,6 +73,7 @@ class DashboardData:
                     if (holder := running_ahead(conn, job).get("branch_busy"))}
         return [{**reservation_dict(job, pos), **placement(fleet, job, now),
                  **attendance.fields(job, now, limits), **order.explain(job),
+                 **node_hold.row_fields(job, now), **files.row_hint(job),
                  **({"usual_s": typical[job["job_id"]]} if typical.get(job["job_id"]) else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
                  **({"looks": looks[job["job_id"]]} if job["job_id"] in looks else {}),
@@ -132,6 +138,7 @@ class DashboardData:
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **attendance.fields(job, now, limits), **why,
+                  **node_hold.row_fields(job, now), **self._kept(job),
                   **{key: attendance.status_fields(job, rows, now, limits)[key]
                      for key in ("activity", "looks")}}
         detail["shown_state"] = shown_state(detail)
@@ -162,6 +169,22 @@ class DashboardData:
 
     def log_size(self, job_id: str) -> int:
         return self.staging.log_size(check_job_id(job_id))
+
+    def _kept(self, job: dict[str, Any]) -> dict[str, Any]:
+        """A job's `keep` and `files` (coordinator/files.py), and once it finished `files_pack`:
+        how many `days` packs stay, `until` when this one does, and its `bytes` on disk, null
+        when it is gone or was never made."""
+        found = files.status_fields(job)
+        if found and job["state"] == JobState.FINISHED and job["finished_at"]:
+            found["files_pack"] = {"days": self.files_days,
+                                   "until": job["finished_at"] + self.files_days * 86400.0,
+                                   "bytes": files.pack_size(self.staging, job["job_id"])}
+        return found
+
+    def kept_job(self, job_id: str) -> bool:
+        """Whether `job_id` is a finished job that asked to keep files (its pack may be gone)."""
+        raw = self._raw(job_id)
+        return bool(raw and raw[0]["state"] == JobState.FINISHED and raw[0].get("keep_files"))
 
     def _raw(self, job_id: str) -> tuple[dict[str, Any], int | None] | None:
         try:

@@ -2,7 +2,7 @@
 // The status colour sits on the icon only; the word stays in the text colour. On cards the
 // icon stands alone and the word is its tooltip.
 
-import { Ban, Bed, Circle, CircleCheck, CircleHelp, CircleMinus, CirclePause, CircleX, Clock, FlaskConical, Hourglass,
+import { Ban, Bed, Circle, CircleCheck, CircleHelp, CircleMinus, CirclePause, CircleX, Clock, FlaskConical, Hand, Hourglass,
          LoaderCircle, PowerOff, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { stateText } from "../lib/format";
@@ -28,6 +28,7 @@ const LOOKS: Record<string, Look> = {
   draining: { Icon: Hourglass, tone: "text-queued" },
   dev: { Icon: FlaskConical, tone: "text-queued" },
   resting: { Icon: Bed, tone: "text-danger" },
+  held: { Icon: Hand, tone: "text-ink-1" },  // a person holds it: a choice, drawn in ink
   warning: WARN,  // a node that holds back one part  // its own check fails: it takes no job
   paused: { Icon: CirclePause, tone: "text-queued" },
   stuck: { Icon: CircleHelp, tone: "text-queued" },

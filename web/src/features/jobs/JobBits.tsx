@@ -34,6 +34,7 @@ export function Source({ job, className }: { job: Job; className?: string }) {
   const [Icon, word, tip]: [LucideIcon, string, string] = job.kind === "upgrade"
     ? [Download, "Upgrade", "A mulebox upgrade: nothing new starts here before it"]
     : isCI(job) ? [Workflow, "CI", "A GitHub CI run"]
+      : job.kind === "hold" ? [Laptop, job.client ?? "Dev machine", "Held from a dev machine with `mulebox hold`".replaceAll("`", "")]
       : [Laptop, job.client_os ?? "Dev machine", `Sent from a dev machine${job.client_os ? `, ${job.client_os}` : ""}`];
   return (
     <span title={tip} className={cx("inline-flex items-center gap-1 whitespace-nowrap", className)}>

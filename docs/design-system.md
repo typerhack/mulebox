@@ -232,6 +232,26 @@ Drawn in the specimen, in both themes:
   zero. On a job's page there is no bar: each peak is one line under the stage it happened in,
   led by `cpu` or `memory-stick` in `--text-1`, and the average is the panel's last line, above
   a hairline (`web/src/features/usage/`, `web/src/features/job/UsageLines.tsx`).
+- A hold (the user's picks, 2026-12-01, of [design-system/holds/](design-system/holds/index.html):
+  option A with option B's slot boxes; design.md, Holding a node). A hold is someone's choice,
+  not a fault: its icon is `hand`, in ink like frozen and paused, never a status colour. While
+  it waits it is a waiting row (hand, "Hold for dev-1", how much, `timer` "for 2h at most", the
+  coordinator's sentence, the move arrows, three dots); once held, a card among the running
+  ones with a Time meter, one solid fill in both meter styles, and the time left. Only a hold
+  about to end because its dev machine went quiet takes `--status-warning`, on its meter and a
+  `triangle-alert` line. Release (`undo-2`) is the first item of its three dots and puts its
+  question in the menu's place, "Keep hold" first and "Release now" as the danger button. In
+  the Machines box a held slot is hatched in ink, a busy one solid, a free one empty, and a
+  node held whole has the hand as its state (`web/src/features/jobs/HoldBits.tsx`, `.slot-held`).
+- Kept files (the user's picks, 2026-12-01, of [design-system/files/](design-system/files/index.html):
+  option B's panel with option A's row hint; design.md, Files back). On a finished row,
+  `paperclip` in `--text-2` and the count, like the tests' count. On the job's page a Files
+  panel under Stages and Tests: a row per `keep:` entry in mono with what it gave on the
+  right, and under it what was left out, each line led by its icon (`file-x` in
+  `--status-warning` past the cap, `circle-dashed` for nothing matched, `link-2` for a link);
+  then `calendar-clock` with until when the pack stays, the "Download all (.tar.gz)" button
+  (`download`) and the fetch command with its copy button
+  (`web/src/features/jobs/FilesBits.tsx`, `web/src/features/job/FilesPanel.tsx`).
 - The ink tick: a 2px line in `--text-1` across a bar, always a value to hold the bar against,
   never the bar's own. On a stage it is where the stage usually ends, on a usage bar the size
   that fits every run, on a running job's Cores meter its peak so far, on the disk ruler the
