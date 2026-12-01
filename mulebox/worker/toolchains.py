@@ -28,13 +28,13 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_ulid
 from mulebox.common.network_errors import REGISTRY
 from mulebox.common.safepath import ensure_dir, remove_tree
-from mulebox.common.config import FOUND_ON_NODE
+from mulebox.common.config import FOUND_ON_NODE, INSTALLED_BY_JOB
 from mulebox.worker import xcode
 from mulebox.common.archive import extract_tar
 from mulebox.worker.paths import NodePaths
 
 NODE_DIST = "https://nodejs.org/dist"
-KNOWN = ("node", "pnpm")
+KNOWN = INSTALLED_BY_JOB
 NPM_TIMEOUT_S = 900
 TRIES = 3
 WAIT_S = 5  # times the try: 5 s, then 10 s

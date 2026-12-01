@@ -8,6 +8,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.55.0 - 2026-12-01 - minor
+From a review of today's work by Sol, and two agent trials of the skill (a Claude agent, and Codex
+reading SKILL.md), each given a throwaway project and user-style requests:
+- Shards: the group's exit code is judged from the shards' results, so a command that exits 5 or 8 itself still counts as its own failure; a shard's notices (place in line, check-in, stuck, lost connection) reach the dev machine as they come, named after it, where they were dropped; a sharded check is never answered from an earlier result, as a reused job stayed in its old group and `wait`, `cancel` and `fetch` of the new one missed it (the coordinator ignores `reuse` on a group's submit); `check --shard <name>` runs in the shard's own folder, so `--from-stage` reads what the kept containers mount; `logs <group> --follow` and `--summary` work; a group listing a path for a shard is refused before `fetch` writes anywhere; against an older coordinator `--detach` prints the jobs' ids, not a group id nothing can use.
+- `toolchain:` refuses a name no job installs (such as `python`) when `.mulebox.yml` is read; `doctor` had said a job would install it, and the job exited 5.
+- The skill shows the YAML for `shards:` and `keep:`, which both agents had found only in docs/agents.md, says what a sharded check prints and that it always runs, and names the toolchains that install themselves.
+
 ## 1.54.6 - 2026-12-01 - patch
 - README: screenshots of holds and of a job's kept files, from the stand-in data (tools/screenshots.py `holds-dark`, `files-light`).
 

@@ -26,9 +26,12 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def _logs(args: argparse.Namespace) -> int:
     remote = connect()
-    if shard_commands.is_group(args.job_id) and not (args.summary or args.follow):
-        return shard_commands.logs(remote, args.job_id, lambda job_id: _read_log(
-            remote, job_id, 0, Watcher(remote, Streams()).write_log), sys.stderr)
+    if shard_commands.is_group(args.job_id):
+        if args.follow:  # every shard to its end, each log as it ends: what `wait` gives
+            return shard_commands.wait(remote, args.job_id, Streams())
+        read = (lambda job_id: _log_summary(remote, job_id)) if args.summary else (
+            lambda job_id: _read_log(remote, job_id, 0, Watcher(remote, Streams()).write_log))
+        return shard_commands.logs(remote, args.job_id, read, sys.stderr)
     watcher = Watcher(remote, Streams())
     watcher.job_id = args.job_id
     json_end.record(job_id=args.job_id)

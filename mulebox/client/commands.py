@@ -159,10 +159,10 @@ def _named_job(name: str) -> tuple[ProjectConfig, Path]:
 
 def _check(args: argparse.Namespace) -> int:
     project, root = _named_job(args.job)
-    name = args.job
+    name, extra = args.job, {}
     if args.shard:
         try:
-            project, name = shards.alone(project, args.job, args.shard)
+            project, name, extra = shards.alone(project, args.job, args.shard)
         except ValueError as exc:
             raise UsageError(str(exc)) from None
     elif shards.of(project, name):
@@ -177,7 +177,7 @@ def _check(args: argparse.Namespace) -> int:
         project, root, name, args.detach, sys.stderr,
         lambda: run_job(project, name, root, connect(), detach=args.detach, again=args.again,
                         on=args.on, fewer_tests=args.fewer_tests, from_stage=args.from_stage,
-                        keep=tuple(args.keep)),
+                        keep=tuple(args.keep), extra=extra),
         rerun=bool(args.from_stage))
 
 

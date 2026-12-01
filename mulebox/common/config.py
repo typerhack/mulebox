@@ -87,6 +87,20 @@ DEFAULT_UNATTENDED_MAX_HOURS = 24
 XCODE = "xcode"
 SIMULATOR = "simulator"
 FOUND_ON_NODE = (XCODE, SIMULATOR)
+# Toolchains a job installs on a node by itself (worker/toolchains.py). Anything else, such as
+# python or php, is what the node has, or comes from a container image.
+INSTALLED_BY_JOB = ("node", "pnpm")
+
+
+def _toolchain(reader: Reader) -> dict[str, str]:
+    pinned = reader.string_map("toolchain")
+    for name in pinned:
+        if name not in (*INSTALLED_BY_JOB, *FOUND_ON_NODE):
+            reader.fail(f"toolchain.{name}", "cannot be pinned: a job installs only "
+                        f"{' and '.join(INSTALLED_BY_JOB)}, and a Mac node offers "
+                        f"{' and '.join(FOUND_ON_NODE)}. Remove it: jobs use the node's own "
+                        f"{name}, or the one in a compose service's image")
+    return pinned
 
 
 @dataclass(frozen=True)
@@ -187,7 +201,7 @@ def load_project_config(path: Path) -> ProjectConfig:
     config = ProjectConfig(
         project=reader.name("project"),
         needs=reader.strings("needs"),
-        toolchain=reader.string_map("toolchain"),
+        toolchain=_toolchain(reader),
         setup=reader.text("setup", None),
         install=reader.text("install", None),
         compose=files,

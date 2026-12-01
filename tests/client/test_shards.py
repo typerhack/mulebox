@@ -129,13 +129,80 @@ def test_cancel_of_a_group_cancels_every_shard(local, sharded, capsys):
     assert states == ["finished"] * 3, rows
 
 
-def test_one_shard_alone_runs_as_a_plain_job(local, sharded, capsys):
+def test_one_shard_alone_runs_in_its_own_folder(local, sharded, capsys):
+    """So a `--from-stage` rerun of it reads the files its kept containers mount."""
     worker = ShardWorker(local.store, local.staging)
     thread = work(worker, 1)
     assert cli.main(["check", "test", "--shard", "api"]) == 3
     thread.join(10)
-    assert worker.claims[0]["job"] == "test:api" and "folder" not in worker.claims[0]
+    assert worker.claims[0]["job"] == "test:api" and worker.claims[0]["folder"] == "api"
+    assert local.store.get_job(worker.claims[0]["job_id"])["group_id"] is not None
+
+
+def test_the_first_shard_alone_runs_in_the_branchs_folder(local, sharded, capsys):
+    worker = ShardWorker(local.store, local.staging)
+    thread = work(worker, 1)
+    assert cli.main(["check", "test", "--shard", "unit"]) == 0
+    thread.join(10)
+    assert "folder" not in worker.claims[0]
     assert local.store.get_job(worker.claims[0]["job_id"])["group_id"] is None
+
+
+def test_a_sharded_check_on_the_same_files_runs_again(local, sharded, capsys):
+    """A reused job would stay in its old group, and the new group id would miss it."""
+    worker = ShardWorker(local.store, local.staging, codes={n: 0 for n in CODES})
+    thread = work(worker, 6)
+    assert cli.main(["check", "test"]) == 0
+    assert cli.main(["check", "test"]) == 0
+    thread.join(10)
+    assert len(worker.claims) == 6
+
+
+def test_a_groups_logs_summary_names_each_shard(local, sharded, capsys):
+    worker = ShardWorker(local.store, local.staging)
+    thread = work(worker, 3)
+    assert cli.main(["check", "test", "--detach"]) == 0
+    group = capsys.readouterr().out.strip()
+    thread.join(10)
+    assert cli.main(["logs", group, "--summary"]) == 0
+    out = capsys.readouterr()
+    assert "shard api" in out.err and "exit code 3" in out.out + out.err
+
+
+def test_a_shards_notices_reach_the_dev_machine_as_they_come():
+    import io
+    from mulebox.client.shards import Said
+    err = io.StringIO()
+    said = Said("api", err)
+    said.write("mulebox: queued, position 2\nmulebox: check-in: is all")
+    said.write(" well?\nplain\n")
+    assert err.getvalue().splitlines() == [
+        "mulebox: shard api: queued, position 2", "mulebox: shard api: check-in: is all well?",
+        "shard api: plain"]
+
+
+def test_a_group_listing_a_path_for_a_shard_is_refused():
+    from mulebox.client import shard_commands
+    from mulebox.common.errors import MuleboxError
+    from mulebox.common.protocol import Message
+
+    class Remote:
+        def call(self, msg):
+            return Message(MessageType.GROUP_OK, msg.request_id, {"group": "g", "jobs": [
+                {"job": "test:/home/alice/example-app", "job_id": "job-01HZZZZZZZZZZZZZZZZZZZZZZZ"}]})
+    with pytest.raises(MuleboxError, match="not a shard name"):
+        shard_commands.members(Remote(), "grp-01HZZZZZZZZZZZZZZZZZZZZZZZ")
+
+
+def test_an_older_coordinator_gives_job_ids_not_a_group(capsys):
+    import io
+    from mulebox.client import shards
+    from mulebox.client.submit import Streams
+    out, err = io.StringIO(), io.StringIO()
+    sent = [shards.Shard("unit", "job-01HAAAAAAAAAAAAAAAAAAAAAAA"),
+            shards.Shard("api", "job-01HBBBBBBBBBBBBBBBBBBBBBBB")]
+    assert shards._left_running("grp-x", sent, Streams(out=out, err=err), kept=False) == 0
+    assert out.getvalue().split() == [s.job_id for s in sent] and "grp-x" not in err.getvalue()
 
 
 def test_an_unknown_shard_is_a_usage_error(local, sharded, capsys):
@@ -143,10 +210,20 @@ def test_an_unknown_shard_is_a_usage_error(local, sharded, capsys):
     assert "no shard 'nope'" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("codes, expected", [
-    ([0, 0], 0), ([0, 3, 1], 3), ([5, 8, 0], 8), ([130, 5], 5), ([124, 2], 2), ([76, 75], 76)])
-def test_the_group_code_is_the_worst_with_a_failing_command_first(codes, expected):
-    assert shard_result.code_of(codes) == expected
+PASS = {"outcome": "passed", "exit_code": 0}
+OWN = lambda code: {"outcome": "failed", "exit_code": code}  # noqa: E731 - its command's own code
+NOT_STARTED = {"outcome": "failed", "exit_code": None}
+TIMED_OUT = {"outcome": "timed_out", "exit_code": None}
+CANCELLED = {"outcome": "cancelled", "exit_code": None}
+
+
+@pytest.mark.parametrize("results, expected", [
+    ([PASS, PASS], 0), ([PASS, OWN(3), OWN(1)], 3), ([NOT_STARTED, PASS], 5),
+    ([CANCELLED, NOT_STARTED], 5), ([TIMED_OUT, OWN(2)], 2),
+    ([OWN(5), OWN(1)], 5),  # a command that exits 5 itself is still its own failure, first
+    ([NOT_STARTED, OWN(8)], 8)])
+def test_the_group_code_is_the_first_own_failure_else_the_worst(results, expected):
+    assert shard_result.code_of(results) == expected
 
 
 @pytest.mark.parametrize("yml, problem", [

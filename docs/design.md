@@ -449,8 +449,18 @@ and every shard run to its end when one fails. The rest is proposed here and bui
   (`test:unit`), with the job's own `group` id (`grp-...`) and its `shard` name. So each shard
   waits in the line, is moved, paused, cancelled and sized like any job, the order rules see
   them as a burst of one project, and a shard's own history serves the rest unchanged: `usual`
-  per shard, test counts held to the same shard's last pass, and a result given back for the
-  same files per shard.
+  per shard and test counts held to the same shard's last pass. A group is never answered from
+  an earlier result (1.55.0, from Sol's review): a reused job would keep its old group id, so
+  the new group would miss it in `wait`, `cancel` and `fetch`. The coordinator ignores `reuse`
+  on a submit with a group, for clients that still send it.
+- **One shard alone.** `check <job> --shard <name>` runs a shard as a group of one in the same
+  folder the group gives it, so a `--from-stage` rerun reads the files its kept containers mount.
+- **What the dev machine sees.** A shard's notices (its place in line, a check-in, a stuck
+  warning, a lost connection) are printed as they come, named after the shard; its log is held
+  and printed in one block when it ends. The group's exit code is judged from the shards'
+  results, not their numbers, so a command that itself exits 5 or 8 still counts as its own
+  failure. Against a coordinator older than groups, `--detach` prints the jobs' ids, as there
+  is no group to come back to.
 - **One upload.** The first shard uploads the snapshot as a job does, and it becomes the
   project's base; the others go through the delta path (Job lifecycle), which finds every file
   in that base and sends next to nothing. No new field, so an older coordinator works the same.

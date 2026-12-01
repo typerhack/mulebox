@@ -143,15 +143,36 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   service copies into its image at build time is the old code in a rerun. A rerun is a quick
   check: finish with a plain `mulebox check` before telling the user a change passes.
 - Files a job makes, such as a coverage report or Playwright's report and screenshots, come back
-  when named in `keep:` in `.mulebox.yml` or with `--keep <path>`, on every outcome. The job's
+  when named in `keep:` in `.mulebox.yml` or with `--keep <path>`, on every outcome:
+
+      jobs:
+        e2e:
+          run: npx playwright test
+          keep: [playwright-report/, test-results/**/*.png]
+ The job's
   end names the command, `mulebox fetch <job-id>`, which puts them in `.mulebox/files/<job-id>/`
   (git-ignored). They are kept 7 days, up to 200 MB a job; past that the smallest go first and
   the rest are named. Read a failed browser test's screenshots there, not in the log.
-- A job with `shards:` in `.mulebox.yml` runs its named shards side by side, as jobs named
-  `<job>:<shard>`, and gives one result: the first failing shard's exit code, a line per shard
-  and each failed shard's summary. Every shard runs to its end. `--detach` prints a group id
-  (`grp-...`), which `wait`, `status`, `logs`, `cancel` and `fetch` take like a job id. To work on
-  one failing shard: `mulebox check <job> --shard <name>`.
+- To split a slow suite, give a job `shards:`, a name and a command each, in place of `run:`
+  (names: lowercase letters, digits and `-`; 2 to 16 shards):
+
+      jobs:
+        check:
+          shards:
+            unit: pytest tests/unit
+            integration: pytest tests/integration
+          keep: [report/]
+
+  `mulebox check` runs them side by side on free slots, as jobs named `<job>:<shard>`, and gives
+  one result: the first failing shard's own exit code, a line per shard and each failed shard's
+  summary. Every shard runs to its end, and a sharded check always runs (it is never answered
+  from an earlier result). Each shard's notices (its place in line, a check-in, a stuck warning)
+  come as they happen, named after it; its log comes in one block when it ends. `--detach`
+  prints a group id (`grp-...`), which `wait`, `status`, `logs` (also `--follow`, `--summary`),
+  `cancel` and `fetch` take like a job id; `mulebox wait <group> --json` gives the one result as
+  JSON. `keep:` applies to every shard, so a shard that makes none of it says it kept nothing:
+  that is fine. `fetch` puts each shard's files in `.mulebox/files/<group>/<shard>/`. To work on
+  one failing shard: `mulebox check <job> --shard <name>`, which also takes `--from-stage`.
 - `mulebox hold <node> -- <cmd>` holds a node for a person, so no job starts there, until the
   command ends; with no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for`
   (2 hours by default). Use it only when your user asks for it; `mulebox check` and `mulebox run`
@@ -229,8 +250,10 @@ different versions, tell the user.
 
 - A job failed: that is a normal result. Read the short failure summary at the end of its
   output first, the full log only if that is not enough, and fix the code.
-- A toolchain will not install: a pinned version installs itself on first use, and if that fails
-  the error lists the versions the machine has. Use one only if it matches the project; otherwise
+- A toolchain will not install: a pinned node or pnpm installs itself on first use (only those:
+  `toolchain:` takes node, pnpm and, on a Mac, xcode and simulator; python, php and the rest come
+  from the node or a compose service's image), and if that fails the error lists the versions the
+  machine has. Use one only if it matches the project; otherwise
   tell the user why it failed.
 - A job waits in the queue: that is normal too. Other projects and CI share it. If `check`
   suggests detaching, cancel nothing: the suggestion is for the next run. If the reason says a
