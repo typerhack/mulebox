@@ -86,9 +86,12 @@ Only after the user has said to release.
 3. Tag that commit and push the tag:
 
    ```sh
-   git tag -a v1.1.0 -m "mulebox 1.1.0"
+   git tag -s v1.1.0 -m "mulebox 1.1.0"
+   git tag -v v1.1.0
    git push origin v1.1.0
    ```
+
+   The tag is signed (Signed tags, below); `git tag -v` checks it before it goes out.
 
 4. The tag starts [.github/workflows/release.yml](../.github/workflows/release.yml). It checks
    that the tag is `VERSION`, builds the dashboard's front end and the wheel, with the README's
@@ -104,3 +107,25 @@ Only after the user has said to release.
 A version on PyPI cannot be uploaded twice, and a tag is never moved or deleted once pushed. If
 a release is wrong, fix it in a new version. 1.0.0 was tagged before mulebox was on PyPI; 1.1.1
 (2026-11-11) is the first release there.
+
+## Signed tags
+
+Release tags are signed with an SSH key kept only for that (M6.6, from the first release after
+1.54), so a tag on GitHub shows "Verified" and anyone can check who made a release. PyPI's attestations prove which
+workflow built a package; the signature proves who asked for the release.
+
+Once, on the machine that tags:
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/mulebox_signing -C "mulebox release signing"   # with a passphrase
+git config gpg.format ssh
+git config user.signingkey ~/.ssh/mulebox_signing.pub
+git config tag.gpgSign true
+git config gpg.ssh.allowedSignersFile .github/allowed_signers
+gh auth refresh -h github.com -s admin:ssh_signing_key
+gh ssh-key add ~/.ssh/mulebox_signing.pub --type signing --title "mulebox release signing"
+```
+
+These settings are this repository's own (no `--global`). `.github/allowed_signers` holds the
+public key beside the GitHub noreply address the tags are made with, so `git tag -v v1.53.0`
+checks a tag with no access to GitHub. A new or revoked key changes that file in a commit.
