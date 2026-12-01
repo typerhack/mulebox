@@ -9,7 +9,10 @@ stderr when a copy differs from this mulebox's (`stale_notice`), and the agent t
 says to run the contract first, so it is reached too.
 
 Several Claude config folders can exist on one machine: `~/.claude`, `~/.claude-work`, and
-whatever `CLAUDE_CONFIG_DIR` names. A copy is in `<folder>/skills/mulebox/SKILL.md`. Only that
+whatever `CLAUDE_CONFIG_DIR` names. A copy is in `<folder>/skills/mulebox/SKILL.md`. A copy
+written by mulebox ends with a line naming the mulebox that wrote it (`installed by mulebox
+1.55.3`), left out when copies are compared, so `mulebox skill status` can say which version
+each copy is. Only that
 file is ever written, by rename, and a skill folder that is a link is left alone: writing
 through it would change what it points to, such as a checkout.
 """
@@ -23,6 +26,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+from mulebox import version as mulebox_version
 from mulebox.common import upgrade
 
 SKILL_NAME = "mulebox"
@@ -30,6 +34,7 @@ SKILL_FILE = "SKILL.md"
 ENV_FOLDER = "CLAUDE_CONFIG_DIR"
 HOME_FOLDERS = (".claude", ".claude-work")
 _STAMP = re.compile(r"written for contract schema (\d+)")
+_WRITTEN_BY = re.compile(r"\n*<!-- installed by mulebox (\S+) -->\n*\Z")
 
 MISSING = "not installed"
 CURRENT = "current"
@@ -44,6 +49,7 @@ class Copy:
     folder: Path
     state: str
     schema: int | None = None
+    version: str | None = None  # the mulebox that wrote it; None for one written before 1.55.3
 
     @property
     def path(self) -> Path:
@@ -59,6 +65,22 @@ def schema_of(text: str) -> int | None:
     """The contract schema a SKILL.md says it was written for."""
     found = _STAMP.search(text)
     return int(found[1]) if found else None
+
+
+def written_by(text: str) -> str | None:
+    """The mulebox version a copy's last line names, if it has one."""
+    found = _WRITTEN_BY.search(text)
+    return found[1] if found else None
+
+
+def body(text: str) -> str:
+    """A copy without the line naming the mulebox that wrote it: what is compared."""
+    found = _WRITTEN_BY.search(text)
+    return text[:found.start()] + "\n" if found else text
+
+
+def stamped(packaged: str) -> str:
+    return packaged.rstrip("\n") + f"\n\n<!-- installed by mulebox {mulebox_version.get_version()} -->\n"
 
 
 def skill_path(folder: Path) -> Path:
@@ -88,14 +110,14 @@ def inspect(folder: Path, packaged: str) -> Copy:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return Copy(folder, DIFFERS)
-    schema, current = schema_of(text), schema_of(packaged)
-    if text == packaged:
-        return Copy(folder, CURRENT, schema)
+    schema, current, wrote = schema_of(text), schema_of(packaged), written_by(text)
+    if body(text) == packaged.rstrip("\n") + "\n":
+        return Copy(folder, CURRENT, schema, mulebox_version.get_version())
     if schema is None or (current is not None and schema < current):
-        return Copy(folder, BEHIND, schema)
+        return Copy(folder, BEHIND, schema, wrote)
     if current is not None and schema > current:
-        return Copy(folder, AHEAD, schema)
-    return Copy(folder, DIFFERS, schema)
+        return Copy(folder, AHEAD, schema, wrote)
+    return Copy(folder, DIFFERS, schema, wrote)
 
 
 def inspect_all(folders: Iterable[Path], packaged: str) -> list[Copy]:
@@ -153,7 +175,7 @@ def write(folder: Path, packaged: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{SKILL_FILE}.{os.getpid()}.tmp")
     try:
-        temp.write_text(packaged, encoding="utf-8")
+        temp.write_text(stamped(packaged), encoding="utf-8")
         os.replace(temp, path)
     finally:
         temp.unlink(missing_ok=True)

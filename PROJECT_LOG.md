@@ -8,6 +8,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.56.0 - 2026-12-01 - minor
+- `mulebox skill status` speaks in versions, the user's ask: this mulebox's version and how it was installed, the latest release from PyPI (asked only by this command; offline it says so) with the upgrade command when yours is older, and each skill copy's version with `mulebox skill update` (or ask your agent) when it is behind. It printed only "contract schema 24" and "current".
+- Each skill copy mulebox writes ends with a line naming the mulebox that wrote it, left out when copies are compared. `--json` adds `version`, `latest_release`, `installed` and each copy's `version`.
+
 ## 1.55.2 - 2026-12-01 - patch
 - docs/phases.md: M26.2, the agent trials of the new features, done.
 

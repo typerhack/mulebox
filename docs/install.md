@@ -838,9 +838,22 @@ folder on the dev machine that has no copy yet, and it updates the copies that a
 
 ```sh
 mulebox skill install    # into every Claude config folder that exists here
-mulebox skill status     # how each copy stands against this mulebox; changes nothing
+mulebox skill status     # your mulebox, the latest release, and each copy's version; changes nothing
 mulebox skill update     # replace out-of-date copies, after upgrading mulebox
 ```
+
+`status` reads like this, and says what to run for anything that is behind:
+
+```text
+this mulebox: 1.55.3 (installed with uv)
+latest release: 1.55.3, the one you have
+skill in ~/.claude: 1.55.3, the same as this mulebox: up to date
+skill in ~/.claude-work: from mulebox 1.54.6, out of date. Run `mulebox skill update`, or ask your agent to update the mulebox skill (it then has this mulebox's, 1.55.3)
+```
+
+The latest release is asked of PyPI, only by this command, with nothing of yours in the request;
+offline, it says it could not tell. Each copy mulebox writes ends with a line naming the version
+that wrote it; a copy from before 1.55.3 reads "from a mulebox before 1.55.3".
 
 These cover `~/.claude`, `~/.claude-work` and the folder `CLAUDE_CONFIG_DIR` names, those that
 exist; `--config-dir <folder>` names one instead, and may repeat. `update` replaces hand edits

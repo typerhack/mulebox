@@ -634,7 +634,7 @@ agent to send its work through mulebox in any project. You do not install it you
 
 ```sh
 mulebox setup <node>           # installs the skill in every Claude config folder, updates old copies
-mulebox skill status           # which copies you have, and whether they match this mulebox
+mulebox skill status           # your mulebox against the latest release, and each copy's version
 mulebox skill update           # bring them up to date by hand
 ```
 
