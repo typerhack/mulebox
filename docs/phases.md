@@ -1416,6 +1416,17 @@ contract schema 22 (1.51.0) closed the contract's and skill's gaps.
       that failure; a detached job's result came back as a `finished_away` notice in the next
       `check --json`. Found there and fixed 1.52.1: a notice's kind was overwritten by the job's.
 
+- [x] M26.2 Agent trials of the new features (the user's ask, 2026-12-01: can an agent use them
+      from the skill alone?). A Claude agent and Codex, each in a throwaway project with five
+      requests in a user's words (fix a bug, split the suite, bring a report back, JSON, run in
+      the background), and a review of the day's code by Sol. Fixed 1.55.0: seven shard bugs
+      from Sol's review, `toolchain:` refusing what no job installs, the YAML for `shards:` and
+      `keep:` in the skill. Fixed 1.55.1: kept files only from this job, `fetch` lists them.
+      Done 2026-12-01 (1.55.1): a second Claude agent did all five from the skill and contract
+      alone, with no docs or `--help`; on the real node a job that wrote no report no longer
+      brought back an earlier run's. Codex could not follow its jobs: its sandbox blocks the
+      ssh control socket of the user's ssh config.
+
 ## Parking lot
 - Remote access while away, and waking a node (the user's ask, 2026-11-16; researched, nothing
   built). A VPS as a connector only, never a node or the coordinator: a coordinator there could make
