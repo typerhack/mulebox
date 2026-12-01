@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.52.4 - 2026-12-01 - patch
+- docs/design.md: One job across slots, the design note for M24.5 with the user's decisions (named groups, a folder per extra shard, every shard run to its end).
+
 ## 1.52.3 - 2026-12-01 - patch
 - docs/phases.md: M6.6 signed release tags, M14.16 holds and M14.17 kept files on the dashboard, the user's asks.
 

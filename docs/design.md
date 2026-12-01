@@ -416,6 +416,69 @@ the tests a job ran and holds a pass to that count. The user's answers of 2026-1
   user's pick (1.35.0; interfaces-m2.md): a quiet number, a line in words when the count failed
   the job or a drop was allowed, and on the page a strip and a Tests panel.
 
+## One job across slots (M24.5, the user's decisions, 2026-12-01)
+
+A long test suite holds one slot while others sit free. With shards, a job is split into named
+groups that run side by side, on free slots of one node or on several nodes, and come back as
+one result. The user's decisions: named groups, a folder of its own per extra shard on a node,
+and every shard run to its end when one fails. The rest is proposed here and built as written.
+
+- **Declared per job.** `shards:` in a job's mapping, a name for each group and its command,
+  which takes the place of `run`:
+
+  ```yaml
+  jobs:
+    test:
+      shards:
+        unit: pytest tests/unit
+        api: pytest tests/api
+        e2e: npx playwright test
+  ```
+
+  Names are 1 to 20 lowercase letters, digits and `-`; 2 to 16 shards. Everything else of the
+  job (setup, install, compose, ports, size, tests, keep, stuck_after_min) is each shard's.
+  `mulebox run` has no shards: it is one command.
+- **Each shard is a job.** The dev machine sends one job per shard, named `<job>:<shard>`
+  (`test:unit`), with the job's own `group` id (`grp-...`) and its `shard` name. So each shard
+  waits in the line, is moved, paused, cancelled and sized like any job, the order rules see
+  them as a burst of one project, and a shard's own history serves the rest unchanged: `usual`
+  per shard, test counts held to the same shard's last pass, and a result given back for the
+  same files per shard.
+- **One upload.** The first shard uploads the snapshot as a job does; the others name it
+  (`snapshot_of`) and are queued at once, the coordinator linking the same staged file. A
+  coordinator that does not know the field asks them to upload, and the delta path sends next
+  to nothing, as the base is the same.
+- **A folder per extra shard.** On a node, the first shard in the file's order uses the
+  branch's folder; any other uses `trees/<branch>@<shard>` beside it, kept, slimmed and removed
+  with its branch like the branch's own (Disk use and cleanup on its own). The one-job-per-branch
+  rule becomes one job per folder, so the shards of a branch run at once on one node, while a
+  plain job of that branch still waits for the first shard's folder. A worker older than this
+  knows no shard folders, so the coordinator gives it the first shard only.
+- **Every shard runs to its end.** A failed shard stops nothing; Ctrl-C and `mulebox cancel
+  <group>` stop all of them. The group's outcome is the worst of its shards: failed (the first
+  failed shard's exit code, in the file's order) over test proof (8), timed out (124), stuck
+  (76), interrupted (75), could not start (5), cancelled (130); all passed gives 0.
+- **What the agent sees.** `check` follows every shard; it prints one line as each shard
+  starts and ends (`shard api passed in 1m 02s, 1 of 3 left`), and each shard's log in one
+  block as that shard ends, under a heading, so logs do not interleave. At the end: a line per
+  shard with its outcome, time and test count, the summed counts, then the summary of each
+  failed shard. `--json` gives one end object with `shards` (name, job id, outcome, exit code,
+  duration, tests, summary). `--detach` prints the group id; `wait`, `status`, `logs` and
+  `cancel` take a group id as well as a job id. `mulebox check test --shard api` runs one shard
+  alone, as a plain job named `test:api`, for working on one failure.
+- **Placement.** Shards are ordinary jobs, so a node takes as many as it has free slots and
+  room, and `--on` sends them all to one node. No shard waits for the others to start: a group
+  that gets one slot runs its shards one after another, which costs nothing over a plain job.
+- **Not with shards (v1).** `--take`, `--from-stage` and `warm`: refused with a message;
+  `mulebox check test --shard <name>` covers each case for one shard. `github_status` posts one
+  status for the group, from its outcome. Kept files are each shard's: `mulebox fetch <group>`
+  puts each in `.mulebox/files/<group>/<shard>/`.
+- **Dashboard.** Shards show as jobs named `test:unit`, with no change. A group's own view
+  (one card for its shards) follows from mockups.
+- **Older parts.** A client older than this sends no shards. A coordinator older than this
+  ignores `group` and `shard`, so the shards of one branch wait for each other's folder and run
+  one after another: the client sees no `group` echoed and says so once. A worker: above.
+
 ## Results an agent need not repeat
 
 A job is the same job when the project, the job's name, the exact files, uncommitted changes

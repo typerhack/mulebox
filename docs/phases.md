@@ -1160,8 +1160,14 @@ machine. Its place after M23 is not settled. Each needs a design note in design.
       twice. Fixed 1.17.23 (the project served longer ago goes first on a tie). Done 2026-11-14
       (1.17.23): a burst of four beside one job of another project, `place: turn 1` against turns
       3 and 4, and the single job took the first slot that came free.
-- [ ] M24.5 One job across slots: named groups of tests (`shards:`) run side by side on free slots and
+- [~] M24.5 One job across slots: named groups of tests (`shards:`) run side by side on free slots and
       machines, and come back as one result with one exit code and one summary.
+      Design note 2026-12-01 (1.52.4): design.md, One job across slots, with the user's decisions:
+      named groups, a folder of its own per extra shard on a node, every shard run to its end.
+      Done when: on the real node, a job of three shards on one branch runs two at once on its
+      two slots, one shard failing on purpose leaves the others to finish, `check` gives one
+      result with the failed shard's exit code and summary, and `--detach` then `mulebox wait
+      <group>` gives the same.
 - [x] M24.6 A pass on GitHub: a mulebox result on an exact pushed commit reported as a commit status
       or check run, so a PR shows it and it can be a required check, with nothing reaching in to the
       node. Built 2026-11-12 (1.14.0): `github_status: true` in `.mulebox.yml`, a commit status
