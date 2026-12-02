@@ -601,6 +601,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       saw the picked marks on the tab on the dev machine and on the node's own browser. Found
       there: 1.57.0's SVG icons were not well-formed XML (1.57.1), and a browser kept its failed
       icons until its cache was cleared (1.57.2 puts the release in their address).
+      1.58.0 (the user's ask, 2026-12-02): the Logo page is a window over the page in view.
 
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it

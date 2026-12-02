@@ -187,8 +187,9 @@ One radius per level, stepped by size:
 - The drawings live once, in web/src/lib/logos.ts; the header draws them inline so the theme
   colours them. The tab icons are files of the same drawings, `web/public/icons/<letter>.svg`,
   light or dark by the browser's colour scheme, with a 180 px PNG each for a home screen.
-- Each viewer picks theirs on the Logo page (`#/logo`, from the logo button beside the theme
-  switch), kept per browser like the theme. The sign-in page always shows the default.
+- Each viewer picks theirs in the Logo window, opened by the logo button beside the theme
+  switch over whatever page is in view (a window since 1.58.0, the user's ask), kept per
+  browser like the theme. The sign-in page always shows the default.
 
 ## Components
 

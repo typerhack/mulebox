@@ -14,7 +14,6 @@ import { OutOfStepStrip } from "./features/header/OutOfStep";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { JobPage } from "./features/job/JobPage";
 import { JobsBox } from "./features/jobs/JobsBox";
-import { LogoPage } from "./features/logo/LogoPage";
 import { MachinesPage } from "./features/machines/MachinesPage";
 import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
@@ -40,7 +39,7 @@ export function App() {
             : route.page === "history" ? <HistoryPage />
               : route.page === "stats" ? <StatsPage />
                 : route.page === "usage" ? <UsagePage />
-                  : route.page === "logo" ? <LogoPage /> : <JobsBox />}
+                  : <JobsBox />}
       </main>
       <AskWindowHost />
     </TipProvider>

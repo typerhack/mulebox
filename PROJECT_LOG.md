@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.58.0 - 2026-12-02 - minor
+- The logo button opens a window over the page in view, not a Logo page in place of the queue (the user's ask): a pick applies at once, Escape or Close goes back to the same page with the focus on the button. The `#/logo` route is gone (an old link shows the queue); the marks sit two to a row in the window.
+
 ## 1.57.3 - 2026-12-01 - patch
 - The PyPI wheel holds the tab icons: 1.57.2 went out without `app/icons/`, as pyproject.toml's package data lists the dashboard's folders by name (a node set up with `mulebox setup` had them, as that wheel takes every file). A test ties the list to the build's folders, and the release workflow checks the wheel for an icon beside the page.
 
