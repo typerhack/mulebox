@@ -5,7 +5,7 @@ import { DEFAULT_LOGO, LOGOS } from "../../lib/logos";
 import { logoStore, setLogo } from "../../lib/prefs";
 import { TipProvider } from "../../ui/Tip";
 import { Header } from "../header/Header";
-import { LogoPage } from "./LogoPage";
+import { LogoWindow } from "./LogoWindow";
 
 const icons = () => [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href"));
 
@@ -14,9 +14,9 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setLogo(DEFAULT_LOGO); localStorage.clear(); });
 
-describe("the Logo page", () => {
+describe("the Logo window", () => {
   it("offers the four marks, Shoe gauge the default and in use", () => {
-    render(<LogoPage />);
+    render(<TipProvider><LogoWindow onClose={() => undefined} /></TipProvider>);
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(LOGOS.length);
     expect((screen.getByRole("radio", { name: /Shoe gauge/ }) as HTMLInputElement).checked).toBe(true);
@@ -24,7 +24,7 @@ describe("the Logo page", () => {
   });
 
   it("keeps a choice in this browser and points the tab icons at it", () => {
-    render(<LogoPage />);
+    render(<TipProvider><LogoWindow onClose={() => undefined} /></TipProvider>);
     fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));
     expect(logoStore.get()).toBe("a");
     expect(localStorage.getItem("mulebox-logo")).toBe("a");
@@ -36,7 +36,7 @@ describe("the Logo page", () => {
   });
 
   it("gives every mask on the page its own id, so two Shoe gauges draw alike", () => {
-    render(<LogoPage />);
+    render(<TipProvider><LogoWindow onClose={() => undefined} /></TipProvider>);
     const ids = [...document.querySelectorAll("mask")].map((mask) => mask.id);
     expect(ids.length).toBeGreaterThan(1);
     expect(new Set(ids).size).toBe(ids.length);
@@ -44,11 +44,20 @@ describe("the Logo page", () => {
 });
 
 describe("the header", () => {
-  it("shows the chosen mark by the name and a way to the Logo page", () => {
+  it("shows the chosen mark by the name, and opens the Logo window over the page in view", () => {
     setLogo("b");
-    render(<TipProvider><Header page="queue" /></TipProvider>);
+    window.location.hash = "#/history";
+    render(<TipProvider><Header page="history" /></TipProvider>);
     expect(screen.getByRole("link", { name: "mulebox" }).querySelector("svg.logo")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Logo: Pack m. Choose another" }));
-    expect(window.location.hash).toBe("#/logo");
+    const button = screen.getByRole("button", { name: "Logo: Pack m. Choose another" });
+    fireEvent.click(button);
+    expect(window.location.hash).toBe("#/history");
+    const window_ = screen.getByRole("dialog", { name: "Logo" });
+    fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));
+    expect(logoStore.get()).toBe("a");
+    expect(window_.isConnected).toBe(true);  // a pick keeps the window open
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

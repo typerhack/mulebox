@@ -1,22 +1,26 @@
-// The Logo page (`#/logo`; docs/design-system/logo/): the four marks side by side, each at its
-// tab sizes and beside the name, to pick the one this browser shows in the header and the tab.
-// C, Shoe gauge, is the default; the choice is kept per browser, like the theme.
+// The Logo window (docs/design-system/logo/), opened from the logo button in the header over
+// whatever page is showing: the four marks, each at its tab sizes and beside the name, to pick
+// the one this browser shows in the header and the tab. A pick applies at once. C, Shoe gauge,
+// is the default; the choice is kept per browser, like the theme.
 
 import { Check } from "lucide-react";
+import type { RefObject } from "react";
 
-import { DEFAULT_LOGO, LOGOS } from "../../lib/logos";
+import { DEFAULT_LOGO, LOGOS, logoOf } from "../../lib/logos";
 import { setLogo, useLogo } from "../../lib/prefs";
 import { Logo } from "../../ui/Logo";
-import { Panel } from "../../ui/Panel";
+import { Window } from "../../ui/Window";
 
-export function LogoPage() {
+interface Props {
+  opener?: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}
+
+export function LogoWindow({ opener, onClose }: Props) {
   const chosen = useLogo();
   return (
-    <Panel strong title="Logo" label="Logo" note={`${LOGOS.find((logo) => logo.key === chosen)?.name} in use`}>
-      <p className="mb-3 max-w-read text-ink-2">
-        Pick the mark this browser shows in the header and on its tab. Shoe gauge is the default; the choice
-        stays in this browser only, like the theme.
-      </p>
+    <Window title="Logo" icon={<Logo tab className="size-icon" />} opener={opener} onClose={onClose}
+      note={`${logoOf(chosen).name} in use. The choice stays in this browser only, like the theme.`}>
       <div role="radiogroup" aria-label="Logo" className="logo-picks">
         {LOGOS.map((logo) => {
           const on = logo.key === chosen;
@@ -47,6 +51,6 @@ export function LogoPage() {
           );
         })}
       </div>
-    </Panel>
+    </Window>
   );
 }

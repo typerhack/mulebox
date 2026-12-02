@@ -1,4 +1,4 @@
-/* The mulebox mark (ui/Logo.tsx) and the Logo page (docs/design-system/logo/). A mark has two
+/* The mulebox mark (ui/Logo.tsx) and the Logo window (docs/design-system/logo/). A mark has two
    colours: ink for the drawing and the accent for the load. Its size is set where it is used. */
 
 @layer components {
@@ -11,9 +11,8 @@
   /* The header's name: the mark at the height of its capitals and a little over. */
   .brand > svg.logo { width: 1.25em; height: 1.25em; }
 
-  /* The Logo page: a card per mark, the one in use outlined in the accent. */
-  .logo-picks { display: grid; gap: var(--space-3); grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @variant max-lg { .logo-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* The Logo window: a card per mark, two to a row, the one in use outlined in the accent. */
+  .logo-picks { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @variant max-touch { .logo-picks { grid-template-columns: minmax(0, 1fr); } }
   .logo-pick { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding: var(--space-3);
     border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); cursor: pointer;
@@ -21,7 +20,7 @@
   .logo-pick:hover { border-color: var(--border-strong); }
   .logo-pick:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .logo-pick:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .logo-plate { display: grid; place-items: center; padding: var(--space-5) 0; border: 1px solid var(--border);
+  .logo-plate { display: grid; place-items: center; padding: var(--space-3) 0; border: 1px solid var(--border);
     border-radius: var(--radius-m); background: var(--surface-0); }
   .logo-plate > svg.logo { width: calc(var(--space-7) * 2); height: calc(var(--space-7) * 2); }
   .logo-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }

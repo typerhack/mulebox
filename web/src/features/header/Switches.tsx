@@ -1,13 +1,14 @@
 // The theme switch (system, light, dark), the meter style switch (auto, gauge, rainbow) and the
-// way to the Logo page. Each shows the current choice; all are remembered per browser.
+// Logo window. Each shows the current choice; all are remembered per browser.
 
 import { Contrast, Gauge, Monitor, Moon, Rainbow, Sun } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { logoOf } from "../../lib/logos";
 import { METER_MODES, THEME_MODES, next, setMeters, setTheme, useLogo, useLook } from "../../lib/prefs";
-import { go } from "../../lib/router";
 import { IconButton } from "../../ui/Button";
 import { Logo } from "../../ui/Logo";
+import { LogoWindow } from "../logo/LogoWindow";
 
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
 const METER_ICON = { auto: Contrast, gauge: Gauge, rainbow: Rainbow };
@@ -37,12 +38,19 @@ export function MeterSwitch() {
 }
 
 // Left out of a narrow header, where one more button would push the controls onto a line of
-// their own; the Logo page is a choice made once, on a wider screen.
+// their own; the logo is a choice made once, on a wider screen. It opens a window over the
+// page in view, so the pick is made without leaving it.
 export function LogoSwitch() {
   const logo = useLogo();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <IconButton label={`Logo: ${logoOf(logo).name}. Choose another`} onClick={() => go("#/logo")} className="max-md:hidden">
-      <Logo tab className="size-icon" />
-    </IconButton>
+    <>
+      <IconButton ref={button} label={`Logo: ${logoOf(logo).name}. Choose another`} aria-haspopup="dialog"
+        aria-expanded={open} onClick={() => setOpen(true)} className="max-md:hidden">
+        <Logo tab className="size-icon" />
+      </IconButton>
+      {open && <LogoWindow opener={button} onClose={() => setOpen(false)} />}
+    </>
   );
 }
