@@ -64,6 +64,7 @@ class Synced:
     changed: int  # files written
     lost: int  # files gone that were not part of the last snapshot
     fresh: tuple[str, ...] = ()  # `fresh:` paths there were, removed before the files went in
+    deleted: int = 0  # files of the last snapshot this one no longer has
 
 
 def _repository(paths: NodePaths, project: str) -> Path:
@@ -140,11 +141,13 @@ def _open_folder(folder: Path, tree: Path, paths: NodePaths, ready: set[Path]) -
         folder = folder.parent
 
 
-def sync(incoming: Path, tree: Path, paths: NodePaths) -> tuple[int, int]:
-    """Make the worktree hold the snapshot; (files written, files of a job's lost)."""
+def sync(incoming: Path, tree: Path, paths: NodePaths) -> tuple[int, int, int]:
+    """Make the worktree hold the snapshot; (files written, files of a job's lost, files of the
+    last snapshot that this one no longer has, deleted on the dev machine)."""
     wanted = _wanted(incoming)
     made_here = _listed(tree, "--others", "--exclude-standard")
-    for gone in (_listed(tree, "--cached") | made_here) - set(wanted):
+    deleted = _listed(tree, "--cached") - set(wanted)
+    for gone in deleted | (made_here - set(wanted)):
         remove_tree(tree / gone, paths.roots)
     ready: set[Path] = set()
     changed = 0
@@ -155,7 +158,7 @@ def sync(incoming: Path, tree: Path, paths: NodePaths) -> tuple[int, int]:
         if not _same(new, old):
             _put(new, old, paths)
             changed += 1
-    return changed, len(made_here - set(wanted))
+    return changed, len(made_here - set(wanted)), len(deleted)
 
 
 def _there(tree: Path, entry: str) -> bool:
@@ -197,11 +200,18 @@ def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str,
     incoming = workspace.job_dir(paths, project, job_id) / INCOMING
     remove_tree(incoming, paths.roots)
     extract_tar(snapshot, incoming, paths.roots)
-    changed, lost = sync(incoming, tree, paths)
+    changed, lost, deleted = sync(incoming, tree, paths)
     remove_tree(incoming, paths.roots)
     workspace.git(tree, "add", "-A")
     workspace.git(tree, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"mulebox {job_id}")
-    return Synced(tree, changed, lost, removed)
+    return Synced(tree, changed, lost, removed, deleted)
+
+
+def changes(synced: Synced) -> str:
+    """For the job's log: what reached the folder, deleted files counted apart, so a job that
+    only deleted files does not read as one the node ran on old files (issue #14)."""
+    said = f"{synced.changed} {'file' if synced.changed == 1 else 'files'} changed"
+    return f"{said}, {synced.deleted} deleted" if synced.deleted else said
 
 
 def _inputs(tree: Path) -> list[Path]:

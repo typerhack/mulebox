@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.59.2 - 2026-12-03 - patch
+- A job's log counts files deleted on the dev machine apart: "0 files changed, 3 deleted", where it said "0 files changed" and read like a node running old files (issue #14, from miu's agent). A job's own leftovers are not counted as deleted.
+
 ## 1.59.1 - 2026-12-03 - patch
 - README: `fresh:` under Fast, and every picture retaken, as they showed the header before the logo of 1.57.0 (tools/screenshots.py, stand-in data).
 
