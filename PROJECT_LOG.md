@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.59.3 - 2026-12-03 - patch
+- An agent in a sandbox reaches the node: where the user's ssh config shares one connection per host and the socket cannot be made (Codex keeps `~/.ssh` read-only; ssh then exits 255 after connecting, so every command read as an unreachable node), mulebox's ssh uses a connection of its own. Decided once per target and process from `ssh -G` and a throwaway socket in that folder (common/ssh_mux.py); where sharing works, it stays.
+
 ## 1.59.2 - 2026-12-03 - patch
 - A job's log counts files deleted on the dev machine apart: "0 files changed, 3 deleted", where it said "0 files changed" and read like a node running old files (issue #14, from miu's agent). A job's own leftovers are not counted as deleted.
 

@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
-from mulebox.common import disclaim
+from mulebox.common import disclaim, ssh_mux
 from mulebox.common.errors import MuleboxError
 
 ALIVE_INTERVAL_S = 10  # a keepalive every 10 s; 3 unanswered end the connection (~30 s)
@@ -96,6 +96,7 @@ def ssh_base_argv(target: str, connect_timeout_s: int = 10,
         "-o", f"ConnectTimeout={connect_timeout_s}",
         "-o", f"ServerAliveInterval={ALIVE_INTERVAL_S}",
         "-o", f"ServerAliveCountMax={ALIVE_COUNT}",
+        *ssh_mux.options(SSH_BINARY, target),  # where the user's shared socket cannot be made
         *options,
         target,
     ]
