@@ -7,7 +7,7 @@ Split from agent.py: `Agent` provides `paths`, `docker`, `node`, `link`, `machin
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import compose
+from mulebox.common import compose, fresh_paths
 from mulebox.common.errors import MuleboxError
 from mulebox.common.safepath import RemovalDenied, remove_tree
 from mulebox.common.log import get_logger
@@ -31,10 +31,16 @@ class Skipping:
         except ValueError as exc:
             raise MuleboxError(str(exc)) from exc
         job.folder = claim.get("folder")
-        synced = self._into_home(job, snapshot)
+        try:
+            fresh = fresh_paths.split((claim.get("env") or {}).get(fresh_paths.KEY))
+        except ValueError as exc:
+            raise MuleboxError(str(exc)) from exc
+        synced = self._into_home(job, snapshot, fresh)
         src = job.tree = synced.tree
         remove_tree(snapshot, self.paths.roots)
         job.tailer.note(f"mulebox: project folder {src}, {synced.changed} files changed\n")
+        if synced.fresh:
+            job.tailer.note(f"mulebox: started without {', '.join(synced.fresh)} (fresh:)\n")
         settled = bool(claim.get("install") or claim.get("setup"))
         claim = self._rerun_claim(job, claim, src)  # a rerun skips what it reuses (agent_kept.py)
         claim = {**self._with_install(job, self._with_setup(job, claim, synced), synced),
@@ -49,24 +55,28 @@ class Skipping:
             job.tailer.note(f"mulebox: {note}\n")
         return spec
 
-    def _into_home(self, job: ActiveJob, snapshot: Path) -> project_home.Synced:
+    def _into_home(self, job: ActiveJob, snapshot: Path,
+                   fresh: tuple[str, ...] = ()) -> project_home.Synced:
         """The job's files into the project's worktree; a crash can leave root's files there,
         and a power cut a folder git cannot use, which is made again (project_repair.py)."""
         return project_repair.prepare(
             self.paths, job.project, job.branch, job.job_id, snapshot, self._reclaimer(job),
-            job.tailer.note, first=lambda: self._into_home_once(job, snapshot), shard=job.folder)
+            job.tailer.note, first=lambda: self._into_home_once(job, snapshot, fresh),
+            shard=job.folder, fresh=fresh)
 
-    def _into_home_once(self, job: ActiveJob, snapshot: Path) -> project_home.Synced:
+    def _into_home_once(self, job: ActiveJob, snapshot: Path,
+                        fresh: tuple[str, ...] = ()) -> project_home.Synced:
         branch, shard = job.branch, job.folder
         try:
             return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot,
-                                        shard)
+                                        shard, fresh)
         except (RemovalDenied, PermissionError):
             if self.docker is None:
                 raise
         tree = project_home.tree_for(self.paths, job.project, branch, shard)
         self._reclaimer(job)(tree)
-        return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot, shard)
+        return project_home.prepare(self.paths, job.project, branch, job.job_id, snapshot, shard,
+                                    fresh)
 
     def _reclaimer(self, job: ActiveJob):
         """Make root's files in a folder the worker's, so it can go (with Docker only)."""

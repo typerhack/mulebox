@@ -1244,6 +1244,18 @@ machine. Its place after M23 is not settled. Each needs a design note in design.
       pinning node 99.99.0 exited 5, its log and summary ending `[toolchain.failed]` with the
       versions the node has and its fix; `mulebox toolchain list` with a broken node.toml printed
       `node.config` and its fix, exit 2. The drill's project was reset after.
+- [x] M24.10 Generated files that go out of date start fresh (the user's ask, 2026-12-03, from a
+      miu report of 2026-11-10: kept `.next/types` of a gone route failed the type check on code
+      that no longer existed). Built 2026-12-03 (1.59.0): `fresh:` in `.mulebox.yml`
+      (common/fresh_paths.py), removed by the worker before the job's files go in, `fresh-v1`,
+      `mulebox init` for Next.js, contract schema 25 and the skill (design.md, Paths that start
+      fresh), with tests on the real worker loop. Done when: on the real node, a file an earlier
+      job left under a `fresh:` path is gone in the next job, the log says so, and the rest of the
+      ignored files stay.
+      Done 2026-12-03 (1.59.0) on the real node with a throwaway project: a job wrote
+      `.next/types/app/gone/page.ts` and `.next/cache/build`; the next job's log said "started
+      without .next/types (fresh:)", the types were gone and the cache was there. The project was
+      reset.
 - [x] M24.8 A stuck job said as stuck (the user's ask, 2026-11-14): a running job with no output and
       next to no CPU of its own for a while (proposed: 2 minutes) is marked "looks stuck" in
       `mulebox status`, `wait` and `events` (an event of its own), with what it last printed and

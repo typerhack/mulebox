@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.59.0 - 2026-12-03 - minor
+- `fresh:` in `.mulebox.yml`: generated paths every job starts without (M24.10, the user's ask). A branch keeps what git ignores between jobs, and a real Next.js 16 project's `.next/types` and `.next/dev/types` kept the types of a gone route, so the type check failed on code that no longer existed. The worker removes the listed paths before the job's files go in (through safepath, never through a link) and the log says so; the rest stays. The list travels in the job's env like the compose files, and needs `fresh-v1`, which workers report by themselves, as an older worker refuses the name. `mulebox init` adds the Next.js paths; contract schema 25 and the skill. From Sol's review: a link on the way to a path is not followed, and a folder a container's root locked is reclaimed rather than read as empty.
+
 ## 1.58.0 - 2026-12-02 - minor
 - The logo button opens a window over the page in view, not a Logo page in place of the queue (the user's ask): a pick applies at once, Escape or Close goes back to the same page with the focus on the button. The `#/logo` route is gone (an old link shows the queue); the marks sit two to a row in the window.
 

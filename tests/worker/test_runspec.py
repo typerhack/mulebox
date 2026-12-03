@@ -2,7 +2,7 @@
 
 import pytest
 
-from mulebox.common import compose
+from mulebox.common import compose, fresh_paths
 from mulebox.common.ids import new_id
 from mulebox.worker import jobspec, runspec
 from mulebox.worker.executor import ExecutorError
@@ -135,3 +135,8 @@ def test_with_nothing_to_settle_them_pnpm_keeps_its_check(machine, tmp_path):
 def test_a_project_without_pnpm_gets_nothing(machine, tmp_path):
     env = _pnpm(machine, tmp_path, deps_settled=True, needs=[])
     assert not set(runspec.PNPM_NO_CHECK) & set(env)
+
+
+def test_the_fresh_list_is_the_workers_and_never_reaches_the_job(machine, tmp_path):
+    spec, _ = build(machine, tmp_path, env={fresh_paths.KEY: ".next/types"})
+    assert fresh_paths.KEY not in spec.env

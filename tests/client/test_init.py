@@ -291,3 +291,22 @@ def test_node_follows_ci_major(project, monkeypatch, capsys, local, newest, pinn
     assert dict(config.toolchain).get("node") == pinned
     if pinned is None:
         assert "pin an exact 24.x version" in capsys.readouterr().out
+
+
+def test_a_nextjs_project_starts_its_generated_types_fresh(project):
+    _package(project, dependencies={"next": "16.0.0"}, scripts={"typecheck": "tsc"})
+    (project / "pnpm-lock.yaml").write_text("")
+    assert _init(project).fresh == (".next/types", ".next/dev/types")
+
+
+def test_a_nextjs_part_in_its_own_folder_names_its_own_types(project):
+    (project / "web").mkdir()
+    _package(project / "web", devDependencies={"next": "16.0.0"}, scripts={"test": "vitest"})
+    (project / "web" / "pnpm-lock.yaml").write_text("")
+    assert _init(project).fresh == ("web/.next/types", "web/.next/dev/types")
+
+
+def test_a_project_without_nextjs_has_no_fresh_paths(project):
+    _package(project, dependencies={"react": "19.0.0"}, scripts={"test": "vitest"})
+    (project / "pnpm-lock.yaml").write_text("")
+    assert _init(project).fresh == ()

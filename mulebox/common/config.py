@@ -53,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from mulebox.common import compose, config_jobs, config_node, config_project, keep_files
+from mulebox.common import compose, config_jobs, config_node, config_project, fresh_paths, keep_files
 from mulebox.common import isolation as isolation_rules
 from mulebox.common.config_node import DASHBOARD_MODES, DEFAULT_DASHBOARD_PORT  # noqa: F401
 from mulebox.common.config_reader import ConfigError, Reader, load_toml, load_yaml
@@ -119,6 +119,7 @@ class ProjectConfig:
     keep: tuple[str, ...] = ()  # files kept for `mulebox fetch`; per job too (common/keep_files.py)
     exclude: tuple[str, ...] = ()
     ignore_changes: tuple[str, ...] = ()  # paths whose changes never change a result
+    fresh: tuple[str, ...] = ()  # generated paths a job starts without (common/fresh_paths.py)
     github_status: bool = False  # post check results to the pushed commit (client/github_status.py)
     env: dict[str, str] = field(default_factory=dict)
     job_options: dict[str, config_jobs.JobOptions] = field(default_factory=dict)
@@ -138,6 +139,8 @@ class ProjectConfig:
             implied = (*implied, compose.DOCKER_CAPABILITY, isolation_rules.CAPABILITY)
         elif self.isolation == isolation_rules.NONE:  # asked for: refused on an isolated node
             implied = (*implied, isolation_rules.UNISOLATED)
+        if self.fresh:  # an older worker would refuse the list's key
+            implied = (*implied, fresh_paths.CAPABILITY)
         return tuple(dict.fromkeys((*self.needs, *implied)))
 
 
@@ -214,6 +217,7 @@ def load_project_config(path: Path) -> ProjectConfig:
         keep=keep_files.from_config(reader) or (),
         exclude=reader.strings("exclude"),
         ignore_changes=reader.strings("ignore_changes"),
+        fresh=fresh_paths.from_config(reader),
         github_status=reader.boolean("github_status", False),
         env=config_project.env_values(reader, files),
         **config_project.isolation_fields(reader),

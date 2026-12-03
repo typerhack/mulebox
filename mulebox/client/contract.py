@@ -43,7 +43,8 @@ from mulebox.common.status import STAGES
 # 21: `mulebox hold <node> -- <cmd>` holds a node for a person; agents only when asked
 # 22: commands the skill names, `queue --json`; 23: `history`, --json end objects
 # 24: sharded jobs: `shards:` on a job, `--shard`, group ids for wait, status, logs, cancel
-SCHEMA = 24
+# 25: `fresh:` in .mulebox.yml, generated paths every job starts without: `project.fresh`
+SCHEMA = 25
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -184,7 +185,7 @@ def _project(config: ProjectConfig) -> dict[str, Any]:
             "needs": systems.with_system(config.all_needs, config.system), "compose": list(config.compose),
             "timeout_min": config.timeout_min,
             "os": config.system, "isolation": config.isolation,
-            "github_status": config.github_status}
+            "fresh": list(config.fresh), "github_status": config.github_status}
 
 
 def build(config: ProjectConfig | None, version: str) -> Contract:
@@ -248,6 +249,8 @@ def _project_text(project: dict[str, Any] | None) -> list[str]:
         lines += ["", f"Compose files: {', '.join(project['compose'])}"]
     if project["isolation"]:
         lines.append(f"Isolation: {project['isolation']}")
+    if project.get("fresh"):
+        lines.append(f"Every job starts without (fresh:): {', '.join(project['fresh'])}")
     if project["github_status"]:
         lines.append("github_status: a check on a pushed commit posts its result to GitHub")
     return lines

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import compose, config_jobs, env_rules, isolation
+from mulebox.common import compose, config_jobs, env_rules, fresh_paths, isolation
 from mulebox.common.safepath import ensure_dir
 from mulebox.common.config import XCODE
 from mulebox.common.log import get_logger
@@ -116,6 +116,7 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     files = values.pop(compose.COMPOSE_FILES_KEY, None)
     names = values.pop(config_jobs.HOST_PORTS_KEY, None)
     image = values.pop(isolation.IMAGE_KEY, None)
+    values.pop(fresh_paths.KEY, None)  # used before the job's files went in (agent_skip.py)
     _check_names(values, files is not None)
     needs = claim.get("needs") or ()
     cached = caches.for_job(machine.paths, claim["project"], needs)

@@ -212,3 +212,14 @@ def test_a_job_on_a_drained_machine_says_why_in_status(store, staging):
     job_id = queued(store, staging, now=NOW)
     body = api.handle(store, staging, request("status", job_id=job_id), NOW).body
     assert "draining" in body.get("waiting_for", "")
+
+
+def test_a_fresh_list_needs_a_worker_that_knows_it_even_from_an_older_client():
+    from mulebox.common import fresh_paths
+    assert fresh_paths.CAPABILITY in needs.required([], {fresh_paths.KEY: ".next/types"})
+    assert fresh_paths.CAPABILITY not in needs.required([], {})
+
+
+def test_an_older_node_is_told_to_upgrade_for_fresh_paths():
+    text = needs.refusal([worker(capabilities=["linux"])], ["linux", "fresh-v1"])
+    assert "upgrade it" in text and "`fresh:`" in text

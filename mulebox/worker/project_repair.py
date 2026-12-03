@@ -24,12 +24,12 @@ Note = Callable[[str], None]
 def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str, snapshot: Path,
             reclaim: project_disk.Reclaim, note: Note,
             first: Callable[[], project_home.Synced] | None = None,
-            shard: str | None = None) -> project_home.Synced:
+            shard: str | None = None, fresh: tuple[str, ...] = ()) -> project_home.Synced:
     """project_home.prepare, with the job's folder (the branch's or its shard's) and then the
     project's made again on a git failure. `first` is the first attempt, when the caller makes
     it its own way."""
     def again() -> project_home.Synced:
-        return project_home.prepare(paths, project, branch, job_id, snapshot, shard)
+        return project_home.prepare(paths, project, branch, job_id, snapshot, shard, fresh)
     attempt = first or again
     try:
         return attempt()
