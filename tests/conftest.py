@@ -5,6 +5,7 @@ their own folders."""
 
 import pytest
 
+from mulebox.common import ssh_mux
 from mulebox.coordinator import store
 from mulebox.worker import xcode
 
@@ -29,3 +30,11 @@ def not_a_mulebox_service(monkeypatch):
     """The suite run under a Mac node's worker does not start its fake ssh disclaimed
     (common/disclaim.py); the worker leaves the marker out of a job's environment too."""
     monkeypatch.delenv("MULEBOX_SERVICE", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def ssh_shares_as_configured(monkeypatch, request):
+    """No `ssh -G` against the tests' stand-ins for ssh, which count every call; the check
+    itself is tested with its own ssh in tests/common/test_ssh_mux.py."""
+    if "test_ssh_mux" not in request.node.nodeid:
+        monkeypatch.setattr(ssh_mux, "needs_own_connection", lambda binary, target: False)

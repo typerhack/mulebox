@@ -16,6 +16,7 @@ code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-
 | `mulebox setup`: `cannot reach ...` | The name is known but the machine does not answer: check it is on, on this network (or VPN), and runs an ssh server |
 | `mulebox setup`: `cannot log in to ... without a prompt` | The machine answers but refuses the login: copy a key with `ssh-copy-id`, then `ssh <host> true` once |
 | `node.toml: file not found` from `mulebox toolchain` on the dev machine | That command belongs to the node: run it there, [install.md, Toolchains](install.md#toolchains) |
+| An agent in a sandbox (such as Codex) gets exit 3 or `cannot bind` while `ssh build-1 true` works in your own terminal | Your ssh config shares one connection per host (`ControlMaster` with a `ControlPath`), and the sandbox cannot make that socket. Since 1.59.3 mulebox notices it and uses a connection of its own for the agent; upgrade the dev machine. Nothing in your ssh config needs to change |
 | `mulebox doctor` warns that client and node differ | Upgrade the older side: [install.md, Upgrade](install.md#upgrade) |
 
 ## Setting up a project

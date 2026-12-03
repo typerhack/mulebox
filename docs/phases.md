@@ -1449,6 +1449,10 @@ contract schema 22 (1.51.0) closed the contract's and skill's gaps.
       alone, with no docs or `--help`; on the real node a job that wrote no report no longer
       brought back an earlier run's. Codex could not follow its jobs: its sandbox blocks the
       ssh control socket of the user's ssh config.
+      Fixed 2026-12-03 (1.59.3): mulebox's ssh uses a connection of its own where that socket
+      cannot be made. In Codex's sandbox, with no shared connection open, 1.59.2 exited 3
+      (`cannot bind to path ... Operation not permitted`) and 1.59.3 ran and followed a job to
+      its pass.
 
 ## Parking lot
 - Remote access while away, and waking a node (the user's ask, 2026-11-16; researched, nothing
