@@ -380,6 +380,11 @@ All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the
   branch, and a job sends only the files that changed since the last one.
 - **Installs once.** `install` and `setup` run only when the lockfile, manifests or toolchain change,
   and a lost network during an install is tried again.
+- **Kept, but never out of date.** What git ignores stays in a branch's folder between jobs, so
+  builds stay incremental. Output a tool generates from the code and does not clean up, such as
+  Next.js's `.next/types` for a route that is gone, goes before every job when it is listed in
+  `fresh:`, so a type check never reads types of code that no longer exists. `mulebox init` lists
+  the Next.js ones.
 - **Download once, not every job.** Packages for pnpm, npm, Composer and pip are kept in a cache per
   project on the node, so the next job, a fresh container or the project's CI runner installs from
   there instead of the internet (`needs: [cache-pnpm]` in `.mulebox.yml`). On one real project, a
