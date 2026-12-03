@@ -319,3 +319,21 @@ def test_a_folder_it_cannot_read_is_reported_so_its_files_are_reclaimed(send, pa
                          fresh=("node_modules/types",))
     finally:
         (tree / "node_modules").chmod(0o755)
+
+
+def test_files_deleted_on_the_dev_machine_are_counted_apart(send):
+    """Issue #14: a job that only deleted files read "0 files changed", like old code."""
+    first = send({**FILES, "src/gone.sh": "x", "src/old-test.sh": "y"})
+    assert home.changes(first) == "5 files changed"
+    synced = send()
+    assert (synced.changed, synced.deleted) == (0, 2)
+    assert home.changes(synced) == "0 files changed, 2 deleted"
+    assert not (synced.tree / "src" / "gone.sh").exists()
+
+
+def test_a_job_with_nothing_to_send_says_so_plainly(send):
+    send()
+    assert home.changes(send()) == "0 files changed"
+    tree = send().tree
+    (tree / "left-by-a-job.txt").write_text("x")  # a job's leftover is not a deletion
+    assert send().deleted == 0

@@ -38,7 +38,7 @@ class Skipping:
         synced = self._into_home(job, snapshot, fresh)
         src = job.tree = synced.tree
         remove_tree(snapshot, self.paths.roots)
-        job.tailer.note(f"mulebox: project folder {src}, {synced.changed} files changed\n")
+        job.tailer.note(f"mulebox: project folder {src}, {project_home.changes(synced)}\n")
         if synced.fresh:
             job.tailer.note(f"mulebox: started without {', '.join(synced.fresh)} (fresh:)\n")
         settled = bool(claim.get("install") or claim.get("setup"))
