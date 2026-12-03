@@ -30,9 +30,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 24. Keep it current, in every session, before
+This skill was written for contract schema 25. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 24, run `mulebox skill update`, then read the
+its first line gives a schema higher than 25, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -229,6 +229,13 @@ A job in `.mulebox.yml` can be a mapping with `run`, its own `setup` (or `setup:
 `compose: false`, so a quick job skips containers it does not use, and `ports: [vite]`, which gives
 it a free port in `MULEBOX_PORT_VITE` for a process of its own, such as a dev server: never a
 fixed number. `mulebox contract` shows these as job settings.
+
+A branch keeps its folder on the node, with what git ignores, between jobs. If a job fails on
+code that no longer exists, such as a type check reading Next.js's `.next/types` for a removed
+route, an earlier job's generated files are out of date: name them in `fresh:` in `.mulebox.yml`
+(`fresh: [.next/types, .next/dev/types]`, paths only, no patterns), and every job starts without
+them. Ask the user before you edit `.mulebox.yml`; until then, `mulebox project reset <project>
+--branch <branch> --yes` clears it once.
 
 The coordinator and the workers must be upgraded together. If `mulebox doctor` reports
 different versions, tell the user.

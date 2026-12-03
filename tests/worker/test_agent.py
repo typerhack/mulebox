@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from mulebox.common import storage_policy
-from mulebox.common import systems
+from mulebox.common import fresh_paths, systems
 from mulebox.common.ids import new_id
 from mulebox.common.package_cache import CAPABILITIES as PACKAGE_CACHES
 from mulebox.common.protocol import MessageType
@@ -98,7 +98,7 @@ def test_passed_job(agent, fake_link, paths):
     assert free > 0 and load["disk"]["free"] == free  # the fullest of its roots, read once
     assert set(load["disk"]["roots"]) <= set(agent.node.roots)
     assert claim == {"worker": "build-1", "capabilities": ["node", "unisolated", *PACKAGE_CACHES,
-                                                           *systems.offered()], "free_slots": 1,
+                                                           "fresh-v1", *systems.offered()], "free_slots": 1,
                      "toolchains": {}, "version": get_version(),
                      "restarted": True,  # the first claim after a start
                      "kept": [],  # failed jobs kept for a rerun (agent_kept.py)
@@ -431,3 +431,11 @@ def test_a_failed_check_after_a_good_install_keeps_the_install(agent, fake_link,
     run_job(agent, fake_link, "false", install="true")
     third = run_job(agent, fake_link, "true", install="true")
     assert third["outcome"] == "passed" and fake_link.log_text().count("install skipped") == 1
+
+
+def test_a_fresh_path_an_earlier_job_made_is_gone_for_the_next(agent, fake_link, ignored_snapshot):
+    fresh = {fresh_paths.KEY: "ignored.txt"}
+    run_job(agent, fake_link, "bash", "-c", "echo stale > ignored.txt")
+    second = run_job(agent, fake_link, "bash", "-c", "test ! -e ignored.txt", env=fresh)
+    assert second["outcome"] == "passed"
+    assert "started without ignored.txt (fresh:)" in fake_link.log_text()

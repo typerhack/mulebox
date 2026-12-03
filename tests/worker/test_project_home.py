@@ -239,3 +239,83 @@ def test_setup_and_install_are_remembered_apart(send, paths):
     home.remember_setup(paths, "example-app", "main", "k", home.INSTALL)
     assert home.is_current(paths, "example-app", "main", "k", home.INSTALL)
     assert not home.is_current(paths, "example-app", "main", "k")
+
+
+GENERATED = {**FILES, ".gitignore": GITIGNORE + ".next/\n"}
+
+
+def test_fresh_paths_go_before_a_job_and_the_rest_of_the_ignored_files_stay(paths, tmp_path):
+    """A real report: Next.js kept `.next/types` of a gone route, and the type check failed."""
+    def send(fresh=()):
+        job_id = new_id("job")
+        snapshot = make_tar(tmp_path / f"{job_id}.tar.gz", GENERATED)
+        return home.prepare(paths, "example-app", "main", job_id, snapshot, fresh=fresh)
+    tree = send().tree
+    (tree / ".next" / "types" / "app" / "gone").mkdir(parents=True)
+    (tree / ".next" / "types" / "app" / "gone" / "page.ts").write_text("import '../../gone'")
+    (tree / ".next" / "cache").mkdir()
+    (tree / ".next" / "cache" / "build").write_text("kept")
+    (tree / "node_modules").mkdir()
+    synced = send((".next/types", ".next/dev/types"))
+    assert synced.fresh == (".next/types",)  # only what was there
+    assert not (tree / ".next" / "types").exists()
+    assert (tree / ".next" / "cache" / "build").read_text() == "kept"
+    assert (tree / "node_modules").is_dir()
+    assert send((".next/types",)).fresh == ()
+
+
+def test_a_tracked_file_among_fresh_paths_comes_back(send, paths, tmp_path):
+    tree = send().tree
+    (tree / "src" / "made-by-a-build.sh").write_text("x")
+    job_id = new_id("job")
+    snapshot = make_tar(tmp_path / f"{job_id}.tar.gz", FILES)
+    synced = home.prepare(paths, "example-app", "main", job_id, snapshot, fresh=("src",))
+    assert synced.fresh == ("src",)
+    assert (tree / "src" / "app.sh").read_text() == "echo app\n"
+    assert not (tree / "src" / "made-by-a-build.sh").exists()
+
+
+def test_a_fresh_path_is_never_followed_through_a_link(send, paths, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("not the job's")
+    tree = send().tree
+    (tree / "node_modules").mkdir()
+    os.symlink(outside, tree / "node_modules" / "link")
+    job_id = new_id("job")
+    snapshot = make_tar(tmp_path / f"{job_id}.tar.gz", FILES)
+    home.prepare(paths, "example-app", "main", job_id, snapshot, fresh=("node_modules/link",))
+    assert not os.path.lexists(tree / "node_modules" / "link")
+    assert (outside / "keep.txt").read_text() == "not the job's"
+
+
+def test_a_link_on_the_way_to_a_fresh_path_is_not_followed(send, paths, tmp_path):
+    """Sol's review: `.next` as a link to another branch's folder must not cost that folder."""
+    other = send(branch="other").tree
+    (other / "types").mkdir()
+    (other / "types" / "kept.ts").write_text("the other branch's")
+    tree = send().tree
+    os.symlink(other, tree / "node_modules")
+    job_id = new_id("job")
+    snapshot = make_tar(tmp_path / f"{job_id}.tar.gz", FILES)
+    synced = home.prepare(paths, "example-app", "main", job_id, snapshot,
+                          fresh=("node_modules/types",))
+    assert synced.fresh == ()
+    assert (other / "types" / "kept.ts").read_text() == "the other branch's"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any folder")
+def test_a_folder_it_cannot_read_is_reported_so_its_files_are_reclaimed(send, paths, tmp_path):
+    """Sol's review: a container's root left `.next` at 0700; it must not count as empty."""
+    from mulebox.common.safepath import RemovalDenied
+    tree = send().tree
+    (tree / "node_modules" / "types").mkdir(parents=True)
+    (tree / "node_modules").chmod(0)
+    job_id = new_id("job")
+    snapshot = make_tar(tmp_path / f"{job_id}.tar.gz", FILES)
+    try:
+        with pytest.raises(RemovalDenied):
+            home.prepare(paths, "example-app", "main", job_id, snapshot,
+                         fresh=("node_modules/types",))
+    finally:
+        (tree / "node_modules").chmod(0o755)

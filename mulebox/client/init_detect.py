@@ -21,7 +21,7 @@ from typing import Any
 from mulebox.client import gitinfo, init_apple, init_ci
 from mulebox.client.init_files import IN_SERVICE, Detected, json_file, mapping, text
 from mulebox.client.init_langs import PYTHON_FILES, composer, flutter, python
-from mulebox.common import package_cache
+from mulebox.common import fresh_paths, package_cache
 
 LOCKFILES = (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("package-lock.json", "npm"))
 INSTALL = {"pnpm": "pnpm install --frozen-lockfile", "npm": "npm ci",
@@ -124,6 +124,8 @@ def _node(root: Path, found: Detected, top: Path) -> None:
     found.setup.append(INSTALL[manager])
     if manager in CACHE:
         found.needs.append(CACHE[manager])
+    if "next" in {**mapping(package, "dependencies"), **mapping(package, "devDependencies")}:
+        found.fresh.extend(fresh_paths.NEXT_JS)  # types of gone routes break the type check
     scripts = mapping(package, "scripts")
     usable = {name: value for name, value in scripts.items()
               if isinstance(value, str) and NO_TEST_SCRIPT not in value}
@@ -181,6 +183,7 @@ def _add_folder(found: Detected, folder: Path) -> None:
     found.jobs.update({f"{name}-{job}": there(command, group=False)
                        for job, command in part.jobs.items()})
     found.needs.extend(part.needs)
+    found.fresh.extend(f"{name}/{path}" for path in part.fresh)
     found.notes.extend(f"{name}/ {note}" for note in part.notes
                        if note not in found.notes)
     for tool, version in part.toolchain.items():

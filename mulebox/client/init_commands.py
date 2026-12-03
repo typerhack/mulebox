@@ -44,6 +44,8 @@ def render(found: Detected, gate: str) -> str:
         data["install"] = " && ".join(found.install)
     if found.setup:
         data["setup"] = " && ".join(found.setup)
+    if found.fresh:
+        data["fresh"] = list(dict.fromkeys(found.fresh))
     data["jobs"] = {"check": gate, **{name: command for name, command in found.jobs.items()
                                       if name != "check" and command != gate}}
     header = ["# Written by mulebox init. Commit it once `mulebox check` passes."]

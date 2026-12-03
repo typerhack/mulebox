@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from mulebox.client import dev_machine
 from mulebox.client.snapshot import Snapshot
-from mulebox.common import compose, isolation
+from mulebox.common import compose, fresh_paths, isolation
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import HOST_PORTS_KEY, join_ports
 from mulebox.common.ids import new_id
@@ -27,7 +27,8 @@ def job_request(project: ProjectConfig, target: str | Sequence[str]) -> tuple[st
 
 def job_env(project: ProjectConfig) -> dict[str, str]:
     """The project's `env:` values, plus the compose file list (common/compose.py), the
-    names of the job's own ports (config_jobs.py) and an isolated job's image (isolation.py)."""
+    names of the job's own ports (config_jobs.py), an isolated job's image (isolation.py) and
+    the paths it starts without (fresh_paths.py)."""
     env = dict(project.env)
     if project.compose:
         env[compose.COMPOSE_FILES_KEY] = compose.join_files(project.compose)
@@ -35,6 +36,8 @@ def job_env(project: ProjectConfig) -> dict[str, str]:
         env[HOST_PORTS_KEY] = join_ports(project.host_ports)
     if project.image:
         env[isolation.IMAGE_KEY] = project.image
+    if project.fresh:
+        env[fresh_paths.KEY] = fresh_paths.join(project.fresh)
     return env
 
 

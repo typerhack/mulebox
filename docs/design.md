@@ -599,6 +599,7 @@ jobs:
   test: pnpm exec vitest run
 timeout_min: 20
 exclude: [reports/]      # added to the built-in secret excludes
+fresh: [.next/types]     # generated paths every job starts without (Paths that start fresh)
 ```
 
 Toolchains are pinned per project with explicit paths; workers keep package caches,
@@ -820,6 +821,28 @@ it can be made again by a job, so removing it costs time, not data.
   last answer the coordinator's last snapshot of the project goes too.
 - `clean` takes no hold: a node skips the branch folders it runs a job in now, and claims no
   job while an order runs. The branch history it needs goes in the order.
+
+### Paths that start fresh (the user's ask, 2026-12-03)
+
+Keeping what git ignores in a branch's folder is what makes a repeat job fast, but some of it is
+output a tool generated from the code, and a tool does not always remove what it generated for
+code that is gone. Seen in a real Next.js 16 project: `.next/types` and `.next/dev/types` kept
+the types of an earlier state of the branch, and the type check failed on code that no longer
+existed. The fix then was `mulebox project reset --branch`, by hand, after a false failure.
+
+- `fresh:` in `.mulebox.yml` names such paths, files or folders relative to the folder with
+  `.mulebox.yml`, with no patterns, at most 20 (`common/fresh_paths.py`). Everything else stays.
+- The worker removes each one there is before the job's files go in (`project_home.start_fresh`,
+  through safepath, never through a link), so a tracked file among them comes back from the
+  snapshot; files a container's root made are made the worker's first, as for any folder. The
+  job's log names what went. `setup` is not run again for it: list only what a build makes
+  again, not what `setup` installs.
+- The list travels in the job's `env` under `MULEBOX_FRESH_PATHS`, as the compose files do, so
+  the coordinator's store has no new column. A worker older than 1.59.0 would refuse that name,
+  so such a job needs `fresh-v1`, which every newer worker reports by itself; with only older
+  nodes the job is refused at once with "upgrade the node".
+- `mulebox init` writes `fresh: [.next/types, .next/dev/types]` for a project that depends on
+  Next.js (`web/.next/types` for one in `web/`).
 
 ### Disk use and cleanup on its own (the user's decisions, 2026-11-14)
 

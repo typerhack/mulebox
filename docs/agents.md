@@ -458,6 +458,7 @@ timeout_min: 30                 # how often a running job checks in; not a limit
 stuck_after_min: 5              # optional: quiet longer than the node's 2 min before it looks stuck
 exclude: [reports/]             # extra paths never uploaded (secrets are excluded already)
 ignore_changes: ["*.md", docs/] # sent, but an edit there keeps a passed result (below)
+fresh: [.next/types, .next/dev/types] # generated paths every job starts without (below)
 github_status: true             # post `check`'s result to the pushed commit on GitHub (below)
 isolation: container            # run each job in a confined container (below); default none
 image: ghcr.io/example/ci:1     # an isolated job's own image; default mulebox's
@@ -551,6 +552,14 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
      `mulebox projects` shows the folders and sizes. If a job only fails or passes because of what
      an earlier job left there, `mulebox project reset <project> --branch <name> --yes` starts that
      branch clean. Leave `mulebox project clean` to the user.
+   - **Generated files that go out of date start fresh.** A tool's output kept in the folder can
+     describe code that is gone: Next.js's `.next/types` for a removed route makes the type check
+     fail on code that no longer exists. Name such paths in `fresh:` (files or folders, no
+     patterns, at most 20), and the node removes them before every job; the log says
+     `started without ...`. List what a build makes again, not what `setup` installs, as `setup`
+     is not run again for it. `mulebox init` adds the Next.js ones. It needs nodes on 1.59.0 or
+     later; with older ones the job is refused with "upgrade the node". A dev machine on an older
+     mulebox refuses the file (`[config.invalid]`, unknown key): upgrade it too.
    - **A job can differ from the defaults.** Instead of a command, give it a mapping; a job
      left as a plain command keeps the top-level `setup` and `compose:`.
 

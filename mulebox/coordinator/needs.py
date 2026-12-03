@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.common import compose, isolation, node_health, package_cache, systems
+from mulebox.common import compose, fresh_paths, isolation, node_health, package_cache, systems
 from mulebox.coordinator import health
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.workers import is_dev, is_online
@@ -27,8 +27,8 @@ from mulebox.coordinator.workers import is_dev, is_online
 Worker = dict[str, Any]
 HOW_TO_ADD = ("add it to `capabilities` in ~/.config/mulebox/node.toml on a node and "
               "restart its worker, or remove it from the project")
-HOW_TO_UPGRADE = ("the node runs a mulebox too old for this project's `compose:` or "
-                  "package caches; upgrade it (docs/install.md, Upgrade)")
+HOW_TO_UPGRADE = ("the node runs a mulebox too old for this project's `compose:`, `fresh:` "
+                  "or package caches; upgrade it (docs/install.md, Upgrade)")
 
 
 def asked_os(body: dict[str, Any]) -> str | None:
@@ -48,6 +48,8 @@ def required(needs: list[str], env: dict[str, str], asked_os: str | None = None)
     a newer client never asks an older coordinator for one, and an older client's job gets it."""
     if compose.COMPOSE_FILES_KEY in env:
         needs = [*needs, compose.DOCKER_CAPABILITY, compose.COMPOSE_CAPABILITY]
+    if fresh_paths.KEY in env:  # an older worker refuses the key (common/fresh_paths.py)
+        needs = [*needs, fresh_paths.CAPABILITY]
     return systems.with_system(needs, asked_os)
 
 
@@ -94,7 +96,7 @@ def _what_to_do(workers: list[Worker], needs: list[str]) -> str:
 def _too_old(worker: Worker, needs: list[str]) -> bool:
     """It lacks something every current worker reports by itself."""
     missing = _missing(worker, needs)
-    return bool(set(missing) & set(package_cache.CAPABILITIES)) or (
+    return bool(set(missing) & {*package_cache.CAPABILITIES, fresh_paths.CAPABILITY}) or (
         compose.COMPOSE_CAPABILITY in missing
         and compose.DOCKER_CAPABILITY in worker["capabilities"])
 

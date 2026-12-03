@@ -37,7 +37,7 @@ from mulebox.common.branch_folder import NO_BRANCH, folder, slug  # noqa: F401 -
 from mulebox.common import compose, isolation
 from mulebox.common.config_jobs import HOST_PORTS_KEY
 from mulebox.common.log import get_logger
-from mulebox.common.safepath import ensure_dir, remove_tree
+from mulebox.common.safepath import RemovalDenied, ensure_dir, remove_tree
 from mulebox.worker import workspace
 from mulebox.common.archive import extract_tar
 from mulebox.worker.paths import NodePaths
@@ -63,6 +63,7 @@ class Synced:
     tree: Path
     changed: int  # files written
     lost: int  # files gone that were not part of the last snapshot
+    fresh: tuple[str, ...] = ()  # `fresh:` paths there were, removed before the files went in
 
 
 def _repository(paths: NodePaths, project: str) -> Path:
@@ -157,10 +158,41 @@ def sync(incoming: Path, tree: Path, paths: NodePaths) -> tuple[int, int]:
     return changed, len(made_here - set(wanted))
 
 
+def _there(tree: Path, entry: str) -> bool:
+    """Whether `entry` is in the tree, reached through real folders only: a link or a file on
+    the way is not followed, as it may lead to another branch's folder. A folder this user
+    cannot read (a container's root made it) is RemovalDenied, so its files are reclaimed."""
+    here = tree
+    parts = entry.split("/")
+    for depth, part in enumerate(parts, 1):
+        here = here / part
+        try:
+            info = here.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return False
+        except PermissionError as exc:
+            raise RemovalDenied(f"permission denied reading {here}") from exc
+        if depth < len(parts) and not stat.S_ISDIR(info.st_mode):
+            return False
+    return True
+
+
+def start_fresh(tree: Path, entries: tuple[str, ...], paths: NodePaths) -> tuple[str, ...]:
+    """Remove the `fresh:` paths there are (common/fresh_paths.py), before the files go in, so
+    a tracked file among them comes back from the snapshot. Never through a link a job left."""
+    gone = []
+    for entry in entries:
+        if _there(tree, entry):
+            remove_tree(tree / entry, paths.roots)
+            gone.append(entry)
+    return tuple(gone)
+
+
 def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str,
-            snapshot: Path, shard: str | None = None) -> Synced:
-    """Make the branch's worktree, or its shard's, hold the snapshot."""
+            snapshot: Path, shard: str | None = None, fresh: tuple[str, ...] = ()) -> Synced:
+    """Make the branch's worktree, or its shard's, hold the snapshot, without its `fresh:` paths."""
     tree = tree_for(paths, project, branch, shard)
+    removed = start_fresh(tree, fresh, paths)
     remove_tree(_state(paths, project, branch, SLIM, shard), paths.roots)  # full again after its setup
     incoming = workspace.job_dir(paths, project, job_id) / INCOMING
     remove_tree(incoming, paths.roots)
@@ -169,7 +201,7 @@ def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str,
     remove_tree(incoming, paths.roots)
     workspace.git(tree, "add", "-A")
     workspace.git(tree, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"mulebox {job_id}")
-    return Synced(tree, changed, lost)
+    return Synced(tree, changed, lost, removed)
 
 
 def _inputs(tree: Path) -> list[Path]:
