@@ -61,5 +61,7 @@ export type JobAction = "pause" | "resume" | "first" | "up" | "down" | "last" | 
 export const controlJob = (id: string, action: JobAction) => post(jobUrl(id, "control"), { action });
 export const releaseHold = (id: string) => post<{ state?: string }>(jobUrl(id, "release"));
 export const cancelJob = (id: string) => post<{ state?: string }>(jobUrl(id, "cancel"));
+export const resumeProject = (name: string) =>
+  post(`/api/projects/${encodeURIComponent(name)}/control`, { action: "resume" });
 export const controlMachine = (name: string, action: "pause" | "resume" | "check") =>
   post(`/api/machines/${encodeURIComponent(name)}/control`, { action });

@@ -64,11 +64,17 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
         return (f"it installs once the jobs running on {job['pinned_worker']} end; "
                 "nothing new starts there meanwhile")
     if job.get("paused"):
-        return PAUSED_REASON
+        from mulebox.coordinator import pause_notes  # pause_notes needs nothing of this module
+        note = pause_notes.read(conn, "job", job["job_id"])
+        return (PAUSED_REASON if note is None else
+                f"paused {pause_notes.describe(note)}; for the owner: "
+                f"`mulebox resume {job['job_id']}` lets it start")
     from mulebox.coordinator import project_pause
 
     if (until := project_pause.paused(conn, now).get(job["project"])) is not None:
-        return project_pause.reason(job["project"], until)
+        from mulebox.coordinator import pause_notes
+        return project_pause.reason(job["project"], until,
+                                    pause_notes.read(conn, "project", job["project"]))
     if holds.draining(conn, now):
         return holds.DRAIN_REASON
     if (upgrade := upgrades.ahead_of(conn, job, now, order)) is not None:

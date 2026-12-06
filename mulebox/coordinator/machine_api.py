@@ -16,7 +16,7 @@ from __future__ import annotations
 import sqlite3
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import health, workers
+from mulebox.coordinator import health, pause_notes, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, Conflict, NotFound
@@ -50,6 +50,13 @@ def machine(req: Request) -> Message:
         elif action == "check":
             health.ask_check(conn, name, req.now)
         else:
+            was_draining = bool(found.get("draining"))
             workers.set_draining(conn, name, action == "drain")
+            # `drain --wait` asks again to learn what still runs: that keeps the first note.
+            if action != "drain":
+                pause_notes.drop(conn, "machine", name)
+            elif not was_draining or "by" in req.body:
+                pause_notes.write(conn, "machine", name, req.body.get("by"),
+                                  req.body.get("why"), req.now)
     return req.reply(MessageType.MACHINE_OK, {"worker": name, "action": action,
                                               "running": running})

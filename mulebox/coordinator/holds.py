@@ -17,6 +17,7 @@ _PREFIX = "hold:"
 _DRAIN = "drain"
 MAX_DRAIN_S = 3600
 DRAIN_REASON = "the node is waiting for its running jobs to end, to be upgraded"
+EVERY_NODE = "every node"  # the target of a drain's note (pause_notes.py)
 
 
 def held(conn: sqlite3.Connection, now: float) -> set[str]:

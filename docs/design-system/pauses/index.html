@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockups: who paused it, and why</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="pauses.css">
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <div>
+      <h1>Who paused it, and why</h1>
+      <p class="doc-lead">Mockups of 2026-12-06, to pick from before anything is built. An agent paused a project on the node and the dashboard showed nothing: no pause, nobody's name, no reason work was not starting. From now on every pause carries who asked (an agent that names itself, or a person), the dev machine and folder it came from, the reason, and when it ends by itself. The question here is where the page says so, and how loudly: above the panels, on the thing that is paused, or behind a count.</p>
+    </div>
+    <button class="btn" type="button" data-theme-switch></button>
+  </header>
+  <nav class="index" aria-label="Mockups">
+    <a class="picked" href="option-a-strip.html">
+      <span class="letter" aria-hidden="true">A</span>
+      <h2>In the strip<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests</span>
+      <p>Every pause is one line above the panels, on every page, with its reason, who, where, its end and Resume.</p>
+      <ul><li><b>Above the panels</b> a line a pause, in ink.</li><li><b>Machines box</b> the pause mark by the name.</li><li><b>Waiting job</b> one line, who and why, to the strip.</li><li><b>Resume</b> a button on the line.</li></ul>
+    </a>
+    <a href="option-b-place.html">
+      <span class="letter" aria-hidden="true">B</span>
+      <h2>Where it bites<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests: its waiting rows</span>
+      <p>The pause sits on what it stops: a block in the Jobs box, a band on the node's lane, a line under the node, a sentence on the job.</p>
+      <ul><li><b>Above the panels</b> nothing.</li><li><b>Machines box</b> a second line that opens in place.</li><li><b>Waiting job</b> the whole sentence on the row.</li><li><b>Resume</b> three dots, on band and row.</li></ul>
+    </a>
+    <a href="option-c-window.html">
+      <span class="letter" aria-hidden="true">C</span>
+      <h2>A count and a window<i data-i="chevron-right"></i></h2>
+      <span class="pick-tag">Fable suggests: its "Ended today" list</span>
+      <p>A pause mark with a count in the header opens one window with every pause in full, and those that ended today.</p>
+      <ul><li><b>Above the panels</b> a count in the header.</li><li><b>Machines box</b> the mark, opening the window.</li><li><b>Waiting job</b> one line, who and why, to the window.</li><li><b>Resume</b> a button in the window.</li></ul>
+    </a>
+  </nav>
+
+  <section class="case" id="parts"><h2>What Fable suggests, part by part</h2>
+    <p>Option A, with the waiting rows of option B and, later, the ended pauses of option C.</p>
+    <dl class="facts">
+      <dt>Above the panels</dt><dd><span class="pick-tag">A</span>The strip. The fault reported was that nothing showed; a line on every page, there before any job waits, is the one answer that cannot be missed.</dd>
+      <dt>Waiting job</dt><dd><span class="pick-tag">B</span>The whole sentence on the row. "Why is this not starting" is asked at the job, so who, why and until when belong there, with no jump.</dd>
+      <dt>Machines box</dt><dd><span class="pick-tag">A</span>The pause mark by the name, nothing more. The top row keeps its height, and the strip already says the rest.</dd>
+      <dt>Jobs box</dt><dd><span class="pick-tag">A</span>No new block. The mark on a draining node's lane is enough once the strip carries the pause.</dd>
+      <dt>Resume</dt><dd><span class="pick-tag">A</span>A button on the pause's line, asked twice. One place for all three kinds, and the question names whose pause it ends.</dd>
+      <dt>Ended pauses</dt><dd><span class="pick-tag">C</span>Its "Ended today" list, for later: who resumed what, or that it ended by itself. It fits the History page as well as a window.</dd>
+    </dl>
+  </section>
+
+  <section class="case" id="same"><h2>The same in every option</h2>
+    <p>A pause always reads in one order: what is paused, the reason in the asker's own words, then a row of who (a robot for an agent with its session id, a person otherwise), the dev machine, the folder the command was run from, and when it ends by itself. A missing reason or session is said, never left blank. The mark is the pause icon in ink. Resume is asked twice.</p>
+    <div class="stage"><div class="gap">
+      <div data-part="item" data-key="app"></div>
+      <div data-part="item" data-key="node"></div>
+      <div data-part="item" data-key="job"></div>
+    </div></div>
+    <dl class="facts api">
+      <dt>Data</dt><dd>What the backend now records per pause: <code>kind</code> (project, machine, job), <code>by</code> with the agent's name and <code>session</code> when known, the dev machine, the folder it was run from, <code>reason</code>, <code>started_at</code> and <code>ends_at</code>. The pages need it in the queue's status, and on each waiting job the pause that holds it back.</dd>
+      <dt>Resume</dt><dd>One route per kind, as <code>mulebox project resume</code>, <code>mulebox machine resume</code> and a job's resume do today, recording that it was ended from the dashboard.</dd>
+      <dt>Not shown</dt><dd>Extending a pause from the page, the Machines page, a phone-size fold for more than three pauses, and what an agent is told when its pause is ended early.</dd>
+    </dl>
+  </section>
+  <p class="foot">Static pages with example data; both themes with the button above. Every colour, size and space comes from ../tokens.css.</p>
+</div>
+<script src="pauses.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

@@ -803,6 +803,16 @@ mulebox project resume <name>...   # and `mulebox project paused` lists them
 mulebox machine resume <name>
 ```
 
+Every pause says who made it and why (docs/design.md, Pauses say who and why). `--reason` is
+required when an agent pauses a job, a project or a machine, or holds a node; a person may leave
+it out. mulebox finds the agent and its session itself (`AI_AGENT`, `CLAUDE_CODE_SESSION_ID`,
+`CODEX_THREAD_ID`, or `MULEBOX_AGENT` for an agent that sets none of these), with the dev
+machine and the project the command was run from; `--by` names someone it cannot find. A waiting
+job's reason, `mulebox project paused`, `mulebox machine list` and the dashboard's strip show
+them, whole-node stops first: an upgrade waiting for its turn (`setup --queued`), one waiting
+for the node to go idle (`setup --when-idle`), and a hold. A pause from the dashboard is
+recorded as the dashboard, with the viewer's address.
+
 The order of the line has rules of its own, first come first served until you set one
 (docs/design.md, Order of the line). They live on the coordinator, not in a project's
 `.mulebox.yml`, so a project cannot raise itself:

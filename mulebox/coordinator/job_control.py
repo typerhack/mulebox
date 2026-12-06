@@ -27,7 +27,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType
-from mulebox.coordinator import attendance, line, line_moves, queue
+from mulebox.coordinator import attendance, line, line_moves, pause_notes, queue
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -91,6 +91,11 @@ def control(req: Request) -> Message:
         fields = changes(conn, job, action, req.now)
         if fields:
             line_moves.write(conn, job["job_id"], fields)
+            if action == "pause":
+                pause_notes.write(conn, "job", job["job_id"], req.body.get("by"),
+                                  req.body.get("why"), req.now)
+            elif action == "resume":
+                pause_notes.drop(conn, "job", job["job_id"])
             job = st.require_job(conn, job["job_id"])
         order = line.read(conn, req.now)
         place, why = order.position(job), order.explain(job)

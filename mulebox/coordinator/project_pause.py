@@ -5,6 +5,9 @@ A paused project's waiting jobs keep their place and say why; what already runs 
 pause ends by itself after its minutes (MAX_MINUTES at most), so a forgotten one cannot stop a
 project for good. Stored in `meta` like the other holds (holds.py), so `queue.claim` and
 `reservations.try_grant` see it in the transaction that starts a job.
+
+Every pause keeps who made it and why (pause_notes.py): the reason a waiting job gives and
+`mulebox project paused` name them, so a pause is never silent.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ import sqlite3
 import time
 
 from mulebox.common.protocol import Message, MessageType
+from mulebox.coordinator import pause_notes
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -29,9 +33,10 @@ def paused(conn: sqlite3.Connection, now: float) -> dict[str, float]:
             if float(row["value"]) > now}
 
 
-def reason(project: str, until: float) -> str:
-    return (f"project {project} is paused until {time.strftime('%H:%M', time.localtime(until))}; "
-            f"for the owner: `mulebox project resume {project}` lets it go on")
+def reason(project: str, until: float, note: dict | None = None) -> str:
+    return (f"project {project} is paused {pause_notes.describe(note)}, until "
+            f"{time.strftime('%H:%M', time.localtime(until))}; for the owner: "
+            f"`mulebox project resume {project}` lets it go on")
 
 
 def control(req: Request) -> Message:
@@ -48,7 +53,13 @@ def control(req: Request) -> Message:
             if action == "pause":
                 conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
                              (f"{_PREFIX}{project}", str(req.now + minutes * 60)))
+                pause_notes.write(conn, "project", project, req.body.get("by"),
+                                  req.body.get("why"), req.now)
             else:
                 conn.execute("DELETE FROM meta WHERE key = ?", (f"{_PREFIX}{project}",))
+                pause_notes.drop(conn, "project", project)
         now_paused = paused(conn, req.now)
-    return req.reply(MessageType.PROJECT_PAUSE_OK, {"paused": now_paused})
+        notes = pause_notes.every(conn, "project")
+    # `paused` as before (project -> end), for older clients; `notes` beside it.
+    return req.reply(MessageType.PROJECT_PAUSE_OK, {
+        "paused": now_paused, "notes": {p: notes[p] for p in now_paused if p in notes}})

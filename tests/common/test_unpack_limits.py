@@ -48,7 +48,9 @@ def test_a_gzip_bomb_list_stops_at_its_limit():
     assert gunzip(gzip.compress(b"[]"), "the file list") == b"[]"
 
 
-@pytest.mark.parametrize("data", [b"not gzip", gzip.compress(b"[1, 2]")[:-12]])
+# mtime=0 and ids: the gzip header holds the time, and test workers must collect the same names.
+@pytest.mark.parametrize("data", [b"not gzip", gzip.compress(b"[1, 2]", mtime=0)[:-12]],
+                         ids=["not-gzip", "cut-short"])
 def test_broken_gzip_is_a_value_error(data):
     with pytest.raises(ValueError):
         gunzip(data, "the file list")

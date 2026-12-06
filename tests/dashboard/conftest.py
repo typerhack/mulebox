@@ -126,7 +126,8 @@ class FakeCanceller:
         return self._answer(job_id, MessageType.STATUS_OK,
                             {"job_id": job_id, "state": "running", "cancel_requested": True})
 
-    async def control(self, job_id, action):
+    async def control(self, job_id, action, **said):
+        self.said = said  # who paused, for pause_notes
         return self._answer((job_id, action), MessageType.STATUS_OK,
                             {"job_id": job_id, "state": "queued", "paused": action == "pause"})
 
@@ -135,7 +136,11 @@ class FakeCanceller:
                             {"job_id": job_id, "state": "finished", "outcome": "passed",
                              "node": "wrk-a"})
 
-    async def machine(self, worker, action):
+    async def project(self, project, action):
+        return self._answer((project, action), MessageType.PROJECT_PAUSE_OK, {"paused": {}})
+
+    async def machine(self, worker, action, **said):
+        self.said = said
         return self._answer((worker, action), MessageType.MACHINE_OK,
                             {"worker": worker, "action": action, "running": []})
 

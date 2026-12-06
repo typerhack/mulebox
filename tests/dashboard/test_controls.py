@@ -56,3 +56,21 @@ def test_the_coordinators_refusal_is_its_own_words(lan, run_job):
                                           "conflict"))
     status, text, _ = ask(lan, f"/api/jobs/{job_id}/control", {"action": "pause"}, fake=fake)
     assert status == 409 and "nothing to pause" in text
+
+
+def test_a_pause_from_the_page_is_recorded_as_the_dashboards(lan):
+    fake = FakeCanceller()
+    status, _, _ = ask(lan, "/api/machines/wrk-a/control", {"action": "pause", "reason": "  disk swap "},
+                       fake=fake)
+    assert status == 200
+    assert fake.said["by"]["person"] == "the dashboard" and fake.said["why"] == "disk swap"
+    status, _, _ = ask(lan, "/api/jobs/job-x/control", {"action": "up"}, fake=fake)
+    assert status == 200 and fake.said == {}
+
+
+def test_a_paused_project_is_resumed_from_the_page_and_never_paused(lan):
+    fake = FakeCanceller()
+    status, text, _ = ask(lan, "/api/projects/example-app/control", {"action": "resume"}, fake=fake)
+    assert status == 200 and fake.asked[-1] == ("example-app", "resume")
+    status, _, _ = ask(lan, "/api/projects/example-app/control", {"action": "pause"}, fake=fake)
+    assert status == 400

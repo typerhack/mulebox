@@ -15,13 +15,14 @@ import { asksBody, asksLive, asksPost } from "./asks.ts";
 import { changeRules, rulesBody } from "./order.ts";
 import { runBody, usageBody } from "./usage.ts";
 import { checked } from "./resting.ts";
+import { dropPause, type MockPause } from "./pauses.ts";
 import { AGENT_LOG, CI_LOG, CLEAN, VERSION, detail, makeMachines, makeQueue, sample, stats, type MockJob } from "./fixtures.ts";
 
 const CONTROLS = process.env.MULEBOX_MOCK_CONTROLS !== "off";
 const TOKEN = "mock-token";
 const now = () => Date.now() / 1000;
 const scene = makeScene(process.env.MULEBOX_MOCK_SCENE);
-const queue = scene?.queue ?? makeQueue();
+const queue: ReturnType<typeof makeQueue> & { pauses?: MockPause[] } = scene?.queue ?? makeQueue();
 let machines = makeMachines(queue, scene?.machines);
 const viewers = new Set<ServerResponse>();
 // A scene with no finished jobs of its own: the History page then shows the default queue's.
@@ -188,6 +189,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (!row) return text(res, "no such machine", 404);
     if (action === "check") setTimeout(() => { checked(row); publish(); }, 1500);
     else row.state = action === "pause" ? "draining" : row.free_slots ? "available" : "busy";
+    if (action === "resume") dropPause(queue.pauses, "machine", row.name);
     publish();
     return json(res, { machine: row.name, action, running: row.jobs.length });
   }
@@ -206,6 +208,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (post && jobMatch[2] === "release") {
       if (row.kind !== "hold") return text(res, `job ${row.job_id} is not a hold; \`mulebox cancel\` stops a job`, 409);
       const held = row.state === "running";
+      dropPause(queue.pauses, "hold", row.job_id);
       cancel(row);
       Object.assign(row, held ? { outcome: "passed", shown_state: "passed" } : {});
       publish();
@@ -220,6 +223,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       const { action } = await body(req);
       const refusal = controlJob(row, action);
       if (refusal) return text(res, refusal, 409);
+      if (action === "resume") dropPause(queue.pauses, "job", row.job_id);
       publish();
       return json(res, { job_id: row.job_id, action, state: row.state, position: row.position, paused: row.paused, boost: row.boost });
     }

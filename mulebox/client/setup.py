@@ -17,8 +17,9 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import sshio, wheel
+from mulebox.client import actor, sshio, wheel
 from mulebox.client.remote import Remote, request
+from mulebox.version import get_version
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig, client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
@@ -181,7 +182,9 @@ def prove(target: str, say: Say) -> None:
 def _drain(target: str, seconds: int) -> list[str] | None:
     """Hold new jobs back; the jobs still running, or None if the machine cannot hold them."""
     try:
-        return remote_for(target).call(request(MessageType.DRAIN, seconds=seconds)).body["running"]
+        said = {} if seconds == 0 else {"by": actor.who(), "why": f"upgrade to {get_version()}"}
+        return remote_for(target).call(request(MessageType.DRAIN, seconds=seconds,
+                                               **said)).body["running"]
     except (MuleboxError, OSError):  # not installed yet, or too old
         return None
 

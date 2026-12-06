@@ -1973,6 +1973,30 @@ container and could not reach the home network; a capture on the VPS shows only 
 revoked device is cut off in the middle of a log stream; the relay switched off and a wrong token
 both answer 404; away mode ends by itself; and an agent does it all from the skill alone.
 
+## Pauses say who and why (the user's ask, 2026-12-06)
+
+An agent stopped the whole node to upgrade it (`setup --when-idle`) and the owner saw nothing: no
+sign of the stop, of who made it, or why work did not start. A pause now always says who and why.
+
+- **What counts as a pause**, whole-node stops first: a drain of every node for an upgrade, an
+  upgrade waiting in line, a hold on a node; then a node draining, a paused project, a paused
+  job. `coordinator/pauses.py` lists every one in force, also with nothing waiting behind it.
+- **Who**, found by the client itself (`client/actor.py`): the agent from its own environment
+  (`AI_AGENT`, a shared convention; `CLAUDE_CODE_SESSION_ID`; Codex's `CODEX_THREAD_ID`;
+  `MULEBOX_AGENT` for others) and its session, the dev machine, and the project it was run
+  from. No token or other variable is read; every field is kept short and plain. `--by` names
+  someone it cannot find. The dashboard records itself and the viewer's address.
+- **Why**: `--reason`, required for an agent (its pause holds up the owner's other work),
+  optional for a person. An upgrade's reason is its version.
+- **Kept** as a note beside the pause in `meta` (`coordinator/pause_notes.py`), so no schema
+  change; the note goes with its pause. A repeated drain (`machine drain --wait`, setup renewing
+  its drain while it waits) keeps the first note. An older client's pause reads "by someone".
+- **Shown**: a waiting job's reason, `mulebox project paused` (`--json`), `machine list`, and
+  on the dashboard a strip above the panels on every page and the full sentence on a waiting
+  row (docs/design-system/pauses/, the owner's pick of Fable's option A with B's rows).
+- **Compatible**: the queued upgrade carries who in its `client` field, which every node already
+  takes; the other notes are extra request fields an older coordinator ignores.
+
 ## Safety
 
 - Configured roots per worker (`jobs/`, `projects/`, `cache/`, `runners/`); the path-safety module

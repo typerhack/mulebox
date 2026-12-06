@@ -145,7 +145,9 @@ def waiting_for(workers: list[Worker], needs: list[str], now: float,
         return (f"every node for this job is in dev mode ({dev}), which takes only jobs sent "
                 f"with `--on`; for the owner: `mulebox machine config <name> --dev off` ends it")
     if online:
-        names = ", ".join(w["worker"] for w in online)
+        from mulebox.coordinator import pause_notes  # pause_notes needs nothing of this module
+        names = "; ".join(f"{w['worker']}, paused {pause_notes.describe(w['drain_note'])}"
+                          if "drain_note" in w else w["worker"] for w in online)
         return (f"every node for this job is draining ({names}); "
                 f"for the owner: `mulebox machine resume <name>` lets one take it")
     names = ", ".join(w["worker"] for w in fitting)

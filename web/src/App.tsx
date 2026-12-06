@@ -1,4 +1,4 @@
-// The page: the header, the out-of-step strip and the grey strip of answered requests, the top row that every page keeps, and under
+// The page: the header, the out-of-step strip, the strip of pauses and the grey strip of answered requests, the top row that every page keeps, and under
 // it the view the hash names.
 
 import { useEffect } from "react";
@@ -11,6 +11,7 @@ import { AskWindowHost } from "./features/asks/AskWindow";
 import { CalmStrip } from "./features/asks/CalmStrip";
 import { Header } from "./features/header/Header";
 import { OutOfStepStrip } from "./features/header/OutOfStep";
+import { PauseStrip } from "./features/pauses/PauseStrip";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { JobPage } from "./features/job/JobPage";
 import { JobsBox } from "./features/jobs/JobsBox";
@@ -31,6 +32,7 @@ export function App() {
       <Header page={route.page} />
       <main className="grid gap-gap px-gutter pt-gap pb-7">
         <OutOfStepStrip />
+        <PauseStrip />
         <CalmStrip />
         <TopRow />
         {route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />

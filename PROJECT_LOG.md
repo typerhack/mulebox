@@ -8,6 +8,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.64.0 - 2026-12-06 - minor
+- Pauses say who and why (M14.20, the user's ask, put first): an agent's upgrade stopped the whole node and the owner saw nothing. Every pause keeps a note: who (the agent and its session, found from its own environment by client/actor.py, never a token; the dev machine; the project it was run from), why, and when. `--reason` is required for an agent on `pause`, `machine drain`, `project pause` and `hold`. `setup --when-idle` names who and the version it upgrades to, `setup --queued` names who in the upgrade's line entry. coordinator/pauses.py lists every pause in force, whole-node stops first, also with nothing waiting; a waiting job's reason, `project paused` (`--json`) and `machine list` name who and why, and a pause from the dashboard is recorded as the dashboard with the viewer's address. Kept in `meta` beside each pause, no schema change; older clients' pauses read "by someone".
+- The dashboard: a strip of pauses above the panels on every page, a pause mark in the Machines box, and a waiting row's full sentence (Fable's pick of design-system/pauses/, the owner's choice), with Resume asked twice for a project (a new route, resume only), a machine, a job and a hold; an upgrade says what it waits for. The skill, agents.md, install.md and design.md say how.
+- A test of 1.61.0 named one of its cases by gzip bytes holding the current time, so parallel test workers could collect different names and the suite errored; it uses a fixed time and plain names now.
+
 ## 1.63.1 - 2026-12-06 - patch
 - M27.3 done: CI's rust job passed on all four machines with mulebox-tls in the workspace, and the binaries workflow still built static Linux binaries with aws-lc-rs. Keeping the coordinator's keys under a user of their own moved to M27.6, the gateway.
 

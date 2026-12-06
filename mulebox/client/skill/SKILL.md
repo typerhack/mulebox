@@ -193,7 +193,10 @@ The queue and the nodes belong to the user. `mulebox pause`, `resume`, `first`, 
 `last`, `boost` and `normal`, `mulebox machine drain|resume|config` and `mulebox project
 pause|resume` are theirs: use them only when asked. A waiting reason or a fix that says "for the
 owner:" names one (a paused job, a drained node, a node in dev mode, `mulebox storage clean`):
-tell the user what it says, do not run it. Exit 1 with `[mulebox.internal]` on stderr is a fault in mulebox, not
+tell the user what it says, do not run it. When your user does ask you to pause a job, a
+project or a node, or to hold one, add `--reason "<what for, how long>"`: it is required for an
+agent, and the owner and every other agent see it beside your name and session, which mulebox
+finds by itself. A waiting reason names who paused what and why: pass that on. Exit 1 with `[mulebox.internal]` on stderr is a fault in mulebox, not
 in the project.
 
 ## Package caches and services

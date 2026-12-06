@@ -34,7 +34,9 @@ def test_a_paused_waiting_job_keeps_its_place_and_does_not_start(store, staging)
     body = act(store, staging, paused, "pause")
     assert body["paused"] is True and body["action"] == "pause"
     reply = api.handle(store, staging, request("status", job_id=paused), 3.0)
-    assert reply.body["waiting_for"] == PAUSED_REASON and reply.body["position"] == 1
+    said = reply.body["waiting_for"]
+    assert said.startswith("paused by someone at") and "no reason given" in said
+    assert f"`mulebox resume {paused}`" in said and reply.body["position"] == 1
     assert claim(store)["job_id"] == later
     act(store, staging, paused, "resume")
     assert claim(store, "wrk-b")["job_id"] == paused

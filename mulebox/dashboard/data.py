@@ -25,7 +25,7 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
-from mulebox.coordinator import history_api
+from mulebox.coordinator import history_api, pauses
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import machines, notices
 from mulebox.version import get_version
@@ -84,7 +84,9 @@ class DashboardData:
                 for job, pos in rows]
 
     def queue_snapshot(self, now: float) -> dict[str, Any]:
-        return snapshot(self.queue_jobs(now), now, fresh_day.since(now))
+        with self.store.read() as conn:
+            paused = pauses.active(conn, now)
+        return {**snapshot(self.queue_jobs(now), now, fresh_day.since(now)), "pauses": paused}
 
     def queue_rules(self, now: float) -> dict[str, Any]:
         """The order rules and the projects to set them for (line_rules.body)."""

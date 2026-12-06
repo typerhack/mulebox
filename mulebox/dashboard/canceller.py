@@ -36,17 +36,24 @@ class Canceller:
         the coordinator's own answer. Cancelling twice is harmless, so a caller may retry."""
         return await self.send(request(MessageType.CANCEL, job_id=job_id))
 
-    async def control(self, job_id: str, action: str) -> Message:
-        """`job_control` (coordinator/job_control.py); its `status_ok` reply."""
-        return await self.send(request(MessageType.JOB_CONTROL, job_id=job_id, action=action))
+    async def control(self, job_id: str, action: str, **said: object) -> Message:
+        """`job_control` (coordinator/job_control.py); its `status_ok` reply. `said`: the `by`
+        and `why` of a pause (pause_notes.py)."""
+        return await self.send(request(MessageType.JOB_CONTROL, job_id=job_id, action=action,
+                                       **said))
 
     async def release(self, job_id: str) -> Message:
         """Let go of a hold, as `mulebox release` does (coordinator/node_hold.py)."""
         return await self.send(request(MessageType.HOLD, action="release", job_id=job_id))
 
-    async def machine(self, worker: str, action: str) -> Message:
+    async def project(self, project: str, action: str) -> Message:
+        """`project_pause` resume of one project (coordinator/project_pause.py)."""
+        return await self.send(request(MessageType.PROJECT_PAUSE, action=action, projects=[project]))
+
+    async def machine(self, worker: str, action: str, **said: object) -> Message:
         """`machine` drain or resume (coordinator/machine_api.py); its `machine_ok` reply."""
-        return await self.send(request(MessageType.MACHINE, worker=worker, action=action))
+        return await self.send(request(MessageType.MACHINE, worker=worker, action=action,
+                                       **said))
 
     async def node_settings(self, worker: str, **change: object) -> Message:
         """`node_settings` with `slots`, `priority` or `cancel` (coordinator/node_settings.py);
