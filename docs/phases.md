@@ -1598,6 +1598,14 @@ from the skill alone.
       install changes nothing, `mulebox relay check m.example.com --vps <vps>` passes with the relay
       on, the relay off answers 404, and `uninstall` leaves the web server's other sites as they
       were.
+- [ ] M27.13 The relay as a Docker image (the user's ask, 2026-12-06): a small image of the relay
+      published with each release (GitHub's container registry, signed and with build provenance
+      like the binaries), and `mulebox relay install --docker` running it in place of the system
+      user and service: no shell in the image, a read-only root, its own user, no capabilities,
+      bound to the loopback, its state in one volume. The web server's block stays as today, as
+      the relay still sits behind nginx or Caddy. Plan, check and uninstall the same. Done when: on
+      a real VPS, install with `--docker`, the check passes, and uninstall leaves no container,
+      image, volume or file of it.
 - [ ] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
       each device against its devices table on every request, passes the device's identity to
       every handler, counts each device's uploads at once, queued jobs and watch streams, and

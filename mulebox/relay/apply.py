@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from mulebox.relay import certs
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.system import System
@@ -69,7 +70,13 @@ def _do(step: Step, system: System, program: Program | None) -> object:
         _command(system, step.argv, check=step.kind == "check")
         return None
     before = _snapshot(here)
-    if step.kind in ("write", "program"):
+    if step.kind == "copy":
+        body = certs.pem_text(step.text).encode()
+        if not (here.is_file() and here.read_bytes() == body
+                and here.stat().st_mode & 0o777 == step.mode):
+            _write(here, body, step.mode)
+        _own(system, here, "", step.group)
+    elif step.kind in ("write", "program"):
         body = step.text.encode() if step.kind == "write" else (program or _no_program)()
         _write(here, body, step.mode)
         _own(system, here, "", step.group)

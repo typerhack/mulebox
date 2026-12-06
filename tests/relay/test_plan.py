@@ -1,5 +1,8 @@
 """`mulebox relay plan`: what it finds on VPSes in several states, and that it changes nothing."""
 
+import json
+from pathlib import Path
+
 from mulebox.relay import paths
 from mulebox.relay.system import Done
 
@@ -128,3 +131,19 @@ def test_files_root_alone_can_read_do_not_change_the_digest(vps, pem):
         key.chmod(0o600)
     assert as_user.steps and all(s.maybe for s in as_user.steps)
     assert as_user.digest == as_root.digest
+
+
+def test_a_key_only_root_can_read_is_planned_as_a_copy_never_read(vps, pem):
+    """The VPS's user plans; the given key is root's alone (as a Cloudflare origin key is)."""
+    source = Path(pem[1])
+    secret = source.read_text()
+    source.chmod(0o000)
+    try:
+        as_user = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    finally:
+        source.chmod(0o600)
+    [copy] = [s for s in as_user.steps if s.kind == "copy"]
+    assert copy.text == pem[1] and copy.maybe and copy.path.endswith(f"{NAME}.key")
+    assert "PRIVATE KEY" not in json.dumps(as_user.public()) and secret not in as_user.text()
+    run(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert secret.strip() in vps.layout.at(copy.path).read_text()
