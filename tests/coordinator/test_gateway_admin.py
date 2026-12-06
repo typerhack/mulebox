@@ -109,3 +109,30 @@ def test_sudo_asking_a_password_names_the_missing_rule(tmp_path):
     with pytest.raises(gateway_admin.GatewayError, match="rule") as refused:
         gateway_admin.run(gateway_admin.Gateway([str(program)], protected=True), {})
     assert refused.value.error_code == "remote.store"
+
+
+def _words(*words, for_=None, **limits):
+    import argparse
+    return argparse.Namespace(words=list(words), for_=for_,
+                              **{name: limits.get(name) for name in gateway_admin.LIMITS})
+
+
+def test_the_owners_words_on_the_node_become_the_gateways_requests():
+    assert gateway_admin.asked(_words("away", "on")) == {"command": "away_on"}
+    assert gateway_admin.asked(_words("away", "on", for_="2d")) == {"command": "away_on",
+                                                                    "seconds": 172800}
+    assert gateway_admin.asked(_words("away", "off")) == {"command": "away_off"}
+    assert gateway_admin.asked(_words("limits")) == {"command": "limits"}
+    assert gateway_admin.asked(_words("limits", uploads=3)) == {"command": "limits",
+                                                               "set": {"uploads": 3}}
+    for bad in (_words("away"), _words("shell"), _words("away", "on", for_="soon")):
+        with pytest.raises(gateway_admin.GatewayError):
+            gateway_admin.asked(bad)
+
+
+def test_away_requests_pass_to_the_gateway_with_who_asked(stand_in, monkeypatch):
+    env = {"MULEBOX_GATEWAY_BIN": str(stand_in), "MULEBOX_GATEWAY_STORE": str(stand_in.parent),
+           "SSH_CONNECTION": "192.168.1.50 50000 192.168.1.10 22"}
+    gateway_admin.answer(json.dumps({"command": "away_on", "seconds": 600}), None, env)
+    asked = json.loads((stand_in.parent / "asked.json").read_text())
+    assert asked["command"] == "away_on" and asked["seconds"] == 600 and asked["by"]

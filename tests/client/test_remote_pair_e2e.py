@@ -75,9 +75,12 @@ def test_the_first_pairing_sets_up_2fa_at_a_terminal_and_keeps_the_device(world,
     assert kept["protected"] is False
     here = world["tmp"] / ".mulebox" / "remote"
     assert stat.S_IMODE(here.stat().st_mode) == 0o700
-    for name in ("device.key", "device.crt", "root.crt", "pairing.json"):
+    for name in ("device.key", "device.crt", "root.crt", "pairing.json", "relay.json"):
         assert stat.S_IMODE((here / name).stat().st_mode) == 0o600, name
     assert not (here / "device.key.new").exists()
+    relay = json.loads((here / "relay.json").read_text())
+    assert relay["token"].startswith("mbd1_") and relay["url"] is None  # no relay set yet
+    assert relay["token"] not in (world["tmp"] / "gateway" / "devices.json").read_text()
     assert "BEGIN CERTIFICATE" in (here / "device.crt").read_text()
     shorts = [line.split(":", 1)[1].strip().split("   ")[0] for line in world["said"][:2]]
     assert shorts[0] == shorts[1] and len(shorts[0]) == 19

@@ -15,8 +15,12 @@ from how it reached the node, never from what its message says:
   asking for space), never the owner's (node settings, draining or removing a node, answering
   an ask, upgrades) or a worker's. Its jobs carry its name as their `client`, whatever the
   message says (`stamp`), and only its own jobs' files go up or come back through it.
-- `device`: a dev machine away from home, through the gateway (M27.6). Only job operations, and
-  only reading what changes nothing for others. Listed here so the list is in one place.
+- `device`: a dev machine away from home, through the gateway and the remote entry (M27.6,
+  remote_entry.py), which names it from its certificate, with the projects the gateway's table
+  gives it. Only job operations of its projects, and reads filtered to them
+  (remote_views.py); a job's files go up only for a job it sent, and its jobs waiting in line
+  are counted against the gateway's limit. The gateway checks the same list first
+  (crates/mulebox-gateway, allow.rs).
 
 Every list denies what it does not name. design.md, A key of mulebox's own, has the table.
 """
@@ -37,11 +41,13 @@ LAN_DEVICE_ROLE = "lan-device"
 DEVICE_MESSAGES = frozenset({
     MessageType.SUBMIT, MessageType.STATUS, MessageType.WATCH, MessageType.LOGS,
     MessageType.CANCEL, MessageType.JOB_OK, MessageType.TAKE, MessageType.GROUP,
-    MessageType.QUEUE, MessageType.HISTORY, MessageType.PROJECTS, MessageType.MACHINES,
-    MessageType.STATS, MessageType.USAGE, MessageType.STORAGE, MessageType.ASKS,
+    MessageType.HEARTBEAT, MessageType.QUEUE, MessageType.HISTORY, MessageType.PROJECTS,
+    MessageType.MACHINES, MessageType.ASKS,
 })
-LAN_DEVICE_MESSAGES = DEVICE_MESSAGES | frozenset({
-    MessageType.HEARTBEAT, MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
+# Reads a device from away gets once they are filtered to its projects; until then the LAN's only.
+_LATER_FOR_DEVICES = frozenset({MessageType.STATS, MessageType.USAGE, MessageType.STORAGE})
+LAN_DEVICE_MESSAGES = DEVICE_MESSAGES | _LATER_FOR_DEVICES | frozenset({
+    MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS,
 })
@@ -56,7 +62,14 @@ _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,
                   LAN_DEVICE_ROLE: LAN_DEVICE_MESSAGES}
 # What a lan device reads of a node's settings: the node's name only, no change.
 _SETTINGS_READ = frozenset({"worker", "dev_machine"})
-_REFUSED_CODES = {WORKER_ROLE: "worker.key_refused", LAN_DEVICE_ROLE: "device.key_refused"}
+_REFUSED_CODES = {WORKER_ROLE: "worker.key_refused", LAN_DEVICE_ROLE: "device.key_refused",
+                  DEVICE_ROLE: "remote.not_allowed"}
+# Jobs a device's message is about, by the body's `job_id`.
+_DEVICE_JOB_MESSAGES = frozenset({
+    MessageType.STATUS, MessageType.WATCH, MessageType.LOGS, MessageType.CANCEL,
+    MessageType.JOB_OK, MessageType.TAKE, MessageType.HEARTBEAT,
+})
+_WAITING = ("uploading", "queued")
 # A worker's messages about one job: the job (or runner slot) must be its own.
 _ABOUT_A_JOB = frozenset({
     MessageType.HEARTBEAT, MessageType.JOB_UPDATE, MessageType.LOG_CHUNK, MessageType.STEPS,
@@ -68,6 +81,8 @@ _ABOUT_A_JOB = frozenset({
 class Principal:
     role: str
     name: str | None = None
+    projects: frozenset[str] | None = None  # a device from away: the projects it may use
+    max_queued: int | None = None  # ... and how many of its jobs may wait in line
 
     def __str__(self) -> str:
         return self.role if self.name is None else f"{self.role} {self.name}"
@@ -84,8 +99,12 @@ def lan_device(name: str) -> Principal:
     return Principal(LAN_DEVICE_ROLE, name)
 
 
-def refused(principal: Principal, what: str) -> BadRequest:
-    code = _REFUSED_CODES.get(principal.role, "request.invalid")
+def device(name: str, projects: frozenset[str], max_queued: int) -> Principal:
+    return Principal(DEVICE_ROLE, name, projects, max_queued)
+
+
+def refused(principal: Principal, what: str, code: str | None = None) -> BadRequest:
+    code = code or _REFUSED_CODES.get(principal.role, "request.invalid")
     fix = ("for the owner: this takes the owner's own ssh login, which mulebox's owner commands "
            "(`mulebox machine drain|resume|remove|config`, `mulebox storage approve`) use by "
            "themselves") if principal.role == LAN_DEVICE_ROLE else None
@@ -108,6 +127,30 @@ def check(store: Store, principal: Principal, msg: Message) -> None:
         _as_itself(store, principal, msg)
     elif principal.role == LAN_DEVICE_ROLE:
         _as_a_device(principal, msg)
+    elif principal.role == DEVICE_ROLE:
+        _as_a_device(principal, msg)
+        _from_away(store, principal, msg)
+
+
+def _from_away(store: Store, principal: Principal, msg: Message) -> None:
+    """A device from away: only its projects, and no more of its jobs in line than its limit."""
+    projects = principal.projects or frozenset()
+    body = msg.body
+    if msg.type is MessageType.SUBMIT:
+        if body.get("project") not in projects:
+            raise refused(principal, f"send jobs of project {body.get('project')!r}",
+                          "remote.project_not_allowed")
+        with store.read() as conn:
+            waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "
+                                   "(?, ?)", (principal.name, *_WAITING)).fetchone()[0]
+        if principal.max_queued is not None and waiting >= principal.max_queued:
+            raise refused(principal, f"have more than {principal.max_queued} jobs waiting",
+                          "remote.limit")
+    elif msg.type in _DEVICE_JOB_MESSAGES:
+        check_job(store, principal, body.get("job_id"))
+    elif msg.type is MessageType.QUEUE and body.get("news_for") not in (None, *projects):
+        raise refused(principal, f"read the news of project {body.get('news_for')!r}",
+                      "remote.project_not_allowed")
 
 
 def _as_a_device(principal: Principal, msg: Message) -> None:
@@ -119,11 +162,12 @@ def _as_a_device(principal: Principal, msg: Message) -> None:
 
 def stamp(principal: Principal, msg: Message) -> Message:
     """`msg` with the caller's name where it names its dev machine: a lan device is the name on
-    its key line, never what its message says."""
-    if principal.role != LAN_DEVICE_ROLE:
+    its key line, a device from away the name its certificate has, never what its message says."""
+    if principal.role not in (LAN_DEVICE_ROLE, DEVICE_ROLE):
         return msg
     body = dict(msg.body)
-    if msg.type in (MessageType.SUBMIT, MessageType.HOLD) and "client" in body:
+    if msg.type in (MessageType.SUBMIT, MessageType.HOLD) and (
+            "client" in body or principal.role == DEVICE_ROLE):
         body["client"] = principal.name
     said = body.get("dev_machine")
     if isinstance(said, dict):
@@ -150,9 +194,9 @@ def holder(job: dict[str, Any]) -> str | None:
     return job.get("worker") or job.get("pinned_worker")
 
 
-def check_job(store: Store, principal: Principal, job_id: Any) -> None:
-    """Raise unless a worker `principal` holds the job, or a lan device sent it (the owner holds
-    every job)."""
+def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool = False) -> None:
+    """Raise unless a worker `principal` holds the job, or a lan device sent it, or it is of a
+    device's projects (and, `sending` its files, the device sent it). The owner holds every job."""
     if principal.role == OWNER_ROLE:
         return
     if not isinstance(job_id, str):
@@ -164,6 +208,13 @@ def check_job(store: Store, principal: Principal, job_id: Any) -> None:
     if principal.role == LAN_DEVICE_ROLE:
         if job["client"] != principal.name:
             raise refused(principal, f"act on job {job_id}, which another dev machine sent")
+    elif principal.role == DEVICE_ROLE:
+        if job["project"] not in (principal.projects or ()):
+            raise refused(principal, f"act on job {job_id} of project {job['project']!r}",
+                          "remote.project_not_allowed")
+        if sending and job["client"] != principal.name:
+            raise refused(principal, f"send the files of job {job_id}, which another dev "
+                          "machine sent")
     elif principal.role != WORKER_ROLE or holder(dict(job)) != principal.name:
         raise refused(principal, f"act on job {job_id}, which it does not hold")
 

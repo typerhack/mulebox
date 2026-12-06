@@ -32,6 +32,10 @@ may run `mulebox remote list`, `mulebox remote status` (both `--json`) and `mule
 with the user's authenticator app) and any 2FA code need the user: never ask for a code unless
 they want that action, and a code they give you (`--code`) is for that one action. An error
 `remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
+Away mode on the node (`mulebox remote-gateway away on|off|status`, and its `limits`) is the
+user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit. From
+away, `remote.away_off` and `remote.project_not_allowed` are for the user too; `remote.limit`
+means wait for a job or stream of this dev machine to end.
 
 The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order. You
 may run `mulebox relay plan` and `mulebox relay status` on the VPS over ssh, `mulebox relay check
@@ -44,9 +48,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 28. Keep it current, in every session, before
+This skill was written for contract schema 29. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 28, run `mulebox skill update`, then read the
+its first line gives a schema higher than 29, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

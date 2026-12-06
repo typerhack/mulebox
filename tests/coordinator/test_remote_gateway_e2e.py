@@ -1,0 +1,185 @@
+"""Remote access from end to end with the real programs (M27.6): `mulebox-link call` as a device
+away from home, the relay's own binary on a loopback port, `mulebox-gateway serve` with its store
+in a temporary folder, and the coordinator's remote entry with a real store. Nothing leaves this
+machine. Skipped where the Rust binaries are not built (`cargo build`)."""
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import shutil
+import socket
+import struct
+import subprocess
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from mulebox.client import remote_pair
+from mulebox.common import ssh
+from mulebox.common.config import load_client_config
+from mulebox.common.protocol import encode
+from mulebox.coordinator import gateway_admin, remote_entry
+
+from .helpers import request, submit, submit_body
+
+TARGET = Path(__file__).resolve().parents[2] / "target" / "debug"
+RELAY, GATEWAY, LINK = (TARGET / n for n in ("mulebox-relay", "mulebox-gateway", "mulebox-link"))
+pytestmark = pytest.mark.skipif(not all(os.access(b, os.X_OK) for b in (RELAY, GATEWAY, LINK)),
+                                reason="the Rust binaries are not built here")
+
+
+def totp(secret: str) -> str:
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    mac = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    offset = mac[-1] & 0x0F
+    return f"{(struct.unpack('>I', mac[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000:06d}"
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+def until(check, what: str, seconds: float = 10.0):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if found := check():
+            return found
+        time.sleep(0.1)
+    raise AssertionError(f"timed out waiting for {what}")
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch, node, store, staging):
+    """Paired device, relay, gateway and entry, all up, with away mode on."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    config = tmp_path / ".config" / "mulebox" / "client.toml"
+    config.parent.mkdir(parents=True)
+    config.write_text('coordinator = "build-1"\n')
+    gw = tmp_path / "gateway"
+    for name, value in (("MULEBOX_CONFIG", config), ("MULEBOX_LINK_BIN", LINK),
+                        ("MULEBOX_GATEWAY_BIN", GATEWAY), ("MULEBOX_GATEWAY_STORE", gw)):
+        monkeypatch.setenv(name, str(value))
+    monkeypatch.setattr(gateway_admin, "projects_of", lambda device, cfg: ["example-app"])
+
+    def run_remote(target, argv, stdin=None, check=True, **_):
+        code, reply = gateway_admin.answer(stdin.decode(), None, os.environ)
+        return ssh.RemoteResult(code, (json.dumps(reply) + "\n").encode(), b"")
+
+    monkeypatch.setattr(ssh, "run_remote", run_remote)
+    secret = {}
+    monkeypatch.setattr(remote_pair, "_show_setup", lambda begun, say: secret.update(begun))
+    monkeypatch.setattr(remote_pair, "interactive", lambda: True)
+    short = Path(tempfile.mkdtemp(prefix="mbe-", dir="/tmp"))
+    procs: list[subprocess.Popen] = []
+    stop = threading.Event()
+    try:
+        state = short / "relay"
+        state.mkdir(mode=0o700)
+        home_token = subprocess.run([RELAY, "--state", state, "home", "add", "home-a"],
+                                    capture_output=True, check=True, text=True).stdout.strip()
+        port = free_port()
+        (short / "relay.json").write_text(json.dumps(
+            {"listen": f"127.0.0.1:{port}", "state": str(state)}))
+        procs.append(subprocess.Popen([RELAY, "serve", "--config", short / "relay.json"],
+                                      stderr=subprocess.DEVNULL))
+        url = f"ws://127.0.0.1:{port}"
+        subprocess.run([GATEWAY, "--store", gw, "relay", "set", "--url", url],
+                       input=home_token + "\n", text=True, check=True, capture_output=True)
+        remote_pair.pair(load_client_config(), lambda line: None, "alice-laptop", None,
+                         lambda: totp(secret["secret"]))
+        assert ask({"command": "away_on", "seconds": 600})[0] == 0
+        entry = short / "entry.sock"
+        threading.Thread(target=remote_entry.serve, args=(entry, node, stop),
+                         daemon=True).start()
+        until(entry.exists, "the entry")
+        procs.append(subprocess.Popen([GATEWAY, "--store", gw, "serve", "--entry", entry],
+                                      stderr=subprocess.DEVNULL))
+        until(lambda: (ask({"command": "away_status"})[1].get("service") or {}).get("connected"),
+              "the gateway's connection to the relay")
+        yield {"store": store, "staging": staging, "gw": gw, "token": home_token}
+    finally:
+        stop.set()
+        for proc in procs:
+            proc.terminate()
+            proc.wait(10)
+        shutil.rmtree(short, ignore_errors=True)
+
+
+def ask(line: dict) -> tuple[int, dict]:
+    return gateway_admin.answer(json.dumps(line), None, os.environ)
+
+
+def link(*words: str, data: bytes = b"", timeout: float = 30) -> subprocess.CompletedProcess:
+    return subprocess.run([LINK, "call", *words], input=data, capture_output=True,
+                          timeout=timeout, check=False)
+
+
+def first(done: subprocess.CompletedProcess) -> dict:
+    return json.loads(done.stdout.splitlines()[0])
+
+
+def test_a_device_away_sends_and_follows_a_job_through_the_relay(home):
+    theirs = submit(home["store"], home["staging"], project="other-app")
+    done = link("rpc", data=encode(request("submit", **submit_body(client="someone-else"))))
+    assert done.returncode == 0, done.stderr
+    job = first(done)["body"]["job_id"]
+    snapshot = b"snapshot bytes"
+    done = link("rpc-upload", job, hashlib.sha256(snapshot).hexdigest(), data=snapshot)
+    assert done.returncode == 0, done.stderr
+    status = first(link("rpc", data=encode(request("status", job_id=job))))["body"]
+    assert status["state"] == "queued"
+    queue = first(link("rpc", data=encode(request("queue"))))["body"]
+    assert {j["project"] for j in queue["jobs"]} == {"example-app"}
+    with home["store"].read() as conn:
+        assert conn.execute("SELECT client FROM jobs WHERE job_id = ?", (job,)).fetchone()[0] == (
+            "alice-laptop")
+    done = link("rpc", data=encode(request("status", job_id=theirs)))
+    assert done.returncode == 4 and b"[remote.project_not_allowed]" in done.stderr
+    audit = [json.loads(l) for l in (home["gw"] / "requests.jsonl").read_text().splitlines()]
+    sent = [l for l in audit if l.get("event") == "request" and l.get("message") == "submit"]
+    assert sent[0]["device"] == "alice-laptop" and sent[0]["project"] == "example-app"
+    text = (home["gw"] / "requests.jsonl").read_text()
+    assert home["token"] not in text and "snapshot bytes" not in text
+
+
+def test_what_is_not_open_from_away_and_a_device_over_its_limit(home):
+    done = link("rpc", data=encode(request("drain", worker="build-1", seconds=60)))
+    assert done.returncode == 4 and b"[remote.not_allowed]" in done.stderr
+    done = link("rpc-download", "job-1")
+    assert done.returncode == 4 and b"[remote.not_allowed]" in done.stderr
+    assert ask({"command": "limits", "set": {"queued_jobs": 1}})[0] == 0
+    time.sleep(1.5)  # the service reads its limits each second
+    line = lambda: encode(request("submit", **submit_body()))  # noqa: E731
+    assert link("rpc", data=line()).returncode == 0
+    done = link("rpc", data=line())
+    assert done.returncode == 4 and b"[remote.limit]" in done.stderr
+
+
+def test_a_device_revoked_mid_stream_is_cut_off(home):
+    job = submit(home["store"], home["staging"], client="alice-laptop")
+    watching = subprocess.Popen([LINK, "call", "rpc"], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    watching.stdin.write(encode(request("watch", job_id=job, offset=0)))
+    watching.stdin.flush()
+    time.sleep(1.0)
+    assert watching.poll() is None, "the watch is open"
+    assert ask({"command": "revoke", "name": "alice-laptop"})[0] == 0
+    _, err = watching.communicate(timeout=5)
+    assert watching.returncode == 4 and b"[remote.revoked]" in err
+    done = link("rpc", data=encode(request("queue")))
+    assert done.returncode == 3 and b"[remote.away_off]" in done.stderr  # its token listed out
+
+
+def test_with_away_mode_off_the_relay_has_nothing_for_the_device(home):
+    assert ask({"command": "away_off"})[0] == 0
+    until(lambda: not (ask({"command": "away_status"})[1].get("service") or {}).get("connected"), "away off",
+          seconds=10)
+    done = link("rpc", data=encode(request("queue")))
+    assert done.returncode == 3 and b"[remote.away_off]" in done.stderr

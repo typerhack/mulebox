@@ -676,9 +676,8 @@ mulebox away from home through a relay on a VPS. It starts with pairing, which h
 only**: `mulebox remote pair` runs on the dev machine and talks to the node over the SSH it
 already trusts on the LAN (your own login, as `mulebox setup` does). The gateway's side lives on
 the coordinator's node, never on the relay or the VPS, which takes no part in pairing and never
-sees a key, a certificate or a code. Pairing alone opens nothing from away yet: the relay can be
-installed ([relay.md](relay.md)), and the gateway's service that connects out to it comes
-next.
+sees a key, a certificate or a code. Pairing alone opens nothing from away: that takes the relay
+([relay.md](relay.md)), the gateway's service below (The gateway's service), and away mode on.
 
 What it does, in order:
 
@@ -768,6 +767,54 @@ pair` at a terminal sets 2FA up itself, as no init step runs. `mulebox remote pa
 then say "not protected". A store tried out that way should not be moved: remove
 `~/.mulebox/gateway` and pair again once the folder above exists.
 
+### The gateway's service (remote access from away)
+
+With the relay installed ([relay.md](relay.md)) and the sudo step above done, the gateway runs as
+a service of its own, as the `mulebox-gateway` user. While away mode is on it holds one
+connection out to the relay (nothing listens on the node), takes each paired device's connection
+through it, checks the device's certificate against its table on every request, and passes what
+is open from away (docs/design.md, The gateway as built) to the coordinator's remote entry: a
+socket in `/var/lib/mulebox-remote`, which the coordinator's own service holds. It needs neither
+the node user's shell nor its SSH key. Once more on the coordinator's node, as its user (`alice`
+here), with the relay's address and the home token `mulebox relay home add` gave on the VPS:
+
+```
+sudo install -d -o alice -g mulebox-gateway -m 2750 /var/lib/mulebox-remote
+mulebox service restart
+sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway relay set --url wss://m.example.com
+/usr/local/bin/mulebox-gateway systemd-unit | sudo tee /etc/systemd/system/mulebox-gateway.service
+sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
+```
+
+- The first line makes the entry's folder: yours, readable by the gateway's group only, so no
+  other user of the node reaches the coordinator through it. The coordinator's service starts
+  its entry there when it starts, hence the restart.
+- `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
+  it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
+  gateway's store (`relay.json`, mode 0600). Set the relay **before pairing**: a device gets its
+  own relay token, and the relay's address, at pairing, and keeps them in
+  `~/.mulebox/remote/relay.json`; the node keeps only the token's hash. A device paired before
+  1.70.0, or before the relay was set, pairs again.
+- The unit runs the gateway with a read-only system, no home folders, and write access to its
+  store and the entry's folder only. `journalctl -u mulebox-gateway` shows what it does; no
+  request's content and no token is logged.
+
+**Away mode** is off until you turn it on, and ends by itself. On the node:
+
+```
+mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most
+mulebox remote-gateway away status         # on or off, until when, and the relay connection
+mulebox remote-gateway away off
+mulebox remote-gateway limits              # per device: sessions, uploads at once,
+                                           # watch streams, queued jobs (--uploads 3 ...)
+```
+
+These switch the gateway's lock only; a later command will switch the relay's lock with it, and
+ask a 2FA code to turn it on from outside. Every request from away is written to
+`/var/lib/mulebox-gateway/requests.jsonl`: when, the device, the message, the project, the
+snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
+<name>`) closes its open sessions within a second and takes its relay token off the relay.
+
 ## A relay on a VPS
 
 Remote access goes through a relay on a VPS you already have, behind the nginx or Caddy already
@@ -775,8 +822,9 @@ serving its ports 80 and 443. [relay.md](relay.md) is the whole procedure, writt
 follow it: what to ask the user, `mulebox relay plan` (read-only: every change, with the full text
 of every file), `mulebox relay install` (the owner's yes; all put back if a step fails),
 `mulebox relay check` (DNS, HTTPS, the 404s, and the relay's own side), DNS and Cloudflare's
-settings, and undo for nginx and for Caddy. Remote access does not work end to end yet: the
-coordinator's gateway and the dev machine's route come next.
+settings, and undo for nginx and for Caddy. The gateway's side is above (The gateway's service);
+the dev machine's own commands taking the route through the relay come next; until then
+`mulebox-link call` is how to try one request from away.
 
 ## Security model
 

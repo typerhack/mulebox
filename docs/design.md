@@ -2045,6 +2045,71 @@ reports in its status file).
 
 
 - **nginx's default server.** With no `default_server` on a port, nginx answers every name no site claims with the first server block it loads, in file name order. The relay's file is `zz-mulebox-relay.conf`, so it loads after the owner's sites and never becomes that default (tests/relay/test_paths.py). Caddy has no such fallback: a site answers only its own name.
+### The gateway as built (M27.6, 1.70.0)
+
+`mulebox-gateway serve` (crates/mulebox-gateway, `serve/`), a systemd service as the
+`mulebox-gateway` user (`mulebox-gateway systemd-unit` prints the unit: read-only system, no
+home folders, write access to its store and the entry's folder only, no new privileges).
+
+- **Away mode, its lock.** `away.json` in the store: on until a time, 12 h when not given, 60 s
+  to 7 days; `away_on`, `away_off` and `away_status` requests, and on the node `mulebox
+  remote-gateway away on|off|status` (gateway_admin.py). The service reads its store each second
+  and dials the relay only while away mode is on, a relay is set and the store reads; off, it
+  closes its control connection and every session (`remote.away_off`). M27.9's `mulebox away`
+  wraps this with the relay's lock, 2FA and the rules for agents.
+- **The relay.** `relay.json` (0600): the relay's address and the home token, set by `mulebox-gateway
+  relay set --url <url>`, the token read from the terminal with echo off or from stdin, checked as
+  a home token, never printed, logged or answered. Outside TLS to the relay with the web's roots
+  (webpki-roots); `ws://` only to a loopback address, for tests.
+- **The control connection.** One WebSocket of `mulebox-relay-1`; the relay's hello is checked;
+  the paired devices' token hashes are listed at once and again on every change (a revoked or
+  expired device leaves the list, so the relay closes its live pairs too); a ping every 20 s, and
+  60 s of silence ends it; reconnects from 1 to 60 s with jitter. On an `incoming` it takes a
+  session slot for the device the relay names or sends `refuse`, and dials an accept connection.
+- **A device's relay token.** Made by the gateway at pairing (`mbd1_` and 64 hex), sent once in
+  the pairing's answer with the relay's address, kept by the dev machine in
+  `~/.mulebox/remote/relay.json` (0600); the gateway keeps its SHA-256 only (`relay_hash` in
+  devices.json). It only lets the device through the relay to this home: the relay cannot use it
+  to read or forge anything, as every byte inside is the inner TLS, which it holds no key for. A
+  device paired before 1.70.0 has none and pairs again.
+- **A session.** The gateway is the TLS server (mulebox-tls: mutual, TLS 1.3, `X25519MLKEM768`
+  only, ALPN `mulebox-remote/1`); the device's certificate must chain to the root, be a device
+  certificate, and match a device in the table by its key's fingerprint, trusted, not revoked or
+  expired, and named as the relay named it. Inside, `mulebox-remote/1` (crates/mulebox-remote,
+  frames.rs): frames of a kind byte, a 4-byte length and at most 256 KiB; `open` (a stream of the
+  node's and its words), `data`, `end`, `exit`, `err`, `ping`, `pong`, `bye`. One request at a
+  time per session, as each `mulebox rpc...` over SSH is one. Each second the session checks its
+  device again, and a revoked or expired device, or away mode off, gets a `bye` with its code and
+  the connection closed, the coordinator's side of its request with it (seen within 1 s in the
+  tests). Traffic keys renewed every hour; a session ends after 24 h (`remote.session_ended`).
+  The device is marked used every 10 minutes, which keeps its trust.
+- **What passes.** The gateway checks first (`allow.rs`): the streams `rpc`, `rpc-upload`,
+  `rpc-upload-plan`, `rpc-upload-delta` and `rpc-download-files`, their words plain; for `rpc`,
+  the first line must be a message of the device list. The coordinator checks again, as the
+  `device` principal (principal.py, the one list both read, tied by a test): only its projects
+  (`remote.project_not_allowed`), its client name from its certificate, files sent only for a
+  job it sent, and replies filtered to its projects (remote_views.py). `stats`, `usage` and
+  `storage`, in the table above, stay LAN-only until they are filtered by project.
+- **The coordinator's remote entry** (coordinator/remote_entry.py): a Unix socket in
+  `/var/lib/mulebox-remote` (the node user's, group `mulebox-gateway`, 2750), held by the
+  coordinator's service; the peer's user is checked on Linux (the gateway's, or the node user's
+  own). One connection per request: a header with the stream, its words, the device's name,
+  fingerprint and projects from the gateway's table, and its queued-jobs limit; then the same
+  frames. It runs the handlers `mulebox rpc` runs, unchanged, with the socket as their stdin and
+  stdout. The gateway needs no shell and no SSH key on the node.
+- **Counted per device** (`limits.json`, `mulebox remote-gateway limits`): sessions 8, uploads
+  at once 2, 2 GiB per upload as sent (the unpacked size has its node-wide cap, M27.2), watch
+  streams 8, queued jobs 20, each with a ceiling. Over one, `remote.limit`; given back when the
+  stream ends. Staging disk per device is not counted yet.
+- **Audit.** `requests.jsonl` in the store: a session's start, end and refusal, and each
+  request: device, message or stream, project, snapshot digest, outcome and error code; never a
+  request's content or a token. `status.json`, written every 5 s, is what `away status` shows.
+- **The gateway's certificate** is renewed for the same key when 30 days or fewer remain, so its
+  pin on the devices holds.
+- **Trying it**: `mulebox-link call [--dir <dir>] <stream> [<word>...]` on the dev machine sends
+  one request through the relay, stdin to stdout, and exits as the node's command would. The
+  client's own route (M27.7) replaces it for everyday use.
+
 ### Speed
 
 - **The route**: SSH when the node answers on the LAN, the relay otherwise, decided per command
@@ -2124,7 +2189,7 @@ page (M27.10) and `mulebox remote log`, kept as long as job history.
 | Inner session keys renewed | every hour; full handshake at least daily |
 | Heartbeat | 20 s |
 | Frames / resumable chunks | 256 KB / 4 MB |
-| Per device | 2 uploads at once, 20 queued jobs, 2 GB unpacked per upload |
+| Per device | 2 uploads at once, 20 queued jobs, 2 GB per upload, 8 watch streams, 8 sessions |
 | mulebox-link stops after | 30 minutes unused |
 
 ### Errors

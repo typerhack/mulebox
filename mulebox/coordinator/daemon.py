@@ -1,8 +1,9 @@
 """`mulebox coordinator serve`: recovery first, then a lease sweep every 5 s, and retention
 (old logs, retention.py) at the start and once an hour.
 
-Requests do not go through this process (each `mulebox rpc` opens the store itself); the
-service only applies time-based rules. SIGTERM and SIGINT end the loop cleanly.
+Requests over SSH do not go through this process (each `mulebox rpc` opens the store itself);
+the service applies time-based rules, and holds the remote entry where remote access is set up
+(remote_entry.py), which runs the same handlers for the gateway. SIGTERM and SIGINT end the loop cleanly.
 """
 
 import signal
@@ -14,7 +15,7 @@ from mulebox.common.config import DEFAULT_LOG_DAYS, DEFAULT_STEP_DAYS, NodeConfi
 from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.log import get_logger
 from mulebox.common.stuck import STUCK_AFTER_MIN
-from mulebox.coordinator import attendance, leases, recovery, retention, workers
+from mulebox.coordinator import attendance, leases, recovery, remote_entry, retention, workers
 from mulebox.coordinator.node import open_local
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -81,6 +82,7 @@ def serve(node: NodeConfig, stop: threading.Event | None = None) -> int:
         _log.info("coordinator %s serving (store %s)", node.name, store.path)
         attendance.save_limits(store, limits_of(node))
         workers.save_host(store, node.name)  # the node dev mode is never for
+        remote_entry.start(node, stop)  # where remote access is set up
         run(store, staging, stop, **node.retention)
     finally:
         store.close()

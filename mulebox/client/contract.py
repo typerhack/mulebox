@@ -49,7 +49,10 @@ from mulebox.common.status import STAGES
 #     by the user
 # 28: the relay on a VPS: `mulebox relay plan|check|status` alone (and `off`), install,
 #     uninstall, on, homes and DNS or Cloudflare settings only with the user's yes (docs/relay.md)
-SCHEMA = 28
+# 29: errors from away (M27.6): remote.not_allowed, remote.project_not_allowed, remote.limit,
+#     remote.away_off, remote.session_ended, remote.session, remote.entry_down, relay.unreachable,
+#     relay.refused; no new command for agents yet (the client's route is M27.7)
+SCHEMA = 29
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

@@ -1,7 +1,11 @@
 //! `mulebox-link`: the dev machine's side of remote access (docs/design.md, Remote access through
-//! a relay). For now (M27.4) what pairing needs; holding sessions comes with M27.7.
+//! a relay). What pairing needs (M27.4), and one request through the relay (M27.6); holding
+//! sessions comes with M27.7.
 //!
 //!     mulebox-link --version
+//!     mulebox-link call [--dir <dir>] <op> [<word>...]   one request of the node's streams
+//!                                     (`rpc`, `rpc-upload <job> <sha256>`, ...) through the relay,
+//!                                     stdin as its input and its output on stdout, exit as the node's
 //!     mulebox-link key --out <path>   make the device key there (never over a file), print its
 //!                                     public half as JSON; the private key never leaves the file
 //!     mulebox-link qr                 the text on stdin as a QR code for a terminal
@@ -14,7 +18,10 @@ use std::process::ExitCode;
 
 use mulebox_tls::{Algorithm, Key};
 
-const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr";
+mod call;
+
+const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | call [--dir <dir>] \
+                     <op> [<word>...]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -30,6 +37,10 @@ fn main() -> ExitCode {
         }
         ["key", "--out", path] => make_key(Path::new(path)),
         ["qr"] => draw_qr(),
+        ["call", "--dir", dir, op, words @ ..] => return call::run(Path::new(dir), op, words),
+        ["call", op, words @ ..] if *op != "--dir" => {
+            return call::run(&call::default_dir(), op, words);
+        }
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

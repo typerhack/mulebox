@@ -2,6 +2,10 @@
 only): `mulebox remote-gateway`, which the dev machine runs over the user's own ssh login. A device
 key cannot (its gate runs only mulebox's job requests), and the relay takes no part.
 
+Its words, run on the node by the owner, switch the gateway's lock of away mode and its limits
+(M27.6): `away on [--for 12h]`, `away off`, `away status`, `limits [--uploads N ...]`.
+`mulebox away` (M27.9) wraps them, with the relay's lock and the rules for agents and 2FA.
+
 It reads one request on stdin, adds what only the coordinator knows (who asked, and at pairing
 the projects the device has run here before: design.md, Decided, 3), and hands it to the gateway's
 own binary, `mulebox-gateway --store <dir> request`, whose reply it passes back as it is.
@@ -39,7 +43,10 @@ from mulebox.coordinator.node import open_local
 
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
 SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
-COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke"})
+COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
+                      "away_status", "limits", "relay_forget"})
+LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
+_UNITS = {"m": 60, "h": 3600, "d": 86400}
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60
 
@@ -57,7 +64,14 @@ class Gateway:
 def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("remote-gateway",
                        help="answer one pairing request on stdin (used by `mulebox remote` over "
-                            "the owner's ssh)")
+                            "the owner's ssh); or, on the node, `away on|off|status` and "
+                            "`limits` of the gateway (`mulebox away` wraps them later)")
+    p.add_argument("words", nargs="*", help="away on|off|status, or limits")
+    p.add_argument("--for", dest="for_", default=None, metavar="TIME",
+                   help="with `away on`: how long, such as 30m, 12h or 2d (12h if left out)")
+    for name in LIMITS:
+        p.add_argument(f"--{name.replace('_', '-')}", dest=name, type=int, default=None,
+                       help=argparse.SUPPRESS)
     p.add_argument("--node-config", type=Path, default=None, help=argparse.SUPPRESS)
     p.set_defaults(func=_serve)
 
@@ -158,7 +172,41 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str]) -> tuple
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}
 
 
+def seconds(text: str) -> int:
+    """`30m`, `12h` or `2d` in seconds."""
+    number, unit = text[:-1], text[-1:].lower()
+    if unit not in _UNITS or not number.isdigit():
+        raise GatewayError(f"--for takes a time such as 30m, 12h or 2d, not {text!r}",
+                           error_code="usage.invalid")
+    return int(number) * _UNITS[unit]
+
+
+def asked(args: argparse.Namespace) -> dict:
+    """The request the words on the command line stand for."""
+    words = tuple(args.words)
+    if words == ("away", "on"):
+        return {"command": "away_on",
+                **({"seconds": seconds(args.for_)} if args.for_ else {})}
+    if words in (("away", "off"), ("away", "status")):
+        return {"command": f"away_{words[1]}"}
+    if words == ("limits",):
+        change = {name: getattr(args, name) for name in LIMITS
+                  if getattr(args, name) is not None}
+        return {"command": "limits", **({"set": change} if change else {})}
+    raise GatewayError("give `away on [--for 12h]`, `away off`, `away status` or `limits "
+                       "[--uploads N] [--watches N] [--queued-jobs N] [--sessions N]`",
+                       error_code="usage.invalid")
+
+
 def _serve(args: argparse.Namespace) -> int:
-    code, reply = answer(sys.stdin.read(MAX_REQUEST + 1), args.node_config, os.environ)
+    if args.words:
+        try:
+            line = json.dumps(asked(args))
+        except GatewayError as exc:
+            print(json.dumps({"ok": False, "error": exc.error_code, "message": str(exc)}))
+            return 2
+    else:
+        line = sys.stdin.read(MAX_REQUEST + 1)
+    code, reply = answer(line, args.node_config, os.environ)
     print(json.dumps(reply))
     return 0 if code == 0 else 1

@@ -561,6 +561,10 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 - **A relay that reads nothing**: the relay on your VPS only joins connections and moves bytes
   wrapped in mulebox's own mutual TLS, which it cannot read or change; it keeps no payload, is off
   until you switch it on, and answers 404 to everything else ([docs/relay.md](docs/relay.md)).
+- **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
+  the relay only while you have away mode on; nothing listens for the internet. A device from away
+  may only run and read jobs of its own projects, each request checked against its certificate
+  and written to an audit log, within limits you set.
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked
@@ -633,6 +637,7 @@ command prints. The ones you and your agents use:
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](docs/relay.md)) |
 | `mulebox relay on`, `off`, `status`, `home` | switch the relay on or off, see who is connected, add a home's token |
+| `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: away mode for the gateway, for a time, and the limits per device |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |

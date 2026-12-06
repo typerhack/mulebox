@@ -2,6 +2,8 @@
 
 #![allow(dead_code)] // each test file uses its own part of this
 
+pub mod serve;
+pub mod tamper;
 pub mod tls;
 
 use std::path::PathBuf;

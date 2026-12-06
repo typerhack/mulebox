@@ -2,12 +2,14 @@
 //! (design.md, Encryption). The dev machine pins the gateway's key; the root signs every device.
 
 use mulebox_tls::{Algorithm, Fingerprint, Key, MAX_LEAF_DAYS, Role, TrustRoot};
+use rustls::pki_types::pem::PemObject as _;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 use crate::audit::{self, Record};
 use crate::store::Store;
-use crate::{Error, Now};
+use crate::{DAY, Error, Now};
 
 pub const FILE: &str = "authority.json";
 const ROOT_KEY: &str = "root.key";
@@ -21,6 +23,21 @@ struct Saved {
     root: String,
     gateway: String,
     made_at: Now,
+    /// When the gateway's certificate ends (since 1.70.0, which renews it; before, 90 days after
+    /// `made_at`).
+    #[serde(default)]
+    gateway_until: Option<Now>,
+}
+
+/// Renewed when this little of the gateway's certificate is left.
+const RENEW_DAYS: i64 = 30;
+
+/// What the gateway's TLS serves with.
+pub struct Identity {
+    pub root: CertificateDer<'static>,
+    pub cert: CertificateDer<'static>,
+    pub key: PrivateKeyDer<'static>,
+    pub cert_until: Now,
 }
 
 pub struct Authority {
@@ -101,11 +118,66 @@ pub fn load_or_make(store: &Store, now: Now, by: &str) -> Result<Authority, Erro
             root: root_text,
             gateway: gateway.fingerprint().text(),
             made_at: now,
+            gateway_until: Some(until(now)),
         },
     )?;
     Ok(Authority {
         gateway_pin: gateway.fingerprint(),
         root,
+    })
+}
+
+/// When a certificate made at `now` for [`MAX_LEAF_DAYS`] ends (issue starts it 5 minutes back).
+fn until(now: Now) -> Now {
+    now - 300 + i64::from(MAX_LEAF_DAYS) * DAY
+}
+
+/// The gateway's certificate, key and root, to serve the inner TLS with. A certificate with
+/// [`RENEW_DAYS`] or fewer left is renewed first, for the same key, so devices' pins still hold.
+///
+/// # Errors
+/// No authority yet (`remote.two_factor_unset`: the init step makes it), or files that do not
+/// read.
+pub fn identity(store: &Store, now: Now) -> Result<Identity, Error> {
+    let mut saved: Saved = store.read_json(FILE)?.ok_or_else(|| {
+        Error::refused(
+            "remote.two_factor_unset",
+            "the gateway has no trust root yet: the owner runs its init step first",
+        )
+    })?;
+    let authority = load(store)?.ok_or_else(|| Error::Store(format!("{FILE} is missing")))?;
+    let algorithm = Algorithm::from_name(&saved.algorithm)
+        .ok_or_else(|| Error::Store(format!("unknown algorithm {}", saved.algorithm)))?;
+    let read = |name: &str| {
+        store
+            .read(name)?
+            .ok_or_else(|| Error::Store(format!("{name} is missing")))
+    };
+    let key = Key::from_pem(&read(GATEWAY_KEY)?, algorithm)?;
+    let mut cert_until = saved.gateway_until.unwrap_or_else(|| until(saved.made_at));
+    if cert_until - now <= RENEW_DAYS * DAY {
+        let cert = authority.root.issue(
+            Role::Gateway,
+            "gateway",
+            &key.public(),
+            MAX_LEAF_DAYS,
+            at(now)?,
+        )?;
+        let mut record = Record::new(now, "gateway_cert_renewed");
+        record.fingerprint = Some(&saved.gateway);
+        audit::write(store, &record)?;
+        store.write(GATEWAY_CERT, &pem("CERTIFICATE", &cert))?;
+        cert_until = until(now);
+        saved.gateway_until = Some(cert_until);
+        store.write_json(FILE, &saved)?;
+    }
+    let cert = CertificateDer::from_pem_slice(read(GATEWAY_CERT)?.as_bytes())
+        .map_err(|e| Error::Store(format!("{GATEWAY_CERT}: {e}")))?;
+    Ok(Identity {
+        root: authority.root.cert().clone(),
+        cert,
+        key: key.der(),
+        cert_until,
     })
 }
 

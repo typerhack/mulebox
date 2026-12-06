@@ -21,7 +21,7 @@ pub fn valid_name(name: &str) -> bool {
         && !name.starts_with(['.', '-'])
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
     pub name: String,
     /// `sha256:<hex>` of the device key's public key info.
@@ -35,6 +35,12 @@ pub struct Device {
     pub cert_until: Now,
     pub revoked_at: Option<Now>,
     pub revoked_why: Option<String>,
+    /// The SHA-256 of the device's relay admission token, made at pairing (since 1.70.0; none for
+    /// a device paired before, which pairs again for remote access). The gateway lists it to the
+    /// relay; the token itself only the device keeps. It admits to the relay only: everything in
+    /// mulebox rests on the device's certificate.
+    #[serde(default)]
+    pub relay_hash: Option<String>,
 }
 
 /// Whether a device may connect now.
@@ -88,7 +94,7 @@ impl Device {
     }
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Devices {
     pub devices: Vec<Device>,
 }

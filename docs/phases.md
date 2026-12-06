@@ -1613,10 +1613,29 @@ from the skill alone.
       the relay still sits behind nginx or Caddy. Plan, check and uninstall the same. Done when: on
       a real VPS, install with `--docker`, the check passes, and uninstall leaves no container,
       image, volume or file of it.
-- [ ] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
+- [~] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
       each device against its devices table on every request, passes the device's identity to
       every handler, counts each device's uploads at once, queued jobs and watch streams, and
       writes an audit log (device, message, project, snapshot digest, outcome).
+      Built 2026-12-06 (1.70.0), with tests (design.md, The gateway as built): `mulebox-gateway
+      serve` as its own systemd service, away mode's lock (`mulebox remote-gateway away
+      on|off|status`, `limits`), the home token by `relay set` from the terminal, a relay token
+      per device at pairing, crates/mulebox-remote (the inner frames, the relay dial, the
+      device's side), the coordinator's remote entry on a Unix socket, the `device` principal
+      with replies filtered to its projects, `mulebox-link call`. Tests drive device, relay,
+      gateway and coordinator in one process (a relay that changes or adds bytes breaks the
+      inner TLS) and with the real binaries and store (a device revoked mid-stream cut off,
+      what is not open refused, a device over its queued-jobs limit, away mode off).
+      Not yet: `stats`, `usage` and `storage` from away (not filtered by project), staging disk
+      per device. Done when: on the real node with the owner's relay, after the sudo steps in
+      install.md (The gateway's service) and a pairing, with away mode on, `mulebox-link call
+      rpc` of a `queue` request from a network away from home answers; the relay's log shows
+      only its own lines; a revoked device is cut off mid-`watch`; and away mode off ends the
+      connection, the relay answering 404 for the device.
+      Open first, before the gateway is installed on a node (found in review, 2026-12-06): the
+      sudo rule of M27.4 lets anything running as the node's user, jobs included, send `away_on`
+      and raise limits through `request`. Through that rule only what lowers exposure may pass
+      (away off, status, lower limits); raising it needs the owner's 2FA code (with M27.9).
 - [ ] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two
       connections, control and bulk, so a cancel or heartbeat never waits behind an upload;

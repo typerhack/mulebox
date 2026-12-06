@@ -1,6 +1,6 @@
 [package]
 name = "mulebox-link"
-description = "The dev machine's side of remote access: its device key, made where it stays (docs/design.md, Remote access through a relay)"
+description = "The dev machine's side of remote access: its device key, made where it stays, and a request through the relay (docs/design.md, Remote access through a relay)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,10 @@ publish.workspace = true
 [dependencies]
 mulebox-common = { path = "../mulebox-common" }
 mulebox-tls = { path = "../mulebox-tls" }
+mulebox-remote = { path = "../mulebox-remote" }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = "1.0"
+tokio = { version = "1.54", features = ["rt", "macros", "io-std", "io-util"] }
 
 [lints]
 workspace = true
