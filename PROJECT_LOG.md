@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.4 - 2026-12-06 - patch
+- actions/setup-node 7.1.0 to 7.2.0 in ci.yml and release.yml, still pinned to a full commit: the first Dependabot pull request (#15), merged once its CI passed.
+
 ## 1.62.3 - 2026-12-06 - patch
 - Remote access goes post-quantum where it counts (the user's decision; design.md, Post-quantum): the inner TLS requires the hybrid `X25519MLKEM768` key exchange against traffic recorded now and decrypted later; certificates stay Ed25519 for now with their algorithm named, so moving to ML-DSA is a re-pairing; the trust root can be rotated; `doctor` will warn on a classical SSH key exchange. Part of M27.3.
 
