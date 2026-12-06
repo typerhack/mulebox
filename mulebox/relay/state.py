@@ -1,0 +1,46 @@
+"""Whether the relay is installed, on, and who is connected: `mulebox relay status`, readable
+without root from installed.json, systemd and the relay's status file. And `on` and `off`,
+which start and stop its service; it is never enabled at boot, so it stays off after a restart
+of the VPS until switched on again."""
+
+from __future__ import annotations
+
+import json
+
+from mulebox.relay import paths
+from mulebox.relay.errors import RelayError
+from mulebox.relay.system import System, require_root
+
+
+def status(system: System) -> dict:
+    here = system.layout.at(paths.INSTALLED)
+    try:
+        record = json.loads(here.read_text())
+    except FileNotFoundError:
+        return {"installed": False, "on": False}
+    except (OSError, ValueError) as exc:
+        raise RelayError(f"{paths.INSTALLED} could not be read: {exc}") from None
+    active = system.run(["systemctl", "is-active", paths.SERVICE], changes=False)
+    found = {"installed": True, "complete": record.get("complete", True),
+             "name": record.get("name"), "cdn": record.get("cdn"), "port": record.get("port"),
+             "version": record.get("version"), "on": active.out.strip() == "active",
+             "service": active.out.strip() or "unknown"}
+    if found["on"]:
+        try:
+            now = json.loads(system.layout.at(paths.STATUS).read_text())
+            found.update(homes_online=[h.get("name") for h in now.get("homes_online", [])],
+                         connections=now.get("connections"), refused=now.get("refused"),
+                         relay_version=now.get("relay"))
+        except (OSError, ValueError):
+            pass  # just started: no status file yet
+    return found
+
+
+def switch(system: System, on: bool) -> None:
+    require_root(system)
+    if not system.layout.at(paths.INSTALLED).exists():
+        raise RelayError("the relay is not installed here", error_code="relay.not_installed")
+    done = system.run(["systemctl", "start" if on else "stop", paths.SERVICE])
+    if done.code != 0:
+        raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",
+                         fix="`journalctl -u mulebox-relay` shows why")

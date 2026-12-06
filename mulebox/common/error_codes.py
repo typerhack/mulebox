@@ -159,6 +159,48 @@ _ALL = (
          "minutes", "wait the time the message gives; `mulebox remote list` works meanwhile"),
     Code("remote.pairing_expired", REFUSED, "no pairing waits for a code (10 minutes passed, or "
          "another began)", "`mulebox remote pair` again"),
+    Code("relay.not_root", USAGE, "this relay command changes the VPS and needs root",
+         'for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...`'),
+    Code("relay.unsupported", USAGE, "the relay runs on a Linux VPS with systemd",
+         "use a Linux VPS with systemd (docs/relay.md)"),
+    Code("relay.web_server", USAGE, "no single web server (nginx or Caddy) serves the VPS's "
+         "ports 80 and 443, or its configuration fails its own check",
+         "`--web-server nginx` or `--web-server caddy` names it; mulebox installs none"),
+    Code("relay.name_taken", REFUSED, "another site of the web server already serves the "
+         "relay's name", "give the relay a name of its own, such as a new subdomain"),
+    Code("relay.conflict", REFUSED, "a file mulebox did not write is where install would write",
+         "move that file away if it is not needed, or add the site by hand from `mulebox relay "
+         "plan --print`"),
+    Code("relay.dns", REFUSED, "the relay's name has no DNS record, or points elsewhere",
+         "for the owner: an A record for the name to the VPS (docs/relay.md), then `mulebox relay plan` again"),
+    Code("relay.plan_changed", REFUSED, "the VPS changed since the plan given to install was "
+         "made", "`mulebox relay plan` again, read it, then `install --expect <its digest>`"),
+    Code("relay.check", FAILED, "a check of `mulebox relay check` failed",
+         "each failed check names its own fix; `mulebox relay check` again after it"),
+    Code("relay.name", USAGE, "the relay's name is not a domain name, or no public address was "
+         "found to make one", "give `--name m.example.com`, or `--ip <the VPS's public IPv4>` "
+         "for a name under sslip.io"),
+    Code("relay.not_installed", USAGE, "the relay is not installed on this machine",
+         "for the owner, on the VPS: `mulebox relay install`; docs/relay.md"),
+    Code("relay.config", USAGE, "the relay's settings file is not valid",
+         "correct the key the message names in /etc/mulebox-relay/relay.json; `mulebox-relay "
+         "check` checks it"),
+    Code("relay.web_check", FAILED, "the web server's own check refused the relay's site; "
+         "every change was put back", "read the web server's message; `sudo nginx -t` or "
+         "`caddy validate --config /etc/caddy/Caddyfile` shows it again"),
+    Code("relay.certificate", FAILED, "the relay's certificate could not be had",
+         "check that the name's DNS record points at the VPS and port 80 reaches it; or give "
+         "`--cert` and `--key` (docs/relay.md)"),
+    Code("relay.home", REFUSED, "no home has that name, or one has it already",
+         "`mulebox relay home list` shows the homes; `--replace` gives one a new token"),
+    Code("relay.state", FAILED, "the relay's folder or homes file is missing or unsafe",
+         "for the owner: `mulebox relay install` again makes /var/lib/mulebox-relay (mode 700, "
+         "the relay's user)"),
+    Code("relay.listen", FAILED, "the relay could not listen on its address",
+         "another program holds the port: give `mulebox relay install --port <port>`"),
+    Code("relay.failed", FAILED, "a step of the relay's install or service failed",
+         "read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS "
+         "show the relay's state"),
     Code("dashboard.lan", USAGE, "the dashboard's LAN mode is not ready",
          "set `lan_range` and `lan_address` under [dashboard] in node.toml"),
     Code("dashboard.listen", FAILED, "the dashboard could not listen on its address",

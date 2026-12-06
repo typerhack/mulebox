@@ -1,0 +1,130 @@
+"""`mulebox relay plan`: what it finds on VPSes in several states, and that it changes nothing."""
+
+from mulebox.relay import paths
+from mulebox.relay.system import Done
+
+from .conftest import CDN_IP, NAME, make_cert
+from .helpers import plan, run, tree
+
+
+def kinds(found):
+    return [(s.kind, s.path) for s in found.steps]
+
+
+def test_on_a_fresh_nginx_vps_it_lists_every_change_and_makes_none(vps, pem):
+    before = tree(vps)
+    found = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert not found.refusals
+    assert tree(vps) == before and vps.changing() == []
+    steps = kinds(found)
+    assert steps[0] == ("user", paths.USER)
+    assert ("write", paths.UNIT) in steps and ("write", paths.NGINX_AVAILABLE) in steps
+    assert ("link", paths.NGINX_ENABLED) in steps and ("program", paths.BINARY) in steps
+    assert [s.kind for s in found.steps].index("check") < [s.kind for s in found.steps].index(
+        "reload")
+    assert steps[-2] == ("write", paths.INSTALLED)
+    assert found.steps[-1].argv == ("systemctl", "try-restart", paths.SERVICE)
+    site = next(s for s in found.steps if s.path == paths.NGINX_AVAILABLE)
+    assert "location = /mulebox/relay" in site.text and paths.MARK in site.text
+    body = found.public()
+    assert body["needs_root"] and body["digest"] == found.digest
+    assert found.found["web"] == "nginx" and found.found["dns"]["points"] == "vps"
+
+
+def test_the_digest_follows_the_steps(vps, pem):
+    one = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert plan(vps, name=NAME, cert=pem[0], key=pem[1]).digest == one.digest
+    assert plan(vps, name=NAME, cert=pem[0], key=pem[1], port=9000).digest != one.digest
+
+
+def test_it_names_the_web_server_when_not_exactly_one_runs(vps, pem):
+    vps.programs, vps.active = {"nginx", "caddy"}, {"nginx", "caddy"}
+    found = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert found.refusals[0]["code"] == "relay.web_server" and "both" in found.refusals[0][
+        "message"]
+    vps.active = set()
+    assert "no web server" in plan(vps, name=NAME).refusals[0]["message"]
+    vps.programs, vps.active = {"nginx"}, {"nginx"}
+    found = plan(vps, name=NAME, web="caddy", cert=pem[0], key=pem[1])
+    assert "caddy is not installed" in found.refusals[0]["message"]
+
+
+def test_caddy_named_when_both_run_is_used(caddy_vps, pem):
+    caddy_vps.programs.add("nginx")
+    caddy_vps.active.add("nginx")
+    found = plan(caddy_vps, name=NAME, web="caddy")
+    assert not found.refusals and found.found["web"] == "caddy"
+    assert ("line", paths.CADDYFILE) in kinds(found)
+    assert found.found["certificate"]["mode"] == "caddy"
+    assert not any(s.argv[:1] == ("certbot",) for s in found.steps)
+
+
+def test_a_name_another_nginx_site_serves_is_refused(vps):
+    other = vps.layout.at("/etc/nginx/sites-enabled/shop.conf")
+    other.write_text(f"server {{ server_name shop.example.com {NAME}; }}\n")
+    found = plan(vps, name=NAME)
+    assert found.refusals[0]["code"] == "relay.name_taken"
+    assert "/etc/nginx/sites-enabled/shop.conf" in found.refusals[0]["message"]
+    other.write_text(f"server {{ server_name shop.example.com; }} # {NAME}\n")
+    assert not plan(vps, name=NAME).refusals
+
+
+def test_a_name_another_caddy_site_serves_is_refused(caddy_vps):
+    caddy_vps.layout.at(paths.CADDYFILE).write_text(f"https://{NAME}:443 {{\n\trespond x\n}}\n")
+    found = plan(caddy_vps, name=NAME, web="caddy")
+    assert [r["code"] for r in found.refusals] == ["relay.name_taken"]
+
+
+def test_a_file_mulebox_did_not_write_is_not_overwritten(vps, pem):
+    vps.layout.at(paths.NGINX_AVAILABLE).write_text("# the owner's own\n")
+    found = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert found.refusals[0]["code"] == "relay.conflict"
+    binary = vps.layout.at(paths.BINARY)
+    binary.write_text("")
+    vps.answers[f"{paths.BINARY} --version"] = Done(0, "something else 2.0\n")
+    assert "relay.conflict" in [r["code"] for r in plan(vps, name=NAME, cert=pem[0],
+                                                         key=pem[1]).refusals]
+
+
+def test_dns_that_cannot_give_a_certificate_is_refused_and_a_cdn_is_noticed(vps, pem):
+    vps.dns = {}
+    found = plan(vps, name=NAME)
+    assert found.refusals[0]["code"] == "relay.dns" and "203.0.113.7" in found.refusals[0][
+        "fix"]
+    assert not plan(vps, name=NAME, cert=pem[0], key=pem[1]).refusals  # a given one needs none
+    vps.dns = {NAME: ["192.0.2.44"]}
+    assert plan(vps, name=NAME).refusals[0]["code"] == "relay.dns"
+    vps.dns = {NAME: [CDN_IP]}
+    found = plan(vps, name=NAME)
+    assert found.found["dns"]["points"] == "cdn"
+    assert any("--cdn cloudflare" in w for w in found.warnings)
+    assert any("DNS only" in w for w in plan(vps, name=NAME, cdn="cloudflare").warnings)
+
+
+def test_a_certificate_for_another_name_is_refused(vps, tmp_path):
+    folder = tmp_path / "other"
+    folder.mkdir()
+    cert, key = make_cert(folder, "shop.example.com")
+    found = plan(vps, name=NAME, cert=cert, key=key)
+    assert found.refusals[0]["code"] == "relay.certificate"
+    assert "does not cover" in found.refusals[0]["message"]
+
+
+def test_another_system_is_refused(vps, pem):
+    vps.system_kind = "Darwin"
+    assert plan(vps, name=NAME, cert=pem[0], key=pem[1]).refusals[0]["code"] == \
+        "relay.unsupported"
+
+
+def test_files_root_alone_can_read_do_not_change_the_digest(vps, pem):
+    run(vps, name=NAME, cert=pem[0], key=pem[1])
+    as_root = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    assert as_root.steps == []
+    key = vps.layout.at(f"{paths.TLS}/{NAME}.key")
+    key.chmod(0o000)  # as root's 0600 key is to the VPS's user
+    try:
+        as_user = plan(vps, name=NAME, cert=pem[0], key=pem[1])
+    finally:
+        key.chmod(0o600)
+    assert as_user.steps and all(s.maybe for s in as_user.steps)
+    assert as_user.digest == as_root.digest

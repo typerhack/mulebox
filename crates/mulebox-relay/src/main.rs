@@ -1,18 +1,136 @@
 //! `mulebox-relay`: the relay on a VPS for remote access (docs/design.md, Remote access through
-//! a relay). Only `--version` for now; serving comes with M27.5.
+//! a relay, The relay). `mulebox relay` (mulebox/relay/) installs it and runs these for the owner.
+//!
+//!     mulebox-relay --version
+//!     mulebox-relay serve [--config <file>]        serve until stopped (its systemd service)
+//!     mulebox-relay check [--config <file>]        check the settings and say what they are
+//!     mulebox-relay --state <dir> home add <name> [--replace]   a home's token, shown once
+//!     mulebox-relay --state <dir> home remove <name>
+//!     mulebox-relay --state <dir> home list [--json]
+//!
+//! Exit 0 when done, 1 when it failed (`[relay.<code>]` on stderr), 2 for a usage error.
 
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+
+use mulebox_relay::config::Settings;
+use mulebox_relay::hub::Hub;
+use mulebox_relay::{Error, homes, server, status};
+
+const USAGE: &str = "usage: mulebox-relay --version | serve [--config <file>] | check \
+                     [--config <file>] | --state <dir> home add <name> [--replace] | --state \
+                     <dir> home remove <name> | --state <dir> home list [--json]";
+const CONFIG: &str = "/etc/mulebox-relay/relay.json";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.as_slice() {
-        [flag] if flag == "--version" || flag == "-V" => {
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let done = match args.as_slice() {
+        ["--version" | "-V"] => {
             println!("{}", mulebox_common::version_line("mulebox-relay"));
-            ExitCode::SUCCESS
+            Ok(())
         }
+        ["serve"] => settings(None).and_then(serve),
+        ["serve", "--config", file] => settings(Some(file)).and_then(serve),
+        ["check"] => settings(None).map(|s| say_settings(&s)),
+        ["check", "--config", file] => settings(Some(file)).map(|s| say_settings(&s)),
+        ["--state", dir, "home", rest @ ..] => home(Path::new(dir), rest),
         _ => {
-            eprintln!("usage: mulebox-relay --version (the relay itself comes with M27.5)");
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) if e.code == "usage.invalid" => {
+            eprintln!("{USAGE}");
             ExitCode::from(2)
         }
+        Err(e) => {
+            eprintln!("mulebox-relay: {e} [{}]", e.code);
+            ExitCode::from(1)
+        }
     }
+}
+
+/// The settings file named, else the installed one when it is there, else the defaults.
+fn settings(file: Option<&str>) -> Result<Settings, Error> {
+    match file {
+        Some(file) => Settings::load(Path::new(file)),
+        None if Path::new(CONFIG).exists() => Settings::load(Path::new(CONFIG)),
+        None => {
+            let s = Settings::default();
+            s.check()?;
+            Ok(s)
+        }
+    }
+}
+
+fn say_settings(s: &Settings) {
+    println!(
+        "listens on {}, state in {}, {} connections at most",
+        s.listen,
+        s.state.display(),
+        s.max_connections
+    );
+}
+
+fn serve(settings: Settings) -> Result<(), Error> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async move {
+        let listener = tokio::net::TcpListener::bind(settings.listen)
+            .await
+            .map_err(|e| Error::new("relay.listen", format!("{}: {e}", settings.listen)))?;
+        server::log(&format!(
+            "{} listens on {}",
+            mulebox_common::version_line("mulebox-relay"),
+            settings.listen
+        ));
+        let status_file: Option<PathBuf> = settings.status_file.clone();
+        let hub = Hub::new(settings);
+        tokio::spawn(status::keep_writing(hub.clone(), status_file));
+        server::serve(listener, hub, stopped()).await;
+        server::log("stopped");
+        Ok(())
+    })
+}
+
+async fn stopped() {
+    let kind = tokio::signal::unix::SignalKind::terminate();
+    let Ok(mut term) = tokio::signal::unix::signal(kind) else {
+        return std::future::pending().await;
+    };
+    tokio::select! {
+        _ = term.recv() => {}
+        _ = tokio::signal::ctrl_c() => {}
+    }
+}
+
+fn home(state: &Path, rest: &[&str]) -> Result<(), Error> {
+    match rest {
+        ["add", name] => println!("{}", homes::add(state, name, false)?),
+        ["add", name, "--replace"] => println!("{}", homes::add(state, name, true)?),
+        ["remove", name] => homes::remove(state, name)?,
+        ["list"] => {
+            for h in homes::list(state)? {
+                println!(
+                    "{}  made {}  token {}...",
+                    h.name,
+                    h.made,
+                    mulebox_relay::token::short(&h.hash)
+                );
+            }
+        }
+        ["list", "--json"] => {
+            let rows: Vec<serde_json::Value> = homes::list(state)?
+                .into_iter()
+                .map(|h| serde_json::json!({"name": h.name, "made": h.made}))
+                .collect();
+            println!("{}", serde_json::json!({ "homes": rows }));
+        }
+        _ => return Err(Error::new("usage.invalid", "")),
+    }
+    Ok(())
 }

@@ -50,3 +50,12 @@ def test_every_code_the_gateway_gives_is_in_the_table():
         named |= set(re.findall(r'"(remote\.[a-z_]+)"', path.read_text()))
     assert {"remote.code_wrong", "remote.trust_expired"} <= named
     assert named <= set(error_codes.CODES), named - set(error_codes.CODES)
+
+
+def test_every_code_the_relay_gives_is_in_the_table():
+    """`mulebox relay home ...` reads the Rust relay's `[code]` back (mulebox/relay/homes.py)."""
+    named = set()
+    for path in (ROOT / "crates" / "mulebox-relay" / "src").rglob("*.rs"):
+        named |= set(re.findall(r'"((?:relay|usage)\.[a-z_]+)"', path.read_text()))
+    assert {"relay.home", "relay.state", "relay.config"} <= named
+    assert named <= set(error_codes.CODES), named - set(error_codes.CODES)

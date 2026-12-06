@@ -558,6 +558,9 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   trusts, never through the relay, with a 2FA code from your authenticator app. The trust root and
   the 2FA secret live on the node under a user of their own, out of jobs' reach; a device's trust
   ends after 30 days unused or 90 in all, and `mulebox remote revoke` ends it at once.
+- **A relay that reads nothing**: the relay on your VPS only joins connections and moves bytes
+  wrapped in mulebox's own mutual TLS, which it cannot read or change; it keeps no payload, is off
+  until you switch it on, and answers 404 to everything else ([docs/relay.md](docs/relay.md)).
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked
@@ -628,6 +631,8 @@ command prints. The ones you and your agents use:
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
+| `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](docs/relay.md)) |
+| `mulebox relay on`, `off`, `status`, `home` | switch the relay on or off, see who is connected, add a home's token |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |

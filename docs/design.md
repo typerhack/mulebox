@@ -1982,14 +1982,15 @@ user's phone.
 ### The relay
 
 - `mulebox relay serve`, a service under a system user of its own, listening on localhost behind
-  the VPS's web server. `mulebox relay install` writes the service, the web server block (nginx
-  first) and the relay's settings; run once by the VPS's owner.
+  the VPS's web server, nginx or Caddy, whichever already serves its ports 80 and 443; mulebox
+  installs no web server. The procedure is docs/relay.md.
 - **A subdomain of its own**, answering 404 to everything but a valid connection: a browser, a
   wrong path, a missing or wrong admission token, and the relay stopped (where the web server
-  would answer 502 and many sites show an error page, the block maps it to 404). A 403 would say
+  would answer 502 and many sites show an error page, the site maps it to 404). A 403 would say
   something is there.
-- **Stores** the admission tokens' hashes and the live connections, in memory and one small file;
-  no payload, no log of one. A token admits to the relay only; it gives no right in mulebox.
+- **Stores** the homes' token hashes on disk (one file, mode 0600); devices' token hashes, which
+  the home's gateway lists, and the live connections in memory only. No payload, no log of one.
+  A token admits to the relay only; it gives no right in mulebox.
 - **One coordinator per home**: a device's token cannot take the coordinator's place.
 - **Limits** per token: connections, bytes per second, handshakes per minute.
 - **Never**: end the inner TLS, buffer to disk, admit an unpaired peer, run as root, run inside
@@ -1998,7 +1999,52 @@ user's phone.
   CDN sees all metadata and drops idle WebSockets after about 100 s and on its own restarts;
   DNS-only is faster and leaks less, but shows the address. The client can know both addresses
   and try one, then the other. Which works best is measured on the owner's networks.
+- **No domain**: a name under sslip.io made from the VPS's IPv4 address. The name is a
+  convenience for getting through networks; security rests on the inner mutual TLS.
 
+### The relay as built (M27.5, 1.69.0)
+
+**Protocol `mulebox-relay-1`**, the relay's own, versioned apart from mulebox
+(crates/mulebox-relay, wire.rs). One address, `GET /mulebox/relay`, a WebSocket upgrade with the
+subprotocol `mulebox-relay-1` and `Authorization: Bearer <token>`:
+
+- A **home token** (`mbh1_` and 64 hex) alone opens the home's **control** connection, one per
+  home (a new one replaces the old, closed 4001). On it the relay sends JSON: `hello` (its
+  version, limits, and the address it saw the home from) and `incoming {id, device, from}`; the
+  home sends `devices {tokens: [{id, hash}]}`, its paired devices' token hashes (a hash no longer
+  listed has its live pairs closed, 4002), and `refuse {id}`.
+- A **device token** (`mbd1_`) opens a device's connection: the relay finds its home by the
+  hash, tells the home `incoming`, and waits up to `accept_wait_s` (10 s).
+- The home answers with an **accept** connection (its token and `Mulebox-Accept: <id>`), and the
+  relay **splices** the two: from then on it moves binary messages of at most 256 KB each way,
+  unread, until either closes (close codes 1000 and 4000 to 4999 pass through; 4003 when the
+  other end went, 4004 idle). Each pair is one connection: the client's control and bulk
+  connections (M27.7) are two pairs, so a cancel never waits behind an upload, and nothing is
+  multiplexed in the relay.
+- **Answers**: 404 to everything invalid, 429 to a valid token past its limits, 503 to a device
+  whose home did not accept in time or refused it. The web server turns the relay's 404 and its
+  own 502 into its usual 404.
+
+**Installing it** (`mulebox relay`, mulebox/relay/): read-only `plan` first, as an agent sets it
+up or tells the user how. It inspects the VPS (system, nginx and Caddy, their config layout, what
+listens on 80 and 443, another site serving the name, where the name points in DNS, the
+certificate, an earlier install) and lists every change with the full text of every file, and
+what stops it, each with a code and fix. `install` makes the same plan again and does exactly
+that (`--expect <digest>` refuses a plan that changed), changing only what differs, so a second
+run changes nothing; a failed step puts back every change in reverse order and checks (and, if it
+had reloaded, reloads) the web server again. Every file it writes says so on its first line, and
+install and uninstall touch a file of theirs only while that line is there. Both web servers'
+sites come from one description (site.py), so they answer alike: for Caddy a file of its own
+imported once from the Caddyfile, `caddy validate` before `caddy reload`, `handle_errors` for the
+404s, the CDN's header trusted through `remote_ip` matchers on the CDN's ranges (no change to the
+global options other sites share); for nginx one server block, `nginx -t` before a reload,
+`proxy_intercept_errors`, `set_real_ip_from`. `check` looks from outside (DNS, the outer
+certificate, the 404s, the CDN's own errors) and on the VPS (a request through the public name
+that the relay must count, with the client's address the web server passed on, which the relay
+reports in its status file).
+
+
+- **nginx's default server.** With no `default_server` on a port, nginx answers every name no site claims with the first server block it loads, in file name order. The relay's file is `zz-mulebox-relay.conf`, so it loads after the owner's sites and never becomes that default (tests/relay/test_paths.py). Caddy has no such fallback: a site answers only its own name.
 ### Speed
 
 - **The route**: SSH when the node answers on the LAN, the relay otherwise, decided per command

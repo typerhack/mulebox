@@ -676,8 +676,9 @@ mulebox away from home through a relay on a VPS. It starts with pairing, which h
 only**: `mulebox remote pair` runs on the dev machine and talks to the node over the SSH it
 already trusts on the LAN (your own login, as `mulebox setup` does). The gateway's side lives on
 the coordinator's node, never on the relay or the VPS, which takes no part in pairing and never
-sees a key, a certificate or a code. Pairing alone opens nothing from away yet: the relay
-(M27.5) and the gateway's service (M27.6) come next.
+sees a key, a certificate or a code. Pairing alone opens nothing from away yet: the relay can be
+installed ([relay.md](relay.md)), and the gateway's service that connects out to it comes
+next.
 
 What it does, in order:
 
@@ -766,6 +767,16 @@ trying pairing out only, as a job could read the keys there, and there the first
 pair` at a terminal sets 2FA up itself, as no init step runs. `mulebox remote pair` and `list`
 then say "not protected". A store tried out that way should not be moved: remove
 `~/.mulebox/gateway` and pair again once the folder above exists.
+
+## A relay on a VPS
+
+Remote access goes through a relay on a VPS you already have, behind the nginx or Caddy already
+serving its ports 80 and 443. [relay.md](relay.md) is the whole procedure, written so an agent can
+follow it: what to ask the user, `mulebox relay plan` (read-only: every change, with the full text
+of every file), `mulebox relay install` (the owner's yes; all put back if a step fails),
+`mulebox relay check` (DNS, HTTPS, the 404s, and the relay's own side), DNS and Cloudflare's
+settings, and undo for nginx and for Caddy. Remote access does not work end to end yet: the
+coordinator's gateway and the dev machine's route come next.
 
 ## Security model
 
