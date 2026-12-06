@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.1 - 2026-12-06 - patch
+- M28.1 done: CI's rust job passed on Linux and macOS for x86 and ARM, and a run of the binaries workflow by hand gave four binaries that print their version and pass `gh attestation verify`.
+
 ## 1.62.0 - 2026-12-06 - minor
 - Rust in the repository (M28.1): a Cargo workspace (Cargo.toml, rust-toolchain.toml on Rust 1.93.0) with crates/mulebox-common, which reads the version from VERSION when built so it stays in one place, and crates/mulebox-relay, `--version` only until the relay itself (M27.5). `unsafe` is forbidden and clippy's pedantic warnings fail CI. CI's new `rust` job runs fmt, clippy and the tests on Linux and macOS for x86 and ARM; .github/workflows/binaries.yml builds static Linux (musl) and macOS binaries for both chips with GitHub's build provenance, on a tag or by hand. The line-count check counts `.rs` and skips Cargo's `target/`. AGENTS.md, releasing.md and design.md say how. Not cargo-dist, which wants the version in Cargo.toml.
 
