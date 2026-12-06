@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.60.1 - 2026-12-06 - patch
+- Roadmap: M27, remote access through a relay (the user's ask). SSH stays on the LAN and never goes through the relay; mulebox's own messages travel end to end between the dev machine and the coordinator under inner TLS 1.3 with mutual certificates, so the relay only moves ciphertext. Pairing and 2FA set up at home, asked once; away mode and the relay off by default; remote jobs always in a container; agents may lower exposure alone and ask the user to raise it. Decided after two reviews by Sol and Fable; the parking lot's SSH-through-the-relay plan is replaced.
+
 ## 1.60.0 - 2026-12-06 - minor
 - A fresh start each day (the user's ask): the first time the coordinator's node is switched on in a day, the Recent, Passed and Failed tabs and `mulebox queue` start with no finished jobs, as yesterday's belong to History. A second boot the same day keeps the day's jobs, and a node up since before midnight shows the last 20 as before; one rule, "booted today, so only today's jobs" (coordinator/fresh_day.py, the boot time from common/boot.py, which worker/power_cut.py now reads its boot from too). The queue request applies it only with `fresh_day`, so a feedback draft's scrub still reads every name; the dashboard says "Nothing has finished today yet" and `mulebox queue` "Recent today". Jobs, results waiting for an agent and History are unchanged.
 
