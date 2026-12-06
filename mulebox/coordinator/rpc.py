@@ -51,6 +51,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         msg = decode(line)
         request_id = msg.request_id
         principal.check(store, caller, msg)
+        msg = principal.stamp(caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
                          poll_s=poll_s)
@@ -70,25 +71,31 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
 
 def run_upload(store: Store, staging: Staging, job_id: str, sha256: str, stdin: BinaryIO,
                stdout: BinaryIO, stderr: TextIO | None = None, *,
-               clock: Callable[[], float] = time.time) -> int:
-    """Receive a snapshot for `job_id`; reply status_ok (state `queued`) or error."""
+               clock: Callable[[], float] = time.time, caller: Principal = OWNER) -> int:
+    """Receive a snapshot for `job_id`; reply status_ok (state `queued`) or error. A device
+    sends only for a job it sent."""
     def receive() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id)
         return status_body(*uploads.accept_upload(store, staging, job_id, sha256, stdin, clock()))
     return _answer(receive, "rpc-upload", stdout, stderr)
 
 
 def run_upload_plan(store: Store, staging: Staging, job_id: str, stdin: BinaryIO,
-                    stdout: BinaryIO, stderr: TextIO | None = None) -> int:
+                    stdout: BinaryIO, stderr: TextIO | None = None, *,
+                    caller: Principal = OWNER) -> int:
     """Read the client's file list; reply which files it has to send."""
-    return _answer(lambda: delta.plan(store, staging, job_id, stdin),
-                   "rpc-upload-plan", stdout, stderr, MessageType.UPLOAD_PLAN_OK)
+    def plan() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id)
+        return delta.plan(store, staging, job_id, stdin)
+    return _answer(plan, "rpc-upload-plan", stdout, stderr, MessageType.UPLOAD_PLAN_OK)
 
 
 def run_upload_delta(store: Store, staging: Staging, job_id: str, sha256: str, digest: str,
                      stdin: BinaryIO, stdout: BinaryIO, stderr: TextIO | None = None, *,
-                     clock: Callable[[], float] = time.time) -> int:
+                     clock: Callable[[], float] = time.time, caller: Principal = OWNER) -> int:
     """Receive the changed files for `job_id`; reply as `run_upload` does."""
     def receive() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id)
         return status_body(*delta.accept(store, staging, job_id, sha256, digest, stdin, clock()))
     return _answer(receive, "rpc-upload-delta", stdout, stderr)
 
@@ -121,7 +128,8 @@ def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
                  stderr: TextIO | None = None, *, kept: bool = False,
                  caller: Principal = OWNER) -> int:
     """Write the snapshot of `job_id` to `stdout`, or with `kept` the files it kept; on failure
-    only stderr and exit 4. A worker gets only the snapshot of a job it holds."""
+    only stderr and exit 4. A worker gets only the snapshot of a job it holds, a device only the
+    files of a job it sent."""
     try:
         principal.check_job(store, caller, job_id)
         if kept:

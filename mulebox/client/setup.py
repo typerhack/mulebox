@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import actor, sshio, wheel
+from mulebox.client import actor, device_key, sshio, wheel
 from mulebox.client.remote import Remote, request
 from mulebox.version import get_version
 from mulebox.common import ssh
@@ -137,16 +137,27 @@ def find_offers(target: str, say: Say) -> None:
         say("no Docker, so projects with `compose:` cannot run here until it is installed")
 
 
-def write_client_config(target: str, say: Say) -> None:
+def write_client_config(target: str, say: Say) -> bool:
+    """Write the dev machine's config if it has none; whether it points at `target`."""
     path = client_config_path()
     if path.exists():
         current = load_client_config(path).coordinator
         if current != target:
             say(f"{path} points at {current}; left as it is. Edit `coordinator` to use {target}")
-        return
+        return current == target
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f'coordinator = "{target}"\n', encoding="utf-8")
     say(f"wrote {path}")
+    return True
+
+
+def use_device_key(say: Say) -> None:
+    """mulebox's own key for this dev machine (client/device_key.py); setup goes on without."""
+    try:
+        device_key.add(load_client_config(), say)
+    except (MuleboxError, OSError) as exc:
+        say(f"no device key: {exc}. Requests use your own ssh login; `mulebox device add` "
+            "tries again")
 
 
 def _this_mulebox() -> list[str]:
@@ -220,7 +231,8 @@ def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> No
         say(f"installing mulebox on {target}")
         install(target)
         find_offers(target, say)
-        write_client_config(target, say)
+        if write_client_config(target, say):
+            use_device_key(say)
         if holding:
             _drain(target, 0)
             holding = False

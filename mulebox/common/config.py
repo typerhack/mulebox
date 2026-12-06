@@ -1,7 +1,8 @@
 """Loading and validating mulebox configuration files.
 
 - Project config: ``.mulebox.yml`` in the repository (YAML, ``yaml.safe_load`` only).
-- Client config: ``$MULEBOX_CONFIG`` or ``~/.config/mulebox/client.toml`` (TOML).
+- Client config: ``$MULEBOX_CONFIG`` or ``~/.config/mulebox/client.toml`` (TOML), and
+  ``device.toml`` beside it when the dev machine has a device key (common/device_config.py).
 - Node config: ``~/.config/mulebox/node.toml`` on a node (TOML).
 
 Unknown keys are errors, and every :class:`ConfigError` names the file and the field.
@@ -49,10 +50,11 @@ Choices where docs/interfaces.md is silent:
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from mulebox.common import device_config
 from mulebox.common import compose, config_jobs, config_node, config_project, fresh_paths, keep_files
 from mulebox.common import isolation as isolation_rules
 from mulebox.common.config_node import DASHBOARD_MODES, DEFAULT_DASHBOARD_PORT  # noqa: F401
@@ -151,6 +153,8 @@ class ClientConfig:
     connect_timeout_s: int = 10
     feedback_repo: str | None = None
     feedback_off: tuple[str, ...] = ()  # projects whose problems are never posted
+    device_key: str | None = None  # mulebox's own key for the node (common/device_config.py)
+    device_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -260,7 +264,10 @@ def _client_config(path: Path) -> ClientConfig:
         feedback_off=reader.strings("feedback_off"),
     )
     reader.finish()
-    return config
+    device = device_config.load(path)  # beside it, not in it: older clients read this file
+    if device is None:
+        return config
+    return replace(config, device_key=device.key, device_name=device.name)
 
 
 def _roles(reader: Reader) -> tuple[str, ...]:

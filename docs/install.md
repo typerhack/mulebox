@@ -311,6 +311,19 @@ connect_timeout_s = 10
 
 `$MULEBOX_CONFIG` can name another file.
 
+`mulebox setup` also makes a key of mulebox's own for this dev machine, `~/.mulebox/keys/device`,
+and puts it on the node; from then on mulebox's requests use that key, which gives no shell
+([Security model](#security-model)). It writes `device.toml` beside client.toml (a file of its
+own, so an older mulebox still reads client.toml). On a dev machine set up before 1.65.0:
+
+```sh
+mulebox device add          # make the key, put it on the node, use it; --name to name it
+mulebox device list         # the device keys on the node
+mulebox device remove       # take this dev machine's off; mulebox uses your own login again
+```
+
+Each of these, setup and upgrades log in with your own ssh key, as before.
+
 Next: [set up a project](getting-started.md#2-decide-where-the-projects-tools-come-from).
 
 ## Toolchains
@@ -677,6 +690,17 @@ mulebox is for one owner and the projects that owner trusts. It is not a sandbox
   key cannot open a shell, submit work or speak for another worker, but it can take jobs. A job on
   the worker can read that key, like everything else of its user. Lines from before 1.61.0 get the
   worker's name when the coordinator's service starts.
+- A dev machine reaches the coordinator with a key of mulebox's own too, once `mulebox setup`
+  (or `mulebox device add`) made it: `~/.mulebox/keys/device`, whose line has `restrict`, a
+  forced command, `mulebox ssh-gate --device <name>`, and forwarding to the dashboard's port only.
+  It runs mulebox's requests, uploads and kept files of its own jobs, and the dashboard's tunnel,
+  and is refused a shell, any other port and the owner's requests (node settings, draining or
+  removing a node, answering a request for space, upgrades). Those, setup and `mulebox runner`
+  keep using your own ssh login, which stays on the dev machine, so an agent there can still use
+  it: the device key keeps the shell key out of the requests made all day, and a dev machine
+  that holds only a device key is limited for real. `mulebox device list` shows the device keys
+  on the node, `mulebox device remove [name]` takes one off, which cuts that dev machine off at
+  its next connection (docs/design.md, A key of mulebox's own).
 - The compose checks stop a CI file's assumptions from reaching past the job, not an attacker.
 - Redaction is a safety net built on patterns and on `[job_env]` values with a secret-looking
   name. Keep real secrets out of jobs: a value printed in another form is not found.

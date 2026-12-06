@@ -17,7 +17,7 @@ from collections.abc import Callable
 from typing import TextIO
 
 from mulebox.client import report
-from mulebox.common import ssh
+from mulebox.common import device_ssh, ssh
 from mulebox.common.config import ClientConfig
 
 PROBE_EVERY_S = 0.25
@@ -43,8 +43,8 @@ def open_dashboard(
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> int:
-    argv = ssh.tunnel_argv(config.coordinator, local_port, remote_port,
-                           config.connect_timeout_s)
+    argv = ssh.tunnel_argv(config.coordinator, local_port, remote_port, config.connect_timeout_s,
+                           device_ssh.tunnel(config.device_key, config.coordinator))
     url = f"http://127.0.0.1:{local_port}"
     try:
         proc = popen(argv, stdin=subprocess.DEVNULL)

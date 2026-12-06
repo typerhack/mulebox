@@ -2,7 +2,8 @@
 
 `rpc`, `rpc-upload`, `rpc-download` and `coordinator serve`. They load the node config
 (`--node-config` overrides the default path) and open the store under the staging root.
-`ssh-gate` and `authorize-worker` are for workers on other machines (worker_keys.py).
+`ssh-gate` and `authorize-worker` are for workers on other machines (worker_keys.py);
+`ssh-gate --device` and `authorize-device` for dev machines' own keys (device_gate.py).
 """
 
 import argparse
@@ -14,7 +15,7 @@ from mulebox.common import dashboard_address, error_report
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger, setup_logging
-from mulebox.coordinator import daemon, principal, rpc, worker_keys
+from mulebox.coordinator import daemon, device_gate, principal, rpc, worker_keys
 from mulebox.coordinator.node import open_local
 
 EXIT_CONFIG = 2
@@ -61,8 +62,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     _node_option(p)
     p.set_defaults(func=_download_files)
 
-    p = sub.add_parser("ssh-gate", help=argparse.SUPPRESS)  # forced by a worker key
+    p = sub.add_parser("ssh-gate", help=argparse.SUPPRESS)  # forced by a worker or device key
     p.add_argument("--worker", default=None, help=argparse.SUPPRESS)  # from its key line
+    p.add_argument("--device", default=None, help=argparse.SUPPRESS)  # from its key line
     _node_option(p)
     p.set_defaults(func=_gate)
 
@@ -71,6 +73,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("name", help="the worker's name")
     p.add_argument("--remove", action="store_true", help="take its key off instead")
     p.set_defaults(func=_authorize)
+    device_gate.register(sub)
 
     p = sub.add_parser("coordinator", help="coordinator service")
     coord = p.add_subparsers(dest="coordinator_command", metavar="<command>", required=True)
@@ -140,6 +143,8 @@ def _download_files(args: argparse.Namespace) -> int:
 
 
 def _gate(args: argparse.Namespace) -> int:
+    if args.device is not None:
+        return device_gate.gate(args, _with_store)
     try:
         if args.worker is None:  # a key line from before 1.61.0: `coordinator serve` names it
             raise worker_keys.GateRefused(

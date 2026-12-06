@@ -156,6 +156,8 @@ def _config(args: argparse.Namespace) -> int:
                             if value is not None}
     if args.cancel:
         body["cancel"] = True
+    if body:  # a change is the owner's (coordinator/principal.py); a read is anyone's
+        remote = connect(owner=True)
     view = _ask(remote, args.name, **body)
     deadline = time.monotonic() + WAIT_S
     while args.wait and view.get("pending") and not view.get("error") and view.get("online") \

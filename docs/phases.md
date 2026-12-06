@@ -1570,7 +1570,7 @@ from the skill alone.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
-- [ ] M27.12 A key of mulebox's own on the dev machine (the user's decision, 2026-12-06, after
+- [x] M27.12 A key of mulebox's own on the dev machine (the user's decision, 2026-12-06, after
       Sol and Fable): `mulebox setup` makes `~/.mulebox/keys/device` and adds it to the node's
       authorized_keys as `command="... ssh-gate --device <name>",restrict`, like a worker key, so
       mulebox's daily commands no longer run on a key that gives a shell. A LAN device role in
@@ -1580,6 +1580,23 @@ from the skill alone.
       Done when: on the real node, `check`, `wait`, `logs` and the dashboard tunnel work through
       the new key, a shell, another port and an owner-only request through it are refused, and
       removing its line cuts that dev machine off.
+      Built 2026-12-06 (1.65.0), with tests: coordinator/device_keys.py (the line, the gate's
+      commands) and device_gate.py (`ssh-gate --device`, `authorize-device`), sharing
+      coordinator/authorized_keys.py with worker keys; a `lan-device` role in principal.py, every
+      message type decided (design.md, A key of mulebox's own); `mulebox device add|list|remove`
+      and `mulebox setup` adding it (client/device_key.py); `device.toml` beside client.toml
+      (common/device_config.py), ssh with only that key and a shared connection of its own
+      (common/device_ssh.py); owner commands over the user's own login.
+      Done 2026-12-06 (1.65.0) on the real node, deployed with `setup --queued`: `mulebox device
+      add` made the key and its line; a throwaway job's `check`, `wait`, `logs` and `status` went
+      through `ssh-gate --device` (seen in the node's process list), the job recorded with the
+      device's name; `mulebox dashboard open` through the key answered 200. Through the key a
+      shell, a terminal, another command, a forward to port 22 ("administratively prohibited"),
+      `-R`, and owner requests (asks undo, machine remove, a node setting) were refused with
+      `device.key_refused`. With its line taken off, the dev machine was cut off ("Permission
+      denied"); the line was put back. Found there and fixed in 1.65.0: with the line off, ssh fell
+      back to the `IdentityFile` of the user's config and got in with the shell key; device calls
+      now read no ssh config. Not run on the node: `mulebox fetch` through the key (tests only).
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

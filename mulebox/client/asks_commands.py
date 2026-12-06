@@ -71,8 +71,12 @@ def _by(command: str) -> str:
     return f"`mulebox storage {command}` on {socket.gethostname() or 'a dev machine'}"
 
 
+OWNERS = frozenset({"answer", "undo", "agents"})  # the owner's actions (coordinator/principal.py)
+
+
 def _call(**body: Any) -> dict[str, Any]:
-    return connect().call(request(MessageType.ASKS, **body)).body
+    owner = body.get("action") in OWNERS
+    return connect(owner=owner).call(request(MessageType.ASKS, **body)).body
 
 
 def _project() -> str | None:

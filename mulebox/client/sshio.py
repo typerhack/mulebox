@@ -23,9 +23,10 @@ from mulebox.common import ssh
 CLOSE_JOIN_S = 0.05  # a control master keeps stderr open; an agent is waiting for its result
 
 
-def ssh_command(target: str, argv: Sequence[str], connect_timeout_s: int) -> list[str]:
+def ssh_command(target: str, argv: Sequence[str], connect_timeout_s: int,
+                options: Sequence[str] = ()) -> list[str]:
     """The exact command `common.ssh` runs (validated the same way)."""
-    return ssh.ssh_command(target, argv, connect_timeout_s)
+    return ssh.ssh_command(target, argv, connect_timeout_s, options)
 
 
 def check_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> None:
@@ -35,14 +36,15 @@ def check_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> No
 
 
 def run_with_file(
-    target: str, argv: Sequence[str], source: Path, *, connect_timeout_s: int = 10
+    target: str, argv: Sequence[str], source: Path, *, connect_timeout_s: int = 10,
+    options: Sequence[str] = (),
 ) -> ssh.RemoteResult:
     """Run argv on target with `source` streamed to its stdin; never reads it into memory.
 
     Raises SSHUnavailable on exit 255; any other exit code is returned (check it with
     `check_exit` after reading the reply on stdout).
     """
-    command = ssh_command(target, argv, connect_timeout_s)
+    command = ssh_command(target, argv, connect_timeout_s, options)
     with open(source, "rb") as stdin:
         try:
             proc = subprocess.run(
@@ -58,9 +60,10 @@ def run_with_file(
 class Duplex:
     """A running remote command with an open stdin (for writing) and stdout lines."""
 
-    def __init__(self, target: str, argv: Sequence[str], *, connect_timeout_s: int = 10):
+    def __init__(self, target: str, argv: Sequence[str], *, connect_timeout_s: int = 10,
+                 options: Sequence[str] = ()):
         self.target, self.argv = target, list(argv)
-        command = ssh_command(target, argv, connect_timeout_s)
+        command = ssh_command(target, argv, connect_timeout_s, options)
         try:
             self.proc = subprocess.Popen(
                 command,
