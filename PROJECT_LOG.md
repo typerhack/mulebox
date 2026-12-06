@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.60.4 - 2026-12-06 - patch
+- Design note: Remote access through a relay (M27.1), for the user to read. The pieces (mulebox-relay on the VPS, mulebox-gateway under a user of its own on the coordinator's node, a remote entry checking every request again in Python, mulebox-link on the dev machine), who could attack and what they get, inner TLS 1.3 with a private trust root and pinned keys, pairing over the LAN's SSH, 2FA asked once, the allowlist per role, remote jobs in a container with no home network, away mode's two locks, what agents may do alone, the relay's 404s, speed, revocation, the audit log, the numbers and error codes; seven points left for the user.
+
 ## 1.60.3 - 2026-12-06 - patch
 - AGENTS.md rule 6 allows a second address, mulebox's Homebrew tap `github.com/typerhack/homebrew-tap`, where docs say how to install it (the user's decision, for M28.2).
 
