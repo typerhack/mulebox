@@ -1,7 +1,6 @@
-//! Pairing a device at home (design.md, Pairing, at home only), in two requests over the SSH the
-//! dev machine already trusts: `begin` takes the device's public key, makes the trust root on the
-//! first pairing and, the first time, the owner's 2FA secret; `finish` takes the code from the
-//! authenticator app and signs the device's certificate. The rest of the table is in admin.rs.
+//! Pairing a device at home (design.md, Pairing, at home only) over the SSH the dev machine trusts:
+//! `begin` takes the device's public key, `finish` the app's code, and signs its certificate. The
+//! root and 2FA secret are `init`'s (setup.rs), the first pairing's only when trying it out.
 
 use mulebox_tls::{Algorithm, MAX_LEAF_DAYS, PublicKey, Role};
 use serde::{Deserialize, Serialize};
@@ -93,8 +92,9 @@ fn new_id() -> Result<String, Error> {
 /// Begins a pairing; one begun before and not finished is dropped.
 ///
 /// # Errors
-/// A device name or key that is not valid, a key paired under another name, or no person to set
-/// up 2FA (`remote.code_needed`).
+/// A device name or key that is not valid, a key paired under another name, 2FA not set up by
+/// `init` (`remote.two_factor_unset`), or, trying it out, no person to set it up
+/// (`remote.code_needed`).
 pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Result<Value, Error> {
     if !devices::valid_name(&ask.name) {
         return Err(refused(
@@ -117,6 +117,12 @@ pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Res
     }
     let found: Option<TwoFactor> = store.read_json(two_factor::FILE)?;
     let setup = !found.as_ref().is_some_and(|t| t.confirmed);
+    if setup && !s.setup_at_pairing {
+        return Err(refused(
+            "remote.two_factor_unset",
+            "2FA is not set up on the node: the owner runs the gateway's init step there once",
+        ));
+    }
     if setup && !ask.setup_ok {
         return Err(refused(
             "remote.code_needed",

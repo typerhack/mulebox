@@ -13,12 +13,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use mulebox_tls::{Algorithm, Key};
-use qrcode::QrCode;
-use qrcode::render::unicode::Dense1x2;
 
 const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr";
-/// An `otpauth://` address is about 120 bytes; nothing longer is drawn.
-const MAX_QR_TEXT: u64 = 1024;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -66,20 +62,10 @@ fn make_key(path: &Path) -> Result<(), String> {
 fn draw_qr() -> Result<(), String> {
     let mut text = String::new();
     std::io::stdin()
-        .take(MAX_QR_TEXT + 1)
+        .take(mulebox_common::qr::MAX_TEXT as u64 + 1)
         .read_to_string(&mut text)
         .map_err(|e| format!("stdin: {e}"))?;
-    let text = text.trim();
-    if text.is_empty() || text.len() as u64 > MAX_QR_TEXT {
-        return Err(format!("give 1 to {MAX_QR_TEXT} bytes of text on stdin"));
-    }
-    let code = QrCode::new(text.as_bytes()).map_err(|e| e.to_string())?;
-    let picture = code
-        .render::<Dense1x2>()
-        .dark_color(Dense1x2::Light)
-        .light_color(Dense1x2::Dark)
-        .quiet_zone(true)
-        .build();
+    let picture = mulebox_common::qr::draw(text.trim()).map_err(|e| format!("{e} on stdin"))?;
     println!("{picture}");
     Ok(())
 }

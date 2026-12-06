@@ -9,7 +9,8 @@
 //! ```
 //!
 //! A reply is `{"ok": true, ...}` or `{"ok": false, "error": "<code>", "message": "..."}`.
-//! Resetting 2FA is not a request: only the gateway's user runs it (`reset-2fa`).
+//! Setting 2FA up and resetting it are not requests: only the gateway's user runs them (`init`,
+//! `reset-2fa`).
 
 use serde::Deserialize;
 use serde_json::{Value, json};

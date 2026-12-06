@@ -66,7 +66,8 @@ def test_its_own_store_is_run_as_the_nodes_user(tmp_path, stand_in):
     env = {"MULEBOX_GATEWAY_STORE": str(tmp_path / "store"), "MULEBOX_GATEWAY_BIN": str(stand_in)}
     found = gateway_admin.locate(env, tmp_path)
     assert found == gateway_admin.Gateway(
-        [str(stand_in), "--store", str(tmp_path / "store"), "request"], protected=False)
+        [str(stand_in), "--store", str(tmp_path / "store"), "request", "--unprotected"],
+        protected=False)
     code, reply = gateway_admin.run(found, {"command": "list", "by": "x"})
     assert code == 1 and reply["error"] == "remote.not_paired" and reply["protected"] is False
     assert json.loads((stand_in.parent / "asked.json").read_text()) == {"command": "list",

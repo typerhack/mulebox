@@ -8,9 +8,11 @@ does), never through the relay:
 2. Its public half goes to the node's gateway (`mulebox remote-gateway`, gateway_admin.py), which
    makes the trust root at the first pairing and answers with the key's fingerprint as it saw it
    and its own key's: both are shown here, and the code compares the whole fingerprint.
-3. The first time, the gateway makes the owner's one 2FA secret, shown here as a QR code for an
-   authenticator app; only at a terminal, so an agent's output never holds it. Any later pairing
-   asks a code of the same app.
+3. The owner's one 2FA secret is made on the node by `mulebox-gateway init`, the last line of
+   the one-time sudo step, which shows its QR code there; a pairing asks a code of that app, and
+   the gateway refuses it (`remote.two_factor_unset`) until init ran. Only in the store for
+   trying it out, under the node's own user, does the first pairing make the secret, shown here
+   as a QR code, only at a terminal, so an agent's output never holds it.
 4. The code goes back; the gateway signs the device's certificate, and it is kept here
    (remote_state.py) with the gateway's key pinned.
 """

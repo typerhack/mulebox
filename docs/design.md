@@ -1826,9 +1826,10 @@ cannot swap a key:
 3. The gateway signs a certificate for it and sends back the certificate, its own public key and
    the relay's address and admission token, over the same SSH.
 4. Both sides show the same short fingerprint.
-5. 2FA is set up: the coordinator shows a QR code (in the terminal, or on the dashboard at home)
-   for an authenticator app, and the device's first code confirms it. One 2FA secret per owner,
-   shared by their devices: one entry in the app.
+5. 2FA was set up before the first pairing, by the one-time sudo step on the node, which shows a
+   QR code at the node's terminal for an authenticator app and keeps the secret once the app's
+   first code came back (Pairing as built, Setting up); a pairing asks a code of that app. One
+   2FA secret per owner, shared by their devices: one entry in the app.
 6. The device's projects are set: those it has run at home before (a new one later needs a 2FA
    code), and the pairing is in the audit log.
 
@@ -1868,10 +1869,23 @@ The details the sections above left open, decided while building it:
   and the gateway's key with their certificates, `authority.json`, `two_factor.json`,
   `devices.json`, `pending.json` and `audit.jsonl`; every file is written whole (synced, renamed)
   and 0600, a link is never followed, and one request at a time holds the store's lock.
-- **Two requests.** `pair_begin` takes the name, the key's algorithm and bits; makes the root and
-  the gateway's key (Ed25519, its certificate 90 days) on the first pairing; and, while 2FA is
-  not set up, a new secret, returned only when the dev machine says a person is at a terminal
-  (`setup_ok`), else `remote.code_needed`, so an agent's output never holds it. The pairing
+- **Setting up (1.67.0).** The root, the gateway's key (Ed25519, its certificate 90 days) and the
+  owner's 2FA secret are made by `mulebox-gateway --store <dir> init [--label <name>]`, the last
+  line of the one-time sudo step, run by the owner as the gateway's user (crates/mulebox-gateway,
+  setup.rs). It runs only with a terminal on stdin and stdout, so the secret never lands in a log;
+  shows the secret as a QR code and as text; and keeps it only once a first code from the app came
+  back (three tries, else nothing is kept but the root). That code's step counts as used. Run again
+  while 2FA is set up, it changes nothing. The user's decision: the sudo step itself makes the
+  secret, so there is never a time in which 2FA is not set up and a pairing could set it.
+- **Two requests.** `pair_begin` takes the name, the key's algorithm and bits. In the gateway's own
+  store it never makes a secret: with none confirmed it refuses with `remote.two_factor_unset`,
+  whose fix is the init line. Only in the store for trying it out, under the node's own user, does
+  the gateway get `request --unprotected` (gateway_admin.py adds it there alone; the sudoers rule
+  allows the exact `request` line, so a job cannot add it through sudo), and there the first
+  pairing makes the root and, while 2FA is not set up, a new secret, returned only when the dev
+  machine says a person is at a terminal (`setup_ok`), else `remote.code_needed`, so an agent's
+  output never holds it. A job could set 2FA up first there, as it could read the keys anyway:
+  the mode is for trying it out, and every reply says `protected: false`. The pairing
   waits 10 minutes (`pending.json`; a new one replaces it). `pair_finish` takes the code; on a
   right one it confirms a new secret, signs the device's certificate for 90 days, and records it.
 - **Codes.** RFC 6238 with HMAC-SHA1, 6 digits, 30 s, as every app reads `otpauth://`; the step
@@ -1888,11 +1902,12 @@ The details the sections above left open, decided while building it:
   under one name is not taken under another.
 - **Resetting 2FA** (a lost phone) is `mulebox-gateway --store <dir> reset-2fa`, run as the
   gateway's user on the node: not a request, so neither the dev machine nor a job can send it, and
-  the sudoers rule does not allow it. The next pairing at a terminal sets a new secret up;
-  devices stay paired. The one window left: while no 2FA is set up (before the first pairing, or
-  after a reset), whoever reaches the node's user, a job included, could set it up first; the
-  owner would see it, as `mulebox remote pair` then asks a code, and reset it.
-- **New error codes** beside those under Errors: `remote.code_locked`, `remote.pairing_expired`,
+  the sudoers rule does not allow it. Devices stay paired. The next secret, too, is made only by
+  `init`, run again by the owner; pairings are refused until then. The window of 1.66.0, in which
+  whoever reached the node's user, a job included, could set 2FA up before the owner's first
+  pairing or after a reset, is closed (1.67.0).
+- **New error codes** beside those under Errors: `remote.two_factor_unset` (1.67.0),
+  `remote.code_locked`, `remote.pairing_expired`,
   `remote.device_invalid`, `remote.request_invalid`, `remote.store`, `remote.internal`,
   `remote.not_installed` (common/error_codes.py).
 

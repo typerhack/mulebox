@@ -11,7 +11,6 @@ publish.workspace = true
 [dependencies]
 mulebox-common = { path = "../mulebox-common" }
 mulebox-tls = { path = "../mulebox-tls" }
-qrcode = { version = "0.15", default-features = false }
 serde_json = "1.0"
 
 [lints]

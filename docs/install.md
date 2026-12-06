@@ -684,10 +684,13 @@ What it does, in order:
    time, and answers with the key's fingerprint as it received it and its own key's. Both are
    printed (`3f2a 91bc 0d4e 77a1`): the first two lines must match, and mulebox compares the
    whole fingerprint itself and stops if they differ.
-3. The first time, a QR code for an authenticator app (any TOTP app) is shown in the terminal,
-   with its secret for an app that cannot scan. This is one 2FA secret for you, the owner, for
-   all your devices: one entry in the app. It is only shown at a terminal, never in an agent's
-   output, and only until the first code proves the app has it.
+3. The 2FA secret was set up once before, by the last line of the sudo step below
+   (`mulebox-gateway ... init`, at the node's terminal): it showed a QR code for an
+   authenticator app (any TOTP app), with its secret for an app that cannot scan, and kept the
+   secret only once the app's first code came back. This is one 2FA secret for you, the owner,
+   for all your devices: one entry in the app. Until it is set up, the node refuses every
+   pairing (`remote.two_factor_unset`), so nothing running as the node's user, a job included,
+   can set 2FA up before you do.
 4. Type the code the app shows. The gateway signs the device's certificate, and the dev machine
    keeps it, the root and the gateway's key (pinned) in `~/.mulebox/remote/`.
 5. The device may use from away the projects it has run at home before; the pairing is in the
@@ -711,9 +714,10 @@ mulebox remote revoke <name>   # refuse a device from now on: no code needed
   read the status alone; pairing and any 2FA code need you.
 - **Lost phone or a broken 2FA**: being at home is the recovery. On the node, as the gateway's
   user, `sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway
-  reset-2fa` forgets the secret; the next `mulebox remote pair` at a terminal sets up a new one.
-  Paired devices stay paired. This step is not reachable over mulebox's own requests, so a job
-  on the node cannot reset your 2FA.
+  reset-2fa` forgets the secret, and the `init` line of the sudo step below, run again at the
+  node's terminal, sets up a new one; pairing does not. Paired devices stay paired. Neither step
+  is reachable over mulebox's own requests, so a job on the node cannot reset or set up your
+  2FA. `init` run while 2FA is set up changes nothing.
 
 **The binaries.** Pairing uses two of mulebox's Rust programs: `mulebox-link` on the dev machine
 and `mulebox-gateway` on the node. `mulebox setup` does not install them yet (roadmap M28.2):
@@ -735,13 +739,20 @@ sudo install -o root -g root -m 755 mulebox-gateway /usr/local/bin/mulebox-gatew
 echo 'alice ALL=(mulebox-gateway) NOPASSWD: /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway request' \
   | sudo tee /etc/sudoers.d/mulebox-gateway
 sudo chmod 440 /etc/sudoers.d/mulebox-gateway && sudo visudo -cf /etc/sudoers.d/mulebox-gateway
+sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway init --label "$(hostname)"
 ```
+
+The last line sets up 2FA, at the node's own terminal (it refuses to run without one, so the
+secret never lands in a log): it makes mulebox's trust root and your 2FA secret, shows the secret
+as a QR code and as text, and asks the code your authenticator app then shows; with no right code
+in three tries it keeps nothing, and you run it again. `--label` is how the app names the entry.
 
 The binary is root's, so the node's user cannot swap it for another program run as the gateway's
 user, and the rule allows that exact command line only. An upgrade of `mulebox-gateway` is the
 same `sudo install` line again. Without that folder, the gateway keeps its store under the
 node's own user, in `~/.mulebox/gateway`, with the binary from `~/.mulebox/bin/` or the PATH: for
-trying pairing out only, as a job could read the keys there. `mulebox remote pair` and `list`
+trying pairing out only, as a job could read the keys there, and there the first `mulebox remote
+pair` at a terminal sets 2FA up itself, as no init step runs. `mulebox remote pair` and `list`
 then say "not protected". A store tried out that way should not be moved: remove
 `~/.mulebox/gateway` and pair again once the folder above exists.
 

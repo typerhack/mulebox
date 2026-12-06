@@ -43,7 +43,18 @@ impl Drop for TempStore {
     }
 }
 
+/// The mode for trying it out (`request --unprotected`), where the first pairing sets 2FA up:
+/// most pairing tests start from an empty store. init.rs tests the gateway's own store, where
+/// only `init` makes the secret.
 pub fn settings() -> Settings {
+    Settings {
+        setup_at_pairing: true,
+        ..Settings::default()
+    }
+}
+
+/// The gateway's own store: pairing never makes a secret.
+pub fn protected() -> Settings {
     Settings::default()
 }
 
