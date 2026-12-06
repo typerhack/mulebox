@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.65.2 - 2026-12-06 - patch
+- M14.20 done on the deployed dashboard: an agent's pause in the strip with its session, dev machine, folder, reason and end, jobs naming it, a queued upgrade named with who sent it, and Resume from the page lifting it.
+
 ## 1.65.1 - 2026-12-06 - patch
 - The strip of pauses did not show on the deployed dashboard: the live stream sent the queue without its pauses and replaced the first load's. The hub now sends them too, and a pause with no job behind it republishes the queue (it changes no job). Found on the real node with an agent's pause of a throwaway project.
 

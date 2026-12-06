@@ -611,7 +611,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a day, yesterday's jobs are gone from Recent, Passed and Failed and stay in History, and a
       job that finishes then shows.
 
-- [~] M14.20 Pauses say who and why (the user's ask, 2026-12-06, put first): an agent stopped
+- [x] M14.20 Pauses say who and why (the user's ask, 2026-12-06, put first): an agent stopped
       the whole node to upgrade it and the owner saw nothing. Every pause (a drain of every node
       for an upgrade, an upgrade in line, a hold, a draining node, a paused project or job) keeps
       who (the agent and its session, found from its own environment; the dev machine; the
@@ -623,6 +623,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       deployed dashboard in Edge, a pause made by an agent shows in the strip with its agent,
       session, dev machine and reason while nothing waits, a job sent then names it, and Resume
       from the page lifts it.
+      Done 2026-12-06 (1.65.1) on the deployed dashboard in the browser: an agent's pause of a
+      throwaway project showed in the strip with Claude Code, its session, the dev machine, the
+      folder, the reason and its end; jobs sent then named it in `mulebox queue`; a queued upgrade
+      showed as "setup by Claude Code (session ...)" with "upgrade to 1.65.1"; Resume, asked twice,
+      lifted the pause and the strip went. Found there and fixed 1.65.1: the live stream sent no
+      pauses, so the strip never showed.
 
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it
