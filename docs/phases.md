@@ -1475,8 +1475,8 @@ revoked device is cut off mid-stream; the relay switched off answers 404; and an
 from the skill alone.
 - [ ] M27.1 Design note in design.md, Remote access through a relay, with the decisions here: the
       threat model (a VPS or CDN owner, a stolen dev machine or device key, a hostile remote
-      worker), the messages allowed remotely, the numbers. Open: the language of the relay and of
-      the coordinator's gateway (Rust weighed for both, Python for the rest).
+      worker), the messages allowed remotely, the numbers. The relay and the coordinator's gateway
+      in Rust, with rustls (the user's decision, 2026-12-06; M28).
 - [ ] M27.2 Hardening that comes first, LAN included: caps on unpacked upload size, file count and
       manifest size (no decompression bomb in the delta or manifest), and on concurrent uploads,
       queued jobs and watch streams per caller; identity taken from the authenticated key, never
@@ -1525,6 +1525,27 @@ from the skill alone.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
+
+## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
+Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,
+slowly; 2.0.0 when no Python is left at running time, declared by the user. Why: memory-safe TLS
+on what faces the internet, a CLI that starts in milliseconds (Python takes about 0.2 s a command,
+measured 2026-12-06), less memory on nodes, one binary to install, more caught before it runs.
+Every step ships on its own: old and new parts speak the same versioned messages
+(common/protocol.py), and a part moves only once it gives the same output, `--json` and exit codes
+as the one it replaces. AGENTS.md's rules (file size, one job per module, tests) hold for Rust too.
+- [ ] M28.1 Rust in the repository: a cargo workspace, CI on Linux and macOS for x86 and ARM,
+      clippy and the line-count check, release builds and attestations (cargo-dist).
+- [ ] M28.2 Installs with no Apple signing: Homebrew through a tap of mulebox's own, an APT
+      repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
+      (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for
+      its system and chip. A binary installed by Homebrew, pip, cargo or curl carries no quarantine
+      mark, so macOS runs it. Open: the tap's address (AGENTS.md rule 6 allows one address today).
+- [ ] M28.3 The client CLI, command by command, each checked against the Python one.
+- [ ] M28.4 The coordinator.
+- [ ] M28.5 The worker.
+- [ ] M28.6 The dashboard's server (the React app stays).
+- [ ] M28.7 2.0.0, when the user declares it.
 
 ## Parking lot
 - Remote access: M27. Waking a node after a power cut or a shutdown: "restore on AC power loss"
