@@ -4,7 +4,7 @@ use std::io::Write as _;
 use std::process::{Command, Stdio};
 
 mod common;
-use common::TempStore;
+use common::{TempStore, begin_ask, device_key};
 
 fn gateway(args: &[&str], stdin: &str) -> std::process::Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_mulebox-gateway"))
@@ -70,8 +70,45 @@ fn reset_2fa_is_a_command_of_its_own() {
 
 #[test]
 fn anything_else_is_a_usage_error() {
-    for args in [&[][..], &["serve"], &["--store", "/nowhere", "pair"]] {
+    for args in [
+        &[][..],
+        &["serve"],
+        &["--store", "/nowhere", "pair"],
+        &["--store", "/nowhere", "request", "--setup"],
+        &["--store", "/nowhere", "init", "--label"],
+    ] {
         let out = gateway(args, "");
         assert_eq!(out.status.code(), Some(2), "{args:?}");
     }
+}
+
+fn pair_begin() -> String {
+    let ask = begin_ask("alice-laptop", &device_key(), true);
+    serde_json::json!({
+        "command": "pair_begin", "name": ask.name, "algorithm": ask.algorithm,
+        "public_key": ask.public_key, "setup_ok": true,
+    })
+    .to_string()
+}
+
+#[test]
+fn a_request_never_sets_2fa_up_in_the_gateways_own_store() {
+    let temp = TempStore::new();
+    let dir = temp.dir.to_str().unwrap();
+    let out = gateway(&["--store", dir, "request"], &pair_begin());
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(reply(&out)["error"], "remote.two_factor_unset");
+    let out = gateway(&["--store", dir, "request", "--unprotected"], &pair_begin());
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(reply(&out)["needs"], "setup");
+}
+
+#[test]
+fn init_runs_only_at_a_terminal() {
+    let temp = TempStore::new();
+    let out = gateway(&["--store", temp.dir.to_str().unwrap(), "init"], "123456\n");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("terminal"));
+    assert!(out.stdout.is_empty(), "no secret is printed");
+    assert!(!temp.dir.join("two_factor.json").exists());
 }

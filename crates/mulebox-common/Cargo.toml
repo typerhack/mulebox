@@ -1,12 +1,15 @@
 [package]
 name = "mulebox-common"
-description = "What mulebox's Rust parts share: the version, read from VERSION"
+description = "What mulebox's Rust parts share: the version, read from VERSION, hex and QR codes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+
+[dependencies]
+qrcode = { version = "0.15", default-features = false }
 
 [lints]
 workspace = true

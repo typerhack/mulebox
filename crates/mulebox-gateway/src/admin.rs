@@ -69,8 +69,9 @@ pub fn revoke(store: &Store, name: &str, by: &str, now: Now) -> Result<Value, Er
     Ok(json!({"device": name, "fingerprint": live.fingerprint, "revoked_at": now}))
 }
 
-/// Forgets the 2FA secret, so the next pairing sets up a new one: the way back from a lost phone.
-/// Never reachable through the coordinator: only the gateway's own user runs it, on the node.
+/// Forgets the 2FA secret: the way back from a lost phone. `init` then makes the next one (a
+/// pairing does only when trying it out). Never reachable through the coordinator: only the
+/// gateway's own user runs it, on the node.
 ///
 /// # Errors
 /// When the store cannot be written.

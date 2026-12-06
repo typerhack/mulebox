@@ -233,6 +233,9 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 [[package]]
 name = "mulebox-common"
 version = "0.0.0"
+dependencies = [
+ "qrcode",
+]
 
 [[package]]
 name = "mulebox-gateway"
@@ -253,7 +256,6 @@ version = "0.0.0"
 dependencies = [
  "mulebox-common",
  "mulebox-tls",
- "qrcode",
  "serde_json",
 ]
 

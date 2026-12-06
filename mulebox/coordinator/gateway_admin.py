@@ -12,7 +12,10 @@ Where the gateway's store is:
   `sudo -n -u <user> /usr/local/bin/mulebox-gateway`, a binary root owns, so the node's user
   cannot swap it (the one-time sudo step, docs/install.md, Pairing a dev machine).
 - else `~/.mulebox/gateway`, under the node's own user, with the binary found by rust_bins.py:
-  for trying it out; every reply then says `protected: false`, and the dev machine warns.
+  for trying it out; every reply then says `protected: false`, and the dev machine warns. Only
+  there is the gateway run with `--unprotected`, which lets the first pairing set 2FA up; in the
+  gateway's own store only `mulebox-gateway init`, in the sudo step, makes the secret, and the
+  sudoers rule allows the exact `request` line alone, so a job cannot add the flag.
 `MULEBOX_GATEWAY_STORE` names another folder (the tests).
 """
 
@@ -71,7 +74,8 @@ def locate(env: Mapping[str, str] | None = None, home: Path | None = None) -> Ga
         owner = os.getuid()
     if owner == os.getuid():
         program = rust_bins.find("mulebox-gateway", env, home)
-        return Gateway([program, "--store", str(store), "request"], protected=False)
+        return Gateway([program, "--store", str(store), "request", "--unprotected"],
+                       protected=False)
     _check_system_bin()
     user = pwd.getpwuid(owner).pw_name
     return Gateway(["sudo", "-n", "-u", user, str(SYSTEM_BIN), "--store", str(store), "request"],

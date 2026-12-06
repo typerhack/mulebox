@@ -147,6 +147,9 @@ _ALL = (
          "ask your user to pair it again at home with `mulebox remote pair`"),
     Code("remote.trust_expired", REFUSED, "the device's trust ran out (30 days unused or 90 "
          "in all)", "ask your user to pair it again at home with `mulebox remote pair`"),
+    Code("remote.two_factor_unset", USAGE, "2FA is not set up on the node, so no dev machine "
+         "can pair yet", "for the owner: the last line of the one sudo step in docs/install.md, "
+         "Pairing a dev machine (`mulebox-gateway ... init`), sets it up at the node's terminal"),
     Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
          "terminal", "ask your user only if they want this done; they run `mulebox remote "
          "pair` themselves, or give you one code for this one action (`--code`)"),

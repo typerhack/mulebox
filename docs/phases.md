@@ -1541,7 +1541,7 @@ from the skill alone.
       The coordinator's keys in a service user of their own, out of reach of jobs.
 - [~] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
-      authenticator app (TOTP), set up at pairing and checked by the coordinator, never the relay.
+      authenticator app (TOTP), set up on the node and checked by the coordinator, never the relay.
       Asked once: a device stays trusted while it is used, until 30 days unused or 90 days in all
       (then a pairing at home again); a code is asked again only for what raises exposure. A
       revoked device is refused at once and its live sessions closed.
@@ -1556,9 +1556,14 @@ from the skill alone.
       gateway's TLS. Open: the one sudo step on the node (docs/install.md, Pairing a dev
       machine), the binaries on both machines (setup does not install them before M28.2), and
       closing live sessions on revocation, which needs the gateway's service (M27.6).
-      Done when: on the real node with the gateway's user made, `mulebox remote pair` from the
-      dev machine at a terminal shows matching fingerprints and a QR code a real authenticator
-      app takes; its first code pairs the device; a second device pairs with a code and not
+      1.67.0 (the user's decision): the sudo step's last line, `mulebox-gateway ... init`, makes
+      the root and the 2FA secret at the node's terminal, kept once a first code came back; the
+      gateway's own store never makes a secret at pairing (`remote.two_factor_unset`), so no
+      job can set 2FA up before the owner, also after `reset-2fa`. With tests.
+      Done when: on the real node with the gateway's user made, the init line shows a QR code a
+      real authenticator app takes and keeps the secret with its code; `mulebox remote pair`
+      from the dev machine at a terminal shows matching fingerprints, and a code pairs the
+      device; a second device pairs with a code and not
       with a used one; five wrong codes lock pairing; `remote list` shows both and `remote
       revoke` refuses one; the store is unreadable to the node's user.
 - [ ] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on

@@ -1,6 +1,6 @@
 """`mulebox remote`: this dev machine's pairing for remote access (remote_pair.py).
 
-    mulebox remote pair [--name NAME] [--code CODE] [--json]   at home: pair, set up 2FA first
+    mulebox remote pair [--name NAME] [--code CODE] [--json]   at home: pair, with a 2FA code
     mulebox remote list [--json]                               the node's paired devices
     mulebox remote revoke NAME [--json]                        refuse a device from now on
     mulebox remote status [--json]                             this dev machine's pairing
@@ -80,6 +80,9 @@ def _list(args: argparse.Namespace) -> int:
     rows = reply.get("devices", [])
     _say(f"2FA: {reply.get('two_factor')}; "
          f"{'protected' if reply.get('protected') else 'under the node user (not protected)'}")
+    if reply.get("two_factor") == "none" and reply.get("protected"):
+        _say("2FA is set up by the last line of the sudo step on the node (`mulebox-gateway "
+             "... init`): docs/install.md, Pairing a dev machine")
     if not rows:
         _say("no device is paired; `mulebox remote pair` at home pairs this one")
     for row in rows:

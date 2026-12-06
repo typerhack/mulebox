@@ -1,6 +1,7 @@
 //! The owner's one 2FA secret (design.md, 2FA, asked once; Decided, 4): one entry in the app for
-//! all their devices. Made at the first pairing and in force once its first code came back; a
-//! code works once; wrong codes are counted per asker, and too many lock that asker out.
+//! all their devices. Made by `init` (setup.rs), or by the first pairing when trying it out, and
+//! in force once its first code came back; a code works once; wrong codes are counted per asker,
+//! and too many lock that asker out.
 
 use std::collections::BTreeMap;
 
@@ -79,6 +80,18 @@ impl TwoFactor {
 
     fn bytes(&self) -> Vec<u8> {
         totp::from_base32(&self.secret).unwrap_or_default()
+    }
+
+    /// Takes the first code from the app the owner just set up at `init`, which proves the app
+    /// has the secret: then it is confirmed, and that code's step used. Wrong codes are not
+    /// counted: whoever runs `init` is the gateway's user already.
+    pub fn confirm_first(&mut self, code: &str, now: Now) -> bool {
+        if let Match::Fresh(step) = totp::check(&self.bytes(), code, now, self.last_step) {
+            self.last_step = Some(step);
+            self.confirmed = true;
+            return true;
+        }
+        false
     }
 
     /// Checks a code from `who` at `now`, counting a wrong one. The caller saves this state
