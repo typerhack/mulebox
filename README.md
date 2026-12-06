@@ -533,6 +533,8 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 
 - **One command to set up**: `mulebox setup <node>` installs a node from the dev machine, finds what it
   offers (Docker, Playwright, toolchains), writes the dev machine's config and proves it with a first job.
+  It also puts mulebox's Rust programs for remote access in place on both machines, from the
+  release of its own version, each checked against its SHA-256.
 - **More nodes**: `mulebox setup <node> --worker-of <coordinator>` adds a worker, with a key that can
   only ask for work. Jobs go to a node that has what they need.
 - **Linux and macOS**: services run under systemd on Linux and launchd on a Mac, managed the same

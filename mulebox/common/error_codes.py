@@ -129,8 +129,8 @@ _ALL = (
     Code("device.key_invalid", USAGE, "the device's name or public key is not valid",
          "`mulebox device add` on the dev machine makes and sends both"),
     Code("remote.not_installed", USAGE, "mulebox-link (dev machine) or mulebox-gateway (node) "
-         "is not installed", "for the owner: docs/install.md, Pairing a dev machine, says where "
-         "each goes"),
+         "is not installed", "for the owner: `mulebox setup <node>` installs both; docs/install.md, "
+         "Pairing a dev machine, says what it needs"),
     Code("remote.store", FAILED, "the gateway's store on the node is missing, unsafe or cannot "
          "be run as its user", "for the owner: the one sudo step in docs/install.md, Pairing a "
          "dev machine, makes the gateway's user, store and rule"),

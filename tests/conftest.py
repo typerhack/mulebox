@@ -5,7 +5,7 @@ their own folders."""
 
 import pytest
 
-from mulebox.common import ssh_mux
+from mulebox.common import rust_release, ssh_mux
 from mulebox.coordinator import fresh_day, store
 from mulebox.worker import xcode
 
@@ -56,3 +56,12 @@ def _no_agent_around(monkeypatch):
     """The suite runs as a person: an agent that runs it (client/actor.py) changes nothing."""
     for name in _AGENT_MARKERS:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_release_downloads(monkeypatch):
+    """No test reaches GitHub: one that needs a release passes its own downloader
+    (tests/client/test_setup_rust.py)."""
+    def refuse(url):
+        raise AssertionError(f"a test tried to download {url}")
+    monkeypatch.setattr(rust_release, "download", refuse)

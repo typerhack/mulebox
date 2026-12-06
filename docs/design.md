@@ -2030,6 +2030,31 @@ version of its own, apart from mulebox's:
   `fresh-v1` or `compose-v1` today, so a newer dev machine works with an older node and says
   plainly when something needs an upgrade there.
 
+### Installing the Rust programs (M28.2, part, 1.68.0)
+
+Nobody copies a binary by hand. `mulebox setup <node>` (client/setup_rust.py) puts
+`mulebox-gateway` in the node's `~/.mulebox/bin/` and `mulebox-link` in the dev machine's, each
+for its machine's system and chip from `uname -s` and `uname -m`: static musl builds for Linux,
+and macOS builds, on x86 and ARM, the four targets binaries.yml builds.
+
+- **From the release.** On a tag, binaries.yml publishes every binary as an asset of the GitHub
+  release for that tag, `<binary>-<version>-<target>.tar.gz`, with its `.sha256` file, beside the
+  build provenance it has had since M28.1. setup downloads the exact version it is (VERSION), over
+  https only, redirects included, at most 64 MB, compares the archive with its SHA-256 before it
+  opens it, takes out the one plain file of the program's name, and writes it whole (a new file,
+  then one rename). A file that fails a check is never written, so never run
+  (common/rust_release.py). A program already there that prints this version is kept.
+- **The SHA-256 beside the file** proves the download is the file the release holds, not who made
+  it: that rests on https to GitHub and on the release workflow. The attestation proves the build;
+  setup does not check it, as `gh` is not on every dev machine.
+- **No release** (a checkout ahead of the last tag): cargo builds the program from the checkout
+  mulebox runs from, `--locked`, for a target its Rust has (client/rust_build.py). A released
+  mulebox, installed from PyPI, has no Rust sources and never builds. Else setup says what is
+  missing and how to get it, and goes on: only remote access needs these programs.
+- **Only the node user's copy.** The copy sudo runs, `/usr/local/bin/mulebox-gateway`, is
+  root's, and setup has no root: the sudo step's `install` line copies it from `~/.mulebox/bin/`,
+  first and after an upgrade.
+
 ### Revocation and a stolen device
 
 From fastest: `mulebox relay off` (all remote access ends), `mulebox remote revoke <device>`
@@ -2162,7 +2187,7 @@ mulebox/
   cli.py        single entry point: `mulebox <command>`
 tests/          mirrors the package layout
 crates/         the Rust parts (M28), one Cargo workspace (Cargo.toml at the top)
-  mulebox-common/  what they share: the version, read from VERSION when built; hex
+  mulebox-common/  what they share: the version, read from VERSION when built; hex; QR codes
   mulebox-tls/     the inner TLS: trust root, certificates, fixed settings (M27.3)
   mulebox-gateway/ the gateway on the coordinator's node: pairing, devices, 2FA (M27.4)
   mulebox-link/    the dev machine's side: its device key, the QR code (M27.4)

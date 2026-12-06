@@ -2,8 +2,8 @@
 `mulebox-gateway` on the coordinator's node.
 
 Looked for in this order: `MULEBOX_LINK_BIN` or `MULEBOX_GATEWAY_BIN` (the name's word after
-`mulebox-`), then `~/.mulebox/bin/<name>`, then the PATH. Nothing installs them yet (M28.2): until
-then they come from a release's binaries or `cargo build --release` (docs/install.md, Pairing).
+`mulebox-`), then `~/.mulebox/bin/<name>`, then the PATH. `mulebox setup` puts them in
+`~/.mulebox/bin/` (client/setup_rust.py; docs/install.md, Pairing a dev machine).
 """
 
 from __future__ import annotations

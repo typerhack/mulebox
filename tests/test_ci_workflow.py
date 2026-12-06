@@ -211,3 +211,19 @@ def test_binaries_are_built_with_provenance_and_never_for_a_pull_request():
     targets = {entry["target"] for entry in job["strategy"]["matrix"]["include"]}
     assert targets == {"x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl",
                        "aarch64-apple-darwin", "x86_64-apple-darwin"}
+
+
+def test_binaries_go_on_the_tags_release_from_a_job_that_runs_no_code():
+    from mulebox.common import rust_release
+
+    workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
+    job = workflow["jobs"]["publish"]
+    assert job["needs"] == "build" and job["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    assert job["permissions"] == {"contents": "write"}
+    uses = [step.get("uses", "") for step in job["steps"]]
+    assert not any(u.startswith("actions/checkout") for u in uses)
+    script = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "sha256sum --check" in script and "--clobber" not in script
+    # The builds setup downloads (common/rust_release.py) are the ones the workflow makes.
+    built = {entry["target"] for entry in workflow["jobs"]["build"]["strategy"]["matrix"]["include"]}
+    assert set(rust_release.TARGETS.values()) == built

@@ -56,10 +56,11 @@ def test_now_goes_ahead_and_every_step_runs_in_order(monkeypatch):
     monkeypatch.setattr(setup, "running_jobs", lambda target: ["job-1"])
     monkeypatch.setattr(setup, "install", lambda target: done.append("install"))
     monkeypatch.setattr(setup, "find_offers", lambda target, say: done.append("offers"))
+    monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: done.append("rust"))
     monkeypatch.setattr(setup, "write_client_config", lambda t, say: done.append("config"))
     monkeypatch.setattr(setup, "prove", lambda target, say: done.append("prove"))
     setup.run("build-1", lambda line: None, now=True)
-    assert done == ["login", "install", "offers", "config", "prove"]
+    assert done == ["login", "install", "offers", "rust", "config", "prove"]
 
 
 def test_a_machine_without_mulebox_has_no_jobs(monkeypatch):
@@ -116,6 +117,7 @@ def _steps(monkeypatch, drains, order):
     monkeypatch.setattr(setup, "check_login", lambda target: None)
     monkeypatch.setattr(setup, "install", lambda target: order.append("install"))
     monkeypatch.setattr(setup, "find_offers", lambda target, say: None)
+    monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: None)
     monkeypatch.setattr(setup, "write_client_config", lambda target, say: None)
     monkeypatch.setattr(setup, "prove", lambda target, say: order.append("prove"))
 

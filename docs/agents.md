@@ -167,7 +167,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `worker.key_invalid` | 2 | the worker's name or public key is not valid | give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin |
 | `device.key_refused` | 2 | a dev machine's device key asked for something it may not do | a device key runs only mulebox's requests; an owner's request takes the owner's own ssh login, which mulebox's owner commands use by themselves |
 | `device.key_invalid` | 2 | the device's name or public key is not valid | `mulebox device add` on the dev machine makes and sends both |
-| `remote.not_installed` | 2 | mulebox-link (dev machine) or mulebox-gateway (node) is not installed | for the owner: docs/install.md, Pairing a dev machine, says where each goes |
+| `remote.not_installed` | 2 | mulebox-link (dev machine) or mulebox-gateway (node) is not installed | for the owner: `mulebox setup <node>` installs both; docs/install.md, Pairing a dev machine, says what it needs |
 | `remote.store` | 1 | the gateway's store on the node is missing, unsafe or cannot be run as its user | for the owner: the one sudo step in docs/install.md, Pairing a dev machine, makes the gateway's user, store and rule |
 | `remote.internal` | 1 | the gateway failed in a way it did not expect | run it again once; if it fails again, `mulebox feedback guide` |
 | `remote.request_invalid` | 4 | the gateway could not read the request | `mulebox doctor`: the dev machine and the node must be on the same mulebox |
