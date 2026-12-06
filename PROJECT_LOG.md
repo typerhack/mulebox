@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.65.3 - 2026-12-06 - patch
+- A review of the README, the skill and the setup docs against what mulebox does now (the user's ask). Every `mulebox` command and flag they show was checked against the real command line, and all exist. Fixed: the contract and the skill told agents `mulebox hold <node> -- <cmd>`, which 1.64.0 refuses for an agent without `--reason`; the contract (schema 26), the skill and agents.md now give it, with a rule on pausing when asked. The README now has pauses with who and why (steering, the dashboard's strip, `project paused`), mulebox's own key (machines and safety, security, `mulebox device`). The skill: a list item's broken indentation, and its line on `[mulebox.internal]` moved to where things go wrong.
+
 ## 1.65.2 - 2026-12-06 - patch
 - M14.20 done on the deployed dashboard: an agent's pause in the strip with its session, dev machine, folder, reason and end, jobs naming it, a queued upgrade named with who sent it, and Resume from the page lifting it.
 

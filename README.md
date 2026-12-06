@@ -477,6 +477,10 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   only the rest.
 - **A project**: pause all its jobs and CI runs, for a set time or until resumed (`mulebox project
   pause`), or give it a level in line (`mulebox project priority`).
+- **Every pause says who and why**: a paused job, project or machine, a held node and an upgrade
+  waiting in line each name the agent and its session, the dev machine, the project and the
+  reason, in a strip on every dashboard page and in the waiting job's reason. An agent must give
+  `--reason`; a person may leave it out. Resume from the strip, asked twice.
 - **Everything at once**: the dashboard's Queue actions pause or resume every machine, and freeze or
   resume every running job.
 - **Upgrades in line**: `mulebox setup <node> --queued` waits its turn like a job, next by default or
@@ -516,6 +520,8 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   Agents window to let them apply at once, recorded.
 - **Order panel**: the rules for the order of the line, set and saved from the page.
 - **Download meters** on a job's card: bytes, total and speed, and a warning when one stalls.
+- **Pauses**: a strip on every page for each pause in force, whole-node stops first, with who made
+  it, why and when it ends, and Resume; a waiting job held up by one says so in full.
 - **Out of step**: a strip says when a dev machine, a worker or a skill runs another version, with the fix.
 - **Light and dark** themes and two meter styles, remembered per browser, and a layout that works on
   a phone. An open page reloads itself after an upgrade, once no window is open on it.
@@ -542,6 +548,10 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   back with its services, and the upgrade says why.
 - **On your own machines**: jobs travel over ssh to machines you own; no cloud service, no port open
   to the internet.
+- **A key of its own**: `mulebox setup` gives the dev machine a key for mulebox alone, limited on
+  the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
+  settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
+  and owner changes. Taking the key's line off cuts that dev machine off (`mulebox device remove`).
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked
@@ -592,7 +602,7 @@ command prints. The ones you and your agents use:
 | `mulebox first`, `up`, `down`, `last <id>` | move a waiting job in line |
 | `mulebox boost <id>`, `normal <id>` | give a job the machine first, and end that |
 | `mulebox queue rules` | show or set the rules for the order of the line |
-| `mulebox project pause`, `resume`, `paused` | hold all of a project's jobs and CI runs for a while |
+| `mulebox project pause`, `resume`, `paused` | hold all of a project's jobs and CI runs for a while; `--reason` says why (required for an agent), and `paused` shows who |
 | `mulebox project priority <project> [level]` | a project's level in line: low, normal, high |
 | `mulebox project clean`, `reset` | remove old branch folders, or a project's whole folder, on every node |
 | `mulebox project keep <project>` | keep a project's folders, or a branch's, from the automatic cleanup |
@@ -610,6 +620,7 @@ command prints. The ones you and your agents use:
 | `mulebox machine list`, `drain`, `resume`, `remove`, `check` | every node, online or not, resting with the fix; stop one taking jobs, bring it back, forget it; run its health checks now |
 | `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
+| `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
@@ -658,7 +669,8 @@ at it: "read mulebox's docs/agents.md and set this project up".
 
 mulebox is for one owner and the projects that owner trusts. A job runs as the node's user, with
 Docker, so it is not a sandbox: read the [security model](docs/install.md#security-model) before
-pointing it at a machine that holds anything else. A plain GitHub runner takes private repositories
+pointing it at a machine that holds anything else. Day to day, mulebox reaches a node with a key of its own
+that gives no shell; only setup, upgrades and owner settings use your own ssh login. A plain GitHub runner takes private repositories
 only; a public one needs an isolated runner, a fresh confined container per job
 ([why](#github-actions-on-the-same-machines)).
 

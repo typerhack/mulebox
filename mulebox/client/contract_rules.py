@@ -84,6 +84,10 @@ RULES = (
     "do not cancel other people's jobs",
     "pause, resume, first, up, down, last, boost and normal steer the line for the owner: use "
     "them only when your user asks",
+    "when your user asks you to pause a job, a project or a node, or to hold one, give "
+    "--reason \"<what for, how long>\": it is required for an agent, and the owner sees it "
+    "beside your agent name and session, which mulebox finds by itself; a waiting reason that "
+    "names who paused what and why is for the user: pass it on",
     "a waiting reason or fix after \"for the owner:\" (resume a job, project or node, end dev "
     "mode, clean storage) undoes a choice of the node's owner: tell the user, do not run it",
     "exit 1 with [mulebox.internal] on stderr is a fault in mulebox, not in the project: tell "
