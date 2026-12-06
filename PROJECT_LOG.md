@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.63.1 - 2026-12-06 - patch
+- M27.3 done: CI's rust job passed on all four machines with mulebox-tls in the workspace, and the binaries workflow still built static Linux binaries with aws-lc-rs. Keeping the coordinator's keys under a user of their own moved to M27.6, the gateway.
+
 ## 1.63.0 - 2026-12-06 - minor
 - The inner TLS of remote access (M27.3): crates/mulebox-tls, on rustls with the aws-lc-rs provider and rcgen. mulebox's own trust root (its name carries its fingerprint, so another root's certificate reads as an unknown issuer), certificates of 1 to 90 days by role (devices and nodes log in, the gateway serves, kept apart by extended key usage), keys named with their algorithm and written to new 0600 files only. Fixed settings: TLS 1.3, `X25519MLKEM768` the only key exchange, no resumption, tickets or early data, ALPN `mulebox-remote/1`, the gateway's key pinned beside the root. Tests run real handshakes in memory and assert each refusal's reason: a classical key exchange, another or a replaced root, the wrong gateway key, a device certificate serving, the gateway's logging in, an expired one, none at all, no ALPN; keys renewed mid-session.
 - `mulebox doctor` says which key exchange ssh agrees on with the node and warns on a classical one, with a `KexAlgorithms` line built from what the local ssh knows; it changes no ssh setting. On a Mac, /etc/ssh/crypto.conf lists `ecdh-sha2-nistp256` first, so the dev machine was not post-quantum to its node although both ends could be.

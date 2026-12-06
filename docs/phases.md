@@ -1501,7 +1501,7 @@ from the skill alone.
       were each refused with `worker.key_refused` and nothing written. The keys were taken off
       (authorized_keys back to its checksum) and no drill worker reached the store. Open: a real
       second worker running jobs on 1.61.0 (the node has none now; the next Mac node run covers it).
-- [~] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
+- [x] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
       private trust root on the coordinator, a certificate per device and per node, keys pinned,
       fresh session keys on every connection and every hour, no early data or session tickets.
       Post-quantum (the user's decision, 2026-12-06; design.md, Post-quantum): the hybrid
@@ -1515,8 +1515,10 @@ from the skill alone.
       found the dev machine's on a classical one, as macOS lists it first. Reviewed by Sol: three
       fixes (a jump host's exchange read as the node's, a suggested line older OpenSSH refuses, a
       certificate 5 minutes past 90 days). Done when: CI's rust job and a binaries run build it
-      on all four machines. Open: the coordinator's keys under a user of their own come with the
-      gateway (M27.6).
+      on all four machines. Done 2026-12-06 (1.63.1): CI on the branch passed, the rust job on
+      Linux and macOS for x86 and ARM, and the binaries workflow built the static Linux binaries
+      with the crypto library in the workspace. The coordinator's keys under a user of their own
+      moved to the gateway (M27.6).
       The coordinator's keys in a service user of their own, out of reach of jobs.
 - [ ] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
@@ -1530,7 +1532,7 @@ from the skill alone.
       no payload. `mulebox relay install` writes its service and web server block: a subdomain of its
       own, 404 for everything but a valid connection (also while the relay is stopped, where the
       web server would answer 502). Off by default.
-- [ ] M27.6 The coordinator's gateway: dials out to the relay only while away mode is on, checks
+- [ ] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
       each device against its devices table on every request, passes the device's identity to
       every handler, counts each device's uploads at once, queued jobs and watch streams, and
       writes an audit log (device, message, project, snapshot digest, outcome).
