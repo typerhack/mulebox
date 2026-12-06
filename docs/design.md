@@ -40,7 +40,7 @@ through the worker protocol, so more workers later are configuration, not a rewr
 - Coordinator internals: a local Unix socket between the CLI and the daemon.
 - Dashboard: HTTP(S) served on the coordinator machine (see Dashboard).
 - GitHub runners connect outbound to GitHub; nothing needs inbound internet access.
-- Away from home (M27, proposed): mulebox's own messages through a relay on a VPS, end to end
+- Away from home (M27): mulebox's own messages through a relay on a VPS, end to end
   under inner TLS 1.3, never SSH; see Remote access through a relay.
 - SQLite stays local to the coordinator and is never shared over the network.
 
@@ -1644,9 +1644,8 @@ says why.
 
 ## Remote access through a relay (M27, the user's decisions, 2026-12-06)
 
-Proposed, for the user to read before anything is built. The direction, the encryption, 2FA,
-away mode and Rust were decided by the user on 2026-12-06 after two reviews by Sol and Fable; the
-points left to decide are at the end.
+Decided by the user on 2026-12-06, after two reviews by Sol and Fable: the direction, the
+encryption, 2FA, away mode and Rust, then the seven points under Decided, at the end.
 
 **What it is for.** Using mulebox away from home: `check`, `--detach` and `wait`, `logs`,
 `cancel`, `fetch` and the rest of an agent's job commands, from any network, with the nodes at
@@ -1738,8 +1737,9 @@ cannot swap a key:
 4. Both sides show the same short fingerprint.
 5. 2FA is set up: the coordinator shows a QR code (in the terminal, or on the dashboard at home)
    for an authenticator app, and the device's first code confirms it. One 2FA secret per owner,
-   shared by their devices, or one per device: open, below.
-6. The device's projects are set (open, below), and the pairing is in the audit log.
+   shared by their devices: one entry in the app.
+6. The device's projects are set: those it has run at home before (a new one later needs a 2FA
+   code), and the pairing is in the audit log.
 
 Lost phone or a broken 2FA: pair again at home. Being at home with SSH is the recovery, as it is
 the root of trust.
@@ -1780,9 +1780,9 @@ queued, watch streams, staging disk; archives unpacked outside the store's write
 A job sent from away runs isolated in a container (Isolation per job, above), whatever
 `.mulebox.yml` and the node's floor say, and it does not reach the home network: the node's LAN,
 the router, other machines and the node's own services. Today an isolated job reaches the LAN as
-far as the firewall leaves it, so this is new; how is open, below. A remote job that cannot run in
-a container (an Apple job on a Mac node, which has no `container` level) is refused at submit,
-unless the owner allows it (open, below).
+far as the firewall leaves it, so this is new: a mulebox egress proxy (Decided, 1). A remote job
+that cannot run in a container (an Apple job on a Mac node, which has no `container` level) is
+refused at submit.
 
 ### Away mode, two locks
 
@@ -1896,24 +1896,23 @@ dashboard served from the VPS (a broken-into VPS could serve its own page); setu
 a shell from away; other people's workers. A phone app later must get its code from somewhere
 other than the relay.
 
-### Open, for the user to decide
+### Decided (the user, 2026-12-06: all seven as proposed)
 
 1. **No home network for remote jobs**, how: (a) a mulebox egress proxy: the job's network has no
    route out except a small proxy that resolves names itself and refuses private, link-local and
    the node's own addresses; no root, and it can log where jobs connect, but only HTTP(S) and git
    over HTTPS get out; or (b) firewall rules per job network (Docker's `DOCKER-USER` chain): any
-   protocol, but root, set once at `mulebox remote setup`, and harder on a Mac. Proposed: (a).
+   protocol, but root, set once at `mulebox remote setup`, and harder on a Mac. Decided: (a).
 2. **The gateway's own system user** needs root once on the coordinator's node to make it.
-   Proposed: yes, at `mulebox remote setup`. The other way, an isolation floor of `container` for
+   Decided: yes, at `mulebox remote setup`. The other way, an isolation floor of `container` for
    every job on that node, LAN jobs too, protects the keys without root but changes every job.
-3. **Which projects a device may use**: proposed, those it has run at home before, set at pairing;
+3. **Which projects a device may use**: those it has run at home before, set at pairing;
    a new one needs a 2FA code.
-4. **2FA secret**: one per owner (one entry in the app) or one per device. Proposed: one per owner.
-5. **The dashboard from away**: none in M27 (proposed), or a read-only view through mulebox-link,
+4. **2FA secret**: one per owner (one entry in the app), not one per device.
+5. **The dashboard from away**: none in M27. Later perhaps a read-only view through mulebox-link,
    its page served by the coordinator inside the inner TLS, never by the VPS.
-6. **Apple jobs from away**: refused, as a Mac gives no container (proposed), or allowed by the
-   owner per Mac node.
-7. **A coordinator on a Mac**: proposed later; M27 targets a Linux coordinator first.
+6. **Apple jobs from away**: refused, as a Mac gives no container.
+7. **A coordinator on a Mac**: later; M27 targets a Linux coordinator first.
 
 ### Done when
 

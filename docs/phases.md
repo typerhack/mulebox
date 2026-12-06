@@ -1473,12 +1473,14 @@ Done when, for all of it: from a network away from home, on the real node throug
 `check`, `--detach` and `wait`, `logs`, `cancel` and `fetch` work; the relay sees only ciphertext; a
 revoked device is cut off mid-stream; the relay switched off answers 404; and an agent uses it all
 from the skill alone.
-- [~] M27.1 Design note in design.md, Remote access through a relay, with the decisions here: the
+- [x] M27.1 Design note in design.md, Remote access through a relay, with the decisions here: the
       threat model (a VPS or CDN owner, a stolen dev machine or device key, a hostile remote
       worker), the messages allowed remotely, the numbers. The relay and the coordinator's gateway
       in Rust, with rustls (the user's decision, 2026-12-06; M28).
-      Written 2026-12-06 (1.60.4), for the user to read; seven points left for them at its end.
-      Done when: the user has read it and decided those points.
+      Written 2026-12-06 (1.60.4). Done 2026-12-06 (1.60.5): the user took all seven points as
+      proposed (an egress proxy keeps remote jobs off the home network, the gateway's own system
+      user, a device's projects those it ran at home, one 2FA secret per owner, no dashboard from
+      away in M27, Apple jobs from away refused, a Linux coordinator first).
 - [ ] M27.2 Hardening that comes first, LAN included: caps on unpacked upload size, file count and
       manifest size (no decompression bomb in the delta or manifest), and on concurrent uploads,
       queued jobs and watch streams per caller; identity taken from the authenticated key, never
