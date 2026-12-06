@@ -1,0 +1,71 @@
+name: binaries
+
+# Builds mulebox's Rust binaries for each system and chip (docs/phases.md, M28.1), each with
+# GitHub's signed record of how and from which commit it was built (build provenance, checked
+# with `gh attestation verify`). On a version tag, and by hand to try it. Publishing them
+# (Homebrew, an APT repository, PyPI wheels) is M28.2. Rules in docs/releasing.md.
+# - GitHub-hosted machines only, and never on a pull request.
+# - The id-token and attestation rights only for the job that builds, which runs only cargo.
+# - Actions pinned to a full commit.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux on musl: one static binary runs on any distribution, old glibc included.
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustup target add "${{ matrix.target }}"
+      - name: musl's C tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y -q musl-tools
+      - name: Build
+        run: cargo build --release --locked --workspace --target "${{ matrix.target }}"
+      - name: Try it
+        run: |
+          out="target/${{ matrix.target }}/release"
+          test "$("$out/mulebox-relay" --version)" = "mulebox-relay $(cat VERSION)"
+          if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/mulebox-relay")"; fi
+      - name: Pack
+        run: |
+          mkdir dist
+          name="mulebox-relay-$(cat VERSION)-${{ matrix.target }}"
+          tar -czf "dist/$name.tar.gz" -C "target/${{ matrix.target }}/release" mulebox-relay
+          (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: binaries-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error

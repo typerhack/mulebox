@@ -40,14 +40,26 @@ OWNER_ROUTE = (
     "|| 'ubuntu-24.04' }}")
 
 
+GITHUB_MACHINE = re.compile(r"(ubuntu|macos)-[\d.]+(-arm|-intel)?")
+RELEASES = {"release.yml", "binaries.yml"}
+
+
+def machines(job: dict) -> list[str]:
+    """The machines a job runs on, each of a matrix's too."""
+    if job["runs-on"] != "${{ matrix.os }}":
+        return [job["runs-on"]]
+    matrix = job["strategy"]["matrix"]
+    return matrix.get("os") or [entry["os"] for entry in matrix["include"]]
+
+
 def test_self_hosted_only_for_the_owners_own_runs():
     """A GitHub machine, or exactly the route that sends a fork's pull request and any other
-    account's run there; the release never runs on the node."""
+    account's run there; a release never runs on the node."""
     for path in WORKFLOWS:
         for name, job in load(path)["jobs"].items():
             machine = job["runs-on"]
-            if path.name == "release.yml" or "self-hosted" not in str(machine):
-                assert re.fullmatch(r"(ubuntu|macos)-[\d.]+", machine), (path, name)
+            if path.name in RELEASES or "self-hosted" not in str(machine):
+                assert all(GITHUB_MACHINE.fullmatch(m) for m in machines(job)), (path, name)
             else:
                 assert machine == OWNER_ROUTE, (path, name)
 
@@ -171,3 +183,24 @@ def test_node_runs_use_the_places_own_package_caches():
         caches = [step["with"]["cache"] for step in ci["jobs"][job]["steps"]
                   if "with" in step and "cache" in step["with"]]
         assert caches and all("runner.environment == 'github-hosted'" in c for c in caches), job
+
+
+def test_the_rust_parts_are_checked_on_every_system_and_chip():
+    job = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]["rust"]
+    assert set(machines(job)) == {"ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "macos-15-intel"}
+    commands = [step.get("run", "") for step in job["steps"]]
+    assert "cargo fmt --all --check" in commands
+    assert any("clippy" in c and "-D warnings" in c and "--locked" in c for c in commands)
+    assert any(c.startswith("cargo test") and "--locked" in c for c in commands)
+
+
+def test_binaries_are_built_with_provenance_and_never_for_a_pull_request():
+    workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
+    assert set(workflow["on"]) == {"push", "workflow_dispatch"}
+    job = workflow["jobs"]["build"]
+    assert job["permissions"] == {"contents": "read", "id-token": "write", "attestations": "write"}
+    uses = [step.get("uses", "") for step in job["steps"]]
+    assert any(u.startswith("actions/attest-build-provenance@") for u in uses)
+    targets = {entry["target"] for entry in job["strategy"]["matrix"]["include"]}
+    assert targets == {"x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl",
+                       "aarch64-apple-darwin", "x86_64-apple-darwin"}

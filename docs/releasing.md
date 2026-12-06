@@ -26,6 +26,18 @@ mulebox check
 too: `npm run lint` (eslint and the class check; plain `eslint` misses values typed into a class
 name), `npm run typecheck` and `npx vitest run`.
 
+The `rust` job checks mulebox's Rust parts (`crates/`, roadmap M28) on GitHub's machines for
+each system and chip a binary is built for, Linux and macOS on x86 and ARM (`ubuntu-24.04`,
+`ubuntu-24.04-arm`, `macos-15`, `macos-15-intel`): `cargo fmt --check`, `cargo clippy` with every
+warning an error, and `cargo test`, all `--locked`. `rust-toolchain.toml` names the Rust release,
+which rustup installs by itself. To run the same before pushing:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
 The `macos` job runs on GitHub's own `macos-15` machines, never on a node: this repository is
 public, and a Mac node has no sealed container to keep a stranger's code from the owner's files.
 GitHub sometimes gives it no machine before its time limit, and the job is cancelled with no
@@ -101,6 +113,12 @@ Only after the user has said to release.
    [PyPI](https://pypi.org/project/mulebox/). There is no token: PyPI trusts the workflow
    through trusted publishing, set on PyPI for `typerhack/mulebox`, `release.yml` and the
    repository environment `pypi`, and only the publish job may ask for that identity.
+   The same tag starts [.github/workflows/binaries.yml](../.github/workflows/binaries.yml),
+   which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, checks that
+   each prints the tag's version, packs each with its SHA-256, and has GitHub sign a record of
+   how each was built (build provenance). They are kept as the run's artifacts; publishing them
+   comes with M28.2. Check one with `gh attestation verify <file> --repo typerhack/mulebox`. The
+   workflow can also be run by hand (`gh workflow run binaries.yml`) to try a build with no tag.
 5. Install it from PyPI on a dev machine, `uv tool install mulebox` or `uv tool upgrade mulebox`,
    run `mulebox setup` from it and a real project through it: [install.md,
    Upgrade](install.md#upgrade).

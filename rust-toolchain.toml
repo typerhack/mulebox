@@ -1,0 +1,5 @@
+# The Rust release every machine and CI builds mulebox's crates with; raised on purpose only.
+[toolchain]
+channel = "1.93.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

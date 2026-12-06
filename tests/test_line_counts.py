@@ -41,3 +41,12 @@ def test_skips_top_level_docs_only(tmp_path):
     _write_lines(tmp_path / "pkg" / "docs" / "big.py", 500)
     _, failures = check_line_counts.check(tmp_path)
     assert [f.split(":")[0] for f in failures] == [str(Path("pkg") / "docs" / "big.py")]
+
+
+def test_counts_rust_and_skips_cargo_output(tmp_path):
+    (tmp_path / "crates" / "x" / "src").mkdir(parents=True)
+    _write_lines(tmp_path / "crates" / "x" / "src" / "lib.rs", 500)
+    (tmp_path / "target" / "debug").mkdir(parents=True)
+    _write_lines(tmp_path / "target" / "debug" / "build.rs", 900)
+    warnings, failures = check_line_counts.check(tmp_path)
+    assert [f.split(":")[0] for f in failures] == [str(Path("crates") / "x" / "src" / "lib.rs")]

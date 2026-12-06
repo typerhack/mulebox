@@ -1554,8 +1554,17 @@ measured 2026-12-06), less memory on nodes, one binary to install, more caught b
 Every step ships on its own: old and new parts speak the same versioned messages
 (common/protocol.py), and a part moves only once it gives the same output, `--json` and exit codes
 as the one it replaces. AGENTS.md's rules (file size, one job per module, tests) hold for Rust too.
-- [ ] M28.1 Rust in the repository: a cargo workspace, CI on Linux and macOS for x86 and ARM,
-      clippy and the line-count check, release builds and attestations (cargo-dist).
+- [~] M28.1 Rust in the repository: a cargo workspace, CI on Linux and macOS for x86 and ARM,
+      clippy and the line-count check, release builds and attestations. Not cargo-dist: it takes
+      the version from Cargo.toml, and the version lives in VERSION only; a workflow of our own
+      builds and attests instead. Built 2026-12-06 (1.62.0): Cargo.toml and rust-toolchain.toml
+      (Rust 1.93.0), crates/mulebox-common (the version from VERSION) and crates/mulebox-relay
+      (`--version` only until M27.5), `unsafe` forbidden and clippy pedantic as errors; CI's
+      `rust` job on ubuntu-24.04, ubuntu-24.04-arm, macos-15 and macos-15-intel; `.rs` in the
+      line-count check; .github/workflows/binaries.yml builds static musl binaries for Linux and
+      macOS ones on x86 and ARM, with build provenance, on a tag or by hand. Done when: CI's rust
+      job passes on all four machines, and a run of binaries.yml by hand gives four binaries that
+      print 1.62.0 and pass `gh attestation verify`.
 - [ ] M28.2 Installs with no Apple signing: Homebrew through a tap of mulebox's own, an APT
       repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
       (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for
