@@ -1481,11 +1481,19 @@ from the skill alone.
       proposed (an egress proxy keeps remote jobs off the home network, the gateway's own system
       user, a device's projects those it ran at home, one 2FA secret per owner, no dashboard from
       away in M27, Apple jobs from away refused, a Linux coordinator first).
-- [ ] M27.2 Hardening that comes first, LAN included: caps on unpacked upload size, file count and
-      manifest size (no decompression bomb in the delta or manifest), and on concurrent uploads,
-      queued jobs and watch streams per caller; identity taken from the authenticated key, never
-      from a message's body (today a worker names itself in `claim`); a default-deny list of
-      messages per role; a worker downloads only the snapshot of a job it claimed.
+- [~] M27.2 Hardening that comes first, LAN included: caps on unpacked upload size, file count and
+      manifest size (no decompression bomb in the delta or manifest); identity taken from the
+      authenticated key, never from a message's body (today a worker names itself in `claim`); a
+      default-deny list of messages per role; a worker downloads only the snapshot of a job it
+      claimed. Counting uploads, queued jobs and watch streams per caller moved to M27.6: on the
+      LAN there is one caller, the owner, with a shell; only a device can be counted.
+      Built 2026-12-06 (1.61.0), with tests on the real coordinator code: common/unpack_limits.py
+      (8 GiB, 500,000 entries, a 64 MiB list) in the manifest, the delta rebuild and every
+      extraction; coordinator/principal.py, checked before any handler; worker key lines name
+      their worker (`ssh-gate --worker <name>`), and the coordinator's service names old lines at
+      its start. Done when: on the real node with a second worker, its jobs run as before after
+      the upgrade, its key line got its name, and a request from it speaking for the other node or
+      downloading a job it does not hold is refused.
 - [ ] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
       private trust root on the coordinator, a certificate per device and per node, keys pinned,
       fresh session keys on every connection and every hour, no early data or session tickets.
@@ -1504,7 +1512,8 @@ from the skill alone.
       web server would answer 502). Off by default.
 - [ ] M27.6 The coordinator's gateway: dials out to the relay only while away mode is on, checks
       each device against its devices table on every request, passes the device's identity to
-      every handler, and writes an audit log (device, message, project, snapshot digest, outcome).
+      every handler, counts each device's uploads at once, queued jobs and watch streams, and
+      writes an audit log (device, message, project, snapshot digest, outcome).
 - [ ] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two
       connections, control and bulk, so a cancel or heartbeat never waits behind an upload;

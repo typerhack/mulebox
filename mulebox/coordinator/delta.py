@@ -13,8 +13,9 @@ import tarfile
 from typing import Any, BinaryIO
 
 from mulebox.common import manifest
+from mulebox.common.unpack_limits import Budget, UnpackLimit, read_capped
 from mulebox.coordinator import uploads
-from mulebox.coordinator.errors import BadRequest, Conflict
+from mulebox.coordinator.errors import BadRequest, Conflict, TooLarge
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
@@ -39,12 +40,17 @@ def plan(store: Store, staging: Staging, job_id: str, stream: BinaryIO) -> dict[
         raise BadRequest("file list too large")
     try:
         wanted = manifest.decode(data)
+    except UnpackLimit as exc:
+        raise TooLarge(str(exc)) from None
+    except manifest.ManifestError:
+        return {"need": None}
+    try:
         base = staging.open_base(job["project"])
         if base is None:
             return {"need": None}
         with base:
             have = manifest.read(base)
-    except (manifest.ManifestError, tarfile.TarError, EOFError):
+    except (manifest.ManifestError, UnpackLimit, tarfile.TarError, EOFError):
         return {"need": None}
     need = sorted(path for path, digest in wanted.items() if have.get(path) != digest)
     gone = sorted(have.keys() - wanted.keys())
@@ -53,23 +59,27 @@ def plan(store: Store, staging: Staging, job_id: str, stream: BinaryIO) -> dict[
     return {"need": need, "gone": gone}
 
 
-def _take_delta(delta: BinaryIO, out: tarfile.TarFile) -> tuple[set[str], set[str]]:
+def _take_delta(delta: BinaryIO, out: tarfile.TarFile,
+                budget: Budget) -> tuple[set[str], set[str]]:
     """Copy the files sent into `out`; return (their names, the names to leave out)."""
     sent, gone = set(), set()
     with tarfile.open(fileobj=delta, mode="r|gz") as tar:
         for member in tar:
             if member.name == manifest.GONE_MEMBER:
-                gone = set(json.load(tar.extractfile(member)))
+                gone = set(json.loads(read_capped(tar.extractfile(member), "the list of "
+                                                  "removed files", MAX_LIST_BYTES)))
                 continue
+            budget.take(member)
             sent.add(member.name)
             out.addfile(member, tar.extractfile(member) if member.isfile() else None)
     return sent, gone
 
 
-def _take_base(base: BinaryIO, out: tarfile.TarFile, skip: set[str]) -> None:
+def _take_base(base: BinaryIO, out: tarfile.TarFile, skip: set[str], budget: Budget) -> None:
     with tarfile.open(fileobj=base, mode="r|gz") as tar:
         for member in tar:
             if member.name not in skip:
+                budget.take(member)
                 out.addfile(member, tar.extractfile(member) if member.isfile() else None)
 
 
@@ -78,12 +88,16 @@ def _rebuild(staging: Staging, project: str, delta: BinaryIO) -> BinaryIO:
     if base is None:
         raise Conflict("the last snapshot is gone")
     whole = staging.scratch()
+    budget = Budget("the snapshot")  # what the rebuilt whole unpacks to, delta and base
     try:
         with base, tarfile.open(fileobj=whole, mode="w:gz", format=tarfile.PAX_FORMAT,
                                 compresslevel=_COMPRESS_LEVEL) as out:
-            sent, gone = _take_delta(delta, out)
-            _take_base(base, out, sent | gone)
-    except (OSError, EOFError, ValueError, tarfile.TarError) as exc:
+            sent, gone = _take_delta(delta, out, budget)
+            _take_base(base, out, sent | gone, budget)
+    except UnpackLimit as exc:
+        whole.close()
+        raise TooLarge(str(exc)) from None
+    except (OSError, EOFError, ValueError, TypeError, tarfile.TarError) as exc:
         whole.close()
         raise Conflict(f"cannot rebuild the snapshot: {exc}") from None
     return whole

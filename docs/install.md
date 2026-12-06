@@ -670,10 +670,13 @@ mulebox is for one owner and the projects that owner trusts. It is not a sandbox
   Docker socket, home folder or keys (docs/design.md, Isolation per job).
 - A worker on another machine reaches the coordinator with a key of its own. Its line in
   `authorized_keys` has `restrict` (no forwarding, no terminal) and a forced command,
-  `mulebox ssh-gate`, which runs only `mulebox rpc` and `rpc-download <job>`, and over `rpc`
-  only a worker's requests: claims, job reports, logs and runner slots. So that key cannot open a
-  shell or submit work, but it can take and report jobs, and read any job's snapshot. A job on
-  the worker can read that key, like everything else of its user.
+  `mulebox ssh-gate --worker <name>`, which runs only `mulebox rpc`, `rpc-download <job>` and
+  `rpc-upload-files <job>`, and over `rpc` only a worker's requests: claims, job reports, logs and
+  runner slots. The gate knows which worker the key is, so it acts only as that worker: it claims
+  and reports as itself, and reads the snapshot of a job only while that job is its own. So that
+  key cannot open a shell, submit work or speak for another worker, but it can take jobs. A job on
+  the worker can read that key, like everything else of its user. Lines from before 1.61.0 get the
+  worker's name when the coordinator's service starts.
 - The compose checks stop a CI file's assumptions from reaching past the job, not an attacker.
 - Redaction is a safety net built on patterns and on `[job_env]` values with a secret-looking
   name. Keep real secrets out of jobs: a value printed in another form is not found.

@@ -21,10 +21,11 @@ from typing import Any, BinaryIO, TextIO
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import api, delta, files, uploads
+from mulebox.coordinator import api, delta, files, principal, uploads
 from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
+from mulebox.coordinator.principal import OWNER, Principal
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.views import status_body
@@ -39,9 +40,9 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
             stderr: TextIO | None = None, *, clock: Callable[[], float] = time.time,
             sleep: Callable[[float], None] = time.sleep, poll_s: float = POLL_S,
             cluster_slots: int = 1, dashboard: dict[str, Any] | None = None,
-            allowed: frozenset[MessageType] | None = None) -> int:
-    """Answer one request from `stdin` on `stdout`; return the exit code. With `allowed` (a
-    worker key, coordinator/worker_keys.py), any other request type is refused."""
+            caller: Principal = OWNER) -> int:
+    """Answer one request from `stdin` on `stdout`; return the exit code. A request `caller`
+    may not send, as it is, is refused (principal.py)."""
     request_id = "unknown"
     try:
         line = read_line(stdin)
@@ -49,8 +50,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
             raise BadRequest("no request line on stdin")
         msg = decode(line)
         request_id = msg.request_id
-        if allowed is not None and msg.type not in allowed:
-            raise BadRequest(f"a worker key may not send {msg.type}")
+        principal.check(store, caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
                          poll_s=poll_s)
@@ -107,17 +107,23 @@ def _answer(work: Callable[[], dict[str, Any]], name: str, stdout: BinaryIO,
 
 
 def run_upload_files(store: Store, staging: Staging, job_id: str, sha256: str, stdin: BinaryIO,
-                     stdout: BinaryIO, stderr: TextIO | None = None) -> int:
-    """Receive the files `job_id` kept (files.py); reply with their size."""
-    return _answer(lambda: files.receive(store, staging, job_id, sha256, stdin),
-                   "rpc-upload-files", stdout, stderr)
+                     stdout: BinaryIO, stderr: TextIO | None = None, *,
+                     caller: Principal = OWNER) -> int:
+    """Receive the files `job_id` kept (files.py); reply with their size. A worker sends
+    only for a job it holds."""
+    def receive() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id)
+        return files.receive(store, staging, job_id, sha256, stdin)
+    return _answer(receive, "rpc-upload-files", stdout, stderr)
 
 
 def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
-                 stderr: TextIO | None = None, *, kept: bool = False) -> int:
+                 stderr: TextIO | None = None, *, kept: bool = False,
+                 caller: Principal = OWNER) -> int:
     """Write the snapshot of `job_id` to `stdout`, or with `kept` the files it kept; on failure
-    only stderr and exit 4."""
+    only stderr and exit 4. A worker gets only the snapshot of a job it holds."""
     try:
+        principal.check_job(store, caller, job_id)
         if kept:
             files.send(store, staging, job_id, stdout)
         else:

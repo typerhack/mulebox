@@ -1187,7 +1187,8 @@ heartbeats that already go (every 3 s for an agent job, 10 s for a CI run): no p
   queued job whose capable workers are all offline stays queued and says so.
 - Add a machine: `mulebox setup <worker> --worker-of <coordinator>` (docs/install.md, More
   machines). The worker gets a key of its own, which the coordinator lets run `mulebox rpc` and
-  `rpc-download` only, and over `rpc` only a worker's requests (`coordinator/worker_keys.py`).
+  `rpc-download` only, and over `rpc` only a worker's requests (`coordinator/worker_keys.py`),
+  each as itself and only about jobs it holds (`coordinator/principal.py`, M27.2).
   It registers with its first claim, with its slots, capabilities and toolchains. There is no
   warm-up step: toolchains install themselves on a first job (M17.3), and `mulebox warm` fills a
   project's caches on whichever machine takes it.
@@ -1761,8 +1762,10 @@ the relay: the code travels inside the inner TLS.
 ### What a device may do
 
 Every request carries the identity of the certificate it came over, set by the gateway; a name in
-a message's body is never trusted (today a worker names itself in `claim`, which M27.2 changes for
-every caller). Each role has a default-deny list:
+a message's body is never trusted. Since 1.61.0 (M27.2) the same holds for a worker's key on the
+LAN: its authorized_keys line names the worker, and the coordinator checks every request against
+that name before any handler runs (`coordinator/principal.py`), the lists below included. Each
+role has a default-deny list:
 
 | Role | May | May not |
 | --- | --- | --- |
@@ -1770,10 +1773,14 @@ every caller). Each role has a default-deny list:
 | Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
 | LAN (SSH) | as today | as today |
 
-Hostile input from a device that did authenticate is still hostile. Limits per device (numbers
-below) and for everyone (M27.2, LAN included): unpacked upload size and file count (no
-decompression bomb in a delta or a manifest), manifest size, JSON depth, uploads at once, jobs
-queued, watch streams, staging disk; archives unpacked outside the store's write lock.
+Hostile input from a device that did authenticate is still hostile. For everyone, LAN included
+(M27.2, built 1.61.0): every archive or file list from elsewhere is counted as it unpacks, entry by
+entry before it is read, and refused past 8 GiB or 500,000 entries (a list past 64 MiB), so a small
+upload cannot unpack to fill a disk (`common/unpack_limits.py`: the node's manifest and delta
+rebuild, the worker's extraction, `mulebox fetch`); a delta is rebuilt before the store's write
+lock is taken. Per device (numbers below, with the gateway, M27.6): uploads at once, jobs queued,
+watch streams, staging disk. Only a device can be counted that way: on the LAN there is one
+caller, the owner, with a shell.
 
 ### Remote jobs
 
