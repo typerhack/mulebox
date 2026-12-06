@@ -1462,15 +1462,72 @@ contract schema 22 (1.51.0) closed the contract's and skill's gaps.
       (`cannot bind to path ... Operation not permitted`) and 1.59.3 ran and followed a job to
       its pass.
 
+## M27: Remote access through a relay (the user's ask, 2026-12-06)
+Using mulebox away from home, through a relay on a VPS the owner has. Decided by the user after two
+reviews by Sol and Fable: SSH stays on the LAN and is never carried through the relay, as that would
+put a shell on the home machine, and so the home network, on the internet. Remote access speaks
+mulebox's own messages, end to end between the dev machine and the coordinator, so the relay (and
+a CDN in front of it) only moves bytes it can neither read nor forge. Security first, speed second;
+effort is no reason to leave anything out. Settings below are defaults the owner can change.
+Done when, for all of it: from a network away from home, on the real node through a real relay,
+`check`, `--detach` and `wait`, `logs`, `cancel` and `fetch` work; the relay sees only ciphertext; a
+revoked device is cut off mid-stream; the relay switched off answers 404; and an agent uses it all
+from the skill alone.
+- [ ] M27.1 Design note in design.md, Remote access through a relay, with the decisions here: the
+      threat model (a VPS or CDN owner, a stolen dev machine or device key, a hostile remote
+      worker), the messages allowed remotely, the numbers. Open: the language of the relay and of
+      the coordinator's gateway (Rust weighed for both, Python for the rest).
+- [ ] M27.2 Hardening that comes first, LAN included: caps on unpacked upload size, file count and
+      manifest size (no decompression bomb in the delta or manifest), and on concurrent uploads,
+      queued jobs and watch streams per caller; identity taken from the authenticated key, never
+      from a message's body (today a worker names itself in `claim`); a default-deny list of
+      messages per role; a worker downloads only the snapshot of a job it claimed.
+- [ ] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
+      private trust root on the coordinator, a certificate per device and per node, keys pinned,
+      fresh session keys on every connection and every hour, no early data or session tickets.
+      The coordinator's keys in a service user of their own, out of reach of jobs.
+- [ ] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
+      its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
+      authenticator app (TOTP), set up at pairing and checked by the coordinator, never the relay.
+      Asked once: a device stays trusted while it is used, until 30 days unused or 90 days in all
+      (then a pairing at home again); a code is asked again only for what raises exposure. A
+      revoked device is refused at once and its live sessions closed.
+- [ ] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
+      localhost behind the VPS's web server. It stores admission tokens and live connections only,
+      admits one coordinator per home, limits connections, bytes and handshakes per token, and logs
+      no payload. `mulebox relay install` writes its service and web server block: a subdomain of its
+      own, 404 for everything but a valid connection (also while the relay is stopped, where the
+      web server would answer 502). Off by default.
+- [ ] M27.6 The coordinator's gateway: dials out to the relay only while away mode is on, checks
+      each device against its devices table on every request, passes the device's identity to
+      every handler, and writes an audit log (device, message, project, snapshot digest, outcome).
+- [ ] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
+      background process holds the session so a warm command costs one round trip. Two
+      connections, control and bulk, so a cancel or heartbeat never waits behind an upload;
+      transfers in 4 MB chunks that resume after a drop, 256 KB frames, compression before
+      encryption; heartbeats every 20 s.
+- [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
+      access to the home network.
+- [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
+      locks together: the relay on the VPS (over SSH to the VPS) and the coordinator's gateway; both
+      end by themselves. From outside, only if the owner allowed it, and then with a 2FA code.
+      Agents may do whatever lowers exposure alone (away off, relay off, revoke a device, end
+      sessions, every status as `--json`); whatever raises it they ask the user for
+      (`mulebox away ask`, like `mulebox storage ask`), confirmed by a code or on the dashboard
+      at home, and recorded in the settings history. Error codes with fixes, the contract and the
+      skill.
+- [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
+      and its limits, whether it may be turned on from outside, limits per device, the audit log
+      and the settings history. Mockups to pick from first.
+- [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
+      certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
+      secrets unless allowed.
+Left out: hole punching (it opens a way into the home network and fails on filtered networks),
+the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
+workers. A phone app later needs its code from somewhere other than the relay.
+
 ## Parking lot
-- Remote access while away, and waking a node (the user's ask, 2026-11-16; researched, nothing
-  built). A VPS as a connector only, never a node or the coordinator: a coordinator there could make
-  the home node run any code. The node dials out to it with SSH inside TLS/WebSocket on 443
-  (wstunnel), as filtered networks block plain SSH and WireGuard; Headscale with its own DERP relay
-  on 443 if a private network for every device is wanted later. The dev machine reaches the node
-  through the VPS with SSH checked end to end, so `check`, uploads and `dashboard open` work
-  unchanged. The dashboard at a VPS address only behind a client certificate, as it has full
-  controls and no sign-in. Waking a node after a power cut or a shutdown: "restore on AC power loss"
+- Remote access: M27. Waking a node after a power cut or a shutdown: "restore on AC power loss"
   in its BIOS first; then an ESP32 with a W5500 Ethernet module on a short cable straight to the
   node's wired port (Wake-on-LAN; Wi-Fi cards rarely wake), on Wi-Fi to the VPS, pinging the node
   through the cable to tell whether it is on; a PC817 on the power-button pins if a frozen node must
