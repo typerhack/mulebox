@@ -45,7 +45,9 @@ from mulebox.common.status import STAGES
 # 24: sharded jobs: `shards:` on a job, `--shard`, group ids for wait, status, logs, cancel
 # 25: `fresh:` in .mulebox.yml, generated paths every job starts without: `project.fresh`
 # 26: pauses say who and why: an agent gives --reason to hold or pause; reasons name who
-SCHEMA = 26
+# 27: remote access pairing: `mulebox remote list|status|revoke` alone, `pair` and 2FA codes only
+#     by the user
+SCHEMA = 27
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

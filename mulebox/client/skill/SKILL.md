@@ -26,13 +26,20 @@ what it prints, and correct the file. If `mulebox contract` itself fails with `[
 the file has a mistake: the message names the key and what is allowed. Fix that key, then run
 the contract again; tell the user what you changed.
 
+Remote access (working away from home through a relay) starts with pairing a dev machine. You
+may run `mulebox remote list`, `mulebox remote status` (both `--json`) and `mulebox remote revoke
+<name>` alone: revoking lowers exposure. Pairing (`mulebox remote pair`, at home, at a terminal,
+with the user's authenticator app) and any 2FA code need the user: never ask for a code unless
+they want that action, and a code they give you (`--code`) is for that one action. An error
+`remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
+
 Before a project's first job, or after changing its toolchain, `needs` or compose files, run
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 26. Keep it current, in every session, before
+This skill was written for contract schema 27. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 26, run `mulebox skill update`, then read the
+its first line gives a schema higher than 27, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

@@ -41,3 +41,12 @@ def test_agents_md_lists_the_table():
 
 def test_an_unknown_code_gets_the_internal_fix():
     assert error_codes.fix_for("no.such") == error_codes.CODES["mulebox.internal"].fix
+
+
+def test_every_code_the_gateway_gives_is_in_the_table():
+    """The Rust gateway's refusals reach the dev machine by their code (remote_pair.ask)."""
+    named = set()
+    for path in (ROOT / "crates" / "mulebox-gateway" / "src").rglob("*.rs"):
+        named |= set(re.findall(r'"(remote\.[a-z_]+)"', path.read_text()))
+    assert {"remote.code_wrong", "remote.trust_expired"} <= named
+    assert named <= set(error_codes.CODES), named - set(error_codes.CODES)

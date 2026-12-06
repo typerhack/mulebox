@@ -552,6 +552,10 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
   settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
   and owner changes. Taking the key's line off cuts that dev machine off (`mulebox device remove`).
+- **Paired at home only**: a dev machine is paired for remote access over the SSH it already
+  trusts, never through the relay, with a 2FA code from your authenticator app. The trust root and
+  the 2FA secret live on the node under a user of their own, out of jobs' reach; a device's trust
+  ends after 30 days unused or 90 in all, and `mulebox remote revoke` ends it at once.
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked
@@ -621,6 +625,7 @@ command prints. The ones you and your agents use:
 | `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
+| `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |

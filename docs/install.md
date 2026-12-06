@@ -666,6 +666,85 @@ each. Only `slots`, `priority`, `dev`, `keep_cores`, `keep_memory` and the disk 
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.
 
+## Pairing a dev machine for remote access
+
+Remote access (docs/design.md, Remote access through a relay; roadmap M27) lets a dev machine use
+mulebox away from home through a relay on a VPS. It starts with pairing, which happens **at home
+only**: `mulebox remote pair` runs on the dev machine and talks to the node over the SSH it
+already trusts on the LAN (your own login, as `mulebox setup` does). The gateway's side lives on
+the coordinator's node, never on the relay or the VPS, which takes no part in pairing and never
+sees a key, a certificate or a code. Pairing alone opens nothing from away yet: the relay
+(M27.5) and the gateway's service (M27.6) come next.
+
+What it does, in order:
+
+1. On the dev machine, `mulebox-link` makes a new device key in `~/.mulebox/remote/` (mode 0700,
+   the key 0600). Its private half never leaves that file.
+2. The public half goes to the node's gateway, which makes mulebox's own trust root the first
+   time, and answers with the key's fingerprint as it received it and its own key's. Both are
+   printed (`3f2a 91bc 0d4e 77a1`): the first two lines must match, and mulebox compares the
+   whole fingerprint itself and stops if they differ.
+3. The first time, a QR code for an authenticator app (any TOTP app) is shown in the terminal,
+   with its secret for an app that cannot scan. This is one 2FA secret for you, the owner, for
+   all your devices: one entry in the app. It is only shown at a terminal, never in an agent's
+   output, and only until the first code proves the app has it.
+4. Type the code the app shows. The gateway signs the device's certificate, and the dev machine
+   keeps it, the root and the gateway's key (pinned) in `~/.mulebox/remote/`.
+5. The device may use from away the projects it has run at home before; the pairing is in the
+   gateway's audit log.
+
+```
+mulebox remote pair            # at home, at a terminal; --name to name it, --code to give a code
+mulebox remote status          # this dev machine's pairing and when its trust ends
+mulebox remote list            # every paired device, its state and trust (--json for both)
+mulebox remote revoke <name>   # refuse a device from now on: no code needed
+```
+
+- **Another dev machine** pairs the same way; it asks a code from the same app, as pairing a
+  device raises exposure. A code works once, for its 30 seconds (and one step either side, for
+  clocks a few seconds apart). Five wrong codes lock codes out for 15 minutes; every wrong code
+  and lock-out is in the audit log.
+- **Trust lengths**: a device stays trusted while it is used, until 30 days unused or 90 days
+  after pairing, whichever comes first. Then pair it again at home, which gives it a new key.
+- **Revoking** (a lost or stolen dev machine) takes effect at once and needs no code; the
+  revoked device stays in the list, so its jobs keep their name. An agent may revoke, list and
+  read the status alone; pairing and any 2FA code need you.
+- **Lost phone or a broken 2FA**: being at home is the recovery. On the node, as the gateway's
+  user, `sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway
+  reset-2fa` forgets the secret; the next `mulebox remote pair` at a terminal sets up a new one.
+  Paired devices stay paired. This step is not reachable over mulebox's own requests, so a job
+  on the node cannot reset your 2FA.
+
+**The binaries.** Pairing uses two of mulebox's Rust programs: `mulebox-link` on the dev machine
+and `mulebox-gateway` on the node. `mulebox setup` does not install them yet (roadmap M28.2):
+take them from a release's binaries (`gh run download` from the binaries workflow, checked with
+`gh attestation verify`), or build them from a checkout with `cargo build --release -p
+mulebox-link -p mulebox-gateway`. On the dev machine put `mulebox-link` in `~/.mulebox/bin/` or
+on the PATH (`MULEBOX_LINK_BIN` names another place).
+
+**The gateway's own user (one sudo step on the node).** The trust root, the gateway's key and the
+2FA secret must not be readable by jobs, which run as the node's user. So they live in
+`/var/lib/mulebox-gateway`, owned by a system user of their own, and the node's user may run the
+gateway's one request as that user, and nothing else. Once, on the coordinator's node, as the
+node's user (here `alice`), with the `mulebox-gateway` binary in the current folder:
+
+```
+sudo useradd --system --user-group --home-dir /var/lib/mulebox-gateway --shell /usr/sbin/nologin mulebox-gateway
+sudo install -d -o mulebox-gateway -g mulebox-gateway -m 700 /var/lib/mulebox-gateway
+sudo install -o root -g root -m 755 mulebox-gateway /usr/local/bin/mulebox-gateway
+echo 'alice ALL=(mulebox-gateway) NOPASSWD: /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway request' \
+  | sudo tee /etc/sudoers.d/mulebox-gateway
+sudo chmod 440 /etc/sudoers.d/mulebox-gateway && sudo visudo -cf /etc/sudoers.d/mulebox-gateway
+```
+
+The binary is root's, so the node's user cannot swap it for another program run as the gateway's
+user, and the rule allows that exact command line only. An upgrade of `mulebox-gateway` is the
+same `sudo install` line again. Without that folder, the gateway keeps its store under the
+node's own user, in `~/.mulebox/gateway`, with the binary from `~/.mulebox/bin/` or the PATH: for
+trying pairing out only, as a job could read the keys there. `mulebox remote pair` and `list`
+then say "not protected". A store tried out that way should not be moved: remove
+`~/.mulebox/gateway` and pair again once the folder above exists.
+
 ## Security model
 
 mulebox is for one owner and the projects that owner trusts. It is not a sandbox.
@@ -701,6 +780,14 @@ mulebox is for one owner and the projects that owner trusts. It is not a sandbox
   that holds only a device key is limited for real. `mulebox device list` shows the device keys
   on the node, `mulebox device remove [name]` takes one off, which cuts that dev machine off at
   its next connection (docs/design.md, A key of mulebox's own).
+- Pairing for remote access happens at home over that same trusted SSH, never through the relay.
+  The gateway's keys and the owner's 2FA secret live under a system user of their own on the
+  coordinator's node, out of jobs' reach (Pairing a dev machine, above). A job on the node, as
+  the node's user, can still ask the gateway what the owner's login can, but pairing a device
+  needs a code from the owner's app once 2FA is set up, and 2FA can be set up only while there
+  is none: before the first pairing, or after a reset, which needs `sudo`. So pair the first
+  device right after the sudo step, and `mulebox remote list` shows every device paired. A device's trust ends after 30 days unused or 90 in all, and
+  `mulebox remote revoke` ends it at once.
 - The compose checks stop a CI file's assumptions from reaching past the job, not an attacker.
 - Redaction is a safety net built on patterns and on `[job_env]` values with a secret-looking
   name. Keep real secrets out of jobs: a value printed in another form is not found.

@@ -76,6 +76,9 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | read a job's log again | `mulebox logs <job-id>`; old logs expire on the node, and it says so when one has (`mulebox status <job-id>` still has the result) |
 | see why a job failed, without its whole log | `mulebox logs <job-id> --summary` |
 | stop a job | `mulebox cancel <job-id>` (Ctrl-C on a running `check` also cancels) |
+| see which dev machines are paired for remote access, and this one's trust | `mulebox remote list`, `mulebox remote status` (both `--json`); alone, any time |
+| revoke a paired device (a lost or stolen dev machine) | `mulebox remote revoke <name>`: lowers exposure, so no code and no person needed |
+| pair this dev machine for remote access | only your user: `mulebox remote pair` at home, at a terminal, with their authenticator app. Never ask them for a 2FA code unless they want that action; a code given for one action (`--code`) is for that one |
 
 - The job's output arrives on stdout as if it ran locally; mulebox's own status lines go to
   stderr and start with `mulebox:`.
@@ -164,6 +167,18 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `worker.key_invalid` | 2 | the worker's name or public key is not valid | give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin |
 | `device.key_refused` | 2 | a dev machine's device key asked for something it may not do | a device key runs only mulebox's requests; an owner's request takes the owner's own ssh login, which mulebox's owner commands use by themselves |
 | `device.key_invalid` | 2 | the device's name or public key is not valid | `mulebox device add` on the dev machine makes and sends both |
+| `remote.not_installed` | 2 | mulebox-link (dev machine) or mulebox-gateway (node) is not installed | for the owner: docs/install.md, Pairing a dev machine, says where each goes |
+| `remote.store` | 1 | the gateway's store on the node is missing, unsafe or cannot be run as its user | for the owner: the one sudo step in docs/install.md, Pairing a dev machine, makes the gateway's user, store and rule |
+| `remote.internal` | 1 | the gateway failed in a way it did not expect | run it again once; if it fails again, `mulebox feedback guide` |
+| `remote.request_invalid` | 4 | the gateway could not read the request | `mulebox doctor`: the dev machine and the node must be on the same mulebox |
+| `remote.device_invalid` | 4 | the device's name, key or projects are not valid, or its key is paired under another name | `mulebox remote pair` again; `--name` takes letters, digits, dots, dashes and underscores |
+| `remote.not_paired` | 4 | no paired device has that name or key | `mulebox remote list` shows the paired devices; pairing needs your user, at home |
+| `remote.revoked` | 4 | the device was revoked | ask your user to pair it again at home with `mulebox remote pair` |
+| `remote.trust_expired` | 4 | the device's trust ran out (30 days unused or 90 in all) | ask your user to pair it again at home with `mulebox remote pair` |
+| `remote.code_needed` | 4 | this needs your user: a 2FA code, or the QR code at a terminal | ask your user only if they want this done; they run `mulebox remote pair` themselves, or give you one code for this one action (`--code`) |
+| `remote.code_wrong` | 4 | the 2FA code was wrong or already used | ask your user for the code the app shows now; a code works once, for its 30 s |
+| `remote.code_locked` | 4 | too many wrong 2FA codes: none is taken for 15 minutes | wait the time the message gives; `mulebox remote list` works meanwhile |
+| `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again |
 | `dashboard.lan` | 2 | the dashboard's LAN mode is not ready | set `lan_range` and `lan_address` under [dashboard] in node.toml |
 | `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` |
 | `runner.usage` | 2 | the runner command was not used as it can be | `mulebox runner <command> --help` shows how |

@@ -3,7 +3,8 @@
 `rpc`, `rpc-upload`, `rpc-download` and `coordinator serve`. They load the node config
 (`--node-config` overrides the default path) and open the store under the staging root.
 `ssh-gate` and `authorize-worker` are for workers on other machines (worker_keys.py);
-`ssh-gate --device` and `authorize-device` for dev machines' own keys (device_gate.py).
+`ssh-gate --device` and `authorize-device` for dev machines' own keys (device_gate.py);
+`remote-gateway` for pairing a dev machine for remote access (gateway_admin.py).
 """
 
 import argparse
@@ -15,7 +16,7 @@ from mulebox.common import dashboard_address, error_report
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger, setup_logging
-from mulebox.coordinator import daemon, device_gate, principal, rpc, worker_keys
+from mulebox.coordinator import daemon, device_gate, gateway_admin, principal, rpc, worker_keys
 from mulebox.coordinator.node import open_local
 
 EXIT_CONFIG = 2
@@ -74,6 +75,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--remove", action="store_true", help="take its key off instead")
     p.set_defaults(func=_authorize)
     device_gate.register(sub)
+    gateway_admin.register(sub)
 
     p = sub.add_parser("coordinator", help="coordinator service")
     coord = p.add_subparsers(dest="coordinator_command", metavar="<command>", required=True)

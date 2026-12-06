@@ -1,0 +1,115 @@
+//! The owner's one 2FA secret (design.md, 2FA, asked once; Decided, 4): one entry in the app for
+//! all their devices. Made at the first pairing and in force once its first code came back; a
+//! code works once; wrong codes are counted per asker, and too many lock that asker out.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::totp::{self, Match};
+use crate::{Error, Now, Settings};
+
+pub const FILE: &str = "two_factor.json";
+
+#[derive(Serialize, Deserialize)]
+pub struct TwoFactor {
+    /// Base32, as the app has it.
+    secret: String,
+    /// False until a first code proved the app has it.
+    pub confirmed: bool,
+    pub made_at: Now,
+    /// The last step a code was taken for: no code of it or before works again.
+    last_step: Option<i64>,
+    /// Wrong codes by asker: `home` at pairing, a device's fingerprint from away (M27.6).
+    #[serde(default)]
+    failures: BTreeMap<String, Failures>,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct Failures {
+    count: u32,
+    locked_until: Option<Now>,
+}
+
+/// How a code went.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Right,
+    /// Wrong or already used; `left` more before a lock-out.
+    Wrong {
+        used: bool,
+        left: u32,
+    },
+    /// This one locked the asker out, until then.
+    NowLocked {
+        until: Now,
+    },
+    /// Locked out before this code, which was not looked at.
+    Locked {
+        until: Now,
+    },
+}
+
+impl TwoFactor {
+    /// A new secret, not yet confirmed.
+    ///
+    /// # Errors
+    /// When the system gives no randomness.
+    pub fn new(now: Now) -> Result<Self, Error> {
+        Ok(Self {
+            secret: totp::base32(&totp::new_secret()?),
+            confirmed: false,
+            made_at: now,
+            last_step: None,
+            failures: BTreeMap::new(),
+        })
+    }
+
+    /// The `otpauth://` address for the QR code.
+    #[must_use]
+    pub fn uri(&self, label: &str) -> String {
+        totp::uri(&self.bytes(), label)
+    }
+
+    /// The secret as base32, for typing into an app that cannot scan.
+    #[must_use]
+    pub fn secret_text(&self) -> &str {
+        &self.secret
+    }
+
+    fn bytes(&self) -> Vec<u8> {
+        totp::from_base32(&self.secret).unwrap_or_default()
+    }
+
+    /// Checks a code from `who` at `now`, counting a wrong one. The caller saves this state
+    /// whatever the outcome, so a count or lock-out survives the request.
+    pub fn check(&mut self, who: &str, code: &str, now: Now, settings: &Settings) -> Outcome {
+        let entry = self.failures.entry(who.to_owned()).or_default();
+        if let Some(until) = entry.locked_until {
+            if now < until {
+                return Outcome::Locked { until };
+            }
+            *entry = Failures::default();
+        }
+        let found = totp::check(&self.bytes(), code, now, self.last_step);
+        let entry = self.failures.entry(who.to_owned()).or_default();
+        if let Match::Fresh(step) = found {
+            self.last_step = Some(step);
+            self.failures.remove(who);
+            return Outcome::Right;
+        }
+        entry.count += 1;
+        if entry.count >= settings.wrong_codes {
+            let until = now + settings.lock_minutes * 60;
+            *entry = Failures {
+                count: 0,
+                locked_until: Some(until),
+            };
+            return Outcome::NowLocked { until };
+        }
+        Outcome::Wrong {
+            used: found == Match::Used,
+            left: settings.wrong_codes - entry.count,
+        }
+    }
+}

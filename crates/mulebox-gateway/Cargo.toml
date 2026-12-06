@@ -1,0 +1,23 @@
+[package]
+name = "mulebox-gateway"
+description = "The coordinator's gateway for remote access: the trust root, paired devices and the owner's 2FA (docs/design.md, Remote access through a relay)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+mulebox-common = { path = "../mulebox-common" }
+mulebox-tls = { path = "../mulebox-tls" }
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+time = "0.3"
+
+[dev-dependencies]
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+
+[lints]
+workspace = true

@@ -68,6 +68,17 @@ impl Fingerprint {
             out
         })
     }
+
+    /// The first 8 bytes in four groups, `3f2a 91bc 0d4e 77a1`: what a person compares on the
+    /// dev machine and the node at pairing. The whole fingerprint is compared by the code.
+    #[must_use]
+    pub fn short(&self) -> String {
+        self.0[..8]
+            .chunks(2)
+            .map(|pair| format!("{:02x}{:02x}", pair[0], pair[1]))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
 }
 
 impl fmt::Debug for Fingerprint {
