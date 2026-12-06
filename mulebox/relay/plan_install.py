@@ -132,8 +132,7 @@ def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, 
         caddy = want.web == webserver.CADDY
         files.folder(paths.TLS, 0o750 if caddy else 0o700, group="caddy" if caddy else "")
         files.write(cert, certs.pem_text(want.cert), 0o644, web=True)
-        files.write(key, certs.pem_text(want.key), 0o640 if caddy else 0o600,
-                    group="caddy" if caddy else "", web=True)
+        files.copy(key, want.key, 0o640 if caddy else 0o600, group="caddy" if caddy else "")
         return cert, key, False
     if mode == "caddy":
         return None, None, False
@@ -177,6 +176,21 @@ class _Files:
         here = self.system.layout.at(path)
         if not here.is_dir() or here.stat().st_mode & 0o777 != mode:
             self.plan.steps.append(Step("folder", path, mode=mode, owner=owner, group=group))
+
+    def copy(self, path: str, source: str, mode: int, group: str = "") -> None:
+        """A private key: never read for the plan, often readable by root alone. Root copies it
+        at install, only if it differs; the step's text is the source file, not its content."""
+        self.ours.append(path)
+        here = self.system.layout.at(path)
+        try:  # root sees both: no step when the key there is already this one
+            if (here.is_file() and here.stat().st_mode & 0o777 == mode
+                    and here.read_text() == certs.pem_text(source)):
+                return
+        except OSError:
+            pass  # one of them is root's alone: say it may be copied
+        self.plan.steps.append(Step("copy", path, source, mode, group=group, web=True, maybe=True,
+                                    why="a private key: read by root at install, never shown; "
+                                    "written only if it differs"))
 
     def write(self, path: str, text: str, mode: int, group: str = "", web: bool = False,
               record: bool = False) -> bool:
