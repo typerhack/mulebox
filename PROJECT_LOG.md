@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.60.3 - 2026-12-06 - patch
+- AGENTS.md rule 6 allows a second address, mulebox's Homebrew tap `github.com/typerhack/homebrew-tap`, where docs say how to install it (the user's decision, for M28.2).
+
 ## 1.60.2 - 2026-12-06 - patch
 - Roadmap: M28, mulebox in Rust piece by piece to 2.0 (the user's decision). The relay and gateway of M27 come first in Rust with rustls, then the client, coordinator, worker and dashboard server, each only once it matches the Python one; installs through Homebrew, an APT repository, PyPI wheels holding the binary and a shell installer, none of which needs Apple signing.
 
