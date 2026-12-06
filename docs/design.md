@@ -1745,8 +1745,12 @@ quantum computer cannot go back and log in to a past session.
   days; the trust root can be rotated from the first version (a new root, devices paired again
   at home, the old root refused), as the root is the one long-lived key.
 - **2FA** is TOTP, an HMAC, which a quantum computer barely weakens: unchanged.
-- **SSH on the LAN**: OpenSSH 10 uses a post-quantum hybrid (`mlkem768x25519-sha256`) by default.
-  `mulebox doctor` warns when a dev machine or node would settle on a classical key exchange.
+- **SSH on the LAN**: OpenSSH offers a post-quantum hybrid since 9.0 (`sntrup761x25519`) and
+  prefers one since 10.0 (`mlkem768x25519`). A client's own settings can still put a classical
+  one first: macOS's `/etc/ssh/crypto.conf` lists `ecdh-sha2-nistp256` ahead of them, so a Mac
+  agreed on it with a node that offered both (seen 2026-12-06). mulebox does not change the
+  user's ssh settings (the user's choice): `mulebox doctor` opens one connection with `-v`,
+  reads what was agreed (`client/ssh_kex.py`), and warns with the `KexAlgorithms` line to add.
 - **The relay's outer TLS** is the web server's and the CDN's, and carries only inner ciphertext:
   not required to be post-quantum.
 
