@@ -1560,6 +1560,10 @@ from the skill alone.
       the root and the 2FA secret at the node's terminal, kept once a first code came back; the
       gateway's own store never makes a secret at pairing (`remote.two_factor_unset`), so no
       job can set 2FA up before the owner, also after `reset-2fa`. With tests.
+      Open (the user's call, 2026-12-06, to think over later): which projects a device may use
+      from away. Pairing gives every project in the node's history, from any dev machine or CI,
+      drill projects included (about 90 on the real node); a narrower rule, such as projects
+      this device sent jobs for lately that still have a folder, is not decided.
       Done when: on the real node with the gateway's user made, the init line shows a QR code a
       real authenticator app takes and keeps the secret with its code; `mulebox remote pair`
       from the dev machine at a terminal shows matching fingerprints, and a code pairs the

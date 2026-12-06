@@ -46,7 +46,8 @@ It checks the login, installs mulebox on the machine, finds out whether Docker w
 fills `capabilities` if that list is empty, puts mulebox's Rust programs for remote access in
 place on the node and here (Pairing a dev machine, The binaries; a missing one is said, and the
 rest goes on), writes `~/.config/mulebox/client.toml` if you have none, and runs a first job
-through the real queue. Each step that fails says what to do. Run it
+through the real queue; when every node is paused, it leaves that job out and says who paused
+them, as the job would wait for a resume. Each step that fails says what to do. Run it
 again at any time, also to upgrade: `node.toml` is kept, and it stops if jobs are running unless
 you add `--queued` (below), `--when-idle`, which waits for them while new jobs wait in line, or
 `--now`.
