@@ -1598,6 +1598,13 @@ from the skill alone.
       install changes nothing, `mulebox relay check m.example.com --vps <vps>` passes with the relay
       on, the relay off answers 404, and `uninstall` leaves the web server's other sites as they
       were.
+      Run 2026-12-06 (1.69.1) on the owner's VPS (nginx with one site, behind Cloudflare, its
+      origin certificate already covering the name): `plan` then `install` passed, the owner's site
+      answering as before and every address of the name 404 with the relay off; `relay check` from
+      the dev machine passed every check with the relay on, a request through the public name
+      reaching the relay with the client's address. Found there and fixed 1.69.1: `plan` stopped on
+      a private key only root reads. Open: a second install as root changing nothing, and
+      `uninstall` (on a throwaway name, not the owner's relay).
 - [ ] M27.13 The relay as a Docker image (the user's ask, 2026-12-06): a small image of the relay
       published with each release (GitHub's container registry, signed and with build provenance
       like the binaries), and `mulebox relay install --docker` running it in place of the system

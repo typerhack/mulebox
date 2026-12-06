@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.69.2 - 2026-12-06 - patch
+- M27.5 run on a real VPS behind Cloudflare: plan, install and `relay check` passed, the other site untouched (docs/phases.md). Docs only.
+
 ## 1.69.1 - 2026-12-06 - patch
 - `mulebox relay plan` with a given certificate stopped with an internal error when the VPS's user could not read the private key, as with a Cloudflare origin key root alone reads. Found on a real VPS. The key is now a copy step: the plan names its source and never reads it, the digest leaves it out, and root copies it at install only when it differs.
 - Roadmap: M27.13, the relay as a Docker image (the user's ask).
