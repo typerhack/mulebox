@@ -1539,7 +1539,7 @@ from the skill alone.
       with the crypto library in the workspace. The coordinator's keys under a user of their own
       moved to the gateway (M27.6).
       The coordinator's keys in a service user of their own, out of reach of jobs.
-- [~] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
+- [x] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
       authenticator app (TOTP), set up on the node and checked by the coordinator, never the relay.
       Asked once: a device stays trusted while it is used, until 30 days unused or 90 days in all
@@ -1570,6 +1570,16 @@ from the skill alone.
       device; a second device pairs with a code and not
       with a used one; five wrong codes lock pairing; `remote list` shows both and `remote
       revoke` refuses one; the store is unreadable to the node's user.
+      Done 2026-12-06 (1.68.1) on the real node: `mulebox setup` put both programs in place from
+      the 1.68.0 release, checked by SHA-256; the sudo step made the gateway's user, its 0700
+      store, root's copy and the sudo rule (checked by `visudo`); the init line's QR code went
+      into the owner's authenticator app and its code kept the secret. `mulebox remote pair` on
+      the dev machine showed the same fingerprints on both sides and paired with a code. A second
+      device, a throwaway container: five wrong codes locked codes for 15 minutes, a sixth was
+      refused; after the lock it paired with a fresh code, the same code was then refused;
+      `remote list` showed both, `remote revoke` made it revoked and its status said so. The
+      node's user cannot list the store, and sudo allows it only the exact `request` line. The
+      container and its image were removed.
 - [ ] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
       localhost behind the VPS's web server. It stores admission tokens and live connections only,
       admits one coordinator per home, limits connections, bytes and handshakes per token, and logs
