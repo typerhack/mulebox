@@ -68,7 +68,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | see the queue | `mulebox queue`; `--json` gives every job with its place and why it waits |
 | past results, such as the last pass on main | `mulebox history` (this project; `--all`, `--result`, `--job`, `--search`, `--json`) |
 | one JSON object at the end instead of text | `--json` on `check`, `run`, `wait`, `cancel`, `ok`, `fetch`, `hold` and `logs`: output on stderr, then `{"exit", "notices", ...the result}` on stdout |
-| hold a node for your user, only when they ask (a benchmark, a look by hand) | `mulebox hold <node> -- <cmd>`; no job starts there until it ends. With no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for` (2h) |
+| hold a node for your user, only when they ask (a benchmark, a look by hand) | `mulebox hold <node> --reason "<why>" -- <cmd>` (`--reason` is required for an agent); no job starts there until it ends. With no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for` (2h) |
 | ask for more disk space for mulebox, only with your user's yes | `mulebox storage ask --size <size> --reason "<why>"`; the owner answers on the dashboard, and your next command tells you |
 | a node in dev mode, being set up | it takes only jobs sent with `--on <node>`; use that only when your user asks |
 | list every project that has run on this node | `mulebox projects` |

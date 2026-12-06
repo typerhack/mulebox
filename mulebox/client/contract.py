@@ -44,7 +44,8 @@ from mulebox.common.status import STAGES
 # 22: commands the skill names, `queue --json`; 23: `history`, --json end objects
 # 24: sharded jobs: `shards:` on a job, `--shard`, group ids for wait, status, logs, cancel
 # 25: `fresh:` in .mulebox.yml, generated paths every job starts without: `project.fresh`
-SCHEMA = 25
+# 26: pauses say who and why: an agent gives --reason to hold or pause; reasons name who
+SCHEMA = 26
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -62,7 +63,7 @@ COMMANDS = {
     "on_one_node": "mulebox check --on <node>",
     "one_shard_alone": "mulebox check <job> --shard <name>",
     "fetch_kept_files": "mulebox fetch <job-id>",
-    "hold_a_node_when_asked": "mulebox hold <node> -- <cmd>",
+    "hold_a_node_when_asked": 'mulebox hold <node> --reason "<why>" -- <cmd>',
     "prepare_ahead": "mulebox warm [job]",
     "follow_it": "mulebox events --job <job-id> --json",
     "its_state": "mulebox status <job-id>",

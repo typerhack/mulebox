@@ -30,9 +30,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 25. Keep it current, in every session, before
+This skill was written for contract schema 26. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 25, run `mulebox skill update`, then read the
+its first line gives a schema higher than 26, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -153,8 +153,8 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
         e2e:
           run: npx playwright test
           keep: [playwright-report/, test-results/**/*.png]
- The job's
-  end names the command, `mulebox fetch <job-id>`, which puts them in `.mulebox/files/<job-id>/`
+
+  The job's end names the command, `mulebox fetch <job-id>`, which puts them in `.mulebox/files/<job-id>/`
   (git-ignored) and lists what arrived. Only files the job wrote or changed are kept: one left in
   the node's folder by an earlier run is named as left out. They are kept 7 days, up to 200 MB a
   job; past that the smallest go first and the rest are named. Read a failed browser test's screenshots there, not in the log.
@@ -179,7 +179,7 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   `job_id`, `outcome`, `exit_code`, `tests` and, when it failed, `summary`. `keep:` applies to every shard, so a shard that makes none of it says it kept nothing:
   that is fine. `fetch` puts each shard's files in `.mulebox/files/<group>/<shard>/`. To work on
   one failing shard: `mulebox check <job> --shard <name>`, which also takes `--from-stage`.
-- `mulebox hold <node> -- <cmd>` holds a node for a person, so no job starts there, until the
+- `mulebox hold <node> --reason "<why>" -- <cmd>` holds a node for a person, so no job starts there, until the
   command ends; with no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for`
   (2 hours by default). Use it only when your user asks for it; `mulebox check` and `mulebox run`
   need no hold.
@@ -196,8 +196,7 @@ owner:" names one (a paused job, a drained node, a node in dev mode, `mulebox st
 tell the user what it says, do not run it. When your user does ask you to pause a job, a
 project or a node, or to hold one, add `--reason "<what for, how long>"`: it is required for an
 agent, and the owner and every other agent see it beside your name and session, which mulebox
-finds by itself. A waiting reason names who paused what and why: pass that on. Exit 1 with `[mulebox.internal]` on stderr is a fault in mulebox, not
-in the project.
+finds by itself. A waiting reason names who paused what and why: pass that on.
 
 ## Package caches and services
 
@@ -281,6 +280,7 @@ different versions, tell the user.
   user (the node is off, a node to set up), tell them, with the code. With `--json`, the same
   is on stdout as `{"error": {"code", "message", "fix", "exit"}}`. The contract lists every
   code (`errors`).
+- Exit 1 with `[mulebox.internal]` on stderr is a fault in mulebox, not in the project.
 - mulebox itself did something wrong (a wrong result, a job that could not start with no clear
   reason, a confusing message): tell the user what happened, with the command, the exit code
   and every job id involved. Copy what mulebox printed now: some notices are in no log. If they
