@@ -1,0 +1,84 @@
+//! The devices table and 2FA as the owner sees and changes them: `list`, `revoke` (lowers
+//! exposure, so no code) and `reset_2fa` (the gateway's own user only, never a request).
+
+use serde_json::{Value, json};
+
+use crate::audit::{self, Record};
+use crate::authority;
+use crate::devices::{self, Devices};
+use crate::store::Store;
+use crate::two_factor::{self, TwoFactor};
+use crate::{Error, Now, Settings};
+
+/// Every device, with its state and when its trust ends, and the state of 2FA.
+///
+/// # Errors
+/// When the store does not read.
+pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
+    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let factor: Option<TwoFactor> = store.read_json(two_factor::FILE)?;
+    let authority = authority::load(store)?;
+    let rows: Vec<Value> = table
+        .devices
+        .iter()
+        .map(|d| {
+            json!({
+                "name": d.name,
+                "fingerprint": d.fingerprint,
+                "short": d.short(),
+                "algorithm": d.algorithm,
+                "projects": d.projects,
+                "paired_at": d.paired_at,
+                "last_used": d.last_used,
+                "trust_ends": d.trust_ends(s),
+                "state": d.state(now, s).name(),
+                "revoked_at": d.revoked_at,
+                "revoked_why": d.revoked_why,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "devices": rows,
+        "two_factor": match factor { None => "none", Some(f) if !f.confirmed => "waiting", Some(_) => "set" },
+        "root": authority.as_ref().map(|a| a.root.fingerprint().text()),
+        "gateway_pin": authority.as_ref().map(|a| a.gateway_pin.text()),
+        "unused_days": s.unused_days,
+        "total_days": s.total_days,
+    }))
+}
+
+/// Revokes a device: refused from now on. Lowers exposure, so it needs no code.
+///
+/// # Errors
+/// `remote.not_paired` when no live device has that name.
+pub fn revoke(store: &Store, name: &str, by: &str, now: Now) -> Result<Value, Error> {
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let Some(live) = table.live(name).cloned() else {
+        return Err(Error::refused(
+            "remote.not_paired",
+            format!("no paired device is called {name:?}"),
+        ));
+    };
+    let mut record = Record::new(now, "revoked");
+    record.device = Some(name);
+    record.fingerprint = Some(&live.fingerprint);
+    record.by = Some(by);
+    audit::write(store, &record)?;
+    table.revoke(name, now, &format!("revoked by {by}"));
+    store.write_json(devices::FILE, &table)?;
+    Ok(json!({"device": name, "fingerprint": live.fingerprint, "revoked_at": now}))
+}
+
+/// Forgets the 2FA secret, so the next pairing sets up a new one: the way back from a lost phone.
+/// Never reachable through the coordinator: only the gateway's own user runs it, on the node.
+///
+/// # Errors
+/// When the store cannot be written.
+pub fn reset_2fa(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
+    let mut record = Record::new(now, "two_factor_reset");
+    record.by = Some(by);
+    audit::write(store, &record)?;
+    store.remove(two_factor::FILE)?;
+    store.remove(crate::pairing::PENDING)?;
+    Ok(json!({"two_factor": "none"}))
+}

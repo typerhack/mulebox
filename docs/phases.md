@@ -1539,12 +1539,28 @@ from the skill alone.
       with the crypto library in the workspace. The coordinator's keys under a user of their own
       moved to the gateway (M27.6).
       The coordinator's keys in a service user of their own, out of reach of jobs.
-- [ ] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
+- [~] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
       authenticator app (TOTP), set up at pairing and checked by the coordinator, never the relay.
       Asked once: a device stays trusted while it is used, until 30 days unused or 90 days in all
       (then a pairing at home again); a code is asked again only for what raises exposure. A
       revoked device is refused at once and its live sessions closed.
+      Built 2026-12-06 (1.66.0), with tests (design.md, Pairing as built):
+      crates/mulebox-gateway (the root made at the first pairing, the devices table with its
+      trust, signing, one TOTP secret per owner with a code used once and 5 wrong then 15
+      minutes locked out, revocation, an audit record of each), crates/mulebox-link (the
+      device key and the QR code), `mulebox remote pair|list|status|revoke` on the dev machine
+      and `mulebox remote-gateway` on the node, over the user's own SSH. The Rust tests move the
+      clock by hand (code window, reuse, lock-out, trust expiry); a Python test pairs end to end
+      with the real binaries and a stand-in for ssh; a certificate it signs logs in to the
+      gateway's TLS. Open: the one sudo step on the node (docs/install.md, Pairing a dev
+      machine), the binaries on both machines (setup does not install them before M28.2), and
+      closing live sessions on revocation, which needs the gateway's service (M27.6).
+      Done when: on the real node with the gateway's user made, `mulebox remote pair` from the
+      dev machine at a terminal shows matching fingerprints and a QR code a real authenticator
+      app takes; its first code pairs the device; a second device pairs with a code and not
+      with a used one; five wrong codes lock pairing; `remote list` shows both and `remote
+      revoke` refuses one; the store is unreadable to the node's user.
 - [ ] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
       localhost behind the VPS's web server. It stores admission tokens and live connections only,
       admits one coordinator per home, limits connections, bytes and handshakes per token, and logs

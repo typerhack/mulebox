@@ -128,6 +128,34 @@ _ALL = (
          "owner's own ssh login, which mulebox's owner commands use by themselves"),
     Code("device.key_invalid", USAGE, "the device's name or public key is not valid",
          "`mulebox device add` on the dev machine makes and sends both"),
+    Code("remote.not_installed", USAGE, "mulebox-link (dev machine) or mulebox-gateway (node) "
+         "is not installed", "for the owner: docs/install.md, Pairing a dev machine, says where "
+         "each goes"),
+    Code("remote.store", FAILED, "the gateway's store on the node is missing, unsafe or cannot "
+         "be run as its user", "for the owner: the one sudo step in docs/install.md, Pairing a "
+         "dev machine, makes the gateway's user, store and rule"),
+    Code("remote.internal", FAILED, "the gateway failed in a way it did not expect",
+         "run it again once; if it fails again, `mulebox feedback guide`"),
+    Code("remote.request_invalid", REFUSED, "the gateway could not read the request",
+         "`mulebox doctor`: the dev machine and the node must be on the same mulebox"),
+    Code("remote.device_invalid", REFUSED, "the device's name, key or projects are not valid, "
+         "or its key is paired under another name", "`mulebox remote pair` again; `--name` "
+         "takes letters, digits, dots, dashes and underscores"),
+    Code("remote.not_paired", REFUSED, "no paired device has that name or key",
+         "`mulebox remote list` shows the paired devices; pairing needs your user, at home"),
+    Code("remote.revoked", REFUSED, "the device was revoked",
+         "ask your user to pair it again at home with `mulebox remote pair`"),
+    Code("remote.trust_expired", REFUSED, "the device's trust ran out (30 days unused or 90 "
+         "in all)", "ask your user to pair it again at home with `mulebox remote pair`"),
+    Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
+         "terminal", "ask your user only if they want this done; they run `mulebox remote "
+         "pair` themselves, or give you one code for this one action (`--code`)"),
+    Code("remote.code_wrong", REFUSED, "the 2FA code was wrong or already used",
+         "ask your user for the code the app shows now; a code works once, for its 30 s"),
+    Code("remote.code_locked", REFUSED, "too many wrong 2FA codes: none is taken for 15 "
+         "minutes", "wait the time the message gives; `mulebox remote list` works meanwhile"),
+    Code("remote.pairing_expired", REFUSED, "no pairing waits for a code (10 minutes passed, or "
+         "another began)", "`mulebox remote pair` again"),
     Code("dashboard.lan", USAGE, "the dashboard's LAN mode is not ready",
          "set `lan_range` and `lan_address` under [dashboard] in node.toml"),
     Code("dashboard.listen", FAILED, "the dashboard could not listen on its address",

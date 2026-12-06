@@ -108,3 +108,11 @@ fn a_certificate_spans_at_most_its_days_and_names_its_role() {
     let aki = x509_parser::oid_registry::OID_X509_EXT_AUTHORITY_KEY_IDENTIFIER;
     assert!(cert.extensions().iter().any(|e| e.oid == aki));
 }
+
+#[test]
+fn a_short_fingerprint_is_the_first_eight_bytes_in_four_groups() {
+    let fingerprint = key(Algorithm::Ed25519).fingerprint();
+    let short = fingerprint.short();
+    assert_eq!(short.len(), 19, "{short}");
+    assert_eq!(short.replace(' ', ""), fingerprint.text()[7..23]);
+}

@@ -84,6 +84,7 @@ TAUGHT = (
     ("summarised", "quiet log"),
     ("30 days", "stages remain"),
     ("upgraded together",),
+    ("mulebox remote revoke", "authenticator"),
 )
 
 

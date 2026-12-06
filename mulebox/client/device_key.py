@@ -18,9 +18,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import dev_machine
-from mulebox.client.remote import Remote, remote_program
-from mulebox.common import device_config, ssh
+from mulebox.client import dev_machine, owner_ssh
+from mulebox.client.remote import Remote
+from mulebox.common import device_config
 from mulebox.common.device_config import NAME
 from mulebox.common.config import ClientConfig, client_config_path
 from mulebox.common.errors import MuleboxError
@@ -73,16 +73,14 @@ def _keygen(args: list[str]) -> str:
 
 def _node(config: ClientConfig, args: list[str], stdin: bytes | None = None) -> str:
     """`mulebox <args>` on the coordinator's node, over the user's own login."""
-    result = ssh.run_remote(config.coordinator, [remote_program(config.remote_bin), *args],
-                            stdin=stdin, timeout_s=KEY_TIMEOUT_S,
-                            connect_timeout_s=config.connect_timeout_s, check=False)
-    if result.exit_code != 0:
-        said = result.stderr.decode("utf-8", errors="replace").strip()
-        if "invalid choice: 'authorize-device'" in said:
+    answer = owner_ssh.run(config, args, stdin, timeout_s=KEY_TIMEOUT_S)
+    if answer.exit_code != 0:
+        said = answer.stderr.strip()
+        if answer.too_old_for("authorize-device"):
             raise DeviceError(f"the mulebox on {config.coordinator} is older than device keys; "
                               f"upgrade it first (`mulebox setup {config.coordinator} --queued`)")
-        raise DeviceError(f"{config.coordinator} refused it: {said or result.exit_code}")
-    return result.stdout.decode("utf-8", errors="replace")
+        raise DeviceError(f"{config.coordinator} refused it: {said or answer.exit_code}")
+    return answer.stdout
 
 
 def add(config: ClientConfig, say: Say, name: str | None = None) -> str:

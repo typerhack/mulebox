@@ -1,0 +1,110 @@
+"""The node's side of `mulebox remote` (gateway_admin.py): which requests pass, what it adds, and
+how it runs the gateway; against a stand-in gateway, so no Rust build is needed."""
+
+import json
+import os
+
+import pytest
+
+from mulebox.coordinator import gateway_admin
+from mulebox.coordinator.store import Store
+
+STAND_IN = """#!/bin/sh
+cat > "$(dirname "$0")/asked.json"
+echo "$@" > "$(dirname "$0")/argv"
+printf '%s\\n' '{"ok": false, "error": "remote.not_paired", "message": "no such device"}'
+exit 1
+"""
+
+
+@pytest.fixture
+def stand_in(tmp_path):
+    program = tmp_path / "bin" / "mulebox-gateway"
+    program.parent.mkdir()
+    program.write_text(STAND_IN)
+    os.chmod(program, 0o755)
+    return program
+
+
+def test_only_the_requests_remote_sends_pass(monkeypatch):
+    monkeypatch.setattr(gateway_admin, "projects_of", lambda device, config: [])
+    for line in ["", "not json", "[]", '{"command": "reset_2fa"}', '{"command": "serve"}']:
+        with pytest.raises(gateway_admin.GatewayError) as refused:
+            gateway_admin.prepare(line, None, {})
+        assert refused.value.error_code == "remote.request_invalid"
+
+
+def test_who_asked_and_the_devices_projects_are_the_nodes_word(monkeypatch):
+    monkeypatch.setattr(gateway_admin, "projects_of",
+                        lambda device, config: ["example-app"] if device == "alice-laptop" else [])
+    line = json.dumps({"command": "pair_begin", "name": "alice-laptop", "by": "me",
+                       "projects": ["everything"]})
+    env = {"SSH_CONNECTION": "192.168.1.50 50000 192.168.1.10 22"}
+    ask = gateway_admin.prepare(line, None, env)
+    assert ask["by"] == "the owner's ssh login from 192.168.1.50"
+    assert ask["projects"] == ["example-app"]
+
+
+def test_the_projects_are_those_the_device_ran_here(store, staging, monkeypatch):
+    from .helpers import submit
+
+    for project, client in [("example-app", "alice-laptop"), ("example-api", "alice-laptop"),
+                            ("example-app", "alice-laptop"), ("other-app", "build-2")]:
+        submit(store, staging, project=project, client=client)
+    monkeypatch.setattr(gateway_admin, "load_node_config", lambda path: None)
+    monkeypatch.setattr(gateway_admin, "open_local",
+                        lambda node, readonly=False: (Store(staging.db_path).open(), staging))
+    assert gateway_admin.projects_of("alice-laptop", None) == ["example-api", "example-app"]
+    assert gateway_admin.projects_of("someone-else", None) == []
+
+
+def test_with_no_node_config_a_device_has_no_projects(tmp_path):
+    assert gateway_admin.projects_of("alice-laptop", tmp_path / "none.toml") == []
+
+
+def test_its_own_store_is_run_as_the_nodes_user(tmp_path, stand_in):
+    env = {"MULEBOX_GATEWAY_STORE": str(tmp_path / "store"), "MULEBOX_GATEWAY_BIN": str(stand_in)}
+    found = gateway_admin.locate(env, tmp_path)
+    assert found == gateway_admin.Gateway(
+        [str(stand_in), "--store", str(tmp_path / "store"), "request"], protected=False)
+    code, reply = gateway_admin.run(found, {"command": "list", "by": "x"})
+    assert code == 1 and reply["error"] == "remote.not_paired" and reply["protected"] is False
+    assert json.loads((stand_in.parent / "asked.json").read_text()) == {"command": "list",
+                                                                       "by": "x"}
+
+
+def test_a_binary_sudo_runs_must_be_roots_alone(tmp_path, monkeypatch):
+    program = tmp_path / "mulebox-gateway"
+    monkeypatch.setattr(gateway_admin, "SYSTEM_BIN", program)
+    with pytest.raises(gateway_admin.GatewayError, match="not installed"):
+        gateway_admin._check_system_bin()
+    program.write_text("")
+    with pytest.raises(gateway_admin.GatewayError, match="root") as refused:
+        gateway_admin._check_system_bin()  # this test's user owns it, not root
+    assert refused.value.error_code == "remote.store"
+
+
+def test_a_store_of_another_user_goes_through_sudo(tmp_path, monkeypatch):
+    class Found:
+        st_uid = os.getuid() + 1
+
+    store = tmp_path / "store"
+    real_stat = type(store).stat
+    monkeypatch.setattr(type(store), "stat",
+                        lambda self, **kw: Found() if self == store else real_stat(self, **kw))
+    monkeypatch.setattr(gateway_admin, "_check_system_bin", lambda: None)
+    monkeypatch.setattr(gateway_admin.pwd, "getpwuid",
+                        lambda uid: type("P", (), {"pw_name": "mulebox-gateway"})())
+    found = gateway_admin.locate({"MULEBOX_GATEWAY_STORE": str(store)}, tmp_path)
+    assert found.protected is True
+    assert found.argv == ["sudo", "-n", "-u", "mulebox-gateway",
+                          str(gateway_admin.SYSTEM_BIN), "--store", str(store), "request"]
+
+
+def test_sudo_asking_a_password_names_the_missing_rule(tmp_path):
+    program = tmp_path / "sudo"
+    program.write_text("#!/bin/sh\necho 'sudo: a password is required' >&2\nexit 1\n")
+    os.chmod(program, 0o755)
+    with pytest.raises(gateway_admin.GatewayError, match="rule") as refused:
+        gateway_admin.run(gateway_admin.Gateway([str(program)], protected=True), {})
+    assert refused.value.error_code == "remote.store"

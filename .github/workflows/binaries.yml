@@ -53,14 +53,18 @@ jobs:
       - name: Try it
         run: |
           out="target/${{ matrix.target }}/release"
-          test "$("$out/mulebox-relay" --version)" = "mulebox-relay $(cat VERSION)"
-          if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/mulebox-relay")"; fi
+          for bin in mulebox-relay mulebox-gateway mulebox-link; do
+            test "$("$out/$bin" --version)" = "$bin $(cat VERSION)"
+            if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/$bin")"; fi
+          done
       - name: Pack
         run: |
           mkdir dist
-          name="mulebox-relay-$(cat VERSION)-${{ matrix.target }}"
-          tar -czf "dist/$name.tar.gz" -C "target/${{ matrix.target }}/release" mulebox-relay
-          (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+          for bin in mulebox-relay mulebox-gateway mulebox-link; do
+            name="$bin-$(cat VERSION)-${{ matrix.target }}"
+            tar -czf "dist/$name.tar.gz" -C "target/${{ matrix.target }}/release" "$bin"
+            (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+          done
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: dist/*.tar.gz

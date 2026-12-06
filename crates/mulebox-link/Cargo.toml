@@ -1,0 +1,18 @@
+[package]
+name = "mulebox-link"
+description = "The dev machine's side of remote access: its device key, made where it stays (docs/design.md, Remote access through a relay)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+mulebox-common = { path = "../mulebox-common" }
+mulebox-tls = { path = "../mulebox-tls" }
+qrcode = { version = "0.15", default-features = false }
+serde_json = "1.0"
+
+[lints]
+workspace = true

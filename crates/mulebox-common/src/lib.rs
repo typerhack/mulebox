@@ -1,5 +1,7 @@
 //! What mulebox's Rust parts share (docs/phases.md, M28).
 
+pub mod hex;
+
 /// mulebox's version, from the repository's VERSION file when this crate was built.
 pub const VERSION: &str = env!("MULEBOX_VERSION");
 

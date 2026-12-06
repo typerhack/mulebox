@@ -1849,6 +1849,53 @@ the relay: the code travels inside the inner TLS.
 - **Wrong codes**: 5, then the device is locked out of codes for 15 minutes, recorded.
 - A code works once and for its 30 s window; an agent the user gives one to gets that one action.
 
+### Pairing as built (M27.4, 2026-12-06)
+
+The details the sections above left open, decided while building it:
+
+- **Where it runs.** The gateway's service does not exist yet (M27.6), so its pairing core is a
+  binary, `mulebox-gateway --store <dir> request` (crates/mulebox-gateway): one JSON request on
+  stdin, one reply on stdout, the same lines its socket will take later. The dev machine sends
+  them over the user's own SSH as `mulebox remote-gateway` (coordinator/gateway_admin.py), which
+  adds who asked (the SSH client's address, for the audit log) and, at pairing, the projects the
+  device's name has sent jobs of (Decided, 3); a device key's gate cannot run it. The dev
+  machine's side is `mulebox-link key` (crates/mulebox-link), which writes the key and prints only
+  its public half, and `mulebox-link qr`, which draws the QR code.
+- **The store.** `/var/lib/mulebox-gateway` (mode 0700, the gateway's system user) when it exists,
+  run through `sudo -n -u <its owner> /usr/local/bin/mulebox-gateway`, a binary only root may
+  change, with a sudoers rule for that one command line; else `~/.mulebox/gateway` under the node's
+  user, for trying it out, every reply then saying `protected: false`. The store holds the root
+  and the gateway's key with their certificates, `authority.json`, `two_factor.json`,
+  `devices.json`, `pending.json` and `audit.jsonl`; every file is written whole (synced, renamed)
+  and 0600, a link is never followed, and one request at a time holds the store's lock.
+- **Two requests.** `pair_begin` takes the name, the key's algorithm and bits; makes the root and
+  the gateway's key (Ed25519, its certificate 90 days) on the first pairing; and, while 2FA is
+  not set up, a new secret, returned only when the dev machine says a person is at a terminal
+  (`setup_ok`), else `remote.code_needed`, so an agent's output never holds it. The pairing
+  waits 10 minutes (`pending.json`; a new one replaces it). `pair_finish` takes the code; on a
+  right one it confirms a new secret, signs the device's certificate for 90 days, and records it.
+- **Codes.** RFC 6238 with HMAC-SHA1, 6 digits, 30 s, as every app reads `otpauth://`; the step
+  before and after now also count, for clocks a few seconds apart and a code typed as it ends. A
+  code works once: no step at or before the last one used is taken again, for any device, as the
+  secret is one. Wrong and used codes are counted per asker: at home one count, `home`, for every
+  pairing, so a new key per try buys no tries; from away (M27.6) each device's own. The 5th
+  locks that asker out for 15 minutes, in which no code is even looked at. Each wrong code and
+  lock-out is in the audit log.
+- **Trust.** A device's trust ends at the first of: 30 days after it was last used, 90 days after
+  it was paired, its certificate's end. `Devices::admit` (for M27.6) refuses a key not paired,
+  revoked or past its trust, and marks it used. Pairing a name again revokes the old entry
+  ("paired again"); revoked entries stay, so a revoked device's jobs keep their name. A key paired
+  under one name is not taken under another.
+- **Resetting 2FA** (a lost phone) is `mulebox-gateway --store <dir> reset-2fa`, run as the
+  gateway's user on the node: not a request, so neither the dev machine nor a job can send it, and
+  the sudoers rule does not allow it. The next pairing at a terminal sets a new secret up;
+  devices stay paired. The one window left: while no 2FA is set up (before the first pairing, or
+  after a reset), whoever reaches the node's user, a job included, could set it up first; the
+  owner would see it, as `mulebox remote pair` then asks a code, and reset it.
+- **New error codes** beside those under Errors: `remote.code_locked`, `remote.pairing_expired`,
+  `remote.device_invalid`, `remote.request_invalid`, `remote.store`, `remote.internal`,
+  `remote.not_installed` (common/error_codes.py).
+
 ### What a device may do
 
 Every request carries the identity of the certificate it came over, set by the gateway; a name in
@@ -2100,7 +2147,10 @@ mulebox/
   cli.py        single entry point: `mulebox <command>`
 tests/          mirrors the package layout
 crates/         the Rust parts (M28), one Cargo workspace (Cargo.toml at the top)
-  mulebox-common/  what they share: the version, read from VERSION when built
+  mulebox-common/  what they share: the version, read from VERSION when built; hex
+  mulebox-tls/     the inner TLS: trust root, certificates, fixed settings (M27.3)
+  mulebox-gateway/ the gateway on the coordinator's node: pairing, devices, 2FA (M27.4)
+  mulebox-link/    the dev machine's side: its device key, the QR code (M27.4)
   mulebox-relay/   the relay on a VPS (M27.5)
 ```
 

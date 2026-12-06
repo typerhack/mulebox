@@ -94,6 +94,13 @@ impl TrustRoot {
         &self.cert_pem
     }
 
+    /// The root's private key as PEM, for the gateway's store only (`Key::write_private` rules
+    /// there: its own user, 0600).
+    #[must_use]
+    pub fn key_pem(&self) -> String {
+        self.key.pem()
+    }
+
     /// The root's key fingerprint: what tells one root from the one that replaced it.
     #[must_use]
     pub fn fingerprint(&self) -> Fingerprint {

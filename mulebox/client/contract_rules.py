@@ -62,6 +62,10 @@ RULES = (
     "shard and each failed shard's summary. Every shard runs to its end. --detach prints a "
     "group id (grp-...), which wait, status, logs, cancel and fetch take like a job id. To work "
     "on one failing shard: mulebox check <job> --shard <name>",
+    "remote access: mulebox remote list, mulebox remote status and mulebox remote revoke "
+    "<name> (it lowers exposure) are yours to run; pairing a dev machine (mulebox remote pair, "
+    "at home, with the user's authenticator app) and every 2FA code need the user. Never ask "
+    "for a code unless the user wants that action; a code they give is for that one action",
     "mulebox hold <node> holds a node for a person (a benchmark, a look by hand): no job starts "
     "there until it lets go. Use it only when your user asks; jobs go through mulebox check "
     "and mulebox run, which need no hold",
