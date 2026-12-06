@@ -1540,7 +1540,8 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
       repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
       (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for
       its system and chip. A binary installed by Homebrew, pip, cargo or curl carries no quarantine
-      mark, so macOS runs it. Open: the tap's address (AGENTS.md rule 6 allows one address today).
+      mark, so macOS runs it. The tap: `typerhack/homebrew-tap` (AGENTS.md rule 6), made by the
+      user when this starts, its formula pushed by each release.
 - [ ] M28.3 The client CLI, command by command, each checked against the Python one.
 - [ ] M28.4 The coordinator.
 - [ ] M28.5 The worker.
