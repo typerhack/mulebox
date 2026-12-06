@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.68.2 - 2026-12-06 - patch
+- M27.4 done on the real node: programs installed by setup from the release, the sudo step, 2FA set up with a real authenticator app, the dev machine paired, and a throwaway container as a second device for the lock after five wrong codes, a fresh code, a used code refused, and revoking.
+
 ## 1.68.1 - 2026-12-06 - patch
 - `mulebox setup` no longer waits without end for its first job when every node is paused: it leaves the job out and says which node is paused, by whom and why, and how to resume. Found on the real node, where setup's first job sat behind the drain made for the upgrade for over 10 minutes.
 - Roadmap: which projects a paired device may use from away stays open (the user's call); today pairing gives every project in the node's history.
