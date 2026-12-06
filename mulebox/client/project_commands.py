@@ -18,14 +18,16 @@ the queue goes on, and a pause ends by itself after its minutes.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from typing import Any
 
-from mulebox.client import order_commands
+from mulebox.client import actor, order_commands
 from mulebox.client import storage_commands
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import CoordinatorError, request
+from mulebox.common import pause_text
 from mulebox.common.protocol import MessageType
 
 
@@ -45,12 +47,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     pause = actions.add_parser("pause", help="start none of a project's jobs or CI runs for a while")
     pause.add_argument("projects", nargs="+", help="names as `mulebox projects` shows them")
     pause.add_argument("--minutes", type=int, default=60, help="ends by itself after (default 60)")
+    actor.add_arguments(pause)
     pause.set_defaults(func=guarded(_pause), action="pause")
     resume = actions.add_parser("resume", help="let paused projects start jobs again")
     resume.add_argument("projects", nargs="+")
     resume.set_defaults(func=guarded(_pause), action="resume", minutes=None)
     storage_commands.register_keep(actions)
     listing = actions.add_parser("paused", help="list paused projects")
+    listing.add_argument("--json", action="store_true", help="each pause with who, why and its end")
     listing.set_defaults(func=guarded(_pause), action="list", projects=[], minutes=None)
     order_commands.add_priority(actions)
 
@@ -129,9 +133,18 @@ def _pause(args: argparse.Namespace) -> int:
     body = {"action": args.action, "projects": args.projects}
     if args.minutes is not None:
         body["minutes"] = args.minutes
-    paused = connect().call(request(MessageType.PROJECT_PAUSE, **body)).body["paused"]
+    if args.action == "pause":
+        body.update(actor.fields(args, "project " + ", ".join(args.projects)))
+    reply = connect().call(request(MessageType.PROJECT_PAUSE, **body)).body
+    paused, notes = reply["paused"], reply.get("notes") or {}
+    if getattr(args, "json", False):
+        print(json.dumps([{"project": p, "until": until, **(notes.get(p) or {})}
+                          for p, until in sorted(paused.items())], sort_keys=True))
+        return 0
     if not paused:
         print("mulebox: no project is paused", file=sys.stderr)
     for project, until in sorted(paused.items()):
-        print(f"{project}\tpaused until {time.strftime('%H:%M', time.localtime(until))}")
+        note = notes.get(project)
+        print(f"{project}\tpaused until {time.strftime('%H:%M', time.localtime(until))}"
+              + (f" {pause_text.describe(note)}" if note else ""))
     return 0

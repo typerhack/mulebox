@@ -1,0 +1,71 @@
+/* The "who paused it, and why" mockups of 2026-12-06: how a paused project, a draining machine
+   and a paused waiting job show on the dashboard, with who asked, from where, why and until
+   when, and where Resume lives. On top of the holds mockups' file; every colour, size, space,
+   corner and duration is a token of tokens.css or derived from one. */
+@import "../holds/holds.css";
+
+/* A pause is someone's choice, not a fault: its mark is drawn in ink like frozen and held,
+   never in a status colour. */
+.st[data-state="paused"] { --st: var(--text-1); }
+a.st { text-underline-offset: var(--space-1); }
+.p-item > svg, .pause-strip > svg, .p-count > svg, .hold-why > svg { stroke-width: calc(var(--icon-stroke) + 0.25); }
+
+/* One pause, the same parts wherever it shows: what is paused, the reason in the asker's own
+   words, then who, from which dev machine and folder, and when it ends by itself. */
+.p-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); min-width: 0; }
+.p-item > svg { flex: none; margin-top: var(--hair); }
+.p-main { display: grid; gap: var(--space-1); flex: 1 1 var(--col-s); min-width: 0; }
+.p-main > p { max-width: var(--read); overflow-wrap: anywhere; }
+.p-main b, .who b { font-weight: 600; }
+.p-main .meter-row { --meter-label: 7ch; max-width: calc(var(--col-xl) * 1.5); }
+.p-why { color: var(--text-1); quotes: "\201C" "\201D"; }
+.p-why.none, .p-effect { color: var(--text-2); }
+.p-effect { font-size: var(--text-sm); }
+.who { color: var(--text-1); }
+.who > span { color: var(--text-2); }
+.from code { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-1); }
+.p-item > .acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Option A: the strip above the panels, a line a pause. Calm: outlined, in ink. */
+.pause-strip { scroll-margin-top: var(--space-4); }
+.pause-strip > svg { color: var(--text-1); }
+.p-lines { display: grid; gap: var(--space-2); flex: 1 1 auto; min-width: 0; }
+.p-lines > li + li, .p-list > li + li { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+
+/* A waiting job a pause holds back: who and why under its name. */
+.hold-why q { color: var(--text-1); quotes: "\201C" "\201D"; }
+a.hold-why { display: block; text-decoration: none; }
+a.hold-why > svg { display: inline-block; margin-right: var(--space-1); vertical-align: calc(var(--hair) * -1); color: var(--text-1); }
+a.hold-why > span { text-decoration: underline; text-underline-offset: var(--space-1); }
+
+/* Option B: the pause where it bites. A Paused block in the Jobs box, a band on a draining
+   node's lane, and a line under the node in the Machines box that opens in place. */
+.paused-block { display: grid; gap: var(--space-2); min-width: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+.band > .p-main { flex: 1 1 var(--col-s); }
+.band { align-items: flex-start; }
+.band > svg { margin-top: var(--hair); }
+.lane + .lane { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.lane { display: grid; gap: var(--space-3); min-width: 0; }
+.m-slim > .h-more { grid-column: 1 / -1; padding: var(--space-1) var(--space-2) var(--space-3) 0; }
+.h-line > span { min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-line > .chev { margin-left: auto; flex: none; }
+.h-line > svg:first-child { color: var(--text-1); }
+
+/* Option C: a count in the header that opens the Pauses window. */
+.p-count { height: var(--ctl-s); padding: 0 var(--space-2); }
+.p-list { display: grid; gap: var(--space-3); min-width: 0; }
+.p-past { display: grid; gap: var(--space-1); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-strong); font-size: var(--text-sm); }
+.p-past > h4 { font-size: var(--text-sm); font-weight: 600; }
+.p-past ul { display: grid; gap: var(--space-1); }
+.p-past li { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-2); }
+.p-past li b { color: var(--text-1); font-weight: 600; }
+.stage.over > .under > .gap { pointer-events: none; }
+
+/* Resume is asked twice: the first press puts "Keep paused" under the pointer. Resuming is not
+   destructive, so the second button is the accent one, not the danger one. */
+.rel > p { flex: 1 0 100%; max-width: var(--read); font-size: var(--text-sm); }
+.menu-ask .rel > p { display: none; }
+
+.none-waits { color: var(--text-2); font-size: var(--text-sm); }
+.narrow .p-count { min-height: var(--ctl-touch); }
+.narrow .app-bar > nav { gap: var(--space-1) var(--space-3); }

@@ -74,12 +74,24 @@ def _decoded(row: sqlite3.Row) -> dict[str, Any]:
 
 def get(conn: sqlite3.Connection, worker: str) -> dict[str, Any] | None:
     row = conn.execute("SELECT * FROM workers WHERE worker = ?", (worker,)).fetchone()
-    return _decoded(row) if row is not None else None
+    return _noted(conn, [_decoded(row)])[0] if row is not None else None
 
 
 def listing(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Every known worker, by name."""
-    return [_decoded(row) for row in conn.execute("SELECT * FROM workers ORDER BY worker")]
+    return _noted(conn, [_decoded(row)
+                         for row in conn.execute("SELECT * FROM workers ORDER BY worker")])
+
+
+def _noted(conn: sqlite3.Connection, found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A draining worker carries who drained it and why (pause_notes.py)."""
+    if any(w.get("draining") for w in found):
+        from mulebox.coordinator import pause_notes  # pause_notes needs nothing of this module
+        notes = pause_notes.every(conn, "machine")
+        for w in found:
+            if w.get("draining"):
+                w["drain_note"] = notes.get(w["worker"])
+    return found
 
 
 def report(worker: dict[str, Any], now: float) -> dict[str, Any]:
@@ -91,7 +103,8 @@ def report(worker: dict[str, Any], now: float) -> dict[str, Any]:
             "priority": (worker.get("settings") or {}).get("priority"),
             "dev": is_dev(worker), "pending": worker.get("wanted") or None,
             "load": worker.get("load") if is_online(worker, now) else None,
-            "health": health.of(worker)}
+            "health": health.of(worker),
+            **({"drain_note": worker["drain_note"]} if worker.get("draining") else {})}
 
 
 def low_disks(conn: sqlite3.Connection, now: float) -> list[dict[str, Any]]:

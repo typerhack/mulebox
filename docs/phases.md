@@ -611,6 +611,19 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a day, yesterday's jobs are gone from Recent, Passed and Failed and stay in History, and a
       job that finishes then shows.
 
+- [~] M14.20 Pauses say who and why (the user's ask, 2026-12-06, put first): an agent stopped
+      the whole node to upgrade it and the owner saw nothing. Every pause (a drain of every node
+      for an upgrade, an upgrade in line, a hold, a draining node, a paused project or job) keeps
+      who (the agent and its session, found from its own environment; the dev machine; the
+      project), why (`--reason`, required for an agent) and its end; a waiting job's reason,
+      `project paused`, `machine list` and the dashboard show them, whole-node stops first. The
+      dashboard: Fable's pick of design-system/pauses/, the owner's choice (a strip on every page,
+      B's full sentence on waiting rows), and Resume from the page for a project too. Built
+      2026-12-06 (1.64.0), with tests (design.md, Pauses say who and why). Done when: on the
+      deployed dashboard in Edge, a pause made by an agent shows in the strip with its agent,
+      session, dev machine and reason while nothing waits, a job sent then names it, and Resume
+      from the page lifts it.
+
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it
       showed quiet for 45 s with 6.8 cores busy, and a stream cut with no error reopened at its offset in 30 s.

@@ -2,7 +2,7 @@
 // it is doing, the time so far beside the usual, the cores the job alone uses, what it
 // downloads while it does, and, across its foot, what it looks like when it is not working.
 
-import { Bed, Repeat } from "lucide-react";
+import { Bed, Pause, Repeat } from "lucide-react";
 
 import { stateOf, stateText } from "../../lib/format";
 import { heldWords } from "../../lib/health";
@@ -10,8 +10,9 @@ import { isHold } from "../../lib/hold";
 import { coresText, doingWord } from "../../lib/doing";
 import { waitReason } from "../../lib/lanes";
 import { placeOf } from "../../lib/order";
+import { pausedBy, pausesOf } from "../../lib/pauses";
 import type { Job } from "../../lib/types";
-import { useMachines } from "../../state/live";
+import { useMachines, useQueue } from "../../state/live";
 import { WithCode } from "../../ui/Code";
 import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
@@ -52,8 +53,17 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
   );
 }
 
-const Reason = ({ text }: { text: string }) => (
-  <span className="basis-full text-sm text-ink-2"><WithCode text={text} codeClassName="text-xs text-ink-1" /></span>
+// A job a pause holds back gives the coordinator's whole sentence, who, why and until when,
+// after the pause mark in ink (option B's waiting rows, docs/design-system/pauses/).
+const Reason = ({ text, paused }: { text: string; paused?: boolean }) => (
+  <span className="basis-full text-sm text-ink-2">
+    {paused && (
+      <span role="img" aria-label="Paused" className="mr-1 inline-block align-text-bottom text-ink-1">
+        <Pause aria-hidden className="status-icon size-icon-s" />
+      </span>
+    )}
+    <WithCode text={text} codeClassName="text-xs text-ink-1" />
+  </span>
 );
 
 // Why a row stands where it does under the order rules, with the rule's icon; the server's own
@@ -96,9 +106,11 @@ const BackInLine = ({ job }: { job: Job }) => (job.retries ? (
 ) : null);
 
 export function WaitRow({ job, total, machineCount }: { job: Job; total: number; machineCount: number | null }) {
+  const pauses = pausesOf(useQueue());
   if (isHold(job)) return <HoldRow job={job} total={total} />;
   const held = Boolean(job.held_by?.length);
   const reason = held ? null : waitReason(job, machineCount);
+  const paused = Boolean(pausedBy(job, pauses));
   return (
     <li className="wait-row min-w-0 border-b border-line py-2">
       {job.position
@@ -108,7 +120,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <JobName job={job} /><Branch name={job.branch} /><Source job={job} className="text-sm text-ink-2" />
         <BackInLine job={job} />
         {held && <Held job={job} />}
-        {reason && <Reason text={reason} />}
+        {reason && <Reason text={reason} paused={paused} />}
         <Place job={job} />
         <QuestionMark job={job} />
       </div>

@@ -14,7 +14,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from mulebox.client import setup, sshio
+from mulebox.client import actor, setup, sshio
 from mulebox.common import ssh
 from mulebox.common.errors import MuleboxError
 
@@ -33,7 +33,7 @@ def run(target: str, say: setup.Say, behind: bool = False) -> str:
                                    connect_timeout_s=setup.CONNECT_S)
     sshio.check_exit(target, ["tar"], sent.exit_code, sent.stderr)
     script = (f'exec "$HOME/{setup.PROGRAM}" upgrade-queue --bundle "$HOME/{folder}"'
-              f'{" --behind" if behind else ""} --client {shlex.quote("setup")}')
+              f'{" --behind" if behind else ""} --client {shlex.quote("setup by " + actor.who_text())}')
     done = ssh.run_remote(target, ["sh", "-c", script], timeout_s=setup.LOGIN_TIMEOUT_S,
                           connect_timeout_s=setup.CONNECT_S, check=False)
     out, err = done.stdout.decode(errors="replace"), done.stderr.decode(errors="replace")

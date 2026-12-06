@@ -16,7 +16,7 @@ import threading
 import time
 from typing import Any, TextIO
 
-from mulebox.client import dev_machine, json_end, report
+from mulebox.client import actor, dev_machine, json_end, report
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
 from mulebox.common import units
@@ -35,6 +35,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     held.add_argument("--for", dest="for_", default="2h", metavar="TIME",
                       help="the most it is held, such as 30m or 4h (default 2h, at most 24h)")
     held.add_argument("--next", action="store_true", help="go first in line, not behind")
+    actor.add_arguments(held)
     held.add_argument("argv", nargs="*", metavar="-- CMD",
                       help="a command to run on this machine while the node is held, after --")
     json_end.add(held)
@@ -59,8 +60,9 @@ def _hold(args: argparse.Namespace) -> int:
     argv = args.argv
     if args.slots < 0:
         raise UsageError("--slots must be 1 or more; leave it out for the whole node")
+    said = actor.fields(args, f"node {args.node}")
     remote = connect()
-    made = _ask(remote, action="make", node=args.node, slots=args.slots,
+    made = _ask(remote, action="make", **said, node=args.node, slots=args.slots,
                 for_s=seconds(args.for_), next=args.next,
                 client=dev_machine.said()["client"])  # who holds it, on the dashboard
     json_end.record(job_id=made["job_id"], node=args.node)

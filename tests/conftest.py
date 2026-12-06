@@ -45,3 +45,14 @@ def no_fresh_start_of_this_machine(monkeypatch):
     """The queue shows its last finished jobs whenever the machine running the suite booted (a CI
     machine boots each run); tests of the day's fresh start give their own boot."""
     monkeypatch.setattr(fresh_day, "BOOT", lambda: None)
+
+
+_AGENT_MARKERS = ("MULEBOX_AGENT", "AI_AGENT", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID",
+                  "CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_SANDBOX")
+
+
+@pytest.fixture(autouse=True)
+def _no_agent_around(monkeypatch):
+    """The suite runs as a person: an agent that runs it (client/actor.py) changes nothing."""
+    for name in _AGENT_MARKERS:
+        monkeypatch.delenv(name, raising=False)

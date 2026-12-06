@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: pauses, option C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="pauses.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option C <span class="pick-tag">Fable suggests: its "Ended today" list</span></h1>
+        <p class="doc-lead"><b>A count and a window.</b> The header shows a pause mark with the number of pauses, on every page. It opens one window that lists them all in full, with Resume, and the pauses that ended today. Nodes and waiting jobs carry the mark and one line that opens the same window.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#all">Three pauses at once</a><a href="#window">The window</a><a href="#empty">Nothing waiting</a><a href="#resume">Resume</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="all"><h2>Three pauses at once</h2>
+    <p>The page keeps its height: "Pauses 3" in the header is the only new thing above the panels. Who and why are one line on each held-back job; everything else is a click away.</p>
+    <div class="stage" data-page="c" data-scene="all"></div>
+  </section>
+  <section class="case" id="window"><h2>The Pauses window</h2>
+    <p>Opened from the header, from a node's mark or from a job's line. One entry a pause, with the reason, the who row, a meter of the time until it ends, what it holds back, and Resume. Below: the pauses that ended today, and how each ended.</p>
+    <div class="stage over" data-window="all"></div>
+  </section>
+  <section class="case" id="empty"><h2>A pause with nothing waiting</h2>
+    <p>"Pauses 1" in the header is all that says it. It is on every page, but it is a small thing to notice when work is not starting.</p>
+    <div class="stage" data-page="c" data-scene="empty"></div>
+  </section>
+  <section class="case" id="resume"><h2>Resume, asked twice</h2>
+    <p>Resume sits on each entry of the window and asks once more in place, as in option A.</p>
+    <div class="stage"><div class="figs"><figure class="fig"><figcaption>an entry (press Resume to try)</figcaption><div data-part="item" data-key="job"></div></figure><figure class="fig"><figcaption>after Resume: asked once more</figcaption><div data-part="asked" data-key="job"></div></figure></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>The count stays in the header; the window fills the screen and its entries stack.</p>
+    <div class="stage narrow" data-page="c" data-scene="all"></div><div class="stage narrow over" data-window="all"></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>The page does not move while a pause lasts, however many there are. The window has room for everything, and for the pauses that ended: who resumed what, and when.</li><li><b>Costs</b>A pause with no job waiting is one small count in the header: close to the "showed nothing" the owner reported. Who and why of a node take a click.</li><li><b>Needs</b>The same pause record, plus ended pauses kept for the day with how they ended.</li></ul>
+  <p class="foot">Static page with example data: it is 14:10; Claude Code paused example-app at 14:02 for 30 minutes from the folder example-tool on alice-mac, alice set build-2 to drain at 13:40 for an hour and gave no reason, and Codex paused one waiting job at 14:05 without a session id. The mark is the pause icon in ink, like frozen and held: a pause is a choice, not a fault. Resume answers a click; nothing is saved.</p>
+</div>
+<script src="pauses.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

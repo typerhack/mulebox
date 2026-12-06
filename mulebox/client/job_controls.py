@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from mulebox.client import actor
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import request
 from mulebox.common.protocol import MessageType
@@ -44,6 +45,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     for action, text in HELP.items():
         parser = sub.add_parser(action, help=text)
         parser.add_argument("job_id")
+        if action == "pause":
+            actor.add_arguments(parser)
         parser.set_defaults(func=guarded(_control, notices=True), action=action)
 
 
@@ -64,7 +67,8 @@ def line(job_id: str, action: str, body: dict) -> str:
 
 
 def _control(args: argparse.Namespace) -> int:
+    said = actor.fields(args, f"job {args.job_id}") if args.action == "pause" else {}
     reply = connect().call(request(MessageType.JOB_CONTROL, job_id=args.job_id,
-                                   action=args.action))
+                                   action=args.action, **said))
     print(line(args.job_id, args.action, reply.body), file=sys.stderr)
     return 0

@@ -22,7 +22,7 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import line, line_moves, queue, reservations, upgrades, workers
+from mulebox.coordinator import line, line_moves, pause_notes, queue, reservations, upgrades, workers
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -68,6 +68,9 @@ def _make(req: Request) -> dict[str, Any]:
             "client_lease_until": req.now + LEASE_S,
         })
         st.update_job(conn, job["job_id"], branch=what(job))
+        if req.body.get("by"):
+            pause_notes.write(conn, "hold", job["job_id"], req.body.get("by"),
+                              req.body.get("why"), req.now)
         return st.require_job(conn, job["job_id"])
 
 

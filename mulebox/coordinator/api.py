@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api,
+from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api, pause_notes,
                                  holds,
                                  job_control,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
@@ -252,7 +252,13 @@ def drain(req: Request) -> Message:
     seconds = v.integer(req.body, "seconds", low=0, high=holds.MAX_DRAIN_S)
     if seconds == 0:
         holds.undrain(req.store)
+        with req.store.write() as conn:
+            pause_notes.drop(conn, "node", holds.EVERY_NODE)
         return req.reply(MessageType.DRAIN_OK, {"running": []})
+    with req.store.write() as conn:  # the first ask keeps who; renewals while it waits do not
+        if not holds.draining(conn, req.now):
+            pause_notes.write(conn, "node", holds.EVERY_NODE, req.body.get("by"),
+                              req.body.get("why"), req.now)
     return req.reply(MessageType.DRAIN_OK, {"running": holds.drain(req.store, req.now + seconds)})
 
 

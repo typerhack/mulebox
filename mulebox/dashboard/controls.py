@@ -21,12 +21,14 @@ from mulebox.common.log import get_logger
 from mulebox.dashboard import cancel, keys
 
 JOB_ACTIONS = frozenset({"pause", "resume", "first", "up", "down", "last", "boost", "normal"})
+PROJECT_ACTIONS = frozenset({"resume"})
 MACHINE_ACTIONS = {"pause": "drain", "resume": "resume",  # the dashboard's word -> the request
                    "check": "check"}  # Check now: the node checks itself at once (M23.5)
 _log = get_logger(__name__)
 
 
-async def _action(request: web.Request, allowed: Any) -> str:
+async def _action(request: web.Request, allowed: Any) -> tuple[str, str | None]:
+    """The action asked for, and a pause's reason when the page sent one."""
     try:
         body = await request.json()
     except ValueError:
@@ -34,7 +36,17 @@ async def _action(request: web.Request, allowed: Any) -> str:
     action = body.get("action") if isinstance(body, dict) else None
     if action not in allowed:
         raise web.HTTPBadRequest(text=f"action must be one of {', '.join(sorted(allowed))}\n")
-    return action
+    reason = body.get("reason")
+    return action, (reason.strip()[:200] if isinstance(reason, str) and reason.strip() else None)
+
+
+def said(request: web.Request, action: str, why: str | None) -> dict[str, Any]:
+    """Who paused from the page: the dashboard, from the viewer's address (pause_notes.py). The
+    page may send a reason; nothing asks for one, as a person at the page is the owner."""
+    if action not in ("pause", "drain"):
+        return {}
+    return {"by": {"person": "the dashboard", "machine": str(request.remote or "")[:80]},
+            **({"why": why} if why else {})}
 
 
 def refused(exc: CoordinatorError, what: str) -> web.HTTPException:
@@ -49,9 +61,9 @@ def refused(exc: CoordinatorError, what: str) -> web.HTTPException:
 async def job_control(request: web.Request) -> web.Response:
     cancel.check(request)
     job_id = request.match_info["job_id"]
-    action = await _action(request, JOB_ACTIONS)
+    action, why = await _action(request, JOB_ACTIONS)
     try:
-        reply = await request.app[keys.CANCELLER].control(job_id, action)
+        reply = await request.app[keys.CANCELLER].control(job_id, action, **said(request, action, why))
     except CoordinatorError as exc:
         raise refused(exc, "job") from None
     _log.info("job %s: %s from the dashboard by %s", job_id, action, request.remote)
@@ -78,9 +90,10 @@ async def release_hold(request: web.Request) -> web.Response:
 async def machine_control(request: web.Request) -> web.Response:
     cancel.check(request)
     name = request.match_info["name"]
-    action = await _action(request, MACHINE_ACTIONS)
+    action, why = await _action(request, MACHINE_ACTIONS)
     try:
-        reply = await request.app[keys.CANCELLER].machine(name, MACHINE_ACTIONS[action])
+        wire = MACHINE_ACTIONS[action]
+        reply = await request.app[keys.CANCELLER].machine(name, wire, **said(request, wire, why))
     except CoordinatorError as exc:
         raise refused(exc, "machine") from None
     _log.info("machine %s: %s from the dashboard by %s", name, action, request.remote)
@@ -88,7 +101,23 @@ async def machine_control(request: web.Request) -> web.Response:
                               "running": reply.body.get("running", [])})
 
 
+async def project_control(request: web.Request) -> web.Response:
+    """Resume a paused project from its line in the pauses strip. Pausing one stays a command,
+    with its reason (`mulebox project pause`)."""
+    cancel.check(request)
+    name = request.match_info["name"]
+    action, _ = await _action(request, PROJECT_ACTIONS)
+    try:
+        reply = await request.app[keys.CANCELLER].project(name, action)
+    except CoordinatorError as exc:
+        raise refused(exc, "project") from None
+    _log.info("project %s: %s from the dashboard by %s", name, action, request.remote)
+    return web.json_response({"project": name, "action": action,
+                              "paused": name in (reply.body.get("paused") or {})})
+
+
 def add_routes(app: web.Application) -> None:
     app.router.add_post("/api/jobs/{job_id}/control", job_control)
     app.router.add_post("/api/jobs/{job_id}/release", release_hold)
     app.router.add_post("/api/machines/{name}/control", machine_control)
+    app.router.add_post("/api/projects/{name}/control", project_control)

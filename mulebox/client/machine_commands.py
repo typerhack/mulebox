@@ -18,12 +18,13 @@ import argparse
 import json
 import sys
 import time
+from typing import Any
 
-from mulebox.client import machine_config, machine_health
+from mulebox.client import actor, machine_config, machine_health
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import Remote, request
 from mulebox.client.setup_worker import marker_name
-from mulebox.common import ssh, units
+from mulebox.common import pause_text, ssh, units
 from mulebox.common.protocol import MessageType
 
 POLL_S = 5.0
@@ -42,6 +43,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                                help="let a machine finish its jobs and take no new ones")
     drain.add_argument("name")
     drain.add_argument("--wait", action="store_true", help="return once its jobs have ended")
+    actor.add_arguments(drain)
     drain.set_defaults(func=guarded(_drain))
     resume = actions.add_parser("resume", help="let a drained machine take jobs again")
     resume.add_argument("name")
@@ -57,8 +59,8 @@ def _say(line: str) -> None:
     print(f"mulebox: {line}", file=sys.stderr, flush=True)
 
 
-def _act(remote: Remote, name: str, action: str) -> list[str]:
-    reply = remote.call(request(MessageType.MACHINE, worker=name, action=action))
+def _act(remote: Remote, name: str, action: str, **said: Any) -> list[str]:
+    reply = remote.call(request(MessageType.MACHINE, worker=name, action=action, **said))
     return list(reply.body["running"])
 
 
@@ -100,6 +102,9 @@ def _list(args: argparse.Namespace) -> int:
               f"{per_second(load.get('net_out_kib_s')):>13}  "
               f"{row.get('version') or '-':<9} {', '.join(row.get('capabilities') or []) or '-'}")
     for row in rows:  # what is wrong, and its fix, under the table
+        if row.get("draining") and "drain_note" in row:
+            print(f"{row['worker']}: paused {pause_text.describe(row['drain_note'])}; "
+                  f"`mulebox machine resume {row['worker']}` lets it take jobs")
         if row.get("online"):
             for line in machine_health.problem_lines(row["worker"], row.get("health")):
                 print(line)
@@ -107,8 +112,9 @@ def _list(args: argparse.Namespace) -> int:
 
 
 def _drain(args: argparse.Namespace) -> int:
+    said = actor.fields(args, f"machine {args.name}")
     remote = connect()
-    running = _act(remote, args.name, "drain")
+    running = _act(remote, args.name, "drain", **said)
     _say(f"{args.name} takes no new jobs; `mulebox machine resume {args.name}` undoes it")
     told = None
     while running and args.wait:

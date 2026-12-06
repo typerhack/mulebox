@@ -6,6 +6,7 @@ import type { Health } from "./health";
 import type { Ask, Change } from "./asks";
 import type { FilesKept, FilesPack } from "./files";
 import type { HeldBy, Hold } from "./hold";
+import type { Pause } from "./pauses";
 
 export type JobKind = "job" | "runner" | "upgrade" | "hold";
 
@@ -210,6 +211,8 @@ export interface QueueSnapshot {
   recent: Job[];
   // Set when the node started today: `recent` holds only today's jobs (coordinator/fresh_day.py).
   fresh_since?: number;
+  // Every pause in force, whole-node stops first (lib/pauses.ts); absent from an older server.
+  pauses?: Pause[];
 }
 
 export type MachineState = "available" | "busy" | "offline" | "draining" | "dev" | "resting";

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: pauses, option B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="pauses.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option B <span class="pick-tag">Fable suggests: its waiting rows</span></h1>
+        <p class="doc-lead"><b>Where it bites.</b> Nothing above the panels. A paused project gets a block at the top of the Jobs box, a draining node a band on its lane and a line under its name in the Machines box, and a held-back job the whole sentence on its own row.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#all">Three pauses at once</a><a href="#empty">Nothing waiting</a><a href="#resume">Resume</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="all"><h2>Three pauses at once</h2>
+    <p>The Jobs box opens with "Paused projects": a band with the reason, who, where and a meter of the time left. The lane of build-2 carries the same band. Each waiting job a pause holds back reads as one sentence: who, session, dev machine, reason, end.</p>
+    <div class="stage" data-page="b" data-scene="all"></div><p class="stage-cap win-cap">In the Machines box, build-2 has a second line, "Draining, by alice, until 14:40". Press it: it opens in place to the reason, the who row and Resume.</p>
+  </section>
+  <section class="case" id="empty"><h2>A pause with nothing waiting</h2>
+    <p>The Paused projects block shows whether or not a job waits, so the pause is on the Queue page from its first second. On other pages nothing says it.</p>
+    <div class="stage" data-page="b" data-scene="empty"></div>
+  </section>
+  <section class="case" id="resume"><h2>Resume, asked twice</h2>
+    <p>Resume is the first item of the band's three-dots menu and of a held-back job's menu, asked once more inside the menu. On a node it is a button in the opened line.</p>
+    <div class="stage"><div class="figs"><figure class="menu-fig"><figcaption>the band's menu, open (press Resume to try)</figcaption><div data-menu="band"></div></figure><figure class="menu-fig"><figcaption>after Resume: asked once more</figcaption><div data-menu="ask"></div></figure><figure class="menu-fig"><figcaption>a held-back job's menu</figcaption><div data-menu="row"></div></figure></div></div><div class="stage" data-opened><div class="top-row solo"><div data-part="box" data-o="b"></div></div></div><p class="stage-cap win-cap">Above: the node's line opened in the Machines box.</p>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>Bands and rows stack; the sentence wraps under the job's name and the three dots stay at 44 px.</p>
+    <div class="stage narrow" data-page="b" data-scene="all"></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>Each pause is read at the thing it stops, in full, and a held-back job needs no second look elsewhere to say who and why.</li><li><b>Costs</b>The Machines box grows by a line a paused node, so the top row changes height. A paused project shows on the Queue page only. Three places to learn, and Resume is two presses deep in a menu.</li><li><b>Needs</b>The same pause record; each waiting job must carry the pause that holds it back (or its id).</li></ul>
+  <p class="foot">Static page with example data: it is 14:10; Claude Code paused example-app at 14:02 for 30 minutes from the folder example-tool on alice-mac, alice set build-2 to drain at 13:40 for an hour and gave no reason, and Codex paused one waiting job at 14:05 without a session id. The mark is the pause icon in ink, like frozen and held: a pause is a choice, not a fault. Resume answers a click; nothing is saved.</p>
+</div>
+<script src="pauses.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

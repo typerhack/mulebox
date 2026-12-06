@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: pauses, option A (Fable suggests)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="pauses.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1 class="opt-title">Option A <span class="pick-tag">Fable suggests</span></h1>
+        <p class="doc-lead"><b>In the strip, above the panels.</b> Every pause is said once at the top of every page: what is paused, the reason in the asker's words, who asked and from where, when it ends, and Resume. Nodes and waiting jobs carry the pause mark and one line that leads back to it.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#all">Three pauses at once</a><a href="#empty">Nothing waiting</a><a href="#resume">Resume</a><a href="#narrow">At 390 px</a><a href="index.html">All options</a></nav>
+  </header>
+
+  <section class="case" id="all"><h2>Three pauses at once</h2>
+    <p>One line a pause. The reason comes first, quoted; under it the agent or person, the session id when the agent gave one, the dev machine, the folder the command was run from, and the time it ends by itself. A waiting job a pause holds back says who and why, and its line jumps to the strip.</p>
+    <div class="stage" data-page="a" data-scene="all"></div><p class="stage-cap win-cap">The Machines box is as today plus one mark: the pause icon by build-2, with the full sentence as its tooltip. The Jobs box gains no new block.</p>
+  </section>
+  <section class="case" id="empty"><h2>A pause with nothing waiting</h2>
+    <p>The case the owner hit: an agent paused a project and the page showed nothing. Here the strip is there the moment the pause starts, before any job is held back, and on the Machines, Storage and History pages too.</p>
+    <div class="stage" data-page="a" data-scene="empty"></div>
+  </section>
+  <section class="case" id="resume"><h2>Resume, asked twice</h2>
+    <p>Resume is a button at the end of each line. The first press asks, with Keep paused where the pointer already is, and says whose pause this ends. The second button is the accent one: resuming restarts work, it destroys nothing.</p>
+    <div class="stage"><div class="figs"><figure class="fig"><figcaption>a line of the strip (press Resume to try)</figcaption><div data-part="item" data-key="app"></div></figure><figure class="fig"><figcaption>after Resume: asked once more</figcaption><div data-part="asked" data-key="app"></div></figure><figure class="fig"><figcaption>a person, no reason</figcaption><div data-part="asked" data-key="node"></div></figure></div></div>
+  </section>
+  <section class="case" id="narrow"><h2>At 390 px</h2>
+    <p>The strip stacks: the sentence, the who row wrapping, then Resume at 44 px. Three pauses make a tall strip on a phone; past three it should fold to a count that opens the rest.</p>
+    <div class="stage narrow" data-page="a" data-scene="all"></div>
+  </section>
+  <ul class="notes"><li><b>Good at</b>The owner's question, "why is nothing starting", is answered before it is asked, on every page, also when no job waits. Who and why are read without a click.</li><li><b>Costs</b>Height: about three lines a pause above the panels, which pushes them down while a pause lasts. Many pauses at once need folding.</li><li><b>Needs</b>The pause record as planned (kind, by, session, dev machine, folder, reason, start, end) in the queue's status, and one resume route per kind.</li></ul>
+  <p class="foot">Static page with example data: it is 14:10; Claude Code paused example-app at 14:02 for 30 minutes from the folder example-tool on alice-mac, alice set build-2 to drain at 13:40 for an hour and gave no reason, and Codex paused one waiting job at 14:05 without a session id. The mark is the pause icon in ink, like frozen and held: a pause is a choice, not a fault. Resume answers a click; nothing is saved.</p>
+</div>
+<script src="pauses.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

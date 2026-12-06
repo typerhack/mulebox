@@ -980,4 +980,7 @@ to a client: then tell the user about the problem instead.
 - Do not cancel other people's jobs.
 - Do not steer the line or the nodes (`pause`, `resume`, `first`, `up`, `down`, `last`, `boost`,
   `normal`, `machine drain|resume|config`, `project pause|resume`, `storage clean`) unless your
-  user asks; when a waiting reason or a fix names one, tell the user.
+  user asks; when a waiting reason or a fix names one, tell the user. When asked, give
+  `--reason "<what for, how long>"` (required for an agent on `pause`, `machine drain`,
+  `project pause` and `hold`): your agent name, session, dev machine and project are recorded
+  beside it, and shown wherever the pause holds work up.

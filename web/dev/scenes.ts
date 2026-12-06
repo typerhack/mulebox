@@ -22,11 +22,14 @@
 //          (dev/tests.ts), on the Failed, Passed and Recent tabs, the History page and its own page.
 //   holds: a held node, a one-slot hold gone quiet, a hold waiting in line, and finished jobs
 //          that kept files in each way the Files panel shows (dev/holds.ts).
+//   pauses: one pause of every kind in the strip, whole-node stop first; pause: one paused
+//          project with nothing waiting (dev/pauses.ts).
 
 import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
+import { pauseScene, pausesScene } from "./pauses.ts";
 import { restingScene } from "./resting.ts";
 import { testsScene } from "./tests.ts";
 
@@ -117,9 +120,12 @@ export const SETTINGS_SCENE: Record<string, More> = {
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "looks" ? looksScene()
-    : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene() : null;
+    : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
+    : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene() : null;
   if (!made) return null;
   made.queued.forEach((row: MockJob, index) => { row.position = index + 1; row.elapsed_s ??= 25 * (index + 1); });
   const recent: MockJob[] = "recent" in made ? (made.recent as MockJob[]) : [];
-  return { queue: { running: made.running as MockJob[], queued: made.queued as MockJob[], recent }, machines: made.machines };
+  const pauses = "pauses" in made ? made.pauses : undefined;
+  return { queue: { running: made.running as MockJob[], queued: made.queued as MockJob[], recent, ...(pauses ? { pauses } : {}) },
+           machines: made.machines };
 }
