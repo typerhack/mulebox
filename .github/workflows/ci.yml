@@ -97,6 +97,30 @@ jobs:
       - name: Tests
         run: python -m pytest -n auto
 
+  rust:
+    # mulebox's Rust parts (crates/, docs/phases.md M28) on GitHub's machines, one for each system
+    # and chip a binary is built for: the node's runner is a single Linux x86 machine.
+    name: rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # rust-toolchain.toml names the release; rustup is on GitHub's machines already.
+      - name: Toolchain
+        run: rustup toolchain install
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+
   web:
     name: web (dashboard front end)
     # The owner's own runs on the node's isolated runner, every other run on GitHub's machines.

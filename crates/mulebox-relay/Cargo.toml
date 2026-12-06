@@ -1,0 +1,15 @@
+[package]
+name = "mulebox-relay"
+description = "The relay on a VPS for remote access (docs/design.md, Remote access through a relay)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+mulebox-common = { path = "../mulebox-common" }
+
+[lints]
+workspace = true

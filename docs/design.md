@@ -1969,10 +1969,13 @@ mulebox/
                 runner_hooks.py
   cli.py        single entry point: `mulebox <command>`
 tests/          mirrors the package layout
+crates/         the Rust parts (M28), one Cargo workspace (Cargo.toml at the top)
+  mulebox-common/  what they share: the version, read from VERSION when built
+  mulebox-relay/   the relay on a VPS (M27.5)
 ```
 
-Rules: one responsibility per module, shared logic only in `common/`, files under ~300
-lines (see [../AGENTS.md](../AGENTS.md)).
+Rules: one responsibility per module, shared logic only in `common/` (in Rust,
+`mulebox-common`), files under ~300 lines (see [../AGENTS.md](../AGENTS.md)).
 
 ## Prior measurements (anonymised)
 

@@ -27,3 +27,4 @@ build/
 # The dashboard front end: packages, and its build inside the Python package (web/README.md)
 node_modules
 mulebox/dashboard/app/
+/target/

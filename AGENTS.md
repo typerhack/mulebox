@@ -48,6 +48,15 @@ product work, not a personal script.
     subagent prompt that touches UI tells it to load the skill as its first step. No exceptions
     (the user's rule, 2026-11-13).
 
+## Rust
+
+mulebox moves to Rust piece by piece (roadmap M28); the rules above hold there too. The crates
+are in `crates/`, one Cargo workspace. `unsafe` is forbidden in every crate, and CI fails on any
+`cargo clippy` warning (pedantic included) or unformatted code. The version is read from
+VERSION when a crate is built (`mulebox-common`), never written in a Cargo.toml. Before a commit
+that changes a crate: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked --
+-D warnings`, `cargo test --workspace --locked`. `mulebox check` runs only the Python suite.
+
 ## Tests
 
 - Only code needs tests. A change to docs alone (README, AGENTS.md, PROJECT_LOG.md, `docs/*.md`,

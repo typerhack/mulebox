@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.0 - 2026-12-06 - minor
+- Rust in the repository (M28.1): a Cargo workspace (Cargo.toml, rust-toolchain.toml on Rust 1.93.0) with crates/mulebox-common, which reads the version from VERSION when built so it stays in one place, and crates/mulebox-relay, `--version` only until the relay itself (M27.5). `unsafe` is forbidden and clippy's pedantic warnings fail CI. CI's new `rust` job runs fmt, clippy and the tests on Linux and macOS for x86 and ARM; .github/workflows/binaries.yml builds static Linux (musl) and macOS binaries for both chips with GitHub's build provenance, on a tag or by hand. The line-count check counts `.rs` and skips Cargo's `target/`. AGENTS.md, releasing.md and design.md say how. Not cargo-dist, which wants the version in Cargo.toml.
+
 ## 1.61.1 - 2026-12-06 - patch
 - M27.2 run on the real node: an old worker key line got its worker's name at the coordinator's restart, and requests speaking for another worker, about a job it does not hold, from a client or for a shell were refused; a real second worker running jobs on 1.61.0 stays open.
 
