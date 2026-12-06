@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.61.1 - 2026-12-06 - patch
+- M27.2 run on the real node: an old worker key line got its worker's name at the coordinator's restart, and requests speaking for another worker, about a job it does not hold, from a client or for a shell were refused; a real second worker running jobs on 1.61.0 stays open.
+
 ## 1.61.0 - 2026-12-06 - minor
 - Hardening before remote access (M27.2), LAN included. Every archive or file list from elsewhere is counted as it unpacks, entry by entry before it is read, and refused past 8 GiB, 500,000 entries or a 64 MiB list (common/unpack_limits.py): a small upload could unpack to more than the node's disk, or keep the delta rebuild hashing for hours. Used by the node's manifest and delta rebuild, the worker's extraction of a snapshot or toolchain, and `mulebox fetch`.
 - A worker's key acts only as its worker (coordinator/principal.py, one check before any handler): its authorized_keys line now names it (`ssh-gate --worker <name>`), a `worker` field must be that name, and heartbeats, reports, logs, runner slots, upgrades, orders, snapshot downloads and kept files only for a job it holds. Before, a worker named itself in each message, so one key could claim or release as another node. The coordinator's service names old key lines at its start; the device role of M27 is listed in the same module, default-deny.
