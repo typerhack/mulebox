@@ -19,6 +19,7 @@ Sampling happens once no matter how many viewers there are. Blocking reads (SQLi
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -74,12 +75,14 @@ class Hub:
         """Publish a `queue` event if the queue changed; True when one was published."""
         now = self.clock()
         jobs = await asyncio.to_thread(self.data.queue_jobs, now)
+        paused = await asyncio.to_thread(self.data.pauses, now)
         since = fresh_day.since(now)  # the day's fresh start, if the node had one
-        mark = (fingerprint(jobs), since)
+        # A pause with nothing behind it changes no job: its own part of the mark.
+        mark = (fingerprint(jobs), since, json.dumps(paused, sort_keys=True, default=str))
         if mark == self._queue_print:
             return False
         self._queue_print = mark
-        self.bus.publish("queue", snapshot(jobs, now, since))
+        self.bus.publish("queue", {**snapshot(jobs, now, since), "pauses": paused})
         return True
 
     async def machines_step(self) -> bool:

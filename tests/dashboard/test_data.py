@@ -117,6 +117,20 @@ def test_hub_republishes_when_a_capable_machine_goes_quiet(hub, store, staging):
     assert "offline" in hub.current_queue()["queued"][0]["waiting_for"]
 
 
+def test_hub_sends_a_pause_with_nothing_behind_it_on_the_live_stream(hub, store, staging):
+    """The stream carries the pauses as the first load does; a pause alone republishes."""
+    async def go():
+        assert await hub.queue_step() is True
+        assert hub.current_queue()["pauses"] == []
+        api.handle(store, staging, request("project_pause", action="pause",
+                                           projects=["example-idle"], why="drill"), NOW)
+        assert await hub.queue_step() is True
+        assert await hub.queue_step() is False
+    asyncio.run(go())
+    [pause] = hub.current_queue()["pauses"]
+    assert pause["target"] == "example-idle" and pause["why"] == "drill"
+
+
 def test_detail_redacts_the_command_and_never_returns_env(data, run_job):
     secret = "ghp_" + "a" * 36
     job_id, _ = run_job(argv=["deploy", f"--token={secret}"], env={"API_KEY": "hunter2"})
