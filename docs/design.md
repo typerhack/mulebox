@@ -1130,6 +1130,20 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   default). Each sends what the CLI sends, by the same `mulebox rpc`, so the dashboard process
   never holds a writable store. Protection against other pages: interfaces-m2.md, Controls.
 
+### A fresh start each day (the user's ask, 2026-12-06)
+
+The queue keeps the last 20 finished jobs, for the Recent, Passed and Failed tabs and for
+`mulebox queue`. On a new day those were yesterday's, which belong to History. So the first time
+the coordinator's node is switched on in a day, the finished list starts empty, and only jobs
+that finish that day show. A second boot the same day keeps the day's jobs, and a node up since
+before midnight had no fresh start, so it shows the last 20 as before. One rule covers all three:
+when the node booted today (its local day), only jobs finished today show, at most 20
+(`coordinator/fresh_day.py`, from the boot time in `common/boot.py`). Another node's boot does
+not count. A failure from the evening before leaves the Failed tab too (the user's choice); it
+stays in History, and an agent's result waits for it as before (M18.2). The queue request takes
+it only when asked (`fresh_day`), as a person's view: a feedback draft's scrub still reads every
+name. The dashboard and `mulebox queue` say "today" when it applies.
+
 ### Downloads (the user's ask, 2026-11-13)
 
 A node behind a slow VPN restores GitHub's cache at 0.6 MB/s, and a step doing that sits at no

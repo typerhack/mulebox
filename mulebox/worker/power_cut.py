@@ -13,12 +13,10 @@ judged.
 
 from __future__ import annotations
 
-import re
-import subprocess
 from collections.abc import Callable
-from pathlib import Path
 
 from mulebox.common import safefile
+from mulebox.common.boot import boot_id
 from mulebox.common.log import get_logger
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.worker import project_home
@@ -26,25 +24,11 @@ from mulebox.worker.paths import NodePaths
 
 LOG = get_logger("worker.power_cut")
 FOLDER, FILE = "worker-state", "boot"
-BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
-_BOOTTIME = re.compile(r"sec\s*=\s*(\d+)")
 
 
 def current_boot(read: Callable[[], str | None] | None = None) -> str | None:
-    """This boot's identity, or None when the system gives none."""
-    if read is not None:
-        return read()
-    try:
-        return BOOT_ID.read_text().strip() or None
-    except OSError:
-        pass
-    try:
-        out = subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True,
-                             timeout=5, check=False).stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    found = _BOOTTIME.search(out)
-    return f"boottime-{found.group(1)}" if found else None
+    """This boot's identity, or None when the system gives none (common/boot.py)."""
+    return read() if read is not None else boot_id()
 
 
 def started(paths: NodePaths, boot: str | None) -> bool:

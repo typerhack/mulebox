@@ -1,7 +1,8 @@
 // The Jobs box: tabs with live counts, remembered per browser, each showing one thing. Queue
 // is what is happening now, by machine; Failed and Passed are the results that are one or the
 // other, GitHub jobs included; Recent is the last finished jobs the queue keeps (a cancelled
-// job is neither a pass nor a failure, so only Recent and History list it).
+// job is neither a pass nor a failure, so only Recent and History list it). The first time the
+// node starts in a day, those are today's alone (`fresh_since`, docs/design.md, A fresh start each day).
 
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -25,9 +26,20 @@ const TABS: { id: TabId; label: string; pick: (s: QueueSnapshot) => Job[] }[] = 
 const saved = remembered<TabId>("mulebox-jobs-tab", TABS.map((tab) => tab.id), "queue");
 const PANEL_ID = "jobs-panel";
 
-function Finished({ tab, jobs, kept }: { tab: TabId; jobs: Job[]; kept: number }) {
-  const scope = tab === "recent" ? `The last ${kept} finished jobs.`
-    : jobs.length ? `${jobs.length} of the last ${kept} finished jobs.` : `None of the last ${kept} finished jobs.`;
+const KEPT = 20; // the most finished jobs the queue sends (dashboard/data.py, QUEUE_FINISHED)
+
+function scopeOf(tab: TabId, count: number, kept: number, today: boolean): string {
+  if (today) {
+    if (!kept) return "Nothing has finished today yet.";
+    return tab === "recent" ? kept >= KEPT ? `The last ${kept} jobs finished today.` : "The jobs finished today."
+      : count ? `${count} of the jobs finished today.` : "None of the jobs finished today.";
+  }
+  return tab === "recent" ? `The last ${kept} finished jobs.`
+    : count ? `${count} of the last ${kept} finished jobs.` : `None of the last ${kept} finished jobs.`;
+}
+
+function Finished({ tab, jobs, kept, today }: { tab: TabId; jobs: Job[]; kept: number; today: boolean }) {
+  const scope = scopeOf(tab, jobs.length, kept, today);
   return (
     <>
       {jobs.length > 0 && <DoneList jobs={jobs} last="machine" />}
@@ -57,7 +69,8 @@ export function JobsBox() {
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`}>
         {!snapshot ? <Empty title="Waiting for data" hint="If this stays, a browser extension may be blocking the page's scripts; `mulebox queue` shows the same in a terminal." />
           : tab === "queue" ? <Lanes snapshot={snapshot} machines={machines} />
-            : <Finished tab={tab} jobs={current.pick(snapshot)} kept={snapshot.recent.length} />}
+            : <Finished tab={tab} jobs={current.pick(snapshot)} kept={snapshot.recent.length}
+                today={snapshot.fresh_since != null} />}
       </div>
     </Panel>
   );

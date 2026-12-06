@@ -215,7 +215,8 @@ def _queue(args: argparse.Namespace) -> int:
     latest: dict[str, Any] = {}
 
     def fetch() -> list[dict]:
-        reply = remote.call(request(MessageType.QUEUE, limit=QUEUE_LIMIT))
+        reply = remote.call(request(MessageType.QUEUE, limit=QUEUE_LIMIT, fresh_day=True))
+        latest.clear()  # `fresh_since` goes at midnight
         latest.update(reply.body)
         jobs = reply.body.get("jobs")
         if not isinstance(jobs, list):
@@ -226,9 +227,12 @@ def _queue(args: argparse.Namespace) -> int:
         fetch()
         print(json.dumps(latest, sort_keys=True))
         return 0
+    def fresh() -> bool:  # only today's finished jobs (coordinator/fresh_day.py)
+        return latest.get("fresh_since") is not None
+
     if args.watch:
-        return tui.watch(fetch, remote.target)
-    tui.show_once(fetch, sys.stdout)
+        return tui.watch(fetch, remote.target, fresh=fresh)
+    tui.show_once(fetch, sys.stdout, fresh=fresh)
     report.dashboard_hint(sys.stderr, latest)
     return 0
 

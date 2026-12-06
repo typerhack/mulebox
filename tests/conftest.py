@@ -6,7 +6,7 @@ their own folders."""
 import pytest
 
 from mulebox.common import ssh_mux
-from mulebox.coordinator import store
+from mulebox.coordinator import fresh_day, store
 from mulebox.worker import xcode
 
 
@@ -38,3 +38,10 @@ def ssh_shares_as_configured(monkeypatch, request):
     itself is tested with its own ssh in tests/common/test_ssh_mux.py."""
     if "test_ssh_mux" not in request.node.nodeid:
         monkeypatch.setattr(ssh_mux, "needs_own_connection", lambda binary, target: False)
+
+
+@pytest.fixture(autouse=True)
+def no_fresh_start_of_this_machine(monkeypatch):
+    """The queue shows its last finished jobs whenever the machine running the suite booted (a CI
+    machine boots each run); tests of the day's fresh start give their own boot."""
+    monkeypatch.setattr(fresh_day, "BOOT", lambda: None)

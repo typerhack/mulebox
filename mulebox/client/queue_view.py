@@ -85,10 +85,13 @@ def _question_row(job: dict[str, Any]) -> str:
 
 
 def render_table(
-    jobs: list[dict[str, Any]], now: float, width: int = 120, full_ids: bool = False
+    jobs: list[dict[str, Any]], now: float, width: int = 120, full_ids: bool = False,
+    fresh: bool = False,
 ) -> list[str]:
-    """Lines of the job table, each cut to `width` characters."""
-    groups = [(_TITLES[name], group) for name, group in sections(jobs)]
+    """Lines of the job table, each cut to `width` characters. `fresh`: the node started today, so
+    the finished jobs are today's alone (the reply's `fresh_since`, coordinator/fresh_day.py)."""
+    titles = {**_TITLES, "recent": "Recent today"} if fresh else _TITLES
+    groups = [(titles[name], group) for name, group in sections(jobs)]
     rows = [job_row(j, now, full_ids) for _, group in groups for j in group]
     widths = [max([len(c), *(len(r[i]) for r in rows)]) for i, c in enumerate(COLUMNS)]
 
@@ -112,7 +115,7 @@ def render_table(
             if job.get("question"):
                 out.append(_question_row(job)[:width])
         if not group:
-            out.append("  none"[:width])
+            out.append(("  none yet" if fresh and title == titles["recent"] else "  none")[:width])
     return out
 
 
@@ -123,9 +126,10 @@ def render_screen(
     height: int,
     header: str,
     footer: str,
+    fresh: bool = False,
 ) -> list[str]:
     """The live view: header, table, footer; exactly `height` lines (padded or cut)."""
-    body = render_table(jobs, now, width)
+    body = render_table(jobs, now, width, fresh=fresh)
     room = max(0, height - 3)
     if len(body) > room:
         body = body[: max(0, room - 1)] + ["..."[:width]]

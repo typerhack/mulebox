@@ -167,15 +167,17 @@ def position(conn: sqlite3.Connection, job: dict[str, Any], now: float | None = 
 
 
 def listing(conn: sqlite3.Connection, finished_limit: int = DEFAULT_FINISHED_LIMIT,
-            order: line.Line | None = None) -> list[tuple[dict[str, Any], int | None]]:
-    """(job, position) pairs: active jobs, then queued in order, uploading, recent finished."""
+            order: line.Line | None = None, since: float | None = None,
+            ) -> list[tuple[dict[str, Any], int | None]]:
+    """(job, position) pairs: active jobs, then queued in order, uploading, recent finished.
+    `since`: only jobs finished from then on (fresh_day.py), else the last ones whenever they ran."""
     active = st.select_jobs(conn, _ACTIVE_SQL, (), "started_at, seq")
     queued = (order or line.read(conn)).rows
     uploading = st.select_jobs(conn, "state = ?", (JobState.UPLOADING.value,), "seq")
-    finished = st.select_jobs(
-        conn, "state = ?", (JobState.FINISHED.value,), "finished_at DESC, seq DESC",
-        limit=finished_limit,
-    )
+    where, args = "state = ?", (JobState.FINISHED.value,)
+    if since is not None:
+        where, args = where + " AND finished_at >= ?", (*args, since)
+    finished = st.select_jobs(conn, where, args, "finished_at DESC, seq DESC", limit=finished_limit)
     rows: list[tuple[dict[str, Any], int | None]] = [(job, None) for job in active]
     rows += [(job, index + 1) for index, job in enumerate(queued)]
     rows += [(job, None) for job in uploading + finished]

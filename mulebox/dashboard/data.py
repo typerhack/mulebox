@@ -18,7 +18,7 @@ from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
-from mulebox.coordinator import (api, attendance, clients, files, line, line_rules, node_hold,
+from mulebox.coordinator import (api, attendance, clients, files, fresh_day, line, line_rules, node_hold,
                                  node_settings, queue, setting_asks, stats, stats_api, steps,
                                  storage, usual, workers)
 from mulebox.coordinator import store as st
@@ -52,7 +52,7 @@ class DashboardData:
         now = time.time() if now is None else now
         with self.store.read() as conn:
             order = line.read(conn, now)  # the order rules' reasons (line.py)
-            rows = queue.listing(conn, finished_limit, order)
+            rows = queue.listing(conn, finished_limit, order, fresh_day.since(now))
             fleet = workers.listing(conn)
             limits = attendance.read_limits(conn)
             typical = usual.lengths(conn, [job for job, _ in rows
@@ -84,7 +84,7 @@ class DashboardData:
                 for job, pos in rows]
 
     def queue_snapshot(self, now: float) -> dict[str, Any]:
-        return snapshot(self.queue_jobs(now), now)
+        return snapshot(self.queue_jobs(now), now, fresh_day.since(now))
 
     def queue_rules(self, now: float) -> dict[str, Any]:
         """The order rules and the projects to set them for (line_rules.body)."""
