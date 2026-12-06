@@ -1494,6 +1494,13 @@ from the skill alone.
       its start. Done when: on the real node with a second worker, its jobs run as before after
       the upgrade, its key line got its name, and a request from it speaking for the other node or
       downloading a job it does not hold is refused.
+      Run 2026-12-06 (1.61.0) on the real node, deployed with its trial passed and a first job
+      passing: a worker key line written the old way got `--worker drill-a` when the coordinator's
+      service restarted; through that key a queue read was answered, while a claim speaking for
+      drill-b, a heartbeat and a download of a job the node itself ran, a client request and a shell
+      were each refused with `worker.key_refused` and nothing written. The keys were taken off
+      (authorized_keys back to its checksum) and no drill worker reached the store. Open: a real
+      second worker running jobs on 1.61.0 (the node has none now; the next Mac node run covers it).
 - [ ] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
       private trust root on the coordinator, a certificate per device and per node, keys pinned,
       fresh session keys on every connection and every hour, no early data or session tickets.
