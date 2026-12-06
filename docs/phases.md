@@ -1504,6 +1504,9 @@ from the skill alone.
 - [ ] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
       private trust root on the coordinator, a certificate per device and per node, keys pinned,
       fresh session keys on every connection and every hour, no early data or session tickets.
+      Post-quantum (the user's decision, 2026-12-06; design.md, Post-quantum): the hybrid
+      `X25519MLKEM768` key exchange required, the algorithm named in every certificate, a trust
+      root that can be rotated, and `doctor` warning on a classical SSH key exchange.
       The coordinator's keys in a service user of their own, out of reach of jobs.
 - [ ] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an

@@ -1712,7 +1712,9 @@ WebSocket frames, from mulebox-link to mulebox-gateway; the relay sees only its 
 - **Pinned keys**: a device checks the gateway's public key, not a name; the gateway checks that a
   device's certificate is from its own root and that the device is in its devices table and not
   revoked, on every connection and every request.
-- **Keys**: Ed25519 by default; ECDSA P-256 where a key lives in hardware (below).
+- **Keys**: Ed25519 by default; ECDSA P-256 where a key lives in hardware (below). Every
+  certificate and pairing record names its algorithm, so a later move to post-quantum signatures
+  is a re-pairing, not a redesign (Post-quantum, below).
 - **Settings fixed, not negotiated**: TLS 1.3 only; ChaCha20-Poly1305 or AES-GCM; ALPN
   `mulebox-remote/1`, which also names the protocol's version, so there is nothing to downgrade
   to. No early data (0-RTT), no session tickets or resumption: every connection is a full
@@ -1724,6 +1726,29 @@ WebSocket frames, from mulebox-link to mulebox-gateway; the relay sees only its 
 - **Hardware keys, optional**: where a device has a Secure Enclave, a TPM or a security key, the
   device key may be made there (P-256), so it cannot be copied off the machine. Never required:
   many machines have none, and 2FA covers them.
+
+### Post-quantum (the user's decision, 2026-12-06)
+
+The threat that matters now is **record now, decrypt later**: whoever is on the path (the VPS's
+host, a CDN) keeps today's ciphertext and opens it once a quantum computer can break today's key
+exchange. That would give them a project's code, logs and output years from now. Signatures are
+a lesser worry: a signature only has to hold at the moment of the handshake, and a future
+quantum computer cannot go back and log in to a past session.
+
+- **Key exchange, hybrid and required**: the inner TLS offers and accepts only `X25519MLKEM768`
+  (X25519 and ML-KEM-768 together, safe while either holds), and refuses a handshake without it.
+  Both ends are mulebox's own, so nothing older must be served. It costs about 2 KB more per
+  handshake. rustls has it with its aws-lc-rs provider (AWS's audited, FIPS-validated library, C
+  and assembly behind a Rust interface); `ring`, the pure-Rust provider, has no ML-KEM.
+- **Signatures, classical for now, ready to move**: Ed25519 (or P-256 in hardware) until ML-DSA is
+  settled in rustls. Each certificate names its algorithm; device certificates last at most 90
+  days; the trust root can be rotated from the first version (a new root, devices paired again
+  at home, the old root refused), as the root is the one long-lived key.
+- **2FA** is TOTP, an HMAC, which a quantum computer barely weakens: unchanged.
+- **SSH on the LAN**: OpenSSH 10 uses a post-quantum hybrid (`mlkem768x25519-sha256`) by default.
+  `mulebox doctor` warns when a dev machine or node would settle on a classical key exchange.
+- **The relay's outer TLS** is the web server's and the CDN's, and carries only inner ciphertext:
+  not required to be post-quantum.
 
 ### Pairing, at home only
 

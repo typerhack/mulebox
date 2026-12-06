@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.3 - 2026-12-06 - patch
+- Remote access goes post-quantum where it counts (the user's decision; design.md, Post-quantum): the inner TLS requires the hybrid `X25519MLKEM768` key exchange against traffic recorded now and decrypted later; certificates stay Ed25519 for now with their algorithm named, so moving to ML-DSA is a re-pairing; the trust root can be rotated; `doctor` will warn on a classical SSH key exchange. Part of M27.3.
+
 ## 1.62.2 - 2026-12-06 - patch
 - Versions (the user's decisions): one version for everything, the Python package and every Rust binary alike, and what parts say to each other versioned apart from it (AGENTS.md; design.md, Remote access through a relay, Versions): the relay's own protocol small and rarely changed, the inner protocol named in TLS's ALPN, features announced rather than assumed.
 - Rust dependencies are checked in CI by cargo-deny (deny.toml): no RustSec advisory or yanked version, licenses that keep mulebox MIT, crates.io only. Dependabot opens grouped weekly pull requests for Cargo and the pinned Actions.
