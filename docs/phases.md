@@ -1545,6 +1545,16 @@ from the skill alone.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
+- [ ] M27.12 A key of mulebox's own on the dev machine (the user's decision, 2026-12-06, after
+      Sol and Fable): `mulebox setup` makes `~/.mulebox/keys/device` and adds it to the node's
+      authorized_keys as `command="... ssh-gate --device <name>",restrict`, like a worker key, so
+      mulebox's daily commands no longer run on a key that gives a shell. A LAN device role in
+      principal.py, wider than a remote device's (job control, holds, queue rules) but never the
+      owner's; the dashboard tunnel allowed to the dashboard's port only (`permitopen`). The
+      user's own SSH key and `ssh` use stay as they are; setup and upgrades keep using them.
+      Done when: on the real node, `check`, `wait`, `logs` and the dashboard tunnel work through
+      the new key, a shell, another port and an owner-only request through it are refused, and
+      removing its line cuts that dev machine off.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
@@ -1587,6 +1597,22 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
 - [ ] M28.5 The worker.
 - [ ] M28.6 The dashboard's server (the React app stays).
 - [ ] M28.7 2.0.0, when the user declares it.
+
+## M29: The LAN on mulebox's own protocol (the user's decision, 2026-12-06)
+After M27 works away from home, beside M28.4 (the Rust coordinator). Asked of Sol and Fable; all
+three agreed: partly. Daily mulebox traffic on the LAN (dev machines and workers) moves from SSH
+to the remote path's own protocol: TLS 1.3 straight over TCP (no WebSocket, which exists only to
+pass web servers and CDNs), with the same certificates, `X25519MLKEM768`, messages, allow lists,
+audit and revocation. The gain is narrower authority, not encryption: OpenSSH already negotiates
+a post-quantum hybrid on the LAN. SSH stays for good for setup, install, upgrades, pairing, root
+rotation, recovery and the owner's own use; at home it remains the root of trust.
+- [ ] M29.1 Design note: a LAN listener on the gateway, bound to the LAN only, the certificate
+      required before any message is read, under the gateway's user, apart from away mode; the
+      LAN device role (M27.12); jobs of a restricted device isolated, with a stronger trust
+      policy for Mac builds, which cannot be; never a silent fallback to SSH when a certificate
+      is refused.
+- [ ] M29.2 The listener and the client's route: opt-in first, then the default once proven.
+- [ ] M29.3 Workers on certificates (with M27.11), their checks of principal.py kept.
 
 ## Parking lot
 - Remote access: M27. Waking a node after a power cut or a shutdown: "restore on AC power loss"
