@@ -1580,12 +1580,24 @@ from the skill alone.
       `remote list` showed both, `remote revoke` made it revoked and its status said so. The
       node's user cannot list the store, and sudo allows it only the exact `request` line. The
       container and its image were removed.
-- [ ] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
+- [~] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
       localhost behind the VPS's web server. It stores admission tokens and live connections only,
       admits one coordinator per home, limits connections, bytes and handshakes per token, and logs
       no payload. `mulebox relay install` writes its service and web server block: a subdomain of its
       own, 404 for everything but a valid connection (also while the relay is stopped, where the
       web server would answer 502). Off by default.
+      Built 2026-12-06 (1.69.0), with tests: crates/mulebox-relay (protocol `mulebox-relay-1`,
+      rendezvous and splice, the inner mulebox-tls handshake end to end through it in its tests,
+      revocation mid-stream), and mulebox/relay/ for nginx or Caddy, behind Cloudflare or not, or
+      under sslip.io: `plan` (read-only, every change with its files), `install` (exactly the plan,
+      idempotent, all put back on a failed step), `check` (from outside and on the VPS),
+      `uninstall`, `on`, `off`, `home`, `cloudflare-ips`; docs/relay.md, for an agent to follow.
+      Both sites seen in real nginx 1.28 and Caddy 2 in containers: 404 for every path, for the
+      relay stopped and for its own 404, its 429 passed, the upgrade passed, a body over 1 KB
+      refused. Done when: on the owner's VPS, behind Cloudflare, `plan` then `install` pass, a second
+      install changes nothing, `mulebox relay check m.example.com --vps <vps>` passes with the relay
+      on, the relay off answers 404, and `uninstall` leaves the web server's other sites as they
+      were.
 - [ ] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
       each device against its devices table on every request, passes the device's identity to
       every handler, counts each device's uploads at once, queued jobs and watch streams, and
@@ -1707,6 +1719,18 @@ rotation, recovery and the owner's own use; at home it remains the root of trust
       is refused.
 - [ ] M29.2 The listener and the client's route: opt-in first, then the default once proven.
 - [ ] M29.3 Workers on certificates (with M27.11), their checks of principal.py kept.
+
+## M30: A private network instead of a relay (open, the user's ask, 2026-12-06)
+Not built. Tailscale, or Headscale run by the owner, as a second way to reach home from away:
+the dev machine and the coordinator's node on one private WireGuard network, with mulebox's
+gateway, certificates, 2FA and allow lists of M27 kept as they are (only the way the bytes travel
+changes, so the gateway still checks every device). Gains: no VPS or domain, direct paths through
+NAT where the network allows, no CDN in the path. Costs: an agent of the network on both machines,
+a coordination server that knows the machines and their addresses (Tailscale's, or the owner's
+own Headscale), a route into the home network that the relay never opens (so ACLs limited to the
+gateway's port are a must), and a fallback through relays (DERP) the owner does not run.
+- [ ] M30.1 Design note: the gateway listening on the private network's address only, ACLs to
+      its port, the same messages and audit; when to pick it over the relay.
 
 ## Parking lot
 - Remote access: M27. Waking a node after a power cut or a shutdown: "restore on AC power loss"

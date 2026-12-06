@@ -33,13 +33,20 @@ with the user's authenticator app) and any 2FA code need the user: never ask for
 they want that action, and a code they give you (`--code`) is for that one action. An error
 `remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
 
+The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order. You
+may run `mulebox relay plan` and `mulebox relay status` on the VPS over ssh, `mulebox relay check
+<name> --vps <ssh name>` from here (all read-only, `--json`), and `mulebox relay off` (it lowers
+exposure). `relay install` (with the plan's `--expect <digest>`), `uninstall`, `on`, `home` and
+`cloudflare-ips` need sudo on the VPS, and DNS records and Cloudflare's settings are the user's:
+show the plan, ask, and let them run it or say yes. After install, run the check and report it.
+
 Before a project's first job, or after changing its toolchain, `needs` or compose files, run
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 27. Keep it current, in every session, before
+This skill was written for contract schema 28. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 27, run `mulebox skill update`, then read the
+its first line gives a schema higher than 28, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

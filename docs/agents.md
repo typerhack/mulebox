@@ -180,6 +180,23 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `remote.code_wrong` | 4 | the 2FA code was wrong or already used | ask your user for the code the app shows now; a code works once, for its 30 s |
 | `remote.code_locked` | 4 | too many wrong 2FA codes: none is taken for 15 minutes | wait the time the message gives; `mulebox remote list` works meanwhile |
 | `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again |
+| `relay.not_root` | 2 | this relay command changes the VPS and needs root | for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...` |
+| `relay.unsupported` | 2 | the relay runs on a Linux VPS with systemd | use a Linux VPS with systemd (docs/relay.md) |
+| `relay.web_server` | 2 | no single web server (nginx or Caddy) serves the VPS's ports 80 and 443, or its configuration fails its own check | `--web-server nginx` or `--web-server caddy` names it; mulebox installs none |
+| `relay.name_taken` | 4 | another site of the web server already serves the relay's name | give the relay a name of its own, such as a new subdomain |
+| `relay.conflict` | 4 | a file mulebox did not write is where install would write | move that file away if it is not needed, or add the site by hand from `mulebox relay plan --print` |
+| `relay.dns` | 4 | the relay's name has no DNS record, or points elsewhere | for the owner: an A record for the name to the VPS (docs/relay.md), then `mulebox relay plan` again |
+| `relay.plan_changed` | 4 | the VPS changed since the plan given to install was made | `mulebox relay plan` again, read it, then `install --expect <its digest>` |
+| `relay.check` | 1 | a check of `mulebox relay check` failed | each failed check names its own fix; `mulebox relay check` again after it |
+| `relay.name` | 2 | the relay's name is not a domain name, or no public address was found to make one | give `--name m.example.com`, or `--ip <the VPS's public IPv4>` for a name under sslip.io |
+| `relay.not_installed` | 2 | the relay is not installed on this machine | for the owner, on the VPS: `mulebox relay install`; docs/relay.md |
+| `relay.config` | 2 | the relay's settings file is not valid | correct the key the message names in /etc/mulebox-relay/relay.json; `mulebox-relay check` checks it |
+| `relay.web_check` | 1 | the web server's own check refused the relay's site; every change was put back | read the web server's message; `sudo nginx -t` or `caddy validate --config /etc/caddy/Caddyfile` shows it again |
+| `relay.certificate` | 1 | the relay's certificate could not be had | check that the name's DNS record points at the VPS and port 80 reaches it; or give `--cert` and `--key` (docs/relay.md) |
+| `relay.home` | 4 | no home has that name, or one has it already | `mulebox relay home list` shows the homes; `--replace` gives one a new token |
+| `relay.state` | 1 | the relay's folder or homes file is missing or unsafe | for the owner: `mulebox relay install` again makes /var/lib/mulebox-relay (mode 700, the relay's user) |
+| `relay.listen` | 1 | the relay could not listen on its address | another program holds the port: give `mulebox relay install --port <port>` |
+| `relay.failed` | 1 | a step of the relay's install or service failed | read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS show the relay's state |
 | `dashboard.lan` | 2 | the dashboard's LAN mode is not ready | set `lan_range` and `lan_address` under [dashboard] in node.toml |
 | `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` |
 | `runner.usage` | 2 | the runner command was not used as it can be | `mulebox runner <command> --help` shows how |

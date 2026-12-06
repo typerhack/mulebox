@@ -66,6 +66,11 @@ RULES = (
     "<name> (it lowers exposure) are yours to run; pairing a dev machine (mulebox remote pair, "
     "at home, with the user's authenticator app) and every 2FA code need the user. Never ask "
     "for a code unless the user wants that action; a code they give is for that one action",
+    "the relay on a VPS (docs/relay.md): mulebox relay plan, mulebox relay check (with --vps "
+    "<ssh name>) and mulebox relay status only read and are yours to run, and mulebox relay off "
+    "lowers exposure; relay install, uninstall, on, home and cloudflare-ips change the VPS with "
+    "sudo, and DNS records and Cloudflare's settings are the user's: show the plan and its "
+    "digest, ask, and let the user run them or say yes",
     "mulebox hold <node> holds a node for a person (a benchmark, a look by hand): no job starts "
     "there until it lets go. Use it only when your user asks; jobs go through mulebox check "
     "and mulebox run, which need no hold",

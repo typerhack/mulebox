@@ -1,0 +1,225 @@
+"""The install plan: from what inspect.py found, the steps that bring the VPS to the relay as
+asked, and only those, so a second install on the same VPS finds nothing to change."""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, replace
+
+from mulebox.relay import certs, nginx, paths, unit, webserver
+from mulebox.relay.plan import Plan, Step
+from mulebox.relay.site import Site
+from mulebox.relay.system import System, has_user
+
+
+@dataclass(frozen=True)
+class Want:
+    name: str
+    sslip: bool
+    web: str
+    cdn: str
+    port: int
+    cert: str | None
+    key: str | None
+    email: str | None
+    ranges: tuple[str, ...]
+    program: str            # where the program comes from, as said in the plan
+    program_ok: bool        # the program there is this version already
+
+
+def build(want: Want, system: System, found: dict, version: str) -> Plan:
+    plan = Plan("install", found)
+    _refusals(plan, want, system, found)
+    if plan.refusals:
+        return plan
+    files = _Files(system, plan)
+    web = webserver.layout(system, want.web)
+    made_user = not has_user(system)
+    if made_user:
+        plan.steps.append(Step("user", paths.USER, why="the relay runs as its own user"))
+    files.folder(paths.STATE, 0o700, owner=paths.USER)
+    files.folder(paths.ETC, 0o755)
+    if not want.program_ok:
+        plan.steps.append(Step("program", paths.BINARY, want.program, 0o755))
+    files.write(paths.SETTINGS, unit.settings(want.port), 0o644)
+    if files.write(paths.UNIT, unit.service(), 0o644):
+        plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
+                               undo=("systemctl", "daemon-reload")))
+    cert, key, fetch = _certificate(want, found, files)
+    site = Site(want.name, want.port, cdn_ranges=want.ranges, ipv6=_ipv6(system),
+                acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
+    if want.web == webserver.NGINX and want.ranges:
+        files.write(paths.CLOUDFLARE, nginx.cdn_include(want.ranges), 0o644, web=True)
+    if fetch:
+        files.folder(paths.ACME, 0o755)
+        _site(files, web, replace(site, secure=False), None, None)
+        _check(plan, web, force=True)
+        plan.steps.append(Step("command", argv=tuple(certs.certbot_argv(want.name, want.email)),
+                               undo=("certbot", "delete", "--cert-name", want.name,
+                                     "--non-interactive"),
+                               why="Let's Encrypt's certificate, through port 80"))
+    _site(files, web, site, cert, key)
+    _check(plan, web)
+    record = {"comment": f"{paths.HEADER}.", "version": version, "name": want.name,
+              "web": want.web, "cdn": want.cdn, "port": want.port, "sslip": want.sslip,
+              "certificate": found["certificate"]["mode"], "files": sorted(set(files.ours)),
+              "import": web.import_into or "",
+              "made_user": made_user or bool((found.get("installed") or {}).get("made_user"))}
+    files.write(paths.INSTALLED, json.dumps(record, indent=2) + "\n", 0o644, record=True)
+    relay_parts = (paths.BINARY, paths.SETTINGS, paths.UNIT)
+    if any(s.path in relay_parts and not s.maybe for s in plan.steps):
+        plan.steps.append(Step("later", argv=("systemctl", "try-restart", paths.SERVICE),
+                               why="a relay that is on takes the change; one that is off stays "
+                               "off"))
+    return plan
+
+
+def _refusals(plan: Plan, want: Want, system: System, found: dict) -> None:
+    if found["system"] != "Linux" or not found["systemd"]:
+        plan.refuse("relay.unsupported", f"the relay runs on Linux with systemd; this is "
+                    f"{found['os']}{'' if found['systemd'] else ' without systemd'}",
+                    "use a Linux VPS with systemd (docs/relay.md)")
+    if not want.web:
+        plan.refuse("relay.web_server", found["web_refused"],
+                    "`--web-server nginx` or `--web-server caddy` names the one serving 80 "
+                    "and 443; mulebox installs none")
+        return
+    if want.web == webserver.CADDY and not found["caddyfile"]:
+        plan.refuse("relay.web_server", f"Caddy's configuration is not at {paths.CADDYFILE}",
+                    "add the site by hand from `mulebox relay plan --print`")
+    for owner in found["name_owners"]:
+        plan.refuse("relay.name_taken", f"{owner} already serves {want.name}",
+                    "give the relay a name of its own (a new subdomain), or take it out of "
+                    "that site")
+    for item in found["listening"]:
+        if item["port"] in ("80", "443") and item["program"] not in ("", want.web):
+            plan.refuse("relay.web_server", f"{item['program']} holds port {item['port']}, not "
+                        f"{want.web}", "name the web server that serves 80 and 443")
+    _dns(plan, want, found)
+    problem = found["certificate"].get("problem")
+    if problem:
+        plan.refuse("relay.certificate", f"the certificate {problem}", certs.CERT_FIX)
+
+
+def _dns(plan: Plan, want: Want, found: dict) -> None:
+    points = found["dns"]["points"]
+    automatic = not want.cert
+    if points == "none":
+        message = f"{want.name} has no address in DNS yet"
+        if automatic:
+            plan.refuse("relay.dns", message + ": no certificate can be fetched for it",
+                        f"for the owner: an A record for {want.name} to "
+                        f"{', '.join(found['dns']['own']) or 'this VPS'}, then plan again")
+        else:
+            plan.warnings.append(message)
+    elif points == "cdn" and want.cdn != "cloudflare":
+        plan.warnings.append(f"{want.name} points at Cloudflare: give `--cdn cloudflare`, or the "
+                             "client's address is Cloudflare's")
+    elif points in ("elsewhere", "mixed") and automatic:
+        plan.refuse("relay.dns", f"{want.name} points at {', '.join(found['dns']['addresses'])},"
+                    " not this VPS", "for the owner: point its A record at this VPS")
+    if points == "cdn" and automatic and found["certificate"].get("fetch", want.web == "caddy"):
+        plan.warnings.append("behind Cloudflare the first certificate is fetched over port 80: "
+                             "set the record to DNS only until install is done, or give a "
+                             "Cloudflare origin certificate with --cert and --key")
+
+
+def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, str | None, bool]:
+    mode = found["certificate"]["mode"]
+    if mode == "given":
+        cert, key = certs.given_paths(want.name)
+        caddy = want.web == webserver.CADDY
+        files.folder(paths.TLS, 0o750 if caddy else 0o700, group="caddy" if caddy else "")
+        files.write(cert, certs.pem_text(want.cert), 0o644, web=True)
+        files.write(key, certs.pem_text(want.key), 0o640 if caddy else 0o600,
+                    group="caddy" if caddy else "", web=True)
+        return cert, key, False
+    if mode == "caddy":
+        return None, None, False
+    cert, key = certs.letsencrypt(want.name)
+    return cert, key, bool(found["certificate"].get("fetch"))
+
+
+def _site(files: "_Files", web: webserver.Web, site: Site, cert, key) -> None:
+    files.write(web.site_file, web.render(site, cert, key), 0o644, web=True)
+    if web.link:
+        files.link(web.link, web.site_file)
+    if web.import_into:
+        files.line(web.import_into, webserver.CADDY_IMPORT)
+
+
+def _check(plan: Plan, web: webserver.Web, force: bool = False) -> None:
+    """Check and reload, when a step since the last reload changed the web server's files."""
+    since = []
+    for step in reversed(plan.steps):
+        if step.kind == "reload":
+            break
+        since.append(step)
+    if force or any(s.web and not s.maybe for s in since):
+        plan.steps.append(Step("check", argv=tuple(web.check), why=f"{web.kind}'s own check"))
+        plan.steps.append(Step("reload", argv=tuple(web.reload)))
+
+
+def _ipv6(system: System) -> bool:
+    return system.layout.at("/proc/net/if_inet6").exists()
+
+
+class _Files:
+    """Adds a step only where the VPS differs from what is wanted; a file at a path of ours
+    that mulebox did not write stops the plan."""
+
+    def __init__(self, system: System, plan: Plan) -> None:
+        self.system, self.plan = system, plan
+        self.ours: list[str] = []
+
+    def folder(self, path: str, mode: int, owner: str = "", group: str = "") -> None:
+        here = self.system.layout.at(path)
+        if not here.is_dir() or here.stat().st_mode & 0o777 != mode:
+            self.plan.steps.append(Step("folder", path, mode=mode, owner=owner, group=group))
+
+    def write(self, path: str, text: str, mode: int, group: str = "", web: bool = False,
+              record: bool = False) -> bool:
+        if not record:
+            self.ours.append(path)
+        here = self.system.layout.at(path)
+        if not os.access(here.parent, os.X_OK) or (here.exists() and not os.access(here, os.R_OK)):
+            self.plan.steps.append(Step("write", path, text, mode, group=group, web=web,
+                                        maybe=True, why="not readable without root: written "
+                                        "only if it differs"))
+            return False
+        if here.is_symlink() or (here.exists() and not here.is_file()):
+            self.plan.refuse("relay.conflict", f"{path} is not a plain file", _CONFLICT_FIX)
+            return False
+        if here.is_file():
+            now = here.read_text(errors="replace")
+            if paths.MARK not in now:
+                self.plan.refuse("relay.conflict", f"{path} is there and mulebox did not write "
+                                 "it", _CONFLICT_FIX)
+                return False
+            if now == text and here.stat().st_mode & 0o777 == mode:
+                return False
+        self.plan.steps.append(Step("write", path, text, mode, group=group, web=web))
+        return True
+
+    def link(self, path: str, target: str) -> None:
+        self.ours.append(path)
+        here = self.system.layout.at(path)
+        if here.is_symlink() and str(here.readlink()) == target:
+            return
+        if here.exists() or here.is_symlink():
+            self.plan.refuse("relay.conflict", f"{path} is there and is not mulebox's link",
+                             _CONFLICT_FIX)
+            return
+        self.plan.steps.append(Step("link", path, target, web=True))
+
+    def line(self, path: str, line: str) -> None:
+        here = self.system.layout.at(path)
+        text = here.read_text(errors="replace") if here.is_file() else ""
+        if line not in (ln.strip() for ln in text.splitlines()):
+            self.plan.steps.append(Step("line", path, line, web=True,
+                                        why="Caddy's way to add a site from its own file"))
+
+
+_CONFLICT_FIX = ("move that file away if it is not needed, or add the relay's site by hand from "
+                 "`mulebox relay plan --print`")

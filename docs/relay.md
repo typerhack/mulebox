@@ -1,0 +1,261 @@
+# A relay on a VPS
+
+Remote access goes through a relay on a VPS you already have, on port 443 (design.md, Remote
+access through a relay). This page is the order to set it up in, written so an agent can follow
+it from nothing and a person can check what it did. Examples use the relay's name
+`m.example.com`, the VPS's ssh name `vps-1`, its address `203.0.113.7` and the user `alice`.
+
+This release installs the relay itself. The coordinator's side that connects out to it, and the
+dev machine's route through it, come next: remote access does not work end to end yet, and
+installing the relay changes nothing for mulebox at home.
+
+## What runs where
+
+| Where | What | Its part |
+| --- | --- | --- |
+| The VPS | `mulebox-relay`, a service under a system user of its own, on `127.0.0.1:8478` only | joins a dev machine's connection to its home's coordinator, moves the bytes |
+| The VPS | one site for the relay's name in the web server already there, nginx or Caddy | HTTPS on 443; the relay's one address passed to it, all else a 404 |
+| The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while away mode is on (next) |
+| The dev machine | `mulebox-link` | connects to the relay away from home (next) |
+
+What protects remote access is mulebox's own mutual TLS inside, end to end between the dev machine
+and the gateway, with keys pinned at pairing (install.md, Pairing a dev machine). The relay, the
+web server, the VPS's owner and a CDN in front see only ciphertext: they can cut or delay traffic
+and see who connects when and how much, but read, change or make up nothing. The name and its
+HTTPS certificate are a convenience for getting through networks; they protect nothing beyond the
+hop to the VPS.
+
+The relay keeps on disk only each home's token hash (`/var/lib/mulebox-relay/homes.json`, mode
+0600). Device token hashes, which the coordinator lists, and live connections are in memory only.
+Its log (`journalctl -u mulebox-relay`) has which home and device connected, from which address,
+how many bytes and for how long, never a byte of what passed. It is **off** unless switched on:
+installed, it is not started, and it does not start at boot.
+
+## Who does what
+
+| Step | Who | Root |
+| --- | --- | --- |
+| `mulebox relay plan`, `plan --print`, `plan --uninstall` | an agent, alone | no |
+| `mulebox relay check`, `check --vps`, `status`, `home list` | an agent, alone | no |
+| `mulebox relay off` | an agent, alone: it only lowers exposure | yes |
+| `install`, `uninstall`, `on`, `home add|remove`, `cloudflare-ips` | the owner, or an agent with the owner's yes | yes |
+| DNS records and Cloudflare's settings | the owner only | - |
+
+An agent never changes DNS or a CDN's settings, and never runs sudo without the user's yes: it
+shows the plan and the exact command, and the user runs it or says yes.
+
+## 1. Ask the user, in one message
+
+1. The VPS's ssh name from the dev machine (`vps-1`), with login by key and no prompt. Linux with
+   systemd, and nginx or Caddy already serving its ports 80 and 443 (mulebox installs no web
+   server).
+2. The relay's name: a subdomain that serves nothing else (`m.example.com`), or none, for a name
+   made from the VPS's address under sslip.io (`203-0-113-7.sslip.io`).
+3. Whether the name is behind Cloudflare (proxied, the orange cloud), and if so whether they made
+   a Cloudflare origin certificate for it (below), which is the simplest there.
+
+## 2. mulebox on the VPS (the user, once)
+
+```
+ssh vps-1
+uv tool install mulebox            # or: pipx install mulebox
+mulebox --version
+```
+
+## 3. The plan (the agent, alone)
+
+```
+ssh vps-1 mulebox relay plan --name m.example.com --cdn cloudflare \
+  --cert /home/alice/m.example.com.pem --key /home/alice/m.example.com.key
+```
+
+`plan` only reads, needs no root, and changes nothing. It says what it found: the system, nginx
+and Caddy (installed, running) and which one it would use, what listens on 80, 443 and the
+relay's port, another site already serving the name, where the name points in DNS (this VPS,
+Cloudflare, elsewhere, nowhere), the certificate, an earlier install. Then every change install
+would make, in order, with the full text of every file, and what stops it:
+
+- `relay.web_server`: both nginx and Caddy run, or neither (name one with `--web-server`).
+- `relay.name_taken`: another site already serves the name.
+- `relay.conflict`: a file mulebox did not write is where it would write.
+- `relay.dns`: no certificate can be fetched, as the name has no record or points elsewhere.
+- `relay.certificate`: a given certificate does not cover the name or has expired, or certbot
+  is missing.
+
+Each comes with its fix. `--json` gives the same for an agent to read (`found`, `steps`,
+`refusals`, `warnings`, `digest`). The plan ends with its digest and the install command that does
+exactly that. `--print` prints only the web server's site, for an owner who keeps the web server's
+configuration by hand; `--uninstall` shows what uninstall would take away.
+
+Options, the same for `plan` and `install`: `--name` or `--ip` (for sslip.io, found by itself when
+left out), `--web-server nginx|caddy` (default: the one running), `--cdn none|cloudflare`,
+`--cert` and `--key` (PEM files), `--email` (Let's Encrypt's contact, with certbot), `--port` (the
+relay's loopback port, 8478), `--binary` (a relay program you built), `--cloudflare-ips` (the
+ranges from a file).
+
+## 4. Install (the user's yes)
+
+The agent shows the user the plan and its digest, and the user runs, on the VPS:
+
+```
+sudo "$(command -v mulebox)" relay install --expect <digest> --name m.example.com \
+  --cdn cloudflare --cert /home/alice/m.example.com.pem --key /home/alice/m.example.com.key
+```
+
+install makes the same plan again and carries it out step by step. With `--expect` it refuses
+(`relay.plan_changed`) when the VPS changed since the plan was shown. It refuses before any change
+on any refusal of the plan, and when the web server's own check (`nginx -t`, or `caddy validate`)
+already fails. If a step fails, every change made is put back in reverse order, the web server's
+configuration is checked again and, if it had been reloaded, reloaded, so it is left as it was;
+the error says so. A second install with the same options finds nothing to change; one from a newer mulebox
+updates the relay in place and restarts it if it is on (off stays off). Every file it
+writes starts with a line saying mulebox wrote it and that `mulebox relay uninstall` removes it,
+and a later install or uninstall touches a file only while that line is there.
+
+What it writes, and nothing else:
+
+| Path | What |
+| --- | --- |
+| `/usr/local/bin/mulebox-relay` | the relay's program, of the same mulebox version, from the GitHub release with its SHA-256 checked (or `--binary`) |
+| `/etc/systemd/system/mulebox-relay.service` | its service: its own user, no new privileges, the system read-only but its state folder; not enabled |
+| `/etc/mulebox-relay/relay.json` | its settings (below) |
+| nginx: `/etc/nginx/sites-available/zz-mulebox-relay.conf` and its link in `sites-enabled` (or `conf.d/zz-mulebox-relay.conf`) | the relay's site |
+| Caddy: `/etc/caddy/mulebox-relay.caddy`, and one line `import /etc/caddy/mulebox-relay.caddy` at the end of `/etc/caddy/Caddyfile` | the relay's site; the line is added once |
+| `/etc/mulebox-relay/cloudflare-ips.conf` | Cloudflare's ranges (nginx with `--cdn cloudflare`; Caddy has them in its site) |
+| `/etc/mulebox-relay/tls/` | the certificate given with `--cert` and `--key` (the key root's, mode 600; Caddy's group can read it with Caddy) |
+| `/var/lib/mulebox-relay/` | the homes (mode 700, the relay's user) |
+| `/var/lib/mulebox-relay-acme/` | certbot's webroot (nginx with Let's Encrypt only) |
+| `/etc/mulebox-relay/installed.json` | what install wrote, for uninstall and check |
+
+It also makes the system user `mulebox-relay`. Both sites come from one description, so they
+answer the same: everything on the relay's name is a 404 (nginx's usual page, or Caddy's empty
+one), the same as any missing page on the VPS: any path, the relay's address without a valid
+token, and the relay's address while the relay is off (the web server's 502 is turned into that
+404). Only a valid connection gets an answer of its own: a valid token past its limits gets 429,
+and a device whose home did not answer 503. Requests carry no body (1 KB at most), the relay is
+dialled for 5 s at most, and nginx keeps a quiet connection 120 s (Caddy has no idle limit of its
+own; the relay closes one idle for 60 s).
+
+**Certificates.** With nginx and no `--cert`, Let's Encrypt's through certbot (`sudo apt install
+certbot`): install serves the challenge on port 80, fetches it, and certbot renews it and reloads
+nginx. With Caddy and no `--cert`, Caddy gets and renews its own. With `--cert` and `--key`,
+those files (copied into `/etc/mulebox-relay/tls/`), such as a Cloudflare origin certificate.
+
+nginx serves the relay's name on 80 and 443 on all addresses: if your other sites listen on a
+specific address (`listen 203.0.113.7:443`), nginx picks among those for that address; give the
+relay's site the same form by hand (`plan --print`).
+
+## 5. DNS and Cloudflare (the user)
+
+**A name of your own.** An `A` record for `m.example.com` to the VPS's address (and `AAAA` for its
+IPv6 address, if it has one), before install when the certificate is fetched (Let's Encrypt or
+Caddy's own): plan says where it points now.
+
+**No domain.** Leave out `--name`: the name is made from the VPS's public IPv4 address under
+sslip.io, whose DNS answers with that address, and which Let's Encrypt certifies. `--ip
+203.0.113.7` gives the address where the provider puts the VPS behind NAT. It depends on sslip.io's
+DNS, and cannot be behind a CDN.
+
+**Behind Cloudflare** (`--cdn cloudflare`), the user sets, for the name's zone:
+
+- DNS: the `A` record proxied (orange cloud).
+- SSL/TLS, Overview: encryption mode **Full (strict)**. Flexible would send the relay's requests
+  to port 80, where they meet a 404 (`mulebox relay check --vps` finds it).
+- Network: WebSockets on (the default on every plan).
+- The certificate, one of:
+  - **A Cloudflare origin certificate** (SSL/TLS, Origin Server, Create certificate, for
+    `m.example.com`, PEM): trusted by Cloudflare only, so only with the proxy on, and good for
+    years. Save both parts on the VPS and give them as `--cert` and `--key`. The simplest here, with
+    nginx or Caddy.
+  - **Let's Encrypt, or Caddy's own.** The first one is fetched over port 80, which Cloudflare's
+    proxy (and its Always Use HTTPS) gets in the way of: set the record to DNS only (grey cloud)
+    until install is done, then proxied again. With nginx, renewals then work through the proxy,
+    as the challenge is served on 443 too.
+
+Cloudflare closes a connection idle for about 100 seconds; mulebox's heartbeats every 20 seconds
+keep it open. A request body is capped at 100 MB on the free plan; mulebox sends 4 MB chunks.
+
+The client's address reaches the VPS in the `CF-Connecting-IP` header. The web server trusts it
+only on connections from Cloudflare's published ranges (https://www.cloudflare.com/ips/), fetched
+by install: nginx through `set_real_ip_from` in `/etc/mulebox-relay/cloudflare-ips.conf`, Caddy
+through `remote_ip` matchers in its site. From anywhere else the direct peer's address counts.
+Cloudflare changes them rarely; fetch them again now and then, for example monthly from root's
+crontab: `sudo "$(command -v mulebox)" relay cloudflare-ips`, which makes the install again with
+them, checked and reloaded, all put back if the web server refuses.
+
+Proxied hides the VPS's address and may get through strict networks better, but Cloudflare sees
+the metadata the VPS sees; DNS only is a little faster and leaks less, but shows the address.
+Without a CDN (`--cdn none`, the default) the web server passes the direct peer's address.
+
+## 6. Check (the agent, alone)
+
+```
+mulebox relay check m.example.com --vps vps-1
+```
+
+Read-only, no root. From the dev machine: the name in DNS, a trusted HTTPS certificate and its
+days left (it fails under 14), a request for `/` and the relay's address with a token no home has
+each answering 404, plain HTTP answering 404 or sending on to HTTPS, and Cloudflare in front as its
+answers show it (its 521, 522, 523, 525 and 526 are named with their fix). With `--vps`, the VPS's
+own half over ssh (`mulebox relay check --here` there): the install, the relay's user, program and
+site, the web server running, and, while the relay is on, a request through the public name that
+the relay must count, with the client's address as the web server passed it on; a request that
+never reaches the relay means a Cloudflare mode of Flexible or a site not loaded, an address of the
+loopback or of Cloudflare means the real address is lost. Every failure has its code and fix;
+`--json` gives `{"ok", "checks": [...]}`. The relay is off after install, so its own path is
+checked only once the user switched it on.
+
+## 7. On and off, and the homes (the user)
+
+```
+sudo "$(command -v mulebox)" relay home add home    # your coordinator's token, shown once
+mulebox relay status                                 # installed, on or off, homes connected (--json)
+sudo "$(command -v mulebox)" relay on               # start it
+sudo "$(command -v mulebox)" relay off              # stop it: all remote access ends at once
+```
+
+A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
+is for the coordinator's gateway, which connects out with it (next): keep it secret until then.
+`relay home list` shows the homes, `relay home remove <home>` stops its token at its next
+connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
+only and gives no right in mulebox.
+
+## 8. What the agent reports
+
+The plan it showed and its digest, whether install passed (or the error, which says that all was
+put back), the output of `mulebox relay check m.example.com --vps vps-1`, what the user still has
+to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until switched on.
+
+## Settings
+
+In `/etc/mulebox-relay/relay.json` (a key left out keeps its default; an unknown key is refused;
+`sudo systemctl restart mulebox-relay` applies a change while it is on):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `listen` | `127.0.0.1:8478` | a loopback address only (`--port` sets the port) |
+| `max_connections` | 512 | connections at once, all together |
+| `device_connections` / `home_connections` | 8 / 64 | connections at once per device token / per home |
+| `device_handshakes_per_minute` / `home_handshakes_per_minute` | 60 / 240 | new connections per token |
+| `device_bytes_per_second` | 33554432 (32 MB) | bytes per device, both ways together |
+| `failed_per_minute` | 30 | refused requests from one address before the rest are not even looked at |
+| `max_devices` / `max_waiting` | 256 / 32 | device tokens a home may list / devices waiting for their home |
+| `idle_s` / `ping_s` / `accept_wait_s` / `header_timeout_s` | 60 / 20 / 10 / 10 | seconds |
+
+## Undo
+
+`mulebox relay plan --uninstall` shows what goes, then the user runs `sudo "$(command -v mulebox)"
+relay uninstall`. It stops and removes the service, the relay's site (nginx: the file and its
+link; Caddy: the file and its import line), the settings and the program, only files that still
+carry install's first line; then checks and reloads the web server. Other sites are not touched. A
+failed step puts everything back, as install does. It keeps the homes and the certificate;
+`--purge` also removes those, the webroot, certbot's certificate and the system user.
+
+Without mulebox, by hand: `/etc/mulebox-relay/installed.json` lists every file install wrote.
+
+- nginx: `sudo systemctl disable --now mulebox-relay`, remove those files and
+  `/usr/local/bin/mulebox-relay`, then `sudo nginx -t && sudo systemctl reload nginx`.
+- Caddy: the same, and take the line `import /etc/caddy/mulebox-relay.caddy` out of
+  `/etc/caddy/Caddyfile`, then `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  && sudo systemctl reload caddy`.
+- Then `sudo systemctl daemon-reload` and `sudo userdel mulebox-relay`.

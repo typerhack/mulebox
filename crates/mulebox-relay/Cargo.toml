@@ -1,6 +1,6 @@
 [package]
 name = "mulebox-relay"
-description = "The relay on a VPS for remote access (docs/design.md, Remote access through a relay)"
+description = "The relay on a VPS for remote access: joins a device's connection to its home's coordinator and moves bytes it can neither read nor forge (docs/design.md, Remote access through a relay)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,18 @@ publish.workspace = true
 
 [dependencies]
 mulebox-common = { path = "../mulebox-common" }
+aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+httparse = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[dev-dependencies]
+time = "0.3"
+mulebox-tls = { path = "../mulebox-tls" }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
 
 [lints]
 workspace = true

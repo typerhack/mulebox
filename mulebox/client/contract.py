@@ -47,7 +47,9 @@ from mulebox.common.status import STAGES
 # 26: pauses say who and why: an agent gives --reason to hold or pause; reasons name who
 # 27: remote access pairing: `mulebox remote list|status|revoke` alone, `pair` and 2FA codes only
 #     by the user
-SCHEMA = 27
+# 28: the relay on a VPS: `mulebox relay plan|check|status` alone (and `off`), install,
+#     uninstall, on, homes and DNS or Cloudflare settings only with the user's yes (docs/relay.md)
+SCHEMA = 28
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
