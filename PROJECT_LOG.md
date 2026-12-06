@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.5 - 2026-12-06 - patch
+- Roadmap (the user's decisions, after asking Sol and Fable whether the LAN should move off SSH): M27.12, a key of mulebox's own on the dev machine, restricted by a forced command like a worker key, so mulebox's daily commands no longer run on a key that gives a shell, the user's own SSH untouched; M29, the LAN on mulebox's own protocol after M27, TLS over TCP rather than WebSocket, with SSH kept for administration and as the root of trust at home.
+
 ## 1.62.4 - 2026-12-06 - patch
 - actions/setup-node 7.1.0 to 7.2.0 in ci.yml and release.yml, still pinned to a full commit: the first Dependabot pull request (#15), merged once its CI passed.
 
