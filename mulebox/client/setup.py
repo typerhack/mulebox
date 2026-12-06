@@ -17,7 +17,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import actor, device_key, sshio, wheel
+from mulebox.client import actor, device_key, setup_rust, sshio, wheel
 from mulebox.client.remote import Remote, request
 from mulebox.version import get_version
 from mulebox.common import ssh
@@ -231,6 +231,7 @@ def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> No
         say(f"installing mulebox on {target}")
         install(target)
         find_offers(target, say)
+        setup_rust.run(target, say)
         if write_client_config(target, say):
             use_device_key(say)
         if holding:

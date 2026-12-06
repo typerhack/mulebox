@@ -43,8 +43,10 @@ mulebox setup build-1      # or alice@192.168.1.50
 ```
 
 It checks the login, installs mulebox on the machine, finds out whether Docker works there and
-fills `capabilities` if that list is empty, writes `~/.config/mulebox/client.toml` if you have
-none, and runs a first job through the real queue. Each step that fails says what to do. Run it
+fills `capabilities` if that list is empty, puts mulebox's Rust programs for remote access in
+place on the node and here (Pairing a dev machine, The binaries; a missing one is said, and the
+rest goes on), writes `~/.config/mulebox/client.toml` if you have none, and runs a first job
+through the real queue. Each step that fails says what to do. Run it
 again at any time, also to upgrade: `node.toml` is kept, and it stops if jobs are running unless
 you add `--queued` (below), `--when-idle`, which waits for them while new jobs wait in line, or
 `--now`.
@@ -720,22 +722,29 @@ mulebox remote revoke <name>   # refuse a device from now on: no code needed
   2FA. `init` run while 2FA is set up changes nothing.
 
 **The binaries.** Pairing uses two of mulebox's Rust programs: `mulebox-link` on the dev machine
-and `mulebox-gateway` on the node. `mulebox setup` does not install them yet (roadmap M28.2):
-take them from a release's binaries (`gh run download` from the binaries workflow, checked with
-`gh attestation verify`), or build them from a checkout with `cargo build --release -p
-mulebox-link -p mulebox-gateway`. On the dev machine put `mulebox-link` in `~/.mulebox/bin/` or
-on the PATH (`MULEBOX_LINK_BIN` names another place).
+and `mulebox-gateway` on the node. `mulebox setup <host>` installs both, each built for its
+machine's system and chip (Linux or macOS, x86 or ARM): `mulebox-gateway` into the node's
+`~/.mulebox/bin/` and `mulebox-link` into the dev machine's. It downloads them over https from
+the GitHub release of its own exact version (github.com/typerhack/mulebox, release `v<version>`),
+checks each against the SHA-256 published beside it, and uses none that fails the check; one
+already there at that version is kept. Every release's binaries also carry GitHub's signed record
+of how they were built, which `gh attestation verify <file> --repo typerhack/mulebox` checks. A
+mulebox with no release yet, run from a checkout ahead of the last tag, builds them with cargo
+instead, for the targets its Rust can build (its own machine's, or one added with `rustup target
+add` and a linker for it); otherwise setup says what is missing and how to get it, and sets up
+everything else, as only remote access needs them. `MULEBOX_LINK_BIN` and `MULEBOX_GATEWAY_BIN`
+name another place for either.
 
 **The gateway's own user (one sudo step on the node).** The trust root, the gateway's key and the
 2FA secret must not be readable by jobs, which run as the node's user. So they live in
 `/var/lib/mulebox-gateway`, owned by a system user of their own, and the node's user may run the
 gateway's one request as that user, and nothing else. Once, on the coordinator's node, as the
-node's user (here `alice`), with the `mulebox-gateway` binary in the current folder:
+node's user (here `alice`), after `mulebox setup` put `mulebox-gateway` in `~/.mulebox/bin/`:
 
 ```
 sudo useradd --system --user-group --home-dir /var/lib/mulebox-gateway --shell /usr/sbin/nologin mulebox-gateway
 sudo install -d -o mulebox-gateway -g mulebox-gateway -m 700 /var/lib/mulebox-gateway
-sudo install -o root -g root -m 755 mulebox-gateway /usr/local/bin/mulebox-gateway
+sudo install -o root -g root -m 755 ~/.mulebox/bin/mulebox-gateway /usr/local/bin/mulebox-gateway
 echo 'alice ALL=(mulebox-gateway) NOPASSWD: /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway request' \
   | sudo tee /etc/sudoers.d/mulebox-gateway
 sudo chmod 440 /etc/sudoers.d/mulebox-gateway && sudo visudo -cf /etc/sudoers.d/mulebox-gateway
@@ -748,8 +757,9 @@ as a QR code and as text, and asks the code your authenticator app then shows; w
 in three tries it keeps nothing, and you run it again. `--label` is how the app names the entry.
 
 The binary is root's, so the node's user cannot swap it for another program run as the gateway's
-user, and the rule allows that exact command line only. An upgrade of `mulebox-gateway` is the
-same `sudo install` line again. Without that folder, the gateway keeps its store under the
+user, and the rule allows that exact command line only. `mulebox setup` upgrades only the copy
+in `~/.mulebox/bin/`, as it has no root on the node; to upgrade the one sudo runs, run the same
+`sudo install` line again after it. Without that folder, the gateway keeps its store under the
 node's own user, in `~/.mulebox/gateway`, with the binary from `~/.mulebox/bin/` or the PATH: for
 trying pairing out only, as a job could read the keys there, and there the first `mulebox remote
 pair` at a terminal sets 2FA up itself, as no init step runs. `mulebox remote pair` and `list`

@@ -122,9 +122,14 @@ Only after the user has said to release.
    The same tag starts [.github/workflows/binaries.yml](../.github/workflows/binaries.yml),
    which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, checks that
    each prints the tag's version, packs each with its SHA-256, and has GitHub sign a record of
-   how each was built (build provenance). They are kept as the run's artifacts; publishing them
-   comes with M28.2. Check one with `gh attestation verify <file> --repo typerhack/mulebox`. The
-   workflow can also be run by hand (`gh workflow run binaries.yml`) to try a build with no tag.
+   how each was built (build provenance). Its publish job, which checks out nothing and has the
+   right to write the release alone, checks every file against its SHA-256 and puts all twelve
+   (`<binary>-<version>-<target>.tar.gz`) with their `.sha256` files on the GitHub release of the
+   tag, making the release if there is none; a file already there is never replaced. `mulebox
+   setup` downloads its own version's from there (install.md, Pairing a dev machine), so a
+   version that is to have remote access is released before it is set up. Check one with `gh
+   attestation verify <file> --repo typerhack/mulebox`. The workflow can also be run by hand (`gh
+   workflow run binaries.yml`) to try a build with no tag: then nothing is published.
 5. Install it from PyPI on a dev machine, `uv tool install mulebox` or `uv tool upgrade mulebox`,
    run `mulebox setup` from it and a real project through it: [install.md,
    Upgrade](install.md#upgrade).
