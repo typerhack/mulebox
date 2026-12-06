@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.65.1 - 2026-12-06 - patch
+- The strip of pauses did not show on the deployed dashboard: the live stream sent the queue without its pauses and replaced the first load's. The hub now sends them too, and a pause with no job behind it republishes the queue (it changes no job). Found on the real node with an agent's pause of a throwaway project.
+
 ## 1.65.0 - 2026-12-06 - minor
 - A key of mulebox's own on the dev machine (M27.12): `mulebox setup`, or `mulebox device add` on a setup that exists, makes `~/.mulebox/keys/device` (ed25519, never overwritten) and adds it to the node's authorized_keys with a forced command, `mulebox ssh-gate --device <name>`, `restrict`, and forwarding to the dashboard's port only. From then on mulebox's requests, uploads, kept files and the dashboard's tunnel go over that key, which gives no shell; the owner's requests (node settings, draining or removing a node, answering a space request, upgrades) and setup keep the user's own login. `mulebox device list` and `remove` show and take off device keys; removing a line cuts that dev machine off.
 - A `lan-device` role in coordinator/principal.py with every message type decided (design.md, A key of mulebox's own): jobs, reads, the line's and the projects' controls and holds yes; owner and worker messages no. A device's jobs carry its name as `client`, and it uploads and fetches only its own jobs. New error codes `device.key_refused` and `device.key_invalid`.

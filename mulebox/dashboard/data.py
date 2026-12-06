@@ -83,10 +83,14 @@ class DashboardData:
                  **({"retries": job["retries"]} if job.get("retries") else {})}
                 for job, pos in rows]
 
-    def queue_snapshot(self, now: float) -> dict[str, Any]:
+    def pauses(self, now: float) -> list[dict[str, Any]]:
+        """Every pause in force, whole-node stops first (coordinator/pauses.py)."""
         with self.store.read() as conn:
-            paused = pauses.active(conn, now)
-        return {**snapshot(self.queue_jobs(now), now, fresh_day.since(now)), "pauses": paused}
+            return pauses.active(conn, now)
+
+    def queue_snapshot(self, now: float) -> dict[str, Any]:
+        return {**snapshot(self.queue_jobs(now), now, fresh_day.since(now)),
+                "pauses": self.pauses(now)}
 
     def queue_rules(self, now: float) -> dict[str, Any]:
         """The order rules and the projects to set them for (line_rules.body)."""
