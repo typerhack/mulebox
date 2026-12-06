@@ -123,6 +123,11 @@ _ALL = (
          "`mulebox setup <worker> --worker-of <coordinator>`"),
     Code("worker.key_invalid", USAGE, "the worker's name or public key is not valid",
          "give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin"),
+    Code("device.key_refused", USAGE, "a dev machine's device key asked for something it may "
+         "not do", "a device key runs only mulebox's requests; an owner's request takes the "
+         "owner's own ssh login, which mulebox's owner commands use by themselves"),
+    Code("device.key_invalid", USAGE, "the device's name or public key is not valid",
+         "`mulebox device add` on the dev machine makes and sends both"),
     Code("dashboard.lan", USAGE, "the dashboard's LAN mode is not ready",
          "set `lan_range` and `lan_address` under [dashboard] in node.toml"),
     Code("dashboard.listen", FAILED, "the dashboard could not listen on its address",

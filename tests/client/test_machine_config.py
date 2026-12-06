@@ -36,7 +36,7 @@ def remote(store, staging, monkeypatch):  # noqa: F811
             "load": {"cores": 16, "memory": {"total": 32 * GB, "available": 0, "used": 32 * GB}}}
     api.handle(store, staging, request("claim", **body), time.time())
     fake = StoreRemote(store, staging)
-    monkeypatch.setattr(machine_config, "connect", lambda: fake)
+    monkeypatch.setattr(machine_config, "connect", lambda owner=False: fake)
     return fake
 
 
@@ -81,7 +81,7 @@ def test_dev_mode_is_shown_asked_and_named_in_the_list(remote, capsys, monkeypat
     assert remote.sent[-1] == {"worker": "build-1", "dev": True}
     assert "waiting:   dev on; the machine applies it" in capsys.readouterr().out
     from mulebox.client import machine_commands
-    monkeypatch.setattr(machine_commands, "connect", lambda: remote)
+    monkeypatch.setattr(machine_commands, "connect", lambda owner=False: remote)
     args = build_parser().parse_args(["machine", "list"])
     assert args.func(args) == 0
     assert "build-1              dev " in capsys.readouterr().out  # asked counts at once

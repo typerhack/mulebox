@@ -132,8 +132,10 @@ def project_here() -> tuple[ProjectConfig, Path]:
     return load_project_config(path), path.parent
 
 
-def connect() -> Remote:
-    return Remote(load_client_config())
+def connect(owner: bool = False) -> Remote:
+    """The coordinator; `owner` for the owner's requests, over the user's own ssh login even
+    where this dev machine has a device key (client/remote.py)."""
+    return Remote(load_client_config(), owner=owner)
 
 
 def _contract(args: argparse.Namespace) -> int:

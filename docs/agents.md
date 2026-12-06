@@ -162,6 +162,8 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `worker.link` | 1 | the worker could not reach its coordinator | check `coordinator` in node.toml and that `ssh <coordinator>` works from this node |
 | `worker.key_refused` | 2 | a worker key asked for something it may not do | a worker key runs only `mulebox rpc`; set the worker up again with `mulebox setup <worker> --worker-of <coordinator>` |
 | `worker.key_invalid` | 2 | the worker's name or public key is not valid | give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin |
+| `device.key_refused` | 2 | a dev machine's device key asked for something it may not do | a device key runs only mulebox's requests; an owner's request takes the owner's own ssh login, which mulebox's owner commands use by themselves |
+| `device.key_invalid` | 2 | the device's name or public key is not valid | `mulebox device add` on the dev machine makes and sends both |
 | `dashboard.lan` | 2 | the dashboard's LAN mode is not ready | set `lan_range` and `lan_address` under [dashboard] in node.toml |
 | `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` |
 | `runner.usage` | 2 | the runner command was not used as it can be | `mulebox runner <command> --help` shows how |

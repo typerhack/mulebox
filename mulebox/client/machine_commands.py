@@ -113,7 +113,7 @@ def _list(args: argparse.Namespace) -> int:
 
 def _drain(args: argparse.Namespace) -> int:
     said = actor.fields(args, f"machine {args.name}")
-    remote = connect()
+    remote = connect(owner=True)
     running = _act(remote, args.name, "drain", **said)
     _say(f"{args.name} takes no new jobs; `mulebox machine resume {args.name}` undoes it")
     told = None
@@ -131,13 +131,13 @@ def _drain(args: argparse.Namespace) -> int:
 
 
 def _resume(args: argparse.Namespace) -> int:
-    _act(connect(), args.name, "resume")
+    _act(connect(owner=True), args.name, "resume")
     _say(f"{args.name} takes jobs again")
     return 0
 
 
 def _remove(args: argparse.Namespace) -> int:
-    remote = connect()
+    remote = connect(owner=True)
     _act(remote, args.name, "remove")
     _say(f"{remote.target} forgot {args.name}")
     result = ssh.run_remote(remote.target, [remote.program, "authorize-worker",

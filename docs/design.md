@@ -1323,6 +1323,67 @@ never only a refusal: it says what is wrong and what the agent can do about it.
   the strip, and "back in line once" when its node could not set it up. The node's settings
   window has a Health tab: every check it runs with what it found, and `min_free`.
 
+## A key of mulebox's own (M27.12, the user's decision, 2026-12-06)
+
+Before this, every mulebox command on a dev machine went over the user's own ssh login, a key
+that gives a shell on the node. Now `mulebox setup` (or `mulebox device add` on a setup that
+exists) makes a key for mulebox alone, `~/.mulebox/keys/device` (ed25519, 0600, made once and
+never overwritten), and adds it to the node's authorized_keys as one line, as worker keys are
+written (`coordinator/device_keys.py`, sharing `coordinator/authorized_keys.py` with
+`worker_keys.py`):
+
+    command="<home>/.mulebox/bin/mulebox ssh-gate --device <name>",restrict,port-forwarding,permitopen="127.0.0.1:<port>",permitopen="localhost:<port>",permitlisten="127.0.0.1:1" ssh-ed25519 AAAA... mulebox-device:<name>
+
+- **The name** is the dev machine's host name, as its jobs already carry it in `client`
+  (`--name` sets another). The gate names the caller from the line, never from a message: a
+  device's `submit` and `hold` get its name as `client`, and so does its `dev_machine` word
+  (`principal.stamp`).
+- **The gate** (`coordinator/device_gate.py`) runs only `mulebox rpc`, the three upload steps
+  and `rpc-download-files` of a job, `mulebox version` and `mulebox project-home list --json`
+  (`mulebox projects`, read only); a shell, any other command or argument is refused with
+  `device.key_refused`, exit 2. Uploads and kept files go only for a job this device sent.
+- **The dashboard's tunnel** stays on the device key, allowed to the dashboard's port and nothing
+  else (`permitopen`, the port from the node's node.toml when the line is written). The other
+  choice, keeping the tunnel on the user's own key, would leave a shell key in daily use for
+  something a narrower key can do. `permitlisten` names port 1, which no user may bind, so the
+  key opens no port on the node (`-R`): authorized_keys has no word for none. `restrict` keeps
+  off a terminal and agent and X11 forwarding. A changed dashboard port needs `mulebox device
+  add` again, which rewrites the line.
+- **On the dev machine** `device.toml` beside client.toml names the key and the device
+  (`common/device_config.py`). It is a file of its own because client.toml refuses unknown keys,
+  so an older mulebox on the same dev machine still reads its config (and uses the user's login).
+  Without the file nothing changes. With it, mulebox's ssh calls offer only that key
+  (`-i`, `IdentitiesOnly=yes`), read no ssh config (`-F none`, with the node's address, port,
+  user, proxy and known hosts taken from `ssh -G` once), and share a connection of their own at
+  `~/.mulebox/keys/cm-%C` (`common/device_ssh.py`). Both close a way back to the shell key: an
+  `IdentityFile` in the user's config is offered after the device key, so with the device's line
+  taken off ssh logged in with the user's key instead (seen on the real node, fixed before release),
+  and a user's `ControlMaster` would carry the request over the user's open connection.
+- **The owner's requests** (draining, resuming or removing a node, changing node settings,
+  answering a space request, `mulebox agents`) keep going over the user's own login
+  (`connect(owner=True)`), as do setup, upgrades and `mulebox runner`: the device key cannot send
+  them. This does not keep an agent on the dev machine from the owner's commands, as the user's
+  key is still there; it keeps the shell key out of the requests made all day, and makes a dev
+  machine that holds only a device key a real limit (the start of M29's LAN role).
+- **Removing** a device's line (`mulebox device remove [name]`, or by hand on the node) cuts it
+  off at its next connection; the dev machine's own `device.toml` goes with it when it is its
+  own key, and mulebox then uses the user's login again. `mulebox device list` shows every
+  device key on the node with its fingerprint.
+
+What a device key may send, by message (`principal.LAN_DEVICE_MESSAGES`, default deny):
+
+| Message | Device key | Why |
+| --- | --- | --- |
+| `submit`, `status`, `watch`, `logs`, `cancel`, `job_ok`, `take`, `group`, `heartbeat` (client lease only) | yes | an agent's jobs |
+| `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage`, `reach` | yes | reads; `reach` is `mulebox doctor` |
+| `job_control`, `hold`, `queue_rules`, `project_pause`, `project_order`, `storage_keep` | yes | the line's and the projects' controls the CLI offers; folders only inside mulebox's roots |
+| `asks` | `read` and `ask` | never answer an ask or set `mulebox agents` |
+| `machine` | `check` | not `drain`, `resume`, `remove` |
+| `node_settings` | read only | no change of any setting |
+| `drain`, `upgrade` | no | setup and upgrades, the owner's |
+| `claim`, `job_update`, `log_chunk`, `steps`, `result`, `reserve`, `acquire`, `release`, `runner_jobs`, `taken`, `order_done` | no | a worker's or a runner hook's |
+| replies, `error`, `upload_done`, `claim_none` | no | not requests |
+
 ## Node settings (M23.9, M23.4, the user's ask, 2026-11-13)
 
 mulebox suggests how a node is set up and does that by default, and the owner decides: a node
@@ -1800,7 +1861,8 @@ role has a default-deny list:
 | --- | --- | --- |
 | Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs`, `cancel` and `job_ok` of its projects' jobs, `take`, `group`, downloading kept files, and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
 | Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
-| LAN (SSH) | as today | as today |
+| LAN device key (M27.12) | the table in A key of mulebox's own: jobs, reads, the line's and the projects' controls, holds, asking for space | the owner's requests, a worker's, a shell, any port but the dashboard's |
+| LAN (the user's own SSH login) | everything | nothing: the owner |
 
 Hostile input from a device that did authenticate is still hostile. For everyone, LAN included
 (M27.2, built 1.61.0): every archive or file list from elsewhere is counted as it unpacks, entry by

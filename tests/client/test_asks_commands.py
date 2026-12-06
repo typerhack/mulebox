@@ -23,7 +23,7 @@ def remote(store, staging, monkeypatch):  # noqa: F811
             "storage": {"at": time.time(), "held": 17 * GB, "policy": {"max_size": "20GB"}}}
     api.handle(store, staging, request("claim", **body), time.time())
     fake = StoreRemote(store, staging)
-    monkeypatch.setattr(asks_commands, "connect", lambda: fake)
+    monkeypatch.setattr(asks_commands, "connect", lambda owner=False: fake)
     monkeypatch.setattr(asks_commands, "_project", lambda: "example-app")
     return fake
 

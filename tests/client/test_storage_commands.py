@@ -42,8 +42,8 @@ def remote(store, staging, monkeypatch):  # noqa: F811
             "storage": {**REPORT, "at": now - 120}}
     api.handle(store, staging, request("claim", **body), now)
     fake = StoreRemote(store, staging)
-    monkeypatch.setattr(storage_commands, "connect", lambda: fake)
-    monkeypatch.setattr(machine_config, "connect", lambda: fake)
+    monkeypatch.setattr(storage_commands, "connect", lambda owner=False: fake)
+    monkeypatch.setattr(machine_config, "connect", lambda owner=False: fake)
     return fake
 
 

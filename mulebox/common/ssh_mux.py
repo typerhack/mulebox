@@ -27,7 +27,7 @@ _NOT_SHARING = {"no", "false"}
 CONFIG_TIMEOUT_S = 5
 
 
-def _settings(ssh_binary: str, target: str) -> dict[str, str]:
+def settings(ssh_binary: str, target: str) -> dict[str, str]:
     """`ssh -G target`: the options ssh would use, lowercase names; empty if it cannot say."""
     try:
         done = subprocess.run([ssh_binary, "-G", target], capture_output=True, text=True,
@@ -63,9 +63,9 @@ def socket_refused(path: str) -> bool:
 
 @lru_cache(maxsize=32)
 def needs_own_connection(ssh_binary: str, target: str) -> bool:
-    settings = _settings(ssh_binary, target)
-    path = settings.get("controlpath", "none")
-    if settings.get("controlmaster", "no") in _NOT_SHARING or path in ("", "none"):
+    found = settings(ssh_binary, target)
+    path = found.get("controlpath", "none")
+    if found.get("controlmaster", "no") in _NOT_SHARING or path in ("", "none"):
         return False
     return socket_refused(path)
 
