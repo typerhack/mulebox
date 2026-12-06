@@ -8,6 +8,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.68.1 - 2026-12-06 - patch
+- `mulebox setup` no longer waits without end for its first job when every node is paused: it leaves the job out and says which node is paused, by whom and why, and how to resume. Found on the real node, where setup's first job sat behind the drain made for the upgrade for over 10 minutes.
+- Roadmap: which projects a paired device may use from away stays open (the user's call); today pairing gives every project in the node's history.
+
 ## 1.68.0 - 2026-12-06 - minor
 - `mulebox setup <node>` installs mulebox's Rust programs (part of M28.2), so nobody copies a binary by hand: `mulebox-gateway` built for the node's system and chip into its `~/.mulebox/bin/`, and `mulebox-link` for the dev machine's into its own. Each is downloaded over https from the GitHub release of the exact version, checked against the SHA-256 published beside it before anything is written, and one that fails is never used; one already there at that version is kept (common/rust_release.py, client/setup_rust.py). With no release (a checkout ahead of the last tag), cargo builds it from the checkout for a target its Rust has (client/rust_build.py); else setup says what is missing and how to get it, and the rest of setup goes on.
 - binaries.yml has a publish job on a tag: it checks every file against its SHA-256 and puts the twelve binaries with their SHA-256 files on the tag's GitHub release, never replacing a file there; it checks out nothing and alone may write the release. The build provenance stays.

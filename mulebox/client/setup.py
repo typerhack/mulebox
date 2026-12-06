@@ -20,7 +20,7 @@ from typing import Any
 from mulebox.client import actor, device_key, setup_rust, sshio, wheel
 from mulebox.client.remote import Remote, request
 from mulebox.version import get_version
-from mulebox.common import ssh
+from mulebox.common import pause_text, ssh
 from mulebox.common.config import ClientConfig, client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
@@ -190,6 +190,20 @@ def prove(target: str, say: Say) -> None:
                    timeout_s=LOGIN_TIMEOUT_S, connect_timeout_s=CONNECT_S)
 
 
+def paused_nodes(target: str) -> list[str]:
+    """The paused nodes, each with who paused it, when no online node takes jobs: a first job
+    sent then would wait for a resume. Empty when one takes jobs, or the node cannot say."""
+    try:
+        found = remote_for(target).call(request(MessageType.MACHINES)).body.get("workers") or []
+    except (MuleboxError, OSError):
+        return []
+    online = [w for w in found if w.get("online")]
+    if not online or any(not w.get("draining") and not w.get("dev") for w in online):
+        return []
+    return [f"{w['worker']}, paused {pause_text.describe(w.get('drain_note'))}"
+            for w in online if w.get("draining")]
+
+
 def _drain(target: str, seconds: int) -> list[str] | None:
     """Hold new jobs back; the jobs still running, or None if the machine cannot hold them."""
     try:
@@ -237,8 +251,13 @@ def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> No
         if holding:
             _drain(target, 0)
             holding = False
-        say("running a first job")
-        prove(target, say)
+        if paused := paused_nodes(target):
+            say("no node takes jobs now, so the first job is left out (it would wait): "
+                + "; ".join(paused) + ". `mulebox machine resume <name>` lets them take jobs "
+                "again; everything else is set up")
+        else:
+            say("running a first job")
+            prove(target, say)
     except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:
         if isinstance(exc, SetupError):
             raise
