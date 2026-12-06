@@ -7,8 +7,9 @@ import os
 import pytest
 
 from mulebox.common.protocol import encode
-from mulebox.coordinator import rpc, worker_keys
-from mulebox.coordinator.worker_keys import GateRefused, authorize, gate_command, key_line
+from mulebox.coordinator import principal, rpc, worker_keys
+from mulebox.coordinator.worker_keys import (GateRefused, authorize, gate_command, key_line,
+                                             refresh)
 
 from .helpers import request, submit_body
 
@@ -40,14 +41,15 @@ def test_rpc_with_a_worker_key_refuses_client_requests(store, staging):
     out = io.BytesIO()
     msg = request("submit", **submit_body())
     code = rpc.run_rpc(store, staging, io.BytesIO(encode(msg)), out, io.StringIO(),
-                       clock=lambda: 1000.0, allowed=worker_keys.WORKER_MESSAGES)
+                       clock=lambda: 1000.0, caller=principal.worker("build-2"))
     reply = json.loads(out.getvalue())
-    assert code != 0 and reply["type"] == "error" and "worker key" in reply["body"]["message"]
+    assert code != 0 and reply["type"] == "error" and "may not" in reply["body"]["message"]
 
 
 def test_key_line_has_no_shell_and_no_forwarding():
     line = key_line("build-2", KEY, "/home/alice/.mulebox/bin/mulebox")
-    assert line.startswith('command="/home/alice/.mulebox/bin/mulebox ssh-gate",restrict ssh-ed25519 ')
+    assert line.startswith('command="/home/alice/.mulebox/bin/mulebox ssh-gate --worker build-2",'
+                           'restrict ssh-ed25519 ')
     assert line.endswith(" mulebox-worker:build-2")
 
 
@@ -88,3 +90,21 @@ def test_deauthorize_takes_off_only_that_worker(tmp_path):
     lines = (folder / "authorized_keys").read_text().splitlines()
     assert lines[0] == "ssh-ed25519 AAAAmine alice@dev machine" and lines[1].endswith(":build-3")
     assert len(lines) == 2 and worker_keys.deauthorize("build-2", tmp_path) is False
+
+
+def test_refresh_names_the_worker_in_lines_from_before(tmp_path):
+    folder = tmp_path / ".ssh"
+    folder.mkdir()
+    old = key_line("build-2", KEY, "/home/alice/.mulebox/bin/mulebox").replace(
+        " ssh-gate --worker build-2\",", " ssh-gate\",")
+    (folder / "authorized_keys").write_text(f"ssh-ed25519 AAAAmine alice@dev\n{old}\n")
+    assert refresh(tmp_path) == 1
+    lines = (folder / "authorized_keys").read_text().splitlines()
+    assert lines == ["ssh-ed25519 AAAAmine alice@dev",
+                     key_line("build-2", KEY, "/home/alice/.mulebox/bin/mulebox")]
+    assert refresh(tmp_path) == 0  # once named, left alone
+
+
+def test_refresh_with_no_keys_file(tmp_path):
+    assert refresh(tmp_path) == 0
+    assert not (tmp_path / ".ssh").exists()

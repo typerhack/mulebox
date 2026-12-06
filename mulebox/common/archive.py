@@ -5,7 +5,8 @@ member is checked before anything is written: no absolute names, no `..`, no dev
 fifo entries, links must stay inside the destination. Extraction itself runs with
 tarfile's `filter="data"`, which repeats those checks against the real file system (it
 also refuses writing through a symlink that leaves the destination) and drops setuid
-bits. The destination is created through `safepath.ensure_dir`.
+bits. The destination is created through `safepath.ensure_dir`. Entries and bytes are counted
+against a budget first (common/unpack_limits.py), so a small archive cannot fill the disk.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
 from mulebox.common.safepath import Roots, ensure_dir
+from mulebox.common.unpack_limits import Budget, UnpackLimit
 
 
 class ArchiveError(MuleboxError):
@@ -58,7 +60,9 @@ def _check_link(member: tarfile.TarInfo, name: str, where: Path) -> None:
 
 
 def _members(tar: tarfile.TarFile, prefix: str | None, where: Path) -> Iterator[tarfile.TarInfo]:
+    budget = Budget(str(where))  # before anything is written (common/unpack_limits.py)
     for member in tar:
+        budget.take(member)
         name = _strip(_clean_name(member.name, where), prefix, where)
         if name is None or name == ".":
             continue
@@ -89,6 +93,8 @@ def extract_tar(archive: Path, dest: Path, roots: Roots, *, strip_prefix: str | 
             tar.extractall(dest, members=members, filter="data")
     except ArchiveError:
         raise
+    except UnpackLimit as exc:
+        raise ArchiveError(str(exc), fix=exc.fix) from None
     except tarfile.FilterError as exc:
         raise ArchiveError(f"{archive}: refusing archive entry: {exc}") from exc
     except (tarfile.TarError, OSError, EOFError) as exc:

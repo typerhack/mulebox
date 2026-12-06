@@ -12,6 +12,8 @@ import json
 import tarfile
 from typing import BinaryIO
 
+from mulebox.common.unpack_limits import Budget, gunzip
+
 GONE_MEMBER = ".mulebox/gone.json"
 DIGEST_CHARS = 24  # 96 bits: a mistake here only costs a full upload, the snapshot is verified
 _CHUNK = 1 << 20
@@ -21,11 +23,14 @@ class ManifestError(ValueError):
     """An archive holds something a snapshot never does, or a file list is broken."""
 
 
-def read(archive: BinaryIO) -> dict[str, str]:
-    """The manifest of a tar.gz, read from its current position to its end."""
+def read(archive: BinaryIO, budget: Budget | None = None) -> dict[str, str]:
+    """The manifest of a tar.gz, read from its current position to its end; UnpackLimit
+    (common/unpack_limits.py) at the first entry past the budget, before it is hashed."""
+    budget = budget or Budget("the snapshot")
     manifest = {}
     with tarfile.open(fileobj=archive, mode="r|gz") as tar:
         for member in tar:
+            budget.take(member)
             manifest[member.name] = _hash(tar, member)
     return manifest
 
@@ -53,8 +58,9 @@ def encode(manifest: dict[str, str]) -> bytes:
 
 
 def decode(data: bytes) -> dict[str, str]:
+    """A file list from elsewhere; UnpackLimit if it unpacks past its budget."""
     try:
-        manifest = json.loads(gzip.decompress(data))
+        manifest = json.loads(gunzip(data, "the file list"))
     except (OSError, EOFError, ValueError) as exc:
         raise ManifestError(f"unreadable file list: {exc}") from None
     if not isinstance(manifest, dict) or not all(

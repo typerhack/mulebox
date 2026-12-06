@@ -125,3 +125,34 @@ def test_a_new_upload_replaces_the_base_and_it_outlives_the_job(store, staging, 
     staging.remove_upload(job_id)
     with staging.open_base("example-app") as base:
         assert manifest.read(base) == listed(data)
+
+
+def test_a_delta_past_the_budget_is_too_large(store, staging, based, monkeypatch):
+    from mulebox.common import unpack_limits
+    from mulebox.coordinator.errors import TooLarge
+    big = {**FILES, "big.bin": b"0" * 200}
+    wanted = listed(archive(big, link=True))
+    monkeypatch.setattr(unpack_limits, "MAX_BYTES", 100)
+    data = archive({"big.bin": b"0" * 200})
+    job_id = submit(store, staging)
+    with pytest.raises(TooLarge, match="unpacks to more than"):
+        delta.accept(store, staging, job_id, sha(data), manifest.digest(wanted),
+                     io.BytesIO(data), 1001.0)
+    assert [p for p in staging.uploads_dir.iterdir() if p.name.startswith(job_id)] == []
+
+
+def test_a_removed_list_that_is_no_list_is_a_conflict(store, staging, based):
+    data = archive({"src/a.py": b"a = 9\n"}, gone={"a": 1})
+    with pytest.raises(Conflict):
+        delta.accept(store, staging, submit(store, staging), sha(data), "0" * 64,
+                     io.BytesIO(data), 1001.0)
+
+
+def test_a_bomb_file_list_is_too_large(store, staging, monkeypatch):
+    import gzip
+    from mulebox.common import unpack_limits
+    from mulebox.coordinator.errors import TooLarge
+    monkeypatch.setattr(unpack_limits, "MAX_LIST_BYTES", 1 << 20)
+    bomb = gzip.compress(b'{"a":"' + b"0" * (4 << 20) + b'"}')
+    with pytest.raises(TooLarge):
+        delta.plan(store, staging, submit(store, staging), io.BytesIO(bomb))

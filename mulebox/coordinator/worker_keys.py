@@ -3,7 +3,7 @@
 `mulebox setup <worker> --worker-of <coordinator>` makes a key on the worker and hands its public
 half to `mulebox authorize-worker <name>` here. That writes one line into ~/.ssh/authorized_keys:
 
-    command="<home>/.mulebox/bin/mulebox ssh-gate",restrict ssh-ed25519 AAAA... mulebox-worker:<name>
+    command="<home>/.mulebox/bin/mulebox ssh-gate --worker <name>",restrict ssh-ed25519 AAAA... mulebox-worker:<name>
 
 `restrict` turns off forwarding, a terminal and the like; `command=` means the key never gets a
 shell: whatever it asks for, ssh runs `mulebox ssh-gate`, which reads the request from
@@ -12,7 +12,9 @@ SSH_ORIGINAL_COMMAND and allows only `mulebox rpc`, `mulebox rpc-download <job-i
 `rpc` only the requests a worker sends (WORKER_MESSAGES). Clients keep their own keys.
 
 This is setup, not a job: it is the one file mulebox writes outside its roots, and it only ever
-replaces the line that carries its own `mulebox-worker:<name>` marker.
+replaces the line that carries its own `mulebox-worker:<name>` marker. The line's command names
+the worker (`ssh-gate --worker <name>`), so the gate knows which worker a key is (principal.py);
+`refresh` adds the name to lines made before that, from their marker.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ _KEY_TYPES = ("ssh-ed25519", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384",
               "ecdsa-sha2-nistp521", "ssh-rsa")
 _BASE64 = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+_OLD_LINE = re.compile(r'command="[^"]* ssh-gate",restrict \S+ \S+ ' + MARKER + r"(?P<name>\S+)")
 
 
 class GateRefused(MuleboxError):
@@ -76,7 +79,8 @@ def key_line(name: str, public_key: str, gate: str) -> str:
             or "\n" in public_key.strip():
         raise GateRefused("not one ssh public key line (ssh-ed25519 AAAA...)",
                           error_code="worker.key_invalid")
-    return f'command="{gate} ssh-gate",restrict {parts[0]} {parts[1]} {MARKER}{name}'
+    return (f'command="{gate} ssh-gate --worker {name}",restrict {parts[0]} {parts[1]} '
+            f'{MARKER}{name}')
 
 
 def authorize(name: str, public_key: str, home: Path) -> Path:
@@ -88,6 +92,26 @@ def authorize(name: str, public_key: str, home: Path) -> Path:
     kept = [old for old in _lines(path) if not old.endswith(f" {MARKER}{name}")]
     _write(path, [*kept, line])
     return path
+
+
+def refresh(home: Path) -> int:
+    """Name the worker in every worker key line from before the gate knew it (1.61.0), from
+    its marker, so the gate binds each key to its worker; the number of lines changed."""
+    path = home / ".ssh" / "authorized_keys"
+    lines = _lines(path)
+    fixed = [_with_name(line) for line in lines]
+    changed = sum(new != old for new, old in zip(fixed, lines))
+    if changed:
+        _write(path, fixed)
+    return changed
+
+
+def _with_name(line: str) -> str:
+    """A worker key line with `--worker <name>` in its command; any other line as it is."""
+    match = _OLD_LINE.fullmatch(line)
+    if match is None or not _NAME.fullmatch(match["name"]):
+        return line
+    return line.replace(" ssh-gate\",", f" ssh-gate --worker {match['name']}\",", 1)
 
 
 def _lines(path: Path) -> list[str]:

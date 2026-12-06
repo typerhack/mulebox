@@ -97,3 +97,14 @@ def test_corrupt_archive(tmp_path, paths):
     bad.write_bytes(b"not a tar")
     with pytest.raises(ArchiveError, match="cannot extract"):
         extract_tar(bad, paths.jobs / "p" / "src", paths.roots)
+
+
+def test_an_archive_past_the_budget_writes_nothing(tmp_path, paths, monkeypatch):
+    from mulebox.common import unpack_limits
+    monkeypatch.setattr(unpack_limits, "MAX_BYTES", 10)
+    archive = _tar_with(tmp_path / "big.tar.gz", _file("a.txt", b"12345"),
+                        _file("b.txt", b"123456"))
+    dest = paths.jobs / "p" / "src"
+    with pytest.raises(ArchiveError, match="unpacks to more than"):
+        extract_tar(archive, dest, paths.roots)
+    assert not (dest / "a.txt").exists()

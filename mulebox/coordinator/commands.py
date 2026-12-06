@@ -13,8 +13,8 @@ from pathlib import Path
 from mulebox.common import dashboard_address, error_report
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
-from mulebox.common.log import setup_logging
-from mulebox.coordinator import daemon, rpc, worker_keys
+from mulebox.common.log import get_logger, setup_logging
+from mulebox.coordinator import daemon, principal, rpc, worker_keys
 from mulebox.coordinator.node import open_local
 
 EXIT_CONFIG = 2
@@ -62,6 +62,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.set_defaults(func=_download_files)
 
     p = sub.add_parser("ssh-gate", help=argparse.SUPPRESS)  # forced by a worker key
+    p.add_argument("--worker", default=None, help=argparse.SUPPRESS)  # from its key line
     _node_option(p)
     p.set_defaults(func=_gate)
 
@@ -140,19 +141,25 @@ def _download_files(args: argparse.Namespace) -> int:
 
 def _gate(args: argparse.Namespace) -> int:
     try:
+        if args.worker is None:  # a key line from before 1.61.0: `coordinator serve` names it
+            raise worker_keys.GateRefused(
+                "this worker key does not name its worker yet",
+                fix="restart the coordinator's service (`mulebox service restart`), which names it")
+        caller = principal.worker(args.worker)
         command, job_id = worker_keys.gate_command(os.environ.get("SSH_ORIGINAL_COMMAND"))
     except worker_keys.GateRefused as exc:
         return error_report.report(exc, KINDS)
     if command == "rpc-download":
-        args.job_id = job_id
-        return _download(args)
+        return _with_store(args, lambda store, staging: rpc.run_download(
+            store, staging, job_id, sys.stdout.buffer, sys.stderr, caller=caller))
     if command == "rpc-upload-files":
-        args.job_id, args.sha256 = job_id.split(" ")
-        return _upload_files(args)
+        job, sha256 = job_id.split(" ")
+        return _with_store(args, lambda store, staging: rpc.run_upload_files(
+            store, staging, job, sha256, sys.stdin.buffer, sys.stdout.buffer, sys.stderr,
+            caller=caller))
     return _with_store(args, lambda store, staging: rpc.run_rpc(
         store, staging, sys.stdin.buffer, sys.stdout.buffer, sys.stderr,
-        cluster_slots=args.cluster_slots, dashboard=args.dashboard,
-        allowed=worker_keys.WORKER_MESSAGES))
+        cluster_slots=args.cluster_slots, dashboard=args.dashboard, caller=caller))
 
 
 def _authorize(args: argparse.Namespace) -> int:
@@ -175,6 +182,18 @@ def _serve(args: argparse.Namespace) -> int:
     setup_logging(args.log_level)
     try:
         node = load_node_config(args.node_config)
+        _name_worker_keys()
         return daemon.serve(node)
     except MuleboxError as exc:
         return error_report.report(exc, KINDS)
+
+
+def _name_worker_keys() -> None:
+    """Worker key lines from before 1.61.0 get their worker's name, so the gate takes them."""
+    try:
+        changed = worker_keys.refresh(Path.home())
+    except OSError as exc:
+        get_logger(__name__).warning("could not name the worker keys: %s", exc)
+        return
+    if changed:
+        get_logger(__name__).info("named the worker in %d worker key line(s)", changed)
