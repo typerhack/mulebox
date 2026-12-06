@@ -67,18 +67,7 @@ impl Store {
     /// # Errors
     /// When it is a link or cannot be read.
     pub fn read(&self, name: &str) -> Result<Option<String>, Error> {
-        let path = self.path(name);
-        match fs::symlink_metadata(&path) {
-            Err(_) => return Ok(None),
-            Ok(meta) if !meta.is_file() => {
-                return Err(Error::Store(format!(
-                    "{} is not a plain file",
-                    path.display()
-                )));
-            }
-            Ok(_) => {}
-        }
-        Ok(Some(fs::read_to_string(&path)?))
+        peek(&self.dir, name)
     }
 
     /// A JSON file read back, or None when there is none.
@@ -86,11 +75,7 @@ impl Store {
     /// # Errors
     /// When it cannot be read or does not parse.
     pub fn read_json<T: DeserializeOwned>(&self, name: &str) -> Result<Option<T>, Error> {
-        self.read(name)?
-            .map(|text| {
-                serde_json::from_str(&text).map_err(|e| Error::Store(format!("{name}: {e}")))
-            })
-            .transpose()
+        peek_json(&self.dir, name)
     }
 
     /// Writes `text` whole in place of `name`.
@@ -98,18 +83,7 @@ impl Store {
     /// # Errors
     /// When it cannot be written.
     pub fn write(&self, name: &str, text: &str) -> Result<(), Error> {
-        let temp = self.path(&format!(".{name}.new"));
-        let _ = fs::remove_file(&temp); // left by a crash; never followed, as create_new refuses
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temp)?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        fs::rename(&temp, self.path(name))?;
-        File::open(&self.dir)?.sync_all()?;
-        Ok(())
+        write_whole(&self.dir, name, text)
     }
 
     /// Writes `value` as JSON in place of `name`.
@@ -138,20 +112,79 @@ impl Store {
     /// # Errors
     /// When it cannot be written, or is a link.
     pub fn append_line(&self, name: &str, line: &str) -> Result<(), Error> {
-        let path = self.path(name);
-        if fs::symlink_metadata(&path).is_ok_and(|m| !m.is_file()) {
+        append_line(&self.dir, name, line)
+    }
+}
+
+/// Writes `text` whole in place of `name` in `dir`: a new file, synced, renamed over the old one.
+/// Without the store's lock only for a file no request writes (the service's status).
+///
+/// # Errors
+/// When it cannot be written.
+pub fn write_whole(dir: &Path, name: &str, text: &str) -> Result<(), Error> {
+    let temp = dir.join(format!(".{name}.new"));
+    let _ = fs::remove_file(&temp); // left by a crash; never followed, as create_new refuses
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&temp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    fs::rename(&temp, dir.join(name))?;
+    File::open(dir)?.sync_all()?;
+    Ok(())
+}
+
+/// A file of the store at `dir` read without its lock: what the gateway's service does every
+/// second. Safe, as every file is written whole and renamed into place.
+///
+/// # Errors
+/// When it is a link or cannot be read.
+pub fn peek(dir: &Path, name: &str) -> Result<Option<String>, Error> {
+    let path = dir.join(name);
+    match fs::symlink_metadata(&path) {
+        Err(_) => return Ok(None),
+        Ok(meta) if !meta.is_file() => {
             return Err(Error::Store(format!(
                 "{} is not a plain file",
                 path.display()
             )));
         }
-        let mut file = OpenOptions::new()
-            .append(true)
-            .create(true)
-            .mode(0o600)
-            .open(&path)?;
-        file.write_all(format!("{line}\n").as_bytes())?;
-        file.sync_all()?;
-        Ok(())
+        Ok(_) => {}
     }
+    Ok(Some(fs::read_to_string(&path)?))
+}
+
+/// [`peek`] as JSON.
+///
+/// # Errors
+/// When it cannot be read or does not parse.
+pub fn peek_json<T: DeserializeOwned>(dir: &Path, name: &str) -> Result<Option<T>, Error> {
+    peek(dir, name)?
+        .map(|text| serde_json::from_str(&text).map_err(|e| Error::Store(format!("{name}: {e}"))))
+        .transpose()
+}
+
+/// Adds one line at the end of `name` in `dir`, synced; a log needs no lock, as each line is one
+/// write.
+///
+/// # Errors
+/// When it cannot be written, or is a link.
+pub fn append_line(dir: &Path, name: &str, line: &str) -> Result<(), Error> {
+    let path = dir.join(name);
+    if fs::symlink_metadata(&path).is_ok_and(|m| !m.is_file()) {
+        return Err(Error::Store(format!(
+            "{} is not a plain file",
+            path.display()
+        )));
+    }
+    let mut file = OpenOptions::new()
+        .append(true)
+        .create(true)
+        .mode(0o600)
+        .open(&path)?;
+    file.write_all(format!("{line}\n").as_bytes())?;
+    file.sync_all()?;
+    Ok(())
 }

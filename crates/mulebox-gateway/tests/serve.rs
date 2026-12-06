@@ -1,0 +1,239 @@
+//! The gateway's service on the whole path in this process: device, relay, gateway, and a
+//! stand-in for the coordinator's remote entry (common/serve.rs).
+
+mod common;
+
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use common::serve::{World, call, requests_log, rpc_line};
+use common::tamper;
+use mulebox_gateway::{admin, away, limits, now};
+use mulebox_remote::device::{self, CallError};
+use mulebox_remote::dial::DialError;
+use mulebox_remote::frames::Open;
+use serde_json::{Value, json};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_reaches_the_entry_as_the_device_its_certificate_names() {
+    let world = World::start("pass", true).await;
+    let mut session = world.session().await;
+    let line = rpc_line(
+        "status",
+        &json!({"job_id": "job-1", "client": "someone-else"}),
+    );
+    let (out, exit) = call(&mut session, "rpc", &[], &line).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let echoed: Value = serde_json::from_slice(&out).unwrap();
+    let header = &echoed["header"];
+    assert_eq!(header["device"], "alice-laptop");
+    assert_eq!(header["fingerprint"], world.paired["fingerprint"]);
+    assert_eq!(header["projects"], json!(["example-app"]));
+    assert_eq!(header["queued_jobs"], 20);
+    // A second request on the same session, an upload with its bytes.
+    let digest = "a".repeat(64);
+    let (out, exit) = call(
+        &mut session,
+        "rpc-upload",
+        &["job-1", &digest],
+        &vec![7; 300_000],
+    )
+    .await;
+    assert_eq!(exit.code, 0);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&out).unwrap()["input"],
+        300_000
+    );
+    let log = requests_log(&world.store.dir);
+    let requests: Vec<_> = log.iter().filter(|l| l["event"] == "request").collect();
+    assert_eq!(requests[0]["message"], "status");
+    assert_eq!(requests[0]["project"], "example-app");
+    assert_eq!(requests[1]["digest"], digest.as_str());
+    assert!(log.iter().any(|l| l["event"] == "session_open"));
+    let text = std::fs::read_to_string(world.store.dir.join("requests.jsonl")).unwrap();
+    assert!(!text.contains(world.paired["relay_token"].as_str().unwrap()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_not_open_from_away_never_reaches_the_node() {
+    let world = World::start("deny", true).await;
+    let mut session = world.session().await;
+    for (op, args, input) in [
+        ("shell", vec![], Vec::new()),
+        ("rpc-download", vec!["job-1"], Vec::new()),
+        ("rpc-upload", vec!["job 1;rm", "x"], Vec::new()),
+        ("rpc", vec![], rpc_line("drain", &json!({"seconds": 60}))),
+        (
+            "rpc",
+            vec![],
+            rpc_line("node_settings", &json!({"worker": "build-1", "slots": 9})),
+        ),
+        ("rpc", vec![], b"not json\n".to_vec()),
+    ] {
+        let (_, exit) = call(&mut session, op, &args, &input).await;
+        assert_eq!(exit.code, 4, "{op}");
+        let code = exit.error.unwrap();
+        assert!(
+            ["remote.not_allowed", "remote.request_invalid"].contains(&code.as_str()),
+            "{code}"
+        );
+    }
+    assert_eq!(world.seen.lock().unwrap().headers.len(), 0);
+    // The session still serves what is open.
+    let (_, exit) = call(&mut session, "rpc", &[], &rpc_line("queue", &json!({}))).await;
+    assert_eq!(exit.code, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_device_over_its_limit_is_refused_until_it_gives_one_back() {
+    let world = World::start("limit", true).await;
+    limits::set(&world.store(), &json!({"watches": 1}), "test", now()).unwrap();
+    tokio::time::sleep(Duration::from_millis(1500)).await; // the service reads it
+    let creds = world.credentials(world.relay);
+    let mut first = device::connect(creds).await.unwrap();
+    let watching = tokio::spawn(async move {
+        let open = Open {
+            op: "rpc".into(),
+            args: vec![],
+        };
+        let (tx, rx) = tokio::io::duplex(1024);
+        let mut tx = tx;
+        tokio::io::AsyncWriteExt::write_all(
+            &mut tx,
+            &rpc_line("watch", &json!({"job_id": "job-1"})),
+        )
+        .await
+        .unwrap();
+        let result = first
+            .call(&open, rx, tokio::io::sink(), tokio::io::sink())
+            .await;
+        drop(tx);
+        result
+    });
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let mut second = world.session().await;
+    let (_, exit) = call(
+        &mut second,
+        "rpc",
+        &[],
+        &rpc_line("watch", &json!({"job_id": "job-1"})),
+    )
+    .await;
+    assert_eq!(exit.error.as_deref(), Some("remote.limit"), "{exit:?}");
+    watching.abort();
+    let _ = watching.await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let (_, exit) = call(&mut second, "rpc", &[], &rpc_line("status", &json!({}))).await;
+    assert_eq!(exit.code, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
+    let world = World::start("revoke", true).await;
+    let mut session = world.session().await;
+    let store_dir = world.store.dir.clone();
+    let revoke = tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        let store = mulebox_gateway::store::Store::open(&store_dir).unwrap();
+        admin::revoke(&store, "alice-laptop", "test", now()).unwrap();
+    });
+    let open = Open {
+        op: "rpc".into(),
+        args: vec![],
+    };
+    let (mut tx, rx) = tokio::io::duplex(1024);
+    tokio::io::AsyncWriteExt::write_all(&mut tx, &rpc_line("watch", &json!({"job_id": "job-1"})))
+        .await
+        .unwrap();
+    let started = std::time::Instant::now();
+    let mut out = Vec::new();
+    let ended = session.call(&open, rx, &mut out, tokio::io::sink()).await;
+    revoke.await.unwrap();
+    match ended {
+        Err(CallError::Bye(bye)) => assert_eq!(bye.error, "remote.revoked"),
+        other => panic!("not cut off: {other:?}"),
+    }
+    assert!(started.elapsed() < Duration::from_secs(4));
+    assert!(
+        String::from_utf8_lossy(&out).contains("tick"),
+        "it streamed first"
+    );
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(
+        world.seen.lock().unwrap().closed,
+        1,
+        "the entry's request was closed"
+    );
+    drop(tx);
+    // And it cannot come back: its token is listed out, its key refused.
+    match device::connect(world.credentials(world.relay)).await {
+        Err(CallError::Dial(DialError::Status(404))) => {}
+        Err(e) => panic!("refused, but not as listed out: {e}"),
+        Ok(_) => panic!("a revoked device got a session"),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn with_away_mode_off_the_gateway_holds_no_connection() {
+    let world = World::start("away", false).await;
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    assert!(matches!(
+        device::connect(world.credentials(world.relay)).await,
+        Err(CallError::Dial(DialError::Status(404)))
+    ));
+    away::on(&world.store(), Some(600), "test", now()).unwrap();
+    world.wait_connected().await;
+    let mut session = world.session().await;
+    let (_, exit) = call(&mut session, "rpc", &[], &rpc_line("queue", &json!({}))).await;
+    assert_eq!(exit.code, 0);
+    away::off(&world.store(), "test", now()).unwrap();
+    let mut out = Vec::new();
+    let open = Open {
+        op: "rpc".into(),
+        args: vec![],
+    };
+    let mut input: &[u8] = b"";
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    match session
+        .call(&open, &mut input, &mut out, tokio::io::sink())
+        .await
+    {
+        Err(CallError::Bye(bye)) => assert_eq!(bye.error, "remote.away_off"),
+        Err(CallError::Broken(_)) => {} // ended before the request could be read
+        other => panic!("away off left the session open: {other:?}"),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_relay_that_changes_or_adds_bytes_breaks_the_inner_tls() {
+    let world = World::start("tamper", true).await;
+    let (cheat, mode) = tamper::start(world.relay).await;
+    // Changed in the handshake: no session at all.
+    mode.store(tamper::FLIP, Ordering::SeqCst);
+    assert!(matches!(
+        device::connect(world.credentials(cheat)).await,
+        Err(CallError::Tls(_) | CallError::Broken(_))
+    ));
+    // Changed, then added, after a session began: the request never reaches the node.
+    for cheat_by in [tamper::FLIP, tamper::INJECT] {
+        mode.store(tamper::PASS, Ordering::SeqCst);
+        let mut session = device::connect(world.credentials(cheat)).await.unwrap();
+        let (_, exit) = call(&mut session, "rpc", &[], &rpc_line("queue", &json!({}))).await;
+        assert_eq!(exit.code, 0);
+        let before = world.seen.lock().unwrap().headers.len();
+        mode.store(cheat_by, Ordering::SeqCst);
+        let open = Open {
+            op: "rpc".into(),
+            args: vec![],
+        };
+        let line = rpc_line("cancel", &json!({"job_id": "job-1"}));
+        let got = session
+            .call(&open, line.as_slice(), tokio::io::sink(), tokio::io::sink())
+            .await;
+        assert!(got.is_err(), "a changed stream was taken: {got:?}");
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(world.seen.lock().unwrap().headers.len(), before);
+    }
+    let log = requests_log(&world.store.dir);
+    assert!(log.iter().any(|l| l["event"] == "session_refused"));
+}

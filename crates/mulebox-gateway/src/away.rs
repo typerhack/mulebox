@@ -1,0 +1,102 @@
+//! Away mode's gateway lock (design.md, Away mode, two locks): `away.json`, the time until which
+//! the gateway dials out to the relay. Off by default; it ends by itself. The gateway's service
+//! reads it every second; with it off or past its end the service holds no connection to the relay
+//! and ends every session at once.
+//!
+//! Set here by the `away_on` and `away_off` requests, the owner's (`mulebox remote-gateway away
+//! on|off|status` on the node, over the owner's own ssh). `mulebox away` (M27.9) adds the relay's
+//! lock and the rules for agents and 2FA on top.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::audit::{self, Record};
+use crate::store::{self, Store};
+use crate::{DAY, Error, Now, limits, relay_link};
+
+pub const FILE: &str = "away.json";
+/// What the service writes of its state (serve/status.rs).
+pub const STATUS: &str = "status.json";
+/// Away mode when no length is given, and the most it may be.
+pub const DEFAULT_S: i64 = 12 * 3600;
+pub const MAX_S: i64 = 7 * DAY;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Away {
+    pub until: Now,
+    pub set_at: Now,
+    pub by: String,
+}
+
+impl Away {
+    #[must_use]
+    pub fn on(&self, now: Now) -> bool {
+        now < self.until
+    }
+}
+
+/// Turns away mode on for `seconds` (the default when None), from now.
+///
+/// # Errors
+/// A length out of range (`remote.request_invalid`), or a store that cannot be written.
+pub fn on(store: &Store, seconds: Option<i64>, by: &str, now: Now) -> Result<Value, Error> {
+    let seconds = seconds.unwrap_or(DEFAULT_S);
+    if !(60..=MAX_S).contains(&seconds) {
+        return Err(Error::refused(
+            "remote.request_invalid",
+            format!("away mode lasts 1 minute to {} days", MAX_S / DAY),
+        ));
+    }
+    let away = Away {
+        until: now + seconds,
+        set_at: now,
+        by: by.to_owned(),
+    };
+    let until = away.until.to_string();
+    let mut record = Record::new(now, "away_on");
+    record.by = Some(by);
+    record.detail = Some(&until);
+    audit::write(store, &record)?;
+    store.write_json(FILE, &away)?;
+    status(store, now)
+}
+
+/// Turns away mode off at once. Lowers exposure, so anyone who may send a request may.
+///
+/// # Errors
+/// A store that cannot be written.
+pub fn off(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
+    let mut record = Record::new(now, "away_off");
+    record.by = Some(by);
+    audit::write(store, &record)?;
+    store.remove(FILE)?;
+    status(store, now)
+}
+
+/// Whether away mode is on and until when, the relay (without its token), the limits, and what
+/// the service last wrote of its connection.
+///
+/// # Errors
+/// A store that does not read.
+pub fn status(store: &Store, now: Now) -> Result<Value, Error> {
+    let away: Option<Away> = store.read_json(FILE)?;
+    let relay: Option<relay_link::RelayConfig> = store.read_json(relay_link::FILE)?;
+    let service: Option<Value> = store.read_json(STATUS)?;
+    let on = away.as_ref().is_some_and(|a| a.on(now));
+    Ok(json!({
+        "away": on,
+        "until": away.as_ref().filter(|_| on).map(|a| a.until),
+        "set_by": away.as_ref().filter(|_| on).map(|a| a.by.clone()),
+        "relay": relay.as_ref().map(relay_link::RelayConfig::public),
+        "limits": limits::load(store)?,
+        "service": service,
+    }))
+}
+
+/// Away mode as the service reads it, without the store's lock.
+///
+/// # Errors
+/// A file that does not read.
+pub fn peek(dir: &std::path::Path) -> Result<Option<Away>, Error> {
+    store::peek_json(dir, FILE)
+}

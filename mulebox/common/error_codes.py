@@ -159,6 +159,31 @@ _ALL = (
          "minutes", "wait the time the message gives; `mulebox remote list` works meanwhile"),
     Code("remote.pairing_expired", REFUSED, "no pairing waits for a code (10 minutes passed, or "
          "another began)", "`mulebox remote pair` again"),
+    Code("remote.not_allowed", REFUSED, "this is not open from away: only job requests of the "
+         "device's own projects are (docs/design.md, What a device may do)",
+         "run it at home, where the dev machine reaches the node over ssh"),
+    Code("remote.project_not_allowed", REFUSED, "this device may not use that project from away",
+         "a device uses from away the projects it ran at home; run it at home, or ask your user "
+         "to pair it again at home after that project ran there"),
+    Code("remote.limit", REFUSED, "this device is at one of its limits from away (sessions, "
+         "uploads at once, watch streams or queued jobs)", "wait for one of its jobs or streams "
+         "to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes "
+         "them"),
+    Code("remote.away_off", UNREACHABLE, "away mode is off, so the node holds no connection to "
+         "the relay", "ask your user: away mode is turned on at home (`mulebox remote-gateway "
+         "away on` on the node)"),
+    Code("remote.session_ended", UNREACHABLE, "the session reached its longest time (24 hours)",
+         "run the command again: it opens a new session"),
+    Code("remote.session", UNREACHABLE, "the session with the node broke: its inner TLS failed or "
+         "the connection was cut", "run the command again; if it fails each time, the relay or "
+         "a network on the way changes the bytes, and nothing reaches the node"),
+    Code("remote.entry_down", FAILED, "the gateway could not reach the coordinator on the node",
+         "for the owner: `mulebox service status` on the node; the coordinator's service holds "
+         "the remote entry (docs/install.md, Remote access, the gateway)"),
+    Code("relay.unreachable", UNREACHABLE, "the relay did not answer, or its address is not valid",
+         "check this network reaches the relay's address (`mulebox remote status`), then again"),
+    Code("relay.refused", UNREACHABLE, "the relay refused the connection (over its limits, or "
+         "not accepted by the node)", "wait a minute and run it again"),
     Code("relay.not_root", USAGE, "this relay command changes the VPS and needs root",
          'for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...`'),
     Code("relay.unsupported", USAGE, "the relay runs on a Linux VPS with systemd",

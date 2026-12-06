@@ -180,6 +180,15 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `remote.code_wrong` | 4 | the 2FA code was wrong or already used | ask your user for the code the app shows now; a code works once, for its 30 s |
 | `remote.code_locked` | 4 | too many wrong 2FA codes: none is taken for 15 minutes | wait the time the message gives; `mulebox remote list` works meanwhile |
 | `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again |
+| `remote.not_allowed` | 4 | this is not open from away: only job requests of the device's own projects are (docs/design.md, What a device may do) | run it at home, where the dev machine reaches the node over ssh |
+| `remote.project_not_allowed` | 4 | this device may not use that project from away | a device uses from away the projects it ran at home; run it at home, or ask your user to pair it again at home after that project ran there |
+| `remote.limit` | 4 | this device is at one of its limits from away (sessions, uploads at once, watch streams or queued jobs) | wait for one of its jobs or streams to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes them |
+| `remote.away_off` | 3 | away mode is off, so the node holds no connection to the relay | ask your user: away mode is turned on at home (`mulebox remote-gateway away on` on the node) |
+| `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session |
+| `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node |
+| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node; the coordinator's service holds the remote entry (docs/install.md, Remote access, the gateway) |
+| `relay.unreachable` | 3 | the relay did not answer, or its address is not valid | check this network reaches the relay's address (`mulebox remote status`), then again |
+| `relay.refused` | 3 | the relay refused the connection (over its limits, or not accepted by the node) | wait a minute and run it again |
 | `relay.not_root` | 2 | this relay command changes the VPS and needs root | for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...` |
 | `relay.unsupported` | 2 | the relay runs on a Linux VPS with systemd | use a Linux VPS with systemd (docs/relay.md) |
 | `relay.web_server` | 2 | no single web server (nginx or Caddy) serves the VPS's ports 80 and 443, or its configuration fails its own check | `--web-server nginx` or `--web-server caddy` names it; mulebox installs none |

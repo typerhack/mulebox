@@ -1,18 +1,27 @@
 //! The gateway's side of remote access (docs/design.md, Remote access through a relay): what it
 //! keeps where no job can read it, under a system user of its own on the coordinator's node.
 //!
-//! This part (M27.4) is pairing: mulebox's trust root and the owner's one 2FA secret (TOTP), both
-//! made by `init` in the one-time sudo step; the devices table with each device's trust;
-//! revocation; and an audit record of each of them. The gateway's service (M27.6) reads the same store to admit a device
-//! on every request ([`devices::Devices::admit`]).
+//! Pairing (M27.4): mulebox's trust root and the owner's one 2FA secret (TOTP), both made by
+//! `init` in the one-time sudo step; the devices table with each device's trust; revocation; and
+//! an audit record of each of them.
+//!
+//! The service (M27.6, [`serve`]): while away mode is on ([`away`]) it holds the home's control
+//! connection to the relay ([`relay_link`]), takes each device's connection, ends the inner TLS,
+//! checks the device against its table on every request ([`allow`], [`limits`]) and passes the
+//! request to the coordinator's remote entry with the device's identity.
 
 pub mod admin;
+pub mod allow;
 pub mod audit;
 pub mod authority;
+pub mod away;
 pub mod devices;
 pub mod error;
+pub mod limits;
 pub mod pairing;
+pub mod relay_link;
 pub mod request;
+pub mod serve;
 pub mod setup;
 pub mod store;
 pub mod totp;
@@ -25,6 +34,14 @@ pub use error::Error;
 pub type Now = i64;
 
 pub const DAY: i64 = 86_400;
+
+/// The clock's time now: what the binary and the service pass in.
+#[must_use]
+pub fn now() -> Now {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
 
 /// The numbers of design.md, Numbers: the owner can change them later (M27.10); these are the
 /// defaults.

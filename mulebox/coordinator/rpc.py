@@ -21,7 +21,7 @@ from typing import Any, BinaryIO, TextIO
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import api, delta, files, principal, uploads
+from mulebox.coordinator import api, delta, files, principal, remote_views, uploads
 from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
@@ -55,8 +55,9 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
                          poll_s=poll_s)
-        reply = api.handle(store, staging, msg, clock(), cluster_slots=cluster_slots,
-                           dashboard=dashboard)
+        reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
+                                                      cluster_slots=cluster_slots,
+                                                      dashboard=dashboard))
     except CoordinatorError as exc:
         reply = error_reply(request_id, exc)
     except ProtocolError as exc:
@@ -75,7 +76,7 @@ def run_upload(store: Store, staging: Staging, job_id: str, sha256: str, stdin: 
     """Receive a snapshot for `job_id`; reply status_ok (state `queued`) or error. A device
     sends only for a job it sent."""
     def receive() -> dict[str, Any]:
-        principal.check_job(store, caller, job_id)
+        principal.check_job(store, caller, job_id, sending=True)
         return status_body(*uploads.accept_upload(store, staging, job_id, sha256, stdin, clock()))
     return _answer(receive, "rpc-upload", stdout, stderr)
 
@@ -85,7 +86,7 @@ def run_upload_plan(store: Store, staging: Staging, job_id: str, stdin: BinaryIO
                     caller: Principal = OWNER) -> int:
     """Read the client's file list; reply which files it has to send."""
     def plan() -> dict[str, Any]:
-        principal.check_job(store, caller, job_id)
+        principal.check_job(store, caller, job_id, sending=True)
         return delta.plan(store, staging, job_id, stdin)
     return _answer(plan, "rpc-upload-plan", stdout, stderr, MessageType.UPLOAD_PLAN_OK)
 
@@ -95,7 +96,7 @@ def run_upload_delta(store: Store, staging: Staging, job_id: str, sha256: str, d
                      clock: Callable[[], float] = time.time, caller: Principal = OWNER) -> int:
     """Receive the changed files for `job_id`; reply as `run_upload` does."""
     def receive() -> dict[str, Any]:
-        principal.check_job(store, caller, job_id)
+        principal.check_job(store, caller, job_id, sending=True)
         return status_body(*delta.accept(store, staging, job_id, sha256, digest, stdin, clock()))
     return _answer(receive, "rpc-upload-delta", stdout, stderr)
 

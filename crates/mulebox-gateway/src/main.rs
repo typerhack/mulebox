@@ -1,7 +1,12 @@
 //! `mulebox-gateway`: the coordinator's gateway for remote access (docs/design.md, Remote access
-//! through a relay). For now (M27.4) its store and pairing; serving comes with M27.6.
+//! through a relay): its store and pairing (M27.4), and its service (M27.6).
 //!
 //!     mulebox-gateway --version
+//!     mulebox-gateway --store <dir> serve [--entry <socket>]   the service, under the gateway's
+//!                                    own user: dials out to the relay while away mode is on
+//!     mulebox-gateway --store <dir> relay set --url <wss://...>   the home's relay token on stdin
+//!                                    (asked at a terminal with echo off), never as an argument
+//!     mulebox-gateway systemd-unit [--store <dir>] [--entry <socket>]   the service's unit
 //!     mulebox-gateway --store <dir> init [--label <name>]   at a terminal: the trust root and
 //!                                    the owner's 2FA secret, kept once a first code came back
 //!     mulebox-gateway --store <dir> request [--unprotected]  one JSON request on stdin, its
@@ -14,19 +19,15 @@
 use std::io::{BufRead as _, IsTerminal as _, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Error, Settings, admin, request, setup};
+use mulebox_gateway::{Error, Settings, admin, now, relay_link, request, serve, setup};
 
 const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--label <name>] \
-                     | --store <dir> request [--unprotected] | --store <dir> reset-2fa";
-
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
-}
+                     | --store <dir> request [--unprotected] | --store <dir> reset-2fa \
+                     | --store <dir> serve [--entry <socket>] | --store <dir> relay set --url \
+                     <url> | systemd-unit [--store <dir>] [--entry <socket>]";
+const STORE: &str = "/var/lib/mulebox-gateway";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -41,6 +42,7 @@ fn main() -> ExitCode {
             println!("{}", mulebox_common::version_line("mulebox-gateway"));
             return ExitCode::SUCCESS;
         }
+        ["systemd-unit", rest @ ..] => return print_unit(rest),
         ["--store", dir, rest @ ..] => (PathBuf::from(dir), rest),
         _ => return usage(),
     };
@@ -57,6 +59,9 @@ fn main() -> ExitCode {
             admin::reset_2fa(&s, "the gateway's user on the node", now())
                 .map(|v| serde_json::json!({"ok": true, "two_factor": v["two_factor"]}))
         }),
+        ["serve"] => return serve(&dir, Path::new(serve::ENTRY)),
+        ["serve", "--entry", entry] => return serve(&dir, Path::new(entry)),
+        ["relay", "set", "--url", url] => return relay_set(&dir, url),
         ["init"] => return init(&dir, "home"),
         ["init", "--label", label] => return init(&dir, label),
         _ => return usage(),
@@ -131,4 +136,137 @@ fn init(dir: &Path, label: &str) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn serve(dir: &Path, entry: &Path) -> ExitCode {
+    let config = serve::Config {
+        store: dir.to_path_buf(),
+        entry: entry.to_path_buf(),
+        settings: Settings::default(),
+        clock: now,
+    };
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("mulebox-gateway: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    match runtime.block_on(serve::run(config, stopped())) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("mulebox-gateway: {e} [{}]", e.code());
+            ExitCode::from(1)
+        }
+    }
+}
+
+async fn stopped() {
+    let kind = tokio::signal::unix::SignalKind::terminate();
+    let Ok(mut term) = tokio::signal::unix::signal(kind) else {
+        return std::future::pending().await;
+    };
+    tokio::select! {
+        _ = term.recv() => {}
+        _ = tokio::signal::ctrl_c() => {}
+    }
+}
+
+/// Reads the home's token without showing it: echo off at a terminal (`stty`), else one line on
+/// stdin. Never an argument, which any user on the node could read with `ps`.
+fn relay_set(dir: &Path, url: &str) -> ExitCode {
+    let terminal = std::io::stdin().is_terminal();
+    let echo = |on: bool| {
+        if terminal {
+            let _ = std::process::Command::new("stty")
+                .arg(if on { "echo" } else { "-echo" })
+                .stdin(std::process::Stdio::inherit())
+                .status();
+        }
+    };
+    if terminal {
+        eprint!("the home's token from `mulebox-relay home add` (not shown): ");
+    }
+    echo(false);
+    let mut line = String::new();
+    let read = std::io::stdin().lock().take(4096).read_line(&mut line);
+    echo(true);
+    if terminal {
+        eprintln!();
+    }
+    if read.is_err() || line.trim().is_empty() {
+        eprintln!("mulebox-gateway: no token given");
+        return ExitCode::from(2);
+    }
+    let done = Store::open(dir)
+        .and_then(|s| relay_link::set(&s, url, &line, "the gateway's user on the node", now()));
+    line.clear();
+    match done {
+        Ok(kept) => {
+            println!(
+                "kept: the gateway dials {} while away mode is on",
+                kept["url"].as_str().unwrap_or_default()
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("mulebox-gateway: {e} [{}]", e.code());
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// The systemd unit of the service, for the one-time sudo step: run as the gateway's user, which
+/// may write only its store and reach only the entry's folder.
+fn print_unit(rest: &[&str]) -> ExitCode {
+    let (mut store, mut entry) = (STORE, serve::ENTRY);
+    let mut words = rest.iter();
+    while let Some(word) = words.next() {
+        match (*word, words.next()) {
+            ("--store", Some(v)) => store = v,
+            ("--entry", Some(v)) => entry = v,
+            _ => return usage(),
+        }
+    }
+    let entry_dir = Path::new(entry)
+        .parent()
+        .map_or("/", |p| p.to_str().unwrap_or("/"));
+    print!(
+        "\
+# Written by `mulebox-gateway systemd-unit` (docs/install.md, Remote access: the gateway).
+[Unit]
+Description=mulebox gateway for remote access
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mulebox-gateway
+Group=mulebox-gateway
+ExecStart=/usr/local/bin/mulebox-gateway --store {store} serve --entry {entry}
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths={store} {entry_dir}
+
+[Install]
+WantedBy=multi-user.target
+"
+    );
+    ExitCode::SUCCESS
 }

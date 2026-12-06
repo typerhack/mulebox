@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::audit::{self, Record};
 use crate::authority;
 use crate::devices::{self, Devices};
+use crate::relay_link::{self, RelayConfig};
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
 use crate::{Error, Now, Settings};
@@ -44,6 +45,7 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
         "gateway_pin": authority.as_ref().map(|a| a.gateway_pin.text()),
         "unused_days": s.unused_days,
         "total_days": s.total_days,
+        "relay": store.read_json::<RelayConfig>(relay_link::FILE)?.map(|r| r.url),
     }))
 }
 

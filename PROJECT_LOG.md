@@ -8,6 +8,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.70.0 - 2026-12-06 - minor
+- The coordinator's gateway for remote access (M27.6, built): `mulebox-gateway serve`, a systemd service as the gateway's own user, holds one connection out to the relay while away mode is on (reconnecting with backoff, a ping every 20 s), lists the paired devices' relay token hashes and lists them again on every change, and takes each device's connection as the server of mulebox-tls's mutual handshake. Every request is checked against the devices table; a revoked or expired device, or away mode off, ends its sessions within a second, the coordinator's side included. Per device it counts sessions, uploads at once, watch streams and queued jobs (owner-set limits), and writes an audit log of each request (device, message, project, snapshot digest, outcome), never content or tokens. Its certificate renews itself for the same key.
+- crates/mulebox-remote: the frames of `mulebox-remote/1` inside the inner TLS, the dial to the relay (web roots outside, `ws://` to loopback only), and the device's side; `mulebox-link call` sends one request through the relay, to try it until the client's route (M27.7).
+- The coordinator's remote entry (coordinator/remote_entry.py): a Unix socket in `/var/lib/mulebox-remote`, held by the coordinator's service, where the gateway passes requests with the device's identity, run by the same handlers as `mulebox rpc`; the gateway needs no shell or SSH key of the node's user. A `device` principal: only its projects (`remote.project_not_allowed`), its name from its certificate, files only for jobs it sent, replies filtered to its projects (remote_views.py); `stats`, `usage` and `storage` stay LAN-only for now.
+- Pairing gives a device its relay token once, with the relay's address (`~/.mulebox/remote/relay.json`); the node keeps its hash. Devices paired before 1.70.0 pair again. `mulebox-gateway relay set` takes the home token at the terminal, never on a command line; `mulebox remote-gateway away on|off|status` and `limits` on the node switch away mode's gateway lock (`mulebox away`, M27.9, wraps it).
+- Nine error codes (remote.not_allowed, project_not_allowed, limit, away_off, session_ended, session, entry_down; relay.unreachable, refused), contract schema 29 and the skill; install.md (The gateway's service), design.md (The gateway as built), agents.md and phases.md M27.6 `[~]` follow.
+
 ## 1.69.2 - 2026-12-06 - patch
 - M27.5 run on a real VPS behind Cloudflare: plan, install and `relay check` passed, the other site untouched (docs/phases.md). Docs only.
 

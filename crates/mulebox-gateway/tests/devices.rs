@@ -17,6 +17,7 @@ fn device(name: &str, fingerprint: &str, paired_at: i64) -> Device {
         cert_until: paired_at + 90 * DAY,
         revoked_at: None,
         revoked_why: None,
+        relay_hash: None,
     }
 }
 

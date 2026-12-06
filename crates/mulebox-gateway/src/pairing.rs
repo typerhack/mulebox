@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use crate::audit::{self, Record};
 use crate::authority::{self, Authority};
 use crate::devices::{self, Device, Devices};
+use crate::relay_link::{self, RelayConfig};
 use crate::store::Store;
 use crate::two_factor::{self, Outcome, TwoFactor};
 use crate::{DAY, Error, Now, Settings};
@@ -214,6 +215,9 @@ pub fn finish(
         authority
             .root
             .issue(Role::Device, &pending.name, &key, days, authority::at(now)?)?;
+    // Its relay token, made now and shown only in this reply; the store keeps its hash.
+    let (relay_token, relay_hash) = relay_link::device_token();
+    let relay: Option<RelayConfig> = store.read_json(relay_link::FILE)?;
     let device = Device {
         name: pending.name,
         fingerprint: pending.fingerprint,
@@ -224,6 +228,7 @@ pub fn finish(
         cert_until: now - 300 + i64::from(days) * DAY,
         revoked_at: None,
         revoked_why: None,
+        relay_hash: Some(relay_hash),
     };
     let mut record = Record::new(now, "paired");
     record.device = Some(&device.name);
@@ -251,7 +256,8 @@ pub fn finish(
         "trust_ends": device.trust_ends(s),
         "unused_days": s.unused_days,
         "total_days": s.total_days,
-        "relay": Value::Null,
+        "relay": relay.map(|r| r.url),
+        "relay_token": relay_token,
     }))
 }
 

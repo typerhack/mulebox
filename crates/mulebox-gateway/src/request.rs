@@ -6,7 +6,14 @@
 //! {"command": "pair_finish", "by": "...", "pairing": ..., "code": ...}
 //! {"command": "list"}
 //! {"command": "revoke", "by": "...", "name": ...}
+//! {"command": "away_on", "by": "...", "seconds": 43200}     (M27.6; `mulebox away` is M27.9)
+//! {"command": "away_off", "by": "..."}
+//! {"command": "away_status"}
+//! {"command": "limits", "by": "...", "set": {"uploads": 2, ...}}   (`set` left out: read them)
+//! {"command": "relay_forget", "by": "..."}
 //! ```
+//!
+//! The relay's home token is never a request: only the gateway's user gives it (`relay set`).
 //!
 //! A reply is `{"ok": true, ...}` or `{"ok": false, "error": "<code>", "message": "..."}`.
 //! Setting 2FA up and resetting it are not requests: only the gateway's user runs them (`init`,
@@ -15,10 +22,10 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::admin;
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
+use crate::{admin, away, limits, relay_link};
 
 /// Requests are small; anything longer is refused before it is parsed.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -33,6 +40,17 @@ struct Head {
 #[derive(Deserialize)]
 struct Named {
     name: String,
+}
+
+#[derive(Deserialize)]
+struct AwayOn {
+    seconds: Option<i64>,
+}
+
+#[derive(Deserialize)]
+struct LimitsAsk {
+    #[serde(default)]
+    set: Option<Value>,
 }
 
 fn invalid(why: impl Into<String>) -> Error {
@@ -87,6 +105,14 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
         "pair_finish" => pairing::finish(store, &parse::<Finish>(line)?, &by, now, s),
         "list" => admin::list(store, now, s),
         "revoke" => admin::revoke(store, &parse::<Named>(line)?.name, &by, now),
+        "away_on" => away::on(store, parse::<AwayOn>(line)?.seconds, &by, now),
+        "away_off" => away::off(store, &by, now),
+        "away_status" => away::status(store, now),
+        "limits" => match parse::<LimitsAsk>(line)?.set {
+            Some(change) => limits::set(store, &change, &by, now).map(|l| json!({"limits": l})),
+            None => limits::load(store).map(|l| json!({"limits": l})),
+        },
+        "relay_forget" => relay_link::forget(store, &by, now),
         other => Err(invalid(format!("unknown command {other:?}"))),
     }
 }

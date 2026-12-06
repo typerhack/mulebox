@@ -1,0 +1,235 @@
+//! One request of a session: the gateway's own check first (allow.rs: the stream, its words, and
+//! for `rpc` the message's type, read off its first line before anything reaches the node), then
+//! the device's counts (registry.rs: uploads and live views at once, an upload's bytes), then the
+//! request passed to the remote entry (entry.rs), its input under backpressure.
+
+use std::sync::Arc;
+
+use mulebox_remote::frames::{Exit, Frame, Kind, Open};
+use serde_json::Value;
+use tokio::sync::mpsc::{self, error::TrySendError};
+use tokio::task::JoinHandle;
+
+use super::Shared;
+use super::entry::{self, Out, ToEntry};
+use super::registry::{Count, Held};
+use crate::allow;
+use crate::devices::Device;
+
+/// The longest first line of an `rpc` request, as the node reads it (common/protocol.py).
+pub const MAX_LINE: usize = 1 << 20;
+
+pub struct Ctx<'a> {
+    pub shared: &'a Arc<Shared>,
+    pub device: &'a Device,
+    pub out: &'a mpsc::Sender<Out>,
+}
+
+/// What became of a frame of input.
+pub enum Taken {
+    Yes,
+    /// The entry has no room yet: the same frame, to give again.
+    Full(Frame),
+    Refused(Exit),
+}
+
+pub struct Exec {
+    pub serial: u64,
+    pub open: Open,
+    pub message: Option<String>,
+    pub project: Option<String>,
+    sniff: Option<Vec<u8>>,
+    to_entry: Option<mpsc::Sender<ToEntry>>,
+    tasks: Vec<JoinHandle<()>>,
+    guards: Vec<Held>,
+    sent: u64,
+    upload_limit: Option<u64>,
+}
+
+/// A refusal with its code, as `mulebox rpc` would end one: exit 4.
+#[must_use]
+pub fn refusal(code: &str, message: impl Into<String>) -> Exit {
+    Exit {
+        code: 4,
+        error: Some(code.to_owned()),
+        message: Some(message.into()),
+        project: None,
+    }
+}
+
+impl Exec {
+    /// Checks `open` and begins it.
+    ///
+    /// # Errors
+    /// The refusal to send back: a stream not open from away, a limit reached, the entry down.
+    pub async fn start(open: Open, serial: u64, ctx: &Ctx<'_>) -> Result<Self, Exit> {
+        if !allow::op_allowed(&open.op, &open.args) {
+            return Err(refusal(
+                "remote.not_allowed",
+                format!("`{}` with those words is not open from away", open.op),
+            ));
+        }
+        let limits = ctx.shared.snapshot.borrow().limits;
+        let mut exec = Self {
+            serial,
+            message: None,
+            project: None,
+            sniff: None,
+            to_entry: None,
+            tasks: Vec::new(),
+            guards: Vec::new(),
+            sent: 0,
+            upload_limit: None,
+            open,
+        };
+        if allow::UPLOADS.contains(&exec.open.op.as_str()) {
+            exec.hold(ctx, Count::Upload, limits.uploads, "uploads")?;
+            exec.upload_limit = Some(limits.upload_bytes);
+        }
+        if exec.open.op == "rpc" {
+            exec.sniff = Some(Vec::new());
+        } else {
+            exec.connect(ctx, Vec::new()).await?;
+        }
+        Ok(exec)
+    }
+
+    fn hold(&mut self, ctx: &Ctx<'_>, count: Count, limit: u32, what: &str) -> Result<(), Exit> {
+        let now = ctx.shared.now();
+        let held = ctx
+            .shared
+            .registry
+            .take(count, &ctx.device.name, limit, now)
+            .ok_or_else(|| {
+                refusal(
+                    "remote.limit",
+                    format!("{} has {limit} {what} at once already", ctx.device.name),
+                )
+            })?;
+        self.guards.push(held);
+        Ok(())
+    }
+
+    /// The snapshot's digest an upload names, for the requests log.
+    #[must_use]
+    pub fn digest(&self) -> Option<&str> {
+        allow::UPLOADS
+            .contains(&self.open.op.as_str())
+            .then(|| self.open.args.get(1).map(String::as_str))
+            .flatten()
+    }
+
+    /// The entry's input, to wait on when it has no room.
+    #[must_use]
+    pub fn input(&self) -> Option<&mpsc::Sender<ToEntry>> {
+        self.to_entry.as_ref()
+    }
+
+    async fn connect(&mut self, ctx: &Ctx<'_>, first: Vec<u8>) -> Result<(), Exit> {
+        let queued = ctx.shared.snapshot.borrow().limits.queued_jobs;
+        let (from, to) = entry::open(&ctx.shared.config.entry, &self.open, ctx.device, queued)
+            .await
+            .map_err(|e| entry::down(&e.to_string()))?;
+        let (tx, rx) = mpsc::channel(16);
+        self.tasks
+            .push(entry::read_back(from, ctx.out.clone(), self.serial));
+        self.tasks.push(entry::write_on(to, rx));
+        if !first.is_empty() {
+            let _ = tx.send(ToEntry::Data(first)).await; // a new channel has room
+        }
+        self.to_entry = Some(tx);
+        Ok(())
+    }
+
+    /// Takes a frame of the device's input (`Data` or `End`).
+    pub async fn take(&mut self, frame: Frame, ctx: &Ctx<'_>) -> Taken {
+        if let Some(sniff) = self.sniff.as_mut() {
+            let end = frame.kind == Kind::End;
+            sniff.extend_from_slice(&frame.body);
+            let Some(cut) = sniff
+                .iter()
+                .position(|b| *b == b'\n')
+                .or(end.then_some(sniff.len()))
+            else {
+                if sniff.len() > MAX_LINE {
+                    return Taken::Refused(refusal(
+                        "remote.request_invalid",
+                        "the request's line is over 1 MiB",
+                    ));
+                }
+                return Taken::Yes;
+            };
+            let line = sniff[..cut].to_vec();
+            if let Err(exit) = self.first_line(&line, ctx) {
+                return Taken::Refused(exit);
+            }
+            let first = self.sniff.take().unwrap_or_default();
+            if let Err(exit) = self.connect(ctx, first).await {
+                return Taken::Refused(exit);
+            }
+            if end && let Some(tx) = &self.to_entry {
+                let _ = tx.send(ToEntry::End).await;
+            }
+            return Taken::Yes;
+        }
+        let Some(tx) = &self.to_entry else {
+            return Taken::Yes;
+        };
+        let size = frame.body.len() as u64;
+        if let Some(limit) = self.upload_limit
+            && self.sent + size > limit
+        {
+            return Taken::Refused(refusal(
+                "remote.limit",
+                format!("an upload from away sends {limit} bytes at most"),
+            ));
+        }
+        let item = if frame.kind == Kind::End {
+            ToEntry::End
+        } else {
+            ToEntry::Data(frame.body)
+        };
+        match tx.try_send(item) {
+            Ok(()) | Err(TrySendError::Closed(_)) => {
+                self.sent += size;
+                Taken::Yes
+            }
+            Err(TrySendError::Full(ToEntry::Data(body))) => {
+                Taken::Full(Frame::new(Kind::Data, body))
+            }
+            Err(TrySendError::Full(ToEntry::End)) => Taken::Full(Frame::new(Kind::End, Vec::new())),
+        }
+    }
+
+    /// The message an `rpc` request sends, checked by its type.
+    fn first_line(&mut self, line: &[u8], ctx: &Ctx<'_>) -> Result<(), Exit> {
+        let parsed: Value = serde_json::from_slice(line).map_err(|_| {
+            refusal(
+                "remote.request_invalid",
+                "the request is not a mulebox message",
+            )
+        })?;
+        let kind = parsed["type"].as_str().unwrap_or_default().to_owned();
+        if !allow::message_allowed(&kind) {
+            return Err(refusal(
+                "remote.not_allowed",
+                format!("`{kind}` is for the LAN only: a device from away may not send it"),
+            ));
+        }
+        if kind == "watch" {
+            let limit = ctx.shared.snapshot.borrow().limits.watches;
+            self.hold(ctx, Count::Watch, limit, "live views")?;
+        }
+        self.project = parsed["body"]["project"].as_str().map(str::to_owned);
+        self.message = Some(kind);
+        Ok(())
+    }
+}
+
+impl Drop for Exec {
+    fn drop(&mut self) {
+        for task in &self.tasks {
+            task.abort(); // the entry's connection closes with them
+        }
+    }
+}

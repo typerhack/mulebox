@@ -112,3 +112,74 @@ fn init_runs_only_at_a_terminal() {
     assert!(out.stdout.is_empty(), "no secret is printed");
     assert!(!temp.dir.join("two_factor.json").exists());
 }
+
+#[test]
+fn the_relays_token_comes_on_stdin_and_is_never_printed() {
+    let temp = TempStore::new();
+    let dir = temp.dir.to_str().unwrap();
+    let token = format!("mbh1_{}", "ab".repeat(32));
+    let out = gateway(
+        &[
+            "--store",
+            dir,
+            "relay",
+            "set",
+            "--url",
+            "wss://m.example.com",
+        ],
+        &format!("{token}\n"),
+    );
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let shown = format!("{out:?}");
+    assert!(shown.contains("m.example.com") && !shown.contains(&token));
+    let out = gateway(
+        &[
+            "--store",
+            dir,
+            "relay",
+            "set",
+            "--url",
+            "wss://m.example.com",
+        ],
+        "",
+    );
+    assert_eq!(out.status.code(), Some(2));
+    let out = gateway(
+        &[
+            "--store",
+            dir,
+            "relay",
+            "set",
+            "--url",
+            "wss://m.example.com",
+        ],
+        "mbd1_00\n",
+    );
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("[remote.request_invalid]"));
+}
+
+#[test]
+fn the_service_unit_runs_as_the_gateways_user_and_writes_only_its_folders() {
+    let out = gateway(&["systemd-unit"], "");
+    assert_eq!(out.status.code(), Some(0));
+    let unit = String::from_utf8_lossy(&out.stdout);
+    for line in [
+        "User=mulebox-gateway",
+        "ExecStart=/usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway serve --entry /var/lib/mulebox-remote/entry.sock",
+        "ProtectSystem=strict",
+        "ProtectHome=yes",
+        "ReadWritePaths=/var/lib/mulebox-gateway /var/lib/mulebox-remote",
+        "NoNewPrivileges=yes",
+    ] {
+        assert!(unit.lines().any(|l| l == line), "{line}");
+    }
+}
+
+#[test]
+fn serve_needs_a_store_set_up_first() {
+    let temp = TempStore::new();
+    let out = gateway(&["--store", temp.dir.to_str().unwrap(), "serve"], "");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("[remote.two_factor_unset]"));
+}

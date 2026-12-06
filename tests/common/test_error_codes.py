@@ -48,7 +48,11 @@ def test_every_code_the_gateway_gives_is_in_the_table():
     named = set()
     for path in (ROOT / "crates" / "mulebox-gateway" / "src").rglob("*.rs"):
         named |= set(re.findall(r'"(remote\.[a-z_]+)"', path.read_text()))
-    assert {"remote.code_wrong", "remote.trust_expired"} <= named
+    assert {"remote.code_wrong", "remote.trust_expired", "remote.limit"} <= named
+    # and what mulebox-link says as `[<code>]` (M27.6)
+    for path in (ROOT / "crates" / "mulebox-link" / "src").rglob("*.rs"):
+        named |= set(re.findall(r"\[((?:remote|relay)\.[a-z_]+)\]", path.read_text()))
+    assert {"relay.unreachable", "remote.session"} <= named
     assert named <= set(error_codes.CODES), named - set(error_codes.CODES)
 
 

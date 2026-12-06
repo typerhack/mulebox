@@ -1,6 +1,6 @@
 [package]
 name = "mulebox-gateway"
-description = "The coordinator's gateway for remote access: the trust root, paired devices and the owner's 2FA (docs/design.md, Remote access through a relay)"
+description = "The coordinator's gateway for remote access: the trust root, paired devices, the owner's 2FA, and the service that holds the home's link to the relay (docs/design.md, Remote access through a relay)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,13 +11,20 @@ publish.workspace = true
 [dependencies]
 mulebox-common = { path = "../mulebox-common" }
 mulebox-tls = { path = "../mulebox-tls" }
+mulebox-relay = { path = "../mulebox-relay" }
+mulebox-remote = { path = "../mulebox-remote" }
 aws-lc-rs = { version = "1.19", default-features = false, features = ["aws-lc-sys"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 time = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
+tokio-rustls = { version = "0.26", default-features = false }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 
 [dev-dependencies]
-rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 
 [lints]
 workspace = true
