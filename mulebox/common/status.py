@@ -179,9 +179,10 @@ def row(job: dict[str, Any], now: float) -> dict[str, Any]:
     }
 
 
-def snapshot(jobs: list[dict[str, Any]], now: float) -> dict[str, Any]:
-    """The queue as one dict: `now` plus a list of rows per section."""
-    out: dict[str, Any] = {"now": now}
+def snapshot(jobs: list[dict[str, Any]], now: float, since: float | None = None) -> dict[str, Any]:
+    """The queue as one dict: `now` plus a list of rows per section, and `fresh_since` when the
+    finished jobs are only those since the day's fresh start (coordinator/fresh_day.py)."""
+    out: dict[str, Any] = {"now": now, **({"fresh_since": since} if since is not None else {})}
     for name, group in sections(jobs):
         out[name] = [row(job, now) for job in group]
     return out

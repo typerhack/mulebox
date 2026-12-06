@@ -115,6 +115,18 @@ describe("the Jobs box", () => {
     expect(screen.getByRole("tabpanel").textContent).toContain("In Build site: Process completed with exit code 1");
     expect(screen.getByRole("tabpanel").textContent).toContain("1 of the last 2 finished jobs.");
   });
+
+  it("says today when the node started today", () => {
+    showQueue();
+    const { snapshot } = queueStore.get();
+    queueStore.set({ at: performance.now(), snapshot: { ...snapshot!, recent: [], fresh_since: 1 } });
+    render(<TipProvider><JobsBox /></TipProvider>);
+    fireEvent.click(screen.getByRole("tab", { name: /Recent/ }));
+    expect(screen.getByRole("tabpanel").textContent).toContain("Nothing has finished today yet.");
+    queueStore.set({ at: performance.now(), snapshot: { ...snapshot!, fresh_since: 1 } });
+    fireEvent.click(screen.getByRole("tab", { name: /Failed/ }));
+    expect(screen.getByRole("tabpanel").textContent).toContain("1 of the jobs finished today.");
+  });
 });
 
 describe("a job's controls", () => {

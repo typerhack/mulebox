@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  holds,
                                  job_control,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, project_orders, project_pause, projects, queue, rerun, reuse,
+                                 files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
                                  runner_api,
                                  setting_asks, sizes, stats_api, steps, storage, taken, test_proof,
                                  upgrades, usage_api, usual, worker_api, workers)
@@ -221,15 +221,18 @@ def queue_list(req: Request) -> Message:
     with req.store.read() as conn:
         limits = attendance.read_limits(conn)
         order = line.read(conn, req.now)
+        # Only for a person's view of the queue: a feedback scrub wants every name it can get.
+        since = fresh_day.since(req.now) if v.flag(req.body, "fresh_day") else None
         rows = [{**job_dict(job, pos, waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job)}
-                for job, pos in queue.listing(conn, limit, order)]
+                for job, pos in queue.listing(conn, limit, order, since)]
     news: dict[str, Any] = {}
     if project:
         with req.store.write() as conn:
             news = _news(conn, project, req.now)
-    return req.reply(MessageType.QUEUE_OK, {"jobs": rows, **news, "dashboard": req.dashboard})
+    return req.reply(MessageType.QUEUE_OK, {"jobs": rows, **news, "dashboard": req.dashboard,
+                                            **({"fresh_since": since} if since is not None else {})})
 
 
 def project_list(req: Request) -> Message:

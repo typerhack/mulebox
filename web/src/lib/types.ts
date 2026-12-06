@@ -208,6 +208,8 @@ export interface QueueSnapshot {
   running: Job[];
   queued: Job[];
   recent: Job[];
+  // Set when the node started today: `recent` holds only today's jobs (coordinator/fresh_day.py).
+  fresh_since?: number;
 }
 
 export type MachineState = "available" | "busy" | "offline" | "draining" | "dev" | "resting";

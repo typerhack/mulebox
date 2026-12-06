@@ -8,6 +8,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.60.0 - 2026-12-06 - minor
+- A fresh start each day (the user's ask): the first time the coordinator's node is switched on in a day, the Recent, Passed and Failed tabs and `mulebox queue` start with no finished jobs, as yesterday's belong to History. A second boot the same day keeps the day's jobs, and a node up since before midnight shows the last 20 as before; one rule, "booted today, so only today's jobs" (coordinator/fresh_day.py, the boot time from common/boot.py, which worker/power_cut.py now reads its boot from too). The queue request applies it only with `fresh_day`, so a feedback draft's scrub still reads every name; the dashboard says "Nothing has finished today yet" and `mulebox queue` "Recent today". Jobs, results waiting for an agent and History are unchanged.
+
 ## 1.59.3 - 2026-12-03 - patch
 - An agent in a sandbox reaches the node: where the user's ssh config shares one connection per host and the socket cannot be made (Codex keeps `~/.ssh` read-only; ssh then exits 255 after connecting, so every command read as an unreachable node), mulebox's ssh uses a connection of its own. Decided once per target and process from `ssh -G` and a throwaway socket in that folder (common/ssh_mux.py); where sharing works, it stays.
 

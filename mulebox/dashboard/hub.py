@@ -26,6 +26,7 @@ from typing import Any
 
 from mulebox.common.log import get_logger
 from mulebox.common.status import fingerprint, snapshot
+from mulebox.coordinator import fresh_day
 from mulebox.dashboard import docker, machines
 from mulebox.dashboard.data import DashboardData
 from mulebox.dashboard.events import EventBus
@@ -71,12 +72,14 @@ class Hub:
 
     async def queue_step(self) -> bool:
         """Publish a `queue` event if the queue changed; True when one was published."""
-        jobs = await asyncio.to_thread(self.data.queue_jobs, self.clock())
-        mark = fingerprint(jobs)
+        now = self.clock()
+        jobs = await asyncio.to_thread(self.data.queue_jobs, now)
+        since = fresh_day.since(now)  # the day's fresh start, if the node had one
+        mark = (fingerprint(jobs), since)
         if mark == self._queue_print:
             return False
         self._queue_print = mark
-        self.bus.publish("queue", snapshot(jobs, self.clock()))
+        self.bus.publish("queue", snapshot(jobs, now, since))
         return True
 
     async def machines_step(self) -> bool:

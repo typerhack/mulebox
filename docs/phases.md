@@ -603,6 +603,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       icons until its cache was cleared (1.57.2 puts the release in their address).
       1.58.0 (the user's ask, 2026-12-02): the Logo page is a window over the page in view.
 
+- [~] M14.19 A fresh start each day (the user's ask, 2026-12-06): the first time the coordinator's
+      node is switched on in a day, the finished jobs in the Jobs box and `mulebox queue` start
+      empty; a later boot the same day keeps the day's, a node up since before midnight keeps the
+      last 20 (design.md, A fresh start each day). Built 2026-12-06 (1.60.0), with tests. Done
+      when: on the deployed dashboard and through `mulebox queue`, after the node's first boot of
+      a day, yesterday's jobs are gone from Recent, Passed and Failed and stay in History, and a
+      job that finishes then shows.
+
 - [x] M14.4 The live job page tells a quiet job from a dead page. Reported 2026-11-06 from a real project
       whose gate prints nothing until it ends. Done 2026-11-06 (0.65.0): in real Edge beside a real job, it
       showed quiet for 45 s with 6.8 cores busy, and a stream cut with no error reopened at its offset in 30 s.
