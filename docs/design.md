@@ -40,6 +40,8 @@ through the worker protocol, so more workers later are configuration, not a rewr
 - Coordinator internals: a local Unix socket between the CLI and the daemon.
 - Dashboard: HTTP(S) served on the coordinator machine (see Dashboard).
 - GitHub runners connect outbound to GitHub; nothing needs inbound internet access.
+- Away from home (M27, proposed): mulebox's own messages through a relay on a VPS, end to end
+  under inner TLS 1.3, never SSH; see Remote access through a relay.
 - SQLite stays local to the coordinator and is never shared over the network.
 
 ## Job lifecycle
@@ -1639,6 +1641,287 @@ project that leaves the field out takes its node's floor. A node older than 1.20
 worker running Compose and a narrow proxy; the job image is mulebox's own, and a project may name
 its own `image:`; a project cannot ask for less than its node's floor: such a job is refused and
 says why.
+
+## Remote access through a relay (M27, the user's decisions, 2026-12-06)
+
+Proposed, for the user to read before anything is built. The direction, the encryption, 2FA,
+away mode and Rust were decided by the user on 2026-12-06 after two reviews by Sol and Fable; the
+points left to decide are at the end.
+
+**What it is for.** Using mulebox away from home: `check`, `--detach` and `wait`, `logs`,
+`cancel`, `fetch` and the rest of an agent's job commands, from any network, with the nodes at
+home behind NAT on a changing address. Through a relay on a VPS the owner already has, on port
+443, as the networks the owner works from may let little else through.
+
+**What it is not.** Not SSH through the relay: that would put a login to the home machine, and
+from it the home network, on the internet, and the stolen key of any device would be a shell. The
+LAN keeps SSH exactly as today (Connections, above). Not a coordinator or a node on the VPS: a
+coordinator there could make the home node run any code. Not a public dashboard.
+
+### The pieces
+
+```
+dev machine                       VPS                         node at home (coordinator)
+mulebox (Python CLI)                                          mulebox-gateway (Rust, own user)
+  -> mulebox-link (Rust)  ==wss==> mulebox-relay (Rust) <==wss== dials out, holds the link
+     holds the sessions     inner     routes ciphertext            -> remote entry (Python,
+                            TLS 1.3   between paired ends             node user) -> the same
+                            end to end                                handlers `mulebox rpc` uses
+```
+
+- **mulebox-relay**, on the VPS: only joins a device's connection to its home's coordinator
+  connection and moves bytes between them. It can read nothing and forge nothing (below).
+- **mulebox-gateway**, on the coordinator's node, a service under a system user of its own: dials
+  out to the relay while away mode is on, ends the inner TLS, knows the paired devices, checks
+  every request against its allowlist and limits, holds the private keys and the 2FA secrets
+  where no job can read them.
+- **The remote entry**, a small part of the coordinator in Python, as the node's user: a Unix
+  socket only the gateway's user may open (a folder of mode 0750 with the gateway's group). It
+  takes a request with the device's identity attached, checks the allowlist again, and calls the
+  handlers `mulebox rpc` calls today, so a job sent from away is the same job as one sent at home.
+  Two checks, in two languages and two users: a mistake in one is not enough.
+- **mulebox-link**, on the dev machine: holds the sessions to the relay, so a command does not pay
+  for handshakes (Speed, below). The Python CLI talks to it over a Unix socket in `~/.mulebox/run`
+  (mode 0600) with the same message lines it sends over SSH today: for the CLI, the relay is one
+  more way to send a line.
+
+All three Rust parts use rustls and tokio (M28). The protocol is mulebox's versioned messages
+(common/protocol.py) and the upload, delta and download streams of `mulebox rpc-*`, nothing new.
+
+### Who could attack, and what they get
+
+| Attacker | Gets | Closed by |
+| --- | --- | --- |
+| The VPS's owner, or anyone who breaks into it | who connects when, from where, how much; can cut or delay traffic | inner TLS end to end: no message read, changed or made up; padding of small frames |
+| The CDN in front of the VPS (if proxied) | the same as the VPS: it ends the outer TLS | the same: the inner TLS never ends there |
+| Someone who finds the relay | a 404 | admission tokens, 404 for everything else, the relay off unless away mode is on |
+| A stolen dev machine, or its device key | job rights of that device until it is revoked, within its projects | remote jobs in a container with no home network; 2FA for what raises exposure; revoke from home, from another device, or by stopping the relay; trust runs out |
+| A stolen phone (the 2FA app) | nothing alone | the device key is also needed |
+| A hostile remote worker (M27.11) | the source and `env` of the jobs it runs; it can fake their results | its own certificate bound to the jobs it claimed; a list of projects it may run; no `[job_env]` secrets unless allowed |
+| A job on the coordinator's node | today, the node user's files | the gateway's keys and secrets under another user |
+
+### Encryption
+
+Two layers. The **outer** one is ordinary HTTPS to the relay's address (`wss://`); a CDN may end
+it, so it protects nothing beyond the hop. The **inner** one is TLS 1.3, carried in binary
+WebSocket frames, from mulebox-link to mulebox-gateway; the relay sees only its records.
+
+- **A private trust root of mulebox's own**, made on the coordinator at the first pairing and
+  kept by the gateway. It signs a certificate for each device and each remote node. No public
+  certificate authority is involved, and nothing about it is on the VPS.
+- **Pinned keys**: a device checks the gateway's public key, not a name; the gateway checks that a
+  device's certificate is from its own root and that the device is in its devices table and not
+  revoked, on every connection and every request.
+- **Keys**: Ed25519 by default; ECDSA P-256 where a key lives in hardware (below).
+- **Settings fixed, not negotiated**: TLS 1.3 only; ChaCha20-Poly1305 or AES-GCM; ALPN
+  `mulebox-remote/1`, which also names the protocol's version, so there is nothing to downgrade
+  to. No early data (0-RTT), no session tickets or resumption: every connection is a full
+  handshake with fresh keys, so a key stolen later opens no recorded traffic. Keys renewed within
+  a session every hour (TLS KeyUpdate), and a full new handshake at least daily.
+- **Replay**: TLS orders and authenticates every record. Across a reconnect, a request that
+  changes something carries an idempotency key, as `submit` already does; `cancel`, `job_ok` and
+  the rest get one too, scoped to the device and bound to the request's content.
+- **Hardware keys, optional**: where a device has a Secure Enclave, a TPM or a security key, the
+  device key may be made there (P-256), so it cannot be copied off the machine. Never required:
+  many machines have none, and 2FA covers them.
+
+### Pairing, at home only
+
+A device is paired over the SSH it already trusts on the LAN, so the relay is never part of it and
+cannot swap a key:
+
+1. `mulebox remote pair` on the dev machine, at home. mulebox-link makes the device's key itself;
+   the private part never leaves the machine.
+2. The public key goes to the coordinator over SSH (`mulebox rpc`), with the device's name.
+3. The gateway signs a certificate for it and sends back the certificate, its own public key and
+   the relay's address and admission token, over the same SSH.
+4. Both sides show the same short fingerprint.
+5. 2FA is set up: the coordinator shows a QR code (in the terminal, or on the dashboard at home)
+   for an authenticator app, and the device's first code confirms it. One 2FA secret per owner,
+   shared by their devices, or one per device: open, below.
+6. The device's projects are set (open, below), and the pairing is in the audit log.
+
+Lost phone or a broken 2FA: pair again at home. Being at home with SSH is the recovery, as it is
+the root of trust.
+
+### 2FA, asked once
+
+A time-based code from an authenticator app (TOTP, RFC 6238), checked by the gateway, never by
+the relay: the code travels inside the inner TLS.
+
+- **Asked once**, when a device is paired. The device then stays trusted while it is used: its
+  trust runs out after 30 days unused, or 90 days in all, after which it is paired again at
+  home. Daily work never asks.
+- **Asked again only for what raises exposure**: away mode on from outside, pairing another
+  device, giving a device more projects, raising a limit or a trust length, allowing away mode
+  from outside, changing 2FA itself.
+- **Wrong codes**: 5, then the device is locked out of codes for 15 minutes, recorded.
+- A code works once and for its 30 s window; an agent the user gives one to gets that one action.
+
+### What a device may do
+
+Every request carries the identity of the certificate it came over, set by the gateway; a name in
+a message's body is never trusted (today a worker names itself in `claim`, which M27.2 changes for
+every caller). Each role has a default-deny list:
+
+| Role | May | May not |
+| --- | --- | --- |
+| Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs`, `cancel` and `job_ok` of its projects' jobs, `take`, `group`, downloading kept files, and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
+| Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
+| LAN (SSH) | as today | as today |
+
+Hostile input from a device that did authenticate is still hostile. Limits per device (numbers
+below) and for everyone (M27.2, LAN included): unpacked upload size and file count (no
+decompression bomb in a delta or a manifest), manifest size, JSON depth, uploads at once, jobs
+queued, watch streams, staging disk; archives unpacked outside the store's write lock.
+
+### Remote jobs
+
+A job sent from away runs isolated in a container (Isolation per job, above), whatever
+`.mulebox.yml` and the node's floor say, and it does not reach the home network: the node's LAN,
+the router, other machines and the node's own services. Today an isolated job reaches the LAN as
+far as the firewall leaves it, so this is new; how is open, below. A remote job that cannot run in
+a container (an Apple job on a Mac node, which has no `container` level) is refused at submit,
+unless the owner allows it (open, below).
+
+### Away mode, two locks
+
+Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks with one switch:
+
+1. **The relay**, on the VPS: started over SSH to the VPS, with a key the VPS lets run only
+   `mulebox relay on|off|status` (a forced command, like a worker's key today). With the relay
+   stopped nothing listens behind the web server, so there is nothing to attack.
+2. **The coordinator's gateway**: while it is off, the gateway does not dial out at all. This lock
+   is the one that counts, as the VPS is the part trusted least.
+
+Both end by themselves at the time given; `mulebox away off` ends them at once, and `mulebox
+away` says what is on and until when, as `--json` too. Switching on from outside needs the owner
+to have allowed it at home, and then a 2FA code; until then away mode can only be switched on at
+home (as installed).
+
+### Agents and people
+
+mulebox is for agents first, so every part of this has a command, `--json`, an error code with a
+fix, the contract and the skill. What an agent may do alone and what needs a person follows one
+rule: lowering exposure is free, raising it needs the person.
+
+| Alone | Needs the person (a 2FA code, or the dashboard at home) |
+| --- | --- |
+| use remote access while it is on; every status as `--json`; `away off`; `relay off`; revoke a device; end sessions | `away on` from outside; pair a device; more projects for a device; raise a limit or a trust length; allow away mode from outside; change 2FA |
+
+An agent that needs the person asks as for more space (Agents asking for more space, above):
+`mulebox away ask --for 8h --why "..."` records the request, and the reply's fix says to ask the
+user for a code (`mulebox away on --code <code>`) or to confirm on the dashboard at home. The
+settings history records who asked and who confirmed.
+
+Honest about the LAN: an agent at home has SSH to the node, so there the person's step keeps an
+honest agent waiting for its user, as "Ask me first" does, and stops no rogue one. From outside it
+is a real boundary: a remote device has no shell, only the list above, and the code is on the
+user's phone.
+
+### The relay
+
+- `mulebox relay serve`, a service under a system user of its own, listening on localhost behind
+  the VPS's web server. `mulebox relay install` writes the service, the web server block (nginx
+  first) and the relay's settings; run once by the VPS's owner.
+- **A subdomain of its own**, answering 404 to everything but a valid connection: a browser, a
+  wrong path, a missing or wrong admission token, and the relay stopped (where the web server
+  would answer 502 and many sites show an error page, the block maps it to 404). A 403 would say
+  something is there.
+- **Stores** the admission tokens' hashes and the live connections, in memory and one small file;
+  no payload, no log of one. A token admits to the relay only; it gives no right in mulebox.
+- **One coordinator per home**: a device's token cannot take the coordinator's place.
+- **Limits** per token: connections, bytes per second, handshakes per minute.
+- **Never**: end the inner TLS, buffer to disk, admit an unpaired peer, run as root, run inside
+  another site's process.
+- **Behind a CDN or not**: proxied hides the VPS's address and may pass filters better, but the
+  CDN sees all metadata and drops idle WebSockets after about 100 s and on its own restarts;
+  DNS-only is faster and leaks less, but shows the address. The client can know both addresses
+  and try one, then the other. Which works best is measured on the owner's networks.
+
+### Speed
+
+- **The route**: SSH when the node answers on the LAN, the relay otherwise, decided per command
+  in milliseconds; a failed relay never falls back to anything weaker.
+- **One held session**: mulebox-link keeps the connections to the relay open, so a warm command
+  costs one round trip through the VPS (typically 20 to 80 ms more than at home) and no
+  handshakes. It stops after 30 minutes unused.
+- **Two connections**, control and bulk, each with its own inner TLS: a cancel, a status or a
+  heartbeat never waits behind an upload, as one TCP connection would make it.
+- **Transfers** in 256 KB frames and 4 MB chunks; an upload or download that drops resumes from
+  the last chunk the other side confirmed, and the snapshot's checksum is checked at the end as
+  today. Deltas stay as they are, so a repeat run sends only what changed.
+- **Compression** before encryption (zstd, gzip as today until both sides have it); WebSocket's
+  own compression off.
+- **Heartbeats** every 20 s, inside the inner TLS, so the gateway also knows a device is there.
+
+### Revocation and a stolen device
+
+From fastest: `mulebox relay off` (all remote access ends), `mulebox remote revoke <device>`
+from another device or at home (refused at once, its live sessions and streams closed, its
+queued jobs listed with a one-step cancel), or wait for its trust to run out. A revoked device's
+jobs that already ran stay in history with its name.
+
+### Audit log
+
+Every remote request: when, which device, which message, which project, the snapshot's digest,
+allowed or refused and why, and the outcome; never the content. On the dashboard's Remote access
+page (M27.10) and `mulebox remote log`, kept as long as job history.
+
+### Numbers (node settings, the owner can change them)
+
+| Setting | Default |
+| --- | --- |
+| Away mode, when not given / at most | 12 h / 7 days |
+| Device trust: unused / in all | 30 days / 90 days |
+| Wrong 2FA codes | 5, then 15 minutes |
+| Inner session keys renewed | every hour; full handshake at least daily |
+| Heartbeat | 20 s |
+| Frames / resumable chunks | 256 KB / 4 MB |
+| Per device | 2 uploads at once, 20 queued jobs, 2 GB unpacked per upload |
+| mulebox-link stops after | 30 minutes unused |
+
+### Errors
+
+New codes, each with its fix (Errors with a code and a fix, above): `remote.away_off` (the fix
+says how to ask the user), `remote.not_paired`, `remote.revoked`, `remote.trust_expired` (pair
+again at home), `remote.code_needed`, `remote.code_wrong`, `remote.not_allowed` (names the
+message and that it is LAN-only), `remote.project_not_allowed`, `relay.unreachable`,
+`relay.refused`.
+
+### Left out
+
+Hole punching (it makes a way into the home network and fails on filtered networks); the
+dashboard served from the VPS (a broken-into VPS could serve its own page); setup, upgrades and
+a shell from away; other people's workers. A phone app later must get its code from somewhere
+other than the relay.
+
+### Open, for the user to decide
+
+1. **No home network for remote jobs**, how: (a) a mulebox egress proxy: the job's network has no
+   route out except a small proxy that resolves names itself and refuses private, link-local and
+   the node's own addresses; no root, and it can log where jobs connect, but only HTTP(S) and git
+   over HTTPS get out; or (b) firewall rules per job network (Docker's `DOCKER-USER` chain): any
+   protocol, but root, set once at `mulebox remote setup`, and harder on a Mac. Proposed: (a).
+2. **The gateway's own system user** needs root once on the coordinator's node to make it.
+   Proposed: yes, at `mulebox remote setup`. The other way, an isolation floor of `container` for
+   every job on that node, LAN jobs too, protects the keys without root but changes every job.
+3. **Which projects a device may use**: proposed, those it has run at home before, set at pairing;
+   a new one needs a 2FA code.
+4. **2FA secret**: one per owner (one entry in the app) or one per device. Proposed: one per owner.
+5. **The dashboard from away**: none in M27 (proposed), or a read-only view through mulebox-link,
+   its page served by the coordinator inside the inner TLS, never by the VPS.
+6. **Apple jobs from away**: refused, as a Mac gives no container (proposed), or allowed by the
+   owner per Mac node.
+7. **A coordinator on a Mac**: proposed later; M27 targets a Linux coordinator first.
+
+### Done when
+
+On the real node through a real relay, from a network away from home: `check` of a passing and a
+failing job, `--detach` and `wait`, `logs`, `cancel` and `fetch` work; a remote job ran in a
+container and could not reach the home network; a capture on the VPS shows only ciphertext; a
+revoked device is cut off in the middle of a log stream; the relay switched off and a wrong token
+both answer 404; away mode ends by itself; and an agent does it all from the skill alone.
 
 ## Safety
 
