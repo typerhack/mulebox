@@ -194,6 +194,13 @@ def test_the_rust_parts_are_checked_on_every_system_and_chip():
     assert any(c.startswith("cargo test") and "--locked" in c for c in commands)
 
 
+def test_rust_dependencies_are_checked():
+    job = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]["rust-deps"]
+    deny = [s for s in job["steps"] if s.get("uses", "").startswith("EmbarkStudios/cargo-deny-action@")]
+    assert deny and all(part in deny[0]["with"]["command"]
+                        for part in ("advisories", "licenses", "bans", "sources"))
+
+
 def test_binaries_are_built_with_provenance_and_never_for_a_pull_request():
     workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
     assert set(workflow["on"]) == {"push", "workflow_dispatch"}

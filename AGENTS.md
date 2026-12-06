@@ -11,7 +11,10 @@ product work, not a personal script.
    - `PATCH` (0.1.0 -> 0.1.1): small fixes, docs, refactors without behaviour change.
    - `MINOR` (0.1.1 -> 0.2.0): new features or significant changes; resets PATCH.
    - `MAJOR` (0.x -> 1.0.0): **only on a release the user declares.** Never bump it on your own.
-   Every change bumps the version exactly once, in the same commit.
+   Every change bumps the version exactly once, in the same commit. One version for everything:
+   the Python package and every Rust binary carry the number in VERSION (lockstep), never one
+   of their own. Parts of different versions work together through the versions of what they
+   say to each other (Rust, below), not through this number.
 3. **Project log.** Every change gets an entry in [PROJECT_LOG.md](PROJECT_LOG.md) (newest
    first, format at the top of that file) in the same commit as the change and the bump.
    No change without a log entry.
@@ -56,6 +59,12 @@ are in `crates/`, one Cargo workspace. `unsafe` is forbidden in every crate, and
 VERSION when a crate is built (`mulebox-common`), never written in a Cargo.toml. Before a commit
 that changes a crate: `cargo fmt --all`, `cargo clippy --workspace --all-targets --locked --
 -D warnings`, `cargo test --workspace --locked`. `mulebox check` runs only the Python suite.
+
+What parts say to each other is versioned on its own, as machines are upgraded at different times
+(docs/design.md, Remote access through a relay, Versions): a change an older part cannot read
+gets a new protocol version, and both are spoken for a while; a new feature is announced by the
+part that has it, never assumed. A new Rust dependency must pass `cargo deny check` (deny.toml):
+no known advisory, a license that keeps mulebox MIT, crates.io only.
 
 ## Tests
 

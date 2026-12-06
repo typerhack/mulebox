@@ -1570,6 +1570,9 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
       attestation verify` (this repository, binaries.yml on main, commit 217810d); the macOS ARM
       one ran here and the static Linux one on the node, both printing 1.62.0. One verify, just
       after the upload, failed and passed on asking again.
+      1.62.2 (the user's decisions): one version for everything, protocol versions apart from it
+      (design.md, Remote access, Versions); `cargo deny` in CI (deny.toml) and Dependabot; Rust
+      1.100.1.
 - [ ] M28.2 Installs with no Apple signing: Homebrew through a tap of mulebox's own, an APT
       repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
       (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for

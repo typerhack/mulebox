@@ -1,0 +1,18 @@
+# Pull requests to update dependencies (the user's choice, 2026-12-06). Each runs CI on GitHub's
+# machines, never the node, as Dependabot is not the owner (ci.yml). Merged by hand only.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

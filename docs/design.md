@@ -1862,6 +1862,21 @@ user's phone.
   own compression off.
 - **Heartbeats** every 20 s, inside the inner TLS, so the gateway also knows a device is there.
 
+### Versions
+
+One mulebox version for everything (AGENTS.md), but the machines are upgraded at different times:
+a dev machine today, the node next week, the VPS rarely. So what they say to each other carries a
+version of its own, apart from mulebox's:
+
+- **The relay's own protocol** (admission and moving bytes) is kept small and versioned by
+  itself, so the relay rarely needs an upgrade and does not care which mulebox talks through it.
+- **The inner protocol** is named in the TLS handshake (ALPN `mulebox-remote/1`). A change an
+  older end cannot read becomes `/2`; for a while both ends offer both, and they settle on the
+  newest they share, chosen by the handshake, not by an earlier message an attacker could change.
+- **Features are announced, not assumed**: each end says what it supports, as workers name
+  `fresh-v1` or `compose-v1` today, so a newer dev machine works with an older node and says
+  plainly when something needs an upgrade there.
+
 ### Revocation and a stolen device
 
 From fastest: `mulebox relay off` (all remote access ends), `mulebox remote revoke <device>`
