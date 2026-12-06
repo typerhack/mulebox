@@ -38,6 +38,12 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
 
+The `rust dependencies` job runs `cargo deny` against `deny.toml`: a dependency with a RustSec
+advisory or a yanked version, a license that would not keep mulebox MIT, or a source other than
+crates.io fails CI. Locally: `cargo install cargo-deny --locked`, then `cargo deny check`.
+Dependabot (`.github/dependabot.yml`) opens a pull request a week for Cargo and for the pinned
+Actions, grouped; its runs go to GitHub's machines, and a person merges them.
+
 The `macos` job runs on GitHub's own `macos-15` machines, never on a node: this repository is
 public, and a Mac node has no sealed container to keep a stranger's code from the owner's files.
 GitHub sometimes gives it no machine before its time limit, and the job is cancelled with no

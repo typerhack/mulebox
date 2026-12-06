@@ -8,6 +8,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.62.2 - 2026-12-06 - patch
+- Versions (the user's decisions): one version for everything, the Python package and every Rust binary alike, and what parts say to each other versioned apart from it (AGENTS.md; design.md, Remote access through a relay, Versions): the relay's own protocol small and rarely changed, the inner protocol named in TLS's ALPN, features announced rather than assumed.
+- Rust dependencies are checked in CI by cargo-deny (deny.toml): no RustSec advisory or yanked version, licenses that keep mulebox MIT, crates.io only. Dependabot opens grouped weekly pull requests for Cargo and the pinned Actions.
+- Rust raised from 1.93.0 to 1.100.1, the current stable (rust-toolchain.toml, `rust-version` 1.100): cargo-deny needs 1.95 or newer.
+
 ## 1.62.1 - 2026-12-06 - patch
 - M28.1 done: CI's rust job passed on Linux and macOS for x86 and ARM, and a run of the binaries workflow by hand gave four binaries that print their version and pass `gh attestation verify`.
 
