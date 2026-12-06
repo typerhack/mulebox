@@ -13,7 +13,15 @@ import os
 import sys
 from pathlib import Path
 
-from mulebox.client import compose_check, doctor, doctor_sizes, gitinfo, report, skill_install
+from mulebox.client import (
+    compose_check,
+    doctor,
+    doctor_sizes,
+    gitinfo,
+    report,
+    skill_install,
+    ssh_kex,
+)
 from mulebox.client.commands import guarded
 from mulebox.client.contract import SCHEMA
 from mulebox.client.doctor import FAIL, OK, Facts, Finding
@@ -139,6 +147,7 @@ def examine() -> tuple[list[Finding], int]:
     findings += _about_machines(project, facts) + reached
     findings += doctor.disks(facts.get("workers") or [])
     findings += doctor.dashboard(facts)
+    findings += ssh_kex.findings(remote.target, remote.connect_timeout_s)
     return findings, code or (EXIT_PROBLEM if doctor.worst(findings) == FAIL else 0)
 
 

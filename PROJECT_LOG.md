@@ -8,6 +8,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.63.0 - 2026-12-06 - minor
+- The inner TLS of remote access (M27.3): crates/mulebox-tls, on rustls with the aws-lc-rs provider and rcgen. mulebox's own trust root (its name carries its fingerprint, so another root's certificate reads as an unknown issuer), certificates of 1 to 90 days by role (devices and nodes log in, the gateway serves, kept apart by extended key usage), keys named with their algorithm and written to new 0600 files only. Fixed settings: TLS 1.3, `X25519MLKEM768` the only key exchange, no resumption, tickets or early data, ALPN `mulebox-remote/1`, the gateway's key pinned beside the root. Tests run real handshakes in memory and assert each refusal's reason: a classical key exchange, another or a replaced root, the wrong gateway key, a device certificate serving, the gateway's logging in, an expired one, none at all, no ALPN; keys renewed mid-session.
+- `mulebox doctor` says which key exchange ssh agrees on with the node and warns on a classical one, with a `KexAlgorithms` line built from what the local ssh knows; it changes no ssh setting. On a Mac, /etc/ssh/crypto.conf lists `ecdh-sha2-nistp256` first, so the dev machine was not post-quantum to its node although both ends could be.
+- Sol's review: no way past the TLS checks; fixed a jump host's exchange read as the node's, a suggested line that OpenSSH 9.0 to 9.8 would refuse, and a certificate valid 5 minutes past its days.
+
 ## 1.62.5 - 2026-12-06 - patch
 - Roadmap (the user's decisions, after asking Sol and Fable whether the LAN should move off SSH): M27.12, a key of mulebox's own on the dev machine, restricted by a forced command like a worker key, so mulebox's daily commands no longer run on a key that gives a shell, the user's own SSH untouched; M29, the LAN on mulebox's own protocol after M27, TLS over TCP rather than WebSocket, with SSH kept for administration and as the root of trust at home.
 

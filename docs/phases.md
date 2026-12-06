@@ -1501,12 +1501,22 @@ from the skill alone.
       were each refused with `worker.key_refused` and nothing written. The keys were taken off
       (authorized_keys back to its checksum) and no drill worker reached the store. Open: a real
       second worker running jobs on 1.61.0 (the node has none now; the next Mac node run covers it).
-- [ ] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
+- [~] M27.3 Inner TLS 1.3 with mutual certificates (the user's pick, after Sol): mulebox's own
       private trust root on the coordinator, a certificate per device and per node, keys pinned,
       fresh session keys on every connection and every hour, no early data or session tickets.
       Post-quantum (the user's decision, 2026-12-06; design.md, Post-quantum): the hybrid
       `X25519MLKEM768` key exchange required, the algorithm named in every certificate, a trust
       root that can be rotated, and `doctor` warning on a classical SSH key exchange.
+      Built 2026-12-06 (1.63.0): crates/mulebox-tls (rustls with aws-lc-rs, rcgen): the root,
+      certificates per role by extended key usage (a device's cannot serve, the gateway's cannot
+      log in), fingerprints of the whole public key, the gateway pinned, `check_session` and
+      `peer_fingerprint` after the handshake; 20 tests run real handshakes in memory, each refusal
+      asserted by its reason. `doctor` reads the agreed SSH key exchange (client/ssh_kex.py) and
+      found the dev machine's on a classical one, as macOS lists it first. Reviewed by Sol: three
+      fixes (a jump host's exchange read as the node's, a suggested line older OpenSSH refuses, a
+      certificate 5 minutes past 90 days). Done when: CI's rust job and a binaries run build it
+      on all four machines. Open: the coordinator's keys under a user of their own come with the
+      gateway (M27.6).
       The coordinator's keys in a service user of their own, out of reach of jobs.
 - [ ] M27.4 Pairing on the LAN only, over the SSH the dev machine already trusts: the device makes
       its key itself, the coordinator signs it, fingerprints shown on both sides. 2FA by an
