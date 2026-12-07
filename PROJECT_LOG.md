@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.71.4 - 2026-12-07 - patch
+- Roadmap: the user's decisions on remote access. M27.14, projects from away picked by the owner once with one 2FA code, a new project added from away with one code, never asked again after; M27.15, `mulebox remote setup` an agent can drive, with the root steps in one script and the relay's domain asked when it exists; M27.16, the README and docs for remote access. design.md, Decided, 3, follows. Docs only.
+
 ## 1.71.3 - 2026-12-07 - patch
 - M27.6 done: the gateway run on the real node through the owner's relay (docs/phases-done.md). Docs only.
 

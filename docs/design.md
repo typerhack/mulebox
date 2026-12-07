@@ -2222,7 +2222,10 @@ other than the relay.
    Decided: yes, at `mulebox remote setup`. The other way, an isolation floor of `container` for
    every job on that node, LAN jobs too, protects the keys without root but changes every job.
 3. **Which projects a device may use**: those it has run at home before, set at pairing;
-   a new one needs a 2FA code.
+   a new one needs a 2FA code. Refined by the user on 2026-12-07 (M27.14): the owner picks them
+   from the node's projects, in a checklist at a terminal or through their agent, confirmed with
+   one 2FA code; a project not on the list, a new one started away included, is added with one
+   code from away; a project on the list never asks a code again.
 4. **2FA secret**: one per owner (one entry in the app), not one per device.
 5. **The dashboard from away**: none in M27. Later perhaps a read-only view through mulebox-link,
    its page served by the coordinator inside the inner TLS, never by the VPS.

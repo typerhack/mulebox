@@ -303,6 +303,28 @@ from the skill alone.
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
+- [ ] M27.14 Projects from away, picked by the owner (the user's decisions, 2026-12-07; design.md,
+      Decided, 3). At pairing, or later with its own command, mulebox lists the node's projects
+      (newest first, with when each last ran and from where) and the owner ticks the ones this
+      device may use from away: a checklist at a terminal, or the agent proposes a list with
+      `--json` and the owner confirms; one 2FA code confirms the whole list. A project not on it,
+      such as one started on vacation, is added from away with one code (the agent asks the user
+      for it once, `remote.code_needed`); once on the list it never asks again. Removing a
+      project needs no code. Done when: on the real node a device paired with two picked projects
+      runs one of them through the relay with no code, a third project is refused until one code
+      adds it, and its next job asks none.
+- [ ] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
+      every step that needs no root itself and writes the rest into one script for the owner, run
+      with one `sudo` line, where the owner types the relay's home token once; the agent never
+      sees a password or the token. It asks whether a relay is already set up and, if so, only
+      its domain (such as `m.example.com`), else points to `mulebox relay plan`. Every step says
+      what it found and what is left, with `--json`, error codes and fixes, so an agent runs it
+      to the end. Done when: from a node with mulebox and no gateway, an agent following the
+      skill gets remote access working with the owner running one sudo line and giving one code.
+- [ ] M27.16 README and docs for remote access (the user's ask, 2026-12-07): the README's features,
+      commands and screenshots brought up to date, with how to set up a relay and pair a dev
+      machine in a few steps; docs/relay.md and install.md read end to end as one path. After
+      M27.7, so it shows the commands as used.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
