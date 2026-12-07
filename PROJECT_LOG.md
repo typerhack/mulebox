@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.3 - 2026-12-07 - patch
+- Roadmap: M27.7's run from away recorded, with what it left open; M16.6, a restart that waits for running jobs; M27.9 gains a sudo rule on the VPS for `relay on|off|status`, so `mulebox away on|off` needs no password and no command to remember (both the user's asks). The commit before this one carried the roadmap without its version and log entry, by a script that stopped halfway.
+
 ## 1.77.2 - 2026-12-07 - patch
 - Running mulebox's own tests on a node with remote access no longer cuts the coordinator's remote entry (found in the first run from away: every request through the relay then failed with `remote.entry_down` until the coordinator restarted). A test started the coordinator's service at the real entry's path; the tests now get their own, and the entry never takes the place of one that answers, nor removes a socket not its own.
 - A dropped download says how far it had got (`at 256.0 KB`), also when it dropped before its first stream ended.

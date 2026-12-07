@@ -332,8 +332,14 @@ from the skill alone.
       own; heartbeats every 20 s. Snapshots that resume after a drop built 2026-12-07 (1.75.0).
       Deltas and downloads that resume built 2026-12-07 (1.77.0), end to end through the real
       link, relay, gateway and node; compression of frames decided against (design.md,
-      Compression: what is large is gzip already, and compressing inside TLS leaks). Next: the
-      real relay from away.
+      Compression: what is large is gzip already, and compressing inside TLS leaks). Run
+      2026-12-07 (1.77.1) from a phone's hotspot through the real relay and gateway: `check` (a
+      delta of 79.6 KB, the relay adding about 8 s), `--detach`, `logs`, `wait`, `cancel` and
+      `fetch` worked; a fetch cut on purpose resumed and its file matched the node's sha256.
+      Found there: the suite run on the node cut the remote entry (fixed 1.77.2). Open: a link
+      that dies with no word counted as a drop, why a stream ended at exactly 3 MiB, a killed
+      fetch's temp folder, `fetch` from away limited to the device that ran the job (the user's
+      choice, after Sol's review).
 - [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
