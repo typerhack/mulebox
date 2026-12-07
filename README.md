@@ -658,7 +658,8 @@ mulebox runs on the nodes itself; you do not call those.
 | [troubleshooting.md](docs/troubleshooting.md) | what an error means and what to do |
 | [design.md](docs/design.md) | how it works and why |
 | [design-system.md](docs/design-system.md) | the dashboard's look: tokens, components, rules |
-| [phases.md](docs/phases.md) | the roadmap: what is done and what is open |
+| [phases.md](docs/phases.md) | the roadmap: what is open |
+| [phases-done.md](docs/phases-done.md) | the roadmap's finished work, in full |
 | [releasing.md](docs/releasing.md) | CI and releases, for maintainers |
 
 ## For coding agents
