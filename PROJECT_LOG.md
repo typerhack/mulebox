@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.75.1 - 2026-12-07 - patch
+- Roadmap M27.17 and its design note (design.md, Upgrading the gateway with no password): the gateway upgraded on a release with no password and no way for a job to put its own program in its place, through a root upgrader that installs only releases whose manifest the maintainer signed. Shaped with Sol's and Fable's reviews.
+
 ## 1.75.0 - 2026-12-07 - minor
 - A snapshot sent through the relay resumes after a dropped connection instead of starting again (M27.7): the new stream `rpc-upload-resume`, open from away, makes the node keep what arrived (synced every 4 MB) and say where to go on; the client asks after a drop and sends the rest, waiting a little longer each time, six drops at most. A gateway without it refuses the stream before anything is sent, and the snapshot then goes whole as before. Over ssh at home nothing changes.
 - From Sol's review, before it shipped: one partial file per job and one stream of it at a time, so a device cannot fill the node's disk with partial snapshots; a per-job lock for every taker of a job's upload (the old `rpc-upload` too), so two snapshots at once cannot leave a job naming one and holding the other; the gateway holds the whole size a resumed upload names to the device's upload limit; a repeat after the final reply was lost gets the job's status; cancelling or ending a job removes its partial file; the client never makes more than 24 calls, and falls back to the old upload only on its first.

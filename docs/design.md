@@ -2209,7 +2209,58 @@ and macOS builds, on x86 and ARM, the four targets binaries.yml builds.
   missing and how to get it, and goes on: only remote access needs these programs.
 - **Only the node user's copy.** The copy sudo runs, `/usr/local/bin/mulebox-gateway`, is
   root's, and setup has no root: the sudo step's `install` line copies it from `~/.mulebox/bin/`,
-  first and after an upgrade.
+  first and after an upgrade. Replaced by the upgrader below (M27.17).
+
+### Upgrading the gateway with no password (M27.17, the user's ask, 2026-12-07)
+
+The whole tool is to be agent-driven, also on a release, without the owner typing a password
+and without a job (code from a repository, running as the node's user) being able to put its
+own program in place of the gateway. Asked of Sol and Fable; both agreed on this shape.
+
+- **A root program that only verifies and installs.** `mulebox-gateway-upgrade`, owned by root in
+  `/usr/local/sbin/`, with one sudoers rule letting the node's user run it with no argument and
+  no password. It makes no network connection, unpacks nothing and never runs the program it
+  installs. The node's user downloads and unpacks, as setup does now, into
+  `~/.mulebox/upgrade/`: the release's manifest, its signature and the plain binaries. The
+  upgrader opens those without following links, copies them into a root-owned folder, and checks
+  the copies only, so nothing can change between the check and the install.
+- **A signed manifest, not a signed binary.** One per release, `mulebox-<version>-manifest.json`:
+  the version, the tag, the source commit, and for every program and target the SHA-256 of the
+  plain binary. Its signature is Ed25519 over the exact bytes, with a domain prefix. The upgrader
+  takes the version from the manifest, never from an argument or from running the binary, and
+  takes only the entry for `mulebox-gateway` and its own target, so a genuine but wrong file (the
+  relay's binary, another chip's build, an older gateway) is refused.
+- **The key is the maintainer's, never CI's.** CI keeps building and attesting as it does
+  (binaries.yml). At release, on the maintainer's machine, where the signed tag is made,
+  `scripts/sign_release.py` checks the tag's signature, downloads the assets, checks each
+  attestation pinned to this repository, binaries.yml and that tag, writes the manifest and
+  signs it with a key that never enters GitHub, then uploads the two files. A stolen CI token or
+  a swapped asset then fails on the node. A build poisoned inside CI still passes: only
+  reproducible builds would close that.
+- **Two public keys** are compiled into the upgrader: the one in use and a spare kept offline by
+  the owner. A new key comes in a release signed with the old one, which carries an upgrader
+  that knows it. A lost key costs one sudo line, as now.
+- **Forward only, with a way back.** The manifest's version must be newer than the one installed
+  (kept in a root-owned file, compared as numbers); the same version does nothing, so a job
+  cannot make the gateway restart. Each version goes in `/usr/local/lib/mulebox-gateway/<version>/`
+  behind the link `/usr/local/bin/mulebox-gateway`, which is switched in one rename; the one before
+  is kept. If the service is not running steadily 30 s after the restart, the upgrader switches
+  back by itself and says so (as M23.7 does for the other services). Any other downgrade needs
+  the owner's password. One upgrade at a time (a lock).
+- **The store stays readable by the version before.** A gateway release never changes its store
+  so that the previous version cannot read it; a change of format takes two releases. So
+  switching back never meets a store it cannot read.
+- **It upgrades itself** the same way, from the same manifest, after the gateway, so the password
+  never comes back with a new upgrader.
+- **Installed once, with one sudo line.** setup verifies the manifest on the dev machine
+  (`mulebox-link verify-release`, with the same keys) and prints a line that copies the upgrader
+  into a root-owned file, checks it against the SHA-256 from that manifest, installs it, and has it
+  write its sudoers rule (checked with `visudo -c`) and its settings (`/etc/mulebox/`: the node
+  user's upgrade folder). From then on setup runs `sudo -n mulebox-gateway-upgrade` after it
+  stages a release, and an agent never needs a person for a release.
+- **What a job can still do** with the rule: install a newer genuine release than the one there,
+  which setup would do anyway. Linux only for now, as the gateway's service is systemd's; the
+  relay on a VPS gets the same later.
 
 ### Revocation and a stolen device
 
