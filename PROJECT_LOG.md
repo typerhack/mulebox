@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.76.1 - 2026-12-07 - patch
+- Roadmap M6.7: problems and their fixes written for agents (troubleshooting by task, a generated page of every error code, the skill pointing to both), the user's ask after an agent could not tell why its feedback was refused.
+
 ## 1.76.0 - 2026-12-07 - minor
 - The gateway's service upgrades with no password (M27.17): `mulebox-gateway-upgrade`, a root program run through one sudoers rule with no argument, installs only a release whose manifest the maintainer signed (Ed25519, two keys compiled in, one kept offline), newer than the one there, each binary checked against the manifest; versioned folders, the service watched for 30 s and the version before put back if it fails; it upgrades itself too.
 - `mulebox setup` checks the signed manifest on the dev machine (`mulebox-link verify-release`), stages the release in the node user's `~/.mulebox/upgrade/` and runs `sudo -n` the upgrader; where it is not installed, it prints the one-time line, which checks the upgrader against the signed SHA-256 before installing it.

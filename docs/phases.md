@@ -71,6 +71,16 @@ Each in full in [phases-done.md](phases-done.md).
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release, declared by the user (2026-11-11, 1.0.0)
 - [x] M6.6 Signed release tags (2026-12-01, 1.54.5)
+- [ ] M6.7 Problems and their fixes, for agents first (the user's ask, 2026-12-07, after an agent
+      could not post feedback and neither it nor the user could tell why). troubleshooting.md
+      sorted by task (setup, jobs, the node, remote access, feedback), each entry: what you see,
+      in the words an agent would search for; why; the command that confirms it; the fix, and
+      whether it needs the user. A generated docs/errors.md with every error code and its fix,
+      from error_codes.py, with a test that fails when a code has no entry. The skill points to
+      both when something fails with no code, before any work-around, and to feedback when
+      nothing fits. From then on, every bug found in real use adds or updates an entry in the
+      same commit as its fix (AGENTS.md). Done when: a fresh agent, given a node with a setting
+      that blocks one command, finds the cause and the fix from the docs and the skill alone.
 
 ## M13: Second reports from real projects
 Fixes from the second project tests (2026-11-04).
