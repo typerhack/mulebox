@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.73.1 - 2026-12-07 - patch
+- A power-cut test no longer fails when git's background maintenance removes its lock file while the test empties the repository's objects (seen once in CI on macOS).
+
 ## 1.73.0 - 2026-12-07 - minor
 - A held session (M27.7): `mulebox-link call` goes through `mulebox-link hold`, which it starts when none runs, so a command after the first costs no handshakes through the relay. hold keeps a session warm with heartbeats every 20 s, passes a call's frames through unread, gives the session back after the call and drops it on anything unusual; it listens on a socket only this user reaches and stops after 30 minutes unused or when its folder goes. `MULEBOX_LINK_HOLD=0` turns it off.
 - From Sol's review: an idle session whose ping goes unanswered for 10 s is dropped; a session of an older pairing is never kept; every write has a deadline; one hold runs per folder (a lock file), and it never stops in the middle of a long watch or upload; a gateway refusal that means "out of reach" (away mode off, a session over) exits 3 as registered, not 4; a link error line is read only through the relay and only as the last line; `mulebox setup` always uses the owner's own login, never the relay.
