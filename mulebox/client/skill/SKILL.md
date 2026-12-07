@@ -32,6 +32,9 @@ may run `mulebox remote list`, `mulebox remote status` (both `--json`) and `mule
 with the user's authenticator app) and any 2FA code need the user: never ask for a code unless
 they want that action, and a code they give you (`--code`) is for that one action. An error
 `remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
+Away from home, a paired dev machine reaches the node through the relay by itself for every job
+command (stderr says "going through the relay"); the owner's commands work at home only
+(`remote.not_allowed`).
 Away mode on the node (`mulebox remote-gateway away on|off|status`, and its `limits`) is the
 user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit (both
 need the user's 2FA code). From

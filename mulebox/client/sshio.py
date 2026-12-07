@@ -37,14 +37,14 @@ def check_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> No
 
 def run_with_file(
     target: str, argv: Sequence[str], source: Path, *, connect_timeout_s: int = 10,
-    options: Sequence[str] = (),
+    options: Sequence[str] = (), command: Sequence[str] | None = None,
 ) -> ssh.RemoteResult:
     """Run argv on target with `source` streamed to its stdin; never reads it into memory.
 
     Raises SSHUnavailable on exit 255; any other exit code is returned (check it with
-    `check_exit` after reading the reply on stdout).
+    `check_exit` after reading the reply on stdout). `command` runs in place of ssh (the relay).
     """
-    command = ssh_command(target, argv, connect_timeout_s, options)
+    command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     with open(source, "rb") as stdin:
         try:
             proc = subprocess.run(
@@ -61,9 +61,10 @@ class Duplex:
     """A running remote command with an open stdin (for writing) and stdout lines."""
 
     def __init__(self, target: str, argv: Sequence[str], *, connect_timeout_s: int = 10,
-                 options: Sequence[str] = ()):
+                 options: Sequence[str] = (), command: Sequence[str] | None = None):
         self.target, self.argv = target, list(argv)
-        command = ssh_command(target, argv, connect_timeout_s, options)
+        command = (list(command) if command
+                   else ssh_command(target, argv, connect_timeout_s, options))
         try:
             self.proc = subprocess.Popen(
                 command,

@@ -820,6 +820,12 @@ switch the relay's lock with it. Every request from away is written to
 snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
 <name>`) closes its open sessions within a second and takes its relay token off the relay.
 
+**Using it from away.** Nothing changes in how you work: on a paired dev machine, a command whose
+node does not answer at home (its ssh port, tried for 0.6 s) goes through the relay, and says so
+on stderr. Job commands work that way (`check`, `run`, `wait`, `logs`, `status`, `cancel`,
+`fetch`, ...); the owner's (setup, upgrades, `machine`, `remote-gateway`) work at home only.
+`MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
+
 ## A relay on a VPS
 
 Remote access goes through a relay on a VPS you already have, behind the nginx or Caddy already

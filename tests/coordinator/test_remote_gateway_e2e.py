@@ -27,6 +27,8 @@ from mulebox.coordinator import gateway_admin, remote_entry
 
 from .helpers import request, submit, submit_body
 
+REAL_RUN_REMOTE = ssh.run_remote  # the fixture stands in for ssh at pairing only
+
 TARGET = Path(__file__).resolve().parents[2] / "target" / "debug"
 RELAY, GATEWAY, LINK = (TARGET / n for n in ("mulebox-relay", "mulebox-gateway", "mulebox-link"))
 pytestmark = pytest.mark.skipif(not all(os.access(b, os.X_OK) for b in (RELAY, GATEWAY, LINK)),
@@ -191,3 +193,30 @@ def test_with_away_mode_off_the_relay_has_nothing_for_the_device(home):
           seconds=10)
     done = link("rpc", data=encode(request("queue")))
     assert done.returncode == 3 and b"[remote.away_off]" in done.stderr
+
+
+def test_the_clients_own_requests_go_through_the_relay(home, monkeypatch, tmp_path):
+    """The client's route (client/route.py): with MULEBOX_ROUTE=relay, Remote's call, upload and
+    watch go through mulebox-link, as they would away from home."""
+    from mulebox.client.remote import Remote, request as client_request
+    from mulebox.common.protocol import MessageType
+
+    monkeypatch.setattr(ssh, "run_remote", REAL_RUN_REMOTE)
+    monkeypatch.setenv("MULEBOX_ROUTE", "relay")
+    remote = Remote(load_client_config())
+    assert remote.route.relay
+    reply = remote.call(client_request(MessageType.SUBMIT, **submit_body()))
+    job = reply.body["job_id"]
+    snapshot = tmp_path / "snapshot.tar.gz"
+    snapshot.write_bytes(b"snapshot bytes")
+    assert remote.upload(job, snapshot, hashlib.sha256(b"snapshot bytes").hexdigest()).type is (
+        MessageType.STATUS_OK)
+    status = remote.call(client_request(MessageType.STATUS, job_id=job))
+    assert status.body["state"] == "queued"
+    watching = remote.watch(job)
+    first = next(watching)
+    assert first.body.get("job_id") == job
+    watching.close()
+    with pytest.raises(Exception) as refused:
+        remote.version()  # not open from away: refused before anything is sent
+    assert getattr(refused.value, "error_code", None) == "remote.not_allowed"
