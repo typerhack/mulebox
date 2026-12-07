@@ -37,7 +37,8 @@ product work, not a personal script.
    Never test a destructive filter against a real machine.
 8. **Track work in [docs/phases.md](docs/phases.md).** When asked "what is open?", answer
    from it and continue the next open task. Mark a task done only after its "done when"
-   check passed.
+   check passed, then move its full text to [docs/phases-done.md](docs/phases-done.md) and
+   leave one line in phases.md, which agents load every session and must stay small.
 9. **Docs follow code.** A behaviour change updates the relevant doc in the same commit.
 10. **One design system.** Every screen follows [docs/design-system.md](docs/design-system.md):
     colors, type, space, corners and motion come only from its
