@@ -130,6 +130,36 @@ async fn a_device_over_its_limit_is_refused_until_it_gives_one_back() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_upload_that_resumes_is_held_to_the_limit_as_a_whole() {
+    let world = World::start("resume", true).await;
+    let store = world.store();
+    let lower = limits::merged(&store, &json!({"upload_bytes": 1000})).unwrap();
+    limits::set(&store, lower, "test", now()).unwrap();
+    tokio::time::sleep(Duration::from_millis(1500)).await; // the service reads it
+    let mut session = world.session().await;
+    let sha = "ab".repeat(32);
+    // Each stream would send little, but the whole it names is over the limit.
+    let (_, exit) = call(
+        &mut session,
+        "rpc-upload-resume",
+        &["job-1", &sha, "5000", "0"],
+        b"x",
+    )
+    .await;
+    assert_eq!(exit.error.as_deref(), Some("remote.limit"), "{exit:?}");
+    assert_eq!(world.seen.lock().unwrap().headers.len(), 0);
+    let (_, exit) = call(
+        &mut session,
+        "rpc-upload-resume",
+        &["job-1", &sha, "900", "0"],
+        b"x",
+    )
+    .await;
+    assert_ne!(exit.error.as_deref(), Some("remote.limit"), "{exit:?}");
+    assert_eq!(world.seen.lock().unwrap().headers.len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
     let world = World::start("revoke", true).await;
     let mut session = world.session().await;

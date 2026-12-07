@@ -45,7 +45,9 @@ class Staging:
         self.uploads_dir = self.root / "uploads"
         self.logs_dir = self.root / "logs"
         self.bases_dir = self.root / "bases"
-        for folder in (self.state_dir, self.uploads_dir, self.logs_dir, self.bases_dir):
+        self.locks_dir = self.root / "locks"  # one taker of a job's upload at a time
+        for folder in (self.state_dir, self.uploads_dir, self.logs_dir, self.bases_dir,
+                       self.locks_dir):
             ensure_dir(folder, roots)
 
     @property
@@ -123,7 +125,9 @@ class Staging:
         return total
 
     def remove_upload(self, job_id: str) -> None:
+        """The job's snapshot and whatever of it is still arriving (a partial one too)."""
         remove_tree(self.upload_path(job_id), self.roots)
+        self._remove_temp(job_id)
 
     def upload_entries(self) -> list[tuple[str, bool]]:
         """(job_id, is_temp) for every file in the uploads folder that looks like ours."""
@@ -140,6 +144,13 @@ class Staging:
         check_job_id(job_id)
         if not is_temp:
             self.remove_upload(job_id)
+            return
+        self._remove_temp(job_id)
+
+    def _remove_temp(self, job_id: str) -> None:
+        for kind in ("upload", "resume"):  # upload_lock.KINDS
+            remove_tree(self.locks_dir / f"{job_id}.{kind}", self.roots)
+        if not self.uploads_dir.is_dir():
             return
         prefix = f".{job_id}."
         for name in os.listdir(self.uploads_dir):
@@ -260,6 +271,8 @@ class Staging:
             yield fd
         finally:
             os.close(fd)
+
+    folder = _folder  # one of its folders, opened as a descriptor (coordinator/resume.py)
 
 
 def _is_id(name: str) -> bool:

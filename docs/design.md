@@ -2151,6 +2151,22 @@ home folders, write access to its store and the entry's folder only, no new priv
 - **Transfers** in 256 KB frames and 4 MB chunks; an upload or download that drops resumes from
   the last chunk the other side confirmed, and the snapshot's checksum is checked at the end as
   today. Deltas stay as they are, so a repeat run sends only what changed.
+  As built for a whole snapshot (1.75.0, coordinator/resume.py and client/upload_resume.py):
+  through the relay, `rpc-upload-resume <job> <sha256> <size> <offset>` in place of `rpc-upload`.
+  The node appends to `.<job>.resume-<sha256>.part` in the uploads folder (synced every 4 MB,
+  kept when the stream breaks, removed when the job ends or is cancelled) and replies
+  `resume_at` when the offset is not where it stands or the stream ended short; at the full size
+  with the right sha256 the file is taken in as `rpc-upload` would. One stream of a job at a
+  time and one partial file per job (a new snapshot drops the one before), so a device cannot
+  fill the disk; every taker of a job's upload holds a lock in `locks/` (upload_lock.py), so two
+  snapshots at once cannot leave the job naming one and holding the other. The gateway holds the
+  whole size named to the device's upload limit, as it arrives in several streams. A repeat for a
+  job already taken with that snapshot is answered with its status, as its reply may have been
+  lost.
+  The client sends from 0, and after a drop asks with nothing sent (at the file's end), waiting
+  2, 4, 8 ... up to 20 s, six drops at most. A gateway without the stream refuses it before
+  anything is sent, and the snapshot goes whole the old way. Still to build: deltas and
+  downloads that resume.
 - **Compression** before encryption (zstd, gzip as today until both sides have it); WebSocket's
   own compression off.
 - **Heartbeats** every 20 s, inside the inner TLS, so the gateway also knows a device is there.

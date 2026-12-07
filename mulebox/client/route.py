@@ -38,7 +38,7 @@ PROBE_S = 2.0
 RETRY_S = 3.0
 NOTHING_SENT = frozenset({"remote.away_off", "relay.unreachable", "relay.refused"})
 OPEN_FROM_AWAY = frozenset({"rpc", "rpc-upload", "rpc-upload-plan", "rpc-upload-delta",
-                            "rpc-download-files"})
+                            "rpc-upload-resume", "rpc-download-files"})
 _VIA = ("proxyjump", "proxycommand")
 _NOT_SET = {"", "none"}
 

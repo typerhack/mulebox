@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import dev_machine, route, sshio
+from mulebox.client import dev_machine, route, sshio, upload_resume
 from mulebox.common import device_ssh, error_codes, relay_call, ssh, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
@@ -137,7 +137,16 @@ class Remote:
         return result.stdout.decode("utf-8", errors="replace").strip()
 
     def upload(self, job_id: str, path: Path, sha256: str) -> Message:
+        if self.route.relay:  # a drop through the relay resumes, not starts again
+            return upload_resume.send(self, job_id, path, sha256)
         return self._send_file([self.program, "rpc-upload", job_id, sha256], path)
+
+    def send_file(self, argv: list[str], path: Path) -> Message:
+        return self._send_file(argv, path)
+
+    def send_file_from(self, argv: list[str], path: Path, offset: int) -> Message:
+        """`path` from byte `offset` on, through the route as it is (no going back to ssh)."""
+        return self._send_file_once(argv, path, offset)
 
     def upload_plan(self, job_id: str, path: Path) -> Message:
         return self._send_file([self.program, "rpc-upload-plan", job_id], path)
@@ -186,10 +195,10 @@ class Remote:
                 raise
             return self._send_file_once(argv, path)
 
-    def _send_file_once(self, argv: list[str], path: Path) -> Message:
+    def _send_file_once(self, argv: list[str], path: Path, offset: int = 0) -> Message:
         result = sshio.run_with_file(
             self.target, argv, path, connect_timeout_s=self.connect_timeout_s,
-            options=self.options, command=self.route.command(argv),
+            options=self.options, command=self.route.command(argv), offset=offset,
         )
         return self._reply(argv, None, result)
 
