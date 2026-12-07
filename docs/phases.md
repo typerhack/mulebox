@@ -342,18 +342,14 @@ from the skill alone.
       commands and screenshots brought up to date, with how to set up a relay and pair a dev
       machine in a few steps; docs/relay.md and install.md read end to end as one path. After
       M27.7, so it shows the commands as used.
-- [~] M27.17 The gateway upgrades with no password (the user's ask, 2026-12-07; design.md,
-      Upgrading the gateway with no password): a signed manifest per release, signed on the
-      maintainer's machine after checking CI's attestations; `mulebox-gateway-upgrade`, a root
-      program with one sudoers rule, that verifies and installs only newer genuine releases,
-      switches back by itself when the service fails, and upgrades itself; setup stages a
-      release and runs it; installed once with one sudo line. Done when: on the real node, after
-      the one-time line, `mulebox setup` from the dev machine upgrades the gateway service to a
-      new release with no password, a tampered binary or manifest is refused with nothing
-      changed, and the same version again does nothing.
-      Built 2026-12-07 (1.76.0), with tests: crates/mulebox-release, tools/sign_release.py,
-      `mulebox-link verify-release`, setup's step (client/gateway_upgrade.py); the two keys made
-      on the maintainer's machine, the spare to go offline. Open: the real node.
+- [x] M27.17 The gateway upgrades with no password (2026-12-07, 1.76.2)
+- [ ] M27.18 Signing a release downloads almost nothing (the user's ask, 2026-12-07, after
+      signing 1.76.0 took most of an hour on a network slow to GitHub's files): binaries.yml also
+      attests each plain binary and publishes its SHA-256; tools/sign_release.py fetches only the
+      attestation bundles by digest (`gh attestation verify --bundle`), pinned as today, and signs
+      the manifest from those digests, never downloading a binary. Done when: a release is
+      signed with under 1 MB downloaded, and a digest with no attestation of this workflow, tag
+      and commit is refused.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
