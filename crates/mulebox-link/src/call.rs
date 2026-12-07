@@ -104,7 +104,7 @@ pub fn run(dir: &Path, op: &str, words: &[&str]) -> ExitCode {
             op: op.to_owned(),
             args: words.iter().map(|w| (*w).to_owned()).collect(),
         };
-        runtime.block_on(async {
+        let done = runtime.block_on(async {
             let mut session = device::connect(creds).await.map_err(|e| said(&e))?;
             session
                 .call(
@@ -115,7 +115,12 @@ pub fn run(dir: &Path, op: &str, words: &[&str]) -> ExitCode {
                 )
                 .await
                 .map_err(|e| said(&e))
-        })
+        });
+        // tokio reads stdin on a thread of its own, which a live call's open stdin keeps in a
+        // read: dropping the runtime would wait for it, so a call the gateway ended (a revoked
+        // device mid-watch) would hang until stdin closed. The call is over: do not wait.
+        runtime.shutdown_background();
+        done
     });
     match done {
         Ok(exit) => {

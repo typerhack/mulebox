@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.71.2 - 2026-12-07 - patch
+- `mulebox-link call` hung after the gateway ended its session while its stdin stayed open, as a live watch's does: a device revoked mid-watch was cut off by the gateway, but the program waited for tokio's stdin thread and never printed `remote.revoked`. Found in the first real try through the relay on the node. It no longer waits for that thread once the call is over; the end-to-end test now keeps stdin open as it waits, where `communicate()` had closed it and hidden this.
+- install.md (The gateway's service): `mulebox service restart` needs the service's name, `coordinator`; and the full path, as a shell over ssh that runs one command may not have `mulebox` on its PATH.
+
 ## 1.71.1 - 2026-12-07 - patch
 - A gateway test failed now and then in CI (Linux ARM, macOS Intel): a device revoked mid-stream was cut off by the relay, as its token was listed out, before the gateway's bye reached it. Both are the device cut off; the test takes either, and still checks that the node's request was closed and the device cannot come back.
 
