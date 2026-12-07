@@ -87,7 +87,9 @@ async fn what_is_not_open_from_away_never_reaches_the_node() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_device_over_its_limit_is_refused_until_it_gives_one_back() {
     let world = World::start("limit", true).await;
-    limits::set(&world.store(), &json!({"watches": 1}), "test", now()).unwrap();
+    let store = world.store();
+    let lower = limits::merged(&store, &json!({"watches": 1})).unwrap();
+    limits::set(&store, lower, "test", now()).unwrap();
     tokio::time::sleep(Duration::from_millis(1500)).await; // the service reads it
     let creds = world.credentials(world.relay);
     let mut first = device::connect(creds).await.unwrap();

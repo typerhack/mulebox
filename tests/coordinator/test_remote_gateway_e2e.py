@@ -33,9 +33,11 @@ pytestmark = pytest.mark.skipif(not all(os.access(b, os.X_OK) for b in (RELAY, G
                                 reason="the Rust binaries are not built here")
 
 
-def totp(secret: str) -> str:
+def totp(secret: str, ahead: int = 0) -> str:
+    """The app's code now, or `ahead` steps on (the gateway takes the next step's too, and a
+    code of each step once)."""
     key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    mac = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    mac = hmac.new(key, struct.pack(">Q", int(time.time()) // 30 + ahead), hashlib.sha1).digest()
     offset = mac[-1] & 0x0F
     return f"{(struct.unpack('>I', mac[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000:06d}"
 
@@ -94,7 +96,10 @@ def home(tmp_path, monkeypatch, node, store, staging):
                        input=home_token + "\n", text=True, check=True, capture_output=True)
         remote_pair.pair(load_client_config(), lambda line: None, "alice-laptop", None,
                          lambda: totp(secret["secret"]))
-        assert ask({"command": "away_on", "seconds": 600})[0] == 0
+        # Turning away mode on needs a code (exposure.rs); pairing used this step's.
+        assert ask({"command": "away_on", "seconds": 600})[1]["error"] == "remote.code_needed"
+        assert ask({"command": "away_on", "seconds": 600,
+                    "code": totp(secret["secret"], ahead=1)})[0] == 0
         entry = short / "entry.sock"
         threading.Thread(target=remote_entry.serve, args=(entry, node, stop),
                          daemon=True).start()

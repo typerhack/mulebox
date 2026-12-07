@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{T0, TempStore, device_key, pair};
+use common::{T0, TempStore, app_code, device_key, pair};
 use mulebox_gateway::{DAY, authority, away, devices, limits, relay_link, request};
 use serde_json::{Value, json};
 
@@ -17,10 +17,11 @@ fn ask(store: &mulebox_gateway::store::Store, line: &Value, now: i64) -> Value {
 fn away_mode_is_on_for_its_time_and_ends_by_itself() {
     let t = TempStore::new();
     let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60); // sets 2FA up
     assert_eq!(away::status(&store, T0).unwrap()["away"], false);
     let on = ask(
         &store,
-        &json!({"command": "away_on", "by": "home", "seconds": 7200}),
+        &json!({"command": "away_on", "by": "home", "seconds": 7200, "code": app_code(&store, T0)}),
         T0,
     );
     assert_eq!(
@@ -28,20 +29,26 @@ fn away_mode_is_on_for_its_time_and_ends_by_itself() {
         (json!(true), json!(true), json!(T0 + 7200))
     );
     assert_eq!(away::status(&store, T0 + 7200).unwrap()["away"], false);
-    for seconds in [0, 30, 8 * DAY] {
+    for (i, seconds) in [0, 30, 8 * DAY].into_iter().enumerate() {
+        let at = T0 + 30 * (i64::try_from(i).unwrap() + 1);
         let refused = ask(
             &store,
-            &json!({"command": "away_on", "seconds": seconds}),
-            T0,
+            &json!({"command": "away_on", "seconds": seconds, "code": app_code(&store, at)}),
+            at,
         );
         assert_eq!(refused["error"], "remote.request_invalid", "{seconds}");
     }
-    let default = ask(&store, &json!({"command": "away_on"}), T0);
-    assert_eq!(default["until"], T0 + away::DEFAULT_S);
+    let at = T0 + 120;
+    let default = ask(
+        &store,
+        &json!({"command": "away_on", "code": app_code(&store, at)}),
+        at,
+    );
+    assert_eq!(default["until"], at + away::DEFAULT_S);
     let off = ask(
         &store,
         &json!({"command": "away_off", "by": "home"}),
-        T0 + 1,
+        at + 1,
     );
     assert_eq!(off["away"], false);
     let audit = store.read("audit.jsonl").unwrap().unwrap();
@@ -71,12 +78,13 @@ fn the_relay_is_kept_without_its_token_showing() {
 fn limits_change_one_at_a_time_and_stay_limits() {
     let t = TempStore::new();
     let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60); // sets 2FA up
     let read = ask(&store, &json!({"command": "limits"}), T0);
     assert_eq!(read["limits"]["uploads"], 2);
     assert_eq!(read["limits"]["queued_jobs"], 20);
     let set = ask(
         &store,
-        &json!({"command": "limits", "set": {"uploads": 3}}),
+        &json!({"command": "limits", "set": {"uploads": 3}, "code": app_code(&store, T0)}),
         T0,
     );
     assert_eq!(
@@ -91,7 +99,11 @@ fn limits_change_one_at_a_time_and_stay_limits() {
         json!({"watches": 10_000}),
         json!({"shells": 1}),
     ] {
-        let refused = ask(&store, &json!({"command": "limits", "set": bad}), T0);
+        let refused = ask(
+            &store,
+            &json!({"command": "limits", "set": bad, "code": app_code(&store, T0 + 30)}),
+            T0 + 30,
+        );
         assert_eq!(refused["error"], "remote.request_invalid");
     }
     assert_eq!(limits::load(&store).unwrap().uploads, 3);

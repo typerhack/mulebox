@@ -3,7 +3,9 @@ only): `mulebox remote-gateway`, which the dev machine runs over the user's own 
 key cannot (its gate runs only mulebox's job requests), and the relay takes no part.
 
 Its words, run on the node by the owner, switch the gateway's lock of away mode and its limits
-(M27.6): `away on [--for 12h]`, `away off`, `away status`, `limits [--uploads N ...]`.
+(M27.6): `away on [--for 12h]`, `away off`, `away status`, `limits [--uploads N ...]`. What raises
+exposure (away on, a higher limit) needs a code from the owner's authenticator app, as the
+gateway checks it (exposure.rs): `--code`, or asked at a terminal; what lowers it needs none.
 `mulebox away` (M27.9) wraps them, with the relay's lock and the rules for agents and 2FA.
 
 It reads one request on stdin, adds what only the coordinator knows (who asked, and at pairing
@@ -26,6 +28,7 @@ Where the gateway's store is:
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import pwd
@@ -69,6 +72,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("words", nargs="*", help="away on|off|status, or limits")
     p.add_argument("--for", dest="for_", default=None, metavar="TIME",
                    help="with `away on`: how long, such as 30m, 12h or 2d (12h if left out)")
+    p.add_argument("--code", default=None,
+                   help="a code from your authenticator app, for `away on` or a higher limit "
+                        "(asked at a terminal when left out)")
     for name in LIMITS:
         p.add_argument(f"--{name.replace('_', '-')}", dest=name, type=int, default=None,
                        help=argparse.SUPPRESS)
@@ -184,29 +190,42 @@ def seconds(text: str) -> int:
 def asked(args: argparse.Namespace) -> dict:
     """The request the words on the command line stand for."""
     words = tuple(args.words)
+    code = {"code": args.code} if getattr(args, "code", None) else {}
     if words == ("away", "on"):
         return {"command": "away_on",
-                **({"seconds": seconds(args.for_)} if args.for_ else {})}
+                **({"seconds": seconds(args.for_)} if args.for_ else {}), **code}
     if words in (("away", "off"), ("away", "status")):
         return {"command": f"away_{words[1]}"}
     if words == ("limits",):
         change = {name: getattr(args, name) for name in LIMITS
                   if getattr(args, name) is not None}
-        return {"command": "limits", **({"set": change} if change else {})}
+        return {"command": "limits", **({"set": change, **code} if change else {})}
     raise GatewayError("give `away on [--for 12h]`, `away off`, `away status` or `limits "
                        "[--uploads N] [--watches N] [--queued-jobs N] [--sessions N]`",
                        error_code="usage.invalid")
 
 
+def ask_code(reply: dict, at_terminal: bool) -> str | None:
+    """The app's code, asked of the owner at a terminal when the gateway needs one."""
+    if reply.get("error") != "remote.code_needed" or not at_terminal:
+        return None
+    print(reply.get("message", "this needs a code"), file=sys.stderr)
+    return getpass.getpass("code from your authenticator app: ").strip() or None
+
+
 def _serve(args: argparse.Namespace) -> int:
     if args.words:
         try:
-            line = json.dumps(asked(args))
+            ask = asked(args)
         except GatewayError as exc:
             print(json.dumps({"ok": False, "error": exc.error_code, "message": str(exc)}))
             return 2
+        line = json.dumps(ask)
     else:
-        line = sys.stdin.read(MAX_REQUEST + 1)
+        ask, line = None, sys.stdin.read(MAX_REQUEST + 1)
     code, reply = answer(line, args.node_config, os.environ)
+    typed = ask_code(reply, sys.stdin.isatty()) if ask is not None else None
+    if typed:
+        code, reply = answer(json.dumps({**ask, "code": typed}), args.node_config, os.environ)
     print(json.dumps(reply))
     return 0 if code == 0 else 1

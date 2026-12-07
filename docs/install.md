@@ -809,8 +809,12 @@ mulebox remote-gateway limits              # per device: sessions, uploads at on
                                            # watch streams, queued jobs (--uploads 3 ...)
 ```
 
-These switch the gateway's lock only; a later command will switch the relay's lock with it, and
-ask a 2FA code to turn it on from outside. Every request from away is written to
+Turning away mode on, and raising any limit, asks a code from your authenticator app (or takes
+`--code <code>`), as anything running as the node's user, a job included, may send the gateway's
+requests through the sudo rule above: without your code, only what lowers exposure goes through
+(`away off`, `away status`, lower limits, revoking a device). Wrong codes count with pairing's:
+five lock codes for 15 minutes. These switch the gateway's lock only; a later command will
+switch the relay's lock with it. Every request from away is written to
 `/var/lib/mulebox-gateway/requests.jsonl`: when, the device, the message, the project, the
 snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
 <name>`) closes its open sessions within a second and takes its relay token off the relay.

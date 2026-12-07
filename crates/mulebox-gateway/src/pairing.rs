@@ -205,7 +205,7 @@ pub fn finish(
     }
     let outcome = factor.check(HOME, &ask.code, now, s);
     store.write_json(two_factor::FILE, &factor)?;
-    code_outcome(store, &outcome, &pending.name, by, now, s)?;
+    code_outcome(store, &outcome, Some(&pending.name), by, now, s)?;
     let authority = authority::load(store)?.ok_or_else(gone)?;
     let key = public_key(&pending.algorithm, &pending.public_key)?;
     let days = u32::try_from(s.total_days)
@@ -262,10 +262,10 @@ pub fn finish(
 }
 
 /// Records a wrong code or a lock-out, and turns it into its refusal.
-fn code_outcome(
+pub(crate) fn code_outcome(
     store: &Store,
     outcome: &Outcome,
-    device: &str,
+    device: Option<&str>,
     by: &str,
     now: Now,
     s: &Settings,
@@ -300,7 +300,7 @@ fn code_outcome(
         ),
     };
     let mut record = Record::new(now, event);
-    record.device = Some(device);
+    record.device = device;
     record.by = Some(by);
     audit::write(store, &record)?;
     Err(error)

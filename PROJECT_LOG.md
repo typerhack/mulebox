@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.71.0 - 2026-12-07 - minor
+- Security (found in review of M27.6): the sudo rule that lets the node's user run the gateway's `request` as the gateway's user let anything running as that user, a job included, turn away mode on or raise a device's limits. The gateway now takes `away_on`, and a `limits` change that raises any limit, only with the owner's 2FA code in the request (crates/mulebox-gateway exposure.rs); wrong codes count with pairing's, so five lock codes for 15 minutes. Away off, status, lower limits, revoking and `relay_forget` pass without one, as they lower exposure.
+- Reviewed by Sol: no request raises exposure without the code now; an away length out of range is refused before the code is taken, so it does not use the code up.
+- `mulebox remote-gateway away on` and `limits` take `--code`, and at a terminal ask the code when the gateway needs one. install.md (Away mode), design.md (The gateway as built), the skill and phases.md M27.6 follow.
+
 ## 1.70.1 - 2026-12-07 - patch
 - docs/phases.md had grown to 160k characters, past what Claude Code loads from CLAUDE.md. It now holds open work only (34k): finished milestones as one line each, finished tasks of open milestones as one line each. Their full text, word for word, is in the new docs/phases-done.md; AGENTS.md rule 8 and the roadmap's rules say to move a task there when it is done. Docs only.
 - PROJECT_LOG.md: the 0.x entries moved to docs/project-log-0.md, so the log is smaller to read.
