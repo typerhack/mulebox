@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.74.2 - 2026-12-07 - patch
+- serde_json 1.0.154 -> 1.0.157 in the Rust programs, for two advisories published today (RUSTSEC-2026-0649, RUSTSEC-2026-0650: a stack overflow from crafted JSON, and a value read without its validation). The gateway parses JSON from devices away from home, so it needs this before the next release. Found by CI's `cargo deny`.
+
 ## 1.74.1 - 2026-12-07 - patch
 - Over ssh, a line of the node's own output that looks like `mulebox-link: ... [<code>]` is no longer read as the relay's failure: 1.73.0 meant to read it only through the relay, but checked a variable that was always set.
 
