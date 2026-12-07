@@ -169,3 +169,24 @@ def test_the_entry_is_found_only_where_remote_access_is_set_up(tmp_path, monkeyp
 def test_the_client_sends_from_away_only_what_the_node_opens_from_away():
     from mulebox.client import route
     assert route.OPEN_FROM_AWAY == set(remote_entry.OPS)
+
+
+def test_a_second_entry_never_takes_or_removes_the_first_ones_socket(node):
+    import tempfile
+    import threading
+    import time
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:  # short: a socket's path is
+        path = Path(folder) / "e.sock"                       # limited to about 100 bytes
+        first, second = threading.Event(), threading.Event()
+        running = threading.Thread(target=remote_entry.serve, args=(path, node, first))
+        running.start()
+        for _ in range(100):
+            if remote_entry._answers(path):
+                break
+            time.sleep(0.02)
+        inode = path.stat().st_ino
+        remote_entry.serve(path, node, second)  # returns at once: one already listens there
+        assert path.stat().st_ino == inode and remote_entry._answers(path)
+        first.set()
+        running.join(5)
+        assert not path.exists()

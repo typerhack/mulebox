@@ -72,7 +72,8 @@ def fetch(remote: Any, job_id: str, dest: Path,
                 raise DownloadError(f"the download of {job_id} dropped {drops} times; "
                                     "`mulebox fetch` again goes on")
             wait = min(2.0 ** drops, WAIT_MOST_S)
-            done = f" at {units.size(dest.stat().st_size)}" if named else ""
+            got = dest.stat().st_size
+            done = f" at {units.size(got)}" + (f" of {units.size(named[0])}" if named else "")
             print(f"mulebox: the download's connection dropped{done}; resuming in {wait:.0f} s",
                   file=sys.stderr)
             sleep(wait)
