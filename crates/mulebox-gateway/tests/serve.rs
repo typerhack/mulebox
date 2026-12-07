@@ -157,6 +157,16 @@ async fn an_upload_that_resumes_is_held_to_the_limit_as_a_whole() {
     .await;
     assert_ne!(exit.error.as_deref(), Some("remote.limit"), "{exit:?}");
     assert_eq!(world.seen.lock().unwrap().headers.len(), 1);
+    // A delta that resumes names its whole size in its fourth word.
+    let (_, exit) = call(
+        &mut session,
+        "rpc-upload-delta-resume",
+        &["job-1", &sha, &sha, "5000", "0"],
+        b"x",
+    )
+    .await;
+    assert_eq!(exit.error.as_deref(), Some("remote.limit"), "{exit:?}");
+    assert_eq!(world.seen.lock().unwrap().headers.len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -181,12 +191,11 @@ async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
     let mut out = Vec::new();
     let ended = session.call(&open, rx, &mut out, tokio::io::sink()).await;
     revoke.await.unwrap();
-    // Two cut it off at once: the gateway's bye, and the relay closing the pair as the device's
-    // token is listed out. Either may reach the device first.
+    // The gateway's Bye reaches the device before the relay closes the pair, as the token is
+    // listed out only a second later (control.rs, BYE_GRACE).
     match ended {
         Err(CallError::Bye(bye)) => assert_eq!(bye.error, "remote.revoked"),
-        Err(CallError::Broken(_)) => {}
-        other => panic!("not cut off: {other:?}"),
+        other => panic!("not cut off with a Bye saying why: {other:?}"),
     }
     assert!(started.elapsed() < Duration::from_secs(4));
     assert!(
@@ -200,7 +209,8 @@ async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
         "the entry's request was closed"
     );
     drop(tx);
-    // And it cannot come back: its token is listed out, its key refused.
+    // And it cannot come back: its token is listed out (a second after, control.rs BYE_GRACE).
+    tokio::time::sleep(Duration::from_millis(1500)).await;
     match device::connect(world.credentials(world.relay)).await {
         Err(CallError::Dial(DialError::Status(404))) => {}
         Err(e) => panic!("refused, but not as listed out: {e}"),

@@ -66,3 +66,22 @@ def test_it_gives_up_after_too_many_drops(snapshot):
     with pytest.raises(ssh.SSHUnavailable):
         upload_resume.send(node, "job-1", snapshot, "ab" * 32, sleep=lambda s: None)
     assert len(node.calls) < 2 * upload_resume.TRIES + 1
+
+
+def test_a_delta_resumes_as_its_own_stream(snapshot):
+    node = Node(snapshot.read_bytes(), drops=[30_000])
+    reply = upload_resume.send(node, "job-1", snapshot, "ab" * 32, sleep=lambda s: None,
+                               digest="cd" * 32)
+    assert reply.body["state"] == "queued"
+    assert {c[1] for c in node.calls} == {"rpc-upload-delta-resume"}
+    assert node.calls[0][2:5] == ["job-1", "ab" * 32, "cd" * 32]
+
+
+def test_a_gateway_without_delta_resume_gets_the_old_delta(snapshot):
+    class Old(Node):
+        def send_file_from(self, argv, path, offset):
+            raise RelayRefused("no", error_code="remote.not_allowed")
+    node = Old(snapshot.read_bytes())
+    reply = upload_resume.send(node, "job-1", snapshot, "ab" * 32, sleep=lambda s: None,
+                               digest="cd" * 32)
+    assert reply.body.get("whole") and node.calls[-1][1:] == ["rpc-upload-delta", "job-1", "ab" * 32, "cd" * 32]

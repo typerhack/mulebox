@@ -12,23 +12,32 @@ uploads), synced to disk every CHUNK, and kept when the stream ends early. The r
 - the job's status, as `rpc-upload` gives it, once all `size` bytes are there and their sha256
   is the one named: the file is then taken in as the job's upload (uploads.accept_upload).
 
+`rpc-upload-delta-resume <job> <sha256> <digest> <size> <offset>` is the same for a delta (only
+the files that changed, coordinator/delta.py): `sha256` is then the delta's own, and once all of
+it is there it is rebuilt into the snapshot as `rpc-upload-delta` would. As the snapshot's own
+sha256 is known only then, a retry to a job past uploading is answered with its status once the
+job took a snapshot (only its own client uploads to it); one cancelled before any is a conflict.
+
 One stream of a job at a time (a lock), and one partial file per job: a new snapshot drops the
 one before, so a device cannot fill the disk with many. A partial file longer than `size`, or
 whose bytes do not hash to the name, is started again from nothing. A job already taken with
-this snapshot is answered with its status, as the reply that said so may have been lost. The
+this snapshot is answered with its status, as the reply that said so may have been lost. A
+complete upload that is not taken in (a delta whose rebuild differs, say) is removed, so a retry
+at its end cannot make the node do that work again for nothing sent. The
 gateway holds the whole `size` to the device's upload limit (exec.rs), as it comes in several
 streams; cancelling or ending the job removes its partial file (staging.remove_upload).
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import re
 from typing import Any, BinaryIO
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import upload_lock, uploads
+from mulebox.coordinator import delta, upload_lock, uploads
 from mulebox.coordinator.errors import BadRequest, TooLarge
 from mulebox.coordinator.staging import UPLOAD_MAX_BYTES, Staging
 from mulebox.coordinator.store import Store
@@ -54,16 +63,19 @@ def number(word: str, what: str, most: int) -> int:
 
 
 def accept(store: Store, staging: Staging, job_id: str, sha256: str, size_word: str,
-           offset_word: str, stream: BinaryIO, now: float) -> dict[str, Any]:
-    """Take what `stream` sends from `offset`; the reply body (module docstring)."""
+           offset_word: str, stream: BinaryIO, now: float,
+           digest: str | None = None) -> dict[str, Any]:
+    """Take what `stream` sends from `offset`; the reply body (module docstring). With `digest`,
+    what is sent is a delta, rebuilt against the project's last snapshot at the end."""
     check_job_id(job_id)
-    if not _SHA256.fullmatch(sha256):
+    if not _SHA256.fullmatch(sha256) or (digest is not None and not _SHA256.fullmatch(digest)):
         raise BadRequest("sha256 must be 64 lowercase hex characters")
     size = number(size_word, "the size", UPLOAD_MAX_BYTES)
     offset = number(offset_word, "the offset", UPLOAD_MAX_BYTES)
     job = store.get_job(job_id)
     if job is not None and job["state"] != JobState.UPLOADING and (
-            job.get("upload_sha256") == sha256):
+            job.get("upload_sha256") is not None if digest is not None
+            else job.get("upload_sha256") == sha256):
         return status_body(job)  # taken already, its reply lost on the way: say so again
     uploads.require_uploading(job, job_id)
     # One stream of the job at a time, whatever snapshot it names. A stream that dropped can
@@ -71,11 +83,11 @@ def accept(store: Store, staging: Staging, job_id: str, sha256: str, size_word: 
     with upload_lock.held(staging, job_id, "resume", LOCK_WAIT_S), \
             staging.folder(staging.uploads_dir) as dir_fd:
         _forget_others(dir_fd, job_id, sha256)
-        return _take(store, staging, dir_fd, job_id, sha256, size, offset, stream, now)
+        return _take(store, staging, dir_fd, job_id, sha256, size, offset, stream, now, digest)
 
 
 def _take(store: Store, staging: Staging, dir_fd: int, job_id: str, sha256: str, size: int,
-          offset: int, stream: BinaryIO, now: float) -> dict[str, Any]:
+          offset: int, stream: BinaryIO, now: float, digest: str | None) -> dict[str, Any]:
     name = part_name(job_id, sha256)
     fd = os.open(name, _OPEN, _MODE, dir_fd=dir_fd)
     try:
@@ -89,8 +101,18 @@ def _take(store: Store, staging: Staging, dir_fd: int, job_id: str, sha256: str,
             os.ftruncate(fd, 0)
             raise BadRequest("the snapshot's bytes do not match its sha256; send it again")
         os.lseek(fd, 0, os.SEEK_SET)
-        with os.fdopen(os.dup(fd), "rb") as whole:
-            job, position = uploads.accept_upload(store, staging, job_id, sha256, whole, now)
+        try:
+            with os.fdopen(os.dup(fd), "rb") as whole:
+                if digest is None:
+                    job, position = uploads.accept_upload(store, staging, job_id, sha256, whole,
+                                                          now)
+                else:
+                    job, position = delta.accept(store, staging, job_id, sha256, digest, whole,
+                                                 now)
+        except BaseException:
+            with contextlib.suppress(FileNotFoundError):  # a cancel may have removed it
+                os.unlink(name, dir_fd=dir_fd)  # not taken: a retry sends it again
+            raise
         os.unlink(name, dir_fd=dir_fd)
     finally:
         os.close(fd)

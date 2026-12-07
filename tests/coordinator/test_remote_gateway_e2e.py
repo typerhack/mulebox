@@ -182,7 +182,12 @@ def test_a_device_revoked_mid_stream_is_cut_off(home):
     watching.wait(timeout=5)
     err = watching.stderr.read()
     watching.stdin.close()
-    assert watching.returncode == 4 and b"[remote.revoked]" in err
+    assert watching.returncode == 4 and b"[remote.revoked]" in err, err
+    # Refused at once: by the gateway while the relay still lists its token (control.rs,
+    # BYE_GRACE, so the Bye above comes first), then by the relay, which no longer does.
+    done = link("rpc", data=encode(request("queue")))
+    assert done.returncode != 0 and not done.stdout
+    time.sleep(1.5)
     done = link("rpc", data=encode(request("queue")))
     assert done.returncode == 3 and b"[remote.away_off]" in done.stderr  # its token listed out
 
@@ -256,3 +261,52 @@ def test_calls_go_through_a_held_session_that_ends_with_its_folder(home, tmp_pat
     until(lambda: subprocess.run(["pgrep", "-f", f"mulebox-link hold --dir {short}"],
                                  capture_output=True, check=False).returncode != 0,
           "the held sessions to stop", seconds=10)
+
+
+def test_a_delta_and_a_fetch_through_the_relay_use_the_streams_that_resume(
+        home, monkeypatch, tmp_path):
+    """The rest of M27.7's transfers: a delta goes as `rpc-upload-delta-resume`, and `mulebox
+    fetch` comes as `rpc-download-resume`, end to end through the real link, relay and gateway."""
+    import io
+
+    from mulebox.client.remote import Remote, request as client_request
+    from mulebox.common import manifest
+    from mulebox.common.protocol import MessageType
+    from mulebox.coordinator import api, files
+
+    from .test_delta import FILES, archive, listed, sha
+
+    monkeypatch.setattr(ssh, "run_remote", REAL_RUN_REMOTE)
+    monkeypatch.setenv("MULEBOX_ROUTE", "relay")
+    remote = Remote(load_client_config())
+    store, staging = home["store"], home["staging"]
+
+    def submitted(**extra):
+        return remote.call(client_request(MessageType.SUBMIT, **submit_body(**extra))).body["job_id"]
+
+    first, whole = submitted(keep=["out/"]), tmp_path / "whole.tar.gz"
+    whole.write_bytes(archive(FILES))
+    remote.upload(first, whole, sha(whole.read_bytes()))
+    second, part = submitted(), tmp_path / "delta.tar.gz"
+    changed = {**FILES, "src/a.py": b"a = 9\n"}
+    part.write_bytes(archive({"src/a.py": b"a = 9\n"}))
+    reply = remote.upload_delta(second, part, sha(part.read_bytes()),
+                                manifest.digest(listed(archive(changed))))
+    assert reply.body["state"] == "queued", reply.body
+    # The first job runs, keeps a pack and ends, as a worker would make it.
+    pack = os.urandom(300_000)
+
+    def worker(kind, **body):
+        return api.handle(store, staging, request(kind, **body), time.time(), cluster_slots=10).body
+    claim = worker("claim", worker="wrk-a", capabilities=["node", "docker"], free_slots=1)
+    assert claim["job_id"] == first
+    job = {"job_id": first, "attempt_id": claim["attempt_id"]}
+    worker("job_update", state="running", **job)
+    files.receive(store, staging, first, sha(pack), io.BytesIO(pack))
+    worker("result", outcome="passed", exit_code=0, duration_s=1.0,
+           files={"count": 1, "bytes": len(pack), "packed": True}, **job)
+    dest = tmp_path / "files.tar.gz"
+    remote.download_files(first, dest)
+    assert dest.read_bytes() == pack
+    sent = (home["gw"] / "requests.jsonl").read_text()
+    assert '"rpc-upload-delta-resume"' in sent and '"rpc-download-resume"' in sent

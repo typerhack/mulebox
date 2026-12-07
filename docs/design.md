@@ -2165,10 +2165,27 @@ home folders, write access to its store and the entry's folder only, no new priv
   lost.
   The client sends from 0, and after a drop asks with nothing sent (at the file's end), waiting
   2, 4, 8 ... up to 20 s, six drops at most. A gateway without the stream refuses it before
-  anything is sent, and the snapshot goes whole the old way. Still to build: deltas and
-  downloads that resume.
-- **Compression** before encryption (zstd, gzip as today until both sides have it); WebSocket's
-  own compression off.
+  anything is sent, and the snapshot goes whole the old way.
+  Deltas and downloads as built (1.77.0): a delta through the relay goes as
+  `rpc-upload-delta-resume <job> <sha256> <digest> <size> <offset>`, the same partial file and
+  lock, rebuilt into the snapshot (delta.py) once all of it is there. A retry to a job past
+  uploading is answered with its status once the job took a snapshot (only its own client
+  uploads to it), and a job cancelled before any with a conflict; a complete upload that is not taken in is removed, so a retry at its end makes the node do no
+  work again for nothing sent. `mulebox fetch`
+  through the relay asks `rpc-download-resume <job> <offset>`: one line `{"size", "sha256"}` of
+  the pack, then its bytes from `offset`; the client appends, asks again from where its file
+  ends after a drop (the same waits, six drops at most), and keeps the file only if its size and
+  sha256 are the ones named (client/download_resume.py); a stream with no byte for two minutes
+  is ended and counted as a drop. The node keeps the pack's sha256 beside it, so a request
+  repeated does not read the whole pack again. The gateway holds a resumed delta's
+  whole size to the upload limit as it does a snapshot's (allow.rs, `RESUMES`); a gateway
+  without these streams refuses them before anything is sent, and the old ones are used.
+- **Compression**: what is large is compressed already, before it is sent (snapshots, deltas and
+  kept files are tar.gz), and WebSocket's own compression is off. Decided 2026-12-07 (1.77.0)
+  not to compress the frames inside the inner TLS as planned: it would win little on what is
+  left (requests, replies, log lines), and compressing job output (which a project's code
+  writes) together with the rest of a session lets the size of what is sent tell something of
+  the rest, the weakness known as CRIME and BREACH.
 - **Heartbeats** every 20 s, inside the inner TLS, so the gateway also knows a device is there.
 
 ### Versions

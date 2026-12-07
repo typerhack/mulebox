@@ -164,3 +164,8 @@ def test_the_entry_is_found_only_where_remote_access_is_set_up(tmp_path, monkeyp
     assert path.parent.stat().st_mode & 0o777 == 0o700
     assert remote_entry.socket_path({"MULEBOX_REMOTE_ENTRY": "/x/e.sock"}, tmp_path) == Path(
         "/x/e.sock")
+
+
+def test_the_client_sends_from_away_only_what_the_node_opens_from_away():
+    from mulebox.client import route
+    assert route.OPEN_FROM_AWAY == set(remote_entry.OPS)

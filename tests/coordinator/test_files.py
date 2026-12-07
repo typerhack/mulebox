@@ -104,3 +104,37 @@ def test_a_worker_key_may_send_a_pack_and_nothing_like_it():
                 f"mulebox rpc-download-files {job}", f"mulebox rpc-upload {job} {SHA}"):
         with pytest.raises(GateRefused):
             gate_command(bad)
+
+
+def test_a_download_that_resumes_names_the_pack_then_sends_from_the_offset(store, staging):
+    import json
+    job = running(store, staging, **KEEP)
+    files.receive(store, staging, job["job_id"], SHA, io.BytesIO(PACK))
+    finish(store, staging, job, files={"count": 1, "bytes": 5, "packed": True})
+    out, err = io.BytesIO(), io.StringIO()
+    assert rpc.run_download(store, staging, job["job_id"], out, err, offset="10") == 0
+    head, rest = out.getvalue().split(b"\n", 1)
+    assert json.loads(head) == {"size": len(PACK), "sha256": SHA} and rest == PACK[10:]
+    for bad in ("999999", "-1", "x"):
+        assert rpc.run_download(store, staging, job["job_id"], io.BytesIO(), err, offset=bad) == 4
+    other = running(store, staging, T0 + 2)
+    assert rpc.run_download(store, staging, other["job_id"], io.BytesIO(), err, offset="0") == 4
+
+
+def test_the_sha256_of_a_pack_is_kept_beside_it_and_goes_with_it(store, staging, monkeypatch):
+    import hashlib
+    job = running(store, staging, **KEEP)
+    files.receive(store, staging, job["job_id"], SHA, io.BytesIO(PACK))
+    finish(store, staging, job, files={"count": 1, "bytes": 5, "packed": True})
+    assert files.send_from(store, staging, job["job_id"], "0", io.BytesIO()) == len(PACK)
+    side = files.folder(staging) / f"{job['job_id']}{files.SUFFIX}.sha256"
+    assert side.read_text().split(" ")[0] == SHA
+
+    def no_hash(*args, **kwargs):
+        raise AssertionError("hashed again")
+    monkeypatch.setattr(hashlib, "file_digest", no_hash)
+    out = io.BytesIO()
+    assert files.send_from(store, staging, job["job_id"], str(len(PACK)), out) == 0
+    assert SHA in out.getvalue().decode()
+    files.remove(staging, job["job_id"])
+    assert not side.exists() and files.job_ids(staging) == []

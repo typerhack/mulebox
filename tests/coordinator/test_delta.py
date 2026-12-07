@@ -156,3 +156,49 @@ def test_a_bomb_file_list_is_too_large(store, staging, monkeypatch):
     bomb = gzip.compress(b'{"a":"' + b"0" * (4 << 20) + b'"}')
     with pytest.raises(TooLarge):
         delta.plan(store, staging, submit(store, staging), io.BytesIO(bomb))
+
+
+def test_a_delta_that_resumes_is_rebuilt_once_all_of_it_arrived(store, staging, based):
+    from mulebox.coordinator import resume
+    changed = {**FILES, "src/a.py": b"a = 9\n"}
+    wanted = listed(archive(changed, link=True))
+    job_id = submit(store, staging)
+    data = archive({"src/a.py": b"a = 9\n"})
+    size, digest = str(len(data)), manifest.digest(wanted)
+
+    def send(chunk, offset):
+        return resume.accept(store, staging, job_id, sha(data), size, str(offset),
+                             io.BytesIO(chunk), 1001.0, digest=digest)
+    half = len(data) // 2
+    assert send(data[:half], 0)["resume_at"] == half
+    assert send(data[half:], half)["state"] == "queued"
+    assert contents(staging, job_id) == {**changed, "current": "README.md"}
+    # The reply lost: asked again, the job's status, though the snapshot's sha256 is not the delta's.
+    assert send(b"", len(data))["state"] == "queued"
+
+
+def test_a_delta_not_taken_is_removed_and_a_job_with_no_snapshot_is_not_taken(store, staging,
+                                                                             based):
+    from mulebox.coordinator import resume
+    changed = {**FILES, "src/a.py": b"a = 9\n"}
+    job_id = submit(store, staging)
+    data = archive({"src/a.py": b"a = 9\n"})
+    digest = manifest.digest(listed(archive(changed, link=True)))
+
+    def send(chunk, offset, data=data, digest=digest):
+        return resume.accept(store, staging, job_id, sha(data), str(len(data)), str(offset),
+                             io.BytesIO(chunk), 1001.0, digest=digest)
+    with pytest.raises(Conflict):
+        send(data, 0, digest="0" * 64)  # its rebuild differs from what the client listed
+    # Nothing kept: a retry at its end starts again, not another rebuild for nothing sent.
+    assert send(b"", len(data))["resume_at"] == 0
+    assert send(data, 0)["state"] == "queued"
+    assert send(b"", len(data))["state"] == "queued"  # the reply lost: asked again
+    cancelled = submit(store, staging)
+    from mulebox.common.protocol import JobState
+    from mulebox.coordinator import store as st
+    with store.write() as conn:
+        st.transition(conn, st.require_job(conn, cancelled), JobState.FINISHED, outcome="cancelled")
+    with pytest.raises(Conflict):  # a job that took no snapshot is not answered as taken
+        resume.accept(store, staging, cancelled, sha(data), str(len(data)), str(len(data)),
+                      io.BytesIO(b""), 1001.0, digest=digest)

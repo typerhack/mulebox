@@ -93,6 +93,19 @@ def run_upload_resume(store: Store, staging: Staging, job_id: str, sha256: str, 
     return _answer(receive, "rpc-upload-resume", stdout, stderr)
 
 
+def run_upload_delta_resume(store: Store, staging: Staging, job_id: str, sha256: str,
+                            digest: str, size: str, offset: str, stdin: BinaryIO,
+                            stdout: BinaryIO, stderr: TextIO | None = None, *,
+                            clock: Callable[[], float] = time.time,
+                            caller: Principal = OWNER) -> int:
+    """Receive a delta that resumes after a drop (coordinator/resume.py)."""
+    def receive() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id, sending=True)
+        return resume.accept(store, staging, job_id, sha256, size, offset, stdin, clock(),
+                             digest=digest)
+    return _answer(receive, "rpc-upload-delta-resume", stdout, stderr)
+
+
 def run_upload_plan(store: Store, staging: Staging, job_id: str, stdin: BinaryIO,
                     stdout: BinaryIO, stderr: TextIO | None = None, *,
                     caller: Principal = OWNER) -> int:
@@ -139,13 +152,16 @@ def run_upload_files(store: Store, staging: Staging, job_id: str, sha256: str, s
 
 def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
                  stderr: TextIO | None = None, *, kept: bool = False,
-                 caller: Principal = OWNER) -> int:
+                 caller: Principal = OWNER, offset: str | None = None) -> int:
     """Write the snapshot of `job_id` to `stdout`, or with `kept` the files it kept; on failure
     only stderr and exit 4. A worker gets only the snapshot of a job it holds, a device only the
-    files of a job it sent."""
+    files of a job it sent. With `offset`, the files from there on after a line with their whole
+    size and sha256 (`rpc-download-resume`, files.send_from)."""
     try:
         principal.check_job(store, caller, job_id)
-        if kept:
+        if offset is not None:
+            files.send_from(store, staging, job_id, offset, stdout)
+        elif kept:
             files.send(store, staging, job_id, stdout)
         else:
             uploads.send_snapshot(store, staging, job_id, stdout)

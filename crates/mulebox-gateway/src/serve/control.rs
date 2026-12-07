@@ -1,8 +1,10 @@
 //! The home's control connection to the relay (protocol `mulebox-relay-1`): held only while away
 //! mode is on and a relay is set, dialed again after a drop with a growing wait (1 s to 60 s, with
 //! jitter), pinged every 20 s and taken as gone after 60 s of silence. It lists the trusted
-//! devices' token hashes, again whenever they change, so a revoked device's token is listed out at
-//! once (the relay then closes its pairs), and answers each device the relay announces with an
+//! devices' token hashes, again whenever they change, so a revoked device's token is listed out
+//! (the relay then closes its pairs) within `BYE_GRACE`: its sessions end at once here (session.rs),
+//! and their `Bye` saying why gets to the device first, rather than a connection cut with no word.
+//! It answers each device the relay announces with an
 //! accept connection (session.rs) or a refusal.
 
 use std::sync::Arc;
@@ -20,6 +22,8 @@ use crate::relay_link::RelayConfig;
 
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 const MAX_WAIT: Duration = Duration::from_secs(60);
+/// How long a token taken off the list waits before the relay hears of it.
+const BYE_GRACE: Duration = Duration::from_secs(1);
 
 /// Holds the connection for as long as the service runs.
 pub async fn run(shared: Arc<Shared>) {
@@ -107,6 +111,12 @@ async fn hold(
         }
         let tokens = snap.tokens();
         if listed.as_ref() != Some(&tokens) {
+            if listed
+                .as_ref()
+                .is_some_and(|l| l.iter().any(|t| !tokens.contains(t)))
+            {
+                tokio::time::sleep(BYE_GRACE).await; // the sessions' Bye first (module docs)
+            }
             let count = tokens.len();
             let text = serde_json::to_string(&FromHome::Devices {
                 tokens: tokens.clone(),
