@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.71.3 - 2026-12-07 - patch
+- M27.6 done: the gateway run on the real node through the owner's relay (docs/phases-done.md). Docs only.
+
 ## 1.71.2 - 2026-12-07 - patch
 - `mulebox-link call` hung after the gateway ended its session while its stdin stayed open, as a live watch's does: a device revoked mid-watch was cut off by the gateway, but the program waited for tokio's stdin thread and never printed `remote.revoked`. Found in the first real try through the relay on the node. It no longer waits for that thread once the call is over; the end-to-end test now keeps stdin open as it waits, where `communicate()` had closed it and hidden this.
 - install.md (The gateway's service): `mulebox service restart` needs the service's name, `coordinator`; and the full path, as a shell over ssh that runs one command may not have `mulebox` on its PATH.

@@ -1511,6 +1511,40 @@ from the skill alone.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
+- [x] M27.6 The coordinator's gateway, its keys under a system user of its own (from M27.3): dials out to the relay only while away mode is on, checks
+      each device against its devices table on every request, passes the device's identity to
+      every handler, counts each device's uploads at once, queued jobs and watch streams, and
+      writes an audit log (device, message, project, snapshot digest, outcome).
+      Built 2026-12-06 (1.70.0), with tests (design.md, The gateway as built): `mulebox-gateway
+      serve` as its own systemd service, away mode's lock (`mulebox remote-gateway away
+      on|off|status`, `limits`), the home token by `relay set` from the terminal, a relay token
+      per device at pairing, crates/mulebox-remote (the inner frames, the relay dial, the
+      device's side), the coordinator's remote entry on a Unix socket, the `device` principal
+      with replies filtered to its projects, `mulebox-link call`. Tests drive device, relay,
+      gateway and coordinator in one process (a relay that changes or adds bytes breaks the
+      inner TLS) and with the real binaries and store (a device revoked mid-stream cut off,
+      what is not open refused, a device over its queued-jobs limit, away mode off).
+      Not yet: `stats`, `usage` and `storage` from away (not filtered by project), staging disk
+      per device. Done when: on the real node with the owner's relay, after the sudo steps in
+      install.md (The gateway's service) and a pairing, with away mode on, `mulebox-link call
+      rpc` of a `queue` request from a network away from home answers; the relay's log shows
+      only its own lines; a revoked device is cut off mid-`watch`; and away mode off ends the
+      connection, the relay answering 404 for the device.
+      Found in review, 2026-12-06, fixed 2026-12-07 (1.71.0): the sudo rule of M27.4 let anything
+      running as the node's user, jobs included, send `away_on` and raise limits through
+      `request`. The gateway now takes both only with the owner's 2FA code (exposure.rs; `--code`
+      or asked at a terminal by `mulebox remote-gateway`); away off, status, lower limits, revoke
+      and `relay_forget` pass without one. With tests on the request path and end to end.
+      Done 2026-12-07 (1.71.2) on the real node with the owner's relay behind Cloudflare: after the
+      sudo steps (as one script the owner ran) and a pairing, with away mode on (its 2FA code
+      asked), a `queue` request through `mulebox-link call rpc` answered (5 to 13 s a call, new
+      session each time: the network's, M27.7 holds the session); the relay saw the dev machine at
+      its public address. The relay's log held only its own lines (device, a short token hash,
+      address, bytes, seconds, why it ended). Revoked mid-watch, the session was ended by the
+      gateway at once (`remote.revoked`), but `mulebox-link` waited for its open stdin: fixed
+      1.71.2. With the relay off, the device got 404 (`remote.away_off`). Away mode off with the
+      relay on is left to the end-to-end test with the real binaries, and the hotspot run was
+      waived by the owner: the requests already crossed the internet both ways.
 
 ## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
 Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,
