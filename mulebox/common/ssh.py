@@ -143,6 +143,7 @@ def run_remote(
     returned with its exit code). `command` runs in place of the ssh command (client/route.py:
     the relay's link, which answers as ssh would).
     """
+    relay = command is not None  # the relay's link answers in place of ssh
     command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     io_kwargs: dict = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
     try:
@@ -160,7 +161,7 @@ def run_remote(
     except OSError as exc:
         raise cannot_start(exc) from exc
     result = RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
-    if command and result.exit_code != 0:
+    if relay and result.exit_code != 0:
         relay_call.raise_said(result.stderr, SSHUnavailable)  # the link's own failure
     if result.exit_code == 255 or (check and result.exit_code != 0):
         raise_for_exit(target, argv, result.exit_code, result.stderr)

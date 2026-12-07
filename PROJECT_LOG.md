@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.74.1 - 2026-12-07 - patch
+- Over ssh, a line of the node's own output that looks like `mulebox-link: ... [<code>]` is no longer read as the relay's failure: 1.73.0 meant to read it only through the relay, but checked a variable that was always set.
+
 ## 1.74.0 - 2026-12-07 - minor
 - Every project can post feedback, a client's too (the user's call): `feedback_off` in `client.toml` no longer refuses a project outright. What kept a client's details safe stays and covers every project: `mulebox feedback post` refuses a draft holding this project's name, folder or branch, the user's names, or any project, branch or machine name the node knows. A `client.toml` that still lists `feedback_off` loads, and the setting is ignored.
 - agents.md, design.md, the feedback guide and the config example follow.

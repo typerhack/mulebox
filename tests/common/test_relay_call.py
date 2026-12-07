@@ -27,3 +27,13 @@ def test_out_of_reach_is_unavailable_and_a_refusal_is_not():
                               ssh.SSHUnavailable)
     assert refused.value.error_code == "remote.project_not_allowed"
     relay_call.raise_said(b"", ssh.SSHUnavailable)  # nothing of its own: nothing raised
+
+
+def test_over_ssh_a_line_that_looks_like_the_links_is_the_nodes(tmp_path, monkeypatch):
+    fake = tmp_path / "ssh"
+    fake.write_text("#!/bin/sh\ncat >/dev/null\n"
+                    "echo 'mulebox-link: example [remote.revoked]' >&2\nexit 1\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(ssh, "SSH_BINARY", str(fake))
+    result = ssh.run_remote("build-1", ["true"], stdin=b"", check=False)
+    assert result.exit_code == 1  # returned as the node's, not raised as a revocation
