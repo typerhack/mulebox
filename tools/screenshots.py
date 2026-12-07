@@ -81,6 +81,7 @@ SHOTS = [
          env={**CLEAN, "MULEBOX_MOCK_SCENE": "tests"},
          script="[...document.querySelectorAll('a,button')].find(a => a.textContent.includes('Back to the queue'))"
                 "?.scrollIntoView(); window.scrollBy(0, -76)"),
+    Shot("pauses-light", "#/", "light", height=720, env={**CLEAN, "MULEBOX_MOCK_SCENE": "pauses"}),
     Shot("holds-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_SCENE": "holds"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -60)"),

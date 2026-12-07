@@ -3,13 +3,13 @@
 From nothing to a project whose checks run on a node. This page is the order to do
 things in; it links to the details rather than repeating them.
 
-Words used below: the **dev machine** is where you and your agents edit code, and the **build
-machine** is the Linux machine that runs the jobs. Examples use the node `build-1`,
+Words used below: the **dev machine** is where you and your agents edit code, and the **node**
+is a Linux machine or a Mac that runs the jobs. Examples use the node `build-1`,
 the user `alice` and the project `example-app`.
 
 ## What you need
 
-- A Linux node with systemd, git, Python 3.12 or newer, and a user you can log in as,
+- A Linux node with systemd, or a Mac ([install.md, A Mac as a node](install.md#a-mac-as-a-node)), git, Python 3.12 or newer, and a user you can log in as,
   at a fixed address: reserved on the router or set static, as a new address after a reboot
   makes it unreachable ([README](../README.md#give-every-machine-a-fixed-address)). An agent
   asks a person for this; it needs the router.

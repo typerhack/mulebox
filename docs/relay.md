@@ -5,9 +5,10 @@ access through a relay). This page is the order to set it up in, written so an a
 it from nothing and a person can check what it did. Examples use the relay's name
 `m.example.com`, the VPS's ssh name `vps-1`, its address `203.0.113.7` and the user `alice`.
 
-This release installs the relay itself. The coordinator's side that connects out to it, and the
-dev machine's route through it, come next: remote access does not work end to end yet, and
-installing the relay changes nothing for mulebox at home.
+The relay is one of three parts. The coordinator's gateway connects out to it while away mode is
+on (install.md, The gateway's service), and a paired dev machine's commands go through it by
+themselves when the node does not answer at home (install.md, Using it from away). Installing the
+relay changes nothing for mulebox at home.
 
 ## What runs where
 
@@ -15,8 +16,8 @@ installing the relay changes nothing for mulebox at home.
 | --- | --- | --- |
 | The VPS | `mulebox-relay`, a service under a system user of its own, on `127.0.0.1:8478` only | joins a dev machine's connection to its home's coordinator, moves the bytes |
 | The VPS | one site for the relay's name in the web server already there, nginx or Caddy | HTTPS on 443; the relay's one address passed to it, all else a 404 |
-| The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while away mode is on (next) |
-| The dev machine | `mulebox-link` | connects to the relay away from home (next) |
+| The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while away mode is on |
+| The dev machine | `mulebox-link` | connects to the relay away from home |
 
 What protects remote access is mulebox's own mutual TLS inside, end to end between the dev machine
 and the gateway, with keys pinned at pairing (install.md, Pairing a dev machine). The relay, the
@@ -215,7 +216,8 @@ sudo "$(command -v mulebox)" relay off              # stop it: all remote access
 ```
 
 A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
-is for the coordinator's gateway, which connects out with it (next): keep it secret until then.
+is for the coordinator's gateway: give it to `relay set` on the node (install.md, The gateway's
+service), where it is asked at the terminal, never on a command line. Keep it secret.
 `relay home list` shows the homes, `relay home remove <home>` stops its token at its next
 connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
 only and gives no right in mulebox.

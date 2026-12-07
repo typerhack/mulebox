@@ -178,8 +178,9 @@ _ALL = (
          "the connection was cut", "run the command again; if it fails each time, the relay or "
          "a network on the way changes the bytes, and nothing reaches the node"),
     Code("remote.entry_down", FAILED, "the gateway could not reach the coordinator on the node",
-         "for the owner: `mulebox service status` on the node; the coordinator's service holds "
-         "the remote entry (docs/install.md, Remote access, the gateway)"),
+         "for the owner: `mulebox service status` on the node, then `mulebox service restart "
+         "coordinator`; its service holds the remote entry in /var/lib/mulebox-remote "
+         "(docs/install.md, The gateway's service)"),
     Code("relay.unreachable", UNREACHABLE, "the relay did not answer, or its address is not valid",
          "check this network reaches the relay's address (`mulebox remote status`), then again"),
     Code("relay.refused", UNREACHABLE, "the relay refused the connection (over its limits, or "

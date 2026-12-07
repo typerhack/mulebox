@@ -265,8 +265,8 @@ reads the queue's database read-only and never changes anything.
 
 ## 2. Install on the dev machine
 
-mulebox is on [PyPI](https://pypi.org/project/mulebox/). Install it with one of these; the build
-machine always needs its own Python 3.12 or newer, and `mulebox setup` installs mulebox there.
+mulebox is on [PyPI](https://pypi.org/project/mulebox/). Install it with one of these; the node
+always needs its own Python 3.12 or newer, and `mulebox setup` installs mulebox there.
 
 **With uv**, if you have uv, or no Python 3.12 or newer on the dev machine: uv fetches a Python of its
 own for mulebox and leaves the system's alone.
@@ -856,8 +856,15 @@ snapshot's digest and the outcome, never its content. Revoking a device (`mulebo
 
 **Using it from away.** Nothing changes in how you work: on a paired dev machine, a command whose
 node does not answer at home (its ssh port, tried for 2 s, and again for 3 s if the relay then fails before sending anything) goes through the relay, and says so
-on stderr. Job commands work that way (`check`, `run`, `wait`, `logs`, `status`, `cancel`,
-`fetch`, ...); the owner's (setup, upgrades, `machine`, `remote-gateway`) work at home only.
+on stderr.
+From away a device runs, follows, cancels and fetches its own jobs (`check`, `run`, `wait`,
+`status`, `logs`, `events`, `ok`, `cancel`, `fetch`) and reads `queue`, `history`, `projects` and
+the machines, filtered to its projects; moving, pausing or boosting a job, `hold`, project and
+queue settings, `stats`, `usage` and `storage` work at home only (`remote.not_allowed`), as do
+the owner's commands (setup, upgrades, `machine`, `remote-gateway`). A dropped connection
+does not start a transfer again: an upload or `mulebox fetch` goes on from where it stopped,
+up to six drops. One session is kept warm between commands (`MULEBOX_LINK_HOLD=0` turns that
+off). A device fetches only the files of jobs it sent itself.
 `MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
 
 ## A relay on a VPS
@@ -867,9 +874,9 @@ serving its ports 80 and 443. [relay.md](relay.md) is the whole procedure, writt
 follow it: what to ask the user, `mulebox relay plan` (read-only: every change, with the full text
 of every file), `mulebox relay install` (the owner's yes; all put back if a step fails),
 `mulebox relay check` (DNS, HTTPS, the 404s, and the relay's own side), DNS and Cloudflare's
-settings, and undo for nginx and for Caddy. The gateway's side is above (The gateway's service);
-the dev machine's own commands taking the route through the relay come next; until then
-`mulebox-link call` is how to try one request from away.
+settings, and undo for nginx and for Caddy. The gateway's side is above (The gateway's service).
+On a paired dev machine, job commands go through the relay by themselves when the node does not
+answer at home (Using it from away, above).
 
 ## Security model
 

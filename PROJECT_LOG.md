@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.5 - 2026-12-07 - patch
+Docs, skill and pictures brought up to date (the user's ask, with the release):
+- install.md and relay.md no longer say the route through the relay comes next; install.md, agents.md and the skill say which commands work from away (running, following, cancelling and fetching its own jobs, reading the queue) and which only at home (`remote.not_allowed`), that transfers go on after a drop, and that a device fetches only its own jobs' files.
+- troubleshooting.md has a section for remote access, code by code; `remote.entry_down`'s fix names the section that exists and says to restart the coordinator; the skill says which remote codes mean "run it again".
+- README: using mulebox from away, relay.md in the docs table, remote access in Security, the day's fresh start, and a picture of the pauses strip; every picture retaken on 1.77.4.
+- getting-started.md and install.md say node, and a Mac can be one, where they said build machine.
+
 ## 1.77.4 - 2026-12-07 - patch
 Fixes from the first run from away (M27.7):
 - A long download over a slow link no longer loses its session every minute: the gateway, busy writing to a device at 20 KB/s, read its pings too seldom and took it for silent ("nothing heard for 60 s", why a 20 MB fetch over a phone's hotspot stopped at 3 MiB). A frame written now counts as hearing from the other side, on both ends, and the gateway's writes have the 60 s deadline the device's had.

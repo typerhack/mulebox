@@ -65,7 +65,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | bring back files a job made (a report, screenshots, a build) | `keep:` in `.mulebox.yml` or `--keep <path>`, then `mulebox fetch <job-id>` (section 1d) |
 | see how this project works with mulebox | `mulebox contract` |
 | check the project and the machine before submitting anything | `mulebox doctor` |
-| see the queue | `mulebox queue`; `--json` gives every job with its place and why it waits |
+| see the queue | `mulebox queue`; `--json` gives every job with its place and why it waits; finished jobs are today's after the node's first boot of the day, `mulebox history` has the rest |
 | past results, such as the last pass on main | `mulebox history` (this project; `--all`, `--result`, `--job`, `--search`, `--json`) |
 | one JSON object at the end instead of text | `--json` on `check`, `run`, `wait`, `cancel`, `ok`, `fetch`, `hold` and `logs`: output on stderr, then `{"exit", "notices", ...the result}` on stdout |
 | hold a node for your user, only when they ask (a benchmark, a look by hand) | `mulebox hold <node> --reason "<why>" -- <cmd>` (`--reason` is required for an agent); no job starts there until it ends. With no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for` (2h) |
@@ -78,7 +78,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | stop a job | `mulebox cancel <job-id>` (Ctrl-C on a running `check` also cancels) |
 | see which dev machines are paired for remote access, and this one's trust | `mulebox remote list`, `mulebox remote status` (both `--json`); alone, any time |
 | revoke a paired device (a lost or stolen dev machine) | `mulebox remote revoke <name>`: lowers exposure, so no code and no person needed |
-| work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `logs`, `status`, `cancel`, `fetch` and the other job commands; the owner's commands work at home only (`remote.not_allowed`). `MULEBOX_ROUTE=ssh` or `relay` forces a way |
+| work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `status`, `logs`, `events`, `ok`, `cancel`, `fetch` (its own jobs' files) and reading `queue`, `history` and `projects`; steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at home only (`remote.not_allowed`). `MULEBOX_ROUTE=ssh` or `relay` forces a way |
 | pair this dev machine for remote access | only your user: `mulebox remote pair` at home, at a terminal, with their authenticator app. Never ask them for a 2FA code unless they want that action; a code given for one action (`--code`) is for that one |
 
 - The job's output arrives on stdout as if it ran locally; mulebox's own status lines go to
@@ -187,7 +187,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `remote.away_off` | 3 | away mode is off, so the node holds no connection to the relay | ask your user: away mode is turned on at home (`mulebox remote-gateway away on` on the node) |
 | `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session |
 | `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node |
-| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node; the coordinator's service holds the remote entry (docs/install.md, Remote access, the gateway) |
+| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node, then `mulebox service restart coordinator`; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service) |
 | `relay.unreachable` | 3 | the relay did not answer, or its address is not valid | check this network reaches the relay's address (`mulebox remote status`), then again |
 | `relay.refused` | 3 | the relay refused the connection (over its limits, or not accepted by the node) | wait a minute and run it again |
 | `relay.not_root` | 2 | this relay command changes the VPS and needs root | for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...` |

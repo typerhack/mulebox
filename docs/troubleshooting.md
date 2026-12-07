@@ -61,6 +61,19 @@ code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-
 | `compose:` services cannot reach each other (`Host is unreachable`), or a published port resets, while `docker0` containers work | NetworkManager is managing Docker's `br-*` bridges and detaches their ports. Check with `journalctl -u NetworkManager \| grep detached`; `docker network create` with no mulebox shows the same thing. Fix, as root: put `[keyfile]` and `unmanaged-devices=interface-name:br-*;interface-name:veth*` in a file in `/etc/NetworkManager/conf.d/` and reload NetworkManager. New bridges then work; profiles left from before do no harm |
 | npm, pnpm or `node` fail with `ETIMEDOUT` after about 3 s while `curl` reaches the same address | connections take longer than Node's limit per address (250 ms), as they can over a VPN or a slow network. Add `NODE_OPTIONS = "--network-family-autoselection-attempt-timeout=5000"` under `[job_env]` in `node.toml` and restart the worker |
 
+## Remote access (from away)
+
+| What you see | What to do |
+| --- | --- |
+| stderr says `going through the relay` while you are at home | The node did not answer on its ssh port within 2 s. `MULEBOX_ROUTE=ssh` forces ssh; check the node is on and on this network |
+| `[remote.away_off]` (exit 3) | Away mode is off on the node. Your user turns it on at home: `mulebox remote-gateway away on --for 12h` on the node, with a code from their authenticator app |
+| `[relay.unreachable]` or `[relay.refused]` (exit 3) | Check this network reaches the relay's address (`mulebox remote status`), wait a minute and run it again. A relay switched off answers like this too |
+| `[remote.session]` or `[remote.session_ended]` (exit 3) | Run the command again. An upload or `mulebox fetch` goes on where it stopped |
+| `[remote.entry_down]` (exit 1) | The gateway cannot reach the coordinator. On the node: `mulebox service status`, then `mulebox service restart coordinator` ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)) |
+| `[remote.not_allowed]` | That command works at home only: steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands |
+| `[remote.project_not_allowed]` | This dev machine may use from away only projects it ran at home before. Run the project once at home |
+| `[remote.revoked]` or `[remote.trust_expired]` | Pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app |
+
 ## Reporting a problem
 
 `mulebox feedback draft <job-id> --summary "what happened"` writes a report with personal details
