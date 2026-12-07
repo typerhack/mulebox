@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import dev_machine, route, sshio, upload_resume
+from mulebox.client import dev_machine, download_resume, route, sshio, upload_resume
 from mulebox.common import device_ssh, error_codes, relay_call, ssh, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
@@ -152,6 +152,8 @@ class Remote:
         return self._send_file([self.program, "rpc-upload-plan", job_id], path)
 
     def upload_delta(self, job_id: str, path: Path, sha256: str, digest: str) -> Message:
+        if self.route.relay:  # a drop through the relay resumes, not starts again
+            return upload_resume.send(self, job_id, path, sha256, digest=digest)
         return self._send_file([self.program, "rpc-upload-delta", job_id, sha256, digest], path)
 
     def project_home(self, *args: str) -> ssh.RemoteResult:
@@ -164,7 +166,14 @@ class Remote:
         return result
 
     def download_files(self, job_id: str, dest: Path) -> None:
-        """The files `job_id` kept, written to `dest` as they arrive (`mulebox fetch`)."""
+        """The files `job_id` kept, written to `dest` as they arrive (`mulebox fetch`); through
+        the relay, resuming after a drop (client/download_resume.py)."""
+        if self.route.relay:
+            download_resume.fetch(self, job_id, dest)
+            return
+        self.download_whole(job_id, dest)
+
+    def download_whole(self, job_id: str, dest: Path) -> None:
         argv = [self.program, "rpc-download-files", job_id]
         command = (self.route.command(argv)
                    or ssh.ssh_command(self.target, argv, self.connect_timeout_s, self.options))

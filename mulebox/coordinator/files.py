@@ -5,11 +5,15 @@ The worker packs what a job's `keep:` named into one tar.gz and sends it once wi
 `<staging>/files/<job_id>.tar.gz` through Staging.write_verified (checked, then renamed). The
 result says what went in (`files`: count, bytes, what was left out), kept on the job's row.
 `rpc-download-files <job>` hands the pack to a dev machine. Packs go `files_days` after their
-job finished, in the same sweep as logs (retention.py).
+job finished, in the same sweep as logs (retention.py). `rpc-download-resume` names the pack's
+sha256, kept beside it (`<job_id>.tar.gz.sha256`, with the pack's size, time and inode) so a
+request repeated, at the pack's end say, does not read the whole pack again.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import sqlite3
 import stat
@@ -31,6 +35,8 @@ from mulebox.coordinator.validate import check_job_id
 FOLDER = "files"
 SUFFIX = ".tar.gz"
 MAX_BYTES = 1 << 30  # a pack, compressed; the worker's keep_files_max is on the files' own size
+_DIGEST = ".sha256"
+_DIGEST_MOST = 256
 _ACTIVE = {state.value for state in ACTIVE_STATES}
 
 
@@ -89,6 +95,64 @@ def record(conn: sqlite3.Connection, job: dict[str, Any], body: dict[str, Any]) 
 
 def send(store: Store, staging: Staging, job_id: str, out: BinaryIO) -> int:
     """Write a finished job's pack to `out`; the number of bytes."""
+    total = 0
+    with _finished_pack(store, staging, job_id) as handle:
+        while chunk := handle.read(1 << 20):
+            out.write(chunk)
+            total += len(chunk)
+    return total
+
+
+def send_from(store: Store, staging: Staging, job_id: str, offset_word: str,
+              out: BinaryIO) -> int:
+    """A download that resumes after a drop (design.md, Transfers): one line with the pack's
+    size and sha256, then its bytes from `offset_word` on; the number of bytes sent."""
+    if not offset_word.isdigit() or len(offset_word) > 12:
+        raise BadRequest("the offset must be a whole number")
+    offset = int(offset_word)
+    with _finished_pack(store, staging, job_id) as handle:
+        size = os.fstat(handle.fileno()).st_size
+        if offset > size:
+            raise BadRequest(f"the offset {offset} is past the pack's {size} bytes")
+        sha256 = _pack_sha256(staging, job_id, handle)
+        out.write(json.dumps({"size": size, "sha256": sha256}).encode() + b"\n")
+        handle.seek(offset)
+        total = 0
+        while chunk := handle.read(1 << 20):
+            out.write(chunk)
+            total += len(chunk)
+    return total
+
+
+def _pack_sha256(staging: Staging, job_id: str, handle: BinaryIO) -> str:
+    """The sha256 of the open pack, from the file beside it when that names this very pack,
+    else hashed and written there (module docstring)."""
+    found = os.fstat(handle.fileno())
+    stamp = f"{found.st_size} {found.st_mtime_ns} {found.st_ino}"
+    side = _name(job_id) + _DIGEST
+    with staging.folder(folder(staging)) as dir_fd:
+        try:
+            fd = os.open(side, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
+            with os.fdopen(fd, "rb") as kept_file:
+                said = kept_file.read(_DIGEST_MOST).decode("ascii").split(" ", 1)
+            if len(said) == 2 and said[1] == stamp and len(said[0]) == 64:
+                return said[0]
+        except (OSError, UnicodeDecodeError):
+            pass
+        handle.seek(0)
+        sha256 = hashlib.file_digest(handle, "sha256").hexdigest()
+        temp = f".{side}.{os.getpid()}"
+        fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC,
+                     0o640, dir_fd=dir_fd)
+        with os.fdopen(fd, "wb") as kept_file:
+            kept_file.write(f"{sha256} {stamp}".encode())
+        os.replace(temp, side, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+    return sha256
+
+
+@contextmanager
+def _finished_pack(store: Store, staging: Staging, job_id: str) -> Iterator[BinaryIO]:
+    """A finished job's pack open to read; NotFound (job.no_files) when it has none."""
     job = store.get_job(job_id)
     if job is None:
         raise NotFound(f"no job {job_id}")
@@ -96,17 +160,14 @@ def send(store: Store, staging: Staging, job_id: str, out: BinaryIO) -> int:
         raise Conflict(f"job {job_id} is still {job['state']}; fetch its files once it ended")
     missing = (f"job {job_id} has no kept files: it named none, kept none, or they went after "
                "the coordinator's files_days")
-    total = 0
     if not job.get("keep_files"):
         raise NotFound(missing, error_code="job.no_files")
-    try:
-        with staging.open_in(folder(staging), _name(job_id), missing) as handle:
-            while chunk := handle.read(1 << 20):
-                out.write(chunk)
-                total += len(chunk)
-    except NotFound:  # only opening raises it
-        raise NotFound(missing, error_code="job.no_files") from None
-    return total
+    with ExitStack() as stack:
+        try:
+            handle = stack.enter_context(staging.open_in(folder(staging), _name(job_id), missing))
+        except NotFound:
+            raise NotFound(missing, error_code="job.no_files") from None
+        yield handle
 
 
 @contextmanager
@@ -157,6 +218,7 @@ def job_ids(staging: Staging) -> list[str]:
 
 def remove(staging: Staging, job_id: str) -> None:
     remove_tree(folder(staging) / _name(job_id), staging.roots)
+    remove_tree(folder(staging) / (_name(job_id) + _DIGEST), staging.roots)
 
 
 def status_fields(job: dict[str, Any]) -> dict[str, Any]:

@@ -5,7 +5,8 @@ The first try sends the whole file from 0. When the connection drops, the client
 where to go on (the same stream with nothing to send, at the file's end: the node answers
 `resume_at`, or takes the upload when all of it had arrived) and sends the rest, waiting a little
 longer each time, at most TRIES drops in all. A gateway from before resuming refuses the stream
-before anything is sent; then the snapshot goes the old way, whole.
+before anything is sent; then the snapshot goes the old way, whole. A delta (only the files
+that changed, client/delta.py) goes the same way, as `rpc-upload-delta-resume`.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ TRIES = 6
 MOST_CALLS = 4 * TRIES  # however the node answers, never more than this
 WAIT_MOST_S = 20.0
 OP = "rpc-upload-resume"
+DELTA_OP = "rpc-upload-delta-resume"
 
 
 class UploadError(MuleboxError):
@@ -32,17 +34,20 @@ class UploadError(MuleboxError):
 
 
 def send(remote: Any, job_id: str, path: Path, sha256: str,
-         sleep: Callable[[float], None] = time.sleep) -> Message:
-    """Send `path` as `job_id`'s snapshot through `remote` (client/remote.py); its reply."""
+         sleep: Callable[[float], None] = time.sleep, digest: str | None = None) -> Message:
+    """Send `path` as `job_id`'s snapshot through `remote` (client/remote.py), or with `digest`
+    as its delta; the reply."""
     size = path.stat().st_size
     offset, drops, stuck, best = 0, 0, 0, 0
+    named = [job_id, sha256] if digest is None else [job_id, sha256, digest]
+    op, old = (OP, "rpc-upload") if digest is None else (DELTA_OP, "rpc-upload-delta")
     for call in range(MOST_CALLS):
-        argv = [remote.program, OP, job_id, sha256, str(size), str(offset)]
+        argv = [remote.program, op, *named, str(size), str(offset)]
         try:
             reply = remote.send_file_from(argv, path, offset)
         except RelayRefused as exc:
             if exc.error_code == "remote.not_allowed" and call == 0:
-                return remote.send_file([remote.program, "rpc-upload", job_id, sha256], path)
+                return remote.send_file([remote.program, old, *named], path)
             raise
         except ssh.SSHUnavailable:
             drops += 1
