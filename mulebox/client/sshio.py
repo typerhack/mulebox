@@ -44,6 +44,7 @@ def run_with_file(
     Raises SSHUnavailable on exit 255; any other exit code is returned (check it with
     `check_exit` after reading the reply on stdout). `command` runs in place of ssh (the relay).
     """
+    relay = command is not None  # the relay's link answers in place of ssh
     command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     with open(source, "rb") as stdin:
         try:
@@ -52,7 +53,7 @@ def run_with_file(
             )
         except OSError as exc:
             raise ssh.cannot_start(exc) from exc
-    if command and proc.returncode != 0:
+    if relay and proc.returncode != 0:
         relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
     if proc.returncode == 255:
         check_exit(target, argv, 255, proc.stderr)
