@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.6 - 2026-12-07 - patch
+- Roadmap M27.19: `relay install` on an installed relay no longer to suggest `home add` (which would cut the coordinator off), and relay.md to say how to upgrade the relay; found upgrading the owner's relay to 1.77.5.
+
 ## 1.77.5 - 2026-12-07 - patch
 Docs, skill and pictures brought up to date (the user's ask, with the release):
 - install.md and relay.md no longer say the route through the relay comes next; install.md, agents.md and the skill say which commands work from away (running, following, cancelling and fetching its own jobs, reading the queue) and which only at home (`remote.not_allowed`), that transfers go on after a drop, and that a device fetches only its own jobs' files.
