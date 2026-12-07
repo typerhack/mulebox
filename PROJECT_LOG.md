@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.72.0 - 2026-12-07 - minor
+- The client's route (M27.7, part 1): on a dev machine paired through a relay, a command whose node does not answer at home (its ssh port, tried for 0.6 s; a jump host or proxy command is left to ssh) goes through the relay by itself, and says so on stderr. Every job command works that way, `check`, `run`, `wait`, `logs`, `status`, `cancel`, `fetch`: a request runs as `mulebox-link call <stream> ...` in place of the ssh command, with the same stdin, stdout and exit codes (client/route.py). The owner's commands stay at home (`remote.not_allowed`, before anything is sent). `MULEBOX_ROUTE=ssh|relay|auto` forces a way.
+- The link's own failure, its last stderr line `mulebox-link: ... [<code>]`, becomes that error code with its fix; an unreachable one reads as a node out of reach, as over ssh (common/relay_call.py).
+- agents.md, install.md (Using it from away), design.md (The route as built) and phases.md follow.
+
 ## 1.71.4 - 2026-12-07 - patch
 - Roadmap: the user's decisions on remote access. M27.14, projects from away picked by the owner once with one 2FA code, a new project added from away with one code, never asked again after; M27.15, `mulebox remote setup` an agent can drive, with the root steps in one script and the relay's domain asked when it exists; M27.16, the README and docs for remote access. design.md, Decided, 3, follows. Docs only.
 

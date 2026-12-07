@@ -281,11 +281,15 @@ from the skill alone.
       a real VPS, install with `--docker`, the check passes, and uninstall leaves no container,
       image, volume or file of it.
 - [x] M27.6 The coordinator's gateway (2026-12-07, 1.71.2)
-- [ ] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
+- [~] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two
       connections, control and bulk, so a cancel or heartbeat never waits behind an upload;
       transfers in 4 MB chunks that resume after a drop, 256 KB frames, compression before
       encryption; heartbeats every 20 s.
+      Part 1 built 2026-12-07 (1.72.0): the route (client/route.py, common/relay_call.py), every
+      job command through `mulebox-link call` when the node does not answer at home, with tests
+      and the real client through the real link, relay, gateway and coordinator end to end. Next:
+      the held session, then control and bulk, chunks and compression.
 - [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two

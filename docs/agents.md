@@ -78,6 +78,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | stop a job | `mulebox cancel <job-id>` (Ctrl-C on a running `check` also cancels) |
 | see which dev machines are paired for remote access, and this one's trust | `mulebox remote list`, `mulebox remote status` (both `--json`); alone, any time |
 | revoke a paired device (a lost or stolen dev machine) | `mulebox remote revoke <name>`: lowers exposure, so no code and no person needed |
+| work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `logs`, `status`, `cancel`, `fetch` and the other job commands; the owner's commands work at home only (`remote.not_allowed`). `MULEBOX_ROUTE=ssh` or `relay` forces a way |
 | pair this dev machine for remote access | only your user: `mulebox remote pair` at home, at a terminal, with their authenticator app. Never ask them for a 2FA code unless they want that action; a code given for one action (`--code`) is for that one |
 
 - The job's output arrives on stdout as if it ran locally; mulebox's own status lines go to

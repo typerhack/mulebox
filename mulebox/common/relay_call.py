@@ -1,0 +1,56 @@
+"""What `mulebox-link call` says about itself, told apart from what the node's command says.
+
+Through the relay (client/route.py), a request runs as `mulebox-link call <stream> ...` in place
+of the ssh command: the node's command's stdout, stderr and exit code come back as they would over
+ssh. When the link itself fails or the gateway refuses (not paired, away mode off, the relay out
+of reach, a revoked device), it says so on its last stderr line, `mulebox-link: <why> [<code>]`,
+and exits 2, 3 or 4. Those become errors with that code, so the fix is the code's own
+(error_codes.py); an unreachable one is an SSHUnavailable, as every caller already reads a node
+out of reach.
+"""
+
+from __future__ import annotations
+
+import re
+
+from mulebox.common import error_codes
+from mulebox.common.errors import MuleboxError
+
+PREFIX = "mulebox-link: "
+_CODE = re.compile(r"\[([a-z_]+\.[a-z_]+)\]\s*$")
+
+
+class RelayRefused(MuleboxError):
+    """The gateway or the link refused the request (not paired, not open from away, a limit)."""
+
+    error_code = "remote.not_allowed"
+
+
+def said(stderr: bytes) -> tuple[str, str | None] | None:
+    """The link's own last line, as (message, code), or None when it said nothing of its own."""
+    lines = stderr.decode("utf-8", errors="replace").strip().splitlines()
+    for line in reversed(lines):
+        if line.startswith(PREFIX):
+            text = line.removeprefix(PREFIX).strip()
+            found = _CODE.search(text)
+            code = found.group(1) if found and found.group(1) in error_codes.CODES else None
+            return (_CODE.sub("", text).strip() if found else text), code
+    return None
+
+
+def unreachable(code: str | None) -> bool:
+    known = error_codes.CODES.get(code or "")
+    return code is None or (known is not None and known.exit == error_codes.UNREACHABLE)
+
+
+def raise_said(stderr: bytes, unavailable: type[MuleboxError]) -> None:
+    """Raise the link's own failure, if it wrote one: `unavailable` (the ssh module's
+    SSHUnavailable) for a node out of reach, RelayRefused otherwise."""
+    found = said(stderr)
+    if found is None:
+        return
+    message, code = found
+    text = f"through the relay: {message}"
+    if unreachable(code):
+        raise unavailable(text, error_code=code or "relay.unreachable")
+    raise RelayRefused(text, error_code=code)

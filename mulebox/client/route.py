@@ -1,0 +1,117 @@
+"""Which way a request reaches the coordinator (design.md, Remote access through a relay, Speed):
+ssh when the node answers at home, else the relay, through `mulebox-link call`.
+
+The link takes the place of the ssh command: `mulebox-link call <stream> <word>...` gives the node's
+stdout, stderr and exit code back as ssh would, so every request (`rpc`, the uploads, `rpc-download-
+files`) goes either way unchanged. Only those streams are open from away (the gateway's allow.rs
+and the coordinator's principal.py); anything else, the owner's commands included, is said to be
+for home before anything is sent.
+
+The choice, per process, in well under a second:
+- `MULEBOX_ROUTE=ssh` or `relay` forces one; `auto` (the default) chooses.
+- Not paired with this coordinator through a relay (`~/.mulebox/remote/`): ssh, as before.
+- The node's ssh port answers within PROBE_S: ssh. A config that reaches it through a jump host or
+  a proxy command is left to ssh too, as its address says nothing about where the node is.
+- Else the relay. A relay that fails never falls back to anything else.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import socket
+import sys
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from mulebox.common import rust_bins, ssh, ssh_mux
+from mulebox.common.relay_call import RelayRefused
+
+ENV = "MULEBOX_ROUTE"
+PROBE_S = 0.6
+OPEN_FROM_AWAY = frozenset({"rpc", "rpc-upload", "rpc-upload-plan", "rpc-upload-delta",
+                            "rpc-download-files"})
+_VIA = ("proxyjump", "proxycommand")
+_NOT_SET = {"", "none"}
+
+
+@dataclass(frozen=True)
+class Route:
+    """`link` is the mulebox-link program when requests go through the relay; None for ssh."""
+
+    link: str | None = None
+
+    @property
+    def relay(self) -> bool:
+        return self.link is not None
+
+    def command(self, argv: Sequence[str]) -> list[str] | None:
+        """The command that runs `argv` (the node's program, then its words) through the relay,
+        or None for ssh, where the caller builds the ssh command as always."""
+        if self.link is None:
+            return None
+        op, words = (argv[1], list(argv[2:])) if len(argv) > 1 else ("", [])
+        if op not in OPEN_FROM_AWAY:
+            raise RelayRefused(
+                f"`mulebox {op}` reaches the node only at home: it is not open from away",
+                error_code="remote.not_allowed")
+        return [self.link, "call", op, *words]
+
+
+SSH = Route()
+
+
+def remote_dir(home: Path | None = None) -> Path:
+    return (home or Path.home()) / ".mulebox" / "remote"
+
+
+def paired_with(target: str, home: Path | None = None) -> bool:
+    """Whether this dev machine is paired with `target`'s gateway, with a relay to reach it by."""
+    folder = remote_dir(home)
+    try:
+        pairing = json.loads((folder / "pairing.json").read_text())
+    except (OSError, ValueError):
+        return False
+    return (isinstance(pairing, dict) and pairing.get("node") == target
+            and (folder / "relay.json").is_file())
+
+
+def choose(target: str, env: Mapping[str, str] | None = None, home: Path | None = None) -> Route:
+    env = os.environ if env is None else env
+    wanted = (env.get(ENV) or "auto").strip().lower()
+    if wanted not in ("auto", "ssh", "relay"):
+        raise RelayRefused(f"{ENV} is ssh, relay or auto, not {wanted!r}",
+                           error_code="usage.invalid")
+    if wanted == "ssh":
+        return SSH
+    paired = paired_with(target, home)
+    if wanted == "relay" and not paired:
+        raise RelayRefused(f"{ENV}=relay, but this dev machine is not paired with {target} "
+                           "through a relay", error_code="remote.not_paired")
+    if wanted == "auto" and (not paired or answers_at_home(target)):
+        return SSH
+    route = Route(rust_bins.find("mulebox-link", env, home))
+    if wanted == "auto":
+        _say_once(target)
+    return route
+
+
+@lru_cache(maxsize=8)
+def _say_once(target: str) -> None:
+    print(f"mulebox: {target} does not answer at home; going through the relay", file=sys.stderr)
+
+
+@lru_cache(maxsize=8)
+def answers_at_home(target: str) -> bool:
+    """Whether the node's ssh port takes a connection within PROBE_S (no ssh login is made)."""
+    found = ssh_mux.settings(ssh.SSH_BINARY, target)
+    if any(found.get(name, "").lower() not in _NOT_SET for name in _VIA):
+        return True
+    host, port = found.get("hostname") or target, found.get("port") or "22"
+    try:
+        with socket.create_connection((host, int(port)), timeout=PROBE_S):
+            return True
+    except (OSError, ValueError):
+        return False

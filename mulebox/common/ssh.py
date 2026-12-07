@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
-from mulebox.common import disclaim, ssh_mux
+from mulebox.common import disclaim, relay_call, ssh_mux
 from mulebox.common.errors import MuleboxError
 
 ALIVE_INTERVAL_S = 10  # a keepalive every 10 s; 3 unanswered end the connection (~30 s)
@@ -133,15 +133,17 @@ def run_remote(
     check: bool = True,
     options: Sequence[str] = (),
     stdin_file: Path | None = None,
+    command: Sequence[str] | None = None,
 ) -> RemoteResult:
     """Run argv on target and collect its output; `stdin_file` is streamed to its stdin,
     never read into memory.
 
     Raises SSHUnavailable on a connection failure, RemoteTimeout when timeout_s expires,
     and RemoteError on another non-zero exit unless check is False (then the result is
-    returned with its exit code).
+    returned with its exit code). `command` runs in place of the ssh command (client/route.py:
+    the relay's link, which answers as ssh would).
     """
-    command = ssh_command(target, argv, connect_timeout_s, options)
+    command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     io_kwargs: dict = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
     try:
         if stdin_file is not None:
@@ -158,6 +160,8 @@ def run_remote(
     except OSError as exc:
         raise cannot_start(exc) from exc
     result = RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
+    if result.exit_code != 0:
+        relay_call.raise_said(result.stderr, SSHUnavailable)  # the link's own failure
     if result.exit_code == 255 or (check and result.exit_code != 0):
         raise_for_exit(target, argv, result.exit_code, result.stderr)
     return result
@@ -232,6 +236,7 @@ def _check_target(target: str) -> None:
 
 
 def raise_for_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> None:
+    relay_call.raise_said(stderr, SSHUnavailable)  # through the relay: the link's own failure
     detail = _stderr_excerpt(stderr).rstrip(".")  # ssh ends its own lines with one
     suffix = f": {detail}" if detail else ""
     if code == 255:

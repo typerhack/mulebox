@@ -20,8 +20,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import dev_machine, sshio
-from mulebox.common import device_ssh, error_codes, ssh, units
+from mulebox.client import dev_machine, route, sshio
+from mulebox.common import device_ssh, error_codes, relay_call, ssh, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_id
@@ -81,7 +81,9 @@ def remote_program(remote_bin: str) -> str:
 class Remote:
     """The coordinator, over this dev machine's device key when it has one (device_config.py),
     else over the user's own ssh login; `owner=True` always over the user's own login, for the
-    owner's requests a device key may not send (coordinator/principal.py)."""
+    owner's requests a device key may not send (coordinator/principal.py). Away from home, a
+    paired dev machine's requests go through the relay instead (client/route.py); the owner's
+    never do."""
 
     def __init__(self, config: ClientConfig, heartbeat_s: float = HEARTBEAT_S, *,
                  owner: bool = False) -> None:
@@ -91,6 +93,7 @@ class Remote:
         self.heartbeat_s = heartbeat_s
         self.options = ([] if owner else
                         device_ssh.options(config.device_key, config.coordinator))
+        self.route = route.SSH if owner else route.choose(config.coordinator)
 
     def call(self, msg: Message) -> Message:
         if msg.type != MessageType.SUBMIT:  # a submit says it in its own fields
@@ -104,6 +107,7 @@ class Remote:
             connect_timeout_s=self.connect_timeout_s,
             check=False,
             options=self.options,
+            command=self.route.command(argv),
         )
         return self._reply(argv, msg, result)
 
@@ -112,7 +116,7 @@ class Remote:
         argv = [self.program, "version"]
         result = ssh.run_remote(self.target, argv, timeout_s=CALL_TIMEOUT_S,
                                 connect_timeout_s=self.connect_timeout_s, check=False,
-                                options=self.options)
+                                options=self.options, command=self.route.command(argv))
         sshio.check_exit(self.target, argv, result.exit_code, result.stderr)
         return result.stdout.decode("utf-8", errors="replace").strip()
 
@@ -130,14 +134,15 @@ class Remote:
         argv = [self.program, "project-home", *args]
         result = ssh.run_remote(self.target, argv, timeout_s=PROJECT_TIMEOUT_S,
                                 connect_timeout_s=self.connect_timeout_s, check=False,
-                                options=self.options)
+                                options=self.options, command=self.route.command(argv))
         sshio.check_exit(self.target, argv, result.exit_code, result.stderr)
         return result
 
     def download_files(self, job_id: str, dest: Path) -> None:
         """The files `job_id` kept, written to `dest` as they arrive (`mulebox fetch`)."""
         argv = [self.program, "rpc-download-files", job_id]
-        command = ssh.ssh_command(self.target, argv, self.connect_timeout_s, self.options)
+        command = (self.route.command(argv)
+                   or ssh.ssh_command(self.target, argv, self.connect_timeout_s, self.options))
         with open(dest, "xb") as out:
             try:
                 proc = subprocess.run(command, stdout=out, stderr=subprocess.PIPE,
@@ -147,6 +152,8 @@ class Remote:
                                        f"{DOWNLOAD_TIMEOUT_S:.0f} s") from exc
             except OSError as exc:
                 raise ssh.cannot_start(exc) from exc
+        if proc.returncode != 0:
+            relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
         if proc.returncode == 255:
             sshio.check_exit(self.target, argv, 255, proc.stderr)
         if proc.returncode != 0:
@@ -158,7 +165,7 @@ class Remote:
     def _send_file(self, argv: list[str], path: Path) -> Message:
         result = sshio.run_with_file(
             self.target, argv, path, connect_timeout_s=self.connect_timeout_s,
-            options=self.options,
+            options=self.options, command=self.route.command(argv),
         )
         return self._reply(argv, None, result)
 
@@ -169,9 +176,10 @@ class Remote:
         return self._watch(msg, job_id)
 
     def _watch(self, msg: Message, job_id: str) -> Iterator[Message]:
+        argv = [self.program, "rpc"]
         stream = sshio.Duplex(
-            self.target, [self.program, "rpc"], connect_timeout_s=self.connect_timeout_s,
-            options=self.options,
+            self.target, argv, connect_timeout_s=self.connect_timeout_s,
+            options=self.options, command=self.route.command(argv),
         )
         stop = threading.Event()
         beats = threading.Thread(target=self._beat, args=(stream, job_id, stop), daemon=True)
