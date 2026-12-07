@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.71.1 - 2026-12-07 - patch
+- A gateway test failed now and then in CI (Linux ARM, macOS Intel): a device revoked mid-stream was cut off by the relay, as its token was listed out, before the gateway's bye reached it. Both are the device cut off; the test takes either, and still checks that the node's request was closed and the device cannot come back.
+
 ## 1.71.0 - 2026-12-07 - minor
 - Security (found in review of M27.6): the sudo rule that lets the node's user run the gateway's `request` as the gateway's user let anything running as that user, a job included, turn away mode on or raise a device's limits. The gateway now takes `away_on`, and a `limits` change that raises any limit, only with the owner's 2FA code in the request (crates/mulebox-gateway exposure.rs); wrong codes count with pairing's, so five lock codes for 15 minutes. Away off, status, lower limits, revoking and `relay_forget` pass without one, as they lower exposure.
 - Reviewed by Sol: no request raises exposure without the code now; an away length out of range is refused before the code is taken, so it does not use the code up.
