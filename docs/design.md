@@ -2258,6 +2258,21 @@ own program in place of the gateway. Asked of Sol and Fable; both agreed on this
   write its sudoers rule (checked with `visudo -c`) and its settings (`/etc/mulebox/`: the node
   user's upgrade folder). From then on setup runs `sudo -n mulebox-gateway-upgrade` after it
   stages a release, and an agent never needs a person for a release.
+- **As built (1.76.0):** crates/mulebox-release (the upgrader, the maintainer's
+  `mulebox-release keygen|sign|verify`, the manifest and signature shared with `mulebox-link
+  verify-release`), tools/sign_release.py, client/gateway_upgrade.py (setup's step). Exit codes
+  0 upgraded or already, 1 failed (switched back), 2 usage, 4 refused; the last line
+  `mulebox-gateway-upgrade: <outcome>: <words>`. Versions in `/usr/local/lib/mulebox-gateway/`
+  with `state.json`; the gateway installed by hand before is kept there as `before`.
+  From Sol's review: the oldest version it installs is its own (it is upgraded with the gateway),
+  so no first run goes back; a `state.json` it cannot read refuses; both binaries are checked
+  before anything changes; the state names a version only once its service held, so a run
+  stopped half way is done again by the next, and the same version again finishes upgrading
+  the upgrader; its output never stops it; switching back always restarts the service. The
+  signing tool signs only a release with every program for every target.
+  On the dev machine, setup runs the upgrader every time it is installed (the same version again
+  only finishes a stopped run), and never offers the one-time line where the node runs a gateway
+  newer than its own release, so the upgrader's own version is never below the gateway's.
 - **What a job can still do** with the rule: install a newer genuine release than the one there,
   which setup would do anyway. Linux only for now, as the gateway's service is systemd's; the
   relay on a VPS gets the same later.

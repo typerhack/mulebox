@@ -95,19 +95,20 @@ def put_here(folder: Path, name: str, body: bytes) -> Path:
     return path
 
 
-def _node(target: str, script: str) -> str:
+def on_node(target: str, script: str) -> str:
+    """`script` run by sh on the node over ssh; its stdout."""
     return ssh.run_remote(target, ["sh", "-c", script], timeout_s=TIMEOUT_S,
                           connect_timeout_s=CONNECT_S).stdout.decode("utf-8", "replace").strip()
 
 
 def node_target(target: str) -> str | None:
     """The build the node takes, from its `uname -s` and `uname -m`."""
-    system, _, machine = _node(target, "uname -s; uname -m").partition("\n")
+    system, _, machine = on_node(target, "uname -s; uname -m").partition("\n")
     return rust_release.target_of(system, machine)
 
 
 def node_has(target: str, name: str, version: str) -> bool:
-    found = _node(target, f'"$HOME/{BIN}/{name}" --version 2>/dev/null || true')
+    found = on_node(target, f'"$HOME/{BIN}/{name}" --version 2>/dev/null || true')
     return found == _version_line(name, version)
 
 
@@ -170,8 +171,12 @@ def run(target: str, say: Say, version: str | None = None, **ways) -> list[str]:
     """Both sides; never raises for what is missing, as only remote access needs them."""
     version = version or get_version()
     done: list[str] = []
+    from mulebox.client import gateway_upgrade  # it builds on this module
+
+    link = Path.home() / BIN / "mulebox-link"
     for side in (lambda: for_node(target, say, version, **ways),
-                 lambda: for_here(say, version, **ways)):
+                 lambda: for_here(say, version, **ways),
+                 lambda: gateway_upgrade.run(target, say, version, link, **ways) and []):
         try:
             done += side()
         except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:

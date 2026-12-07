@@ -11,6 +11,8 @@
 //!     mulebox-link key --out <path>   make the device key there (never over a file), print its
 //!                                     public half as JSON; the private key never leaves the file
 //!     mulebox-link qr                 the text on stdin as a QR code for a terminal
+//!     mulebox-link verify-release <manifest> <sig>   a release's manifest checked with the keys
+//!                                     compiled in (M27.17); prints the manifest, exit 4 if not
 //!
 //! Exit 0, 1 when it could not, 2 for a usage error.
 
@@ -26,7 +28,7 @@ mod hold;
 mod local;
 mod pool;
 
-const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | hold [--dir <dir>] | call [--dir <dir>] \
+const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | verify-release <manifest> <sig> | hold [--dir <dir>] | call [--dir <dir>] \
                      <op> [<word>...]";
 
 fn main() -> ExitCode {
@@ -43,6 +45,9 @@ fn main() -> ExitCode {
         }
         ["key", "--out", path] => make_key(Path::new(path)),
         ["qr"] => draw_qr(),
+        ["verify-release", manifest, sig] => {
+            return verify_release(Path::new(manifest), Path::new(sig));
+        }
         ["hold"] => return hold::run(&call::default_dir()),
         ["hold", "--dir", dir] => return hold::run(Path::new(dir)),
         ["call", "--dir", dir, op, words @ ..] => return call::run(Path::new(dir), op, words),
@@ -87,4 +92,25 @@ fn draw_qr() -> Result<(), String> {
     let picture = mulebox_common::qr::draw(text.trim()).map_err(|e| format!("{e} on stdin"))?;
     println!("{picture}");
     Ok(())
+}
+
+/// Prints the manifest, signature checked, for setup to take the upgrader's SHA-256 from.
+fn verify_release(manifest: &Path, sig: &Path) -> ExitCode {
+    let read = |p: &Path| std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()));
+    let checked = read(manifest).and_then(|bytes| {
+        let sig =
+            String::from_utf8(read(sig)?).map_err(|_| "the signature is not text".to_owned())?;
+        mulebox_release::signature::verify(&bytes, &sig, mulebox_release::keys::TRUSTED)?;
+        mulebox_release::manifest::Manifest::parse(&bytes)
+    });
+    match checked.and_then(|m| serde_json::to_string(&m).map_err(|e| e.to_string())) {
+        Ok(json) => {
+            println!("{json}");
+            ExitCode::SUCCESS
+        }
+        Err(why) => {
+            eprintln!("mulebox-link: {why} [release.unsigned]");
+            ExitCode::from(4)
+        }
+    }
 }
