@@ -82,9 +82,12 @@ def test_a_broken_repository_makes_the_project_folder_again(paths, tmp_path):
     repo = paths.projects / "example-app" / "repo.git"
     (repo / "HEAD").write_text("")  # a cut mid-write: git no longer sees a repository here
     for obj in (repo / "objects").rglob("*"):
-        if obj.is_file():
-            obj.chmod(0o644)
-            obj.write_bytes(b"")
+        try:  # git's own maintenance, in the background, may remove a lock file meanwhile
+            if obj.is_file():
+                obj.chmod(0o644)
+                obj.write_bytes(b"")
+        except FileNotFoundError:
+            continue
     synced = _send(paths, tmp_path, notes)
     assert "the project's folder" in notes[-1]
     assert (synced.tree / "README.md").read_text() == "hello\n"
