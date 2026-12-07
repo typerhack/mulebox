@@ -152,7 +152,6 @@ class ClientConfig:
     remote_bin: str = DEFAULT_REMOTE_BIN
     connect_timeout_s: int = 10
     feedback_repo: str | None = None
-    feedback_off: tuple[str, ...] = ()  # projects whose problems are never posted
     device_key: str | None = None  # mulebox's own key for the node (common/device_config.py)
     device_name: str | None = None
 
@@ -261,8 +260,10 @@ def _client_config(path: Path) -> ClientConfig:
         remote_bin=reader.text("remote_bin", DEFAULT_REMOTE_BIN),
         connect_timeout_s=reader.integer("connect_timeout_s", 10, 1, 300),
         feedback_repo=reader.text("feedback_repo", None),
-        feedback_off=reader.strings("feedback_off"),
     )
+    # Read and ignored since 1.74.0, so a file that still has it loads: every project posts, its
+    # names checked out of the text (feedback.check_clean), a client's as any other's.
+    reader.strings("feedback_off")
     reader.finish()
     device = device_config.load(path)  # beside it, not in it: older clients read this file
     if device is None:
