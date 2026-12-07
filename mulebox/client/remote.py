@@ -95,7 +95,23 @@ class Remote:
                         device_ssh.options(config.device_key, config.coordinator))
         self.route = route.SSH if owner else route.choose(config.coordinator)
 
+    def _at_home_after_all(self, exc: ssh.SSHUnavailable) -> bool:
+        """After the relay failed with nothing sent: over ssh from now on, if the node answers
+        at home (client/route.py, retry_at_home)."""
+        if not route.retry_at_home(self.route, self.target, getattr(exc, "error_code", None)):
+            return False
+        self.route = route.SSH
+        return True
+
     def call(self, msg: Message) -> Message:
+        try:
+            return self._call(msg)
+        except ssh.SSHUnavailable as exc:
+            if not self._at_home_after_all(exc):
+                raise
+            return self._call(msg)
+
+    def _call(self, msg: Message) -> Message:
         if msg.type != MessageType.SUBMIT:  # a submit says it in its own fields
             msg = replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})
         argv = [self.program, "rpc"]
@@ -163,6 +179,14 @@ class Remote:
                                    "not_found", error_code="job.no_files")
 
     def _send_file(self, argv: list[str], path: Path) -> Message:
+        try:
+            return self._send_file_once(argv, path)
+        except ssh.SSHUnavailable as exc:
+            if not self._at_home_after_all(exc):
+                raise
+            return self._send_file_once(argv, path)
+
+    def _send_file_once(self, argv: list[str], path: Path) -> Message:
         result = sshio.run_with_file(
             self.target, argv, path, connect_timeout_s=self.connect_timeout_s,
             options=self.options, command=self.route.command(argv),

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.73.2 - 2026-12-07 - patch
+- The route no longer sends a command to the relay when the node is at home but slow to answer once: an agent's `mulebox hold` failed with `remote.away_off` while its `run` and `check` went over ssh. The check at home waits 2 s, not 0.6 s (a lost connection packet is sent again after 1 s), and a relay chosen by itself that fails before anything was sent (away mode off, out of reach) gives way to ssh when the node answers within 3 s then, said on stderr.
+
 ## 1.73.1 - 2026-12-07 - patch
 - A power-cut test no longer fails when git's background maintenance removes its lock file while the test empties the repository's objects (seen once in CI on macOS).
 
