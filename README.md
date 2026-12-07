@@ -120,7 +120,8 @@ path from nothing to a passing project, in order: [getting-started.md](docs/gett
 Two kinds of machine:
 
 - the **dev machine**: where you and your agents edit code: a laptop, a desktop or another Linux PC. It runs only the
-  `mulebox` command, which talks to the nodes over ssh.
+  `mulebox` command, which talks to the nodes over ssh at home, or through your relay away
+  from home.
 - **nodes**: the Linux machines and Macs that run the jobs. Each runs a
   **worker**, which runs jobs. One node is also the **coordinator**: it holds the line of jobs
   and their history, and serves the dashboard.
@@ -481,6 +482,9 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   waiting in line each name the agent and its session, the dev machine, the project and the
   reason, in a strip on every dashboard page and in the waiting job's reason. An agent must give
   `--reason`; a person may leave it out. Resume from the strip, asked twice.
+
+  ![The pauses strip: every node stopped for an upgrade, an upgrade waiting for build-2, a hold waiting for build-1, build-2 draining, example-app paused by Claude Code with its session and reason, and one job paused by Codex](docs/images/pauses-light.png)
+
 - **Everything at once**: the dashboard's Queue actions pause or resume every machine, and freeze or
   resume every running job.
 - **Upgrades in line**: `mulebox setup <node> --queued` waits its turn like a job, next by default or
@@ -503,7 +507,8 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the busiest
   cores; memory with what jobs use and swap; disk with Docker's share; network in and out; every
   machine with its slots and what it offers.
-- **Tabs**: Queue, Failed, Passed and Recent, with live counts.
+- **Tabs**: Queue, Failed, Passed and Recent, with live counts. After the node's first boot of a
+  day they start empty; older jobs are in History.
 - **History** with search and filters you can share as a link, and **Statistics**: job minutes today,
   by day and since the first job, by kind, project, source and machine (also `mulebox stats`).
 - **Machines page**: every node with its state, load, network, slots, version and last contact,
@@ -548,12 +553,17 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 - **Upgrades that go back by themselves**: each upgrade gets a venv of its own and is on trial for
   a minute; if a service stops or the worker cannot reach its coordinator, the version before comes
   back with its services, and the upgrade says why.
-- **On your own machines**: jobs travel over ssh to machines you own; no cloud service, no port open
-  to the internet.
+- **On your own machines**: jobs travel over ssh to machines you own, or through a relay on your
+  own VPS; no cloud service, no port open to the internet.
 - **A key of its own**: `mulebox setup` gives the dev machine a key for mulebox alone, limited on
   the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
   settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
   and owner changes. Taking the key's line off cuts that dev machine off (`mulebox device remove`).
+- **Away from home**: on a dev machine paired at home, `check`, `wait`, `logs`, `cancel` and
+  `fetch` reach the node through a relay on your own VPS when it does not answer at home, with
+  nothing to change; uploads and downloads go on after a dropped connection. Turn away mode on for
+  a time ([install.md](docs/install.md#the-gateways-service-remote-access-from-away),
+  [relay.md](docs/relay.md)).
 - **Paired at home only**: a dev machine is paired for remote access over the SSH it already
   trusts, never through the relay, with a 2FA code from your authenticator app. The trust root and
   the 2FA secret live on the node under a user of their own, out of jobs' reach; a device's trust
@@ -563,8 +573,8 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   until you switch it on, and answers 404 to everything else ([docs/relay.md](docs/relay.md)).
 - **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
   the relay only while you have away mode on; nothing listens for the internet. A device from away
-  may only run and read jobs of its own projects, each request checked against its certificate
-  and written to an audit log, within limits you set.
+  may only run and read jobs of its own projects, and fetch only the files of jobs it sent, each
+  request checked against its certificate and written to an audit log, within limits you set.
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked
@@ -653,7 +663,8 @@ mulebox runs on the nodes itself; you do not call those.
 | Page | For |
 | --- | --- |
 | [getting-started.md](docs/getting-started.md) | the first install and the first project, in order |
-| [install.md](docs/install.md) | node, dev machine, upgrades, more nodes, GitHub runners, the dashboard |
+| [install.md](docs/install.md) | node, dev machine, upgrades, more nodes, GitHub runners, the dashboard, pairing and the gateway for remote access |
+| [relay.md](docs/relay.md) | remote access: the relay on your VPS, step by step |
 | [agents.md](docs/agents.md) | everyday commands, every `.mulebox.yml` field, the agent rule |
 | [troubleshooting.md](docs/troubleshooting.md) | what an error means and what to do |
 | [design.md](docs/design.md) | how it works and why |
@@ -690,7 +701,9 @@ Docker, so it is not a sandbox: read the [security model](docs/install.md#securi
 pointing it at a machine that holds anything else. Day to day, mulebox reaches a node with a key of its own
 that gives no shell; only setup, upgrades and owner settings use your own ssh login. A plain GitHub runner takes private repositories
 only; a public one needs an isolated runner, a fresh confined container per job
-([why](#github-actions-on-the-same-machines)).
+([why](#github-actions-on-the-same-machines)). Remote access is off until you turn away mode on: a
+dev machine is paired at home with a 2FA code, the relay on your VPS sees only ciphertext, and a
+device from away runs and reads only its own projects' jobs ([security model](docs/install.md#security-model)).
 
 ## Development
 
