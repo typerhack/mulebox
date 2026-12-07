@@ -81,6 +81,15 @@ Each in full in [phases-done.md](phases-done.md).
       nothing fits. From then on, every bug found in real use adds or updates an entry in the
       same commit as its fix (AGENTS.md). Done when: a fresh agent, given a node with a setting
       that blocks one command, finds the cause and the fix from the docs and the skill alone.
+- [ ] M6.8 A release page a person can read (the user's ask, 2026-12-07): binaries.yml writes the
+      release's notes with a table of which file is for which machine, in plain words (a Mac
+      with Apple silicon, an Intel Mac, Linux on Intel or AMD, Linux on ARM; the Linux files are
+      static and run on every distribution), how to check a file (`gh attestation verify`, the
+      signed manifest), and that most people install with `uv tool install mulebox` and let
+      `mulebox setup` fetch the rest. The file names stay, as setup downloads them by name. A doc
+      on building every program from source (`cargo build --release --locked`) and where to
+      put each. Packages (.deb, .rpm, an install script) stay in M28.2. Done when: on the next
+      release's page a person picks the right file without knowing what a target triple is.
 
 ## M13: Second reports from real projects
 Fixes from the second project tests (2026-11-04).
