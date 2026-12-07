@@ -27,15 +27,16 @@ class RelayRefused(MuleboxError):
 
 
 def said(stderr: bytes) -> tuple[str, str | None] | None:
-    """The link's own last line, as (message, code), or None when it said nothing of its own."""
+    """The link's own line, as (message, code), or None when it said nothing of its own. Only the
+    last line counts: the link writes its own failure after everything the node's command wrote,
+    so a line of the node's that only looks like one is not taken for it."""
     lines = stderr.decode("utf-8", errors="replace").strip().splitlines()
-    for line in reversed(lines):
-        if line.startswith(PREFIX):
-            text = line.removeprefix(PREFIX).strip()
-            found = _CODE.search(text)
-            code = found.group(1) if found and found.group(1) in error_codes.CODES else None
-            return (_CODE.sub("", text).strip() if found else text), code
-    return None
+    if not lines or not lines[-1].startswith(PREFIX):
+        return None
+    text = lines[-1].removeprefix(PREFIX).strip()
+    found = _CODE.search(text)
+    code = found.group(1) if found and found.group(1) in error_codes.CODES else None
+    return (_CODE.sub("", text).strip() if found else text), code
 
 
 def unreachable(code: str | None) -> bool:

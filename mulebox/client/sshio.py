@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import IO
 
-from mulebox.common import ssh
+from mulebox.common import relay_call, ssh
 
 CLOSE_JOIN_S = 0.05  # a control master keeps stderr open; an agent is waiting for its result
 
@@ -52,6 +52,8 @@ def run_with_file(
             )
         except OSError as exc:
             raise ssh.cannot_start(exc) from exc
+    if command and proc.returncode != 0:
+        relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
     if proc.returncode == 255:
         check_exit(target, argv, 255, proc.stderr)
     return ssh.RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
@@ -62,7 +64,7 @@ class Duplex:
 
     def __init__(self, target: str, argv: Sequence[str], *, connect_timeout_s: int = 10,
                  options: Sequence[str] = (), command: Sequence[str] | None = None):
-        self.target, self.argv = target, list(argv)
+        self.target, self.argv, self.relay = target, list(argv), bool(command)
         command = (list(command) if command
                    else ssh_command(target, argv, connect_timeout_s, options))
         try:
@@ -110,6 +112,8 @@ class Duplex:
             self.close()
             return
         self._drain.join(timeout=ssh.THREAD_JOIN_S)
+        if self.relay and code != 0:
+            relay_call.raise_said(bytes(self._stderr), ssh.SSHUnavailable)
         check_exit(self.target, self.argv, code, bytes(self._stderr))
 
     def close_stdin(self) -> None:

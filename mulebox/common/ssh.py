@@ -160,7 +160,7 @@ def run_remote(
     except OSError as exc:
         raise cannot_start(exc) from exc
     result = RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
-    if result.exit_code != 0:
+    if command and result.exit_code != 0:
         relay_call.raise_said(result.stderr, SSHUnavailable)  # the link's own failure
     if result.exit_code == 255 or (check and result.exit_code != 0):
         raise_for_exit(target, argv, result.exit_code, result.stderr)
@@ -236,7 +236,6 @@ def _check_target(target: str) -> None:
 
 
 def raise_for_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> None:
-    relay_call.raise_said(stderr, SSHUnavailable)  # through the relay: the link's own failure
     detail = _stderr_excerpt(stderr).rstrip(".")  # ssh ends its own lines with one
     suffix = f": {detail}" if detail else ""
     if code == 255:

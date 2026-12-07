@@ -220,3 +220,37 @@ def test_the_clients_own_requests_go_through_the_relay(home, monkeypatch, tmp_pa
     with pytest.raises(Exception) as refused:
         remote.version()  # not open from away: refused before anything is sent
     assert getattr(refused.value, "error_code", None) == "remote.not_allowed"
+
+
+def test_calls_go_through_a_held_session_that_ends_with_its_folder(home, tmp_path):
+    """`mulebox-link hold` (M27.7): `call` starts it, later calls go through its warm session, a
+    revoked device's calls are refused through it, and it stops once its folder is gone."""
+    short = Path(tempfile.mkdtemp(prefix="mbh-", dir="/tmp"))
+    try:
+        device = short / "remote"
+        shutil.copytree(tmp_path / ".mulebox" / "remote", device)
+        status = encode(request("queue"))
+        for _ in range(3):
+            done = subprocess.run([LINK, "call", "--dir", device, "rpc"], input=status,
+                                  capture_output=True, timeout=30, check=False)
+            assert done.returncode == 0, done.stderr
+        assert (device / "hold.sock").exists()
+        held = subprocess.run(["pgrep", "-f", f"mulebox-link hold --dir {device}"],
+                              capture_output=True, text=True, check=False).stdout.split()
+        assert len(held) == 1
+        second = subprocess.run([LINK, "hold", "--dir", device], capture_output=True,
+                                timeout=10, check=False)  # one per folder: it leaves at once
+        assert second.returncode == 0
+        assert subprocess.run(["pgrep", "-f", f"mulebox-link hold --dir {device}"],
+                              capture_output=True, text=True,
+                              check=False).stdout.split() == held
+        assert (device / "hold.sock").exists()
+        assert ask({"command": "revoke", "name": "alice-laptop"})[0] == 0
+        done = subprocess.run([LINK, "call", "--dir", device, "rpc"], input=status,
+                              capture_output=True, timeout=30, check=False)
+        assert done.returncode != 0 and b"mulebox-link: " in done.stderr
+    finally:
+        shutil.rmtree(short, ignore_errors=True)
+    until(lambda: subprocess.run(["pgrep", "-f", f"mulebox-link hold --dir {short}"],
+                                 capture_output=True, check=False).returncode != 0,
+          "the held sessions to stop", seconds=10)

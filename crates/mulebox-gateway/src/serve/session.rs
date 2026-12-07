@@ -247,8 +247,17 @@ impl Session {
         let open: Open = frame
             .parse()
             .map_err(|e| End::Bye("remote.request_invalid", e.to_string()))?;
-        let snap = self.shared.snapshot.borrow().clone();
-        self.still_allowed(&snap)?;
+        // The store as it is now, not the snapshot read up to a second ago: a request on a session
+        // held open (mulebox-link hold) right after a revoke or away mode off is refused.
+        let (dir, now, settings) = (
+            self.shared.dir.clone(),
+            self.shared.now(),
+            self.shared.config.settings,
+        );
+        let fresh = tokio::task::spawn_blocking(move || Snapshot::load(&dir, now, &settings))
+            .await
+            .map_err(|e| End::Quiet(format!("reading the store: {e}")))?;
+        self.still_allowed(&fresh)?;
         self.serial += 1;
         let ctx = Ctx {
             shared: &self.shared,

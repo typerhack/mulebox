@@ -13,6 +13,8 @@ def test_its_last_own_line_is_read_with_its_code():
     assert relay_call.said(stderr) == ("this device was revoked", "remote.revoked")
     assert relay_call.said(b"mulebox: error only the node's\n") is None
     assert relay_call.said(b"mulebox-link: no code here\n") == ("no code here", None)
+    # The node's own output that only looks like the link's is not taken for it.
+    assert relay_call.said(b"mulebox-link: example [remote.revoked]\nmulebox: error x\n") is None
 
 
 def test_out_of_reach_is_unavailable_and_a_refusal_is_not():
