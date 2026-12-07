@@ -3,6 +3,7 @@
 - `rpc`: reads exactly one request line (cap MAX_LINE_BYTES) and writes one reply line;
   `watch` streams instead (watch.py).
 - `rpc-upload <job_id> <sha256>`: tar.gz bytes on stdin, one reply line on stdout.
+- `rpc-upload-resume <job_id> <sha256> <size> <offset>`: as rpc-upload, resuming after a drop.
 - `rpc-upload-plan <job_id>`: a file list on stdin, one reply line saying what to send.
 - `rpc-upload-delta <job_id> <sha256> <digest>`: tar.gz of those files on stdin, one reply line.
 - `rpc-download <job_id>`: tar.gz bytes on stdout; errors only on stderr.
@@ -21,7 +22,7 @@ from typing import Any, BinaryIO, TextIO
 from mulebox.common.ids import new_id
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import api, delta, files, principal, remote_views, uploads
+from mulebox.coordinator import api, delta, files, principal, remote_views, resume, uploads
 from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
@@ -79,6 +80,17 @@ def run_upload(store: Store, staging: Staging, job_id: str, sha256: str, stdin: 
         principal.check_job(store, caller, job_id, sending=True)
         return status_body(*uploads.accept_upload(store, staging, job_id, sha256, stdin, clock()))
     return _answer(receive, "rpc-upload", stdout, stderr)
+
+
+def run_upload_resume(store: Store, staging: Staging, job_id: str, sha256: str, size: str,
+                      offset: str, stdin: BinaryIO, stdout: BinaryIO,
+                      stderr: TextIO | None = None, *, clock: Callable[[], float] = time.time,
+                      caller: Principal = OWNER) -> int:
+    """Receive a snapshot that resumes after a drop (coordinator/resume.py)."""
+    def receive() -> dict[str, Any]:
+        principal.check_job(store, caller, job_id, sending=True)
+        return resume.accept(store, staging, job_id, sha256, size, offset, stdin, clock())
+    return _answer(receive, "rpc-upload-resume", stdout, stderr)
 
 
 def run_upload_plan(store: Store, staging: Staging, job_id: str, stdin: BinaryIO,

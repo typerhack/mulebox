@@ -290,8 +290,9 @@ from the skill alone.
       job command through `mulebox-link call` when the node does not answer at home, with tests
       and the real client through the real link, relay, gateway and coordinator end to end. The
       held session built 2026-12-07 (1.73.0): `mulebox-link hold`, started by `call`, end to end
-      with a revoke through it. Next: control and bulk, chunks and compression, then the real
-      relay from away.
+      with a revoke through it. Two connections are met by it, as each call has a session of its
+      own; heartbeats every 20 s. Snapshots that resume after a drop built 2026-12-07 (1.75.0).
+      Next: deltas and downloads that resume, compression, then the real relay from away.
 - [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two

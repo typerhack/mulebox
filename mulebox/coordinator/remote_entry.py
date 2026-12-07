@@ -44,7 +44,7 @@ GATEWAY_USER = "mulebox-gateway"
 VERSION = 1
 # The streams a device may open from away, with their number of words (allow.rs, OPS).
 OPS = {"rpc": 0, "rpc-upload": 2, "rpc-upload-plan": 1, "rpc-upload-delta": 3,
-       "rpc-download-files": 1}
+       "rpc-upload-resume": 4, "rpc-download-files": 1}
 MAX_AT_ONCE = 32
 DRAIN_S = 5.0
 
@@ -122,6 +122,9 @@ def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig
                                dashboard=dashboard_address.where(node.dashboard), caller=caller)
         if op == "rpc-upload":
             return rpc.run_upload(store, staging, *args, stdin, stdout, stderr, caller=caller)
+        if op == "rpc-upload-resume":
+            return rpc.run_upload_resume(store, staging, *args, stdin, stdout, stderr,
+                                         caller=caller)
         if op == "rpc-upload-plan":
             return rpc.run_upload_plan(store, staging, *args, stdin, stdout, stderr, caller=caller)
         if op == "rpc-upload-delta":

@@ -1,0 +1,70 @@
+"""A snapshot sent through the relay so that a drop costs only what had not arrived (design.md,
+Speed, Transfers; the node's side is coordinator/resume.py).
+
+The first try sends the whole file from 0. When the connection drops, the client asks the node
+where to go on (the same stream with nothing to send, at the file's end: the node answers
+`resume_at`, or takes the upload when all of it had arrived) and sends the rest, waiting a little
+longer each time, at most TRIES drops in all. A gateway from before resuming refuses the stream
+before anything is sent; then the snapshot goes the old way, whole.
+"""
+
+from __future__ import annotations
+
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from mulebox.common import ssh, units
+from mulebox.common.errors import MuleboxError
+from mulebox.common.protocol import Message
+from mulebox.common.relay_call import RelayRefused
+
+TRIES = 6
+MOST_CALLS = 4 * TRIES  # however the node answers, never more than this
+WAIT_MOST_S = 20.0
+OP = "rpc-upload-resume"
+
+
+class UploadError(MuleboxError):
+    error_code = "remote.session"
+
+
+def send(remote: Any, job_id: str, path: Path, sha256: str,
+         sleep: Callable[[float], None] = time.sleep) -> Message:
+    """Send `path` as `job_id`'s snapshot through `remote` (client/remote.py); its reply."""
+    size = path.stat().st_size
+    offset, drops, stuck, best = 0, 0, 0, 0
+    for call in range(MOST_CALLS):
+        argv = [remote.program, OP, job_id, sha256, str(size), str(offset)]
+        try:
+            reply = remote.send_file_from(argv, path, offset)
+        except RelayRefused as exc:
+            if exc.error_code == "remote.not_allowed" and call == 0:
+                return remote.send_file([remote.program, "rpc-upload", job_id, sha256], path)
+            raise
+        except ssh.SSHUnavailable:
+            drops += 1
+            if drops >= TRIES:
+                raise
+            wait = min(2.0 ** drops, WAIT_MOST_S)
+            print(f"mulebox: the upload's connection dropped; asking the node where to go on "
+                  f"in {wait:.0f} s", file=sys.stderr)
+            sleep(wait)
+            offset = size  # nothing sent: the node says where it stands
+            continue
+        at = reply.body.get("resume_at")
+        if at is None:
+            return reply
+        if not isinstance(at, int) or isinstance(at, bool) or not 0 <= at <= size:
+            raise UploadError(f"the node gave a resume point outside the snapshot: {at!r}")
+        stuck = stuck + 1 if at <= best and at == offset else 0  # resume points only go on
+        best = max(best, at)
+        if stuck >= TRIES:
+            raise UploadError(f"the upload makes no progress past {units.size(at)}")
+        if 0 < at < size and offset == size:
+            print(f"mulebox: resuming the upload at {units.size(at)} of {units.size(size)}",
+                  file=sys.stderr)
+        offset = at
+    raise UploadError(f"the upload did not finish in {MOST_CALLS} tries")

@@ -37,7 +37,7 @@ def check_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> No
 
 def run_with_file(
     target: str, argv: Sequence[str], source: Path, *, connect_timeout_s: int = 10,
-    options: Sequence[str] = (), command: Sequence[str] | None = None,
+    options: Sequence[str] = (), command: Sequence[str] | None = None, offset: int = 0,
 ) -> ssh.RemoteResult:
     """Run argv on target with `source` streamed to its stdin; never reads it into memory.
 
@@ -47,6 +47,7 @@ def run_with_file(
     relay = command is not None  # the relay's link answers in place of ssh
     command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     with open(source, "rb") as stdin:
+        stdin.seek(offset)  # an upload that resumes (client/upload_resume.py)
         try:
             proc = subprocess.run(
                 command, stdin=stdin, capture_output=True, start_new_session=True

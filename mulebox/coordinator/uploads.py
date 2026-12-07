@@ -8,7 +8,7 @@ not heartbeat during a long upload).
 from typing import Any, BinaryIO
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import queue
+from mulebox.coordinator import queue, upload_lock
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import Conflict, NotFound
 from mulebox.coordinator.leases import CLIENT_LEASE_S
@@ -19,8 +19,16 @@ from mulebox.coordinator.validate import check_job_id
 
 def accept_upload(store: Store, staging: Staging, job_id: str, sha256: str,
                   stream: BinaryIO, now: float) -> tuple[dict[str, Any], int | None]:
-    """Store the snapshot from `stream` and queue the job; return (job, position)."""
+    """Store the snapshot from `stream` and queue the job; return (job, position). One at a
+    time per job, so two snapshots sent at once cannot leave the job naming one and holding the
+    other (coordinator/resume.py sends its own through here too)."""
     check_job_id(job_id)
+    with upload_lock.held(staging, job_id):
+        return _accept(store, staging, job_id, sha256, stream, now)
+
+
+def _accept(store: Store, staging: Staging, job_id: str, sha256: str, stream: BinaryIO,
+            now: float) -> tuple[dict[str, Any], int | None]:
     job = store.get_job(job_id)
     require_uploading(job, job_id)
     staging.write_upload(job_id, stream, sha256)

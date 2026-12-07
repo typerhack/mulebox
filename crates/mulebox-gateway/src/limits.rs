@@ -17,7 +17,7 @@ pub const FILE: &str = "limits.json";
 pub struct Limits {
     /// Sessions (relay pairs) at once.
     pub sessions: u32,
-    /// Uploads at once (`rpc-upload`, `rpc-upload-delta`).
+    /// Uploads at once (`rpc-upload`, `rpc-upload-delta`, `rpc-upload-resume`).
     pub uploads: u32,
     /// Bytes one upload may send, as sent (compressed); unpacking keeps the node's own limits.
     pub upload_bytes: u64,

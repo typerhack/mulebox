@@ -213,6 +213,8 @@ def test_the_clients_own_requests_go_through_the_relay(home, monkeypatch, tmp_pa
         MessageType.STATUS_OK)
     status = remote.call(client_request(MessageType.STATUS, job_id=job))
     assert status.body["state"] == "queued"
+    sent = (home["gw"] / "requests.jsonl").read_text()
+    assert '"rpc-upload-resume"' in sent  # the upload that resumes, not the old one
     watching = remote.watch(job)
     first = next(watching)
     assert first.body.get("job_id") == job

@@ -4,16 +4,20 @@
 //! in one is not enough. `tests/coordinator/test_remote_entry.py` keeps the two lists equal.
 
 /// The node's streams a device may open, each with how many words it takes.
-pub const OPS: [(&str, usize); 5] = [
+pub const OPS: [(&str, usize); 6] = [
     ("rpc", 0),
     ("rpc-upload", 2),
     ("rpc-upload-plan", 1),
     ("rpc-upload-delta", 3),
+    ("rpc-upload-resume", 4),
     ("rpc-download-files", 1),
 ];
 
+/// The upload that resumes over several streams: its third word is the whole size.
+pub const RESUME: &str = "rpc-upload-resume";
+
 /// The streams that are uploads, counted against a device's uploads at once and their bytes.
-pub const UPLOADS: [&str; 2] = ["rpc-upload", "rpc-upload-delta"];
+pub const UPLOADS: [&str; 3] = ["rpc-upload", "rpc-upload-delta", "rpc-upload-resume"];
 
 /// The messages a device may send over `rpc`: jobs of its projects, and reads filtered to them.
 pub const MESSAGES: [&str; 14] = [

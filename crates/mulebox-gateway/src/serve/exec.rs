@@ -86,6 +86,20 @@ impl Exec {
             exec.hold(ctx, Count::Upload, limits.uploads, "uploads")?;
             exec.upload_limit = Some(limits.upload_bytes);
         }
+        // An upload that resumes comes in several streams, each under the limit: the whole it
+        // names is held to it here (the node refuses more than it named).
+        if exec.open.op == allow::RESUME {
+            let named = exec.open.args.get(2).and_then(|w| w.parse::<u64>().ok());
+            if named.is_none_or(|n| n > limits.upload_bytes) {
+                return Err(refusal(
+                    "remote.limit",
+                    format!(
+                        "an upload from away sends {} bytes at most",
+                        limits.upload_bytes
+                    ),
+                ));
+            }
+        }
         if exec.open.op == "rpc" {
             exec.sniff = Some(Vec::new());
         } else {
