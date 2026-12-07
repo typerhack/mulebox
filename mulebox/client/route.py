@@ -12,7 +12,11 @@ The choice, per process, in well under a second:
 - Not paired with this coordinator through a relay (`~/.mulebox/remote/`): ssh, as before.
 - The node's ssh port answers within PROBE_S: ssh. A config that reaches it through a jump host or
   a proxy command is left to ssh too, as its address says nothing about where the node is.
-- Else the relay. A relay that fails never falls back to anything else.
+  PROBE_S is over a second, as a lost connection packet is sent again after one.
+- Else the relay. When it was chosen this way and fails before anything reached the node (away
+  mode off, the relay out of reach), the node is tried at home once more, for RETRY_S, and the
+  request goes over ssh if it answers (`retry_at_home`): a slow first answer at home must not
+  leave a command at a relay that is off. Nothing else falls back.
 """
 
 from __future__ import annotations
@@ -30,7 +34,9 @@ from mulebox.common import rust_bins, ssh, ssh_mux
 from mulebox.common.relay_call import RelayRefused
 
 ENV = "MULEBOX_ROUTE"
-PROBE_S = 0.6
+PROBE_S = 2.0
+RETRY_S = 3.0
+NOTHING_SENT = frozenset({"remote.away_off", "relay.unreachable", "relay.refused"})
 OPEN_FROM_AWAY = frozenset({"rpc", "rpc-upload", "rpc-upload-plan", "rpc-upload-delta",
                             "rpc-download-files"})
 _VIA = ("proxyjump", "proxycommand")
@@ -42,6 +48,7 @@ class Route:
     """`link` is the mulebox-link program when requests go through the relay; None for ssh."""
 
     link: str | None = None
+    auto: bool = False  # chosen because the node did not answer at home
 
     @property
     def relay(self) -> bool:
@@ -92,7 +99,7 @@ def choose(target: str, env: Mapping[str, str] | None = None, home: Path | None 
                            "through a relay", error_code="remote.not_paired")
     if wanted == "auto" and (not paired or answers_at_home(target)):
         return SSH
-    route = Route(rust_bins.find("mulebox-link", env, home))
+    route = Route(rust_bins.find("mulebox-link", env, home), auto=wanted == "auto")
     if wanted == "auto":
         _say_once(target)
     return route
@@ -103,15 +110,28 @@ def _say_once(target: str) -> None:
     print(f"mulebox: {target} does not answer at home; going through the relay", file=sys.stderr)
 
 
+def retry_at_home(chosen: Route, target: str, error_code: str | None) -> bool:
+    """Whether a request the relay failed should go over ssh after all: the relay was chosen
+    by itself, it failed before anything was sent, and the node now answers at home."""
+    if not (chosen.auto and error_code in NOTHING_SENT and _probe(target, RETRY_S)):
+        return False
+    print(f"mulebox: {target} answers at home after all; going over ssh", file=sys.stderr)
+    return True
+
+
 @lru_cache(maxsize=8)
 def answers_at_home(target: str) -> bool:
     """Whether the node's ssh port takes a connection within PROBE_S (no ssh login is made)."""
+    return _probe(target, PROBE_S)
+
+
+def _probe(target: str, timeout_s: float) -> bool:
     found = ssh_mux.settings(ssh.SSH_BINARY, target)
     if any(found.get(name, "").lower() not in _NOT_SET for name in _VIA):
         return True
     host, port = found.get("hostname") or target, found.get("port") or "22"
     try:
-        with socket.create_connection((host, int(port)), timeout=PROBE_S):
+        with socket.create_connection((host, int(port)), timeout=timeout_s):
             return True
     except (OSError, ValueError):
         return False

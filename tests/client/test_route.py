@@ -117,3 +117,45 @@ def test_the_nodes_own_answer_passes_as_over_ssh(tmp_path):
     result = ssh.run_remote("build-1", ["mulebox", "rpc"], stdin=b"{}\n", check=False,
                             command=command)
     assert result.exit_code == 4 and result.stdout.startswith(b'{"reply"')
+
+
+def test_a_relay_that_fails_before_sending_gives_way_to_home(monkeypatch, capsys):
+    chosen = route.Route("/bin/mulebox-link", auto=True)
+    monkeypatch.setattr(route, "_probe", lambda target, timeout_s: True)
+    assert route.retry_at_home(chosen, "build-1", "remote.away_off")
+    assert "answers at home after all" in capsys.readouterr().err
+    # Not after something may have reached the node, nor for a relay the user asked for.
+    assert not route.retry_at_home(chosen, "build-1", "remote.session")
+    assert not route.retry_at_home(route.Route("/bin/mulebox-link"), "build-1", "remote.away_off")
+    monkeypatch.setattr(route, "_probe", lambda target, timeout_s: False)
+    assert not route.retry_at_home(chosen, "build-1", "relay.unreachable")
+
+
+def test_a_call_the_relay_failed_is_sent_again_over_ssh(monkeypatch):
+    from mulebox.client.remote import Remote, request
+    from mulebox.common.config import ClientConfig
+    from mulebox.common.protocol import MessageType, encode
+
+    remote = Remote(ClientConfig(coordinator="build-1"), owner=True)
+    remote.route = route.Route("/bin/mulebox-link", auto=True)
+    monkeypatch.setattr(route, "_probe", lambda target, timeout_s: True)
+    sent = []
+
+    def run_remote(target, argv, *, command=None, **_):
+        sent.append(command)
+        if command:
+            raise ssh.SSHUnavailable("through the relay: off", error_code="remote.away_off")
+        msg = request(MessageType.QUEUE)
+        reply = encode(type(msg)(v=msg.v, type=MessageType.QUEUE_OK, request_id=_req(argv, _),
+                                 body={"jobs": []}))
+        return ssh.RemoteResult(0, reply, b"")
+
+    def _req(argv, kw):
+        import json as _json
+        return _json.loads(kw["stdin"])["request_id"]
+
+    monkeypatch.setattr(ssh, "run_remote", run_remote)
+    reply = remote.call(request(MessageType.QUEUE))
+    assert reply.body == {"jobs": []}
+    assert sent[0][:2] == ["/bin/mulebox-link", "call"] and sent[1] is None
+    assert not remote.route.relay

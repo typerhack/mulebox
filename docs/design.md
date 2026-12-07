@@ -2119,8 +2119,11 @@ home folders, write access to its store and the entry's folder only, no new priv
 - **The route**: SSH when the node answers on the LAN, the relay otherwise, decided per command
   in milliseconds; a failed relay never falls back to anything weaker.
 - **The route as built** (M27.7, part 1, client/route.py): per process, `MULEBOX_ROUTE` (ssh, relay
-  or auto); not paired with that coordinator, ssh; its ssh port answering within 0.6 s, or a jump
-  host or proxy command in the ssh config, ssh; else the relay, said once on stderr. Through the
+  or auto); not paired with that coordinator, ssh; its ssh port answering within 2 s (over the
+  1 s after which a lost connection packet is sent again; 0.6 s in 1.72.0 sent a command to a
+  relay that was off), or a jump host or proxy command in the ssh config, ssh; else the relay,
+  said once on stderr. A relay chosen that way that fails before anything was sent (away mode
+  off, out of reach) gives way to ssh if the node answers within 3 s then. Through the
   relay a request runs as `mulebox-link call <stream> <word>...` in place of the ssh command, with
   the same stdin, stdout and exit codes, so every caller is unchanged; only the streams open from
   away (`rpc`, the uploads, `rpc-download-files`) go, anything else is refused before it is sent.
