@@ -151,8 +151,11 @@ async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
     let mut out = Vec::new();
     let ended = session.call(&open, rx, &mut out, tokio::io::sink()).await;
     revoke.await.unwrap();
+    // Two cut it off at once: the gateway's bye, and the relay closing the pair as the device's
+    // token is listed out. Either may reach the device first.
     match ended {
         Err(CallError::Bye(bye)) => assert_eq!(bye.error, "remote.revoked"),
+        Err(CallError::Broken(_)) => {}
         other => panic!("not cut off: {other:?}"),
     }
     assert!(started.elapsed() < Duration::from_secs(4));
