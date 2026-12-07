@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.74.0 - 2026-12-07 - minor
+- Every project can post feedback, a client's too (the user's call): `feedback_off` in `client.toml` no longer refuses a project outright. What kept a client's details safe stays and covers every project: `mulebox feedback post` refuses a draft holding this project's name, folder or branch, the user's names, or any project, branch or machine name the node knows. A `client.toml` that still lists `feedback_off` loads, and the setting is ignored.
+- agents.md, design.md, the feedback guide and the config example follow.
+
 ## 1.73.2 - 2026-12-07 - patch
 - The route no longer sends a command to the relay when the node is at home but slow to answer once: an agent's `mulebox hold` failed with `remote.away_off` while its `run` and `check` went over ssh. The check at home waits 2 s, not 0.6 s (a lost connection packet is sent again after 1 s), and a relay chosen by itself that fails before anything was sent (away mode off, out of reach) gives way to ssh when the node answers within 3 s then, said on stderr.
 

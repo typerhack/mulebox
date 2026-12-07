@@ -7,7 +7,7 @@ import pytest
 from mulebox.cli import main
 from mulebox.client import feedback, feedback_commands
 from mulebox.common.anonymize import Anonymizer
-from mulebox.common.config import ClientConfig
+from mulebox.common.config import ClientConfig, load_client_config
 
 SCRUB = Anonymizer(["example-app", "build-1"])
 JOB = {"job_id": "job-1", "state": "finished", "outcome": "failed", "exit_code": 2,
@@ -156,15 +156,21 @@ def test_cli_post_is_off_until_a_repository_is_configured(cli, monkeypatch, caps
     assert sent == [] and "feedback_repo" in capsys.readouterr().err
 
 
-def test_cli_post_is_off_for_a_listed_project(cli, monkeypatch, capsys):
+def test_a_project_once_listed_in_feedback_off_posts_with_its_names_kept_out(cli, monkeypatch,
+                                                                            capsys, tmp_path):
     folder, sent = cli
     (folder / ".mulebox.yml").write_text("project: example-app\njobs:\n  check: make test\n")
-    monkeypatch.setattr(feedback_commands, "load_client_config", lambda: ClientConfig(
-        coordinator="build-1", feedback_repo="example-org/mulebox", feedback_off=("example-app",)))
+    toml = tmp_path / "client.toml"
+    toml.write_text('coordinator = "build-1"\nfeedback_repo = "example-org/mulebox"\n'
+                    'feedback_off = ["example-app"]\n')  # an older file still loads
+    monkeypatch.setattr(feedback_commands, "load_client_config", lambda: load_client_config(toml))
     path = folder / "draft.md"
+    path.write_text(CLEAN + "\nSeen in example-app.\n")
+    assert main(["feedback", "post", str(path)]) != 0  # its name in the text: refused
+    assert sent == []
     path.write_text(CLEAN)
-    assert main(["feedback", "post", str(path)]) == 2
-    assert sent == [] and "feedback is off for example-app" in capsys.readouterr().err
+    assert main(["feedback", "post", str(path)]) == 0
+    assert len(sent) == 1
 
 
 def test_cli_log_needs_a_job(cli, capsys):
