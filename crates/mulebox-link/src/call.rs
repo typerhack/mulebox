@@ -8,7 +8,9 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use mulebox_remote::device::{self, CallError, Credentials};
+use mulebox_remote::device::{self, CallError, Credentials, Session};
+
+use crate::local;
 use mulebox_remote::dial::{self, DialError};
 use mulebox_remote::frames::Open;
 use mulebox_tls::{Algorithm, Fingerprint, Key};
@@ -35,7 +37,7 @@ fn read(dir: &Path, name: &str) -> Result<String, (u8, String)> {
     })
 }
 
-fn credentials(dir: &Path) -> Result<Credentials, (u8, String)> {
+pub fn credentials(dir: &Path) -> Result<Credentials, (u8, String)> {
     let bad = |what: &str| {
         (
             2,
@@ -78,7 +80,7 @@ fn credentials(dir: &Path) -> Result<Credentials, (u8, String)> {
     })
 }
 
-fn said(e: &CallError) -> (u8, String) {
+pub fn said(e: &CallError) -> (u8, String) {
     match e {
         CallError::Dial(DialError::Status(404)) => (
             3,
@@ -90,23 +92,33 @@ fn said(e: &CallError) -> (u8, String) {
         CallError::Dial(DialError::Status(_)) => (3, format!("{e} [relay.refused]")),
         CallError::Dial(_) => (3, format!("{e} [relay.unreachable]")),
         CallError::Tls(_) | CallError::Broken(_) => (3, format!("{e} [remote.session]")),
-        CallError::Bye(bye) => (4, format!("{} [{}]", bye.message, bye.error)),
+        CallError::Bye(bye) => {
+            // As error_codes.py registers them: these say the node is out of reach (exit 3).
+            let code = match bye.error.as_str() {
+                "remote.away_off" | "remote.session_ended" | "remote.session" => 3,
+                _ => 4,
+            };
+            (code, format!("{} [{}]", bye.message, bye.error))
+        }
     }
 }
 
 pub fn run(dir: &Path, op: &str, words: &[&str]) -> ExitCode {
-    let done = credentials(dir).and_then(|creds| {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|e| (1, e.to_string()))?;
-        let open = Open {
-            op: op.to_owned(),
-            args: words.iter().map(|w| (*w).to_owned()).collect(),
-        };
-        let done = runtime.block_on(async {
-            let mut session = device::connect(creds).await.map_err(|e| said(&e))?;
-            session
+    let open = Open {
+        op: op.to_owned(),
+        args: words.iter().map(|w| (*w).to_owned()).collect(),
+    };
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        eprintln!("mulebox-link: could not start its runtime");
+        return ExitCode::from(1);
+    };
+    let done = runtime.block_on(async {
+        // Through `mulebox-link hold`'s warm session when it can be used, else a session of its own.
+        if let Some(stream) = local::connect(dir).await {
+            return Session::over(stream)
                 .call(
                     &open,
                     tokio::io::stdin(),
@@ -114,14 +126,24 @@ pub fn run(dir: &Path, op: &str, words: &[&str]) -> ExitCode {
                     tokio::io::stderr(),
                 )
                 .await
-                .map_err(|e| said(&e))
-        });
-        // tokio reads stdin on a thread of its own, which a live call's open stdin keeps in a
-        // read: dropping the runtime would wait for it, so a call the gateway ended (a revoked
-        // device mid-watch) would hang until stdin closed. The call is over: do not wait.
-        runtime.shutdown_background();
-        done
+                .map_err(|e| said(&e));
+        }
+        let creds = credentials(dir)?;
+        let mut session = device::connect(creds).await.map_err(|e| said(&e))?;
+        session
+            .call(
+                &open,
+                tokio::io::stdin(),
+                tokio::io::stdout(),
+                tokio::io::stderr(),
+            )
+            .await
+            .map_err(|e| said(&e))
     });
+    // tokio reads stdin on a thread of its own, which a live call's open stdin keeps in a
+    // read: dropping the runtime would wait for it, so a call the gateway ended (a revoked
+    // device mid-watch) would hang until stdin closed. The call is over: do not wait.
+    runtime.shutdown_background();
     match done {
         Ok(exit) => {
             if let Some(code) = &exit.error {

@@ -1,6 +1,7 @@
 //! The device's end of a session: through the relay to the gateway, the inner TLS as its client
 //! (its own certificate, the root it was paired with, the gateway's pinned key), then requests one
-//! at a time. `mulebox-link call` runs one; the held sessions of M27.7 build on the same.
+//! at a time. `mulebox-link call` runs one; `mulebox-link hold` keeps sessions open and passes
+//! a call's frames through (M27.7), so the same [`Session::call`] also runs over its local socket.
 
 use std::time::Duration;
 
@@ -48,10 +49,15 @@ impl std::fmt::Display for CallError {
 
 impl std::error::Error for CallError {}
 
-pub struct Session {
-    tls: TlsStream<WsIo<Outer>>,
+/// One request at a time over a stream of frames: the inner TLS to the gateway ([`connect`]), or a
+/// local socket to `mulebox-link hold`, which passes the frames on ([`Session::over`]).
+pub struct Session<S = TlsStream<WsIo<Outer>>> {
+    tls: S,
     decoder: Decoder,
 }
+
+/// A session to the gateway, through the relay.
+pub type Remote = Session<TlsStream<WsIo<Outer>>>;
 
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(20);
 
@@ -59,7 +65,7 @@ const HANDSHAKE_WAIT: Duration = Duration::from_secs(20);
 ///
 /// # Errors
 /// The relay not reached or refusing ([`CallError::Dial`]), or the inner TLS failing.
-pub async fn connect(creds: Credentials) -> Result<Session, CallError> {
+pub async fn connect(creds: Credentials) -> Result<Remote, CallError> {
     let ws = dial::dial(&creds.relay, &creds.token, None)
         .await
         .map_err(CallError::Dial)?;
@@ -78,27 +84,40 @@ pub async fn connect(creds: Credentials) -> Result<Session, CallError> {
     })
 }
 
-impl Session {
-    async fn send(&mut self, frame: &Frame) -> Result<(), CallError> {
-        frames::write(&mut self.tls, frame)
+impl<S: AsyncRead + AsyncWrite + Unpin> Session<S> {
+    /// A session over a stream that already carries frames (`mulebox-link hold`'s socket).
+    pub fn over(stream: S) -> Self {
+        Self {
+            tls: stream,
+            decoder: Decoder::default(),
+        }
+    }
+
+    /// Sends one frame.
+    ///
+    /// # Errors
+    /// The stream broke.
+    pub async fn send(&mut self, frame: &Frame) -> Result<(), CallError> {
+        // A deadline, as a write that never ends (a stalled relay) would keep the caller from
+        // reading the gateway's refusal or noticing the silence.
+        tokio::time::timeout(SILENCE, frames::write(&mut self.tls, frame))
             .await
+            .map_err(|_| CallError::Broken("a write waited too long".into()))?
             .map_err(|e| CallError::Broken(e.to_string()))
     }
 
-    /// The next frame from the gateway, a `Bye` turned into its error.
-    async fn next(&mut self, buf: &mut [u8]) -> Result<Option<Frame>, CallError> {
+    /// The next frame as it came, a `Bye` included; None at the stream's end. Safe to cancel
+    /// (in a `select!`): a frame read halfway stays in the decoder.
+    ///
+    /// # Errors
+    /// The stream broke, or carried what is not a frame.
+    pub async fn read_frame(&mut self, buf: &mut [u8]) -> Result<Option<Frame>, CallError> {
         loop {
             if let Some(frame) = self
                 .decoder
                 .next_frame()
                 .map_err(|e| CallError::Broken(e.to_string()))?
             {
-                if frame.kind == Kind::Bye {
-                    let bye: Bye = frame
-                        .parse()
-                        .map_err(|e| CallError::Broken(e.to_string()))?;
-                    return Err(CallError::Bye(bye));
-                }
                 return Ok(Some(frame));
             }
             let n = self.tls.read(buf).await.map_err(|e| {
@@ -113,6 +132,18 @@ impl Session {
             }
             self.decoder.push(&buf[..n]);
         }
+    }
+
+    /// The next frame from the gateway, a `Bye` turned into its error.
+    async fn next(&mut self, buf: &mut [u8]) -> Result<Option<Frame>, CallError> {
+        let frame = self.read_frame(buf).await?;
+        if let Some(frame) = frame.as_ref().filter(|f| f.kind == Kind::Bye) {
+            let bye: Bye = frame
+                .parse()
+                .map_err(|e| CallError::Broken(e.to_string()))?;
+            return Err(CallError::Bye(bye));
+        }
+        Ok(frame)
     }
 
     /// Runs one request: `input` to its end as the request's input, its output to `output`, what

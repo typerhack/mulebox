@@ -14,7 +14,7 @@ mulebox-tls = { path = "../mulebox-tls" }
 mulebox-remote = { path = "../mulebox-remote" }
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std"] }
 serde_json = "1.0"
-tokio = { version = "1.54", features = ["rt", "macros", "io-std", "io-util"] }
+tokio = { version = "1.54", features = ["rt", "macros", "io-std", "io-util", "net", "time", "sync"] }
 
 [lints]
 workspace = true

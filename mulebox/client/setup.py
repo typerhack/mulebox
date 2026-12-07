@@ -80,7 +80,7 @@ def check_login(target: str) -> None:
 
 def remote_for(target: str) -> Remote:
     return Remote(ClientConfig(coordinator=target, remote_bin=f"~/{PROGRAM}",
-                               connect_timeout_s=CONNECT_S))
+                               connect_timeout_s=CONNECT_S), owner=True)  # never the relay
 
 
 def running_jobs(target: str) -> list[str]:

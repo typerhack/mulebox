@@ -1,11 +1,13 @@
 //! `mulebox-link`: the dev machine's side of remote access (docs/design.md, Remote access through
-//! a relay). What pairing needs (M27.4), and one request through the relay (M27.6); holding
-//! sessions comes with M27.7.
+//! a relay). What pairing needs (M27.4), a request through the relay (M27.6), and sessions held
+//! warm between requests (M27.7, `hold`).
 //!
 //!     mulebox-link --version
 //!     mulebox-link call [--dir <dir>] <op> [<word>...]   one request of the node's streams
 //!                                     (`rpc`, `rpc-upload <job> <sha256>`, ...) through the relay,
 //!                                     stdin as its input and its output on stdout, exit as the node's
+//!     mulebox-link hold [--dir <dir>]   keep sessions warm for this user's calls (`call` starts
+//!                                     it by itself; it stops after 30 minutes with none)
 //!     mulebox-link key --out <path>   make the device key there (never over a file), print its
 //!                                     public half as JSON; the private key never leaves the file
 //!     mulebox-link qr                 the text on stdin as a QR code for a terminal
@@ -19,8 +21,12 @@ use std::process::ExitCode;
 use mulebox_tls::{Algorithm, Key};
 
 mod call;
+mod forward;
+mod hold;
+mod local;
+mod pool;
 
-const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | call [--dir <dir>] \
+const USAGE: &str = "usage: mulebox-link --version | key --out <path> | qr | hold [--dir <dir>] | call [--dir <dir>] \
                      <op> [<word>...]";
 
 fn main() -> ExitCode {
@@ -37,6 +43,8 @@ fn main() -> ExitCode {
         }
         ["key", "--out", path] => make_key(Path::new(path)),
         ["qr"] => draw_qr(),
+        ["hold"] => return hold::run(&call::default_dir()),
+        ["hold", "--dir", dir] => return hold::run(Path::new(dir)),
         ["call", "--dir", dir, op, words @ ..] => return call::run(Path::new(dir), op, words),
         ["call", op, words @ ..] if *op != "--dir" => {
             return call::run(&call::default_dir(), op, words);

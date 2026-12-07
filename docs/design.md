@@ -2129,6 +2129,19 @@ home folders, write access to its store and the entry's folder only, no new priv
 - **One held session**: mulebox-link keeps the connections to the relay open, so a warm command
   costs one round trip through the VPS (typically 20 to 80 ms more than at home) and no
   handshakes. It stops after 30 minutes unused.
+  As built (1.73.0): `mulebox-link call` reaches `mulebox-link hold` on `hold.sock` in
+  `~/.mulebox/remote` (the socket 0600), starting it when none answers, in a process group of its
+  own; with no socket to use (`MULEBOX_LINK_HOLD=0`, a path past a socket's limit) the call
+  connects itself, as before. hold keeps one session warm and at most two idle, each pinged every
+  20 s and dropped on anything but a pong, or with a ping unanswered for 10 s; a call takes one
+  and the next starts connecting at once. Frames pass through unread but for their kind: an
+  `Exit` gives the session back, a `Bye` or a caller gone mid-call drops it. Every write has a
+  60 s deadline, so a stalled relay cannot keep a call from hearing a refusal. A new pairing drops
+  the idle ones, and a session made with the old one (in a call then, or connecting) is never
+  kept. One runs per folder (it holds `hold.lock`); it stops only with no call in progress, and
+  within 5 s of its socket's folder going. The gateway reads its store again at every request's `Open`, not the
+  snapshot of up to a second before, so a request on a held session just after a revoke or away
+  mode off is refused.
 - **Two connections**, control and bulk, each with its own inner TLS: a cancel, a status or a
   heartbeat never waits behind an upload, as one TCP connection would make it.
 - **Transfers** in 256 KB frames and 4 MB chunks; an upload or download that drops resumes from

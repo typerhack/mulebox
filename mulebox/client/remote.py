@@ -152,7 +152,7 @@ class Remote:
                                        f"{DOWNLOAD_TIMEOUT_S:.0f} s") from exc
             except OSError as exc:
                 raise ssh.cannot_start(exc) from exc
-        if proc.returncode != 0:
+        if self.route.relay and proc.returncode != 0:
             relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
         if proc.returncode == 255:
             sshio.check_exit(self.target, argv, 255, proc.stderr)

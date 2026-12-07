@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.73.0 - 2026-12-07 - minor
+- A held session (M27.7): `mulebox-link call` goes through `mulebox-link hold`, which it starts when none runs, so a command after the first costs no handshakes through the relay. hold keeps a session warm with heartbeats every 20 s, passes a call's frames through unread, gives the session back after the call and drops it on anything unusual; it listens on a socket only this user reaches and stops after 30 minutes unused or when its folder goes. `MULEBOX_LINK_HOLD=0` turns it off.
+- From Sol's review: an idle session whose ping goes unanswered for 10 s is dropped; a session of an older pairing is never kept; every write has a deadline; one hold runs per folder (a lock file), and it never stops in the middle of a long watch or upload; a gateway refusal that means "out of reach" (away mode off, a session over) exits 3 as registered, not 4; a link error line is read only through the relay and only as the last line; `mulebox setup` always uses the owner's own login, never the relay.
+- The gateway reads its store at every request, not the copy of up to a second before: a request on a held session right after a revoke, or away mode off, is refused (found by the new end-to-end test).
+- design.md (One held session, as built) and phases.md follow.
+
 ## 1.72.0 - 2026-12-07 - minor
 - The client's route (M27.7, part 1): on a dev machine paired through a relay, a command whose node does not answer at home (its ssh port, tried for 0.6 s; a jump host or proxy command is left to ssh) goes through the relay by itself, and says so on stderr. Every job command works that way, `check`, `run`, `wait`, `logs`, `status`, `cancel`, `fetch`: a request runs as `mulebox-link call <stream> ...` in place of the ssh command, with the same stdin, stdout and exit codes (client/route.py). The owner's commands stay at home (`remote.not_allowed`, before anything is sent). `MULEBOX_ROUTE=ssh|relay|auto` forces a way.
 - The link's own failure, its last stderr line `mulebox-link: ... [<code>]`, becomes that error code with its fix; an unreachable one reads as a node out of reach, as over ssh (common/relay_call.py).
