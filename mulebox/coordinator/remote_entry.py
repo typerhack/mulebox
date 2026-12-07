@@ -66,13 +66,17 @@ def socket_path(env: Mapping[str, str] | None = None, home: Path | None = None) 
             return SYSTEM_DIR / SOCKET
     except OSError:
         pass
-    mine = (home or Path.home()) / ".mulebox"
+    mine = (home or _home()) / ".mulebox"
     if (mine / "gateway").is_dir():
         folder = mine / "remote-entry"
         folder.mkdir(mode=0o700, exist_ok=True)
         os.chmod(folder, 0o700)
         return folder / SOCKET
     return None
+
+
+def _home() -> Path:
+    return Path.home()  # the tests give their own (tests/conftest.py)
 
 
 def allowed_users() -> set[int]:
@@ -229,11 +233,17 @@ def _say(sender: remote_frames.Sender, end: dict[str, Any]) -> None:
 
 
 def serve(path: Path, node: NodeConfig, stop: threading.Event) -> None:
-    """Listens at `path` until `stop` is set; each request in a thread of its own."""
+    """Listens at `path` until `stop` is set; each request in a thread of its own. Never takes
+    the place of an entry that answers there, and at its end removes only its own socket, so a
+    second one started by mistake (a test on the node, say) cannot cut the service's."""
+    if _answers(path):
+        _log.error("a remote entry already listens at %s; this one does not start", path)
+        return
     path.unlink(missing_ok=True)
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     listener.bind(str(path))
     os.chmod(path, 0o660)
+    mine = os.stat(path).st_ino
     listener.listen(16)
     listener.settimeout(1.0)
     users, slots = allowed_users(), threading.BoundedSemaphore(MAX_AT_ONCE)
@@ -252,7 +262,23 @@ def serve(path: Path, node: NodeConfig, stop: threading.Event) -> None:
             threading.Thread(target=_handled, args=(conn, node, slots), daemon=True).start()
     finally:
         listener.close()
-        path.unlink(missing_ok=True)
+        try:
+            if os.stat(path).st_ino == mine:
+                path.unlink()
+        except OSError:
+            pass
+
+
+def _answers(path: Path) -> bool:
+    probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    probe.settimeout(1.0)
+    try:
+        probe.connect(str(path))
+    except OSError:
+        return False
+    finally:
+        probe.close()
+    return True
 
 
 def _handled(conn: socket.socket, node: NodeConfig, slots: threading.BoundedSemaphore) -> None:

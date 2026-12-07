@@ -6,7 +6,7 @@ their own folders."""
 import pytest
 
 from mulebox.common import rust_release, ssh_mux
-from mulebox.coordinator import fresh_day, store
+from mulebox.coordinator import fresh_day, remote_entry, store
 from mulebox.worker import xcode
 
 
@@ -45,6 +45,16 @@ def no_fresh_start_of_this_machine(monkeypatch):
     """The queue shows its last finished jobs whenever the machine running the suite booted (a CI
     machine boots each run); tests of the day's fresh start give their own boot."""
     monkeypatch.setattr(fresh_day, "BOOT", lambda: None)
+
+
+@pytest.fixture(autouse=True)
+def no_remote_entry_of_this_machine(monkeypatch, tmp_path_factory):
+    """On a node with remote access the real entry's folder exists: a test that starts the
+    coordinator's service must never listen there (it once cut the live entry)."""
+    monkeypatch.delenv("MULEBOX_REMOTE_ENTRY", raising=False)
+    monkeypatch.setattr(remote_entry, "SYSTEM_DIR", tmp_path_factory.mktemp("no") / "remote")
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setattr(remote_entry, "_home", lambda: home)
 
 
 _AGENT_MARKERS = ("MULEBOX_AGENT", "AI_AGENT", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID",

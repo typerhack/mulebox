@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.2 - 2026-12-07 - patch
+- Running mulebox's own tests on a node with remote access no longer cuts the coordinator's remote entry (found in the first run from away: every request through the relay then failed with `remote.entry_down` until the coordinator restarted). A test started the coordinator's service at the real entry's path; the tests now get their own, and the entry never takes the place of one that answers, nor removes a socket not its own.
+- A dropped download says how far it had got (`at 256.0 KB`), also when it dropped before its first stream ended.
+
 ## 1.77.1 - 2026-12-07 - patch
 - Roadmap M14.21: a running job shows how far it is, from the test runner's own counter, the tests seen against the last run's count, or the stage it is in (the user's ask: the usual time alone says little).
 
