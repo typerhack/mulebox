@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.1 - 2026-12-07 - patch
+- Roadmap M14.21: a running job shows how far it is, from the test runner's own counter, the tests seen against the last run's count, or the stage it is in (the user's ask: the usual time alone says little).
+
 ## 1.77.0 - 2026-12-07 - minor
 - Deltas and `mulebox fetch` through the relay resume after a dropped connection (M27.7): `rpc-upload-delta-resume`, on the same partial file and lock as a snapshot's, rebuilt once all of it is there; `rpc-download-resume`, which names the pack's size and sha256 and sends from an offset, the client keeping the file only when both match and ending a stream silent for two minutes. A retry is answered as taken only once the job took a snapshot, and a complete upload not taken in is removed, so no retry makes the node rebuild it for nothing; the pack's sha256 is kept beside it, not hashed on each request (from Sol's review). The gateway allows both and holds a resumed delta to the upload limit as a whole; an older gateway gets the old streams.
 - A revoked device now hears why (`remote.revoked`, exit 4) instead of a cut connection: the gateway tells the relay to drop its token a second after its sessions said Bye (it lost that race about one time in three).
