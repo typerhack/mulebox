@@ -176,7 +176,10 @@ def test_a_device_revoked_mid_stream_is_cut_off(home):
     time.sleep(1.0)
     assert watching.poll() is None, "the watch is open"
     assert ask({"command": "revoke", "name": "alice-laptop"})[0] == 0
-    _, err = watching.communicate(timeout=5)
+    # Its stdin stays open, as a live watch's does: the program must end all the same.
+    watching.wait(timeout=5)
+    err = watching.stderr.read()
+    watching.stdin.close()
     assert watching.returncode == 4 and b"[remote.revoked]" in err
     done = link("rpc", data=encode(request("queue")))
     assert done.returncode == 3 and b"[remote.away_off]" in done.stderr  # its token listed out

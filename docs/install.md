@@ -780,7 +780,7 @@ here), with the relay's address and the home token `mulebox relay home add` gave
 
 ```
 sudo install -d -o alice -g mulebox-gateway -m 2750 /var/lib/mulebox-remote
-mulebox service restart
+~/.mulebox/bin/mulebox service restart coordinator
 sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway relay set --url wss://m.example.com
 /usr/local/bin/mulebox-gateway systemd-unit | sudo tee /etc/systemd/system/mulebox-gateway.service
 sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
@@ -788,7 +788,8 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
 
 - The first line makes the entry's folder: yours, readable by the gateway's group only, so no
   other user of the node reaches the coordinator through it. The coordinator's service starts
-  its entry there when it starts, hence the restart.
+  its entry there when it starts, hence the restart. (`~/.mulebox/bin/mulebox` by its full path,
+  as a shell over ssh that runs one command may not have it on its PATH.)
 - `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
   it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
   gateway's store (`relay.json`, mode 0600). Set the relay **before pairing**: a device gets its
