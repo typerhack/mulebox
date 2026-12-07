@@ -113,7 +113,7 @@ def _call(remote: Any, argv: list[str], dest: Path) -> tuple[int, str] | None:
         err.seek(0)
         said = err.read()
     if code != 0:
-        relay_call.raise_said(said, ssh.SSHUnavailable)
+        relay_call.raise_said(said, ssh.SSHUnavailable, code)
         last = said.decode("utf-8", "replace").strip().splitlines()
         raise MuleboxError((last[-1] if last else f"exit {code}")
                            .removeprefix("mulebox: error ").split(": ", 1)[-1],

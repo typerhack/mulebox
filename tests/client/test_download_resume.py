@@ -33,7 +33,7 @@ NODE = textwrap.dedent("""
 
 
 class Route:
-    def __init__(self, tmp_path, drops=(), refuse=None, sha=None, stall=False):
+    def __init__(self, tmp_path, drops=(), refuse=None, sha=None, stall=False, die=False):
         self.pack = tmp_path / "pack.bin"
         self.pack.write_bytes(PACK)
         self.drops = tmp_path / "drops"
@@ -41,13 +41,22 @@ class Route:
         self.script = tmp_path / "node.py"
         self.script.write_text(NODE)
         self.sha = sha or hashlib.sha256(PACK).hexdigest()
-        self.refuse, self.stall, self.calls = refuse, stall, []
+        self.refuse, self.stall, self.die, self.calls = refuse, stall, die, []
 
     def command(self, argv):
         self.calls.append(argv)
         if self.refuse:
             return [sys.executable, "-c",
                     f"import sys; sys.stderr.write('mulebox-link: no [{self.refuse}]\\n'); sys.exit(4)"]
+        if self.die and len(self.calls) == 1:  # sends a little, then ends with no word
+            return [sys.executable, "-c", textwrap.dedent(f"""
+                import json, os, signal, sys
+                out = sys.stdout.buffer
+                out.write(json.dumps({{"size": {len(PACK)}, "sha256": "{self.sha}"}}).encode() + b"\\n")
+                out.write(open({str(self.pack)!r}, "rb").read()[:1000])
+                out.flush()
+                os.kill(os.getpid(), signal.SIGKILL)
+            """)]
         if self.stall and len(self.calls) == 1:  # sends a little, then nothing more
             return [sys.executable, "-c", textwrap.dedent(f"""
                 import json, sys, time
@@ -126,5 +135,11 @@ def test_a_stream_that_stalls_is_ended_and_resumed(tmp_path, monkeypatch):
     monkeypatch.setattr(download_resume, "STALL_S", 0.5)
     monkeypatch.setattr(download_resume, "_LOOK_S", 0.05)
     remote, dest = _fetch(tmp_path, stall=True)
+    assert dest.read_bytes() == PACK
+    assert [argv[-1] for argv in remote.route.calls] == ["0", "1000"]
+
+
+def test_a_link_ended_by_a_signal_is_a_drop_not_the_nodes_answer(tmp_path):
+    remote, dest = _fetch(tmp_path, die=True)
     assert dest.read_bytes() == PACK
     assert [argv[-1] for argv in remote.route.calls] == ["0", "1000"]

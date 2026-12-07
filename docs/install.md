@@ -62,7 +62,7 @@ What the installer does (it never uses sudo and never deletes a folder):
 | --- | --- |
 | Checks | Linux with `systemctl --user`, or macOS; git, Python >= 3.12, a working `python3 -m venv` |
 | venv | `~/.mulebox/venv`, a link to the venv in use in `~/.mulebox/venvs/`; each install makes a new one beside it (a copy, or a new venv when Python changed) and swaps the link at once, so a power cut mid-upgrade leaves the old mulebox or the new one; the one before stays, older ones go |
-| Command | `~/.mulebox/bin/mulebox` (symlink into the venv), and `~/.local/bin/mulebox` so plain `mulebox` works in a login shell; a real file of that name is left alone |
+| Command | `~/.mulebox/bin/mulebox` (symlink into the venv), and `~/.local/bin/mulebox` so plain `mulebox` works in a login shell; a real file of that name is left alone. A command given to ssh (`ssh build-1 '...'`) runs in no login shell, so there it is `~/.mulebox/bin/mulebox` |
 | Node config | `~/.config/mulebox/node.toml`, written once from the template, then validated |
 | Roots | `~/.mulebox/{jobs,projects,cache,staging,runners}`, mode 750 |
 | Services | `mulebox service install`: on Linux `~/.config/systemd/user/mulebox-coordinator.service`, `mulebox-dashboard.service` and `mulebox-worker.service`, enabled and started for the node's roles, `mulebox-runner@.service` copied only; on a Mac launchd agents (below) |

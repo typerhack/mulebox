@@ -40,9 +40,18 @@ def test_a_device_acts_only_on_jobs_of_its_projects(store, staging):
 
 def test_a_device_sends_files_only_for_a_job_it_sent(store, staging):
     other_device = submit(store, staging, project="example-app", client="alice-desktop")
-    principal.check_job(store, AWAY, other_device)  # reading it is fine
+    principal.check_job(store, AWAY, other_device)  # reading its status and log is fine
     with pytest.raises(BadRequest):
         principal.check_job(store, AWAY, other_device, sending=True)
+
+
+def test_a_device_fetches_only_the_files_of_a_job_it_sent(store, staging):
+    mine = submit(store, staging, project="example-app", client="alice-laptop")
+    other_device = submit(store, staging, project="example-app", client="alice-desktop")
+    principal.check_job(store, AWAY, mine, fetching=True)
+    with pytest.raises(BadRequest, match="fetch the files kept by"):
+        principal.check_job(store, AWAY, other_device, fetching=True)
+    principal.check_job(store, principal.OWNER, other_device, fetching=True)  # at home: all
 
 
 def test_a_device_has_no_more_jobs_waiting_than_its_limit(store, staging):

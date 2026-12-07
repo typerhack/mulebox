@@ -158,7 +158,7 @@ def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
     files of a job it sent. With `offset`, the files from there on after a line with their whole
     size and sha256 (`rpc-download-resume`, files.send_from)."""
     try:
-        principal.check_job(store, caller, job_id)
+        principal.check_job(store, caller, job_id, fetching=kept or offset is not None)
         if offset is not None:
             files.send_from(store, staging, job_id, offset, stdout)
         elif kept:

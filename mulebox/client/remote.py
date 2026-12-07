@@ -187,7 +187,7 @@ class Remote:
             except OSError as exc:
                 raise ssh.cannot_start(exc) from exc
         if self.route.relay and proc.returncode != 0:
-            relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
+            relay_call.raise_said(proc.stderr, ssh.SSHUnavailable, proc.returncode)  # the link's own failure
         if proc.returncode == 255:
             sshio.check_exit(self.target, argv, 255, proc.stderr)
         if proc.returncode != 0:

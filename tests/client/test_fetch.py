@@ -99,3 +99,19 @@ def test_the_end_of_a_job_and_its_summary_name_the_fetch():
     assert fetch.kept_lines(JOB, {}) == []
     lines = summary.render(JOB, {"outcome": "failed", "exit_code": 1, "files": KEPT}, ["boom"])
     assert f"mulebox fetch {JOB}" in "\n".join(lines) and lines[-1] == "| boom"
+
+
+def test_a_fetch_killed_halfway_leaves_no_folder_behind(tmp_path):
+    import os
+    import signal
+
+    class Killed(Remote):
+        def download_files(self, job_id, dest):
+            dest.write_bytes(b"half")
+            os.kill(os.getpid(), signal.SIGTERM)
+
+    with pytest.raises(SystemExit) as ended:
+        fetch.fetch(Killed(tar_of({"a.txt": b"x"})), JOB, DONE, tmp_path / "out", io.StringIO())
+    assert ended.value.code == 128 + signal.SIGTERM
+    assert list(tmp_path.iterdir()) == []
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL

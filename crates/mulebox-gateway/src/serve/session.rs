@@ -189,10 +189,17 @@ impl Session {
         Ok(())
     }
 
+    /// Writes one frame. A write that ends means the device is taking what is sent (the relay
+    /// reads from here only as fast as it writes to the device), so it counts as hearing from
+    /// it: a long download over a slow link keeps its session, though the loop reads less
+    /// often while it writes. A write that waits for SILENCE ends the session.
     async fn send(&mut self, frame: &Frame) -> Result<(), End> {
-        frames::write(&mut self.tls, frame)
+        tokio::time::timeout(SILENCE, frames::write(&mut self.tls, frame))
             .await
-            .map_err(|e| End::Quiet(format!("the connection broke: {e}")))
+            .map_err(|_| End::Quiet(format!("nothing taken for {} s", SILENCE.as_secs())))?
+            .map_err(|e| End::Quiet(format!("the connection broke: {e}")))?;
+        self.heard = Instant::now();
+        Ok(())
     }
 
     /// Handles the frames read, until one must wait for the entry to have room.

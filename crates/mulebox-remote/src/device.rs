@@ -172,6 +172,9 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Session<S> {
                         self.send(&Frame::new(Kind::End, Vec::new())).await?;
                     } else {
                         self.send(&Frame::new(Kind::Data, chunk[..n].to_vec())).await?;
+                        // Taken: the gateway reads (an upload over a slow link keeps its
+                        // session, though the loop reads less often while it writes).
+                        heard = tokio::time::Instant::now();
                     }
                 }
                 got = self.next(&mut buf) => {

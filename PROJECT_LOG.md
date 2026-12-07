@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.77.4 - 2026-12-07 - patch
+Fixes from the first run from away (M27.7):
+- A long download over a slow link no longer loses its session every minute: the gateway, busy writing to a device at 20 KB/s, read its pings too seldom and took it for silent ("nothing heard for 60 s", why a 20 MB fetch over a phone's hotspot stopped at 3 MiB). A frame written now counts as hearing from the other side, on both ends, and the gateway's writes have the 60 s deadline the device's had.
+- A link ended by a signal (killed, or crashed) counts as a dropped connection, so an upload or `mulebox fetch` resumes instead of taking it for the node's answer ("no files").
+- A `mulebox fetch` killed (SIGTERM, or SIGHUP as its terminal closes) removes its half-made folder, as Ctrl-C did.
+- From away, a device fetches only the files kept by jobs it sent, not those of the owner's other devices (the user's choice, after Sol's review): a device stolen reads only its own.
+- install.md: over `ssh <node> '...'`, which runs no login shell, mulebox is `~/.mulebox/bin/mulebox`.
+
 ## 1.77.3 - 2026-12-07 - patch
 - Roadmap: M27.7's run from away recorded, with what it left open; M16.6, a restart that waits for running jobs; M27.9 gains a sudo rule on the VPS for `relay on|off|status`, so `mulebox away on|off` needs no password and no command to remember (both the user's asks). The commit before this one carried the roadmap without its version and log entry, by a script that stopped halfway.
 

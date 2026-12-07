@@ -194,9 +194,12 @@ def holder(job: dict[str, Any]) -> str | None:
     return job.get("worker") or job.get("pinned_worker")
 
 
-def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool = False) -> None:
+def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool = False,
+              fetching: bool = False) -> None:
     """Raise unless a worker `principal` holds the job, or a lan device sent it, or it is of a
-    device's projects (and, `sending` its files, the device sent it). The owner holds every job."""
+    device's projects (and, `sending` its files or `fetching` the files it kept, the device sent
+    it: a device stolen cannot read what jobs of the owner's other devices kept). The owner
+    holds every job."""
     if principal.role == OWNER_ROLE:
         return
     if not isinstance(job_id, str):
@@ -212,9 +215,9 @@ def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool 
         if job["project"] not in (principal.projects or ()):
             raise refused(principal, f"act on job {job_id} of project {job['project']!r}",
                           "remote.project_not_allowed")
-        if sending and job["client"] != principal.name:
-            raise refused(principal, f"send the files of job {job_id}, which another dev "
-                          "machine sent")
+        if (sending or fetching) and job["client"] != principal.name:
+            what = "send the files of" if sending else "fetch the files kept by"
+            raise refused(principal, f"{what} job {job_id}, which another dev machine sent")
     elif principal.role != WORKER_ROLE or holder(dict(job)) != principal.name:
         raise refused(principal, f"act on job {job_id}, which it does not hold")
 
