@@ -166,6 +166,13 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.3 Deploy when idle: an upgrade waits until no job is running (2026-11-06, 0.64.1)
 - [-] M16.4 Reuse a passed result: moved to M18.3, the user wants it now (dropped)
 - [x] M16.5 An upgrade as an entry in the waiting list (2026-11-10, 0.89.0)
+- [ ] M16.6 A restart that waits for running jobs (the user's ask, 2026-12-07, waiting by hand
+      for a job before restarting the coordinator): `mulebox service restart --when-idle`, like
+      `setup --when-idle` (M16.3, M16.5): an entry in the waiting list and a notice on the
+      dashboard ("restart waiting for 1 job"), new jobs held, the restart once the running ones
+      end, then the queue goes on. The docs say what a plain restart does to a running job.
+      Done when: on the real node, a restart asked with a job running waits for it, shows on
+      the dashboard and in `mulebox queue`, and the queued job then runs.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
@@ -336,7 +343,15 @@ from the skill alone.
       sessions, every status as `--json`); whatever raises it they ask the user for
       (`mulebox away ask`, like `mulebox storage ask`), confirmed by a code or on the dashboard
       at home, and recorded in the settings history. Error codes with fixes, the contract and the
-      skill.
+      skill. No password and no command to remember for the relay (the user's ask, 2026-12-07,
+      after the first run from away needed `sudo "$(command -v mulebox)" relay on|off` typed by
+      hand on the VPS): `mulebox relay install` writes a sudo rule on the VPS for the owner's
+      user, for exactly `mulebox relay on`, `relay off` and `relay status` (no other argument),
+      checked with `visudo -c` and removed by uninstall, so `mulebox away on|off` runs them over
+      SSH with `sudo -n`. The relay on alone opens nothing (the gateway's away mode, with its
+      code, is the lock), and off only lowers exposure. Done when: from the dev machine at home,
+      `mulebox away on --for 1h` with one code makes a device reach the node through the relay,
+      `mulebox away off` closes both, and no password was typed.
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
       and the settings history. Mockups to pick from first.
