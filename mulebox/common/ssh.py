@@ -162,7 +162,7 @@ def run_remote(
         raise cannot_start(exc) from exc
     result = RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
     if relay and result.exit_code != 0:
-        relay_call.raise_said(result.stderr, SSHUnavailable)  # the link's own failure
+        relay_call.raise_said(result.stderr, SSHUnavailable, result.exit_code)  # the link's own failure
     if result.exit_code == 255 or (check and result.exit_code != 0):
         raise_for_exit(target, argv, result.exit_code, result.stderr)
     return result

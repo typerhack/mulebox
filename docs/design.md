@@ -1922,7 +1922,7 @@ role has a default-deny list:
 
 | Role | May | May not |
 | --- | --- | --- |
-| Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs`, `cancel` and `job_ok` of its projects' jobs, `take`, `group`, downloading kept files, and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
+| Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs`, `cancel` and `job_ok` of its projects' jobs, `take`, `group`, downloading the files kept by jobs it sent (not those of the owner's other devices, so a device stolen reads only its own; since 1.77.4), and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
 | Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
 | LAN device key (M27.12) | the table in A key of mulebox's own: jobs, reads, the line's and the projects' controls, holds, asking for space | the owner's requests, a worker's, a shell, any port but the dashboard's |
 | LAN (the user's own SSH login) | everything | nothing: the owner |
@@ -2140,7 +2140,7 @@ home folders, write access to its store and the entry's folder only, no new priv
   20 s and dropped on anything but a pong, or with a ping unanswered for 10 s; a call takes one
   and the next starts connecting at once. Frames pass through unread but for their kind: an
   `Exit` gives the session back, a `Bye` or a caller gone mid-call drops it. Every write has a
-  60 s deadline, so a stalled relay cannot keep a call from hearing a refusal. A new pairing drops
+  60 s deadline, so a stalled relay cannot keep a call from hearing a refusal. A frame written counts as hearing from the other side, as the relay takes from one side only as fast as the other takes (1.77.4): over a slow link a long download or upload keeps its session, though the loop reads less often while it writes (found from a phone's hotspot at 20 KB/s, where the gateway took a busy session for a silent one and ended it). A new pairing drops
   the idle ones, and a session made with the old one (in a call then, or connecting) is never
   kept. One runs per folder (it holds `hold.lock`); it stops only with no call in progress, and
   within 5 s of its socket's folder going. The gateway reads its store again at every request's `Open`, not the

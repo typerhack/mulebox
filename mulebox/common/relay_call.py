@@ -44,11 +44,16 @@ def unreachable(code: str | None) -> bool:
     return code is None or (known is not None and known.exit == error_codes.UNREACHABLE)
 
 
-def raise_said(stderr: bytes, unavailable: type[MuleboxError]) -> None:
+def raise_said(stderr: bytes, unavailable: type[MuleboxError], exit_code: int = 0) -> None:
     """Raise the link's own failure, if it wrote one: `unavailable` (the ssh module's
-    SSHUnavailable) for a node out of reach, RelayRefused otherwise."""
+    SSHUnavailable) for a node out of reach, RelayRefused otherwise. A link ended by a signal
+    (a negative `exit_code`) had no chance to say anything: that is `unavailable` too, so a
+    transfer resumes as after any drop rather than taking it for the node's answer."""
     found = said(stderr)
     if found is None:
+        if exit_code < 0:
+            raise unavailable(f"through the relay: the link was ended by signal {-exit_code}",
+                              error_code="relay.unreachable")
         return
     message, code = found
     text = f"through the relay: {message}"

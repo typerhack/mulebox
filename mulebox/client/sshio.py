@@ -55,7 +55,7 @@ def run_with_file(
         except OSError as exc:
             raise ssh.cannot_start(exc) from exc
     if relay and proc.returncode != 0:
-        relay_call.raise_said(proc.stderr, ssh.SSHUnavailable)  # the link's own failure
+        relay_call.raise_said(proc.stderr, ssh.SSHUnavailable, proc.returncode)  # the link's own failure
     if proc.returncode == 255:
         check_exit(target, argv, 255, proc.stderr)
     return ssh.RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
@@ -115,7 +115,7 @@ class Duplex:
             return
         self._drain.join(timeout=ssh.THREAD_JOIN_S)
         if self.relay and code != 0:
-            relay_call.raise_said(bytes(self._stderr), ssh.SSHUnavailable)
+            relay_call.raise_said(bytes(self._stderr), ssh.SSHUnavailable, code)
         check_exit(self.target, self.argv, code, bytes(self._stderr))
 
     def close_stdin(self) -> None:

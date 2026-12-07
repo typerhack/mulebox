@@ -336,10 +336,15 @@ from the skill alone.
       2026-12-07 (1.77.1) from a phone's hotspot through the real relay and gateway: `check` (a
       delta of 79.6 KB, the relay adding about 8 s), `--detach`, `logs`, `wait`, `cancel` and
       `fetch` worked; a fetch cut on purpose resumed and its file matched the node's sha256.
-      Found there: the suite run on the node cut the remote entry (fixed 1.77.2). Open: a link
-      that dies with no word counted as a drop, why a stream ended at exactly 3 MiB, a killed
-      fetch's temp folder, `fetch` from away limited to the device that ran the job (the user's
-      choice, after Sol's review).
+      Found there: the suite run on the node cut the remote entry (fixed 1.77.2); a long
+      download over the hotspot lost its session each minute, the gateway taking a busy session
+      for a silent one, a link ended by a signal not counted as a drop, a killed fetch's folder
+      left behind, and `fetch` from away now limited to the device that sent the job (the
+      user's choice, after Sol's review), all fixed 1.77.4. Open: a long fetch over a slow link
+      seen keeping its session; reading beside writing in the session loops, so liveness is
+      only what the other side sends (Sol: a write taken is the buffers' word, not the
+      peer's; today a relay that drains could keep a session past its device for as long as
+      the request's output lasts, nothing more).
 - [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two

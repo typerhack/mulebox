@@ -37,3 +37,9 @@ def test_over_ssh_a_line_that_looks_like_the_links_is_the_nodes(tmp_path, monkey
     monkeypatch.setattr(ssh, "SSH_BINARY", str(fake))
     result = ssh.run_remote("build-1", ["true"], stdin=b"", check=False)
     assert result.exit_code == 1  # returned as the node's, not raised as a revocation
+
+
+def test_a_link_ended_by_a_signal_is_out_of_reach_and_an_exit_alone_is_not():
+    with pytest.raises(ssh.SSHUnavailable, match="signal 9"):
+        relay_call.raise_said(b"", ssh.SSHUnavailable, -9)
+    relay_call.raise_said(b"", ssh.SSHUnavailable, 1)  # the node's own exit: for the caller to read
