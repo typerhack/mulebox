@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.76.2 - 2026-12-07 - patch
+- M27.17 done: on the real node, after the owner's one-time line, `mulebox setup` upgraded the gateway's service from 1.71.1 to 1.76.1 with no password; the same version again did nothing, a swapped binary and an edited manifest were refused with nothing changed.
+- Roadmap M27.18: signing a release downloads only attestation bundles, never the binaries (the user's ask, after signing took most of an hour on a network slow to GitHub's files).
+
 ## 1.76.1 - 2026-12-07 - patch
 - Roadmap M6.7: problems and their fixes written for agents (troubleshooting by task, a generated page of every error code, the skill pointing to both), the user's ask after an agent could not tell why its feedback was refused.
 

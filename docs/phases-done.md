@@ -1545,6 +1545,23 @@ workers. A phone app later needs its code from somewhere other than the relay.
       1.71.2. With the relay off, the device got 404 (`remote.away_off`). Away mode off with the
       relay on is left to the end-to-end test with the real binaries, and the hotspot run was
       waived by the owner: the requests already crossed the internet both ways.
+- [x] M27.17 The gateway upgrades with no password (the user's ask, 2026-12-07; design.md,
+      Upgrading the gateway with no password): a signed manifest per release, signed on the
+      maintainer's machine after checking CI's attestations; `mulebox-gateway-upgrade`, a root
+      program with one sudoers rule, that verifies and installs only newer genuine releases,
+      switches back by itself when the service fails, and upgrades itself; setup stages a
+      release and runs it; installed once with one sudo line. Done when: on the real node, after
+      the one-time line, `mulebox setup` from the dev machine upgrades the gateway service to a
+      new release with no password, a tampered binary or manifest is refused with nothing
+      changed, and the same version again does nothing.
+      Built 2026-12-07 (1.76.0), with tests: crates/mulebox-release, tools/sign_release.py,
+      `mulebox-link verify-release`, setup's step (client/gateway_upgrade.py); the two keys made
+      on the maintainer's machine, the spare to go offline. Run 2026-12-07 (1.76.1) on the real node: releases 1.76.0 and 1.76.1
+      signed on the maintainer's machine after their attestations passed; the owner ran the
+      one-time line once; `mulebox setup pc` then upgraded the gateway's service from 1.71.1 to
+      1.76.1 with no password (the service active, no crash restart); the same version again said
+      `already`; a swapped binary and an edited manifest were each refused (exit 4) with nothing
+      changed; the upgrader with an argument needs a password. Done 2026-12-07.
 
 ## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
 Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,
