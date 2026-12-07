@@ -406,6 +406,7 @@ name = "mulebox-link"
 version = "0.0.0"
 dependencies = [
  "mulebox-common",
+ "mulebox-release",
  "mulebox-remote",
  "mulebox-tls",
  "rustls",
@@ -428,6 +429,17 @@ dependencies = [
  "time",
  "tokio",
  "tokio-tungstenite",
+]
+
+[[package]]
+name = "mulebox-release"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "libc",
+ "mulebox-common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.76.0 - 2026-12-07 - minor
+- The gateway's service upgrades with no password (M27.17): `mulebox-gateway-upgrade`, a root program run through one sudoers rule with no argument, installs only a release whose manifest the maintainer signed (Ed25519, two keys compiled in, one kept offline), newer than the one there, each binary checked against the manifest; versioned folders, the service watched for 30 s and the version before put back if it fails; it upgrades itself too.
+- `mulebox setup` checks the signed manifest on the dev machine (`mulebox-link verify-release`), stages the release in the node user's `~/.mulebox/upgrade/` and runs `sudo -n` the upgrader; where it is not installed, it prints the one-time line, which checks the upgrader against the signed SHA-256 before installing it.
+- tools/sign_release.py signs a release on the maintainer's machine after checking CI's attestations; binaries.yml packs the upgrader too. install.md, releasing.md and design.md follow.
+
 ## 1.75.1 - 2026-12-07 - patch
 - Roadmap M27.17 and its design note (design.md, Upgrading the gateway with no password): the gateway upgraded on a release with no password and no way for a job to put its own program in its place, through a root upgrader that installs only releases whose manifest the maintainer signed. Shaped with Sol's and Fable's reviews.
 

@@ -1,0 +1,31 @@
+//! The public keys a release's manifest may be signed with, compiled in: the one in use, kept on
+//! the maintainer's machine, and a spare kept offline by the owner, for when the first is lost or
+//! taken. A new key comes in a release signed with an old one (design.md, Upgrading the gateway
+//! with no password).
+
+pub struct TrustedKey {
+    pub name: &'static str,
+    pub public: &'static [u8],
+}
+
+/// Made 2026-12-07 with `mulebox-release keygen`; the ids are `signature::key_id` of each.
+pub const TRUSTED: &[TrustedKey] = &[
+    // cbcce507a0af1ace: in use, on the maintainer's machine.
+    TrustedKey {
+        name: "main",
+        public: &[
+            0x48, 0xfb, 0x7d, 0xc4, 0x06, 0x59, 0x16, 0xa9, 0x9f, 0x2c, 0xf1, 0x6a, 0x14, 0xd0,
+            0x4a, 0x28, 0xb1, 0x39, 0xf4, 0xf1, 0x3a, 0xe8, 0xce, 0x8d, 0x27, 0x9d, 0xe8, 0x80,
+            0xe1, 0x60, 0x7b, 0x0b,
+        ],
+    },
+    // 6453c7c66018334f: the spare, kept offline by the owner.
+    TrustedKey {
+        name: "spare",
+        public: &[
+            0x4e, 0xf5, 0xe8, 0xba, 0x61, 0x48, 0x27, 0x1f, 0x19, 0x64, 0xf0, 0x12, 0xde, 0x31,
+            0x46, 0x9a, 0xa3, 0xa4, 0x6e, 0x2e, 0x42, 0xe4, 0xba, 0xe0, 0x0a, 0x1a, 0x2b, 0x8e,
+            0x15, 0xc1, 0x0f, 0x91,
+        ],
+    },
+];

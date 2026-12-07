@@ -123,14 +123,17 @@ Only after the user has said to release.
    which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, checks that
    each prints the tag's version, packs each with its SHA-256, and has GitHub sign a record of
    how each was built (build provenance). Its publish job, which checks out nothing and has the
-   right to write the release alone, checks every file against its SHA-256 and puts all twelve
+   right to write the release alone, checks every file against its SHA-256 and puts all sixteen
    (`<binary>-<version>-<target>.tar.gz`) with their `.sha256` files on the GitHub release of the
    tag, making the release if there is none; a file already there is never replaced. `mulebox
    setup` downloads its own version's from there (install.md, Pairing a dev machine), so a
    version that is to have remote access is released before it is set up. Check one with `gh
    attestation verify <file> --repo typerhack/mulebox`. The workflow can also be run by hand (`gh
    workflow run binaries.yml`) to try a build with no tag: then nothing is published.
-5. Install it from PyPI on a dev machine, `uv tool install mulebox` or `uv tool upgrade mulebox`,
+5. Sign its manifest, once binaries.yml has put the binaries on the release (Signed manifests,
+   below): `python3 tools/sign_release.py v1.1.0`. Nodes upgrade the gateway's service only
+   from a signed release.
+6. Install it from PyPI on a dev machine, `uv tool install mulebox` or `uv tool upgrade mulebox`,
    run `mulebox setup` from it and a real project through it: [install.md,
    Upgrade](install.md#upgrade).
 
@@ -159,3 +162,24 @@ gh ssh-key add ~/.ssh/mulebox_signing.pub --type signing --title "mulebox releas
 These settings are this repository's own (no `--global`). `.github/allowed_signers` holds the
 public key beside the GitHub noreply address the tags are made with, so `git tag -v v1.53.0`
 checks a tag with no access to GitHub. A new or revoked key changes that file in a commit.
+
+## Signed manifests
+
+The gateway's upgrader (install.md, The gateway upgrades itself) installs only a release whose
+manifest the maintainer signed. The key is kept on the maintainer's machine and never enters
+GitHub, so a workflow, a token or an Action taken over cannot make a release that nodes install
+(design.md, Upgrading the gateway with no password).
+
+`tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`), downloads the release's
+binaries and checks each with `gh attestation verify`, pinned to this repository, binaries.yml,
+the tag, its commit and GitHub's own machines. It writes `mulebox-<version>-manifest.json` with
+the SHA-256 of each plain binary, signs it with `mulebox-release sign` (Ed25519), checks the
+signature with the keys compiled into the programs, and puts the manifest and its `.sig` on the
+release. A release that has a manifest is never changed.
+
+Two keys are compiled in (`crates/mulebox-release/src/keys.rs`), made with `mulebox-release
+keygen --out <file>`: `main`, in `~/.config/mulebox-release/main.key` on the signing machine,
+and `spare`, kept offline by the owner (on paper or a USB stick, not on a machine that is online).
+If the main key is lost or taken, sign the next release with the spare and, in that release,
+replace the lost key in keys.rs with a new spare: nodes trust the new key once they installed it.
+

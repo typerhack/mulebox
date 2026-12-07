@@ -758,14 +758,48 @@ as a QR code and as text, and asks the code your authenticator app then shows; w
 in three tries it keeps nothing, and you run it again. `--label` is how the app names the entry.
 
 The binary is root's, so the node's user cannot swap it for another program run as the gateway's
-user, and the rule allows that exact command line only. `mulebox setup` upgrades only the copy
-in `~/.mulebox/bin/`, as it has no root on the node; to upgrade the one sudo runs, run the same
-`sudo install` line again after it. Without that folder, the gateway keeps its store under the
+user, and the rule allows that exact command line only. `mulebox setup` upgrades the copy in
+`~/.mulebox/bin/` itself, and the one root runs through the gateway's upgrader (below), once that
+is installed. Without that folder, the gateway keeps its store under the
 node's own user, in `~/.mulebox/gateway`, with the binary from `~/.mulebox/bin/` or the PATH: for
 trying pairing out only, as a job could read the keys there, and there the first `mulebox remote
 pair` at a terminal sets 2FA up itself, as no init step runs. `mulebox remote pair` and `list`
 then say "not protected". A store tried out that way should not be moved: remove
 `~/.mulebox/gateway` and pair again once the folder above exists.
+
+### The gateway upgrades itself
+
+After the step above, an upgrade of the gateway's service needs no password and no person:
+`mulebox setup <host>` does it, on every release, also when an agent runs it. It works through
+`mulebox-gateway-upgrade`, a small root program that installs only a release the maintainer
+signed (docs/design.md, Upgrading the gateway with no password):
+
+1. `mulebox setup` downloads the release's signed manifest and checks its signature on the dev
+   machine (`mulebox-link verify-release`), then puts the manifest, its signature, the gateway
+   and the upgrader in the node user's `~/.mulebox/upgrade/`.
+2. It runs `sudo -n /usr/local/sbin/mulebox-gateway-upgrade`, which checks it all again as root:
+   the signature with the keys compiled into it, a version newer than the one installed, each
+   binary's SHA-256. It installs the gateway into `/usr/local/lib/mulebox-gateway/<version>/`,
+   switches `/usr/local/bin/mulebox-gateway` to it, restarts the service and watches it for 30
+   s; a service that stops or crashes gets the version before back. Then it upgrades itself.
+
+The upgrader is installed once. The first `mulebox setup` that finds it missing prints the line,
+for the owner to run on the node, here for `alice`:
+
+```sh
+sudo sh -c 'set -e; t=$(mktemp); cp /home/alice/.mulebox/upgrade/mulebox-gateway-upgrade "$t"; echo "<sha256>  $t" | sha256sum -c --quiet; install -o root -g root -m 755 "$t" /usr/local/sbin/mulebox-gateway-upgrade; rm -f "$t"; /usr/local/sbin/mulebox-gateway-upgrade --setup alice'
+```
+
+The SHA-256 in it comes from the signed manifest, checked on the dev machine, so the one sudo
+never installs a file a job changed. `--setup` writes `/etc/mulebox/gateway-upgrade.conf` and one
+sudoers rule, checked by `visudo` before it is put in place, that lets `alice` run the upgrader
+with no argument only. Run `mulebox setup <host>` again: it upgrades the service. Its last line
+says what happened: `upgraded`, `already` (nothing to do), `refused` (not signed, not newer, not
+for this machine) or `failed` (the version before back in place). Going back to an older version
+is refused: that needs the owner's own `sudo install`, as above.
+
+A release whose manifest is not signed yet (the maintainer signs each after CI built it) leaves
+the service at its version, and setup says so; run it again later.
 
 ### The gateway's service (remote access from away)
 
