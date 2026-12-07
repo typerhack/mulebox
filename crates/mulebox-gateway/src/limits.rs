@@ -67,11 +67,26 @@ pub fn load(store: &Store) -> Result<Limits, Error> {
     Ok(store.read_json(FILE)?.unwrap_or_default())
 }
 
-/// The limits, with the fields of `change` set: the ones left out keep their value.
+impl Limits {
+    /// Whether any of `self` is higher than in `before`: that raises exposure, so it needs the
+    /// owner's code (exposure.rs); lowering does not.
+    #[must_use]
+    pub fn raises(&self, before: &Self) -> bool {
+        self.sessions > before.sessions
+            || self.uploads > before.uploads
+            || self.upload_bytes > before.upload_bytes
+            || self.watches > before.watches
+            || self.queued_jobs > before.queued_jobs
+    }
+}
+
+/// The limits in force with the fields of `change` set (the ones left out keep their value),
+/// checked, but not kept.
 ///
 /// # Errors
-/// A value out of its range or an unknown name (`remote.request_invalid`).
-pub fn set(store: &Store, change: &Value, by: &str, now: Now) -> Result<Limits, Error> {
+/// A value out of its range or an unknown name (`remote.request_invalid`), or a store that does
+/// not read.
+pub fn merged(store: &Store, change: &Value) -> Result<Limits, Error> {
     let invalid = |why: String| Error::refused("remote.request_invalid", why);
     let mut merged = serde_json::to_value(load(store)?).map_err(|e| invalid(e.to_string()))?;
     if let (Some(into), Some(from)) = (merged.as_object_mut(), change.as_object()) {
@@ -87,6 +102,14 @@ pub fn set(store: &Store, change: &Value, by: &str, now: Now) -> Result<Limits, 
             serde_json::to_string(&CEILING).unwrap_or_default()
         )));
     }
+    Ok(limits)
+}
+
+/// Keeps `limits` (from `merged`), with who set them in the audit log.
+///
+/// # Errors
+/// A store that cannot be written.
+pub fn set(store: &Store, limits: Limits, by: &str, now: Now) -> Result<Limits, Error> {
     let text = serde_json::to_string(&limits).unwrap_or_default();
     let mut record = Record::new(now, "limits_set");
     record.by = Some(by);

@@ -299,10 +299,11 @@ from the skill alone.
       rpc` of a `queue` request from a network away from home answers; the relay's log shows
       only its own lines; a revoked device is cut off mid-`watch`; and away mode off ends the
       connection, the relay answering 404 for the device.
-      Open first, before the gateway is installed on a node (found in review, 2026-12-06): the
-      sudo rule of M27.4 lets anything running as the node's user, jobs included, send `away_on`
-      and raise limits through `request`. Through that rule only what lowers exposure may pass
-      (away off, status, lower limits); raising it needs the owner's 2FA code (with M27.9).
+      Found in review, 2026-12-06, fixed 2026-12-07 (1.71.0): the sudo rule of M27.4 let anything
+      running as the node's user, jobs included, send `away_on` and raise limits through
+      `request`. The gateway now takes both only with the owner's 2FA code (exposure.rs; `--code`
+      or asked at a terminal by `mulebox remote-gateway`); away off, status, lower limits, revoke
+      and `relay_forget` pass without one. With tests on the request path and end to end.
 - [ ] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two
       connections, control and bulk, so a cancel or heartbeat never waits behind an upload;

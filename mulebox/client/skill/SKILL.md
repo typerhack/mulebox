@@ -33,7 +33,8 @@ with the user's authenticator app) and any 2FA code need the user: never ask for
 they want that action, and a code they give you (`--code`) is for that one action. An error
 `remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
 Away mode on the node (`mulebox remote-gateway away on|off|status`, and its `limits`) is the
-user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit. From
+user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit (both
+need the user's 2FA code). From
 away, `remote.away_off` and `remote.project_not_allowed` are for the user too; `remote.limit`
 means wait for a job or stream of this dev machine to end.
 

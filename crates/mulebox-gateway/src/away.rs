@@ -35,18 +35,29 @@ impl Away {
     }
 }
 
+/// How long away mode is to last: `seconds`, or the default when None. Checked before a 2FA code
+/// is taken, so a wrong length does not use the code up.
+///
+/// # Errors
+/// A length out of range (`remote.request_invalid`).
+pub fn length(seconds: Option<i64>) -> Result<i64, Error> {
+    let seconds = seconds.unwrap_or(DEFAULT_S);
+    if (60..=MAX_S).contains(&seconds) {
+        Ok(seconds)
+    } else {
+        Err(Error::refused(
+            "remote.request_invalid",
+            format!("away mode lasts 1 minute to {} days", MAX_S / DAY),
+        ))
+    }
+}
+
 /// Turns away mode on for `seconds` (the default when None), from now.
 ///
 /// # Errors
 /// A length out of range (`remote.request_invalid`), or a store that cannot be written.
 pub fn on(store: &Store, seconds: Option<i64>, by: &str, now: Now) -> Result<Value, Error> {
-    let seconds = seconds.unwrap_or(DEFAULT_S);
-    if !(60..=MAX_S).contains(&seconds) {
-        return Err(Error::refused(
-            "remote.request_invalid",
-            format!("away mode lasts 1 minute to {} days", MAX_S / DAY),
-        ));
-    }
+    let seconds = length(seconds)?;
     let away = Away {
         until: now + seconds,
         set_at: now,

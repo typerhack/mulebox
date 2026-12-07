@@ -17,6 +17,7 @@ pub mod authority;
 pub mod away;
 pub mod devices;
 pub mod error;
+pub mod exposure;
 pub mod limits;
 pub mod pairing;
 pub mod relay_link;

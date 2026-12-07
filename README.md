@@ -637,7 +637,7 @@ command prints. The ones you and your agents use:
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](docs/relay.md)) |
 | `mulebox relay on`, `off`, `status`, `home` | switch the relay on or off, see who is connected, add a home's token |
-| `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: away mode for the gateway, for a time, and the limits per device |
+| `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: away mode for the gateway, for a time, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |

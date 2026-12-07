@@ -2055,8 +2055,12 @@ home folders, write access to its store and the entry's folder only, no new priv
   to 7 days; `away_on`, `away_off` and `away_status` requests, and on the node `mulebox
   remote-gateway away on|off|status` (gateway_admin.py). The service reads its store each second
   and dials the relay only while away mode is on, a relay is set and the store reads; off, it
-  closes its control connection and every session (`remote.away_off`). M27.9's `mulebox away`
-  wraps this with the relay's lock, 2FA and the rules for agents.
+  closes its control connection and every session (`remote.away_off`). The node's user, jobs
+  included, may send any request through the sudo rule, so the gateway itself takes `away_on`,
+  and a `limits` change that raises any limit, only with the owner's 2FA code in the request
+  (exposure.rs; `remote.code_needed`, wrong codes counted with pairing's under `home`); `away_off`,
+  status, lower limits, revoking and `relay_forget` need none. M27.9's `mulebox away` wraps this
+  with the relay's lock and the rules for agents.
 - **The relay.** `relay.json` (0600): the relay's address and the home token, set by `mulebox-gateway
   relay set --url <url>`, the token read from the terminal with echo off or from stdin, checked as
   a home token, never printed, logged or answered. Outside TLS to the relay with the web's roots

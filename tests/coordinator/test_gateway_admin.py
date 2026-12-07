@@ -111,9 +111,9 @@ def test_sudo_asking_a_password_names_the_missing_rule(tmp_path):
     assert refused.value.error_code == "remote.store"
 
 
-def _words(*words, for_=None, **limits):
+def _words(*words, for_=None, code=None, **limits):
     import argparse
-    return argparse.Namespace(words=list(words), for_=for_,
+    return argparse.Namespace(words=list(words), for_=for_, code=code,
                               **{name: limits.get(name) for name in gateway_admin.LIMITS})
 
 
@@ -125,6 +125,11 @@ def test_the_owners_words_on_the_node_become_the_gateways_requests():
     assert gateway_admin.asked(_words("limits")) == {"command": "limits"}
     assert gateway_admin.asked(_words("limits", uploads=3)) == {"command": "limits",
                                                                "set": {"uploads": 3}}
+    assert gateway_admin.asked(_words("away", "on", code="123456")) == {"command": "away_on",
+                                                                        "code": "123456"}
+    assert gateway_admin.asked(_words("limits", uploads=3, code="123456")) == {
+        "command": "limits", "set": {"uploads": 3}, "code": "123456"}
+    assert gateway_admin.asked(_words("limits", code="123456")) == {"command": "limits"}
     for bad in (_words("away"), _words("shell"), _words("away", "on", for_="soon")):
         with pytest.raises(gateway_admin.GatewayError):
             gateway_admin.asked(bad)
@@ -136,3 +141,12 @@ def test_away_requests_pass_to_the_gateway_with_who_asked(stand_in, monkeypatch)
     gateway_admin.answer(json.dumps({"command": "away_on", "seconds": 600}), None, env)
     asked = json.loads((stand_in.parent / "asked.json").read_text())
     assert asked["command"] == "away_on" and asked["seconds"] == 600 and asked["by"]
+
+
+def test_a_code_is_asked_only_at_a_terminal_and_only_when_needed(monkeypatch):
+    monkeypatch.setattr(gateway_admin.getpass, "getpass", lambda prompt: " 123456 ")
+    needed = {"ok": False, "error": "remote.code_needed", "message": "needs a code"}
+    assert gateway_admin.ask_code(needed, at_terminal=True) == "123456"
+    assert gateway_admin.ask_code(needed, at_terminal=False) is None
+    assert gateway_admin.ask_code({"ok": False, "error": "remote.code_wrong"}, True) is None
+    assert gateway_admin.ask_code({"ok": True}, True) is None
