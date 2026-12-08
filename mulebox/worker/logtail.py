@@ -6,7 +6,7 @@ incremental decoder so a character split across reads stays intact). The text go
 UTF-8 stream; each chunk holds at most 64 KiB and is never cut inside a character.
 
 Redacted text then goes on line by line: DownloadWatch (common/download_watch.py) reads what is
-downloading and how far it got, PullNoise (pullnoise.py) collapses image progress, and the job's
+downloading and how far it got, ProgressLines (common/progress_lines.py) how far the tests are, PullNoise (pullnoise.py) collapses image progress, and the job's
 StepTracker takes out the stage marks. So the stored log and the steps only ever
 see redacted text. The raw file keeps everything until the job's folder goes.
 
@@ -26,6 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from mulebox.common.download_watch import DownloadWatch
+from mulebox.common.progress_lines import ProgressLines
 from mulebox.common.redact import StreamRedactor
 from mulebox.common.protocol import Message, MessageType
 from mulebox.worker.pullnoise import PullNoise
@@ -67,6 +68,7 @@ class LogTailer:
         self.steps = steps or StepTracker()
         self._noise = PullNoise()
         self.download = DownloadWatch() if watch_downloads else None
+        self.progress = ProgressLines()  # how far its tests are (common/progress_lines.py)
         self._clock = clock
         self._partial = ""  # redacted text of a line not finished yet
         self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
@@ -75,6 +77,10 @@ class LogTailer:
         self._offset = offset
         self._queue: deque[tuple[int, bytes]] = deque()
         self.dropped = False
+
+    def readings(self) -> tuple[DownloadWatch | None, dict | None]:
+        """What a heartbeat's activity adds from the output: the download, the tests' progress."""
+        return self.download, self.progress.reading()
 
     @property
     def sent_all(self) -> bool:
@@ -118,6 +124,8 @@ class LogTailer:
 
     def _kept(self, line: str) -> str:
         pieces = self._noise.line(line)
+        self.progress.step(self.steps.stage)
+        self.progress.line(line)
         fresh = self._noise.take_new_bytes()
         self.steps.add_bytes(fresh)
         if self.download is not None:

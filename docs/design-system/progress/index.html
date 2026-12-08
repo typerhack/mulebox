@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockups: how far a running job is</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="progress.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1>How far a running job is</h1>
+        <p class="doc-lead">Mockups of 2026-12-08 for M14.21, to pick from before the dashboard is built. The coordinator already gives a running job's progress (in <code>mulebox status</code>, the check-ins and events): a percentage from the test runner's own count where it prints one, else the tests seen against the last pass, else the stages against their usual length, always with its source, and nothing when nothing tells. The question here is how a card and a job's page show it.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#a">A: a Done meter</a><a href="#b">B: a figure in the time line</a><a href="#c">C: the stages as one bar</a><a href="#why">Why A</a></nav>
+  </header>
+
+  <section class="case" id="a"><h2 class="opt-title">Option A: a Done meter <span class="pick-tag">Recommended</span></h2>
+    <p>A "Done" row under Cores, in the shape of the Down meter the owner picked for downloads, and only while there is a figure. The runner's own count fills solid; an estimate fills soft with an outline and its number starts with "about". Under it, one line says where the figure came from.</p>
+    <div class="stage"><div class="gap"><div class="lane-head"><strong>build-1</strong><span class="lane-note">5 running, 0 of 5 slots free</span></div>
+      <div class="p-grid" data-cards="a"></div></div></div>
+    <div class="stage" id="page-a" data-page="a"></div>
+  </section>
+
+  <section class="case" id="b"><h2 class="opt-title">Option B: a figure in the time line</h2>
+    <p>No new row: the card's line with its stage and time gains the figure and one word for its source. The quietest; the sentence on where it came from is on the job's page only.</p>
+    <div class="stage"><div class="gap"><div class="lane-head"><strong>build-1</strong><span class="lane-note">5 running, 0 of 5 slots free</span></div>
+      <div class="p-grid" data-cards="b"></div></div></div>
+    <div class="stage" id="page-b" data-page="b"></div>
+  </section>
+
+  <section class="case" id="c"><h2 class="opt-title">Option C: the stages as one bar</h2>
+    <p>The card draws the job's stages as one bar, each part as long as that stage usually takes; the stages done are soft, the current one fills by the tests or the time in it. Shows where the time goes, at the cost of a denser card.</p>
+    <div class="stage"><div class="gap"><div class="lane-head"><strong>build-1</strong><span class="lane-note">5 running, 0 of 5 slots free</span></div>
+      <div class="p-grid" data-cards="c"></div></div></div>
+    <div class="stage" id="page-c" data-page="c"></div>
+  </section>
+
+  <section class="case"><h2>Option A at 390 px</h2>
+    <div class="stage narrow"><div class="gap"><div class="p-grid" data-cards="a" data-only="0,3"></div></div></div>
+  </section>
+
+  <p class="foot" id="why"><b>Why A.</b> A percentage is the one fact on a card a reader takes as exact, so the card has to say how exact it is without a hover: A does it twice, in the fill (solid for the runner's own count, soft for an estimate) and in a line of words, and it reuses the meter row people already read for cores and downloads. B is lighter but leaves "about 40% by tests" unexplained on the card. C tells most, but a stage bar on every card is a second waterfall in a small box, and on a phone its stage names do not fit. A card with nothing to go by looks as today in all three.</p>
+  <p class="foot">Static page with example data: pytest's own count, Playwright's [120/340], cargo's tests against the last pass, a build by stage, and a first run with nothing to go by. The rest of the dashboard is as today. Colours, type, space and corners come from tokens.css; the icons are Lucide, outline (list-checks for a test count, layers for stages).</p>
+</div>
+<script src="progress.js"></script>
+<script src="../storage/storage.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

@@ -675,9 +675,9 @@ source of truth for how a job ended. That stays `outcome` on the job.
 
 The rows also give what is usual for a project and job: the median of its last passed runs, leaving
 out any that lost a connection while fetching images or packages,
-per stage and as a whole. mulebox says what past runs took and leaves it there. A percentage
-would be a guess presented as a measurement, since a cold cache or a new image changes
-what a stage takes.
+per stage and as a whole. `usual` itself says what past runs took and leaves it there: a cold
+cache or a new image changes what a stage takes. A running job's progress (below) uses it only
+as the last resort, and says so.
 
 `install` is the stage for what fills a project's folder. It is the one part of a compose job that
 can be reused, as what it makes outlives the job's containers, so it has its own state beside
@@ -1178,6 +1178,36 @@ heartbeats that already go (every 3 s for an agent job, 10 s for a CI run): no p
   never raises on output.
 - A download belongs to its stage or step. Not read: git's `Receiving objects`, curl and wget
   meters (they redraw one line, which a log without a terminal does not keep), Gradle and Maven.
+
+### Progress (M14.21, the user's ask, 2026-12-07)
+
+The time a job usually takes says little of how far it is. So while a job runs, `status`, the
+check-ins, a `progress` event and the dashboard give a percentage from the best signal its
+output gives, named with its source so an estimate never reads as exact, and none at all when
+nothing tells, rather than a wrong one:
+
+1. `counter`: the test runner's own count of the whole run: pytest's `[ 45%]` at the end of a
+   line (xdist's `[gw1] [ 45%]` too), Playwright's `[120/340]` or the number on its list lines
+   against `Running 340 tests`. Only the runner whose line came last counts, so a gate running
+   pytest and then cargo is not shown at pytest's 100%.
+2. `tests`: that runner's tests whose own line has come (cargo's `test x ... ok`, pytest `-v`,
+   `go test -v`, XCTest, Playwright's list) against its count in the last passing run of the same
+   job and command (`jobs.tests`, Proof that tests ran). Cargo counts one test binary at a time,
+   so it is read this way whenever there is a last pass.
+3. Cargo with no last pass: its tests so far against those its binaries announced so far, said
+   as such, as a binary still to start adds more.
+4. `stages`: the stages done and the time in the current one, each at most its usual length,
+   against the usual length of every stage, from at least 3 passed runs. A stage past its usual
+   length holds there.
+
+An estimate never says 100% while the job runs. The worker reads the lines, redacted, as they
+reach the log (`common/progress_lines.py`) and sends the reading in the heartbeat's `activity`,
+the path `last_line` and `download` already take: no message or poll of its own, and a reading
+belongs to its stage, so tests counted in `command` say nothing in `cleanup`. The coordinator,
+which alone knows the history, turns it into the figure (`common/progress.py`,
+`coordinator/progress.py`). A worker before 1.80 sends no reading, so its jobs get the stages
+alone; a client before 1.80 ignores the key. A `watch` stream sends a `progress` notice as the
+figure passes each tenth or changes source, which `wait`, `check` and `events` print.
 
 ## Multiple machines
 

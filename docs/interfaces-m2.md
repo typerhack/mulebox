@@ -84,6 +84,9 @@ Input is a public job dict; every function tolerates missing or malformed fields
   total), and when it starts or stops waiting on the network or stalling. A rate alone changes
   nothing, so it waits for the next event. The React page draws it as the card's Down meter
   (1.15.1, `web/src/lib/download.ts`, `features/jobs/DownloadMeter.tsx`).
+  `doing.progress` (1.80.0) is how far the job is, as in a `status` reply's `activity.progress`
+  (design.md, Progress), null when nothing tells; it counts in steps of 5% and when its source
+  changes. The page does not draw it yet (M14.21's mockups come first).
 
 ## Where a waiting job may go (`coordinator/views.py` `placement`)
 

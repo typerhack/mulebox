@@ -96,16 +96,18 @@ def answer(job: dict[str, Any], now: float) -> int:
     return max(job["check_in_ok"], check_in_number(job, now))
 
 
-def activity(job: dict[str, Any], rows: list[dict[str, Any]], now: float) -> dict[str, Any]:
+def activity(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
+             progress: dict[str, Any] | None = None) -> dict[str, Any]:
     """A running job for someone deciding whether it is stuck. The readings are the worker's
     last report, null when it could not measure them; CPU and network are the machine's.
-    `download` is what it is downloading (common/download_watch.py), null when nothing is."""
+    `download` is what it is downloading (common/download_watch.py), null when nothing is;
+    `progress` how far it is (progress.py), null when nothing tells."""
     report = job["activity"] or {}
     started = job["started_at"]
     return {"elapsed_s": round(now - started, 1) if started else None,
             "stage": current_stage(job, rows),
             **{name: report.get(name) for name in _REPORTED},
-            "download": download_watch.clean(report.get("download"))}
+            "download": download_watch.clean(report.get("download")), "progress": progress}
 
 
 def stuck_limit_s(job: dict[str, Any], limits: Limits) -> float:
@@ -122,10 +124,10 @@ def looks(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
 
 
 def status_fields(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
-                  limits: Limits) -> dict[str, Any]:
+                  limits: Limits, progress: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a `status` reply adds."""
     return {"question": question(job, now, limits),
-            "activity": activity(job, rows, now) if job["state"] in _RUNNING else None,
+            "activity": activity(job, rows, now, progress) if job["state"] in _RUNNING else None,
             "looks": looks(job, rows, now, limits) if job["state"] in _RUNNING else None}
 
 

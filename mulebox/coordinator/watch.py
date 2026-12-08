@@ -14,7 +14,7 @@ by number. A `result` reaching a client tells the job's result, so it is not rep
 (reuse.py); a client that has gone hears it at its next command. `mulebox events` also gets a
 `status_ok` with `stage` as a job enters each stage; a stream with the log already shows that.
 Every stream gets `stuck` when a running job starts to look stuck and `moving` when it works
-again (stuck_notices.py).
+again (stuck_notices.py), and `progress` as how far it is passes each tenth (progress.py).
 
 Streams, clock and sleep are injected so the loop runs in tests without real stdin.
 """
@@ -26,8 +26,8 @@ from typing import BinaryIO
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import (api, attendance, leases, queue, rerun, reuse, steps, stuck_notices,
-                                 usual)
+from mulebox.coordinator import (api, attendance, leases, progress, queue, rerun, reuse, steps,
+                                 stuck_notices, usual)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import CoordinatorError, NotFound
@@ -121,6 +121,7 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
     last: tuple[str, int | None, str | None] | None = None
     with store.read() as conn:
         teller = stuck_notices.Teller(attendance.read_limits(conn))
+    mover = progress.Teller()
     checked_in = 0
     stage_seq: int | None = None
     while True:
@@ -147,8 +148,9 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
             checked_in = number
             with store.read() as conn:
                 rows = steps.for_job(conn, job_id)
+                moved = progress.for_job(conn, job, rows, now)
             send(MessageType.STATUS_OK, status_body(job, check_in={
-                **attendance.activity(job, rows, now), "number": number}))
+                **attendance.activity(job, rows, now, moved), "number": number}))
         if not with_log and job["state"] != JobState.FINISHED:
             with store.read() as conn:
                 rows = steps.for_job(conn, job_id)
@@ -158,7 +160,11 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
                     "stage": rows[-1]["stage"], "number": stage_seq,
                     "started_at": rows[-1]["started_at"]}))
         if job["state"] in (JobState.STARTING, JobState.RUNNING):
-            for name, body in teller.notices(job, _rows(store, job_id, teller, now), now):
+            found = teller.notices(job, _rows(store, job_id, teller, now), now)
+            if mover.due(now):
+                with store.read() as conn:
+                    found += mover.notices(conn, job, steps.for_job(conn, job_id), now)
+            for name, body in found:
                 send(MessageType.STATUS_OK, status_body(job, **{name: body}))
         if job["state"] == JobState.FINISHED:
             _send_result(store, job, reader.is_alive(),

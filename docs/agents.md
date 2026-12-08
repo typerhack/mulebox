@@ -251,6 +251,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 {"estimate_s": 214.0, "event": "queued", "job_id": "job-...", "position": 2, "running_ahead": ["job-..."], "state": "queued", "v": 1, "waiting_for": null}
 {"event": "started", "job_id": "job-...", "machine": "build-1", "state": "running", "v": 1}
 {"cpu_pct": 212.5, "elapsed_s": 1800.2, "event": "check_in", "idle_s": 4.1, "job_id": "job-...", "net_kib_s": 0.3, "number": 1, "output_idle_s": 41.0, "last_line": "Compiling app", "stage": "command", "state": "running", "v": 1}
+{"done": 136, "event": "progress", "job_id": "job-...", "number": 4, "pct": 40, "runner": "cargo", "source": "tests", "state": "running", "text": "about 40% (cargo: 136 tests so far of the 340 its last pass ran)", "total": 340, "v": 1}
 {"event": "stuck", "job_id": "job-...", "last_line": "Running migrations...", "limit_s": 120.0, "number": 1, "quiet_s": 190.0, "since": 1763201000.0, "stage": "command", "state": "running", "text": "Looks stuck: no output, no CPU and no data moving for 3m 10s in stage command. Last line: \"Running migrations...\".", "v": 1, "verdict": "stuck"}
 {"duration_s": 212.4, "event": "finished", "exit_code": 2, "job_id": "job-...", "outcome": "failed", "stage": "setup", "state": "finished", "stop_reason": null, "v": 1}
 ```
@@ -320,7 +321,13 @@ is there or not.
 - **`timeout_min` is a question, not a limit.** Every `timeout_min` of a running job (default 30),
   `mulebox events` prints a `check_in` event, and an attached `check` or `wait` prints the same:
   elapsed time, stage, seconds since the last output and that line, the job's own CPU, and the
-  machine's CPU and network, null when they cannot be read.
+  machine's CPU and network, null when they cannot be read, and its progress where something
+  tells (below).
+- **Progress.** While a job runs, `progress` in `mulebox status --json`'s `activity`, the
+  check-ins and a `progress` event at each tenth gives `pct` and `source`: `counter` is the test
+  runner's own count (pytest's `[ 45%]`, Playwright's `[120/340]`); `tests` the tests seen against
+  the last passing run; `stages` the stages against their usual length. The last two are
+  estimates and say so in `text`. No `progress` means nothing tells.
 - **Answer it.** `mulebox ok <job-id>` says the job is fine, and `mulebox cancel <job-id>` stops
   it. `mulebox status <job-id>` shows the same at any time.
 - **Only a stuck job stops.** That takes both: its question unanswered for one more
