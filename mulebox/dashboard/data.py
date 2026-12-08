@@ -19,7 +19,7 @@ from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, clients, files, fresh_day, line, line_rules, node_hold,
-                                 node_settings, queue, setting_asks, stats, stats_api, steps,
+                                 node_settings, progress, queue, setting_asks, stats, stats_api, steps,
                                  storage, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
@@ -59,8 +59,9 @@ class DashboardData:
                                            if job["state"] != JobState.FINISHED])
             stages = {job["job_id"]: steps.for_job(conn, job["job_id"])
                       for job, _ in rows if job["state"] in ACTIVE}
-            doing = {job_id: _doing(job, stages[job_id]) for job, _ in rows
-                     if (job_id := job["job_id"]) in stages}
+            doing = {job_id: _doing(job, stages[job_id],
+                                    progress.for_job(conn, job, stages[job_id], now))
+                     for job, _ in rows if (job_id := job["job_id"]) in stages}
             # Whether a running job looks stuck, with its evidence (common/stuck.py).
             looks = {job_id: seen for job, _ in rows if (job_id := job["job_id"]) in stages
                      and (seen := attendance.looks(job, stages[job_id], now, limits))}
@@ -141,11 +142,12 @@ class DashboardData:
             typical = usual.for_job(conn, job)
             failed = steps.failed_stage(conn, job).get("stage")
             why = line.read(conn, now).explain(job)
+            moved = progress.for_job(conn, job, rows, now, typical)
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **attendance.fields(job, now, limits), **why,
                   **node_hold.row_fields(job, now), **self._kept(job),
-                  **{key: attendance.status_fields(job, rows, now, limits)[key]
+                  **{key: attendance.status_fields(job, rows, now, limits, moved)[key]
                      for key in ("activity", "looks")}}
         detail["shown_state"] = shown_state(detail)
         detail["stop_text"] = STOP_TEXT.get(detail.get("stop_reason"))
@@ -203,14 +205,16 @@ class DashboardData:
 
 
 
-def _doing(job: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
+           moved: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a job in a slot is doing now, for its card: its stage (a runner job's GitHub step)
-    and the CPU of the job alone in percent of one core, null when not measured, and what it is
-    downloading (common/download_watch.py), null when nothing is."""
+    and the CPU of the job alone in percent of one core, null when not measured, what it is
+    downloading (common/download_watch.py), null when nothing is, and how far it is
+    (coordinator/progress.py), null when nothing tells."""
     report = job.get("activity") or {}
     cpu = report.get("job_cpu_pct")
     step = report.get("step")
     return {"stage": current_stage(job, rows),
             "step": step if isinstance(step, str) else None,
             "cpu_pct": cpu if isinstance(cpu, (int, float)) else None,
-            "download": clean_download(report.get("download"))}
+            "download": clean_download(report.get("download")), "progress": moved}

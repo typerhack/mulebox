@@ -268,7 +268,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                       **self._kept_fields(now),
                       activity=activity.report(
                           self.meter, job.meter, job.started_at, job.last_output,
-                          job.steps.stage, job.steps.last_line, now, job.tailer.download))
+                          job.steps.stage, job.steps.last_line, now, *job.tailer.readings()))
         try:
             return self._call(msg, now)
         except LinkError:

@@ -77,6 +77,8 @@ def activity_text(activity: dict[str, Any]) -> str:
     parts = []
     if activity.get("stage"):
         parts.append(f"stage {activity['stage']}")
+    if isinstance(activity.get("progress"), dict) and activity["progress"].get("text"):
+        parts.append(f"progress {activity['progress']['text']}")
     quiet = number(activity.get("output_idle_s"))
     if quiet is not None:
         parts.append(f"last output {format_duration(quiet)} ago")
@@ -134,6 +136,9 @@ def notice(job_id: str, body: dict[str, Any]) -> tuple[Any, str] | None:
     check_in = body.get("check_in")
     if isinstance(check_in, dict):
         return ("check_in", check_in.get("number")), check_in_line(job_id, check_in)
+    moved = body.get("progress")
+    if isinstance(moved, dict) and moved.get("text"):
+        return ("progress", moved.get("number")), f"job {job_id}: progress {moved['text']}"
     for name in ("stuck", "moving"):
         seen = body.get(name)
         if isinstance(seen, dict):

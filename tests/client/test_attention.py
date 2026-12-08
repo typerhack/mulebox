@@ -204,3 +204,17 @@ def test_status_warns_of_a_lost_connection_only_while_fetching():
     testing = attention.status_lines({"job_id": "j", "activity": {"stage": "command", "last_line": line}})
     assert any("lost connection" in text for text in fetching)
     assert not any("lost connection" in text for text in testing)
+
+
+PROGRESS = {"pct": 40, "source": "tests", "text": "about 40% (cargo: 136 tests so far of the 340 "
+            "its last pass ran)", "number": 2}
+
+
+def test_progress_shows_in_status_check_ins_and_its_own_notice():
+    assert "progress about 40% (cargo" in attention.activity_text({"progress": PROGRESS})
+    key, line = attention.notice("job-1", {"job_id": "job-1", "state": "running",
+                                           "progress": PROGRESS})
+    assert key == ("progress", 2) and line == f"job job-1: progress {PROGRESS['text']}"
+    event = job_event({"job_id": "job-1", "state": "running", "progress": PROGRESS})
+    assert event["event"] == "progress" and event["pct"] == 40
+    assert events.as_text(event) == f"progress {PROGRESS['text']}"

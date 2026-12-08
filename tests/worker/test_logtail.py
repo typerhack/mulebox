@@ -107,3 +107,13 @@ def test_an_image_download_ends_when_its_layers_have_their_data(tmp_path):
     _append(tmp_path, b"9986a736f7d3 Download complete 0B\n9986a736f7d3 Extracting 2.1MB\n")
     tailer.read_new()
     assert tailer.download.reading(0.0) is None
+
+
+def test_the_tests_progress_is_read_from_the_redacted_lines(tmp_path):
+    tailer = _tailer(tmp_path)
+    tailer.steps.begin("command", 0.0)
+    _append(tmp_path, b"tests/test_a.py ........ [ 40%]\n")
+    tailer.read_new()
+    download, progress = tailer.readings()
+    assert download is tailer.download and progress["counter"] == {"runner": "pytest", "done": 40,
+                                                        "total": 100}

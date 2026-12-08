@@ -56,7 +56,9 @@ from mulebox.common.status import STAGES
 #     remote.compose_refused; proxy variables are set in such a job
 # 31: away mode from the dev machine (M27.9): `mulebox away status|off` alone, `away on` only
 #     with the user's code; remote.relay_switch, remote.vps_unknown
-SCHEMA = 31
+# 32: a running job's progress (M14.21): `progress` in status activity and check-ins, and a
+#     `progress` event, with pct, source (counter, tests or stages) and text; an estimate
+SCHEMA = 32
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -168,8 +170,11 @@ EVENTS = (
     "stop_reason when its outcome is stopped; tests, keep and files when the job has them",
     "stage comes as a job enters a stage, with stage, number and started_at",
     "check_in comes every timeout_min of a running job, with elapsed_s, stage, output_idle_s, "
-    "last_line (the job's last output, redacted), idle_s, job_cpu_pct, cpu_pct and net_kib_s; "
-    "a reading it could not measure is null",
+    "last_line (the job's last output, redacted), idle_s, job_cpu_pct, cpu_pct, net_kib_s and "
+    "progress; a reading it could not measure is null",
+    "progress comes as a running job passes each tenth, with pct, source and text: source "
+    "counter is the test runner's own count, tests the tests seen against the last pass, "
+    "stages the stages against their usual length, both estimates; none when nothing tells",
     "stuck comes when a running job starts to look stuck, with verdict (slow, waiting, asking "
     "or stuck), text, stage, last_line and limit_s, and since and quiet_s when nothing moved; "
     "moving comes when it works again",

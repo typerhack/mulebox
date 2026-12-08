@@ -92,10 +92,12 @@ def download(watch: DownloadWatch | None, machine: MachineMeter, job: JobMeter,
 
 def report(machine: MachineMeter, job: JobMeter, started_at: float, output_at: float,
            stage: str | None, last_line: str | None, now: float,
-           watch: DownloadWatch | None = None) -> dict[str, Any]:
+           watch: DownloadWatch | None = None,
+           progress: dict[str, Any] | None = None) -> dict[str, Any]:
     """The `activity` of a heartbeat, for a job with these times (agent clock). `last_line` is
     the stage's last output, redacted: inside `command`, the only sign of which step is on.
-    `download` is what it is downloading, when the watch sees anything."""
+    `download` is what it is downloading, when the watch sees anything; `progress` how far its
+    tests are by its output (common/progress_lines.py), null when nothing said."""
     output_idle = max(0.0, now - max(started_at, output_at))
     idle = compute_idle = None
     if job.busy_at is not None and stage != IMAGES:
@@ -107,4 +109,4 @@ def report(machine: MachineMeter, job: JobMeter, started_at: float, output_at: f
             "io_kib_s": job.io_kib_s, "cpu_pct": machine.cpu_pct,
             "net_kib_s": machine.net_kib_s, "last_line": last_line,
             "usage": job.peaks.as_dict(),
-            "download": download(watch, machine, job, stage, now)}
+            "download": download(watch, machine, job, stage, now), "progress": progress}

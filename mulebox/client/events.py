@@ -17,7 +17,9 @@ known, and `stop_reason` for outcome `stopped`), `check_in` (`number`, `elapsed_
 `started_at`: the job entered a stage; someone who connects late gets the current one), `stuck`
 (`verdict`: `slow`, `waiting`, `asking` or `stuck`; `text`, `since` and `quiet_s` when nothing
 moved, `stage`, `last_line`, `limit_s`, `number`: a running job looks stuck, docs/design.md) or
-`moving` (`number`, `since`, `stage`: it works again).
+`moving` (`number`, `since`, `stage`: it works again) or `progress` (`pct`, `source`: `counter`,
+`tests` or `stages`, `runner`, `done`, `total`, `stage`, `runs`, `text`, `number`: how far it is
+passed another tenth, an estimate unless `source` is `counter`, docs/design.md, Progress).
 `exit_code` is the code the command exits with. Readers must ignore events and keys they do not
 know.
 """
@@ -61,6 +63,8 @@ def as_text(event: Event) -> str:
         return stuck_lines.moving_line(str(event.get("job_id")), event)
     if kind == "stage":
         return f"stage {event.get('stage')}"
+    if kind == "progress":
+        return f"progress {event.get('text')}"
     if kind == "queued":
         place = event.get("position")
         line = f"queued, position {place}" if place is not None else "queued"

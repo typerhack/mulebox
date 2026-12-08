@@ -14,7 +14,7 @@ from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api, pause_notes,
-                                 holds,
+                                 holds, progress,
                                  job_control,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
@@ -183,10 +183,11 @@ def status(req: Request) -> Message:
         limits = attendance.read_limits(conn)
         ahead = running_ahead(conn, job)
         kept = rerun.status_fields(conn, job, req.now)
+        moved = progress.for_job(conn, job, rows, req.now, typical)
     return req.reply(MessageType.STATUS_OK, {
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
-        **status_facts(job), **attendance.status_fields(job, rows, req.now, limits), **kept,
+        **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved), **kept,
         "dashboard": req.dashboard})
 
 

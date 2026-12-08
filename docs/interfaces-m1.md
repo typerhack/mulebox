@@ -146,7 +146,7 @@ Watch stream: after the `watch` request line the client keeps stdin open and wri
 or whatever `lease` says for a detached job, which is how `wait` and `events` count as watching.
 `reach` (`hosts`, at most 8) answers `reach_ok` with `hosts` as host to true or false: whether a TCP
 connection to each opened, for `mulebox doctor`.
-A `status_ok` may carry `stage` (`log: false` only, as a job enters a stage), `check_in` (every `timeout_min`, a question: `job_ok` with `job_id` answers it), `stuck` (a running job starts to look stuck: the verdict of common/stuck.py with `number`) or `moving` (it works again). `submit` with
+A `status_ok` may carry `stage` (`log: false` only, as a job enters a stage), `check_in` (every `timeout_min`, a question: `job_ok` with `job_id` answers it), `stuck` (a running job starts to look stuck: the verdict of common/stuck.py with `number`), `moving` (it works again) or `progress` (1.80.0: how far a running job is passed another tenth or changed source; `pct`, `source` (`counter`, `tests`, `stages`), `runner`, `done`, `total`, `stage`, `runs`, `text`, `number`; design.md, Progress). A `status_ok`'s `activity` and a `check_in` carry the same as `progress`, null when nothing tells. A worker's heartbeat `activity` may carry `progress`, its reading of the output (common/progress_lines.py). `submit` with
 `reuse: true` may answer with `already`, the earlier job's result, and that job's id, and
 `submit_ok` and `queue` with `news_for` carry `questions` and `finished_away`. The server polls every 0.5 s and writes `log_chunk` for new log bytes and
 `status_ok` on state changes; it ends with `result` (job dict fields) and exits 0.

@@ -141,7 +141,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 
 - [x] M14.20 Pauses say who and why (2026-12-06, 1.65.1)
 
-- [ ] M14.21 Progress a job can show (the user's ask, 2026-12-07: the time a job usually takes says
+- [~] M14.21 Progress a job can show (the user's ask, 2026-12-07: the time a job usually takes says
       little of how far it is). While a job runs, a percentage from the best signal its output
       gives, named with it so an estimate never looks exact: the runner's own counter where it
       prints one (pytest's `[ 45%]`, Playwright's `[120/340]`, cargo's `running N tests` and its
@@ -152,6 +152,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       see it), and on the job's card and page. Done when: on the real node, a pytest gate, a
       cargo test and a build each show a progress that moves, in the CLI and on the dashboard,
       and a project with no counter falls back to stages without a wrong percentage.
+      Built 2026-12-08 (1.80.0), with tests (design.md, Progress): the worker's reading of the
+      output in the heartbeat's activity, the figure from the coordinator in `status`, check-ins,
+      `progress` events and `--json`, contract 32 and the skill. Dashboard: data only; three
+      mockups in docs/design-system/progress/ (A recommended) for the user to pick. Open: the
+      pick and the UI, and the "done when" on the real node.
 
 - [x] M14.4 The live job page tells a quiet job from a dead page (2026-11-06, 0.65.0)
 - [x] M14.5 A job's page says how it went and goes back to the queue when it ends (2026-11-06, 0.66.0)

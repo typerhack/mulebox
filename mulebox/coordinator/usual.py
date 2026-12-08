@@ -5,8 +5,8 @@ count, because a run that failed stopped early and says nothing about the full l
 median, because a first run that downloads everything should not move what is usual once
 caches are warm; of two middle runs the lower, so the figure is one a real run took. A run that
 lost its connection while fetching (worker/steps.py) does not count: it passed, but an outage is
-not how long the job takes. No history gives None, and this never turns into a percentage: how far a running job has come is not
-something past runs can tell.
+not how long the job takes. No history gives None. Only progress.py turns it into a percentage,
+by stage, when no test count tells, and says so.
 
 For one job (`for_job`) the command counts too, so a changed job and the ad-hoc `mulebox run`
 commands, which share one job name, do not mix. Only runs before it count, so `status` on an old

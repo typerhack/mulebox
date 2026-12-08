@@ -155,7 +155,8 @@ def test_status_has_the_activity_and_the_question(store, staging):
     assert body["activity"] == {"elapsed_s": 42.0, "stage": None, "output_idle_s": 12.5,
                                 "idle_s": 2.0, "compute_idle_s": None, "job_cpu_pct": None,
                                 "io_kib_s": None, "cpu_pct": 180.0,
-                                "net_kib_s": 1.5, "last_line": None, "download": None}
+                                "net_kib_s": 1.5, "last_line": None, "download": None,
+                                "progress": None}
     assert call(store, staging, "status", ASKED, job_id=job["job_id"]).body["question"]["reason"]
 
 
@@ -197,7 +198,7 @@ def test_a_running_job_checks_in_every_timeout_min(store, staging):
     assert found == [{"number": 2, "elapsed_s": 1500.0, "stage": None, "output_idle_s": 30.0,
                       "idle_s": 1.0, "compute_idle_s": None, "job_cpu_pct": None,
                       "io_kib_s": None, "cpu_pct": 99.0,
-                      "net_kib_s": 2.0, "last_line": None, "download": None}]
+                      "net_kib_s": 2.0, "last_line": None, "download": None, "progress": None}]
 
 
 def test_status_gives_the_download_with_only_its_known_keys(store, staging):

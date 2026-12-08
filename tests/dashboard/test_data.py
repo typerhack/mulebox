@@ -214,7 +214,7 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     rows = {row["job_id"]: row for row in data.queue_jobs(NOW)}
     doing = rows.pop(job_id)["doing"]
     assert doing.pop("download")["done_bytes"] == 5
-    assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0}
+    assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0, "progress": None}
     assert ["doing" in row for row in rows.values()] == [False]
 
 

@@ -48,7 +48,7 @@ _CARGO = re.compile(r"^test result: \w+\. " + _N + r" passed; " + _N + r" failed
 # mocha: "  12 passing (30ms)", "  2 pending", "  1 failing"
 _MOCHA = re.compile(r"^\s+" + _N + r" (passing|pending|failing)(?: \(\d+m?s\))?\s*$")
 # Playwright: "Running 14 tests using 4 workers", then "  12 passed (30.1s)", "  2 skipped".
-_PW_START = re.compile(r"^Running \d+ tests? using \d+ workers?")
+PW_START = re.compile(r"^Running (\d+) tests? using \d+ workers?")
 _PW = re.compile(r"^\s+" + _N + r" (passed|failed|skipped|flaky|did not run|interrupted)"
                  r"(?: \([\d.]+m?s\))?\s*$")
 # XCTest (swift test, xcodebuild test): "Executed 12 tests, with 1 failure (0 unexpected) in ..."
@@ -59,7 +59,7 @@ _XC = re.compile(r"^\s*Executed " + _N + r" tests?, with ")
 _XC_SKIP = re.compile(r"(\d+) tests? skipped")
 _SWIFT_TESTING = re.compile(r"Test run with " + _N + r" tests?(?: in \d+ suites?)? (passed|failed)")
 # Go with -v: "--- PASS: TestName (0.00s)", "--- FAIL: ...", "--- SKIP: ..."
-_GO = re.compile(r"^--- (PASS|FAIL|SKIP): \S+")  # top-level tests; subtests are indented
+GO_TEST = re.compile(r"^--- (PASS|FAIL|SKIP): \S+")  # top-level tests; subtests are indented
 
 _RAN = {"passed", "failed", "errors", "error", "xfailed", "xpassed", "passing", "failing",
         "risky", "incomplete", "warning", "warnings", "flaky", "interrupted"}
@@ -119,7 +119,7 @@ class _Tally:
             self.add("phpunit", int(match.group(1)) - skipped, skipped)
         elif match := _CARGO.match(line):
             self.add("cargo", int(match.group(1)) + int(match.group(2)), int(match.group(3)))
-        elif _PW_START.match(line):
+        elif PW_START.match(line):
             self.playwright = True
         elif self.playwright and (match := _PW.match(line)):
             word = match.group(2)
@@ -142,7 +142,7 @@ class _Tally:
             self.xc_suite = None
         elif match := _SWIFT_TESTING.search(line):
             self.add("swift-testing", int(match.group(1)))
-        elif match := _GO.match(line):
+        elif match := GO_TEST.match(line):
             self.add("go", 0 if match.group(1) == "SKIP" else 1, 1 if match.group(1) == "SKIP" else 0,
                      line="")
 
@@ -154,11 +154,16 @@ class _Tally:
         return self.counts
 
 
+def plain(raw: str) -> str:
+    """A line as runners' patterns read it: no colour codes, no line break."""
+    return _ANSI.sub("", raw).rstrip("\r\n")
+
+
 def read(lines: Iterable[str]) -> tuple[Counts, Lines]:
     """(the counts, each runner's summary lines) of a log."""
     tally = _Tally()
     for raw in lines:
-        tally.line(_ANSI.sub("", raw).rstrip("\r\n"))
+        tally.line(plain(raw))
     counts = tally.finish()
     return counts, {name: kept for name, kept in tally.lines.items() if kept and name in counts}
 

@@ -8,7 +8,7 @@ renews their worker lease); they end through `release` (runner_api.py). A valid 
 
 from typing import Any
 
-from mulebox.common import usage
+from mulebox.common import progress_lines, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
 from mulebox.coordinator import (files, health, leases, node_settings, project_orders, queue,
@@ -70,6 +70,7 @@ def _activity(conn: Any, req: Request, job: dict[str, Any]) -> None:
         return
     report = dict(report)
     peaks = usage.clean(report.pop("usage", None))  # kept apart: it outlives the run
+    report["progress"] = progress_lines.clean(report.get("progress"))  # a worker before 1.80: null
     idle = v.number(report, "idle_s", None)
     st.update_job(conn, job["job_id"], activity={**report, "at": req.now},  # stuck.py ages it
                   active_at=None if idle is None else req.now - max(0.0, idle),

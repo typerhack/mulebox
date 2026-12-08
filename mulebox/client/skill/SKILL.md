@@ -60,9 +60,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 31. Keep it current, in every session, before
+This skill was written for contract schema 32. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 31, run `mulebox skill update`, then read the
+its first line gives a schema higher than 32, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -139,7 +139,10 @@ Cancel a detached job you no longer want. Three ways to wait: follow it (`mulebo
 
 A job goes through stages, and `mulebox status <job-id>` shows `steps` and `usual`: what each
 stage took and what passed runs usually take. `usual` is a length from the past, not progress,
-so never turn it into a percentage. Image pull progress is summarised, so a quiet log during a
+so never turn it into a percentage yourself. While a job runs, its `activity.progress` (in
+`status`, the check-ins and `progress` events) gives one where something tells: `pct`, and
+`source`, which says how exact it is: `counter` is the test runner's own count, `tests` and
+`stages` are estimates against past runs. No `progress` means nothing tells; that is no problem. Image pull progress is summarised, so a quiet log during a
 pull is normal. Logs expire after 30 days by default; the job and its stages remain.
 
 A queued job that says "waiting for room" is held back by its `size:` in `.mulebox.yml` (the

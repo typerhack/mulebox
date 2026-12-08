@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.80.0 - 2026-12-08 - minor
+Roadmap M14.21, how far a running job is (design.md, Progress; the user's ask, 2026-12-07):
+- While a job runs, `mulebox status`, the check-ins and a new `progress` event (in `wait`, `check` and `events`, at each tenth) give a percentage named with its source: the test runner's own count (pytest's `[ 45%]`, Playwright's `[120/340]`), else the tests of the runner running now seen against its count in the last passing run of the same job and command, else (cargo with no last pass) the tests its binaries announced so far, else the stages against their usual length over at least 3 passed runs. An estimate never says 100% and says "about"; nothing to go by gives no figure.
+- The worker reads the redacted output lines as they reach the log (common/progress_lines.py) and sends the reading in the heartbeat's `activity`, beside `last_line` and `download`; the coordinator turns it into the figure (common/progress.py, coordinator/progress.py). A worker or client before 1.80 sends or reads nothing new; their jobs get the stages alone.
+- `status --json`'s `activity.progress`, the dashboard's `doing.progress` and job detail carry it (counted in the queue's fingerprint in steps of 5%); the page does not draw it yet: mockups of three ways to show it are in docs/design-system/progress/, for the user to pick.
+- Contract schema 32; the skill says what `progress` and its `source` mean.
+
 ## 1.79.5 - 2026-12-08 - patch
 - `mulebox away off` from away passes once the relay is off, with a notice that the node's lock was not reached and ends at its time (the user's choice, after the docs audit): with the relay off nothing reaches the node from outside. `--json` names the gateway's state (`off`, `not reached`, `not switched`); with the relay not stopped either, it still fails.
 

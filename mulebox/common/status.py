@@ -50,7 +50,7 @@ SHOWN_STOPPED = "stopped: stuck"
 STOP_STUCK, STOP_UNKNOWN = "stuck", "stuck_unknown"
 STOP_TEXT = {STOP_STUCK: "no activity and no answer from the agent",
              STOP_UNKNOWN: "no answer from the agent, and its activity cannot be read"}
-NOTICES = ("check_in", "stage", "stuck", "moving")  # stuck, moving: common/stuck.py
+NOTICES = ("check_in", "stage", "stuck", "moving", "progress")  # stuck, moving: common/stuck.py
 
 
 def number(value: Any) -> float | None:
@@ -239,18 +239,22 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
 DOING_CPU_STEP = 10.0  # percent of one core; a finer change is not worth an event
 DOWNLOAD_PCT_STEP = 5.0  # of a download's total
 DOWNLOAD_BYTES_STEP = 4 * 1024 * 1024  # of one with no total
+PROGRESS_PCT_STEP = 5  # of a running job's progress
 
 
 def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
-    """A card's stage, step and CPU in steps of DOING_CPU_STEP, and its download, for a view's
+    """A card's stage, step and CPU in steps of DOING_CPU_STEP, its download, and its progress
+    in steps of PROGRESS_PCT_STEP with its source (coordinator/progress.py), for a view's
     fingerprint."""
     doing = job.get("doing")
     if not isinstance(doing, dict):
         return None
     cpu = number(doing.get("cpu_pct"))
+    moved = doing.get("progress") if isinstance(doing.get("progress"), dict) else {}
     return (doing.get("stage"), doing.get("step"),
             None if cpu is None else int(cpu // DOING_CPU_STEP),
-            download_mark(doing.get("download")))
+            download_mark(doing.get("download")), moved.get("source"),
+            None if number(moved.get("pct")) is None else int(moved["pct"] // PROGRESS_PCT_STEP))
 
 
 def download_mark(download: Any) -> tuple[Any, ...] | None:
