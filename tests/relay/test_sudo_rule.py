@@ -88,3 +88,15 @@ def test_an_install_as_root_keeps_the_rule_listed_so_uninstall_removes_it(vps, p
     run(vps, name=NAME, cert=pem[0], key=pem[1], email="ops@example.com")
     uninstall.uninstall(vps, lambda line: None)
     assert not vps.layout.at(sudo_rule.PATH).exists()
+
+
+def test_install_never_tells_a_relay_with_homes_to_add_one(vps, pem):
+    run(vps, name=NAME, cert=pem[0], key=pem[1])
+    kept = " ".join(state.after_install(vps, ["home"]))
+    assert "home add <home>" not in kept and "kept its homes (home)" in kept
+    assert "is installed and off" in kept and "mulebox away on|off" in kept
+    fresh = " ".join(state.after_install(vps, []))
+    assert "next: `mulebox relay home add <home>`" in fresh
+    vps.active.add(paths.SERVICE)
+    on = " ".join(state.after_install(vps, ["home"]))
+    assert "is installed and on" in on and "404" not in on and "away on|off" not in on

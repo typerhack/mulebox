@@ -70,7 +70,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("remote-gateway",
                        help="answer one pairing request on stdin (used by `mulebox remote` over "
                             "the owner's ssh); or, on the node, `away on|off|status` and "
-                            "`limits` of the gateway (`mulebox away` wraps them later)")
+                            "`limits` of the gateway (`mulebox away` on the dev machine switches "
+                            "it and the relay together)")
     p.add_argument("words", nargs="*", help="away on|off|status, or limits")
     p.add_argument("--for", dest="for_", default=None, metavar="TIME",
                    help="with `away on`: how long, such as 30m, 12h or 2d (12h if left out)")

@@ -401,14 +401,7 @@ from the skill alone.
       the manifest from those digests, never downloading a binary. Done when: a release is
       signed with under 1 MB downloaded, and a digest with no attestation of this workflow, tag
       and commit is refused.
-- [ ] M27.19 `relay install` on an installed relay says what fits (found 2026-12-07, upgrading
-      the owner's relay from 1.69.1 to 1.77.5): its last lines still say "next: `mulebox relay
-      home add <home>` gives your coordinator's token", which on a relay with a home would make a
-      new token and cut the coordinator off. With homes already there it names them and says the
-      relay kept them; with none, as today. relay.md gains a short "Upgrading the relay" (the
-      install's options are in /etc/mulebox-relay/installed.json, the certificate under
-      /etc/mulebox-relay/tls/, read by root). Done when: a second install on a relay with a home
-      says nothing of `home add`, and relay.md's upgrade steps are the ones used.
+- [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

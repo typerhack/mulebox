@@ -1511,6 +1511,16 @@ from the skill alone.
       sent through the relay ran walled (PyPI 200 through the proxy; router, node and any direct
       connection refused); `mulebox away off` turned both off and the relay's name answered 404.
       No password for on or off.
+- [x] M27.19 `relay install` on an installed relay says what fits (found 2026-12-07, upgrading
+      the owner's relay from 1.69.1 to 1.77.5): its last lines still say "next: `mulebox relay
+      home add <home>` gives your coordinator's token", which on a relay with a home would make a
+      new token and cut the coordinator off. With homes already there it names them and says the
+      relay kept them; with none, as today. relay.md gains a short "Upgrading the relay" (the
+      install's options are in /etc/mulebox-relay/installed.json, the certificate under
+      /etc/mulebox-relay/tls/, read by root). Done when: a second install on a relay with a home
+      says nothing of `home add`, and relay.md's upgrade steps are the ones used.
+      Done 2026-12-08 (1.79.4): the closing lines fit the relay's state, with a test; relay.md's
+      upgrade steps are the ones the owner ran for 1.79.1.
 - [x] M27.12 A key of mulebox's own on the dev machine (the user's decision, 2026-12-06, after
       Sol and Fable): `mulebox setup` makes `~/.mulebox/keys/device` and adds it to the node's
       authorized_keys as `command="... ssh-gate --device <name>",restrict`, like a worker key, so
