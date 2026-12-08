@@ -5,9 +5,14 @@ mulebox's own: a compose job's `up` and its failure report (compose_job.py), a n
 job's own, mulebox's image if the node lacks it (job_image.py), then the container, made,
 joined to the job's compose networks, and started attached, so its output is the job's log and
 its exit code the job's. The unit's environment holds every value the job gets; the container
-is given each by name (`--env NAME`), so no value shows on a command line. What it sees:
+is given each by name (`--env NAME`), so no value shows on a command line. For a job with no
+compose services nothing of its own runs on the node, so its values travel renamed
+(`carried`): what a project sets, `LD_PRELOAD` say, never acts on the node's bash or `docker`.
+A compose job's lines need its values for Compose, which env_rules.py limits, and its door runs
+in an isolated Python (`-I`). What it sees:
 
-- the job's branch tree and the project's git repository it is a worktree of, read-write;
+- the job's branch tree, read-write, and the project's git repository it is a worktree of,
+  read-only, so a job cannot give the worker's git a config of its own (workspace.tree_git);
 - the project's package caches (caches.py), read-write, at their own paths;
 - the node's toolchains (toolchains.py) and Playwright's browsers, read-only, at their own
   paths, so `PATH` and `PLAYWRIGHT_BROWSERS_PATH` work unchanged;
@@ -38,7 +43,7 @@ from pathlib import Path
 
 from mulebox.common import compose, confined
 from mulebox.common.safepath import ensure_dir, remove_tree
-from mulebox.worker import job_image, steps
+from mulebox.worker import job_image, steps, walled as walls
 from mulebox.worker.executor import ExecutorError, RunSpec
 from mulebox.worker.paths import NodePaths
 
@@ -50,6 +55,12 @@ FORWARD_READY = "/tmp/.mulebox-forward-ready"  # in the container's own memory
 DOCKER_CLI = "/usr/local/bin/docker"
 COMPOSE_PLUGIN = "/usr/local/lib/docker/cli-plugins/docker-compose"
 _UNPASSED = ("PATH", "HOME")  # the container's own
+CARRIED = "MULEBOX_CARRIED_"  # a value on its way into the container, unused on the node
+# In the container, before the job's own lines: each carried value under its own name again.
+# Its loop variable is a MULEBOX name, which no project may set (env_rules.py).
+UNCARRY = (f'for MULEBOX_V in $(compgen -e); do case "$MULEBOX_V" in {CARRIED}*) '
+           f'export "${{MULEBOX_V#{CARRIED}}}=${{!MULEBOX_V}}"; unset "$MULEBOX_V";; esac; done; '
+           'unset MULEBOX_V')
 _PLUGIN_DIRS = ("/usr/libexec/docker/cli-plugins", "/usr/lib/docker/cli-plugins",
                 "/usr/local/lib/docker/cli-plugins", "$HOME/.docker/cli-plugins")
 
@@ -86,9 +97,22 @@ def name(job_id: str) -> str:
     return compose.project_name(job_id)
 
 
+def carried(env: dict[str, str], kept_out: frozenset[str] = frozenset()) -> dict[str, str]:
+    """The unit's environment for a job whose lines on the node need none of its values: PATH
+    and HOME, and every other value renamed, so that nothing a project set (`LD_PRELOAD`,
+    `DOCKER_CONFIG`, ...) acts on the bash and `docker` that run on the node. `kept_out`: names
+    not passed at all."""
+    return {**{name: env[name] for name in _UNPASSED if name in env},
+            **{CARRIED + name: value for name, value in env.items()
+               if name not in _UNPASSED and name not in kept_out}}
+
+
 def inner_lines(access: ComposeAccess | None) -> tuple[str, ...]:
-    """Lines at the start of the job's own script in the container: the port forwarder."""
-    if access is None or not access.forwards:
+    """Lines at the start of the job's own script in the container: its carried values back
+    under their names (a job with no compose access, `carried`), or the port forwarder."""
+    if access is None:
+        return (UNCARRY,)
+    if not access.forwards:
         return ()
     specs = " ".join(shlex.quote(f"127.0.0.1:{port}={service}:{target}")
                      for port, service, target in access.forwards)
@@ -126,7 +150,7 @@ def _door_lines(job_id: str, access: ComposeAccess) -> list[str]:
     socket = shlex.quote(str(access.socket))
     dirs = " ".join(f'"{d}"' for d in _PLUGIN_DIRS)
     return [f"rm -f {socket}",
-            f"{shlex.quote(sys.executable)} -m mulebox.worker.docker_door --listen {socket} "
+            f"{shlex.quote(sys.executable)} -I -m mulebox.worker.docker_door --listen {socket} "
             f"--job {shlex.quote(job_id)} &",
             f"for _ in $(seq 100); do [ -S {socket} ] && break; sleep 0.1; done",
             "mulebox_tools=()",
@@ -141,7 +165,7 @@ def _door_lines(job_id: str, access: ComposeAccess) -> list[str]:
 
 def _create(spec: RunSpec, job_id: str, worker: str, image: str, bins: Sequence[Path],
             read_write: Iterable[Path], read_only: Iterable[Path], access: ComposeAccess | None,
-            user: str) -> list[str]:
+            user: str, walled: bool = False) -> list[str]:
     labels = (f"{compose.LABEL_JOB}={job_id}", f"{compose.LABEL_WORKER}={worker}")
     names = [n for n in spec.env if n not in _UNPASSED]
     extra_ro: list[Path] = []
@@ -158,26 +182,39 @@ def _create(spec: RunSpec, job_id: str, worker: str, image: str, bins: Sequence[
             *_mounts([spec.cwd, *read_write], [*read_only, *extra_ro]),
             "--workdir", str(spec.cwd),
             "--env", f"PATH={os.pathsep.join([*(str(b) for b in bins), CONTAINER_PATH])}",
-            "--env", f"HOME={HOME}", *door,
+            "--env", f"HOME={HOME}", *door, *(walls.env_args() if walled else ()),
             *(arg for n in names for arg in ("--env", n))]
 
 
 def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Sequence[Path],
          read_write: Iterable[Path], read_only: Iterable[Path], host_lines: Sequence[str] = (),
          marker: str | None = None, access: ComposeAccess | None = None,
-         uid: int | None = None, gid: int | None = None) -> RunSpec:
+         uid: int | None = None, gid: int | None = None, walled: bool = False) -> RunSpec:
     """`spec`, run in the job's container. `image`: the project's own; None for mulebox's.
-    `host_lines`: mulebox's lines that run on the node first (a compose job's `up`)."""
-    recipe = "" if image else job_image.dockerfile(job_image.base_image())
-    image = image or job_image.tag(recipe)
+    `host_lines`: mulebox's lines that run on the node first (a compose job's `up`).
+    `walled`: a job sent from away, with no home network (walled.py); never a compose job."""
+    if walled and access is not None:
+        raise ExecutorError("a compose job sent from away cannot run walled yet")
+    recipe = job_image.dockerfile(job_image.base_image())
+    own = job_image.tag(recipe)  # mulebox's image: the job's unless it names one; the proxy's
+    if image:
+        recipe = recipe if walled else ""
+    image = image or own
     labels = (f"{compose.LABEL_JOB}={job_id}", f"{compose.LABEL_WORKER}={worker}")
     user = f"{os.getuid() if uid is None else uid}:{os.getgid() if gid is None else gid}"
-    create = _create(spec, job_id, worker, image, bins, read_write, read_only, access, user)
+    if access is None:  # nothing of the job's runs on the node: its values only travel
+        spec = replace(spec, env=carried(dict(spec.env), walls.PROXY_NAMES if walled
+                                         else frozenset()))
+    create = _create(spec, job_id, worker, image, bins, read_write, read_only, access, user,
+                     walled)
     container = shlex.quote(name(job_id))
+    flags = "".join(f"{flag} " for flag in (walls.network_flags() if walled else ()))
     lines = ["set -e", *([steps.shell_function(marker)] if marker else []), *host_lines,
-             f"docker network create {' '.join(f'--label {shlex.quote(x)}' for x in labels)} "
-             f"{container} >/dev/null",
-             *_image_lines(image, recipe)]
+             f"docker network create {flags}"
+             f"{' '.join(f'--label {shlex.quote(x)}' for x in labels)} {container} >/dev/null",
+             *_image_lines(own, recipe)]
+    if walled:
+        lines += walls.setup_lines(name(job_id), labels, own, user)
     tools = ""
     if access is not None:
         lines += _door_lines(job_id, access)
@@ -189,14 +226,16 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
         lines += [f"for net in $(docker network ls --quiet --filter {project}); do",
                   f'  docker network connect "$net" {container}',
                   "done"]
-    lines.append(f"docker start --attach {container}")
+    start = f"docker start --attach {container}"
+    lines += walls.run_lines(start, name(job_id)) if walled else [start]
     return replace(spec, argv=("bash", "-c", "\n".join(lines) + "\n"))
 
 
-def note(image: str | None, caches: bool, uses_compose: bool) -> str:
+def note(image: str | None, caches: bool, uses_compose: bool, walled: bool = False) -> str:
     """What the job's log says about where it runs."""
     sees = "its folder and package caches" if caches else "its folder"
     if uses_compose:
         sees += ", its services by name, and Docker only for exec, logs and restarts of them"
-    return (f"isolated: runs in a container ({image or 'mulebox image'}) that sees {sees}; "
+    told = (f"isolated: runs in a container ({image or 'mulebox image'}) that sees {sees}; "
             "not the node's home, keys or other projects")
+    return f"{told}; {walls.note()}" if walled else told

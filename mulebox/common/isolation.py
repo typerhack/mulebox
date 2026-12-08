@@ -12,6 +12,11 @@ whose floor is `none` offers; so such a job never lands on an isolated node, and
 run it the coordinator refuses it at once and says why (coordinator/needs.py). A project that
 says nothing takes the node's floor.
 
+A job sent from away (design.md, Remote jobs, M27.8) also needs `walled`: its container's
+network has no route out but mulebox's egress proxy (worker/egress_proxy.py), which reaches
+public addresses only. The coordinator adds it, with `isolated`, to every job a device sends from
+away; a worker that can isolate offers it from 1.78.0, so an older one never claims such a job.
+
 A project's own image (`image:`) travels in the job's `env` under `IMAGE_KEY`, as the compose
 files do (common/compose.py); the worker takes it out before the job sees its values.
 """
@@ -22,6 +27,7 @@ import re
 import sys
 
 CAPABILITY = "isolated"
+WALLED = "walled"  # a job sent from away: no home network (M27.8)
 UNISOLATED = "unisolated"  # asked by `isolation: none`; offered where the floor is `none`
 NONE, CONTAINER = "none", "container"
 LEVELS = (NONE, CONTAINER)
@@ -57,7 +63,14 @@ def can_isolate(configured: tuple[str, ...], docker_capability: str,
 
 def offered(configured: tuple[str, ...], docker_capability: str,
             platform: str | None = None, floor: str = NONE) -> tuple[str, ...]:
-    """What a worker offers by itself: `isolated` if it can isolate, `unisolated` unless its
-    floor is `container`."""
-    found = (CAPABILITY,) if can_isolate(configured, docker_capability, platform) else ()
+    """What a worker offers by itself: `isolated` and `walled` if it can isolate, `unisolated`
+    unless its floor is `container`."""
+    found = ((CAPABILITY, WALLED) if can_isolate(configured, docker_capability, platform)
+             else ())
     return (*found, *((UNISOLATED,) if floor == NONE else ()))
+
+
+def from_away(needs: list[str]) -> list[str]:
+    """A job a device sends from away: isolated and walled, whatever its project asked."""
+    kept = [need for need in needs if need != UNISOLATED]
+    return list(dict.fromkeys((*kept, CAPABILITY, WALLED)))

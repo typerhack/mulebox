@@ -59,10 +59,12 @@ def test_a_job_that_asks_runs_in_a_confined_container_of_its_own(machine, tmp_pa
 
 def test_values_reach_the_container_by_name_only(machine, tmp_path):
     _, spec, _ = build(machine, tmp_path, env={"API_TOKEN": "s3cret-value"})
-    assert spec.env["API_TOKEN"] == "s3cret-value"  # the unit's environment holds it
-    assert "s3cret-value" not in spec.argv[2]
+    carried = isolated.CARRIED + "API_TOKEN"
+    assert spec.env[carried] == "s3cret-value"  # the unit's environment holds it, renamed
+    assert "API_TOKEN" not in spec.env and "s3cret-value" not in spec.argv[2]
     run = run_part(spec)
-    assert run[run.index("API_TOKEN") - 1] == "--env"
+    assert run[run.index(carried) - 1] == "--env"
+    assert isolated.UNCARRY in run[-1]  # back under its name before the job's lines
     assert f"HOME={isolated.HOME}" in run
     assert not any(arg.startswith("PATH=") and "/opt/homebrew" in arg for arg in run)
 
@@ -117,8 +119,8 @@ def test_wrap_keeps_everything_but_the_command(tmp_path):
     spec = RunSpec("mulebox-job-x", ("bash", "-c", "true"), tmp_path, {"A": "1"}, tmp_path / "l")
     wrapped = isolated.wrap(spec, new_id("job"), "build-1", image="alpine:3", bins=[],
                             read_write=[], read_only=[], uid=1000, gid=1000)
-    assert (wrapped.name, wrapped.cwd, wrapped.env, wrapped.log_path) == (
-        spec.name, spec.cwd, spec.env, spec.log_path)
+    assert (wrapped.name, wrapped.cwd, wrapped.log_path) == (spec.name, spec.cwd, spec.log_path)
+    assert wrapped.env == {isolated.CARRIED + "A": "1"}
     assert "1000:1000" in wrapped.argv[2]
 
 
@@ -161,3 +163,27 @@ esac
     shutil.rmtree(short)
     assert f"DOCKER_HOST=unix://{isolated.DOOR}" in create
     assert isolated.inner_lines(access)[1].startswith(f"  python3 {isolated.FORWARDER}")
+
+
+def test_nothing_a_project_sets_acts_on_the_nodes_shell(machine, tmp_path):
+    """LD_PRELOAD is allowed for a job with no compose services; on the node it would load a
+    library of the job's into the bash and docker that start the container."""
+    _, spec, _ = build(machine, tmp_path, env={"LD_PRELOAD": str(tmp_path / "evil.so")})
+    assert set(spec.env) <= {"PATH", "HOME"} | {n for n in spec.env if n.startswith(isolated.CARRIED)}
+    assert spec.env[isolated.CARRIED + "LD_PRELOAD"] == str(tmp_path / "evil.so")
+
+
+def test_the_carried_values_come_back_under_their_names_inside(tmp_path):
+    env = {isolated.CARRIED + "MULTI": "a\nb c", isolated.CARRIED + "LD_PRELOAD": "x", "KEEP": "k",
+           isolated.CARRIED + "mulebox_v": "PATH"}  # a name a project may set
+    done = subprocess.run(["bash", "-c", isolated.UNCARRY + '\nprintf "%s|%s|%s|" "$MULTI" '
+                           '"$LD_PRELOAD" "$KEEP"; env | grep -c MULEBOX_CARRIED_ || true'],
+                          env={"PATH": "/usr/bin:/bin", **env}, capture_output=True, text=True)
+    assert done.stdout == "a\nb c|x|k|0\n", done.stderr  # PATH still there: grep ran
+
+
+def test_the_repository_reaches_the_container_read_only(machine, paths, tmp_path):
+    repo = paths.project_home("example-app") / "repo.git"
+    repo.mkdir(parents=True)
+    _, spec, _ = build(machine, tmp_path)
+    assert f"{repo}:{repo}:ro" in run_part(spec)

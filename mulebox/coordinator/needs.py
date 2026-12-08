@@ -81,7 +81,16 @@ HOW_TO_ISOLATE = ("every node runs its jobs isolated (`isolation = \"container\"
                   "(docs/install.md, Upgrade)")
 
 
+HOW_TO_WALL = ("a job sent from away runs in a container walled off from the home network "
+               "(docs/design.md, Remote jobs), which takes a Linux node with Docker on mulebox "
+               "1.78.0 or later: upgrade a node (docs/install.md, Upgrade), or run the job at "
+               "home")
+
+
 def _what_to_do(workers: list[Worker], needs: list[str]) -> str:
+    if isolation.WALLED in needs and all(
+            isolation.WALLED in _missing(w, needs) for w in workers):
+        return HOW_TO_WALL
     system = next((name for name in systems.SYSTEMS if name in needs), None)
     if system and all(system in _missing(w, needs) for w in workers):
         return (f"this project's jobs run on {'Linux' if system == systems.LINUX else 'macOS'} "

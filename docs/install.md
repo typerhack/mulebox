@@ -865,6 +865,15 @@ the owner's commands (setup, upgrades, `machine`, `remote-gateway`). A dropped c
 does not start a transfer again: an upload or `mulebox fetch` goes on from where it stopped,
 up to six drops. One session is kept warm between commands (`MULEBOX_LINK_HOLD=0` turns that
 off). A device fetches only the files of jobs it sent itself.
+A job sent from away always runs isolated, in a container of its own (Isolation per job), and
+walled off from the home network: its only way out is a proxy of mulebox's that reaches public
+addresses only, never the node, its LAN, the router or a VPN's private range. mulebox points the
+job at it (`HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and their lower-case forms), which git over
+HTTPS, curl, pip, uv, npm, pnpm, cargo and Go read; git over ssh, a database on the LAN and tools
+that ignore those variables (Java's, for one) do not get out, and the job's log ends with what the
+proxy refused. It takes a Linux node with Docker on mulebox 1.78.0 or later. A job that cannot run
+that way is refused before anything is uploaded: an Apple job (`remote.apple_refused`, a Mac has
+no container) and, for now, a compose job (`remote.compose_refused`).
 `MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
 
 ## A relay on a VPS

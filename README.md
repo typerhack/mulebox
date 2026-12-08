@@ -575,6 +575,8 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   the relay only while you have away mode on; nothing listens for the internet. A device from away
   may only run and read jobs of its own projects, and fetch only the files of jobs it sent, each
   request checked against its certificate and written to an audit log, within limits you set.
+  Its jobs always run in a container walled off from your home network: they reach the internet
+  through a proxy of mulebox's, never your LAN, router or the node's own services.
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked

@@ -102,7 +102,7 @@ def _wanted(incoming: Path) -> list[str]:
 
 
 def _listed(tree: Path, *which: str) -> set[str]:
-    listing = workspace.git(tree, "ls-files", "-z", *which)
+    listing = workspace.tree_git(tree, "ls-files", "-z", *which)
     return {name.decode("utf-8", "surrogateescape") for name in listing.split(b"\0") if name}
 
 
@@ -202,8 +202,8 @@ def prepare(paths: NodePaths, project: str, branch: str | None, job_id: str,
     extract_tar(snapshot, incoming, paths.roots)
     changed, lost, deleted = sync(incoming, tree, paths)
     remove_tree(incoming, paths.roots)
-    workspace.git(tree, "add", "-A")
-    workspace.git(tree, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"mulebox {job_id}")
+    workspace.tree_git(tree, "add", "-A")
+    workspace.tree_git(tree, "commit", "-q", "--no-verify", "--allow-empty", "-m", f"mulebox {job_id}")
     return Synced(tree, changed, lost, removed, deleted)
 
 

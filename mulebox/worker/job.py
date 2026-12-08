@@ -17,7 +17,7 @@ def uses_docker(claim: dict[str, Any]) -> bool:
     """Whether a claimed job makes Docker resources the worker removes: a `compose:` job's
     services, an isolated job's container (isolation.py)."""
     return (compose.COMPOSE_FILES_KEY in (claim.get("env") or {})
-            or isolation.CAPABILITY in (claim.get("needs") or ()))
+            or bool({isolation.CAPABILITY, isolation.WALLED} & set(claim.get("needs") or ())))
 
 
 def floored(claim: dict[str, Any], floor: str) -> dict[str, Any]:
