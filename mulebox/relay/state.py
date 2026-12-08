@@ -46,3 +46,22 @@ def switch(system: System, on: bool) -> None:
     if done.code != 0:
         raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",
                          fix="`journalctl -u mulebox-relay` shows why")
+
+
+def after_install(system: System, homes_found: list[str] | None) -> list[str]:
+    """What install says last, for the relay as it is now: a relay that kept its homes is never
+    told to add one, as a new token for a home cuts its coordinator off (M27.19)."""
+    on = status(system).get("on")
+    said = [f"the relay is installed and {'on' if on else 'off'}"
+            + ("" if on else ": everything there answers 404")]
+    if homes_found:
+        said.append(f"it kept its homes ({', '.join(homes_found)}), whose tokens work as before; "
+                    "`relay home add` is for a new coordinator only (with `--replace` it gives "
+                    "an existing one a new token and cuts it off until set there)")
+    else:
+        said.append("next: `mulebox relay home add <home>` gives your coordinator's token, once")
+    if not on:
+        said.append("on and off: `mulebox away on|off` from the dev machine (no password), or "
+                    "`mulebox relay on|off` here")
+    said.append("`mulebox relay check --here` checks it")
+    return said

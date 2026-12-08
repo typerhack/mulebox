@@ -244,6 +244,25 @@ The plan it showed and its digest, whether install passed (or the error, which s
 put back), the output of `mulebox relay check m.example.com --vps vps-1`, what the user still has
 to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until switched on.
 
+## Upgrading the relay (the user)
+
+On the VPS, as the user who installed mulebox there: the new mulebox, then install again with the
+options of the first install, which `/etc/mulebox-relay/installed.json` keeps (readable by all),
+and the certificate install kept in `/etc/mulebox-relay/tls/` (root's alone, so plan leaves its
+check to install):
+
+```
+uv tool install --force mulebox==<version>
+ARGS=$(python3 -c 'import json,shlex; r=json.load(open("/etc/mulebox-relay/installed.json")); a=["--name",r["name"],"--web-server",r["web"],"--cdn",r.get("cdn") or "none","--port",str(r["port"])]; t="/etc/mulebox-relay/tls/"+r["name"]; a+=["--cert",t+".crt","--key",t+".key"] if r.get("certificate")=="given" else []; print(" ".join(map(shlex.quote,a)))')
+eval ~/.local/bin/mulebox relay plan $ARGS
+eval sudo ~/.local/bin/mulebox relay install $ARGS
+```
+
+Install changes only what differs: the program, the sudo rule, the site. It keeps the homes and
+their tokens; never run `relay home add` for a coordinator that is already set, as a new token
+cuts it off until it is set on the node again. A relay that was on is restarted with the new
+program; one that was off stays off.
+
 ## Settings
 
 In `/etc/mulebox-relay/relay.json` (a key left out keeps its default; an unknown key is refused;

@@ -184,10 +184,12 @@ def _install(args: argparse.Namespace) -> int:
     _out(args, plan.public())
     if not plan.steps:
         return 0
-    _say("the relay is installed and off: everything there answers 404")
-    _say("next: `mulebox relay home add <home>` gives your coordinator's token, once; "
-         "`mulebox relay on` switches the relay on (`off` ends all remote access); "
-         "`mulebox relay check --here` checks it")
+    try:
+        kept = [row["name"] for row in homes.listing(System())]
+    except RelayError:
+        kept = None
+    for line in state.after_install(System(), kept):
+        _say(line)
     return 0
 
 

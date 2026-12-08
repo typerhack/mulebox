@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.4 - 2026-12-08 - patch
+- Roadmap M27.19: `mulebox relay install` ends with what fits the relay as it is: on a relay that kept its homes it names them and says their tokens still work, never "next: `relay home add`", whose new token would cut the coordinator off; off or on as it really is; `mulebox away` named for switching it. relay.md gains "Upgrading the relay", the steps used on the owner's VPS.
+- `mulebox remote-gateway --help` no longer says `mulebox away` comes later (found by the docs audit).
+
 ## 1.79.3 - 2026-12-08 - patch
 - Docs and skill audited against the CLI after remote access (M27): every command, flag and error code named in README, install.md, relay.md, agents.md, troubleshooting.md and the skill exists as written.
 - install.md: "Remote access, in order", one table from the relay to `mulebox away off` with who does each step (agent, owner, sudo, 2FA); `away on` and `away status` work at home only, and from away `away off` still stops the relay.
