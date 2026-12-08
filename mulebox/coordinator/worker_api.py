@@ -1,8 +1,9 @@
 """Requests from workers: claim, heartbeat (lease worker), job_update, log_chunk, steps, result.
 
 Every message about a job must carry the job's current `attempt_id`; a stale attempt gets
-`conflict`. Runner reservations have no attempt: only `heartbeat` applies to them (it
-renews their worker lease); they end through `release` (runner_api.py). A valid message renews the worker lease. Replies to job messages carry
+`conflict`. Runner reservations have no attempt: `heartbeat` (it renews their worker lease),
+`log_chunk` and `steps` (their GitHub steps, coordinator/ci_steps.py) apply to them; they end
+through `release` (runner_api.py). A valid message renews the worker lease. Replies to job messages carry
 `cancel: true` when the worker should stop (cancel requested, or the job already ended).
 """
 
@@ -11,7 +12,7 @@ from typing import Any
 from mulebox.common import progress_lines, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (files, health, leases, node_settings, project_orders, queue,
+from mulebox.coordinator import (ci_steps, files, health, leases, node_settings, project_orders, queue,
                                  recovery,
                                  reservations, steps, storage, test_proof, workers)
 from mulebox.coordinator import store as st
@@ -129,10 +130,14 @@ def log_chunk(req: Request) -> Message:
 
 
 def report_steps(req: Request) -> Message:
-    rows = steps.rows_from(req.body)
     with req.store.write() as conn:
-        job = _current_job(conn, req)
-        steps.save(conn, job["job_id"], rows)
+        job = _current_job(conn, req, reservations=True)
+        if job["kind"] == RUNNER_KIND:  # a GitHub job's own steps, kept apart (ci_steps.py)
+            if job["state"] not in st.ACTIVE_STATES and not reservations.takes_late_log(job, req.now):
+                raise Conflict(f"job {job['job_id']} is {job['state']}; steps are not accepted")
+            ci_steps.save(conn, job["job_id"], ci_steps.rows_from(req.body))
+        else:
+            steps.save(conn, job["job_id"], steps.rows_from(req.body))
     return _status(req, job)
 
 

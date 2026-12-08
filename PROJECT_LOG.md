@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.82.0 - 2026-12-08 - minor
+- A GitHub CI run in a slot gets progress (M14.22, the owner's pick "steps by usual length"): its steps, read from the runner's diary, kept per run in a new `ci_steps` table (schema 39), apart from job_steps, which six readers take as mulebox's own stages
+- With 3 passed runs, steps done and the time in the current one against each step's usual length (a repeated name by its place among its namesakes); before that, the step against the count the job's message lists up front, said as rough; a test counter in the step's output refines it, trailing GitHub's 4 KB blocks
+- The CI card has the Progress row; the CI run's page puts the figure and bar atop its Steps panel, each step's usual length in its time tooltip (`ci_usual` on the detail); `status --json` carries it, contract 33 with source `steps`
+- A coordinator before 1.82 refuses a runner's steps report; the supervisor then stops sending it for that job
+
 ## 1.81.2 - 2026-12-08 - patch
 - A job's usual stages come in the order a job runs them (status.STAGES): seen on the real node, a job page's steps read prepare, environment, command, cleanup, setup, as `setup` was first met in a newer run
 - design-system.md: a share that is not load (Progress, Down) stays one plain fill in both meter styles, the owner's decision after Fable and Sol were asked

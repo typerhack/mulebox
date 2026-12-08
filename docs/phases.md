@@ -159,6 +159,15 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       3): a Progress row on cards, steps above one bar with stage times on the job's page, and the
       whole job's share. Open: the "done when" on the real node.
 
+- [~] M14.22 Progress for CI runs (the owner's ask, 2026-12-08): a GitHub job holding a mulebox
+      slot gets progress as an agent job does, by its steps: the steps done and the time in the
+      current one against the usual length of each step over 3 passed runs of that repository
+      and job, else the steps done of those the job lists, else none; always an estimate, on its
+      card, at the top of its page's Steps panel, and in `status --json`. Done when: a CI run on
+      the real node shows a moving progress on its card and page after 3 passed runs.
+      Built 2026-12-08, with tests (design.md, Progress, CI runs): the worker sends the steps
+      from the runner's diary, kept in `ci_steps` (schema 39) apart from mulebox's stages.
+
 - [x] M14.4 The live job page tells a quiet job from a dead page (2026-11-06, 0.65.0)
 - [x] M14.5 A job's page says how it went and goes back to the queue when it ends (2026-11-06, 0.66.0)
 

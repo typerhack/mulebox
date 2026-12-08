@@ -24,7 +24,20 @@ export interface ProgressView {
 // count is of the tests its binaries announced so far, and more may follow, so it is not.
 const counted = (p: Progress) => p.source === "counter" && p.runner !== "cargo" && (p.whole ?? null) === null;
 
+// A GitHub job's figure, by its steps (common/ci_progress.py): always the whole job, an estimate.
+function saidOfSteps(p: Progress): string {
+  const at = `step ${p.step} of ${p.steps}`;
+  if (p.source === "steps") return `estimate: ${at}, counting the steps the job lists; fewer than 3 passed runs to time them by`;
+  const here = p.stage ? `, ${p.stage}` : "";
+  const runs = p.runs ? ` over ${p.runs} runs` : "";
+  const counted = p.runner ? `, inside it by ${nameOf(p.runner)}'s count` : "";
+  return `estimate: ${at}${here}, against the usual length of each step${runs}${counted}`;
+}
+
+export const bySteps = (p: Progress) => typeof p.step === "number" && typeof p.steps === "number";
+
 function said(p: Progress): string {
+  if (bySteps(p)) return saidOfSteps(p);
   const name = nameOf(p.runner);
   const known = typeof p.done === "number" && typeof p.total === "number";
   if (p.source === "counter" && p.runner === "cargo" && known) {
@@ -50,10 +63,10 @@ export function progressView(p: Progress | null | undefined, stage?: string | nu
   const exact = counted(p);
   const here = p.stage ?? stage;
   const line = said(p);
-  const prefixed = whole && here && p.source !== "stages" && line !== p.text ? `${here}: ${line}` : line;
+  const prefixed = whole && here && p.source !== "stages" && !bySteps(p) && line !== p.text ? `${here}: ${line}` : line;
   return {
     value, exact, whole, figure: `${exact ? "" : "about "}${value}%`, source: prefixed,
-    byStage: p.source === "stages",
+    byStage: p.source === "stages" || p.source === "steps",
   };
 }
 

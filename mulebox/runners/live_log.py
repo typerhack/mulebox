@@ -21,6 +21,10 @@ poll can be missed; GitHub has everything. The last step is read once more after
 released, as its completed hook ends the reservation (reservations.LATE_LOG_S). Only reading happens here, nothing in the runner's
 folder is changed. Output goes through LogTailer, so it is redacted like any job's log.
 
+The same steps, with the diary's times and the count the job's message gives up front, are kept
+as rows for the slot's progress (`steps`, ci_steps.py), and the open step's lines feed its test
+counter.
+
 The open step's page lines, with the times the runner stamped on them, also go to a DownloadWatch
 (common/download_watch.py), for what the step is downloading: a cache restore over a slow link
 prints `Received ... of ...` for minutes at no CPU. A page reaches the node in blocks, so the
@@ -38,6 +42,7 @@ from typing import BinaryIO
 from mulebox.common.download_watch import DownloadWatch
 from mulebox.common.redact import StreamRedactor
 from mulebox.runners import diary
+from mulebox.runners.ci_steps import StepRows
 from mulebox.runners.diag_files import open_diag
 from mulebox.runners.diary import STEP
 from mulebox.worker.logtail import LogTailer, MakeRequest, Send
@@ -50,7 +55,6 @@ _PLAN = re.compile(r'"planId":\s*"([0-9a-f-]{36})"')
 _STAMP = re.compile(r"^﻿?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
 _STAMP_TIME = re.compile(r"^﻿?(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?Z")
 _GROUP, _END_GROUP = "##[group]", "##[endgroup]"
-_DIARY_TIME = re.compile(r"^\[(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\dZ) ")
 _ENDED = re.compile(r"current step result '(\w+)'")
 _RESULTS = {"succeeded": "passed", "succeededwithissues": "passed", "failed": "failed",
             "canceled": "cancelled", "cancelled": "cancelled", "skipped": "skipped"}
@@ -58,7 +62,7 @@ _RESULTS = {"succeeded": "passed", "succeededwithissues": "passed", "failed": "f
 
 def _at(line: str) -> str:
     """` at <time>` from a diary line's own time, or nothing when it has none."""
-    found = _DIARY_TIME.match(line)
+    found = diary.TIME.match(line)
     return f" at {found[1]}T{found[2]}" if found else ""
 
 
@@ -95,14 +99,16 @@ class RunnerLog:
         self.diag = Path(runner_dir) / "_diag"
         self.tailer = LogTailer(None, job_id, "", make_request, redactor, watch_downloads=False)
         self.download = DownloadWatch(live=False)
+        self.steps = StepRows()  # the steps as rows, for the slot's progress (ci_steps.py)
         self._worker_log: Path | None = None
         self._worker_pos = 0
         self._worker_partial = ""
         self._plan: str | None = None
         self._job: str | None = None
         self._step: str | None = None
-        self._open: str | None = None  # the step until its result: only its lines are downloads
-        self._records: dict[str, str] = {}  # record id -> step name
+        self._seq = -1  # which step, counted from 0: a name can repeat, a step's place cannot
+        self._open_seq: int | None = None  # the step until its result: only its lines count
+        self._records: dict[str, tuple[str, int]] = {}  # record id -> step name and place
         self._pages: dict[str, _Page] = {}
         self._done: set[str] = set()  # pages read to their end
         self._shown: str | None = None  # the step whose output was last printed
@@ -155,21 +161,27 @@ class RunnerLog:
             self._diary_line(line)
 
     def _diary_line(self, line: str) -> None:
+        if self._step is None:
+            self.steps.plan.feed(line)  # the job's message, with its steps, comes first
         if self._plan is None and (plan := _PLAN.search(line)):
             self._plan = plan[1]
         elif self._job is None and (job := _JOB.search(line)):
             self._job = job[1]
         elif step := STEP.search(line):
             self._step = step[1]
-            self._open = self._step
+            self._seq += 1
+            self._open_seq = self._seq
             self.download.step(self._step)
+            self.steps.start(self._step, diary.line_time(line))
             self.tailer.note(f"mulebox: step{_at(line)}: {self._step}\n")
         elif self._step and (record := _RECORD.search(line)):
-            self._records.setdefault(record[1], self._step)
+            self._records.setdefault(record[1], (self._step, self._seq))
         elif self._step and (ended := _ENDED.search(line)):
-            self._open = None
+            self._open_seq = None
             self.download.step(None)
-            if result := _RESULTS.get(ended[1].lower()):
+            result = _RESULTS.get(ended[1].lower())
+            self.steps.end(result, diary.line_time(line))
+            if result:
                 self.tailer.note(f"mulebox: step {result}{_at(line)}: {self._step}\n")
 
     def _read_pages(self) -> None:
@@ -200,8 +212,8 @@ class RunnerLog:
         lines = page.partial.split(b"\n")
         page.partial = b"" if gone else lines.pop()
         texts = [raw.decode("utf-8", errors="replace").rstrip("\r") for raw in lines if raw]
-        step = self._records.get(page.record, "a step")
-        if step == self._open:
+        step, seq = self._records.get(page.record, ("a step", None))
+        if seq is not None and seq == self._open_seq:  # not an earlier step of the same name
             self._downloads(texts)
         shown = [kept for text in texts if (kept := _page_line(text)) is not None]
         if shown:
@@ -212,8 +224,10 @@ class RunnerLog:
         return gone
 
     def _downloads(self, texts: list[str]) -> None:
-        """The open step's lines, at their own times, for the download watch."""
+        """The open step's lines, at their own times, for the download watch, and for the test
+        counter of its progress."""
         for text in texts:
-            at = stamp_time(text)
+            at, plain = stamp_time(text), _STAMP.sub("", text)
+            self.steps.line(plain)
             if at is not None:
-                self.download.line(_STAMP.sub("", text), at)
+                self.download.line(plain, at)

@@ -1221,6 +1221,26 @@ the last at its end, each step's times on pointing or focus, and "Stage times", 
 the table of every stage, what it took and what is usual. On a narrow screen the table stands in
 for the steps.
 
+**CI runs** (M14.22, the owner's ask, 2026-12-08). A GitHub job in a mulebox slot has its own
+steps, not mulebox's stages. The worker reads them from the runner's diary as they start and end,
+with the diary's times, and sends them as rows (`runners/ci_steps.py`); the coordinator keeps
+them in a table of their own, `ci_steps`, because everything that reads `job_steps` (the card's
+stage, the stuck verdict, the failed stage, the waterfall, `stage` events) means mulebox's
+stages by it. A name can repeat (two `Run actions/checkout`): each is a row of its own, and its
+usual length is that of the same name at the same place among its namesakes in past runs, not
+the sum, so the first one done counts as done; the place is kept apart from the name, so a step
+really named "Build (2)" is not taken for a second "Build". The figure
+(`common/ci_progress.py`) is always an estimate of the whole job, `whole` equal to `pct`: with
+3 passed runs of the same repository and job, source `stages`, the steps done and the time in the
+current one against the usual length of each step, a test runner's own counter in the step's
+output placing it inside that step (it trails, as the runner hands output over in blocks of about
+4 KB); with fewer, source `steps`, the steps done of the steps the job's message lists, which
+leaves out the runner's set-up and post steps and so is rough ("about 40% (step 4 of 10)");
+else none. Both carry `step` and `steps`. The card has the same Progress row; the job's page
+puts the figure and the bar at the top of its Steps panel, which already lists every step with
+its times, and each step's usual length is in its time's tooltip. `status --json` of a GitHub job
+carries it in `activity.progress`; a GitHub job has no check-ins or `progress` events.
+
 ## Multiple machines
 
 - Workers declare capabilities (`slots`, `docker`, `arch`, toolchains) and claim the

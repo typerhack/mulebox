@@ -60,9 +60,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 32. Keep it current, in every session, before
+This skill was written for contract schema 33. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 32, run `mulebox skill update`, then read the
+its first line gives a schema higher than 33, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -143,7 +143,9 @@ so never turn it into a percentage yourself. While a job runs, its `activity.pro
 `status`, the check-ins and `progress` events) gives one where something tells: `pct`, and
 `source`, which says how exact it is: `counter` is the test runner's own count, `tests` and
 `stages` are estimates against past runs; `whole`, when there, is the whole job's share, an
-estimate. Give your user its `text` as it is, never a percentage of your own. No `progress`
+estimate. A GitHub job holding a slot (in `mulebox queue`) has one too in its `status`, by its
+steps, always an estimate (`source` `stages`, or `steps` with too few past runs). Give your user
+its `text` as it is, never a percentage of your own. No `progress`
 means nothing tells (no runner's count, no last pass, fewer than 3 passed runs); that is no problem. Image pull progress is summarised, so a quiet log during a
 pull is normal. Logs expire after 30 days by default; the job and its stages remain.
 

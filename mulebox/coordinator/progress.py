@@ -1,6 +1,7 @@
 """A running job's progress (common/progress.py), from the store: the worker's last reading of
 its output, the test counts of the last passing run of the same job and command, and the usual
-length of each stage (usual.py).
+length of each stage (usual.py). A GitHub job in a slot is measured by its own steps instead
+(`for_ci`, common/ci_progress.py).
 
 `Teller` gives a `watch` stream a `progress` notice as the shown percentage passes each STEP, or
 its source changes, so `mulebox wait` and `events` hear how far a job is without asking. It
@@ -13,9 +14,10 @@ import json
 import sqlite3
 from typing import Any
 
-from mulebox.common import progress, progress_lines
+from mulebox.common import ci_progress, progress, progress_lines
 from mulebox.common.status import ACTIVE
-from mulebox.coordinator import usual
+from mulebox.coordinator import ci_steps, usual
+from mulebox.coordinator.queue import RUNNER_KIND
 
 STEP = 10  # percent between two notices
 LOOK_S = 3.0  # as stuck_notices.py: about as often as a worker reports
@@ -50,9 +52,26 @@ def of(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
 
 def for_job(conn: sqlite3.Connection, job: dict[str, Any], rows: list[dict[str, Any]],
             now: float, typical: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    if job.get("state") in ACTIVE and job.get("kind") == RUNNER_KIND:
+        return for_ci(conn, job, ci_steps.for_job(conn, job["job_id"]), now)
     if job.get("state") not in ACTIVE or job.get("kind") != "job":
         return None
     return of(job, rows, now, history(conn, job, typical))
+
+
+def for_ci(conn: sqlite3.Connection, job: dict[str, Any], rows: list[dict[str, Any]],
+           now: float) -> dict[str, Any] | None:
+    """The progress of a GitHub job holding a slot, from its steps (`rows`, ci_steps.for_job's);
+    None when it is not running or nothing tells. The runner's test counter counts only while
+    the step it read is still the last one."""
+    if job.get("state") not in ACTIVE or not rows:
+        return None
+    report = job.get("activity") or {}
+    last = rows[-1]
+    same = last.get("finished_at") is None and report.get("step") == last.get("name")
+    reading = progress_lines.clean(report.get("progress")) if same else None
+    return ci_progress.estimate(reading, ci_steps.usual(conn, job), rows,
+                                report.get("steps_total"), now)
 
 
 class Teller:

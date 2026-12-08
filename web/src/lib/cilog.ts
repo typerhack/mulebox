@@ -71,3 +71,15 @@ export function stepSeconds(step: CiStep, now: number): number | null {
   const end = step.endedAt ?? (step.result ? null : now);
   return end === null ? null : Math.max(0, end - step.startedAt);
 }
+
+// Each step's key for its usual length (coordinator/ci_steps.py `key`): its name and its place
+// among its namesakes, joined by a newline, which no step's name holds, so a step named
+// "Build (2)" is never taken for a second "Build".
+export function stepKeys(steps: CiStep[]): string[] {
+  const seen = new Map<string, number>();
+  return steps.map((step) => {
+    const n = (seen.get(step.name) ?? 0) + 1;
+    seen.set(step.name, n);
+    return `${step.name}\n${n}`;
+  });
+}

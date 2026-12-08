@@ -42,4 +42,21 @@ describe("a card's Progress row", () => {
     expect(screen.getByText("about 92%")).toBeTruthy();
     expect(screen.getByText("command: 45% by pytest's own count")).toBeTruthy();
   });
+
+  it("on a GitHub job's card says the step, of how many, as an estimate never in warning colours", () => {
+    const ci: Progress = { pct: 93, whole: 93, source: "stages", runner: null, stage: "Run tests", runs: 5,
+                           step: 4, steps: 10, text: "about 93% (step 4 of 10, Run tests, ...)" };
+    const job: Job = { job_id: "job-2", project: "example-org__example-app", job: "test", state: "running",
+                       kind: "runner", doing: { stage: null, step: "Run tests", cpu_pct: 100, download: null, progress: ci } };
+    render(<TipProvider><JobCard job={job} cores={8} total={1} /></TipProvider>);
+    expect(meter().className).toContain("meter-est");
+    expect(meter().hasAttribute("data-level")).toBe(false);
+    expect(screen.getByText("about 93%")).toBeTruthy();
+    expect(screen.getByText("estimate: step 4 of 10, Run tests, against the usual length of each step over 5 runs")).toBeTruthy();
+  });
+
+  it("with too few runs says the step counted against the job's own list", () => {
+    card({ pct: 30, whole: 30, source: "steps", runner: null, stage: "Build", step: 4, steps: 10, text: "about 30%" });
+    expect(screen.getByText("estimate: step 4 of 10, counting the steps the job lists; fewer than 3 passed runs to time them by")).toBeTruthy();
+  });
 });
