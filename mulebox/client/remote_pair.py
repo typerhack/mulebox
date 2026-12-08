@@ -153,16 +153,23 @@ def _show_setup(begun: dict[str, Any], say: Say) -> None:
 
 def _finish(config: ClientConfig, begun: dict[str, Any], code: str | None,
             read_code: Callable[[], str] | None, say: Say) -> dict[str, Any]:
+    return with_code(config, {"command": "pair_finish", "pairing": begun["pairing"]}, "pairing",
+                     code, read_code, say)
+
+
+def with_code(config: ClientConfig, request: dict[str, Any], what: str, code: str | None,
+              read_code: Callable[[], str] | None, say: Say) -> dict[str, Any]:
+    """`request` with a code of the owner's authenticator app: `code` once, else asked of the
+    person (three tries); with neither, `remote.code_needed`."""
     tries = 1 if code else CODE_TRIES
     for left in range(tries, 0, -1):
         if not code:
             if read_code is None:
-                raise RemoteError("pairing needs a code from your user's authenticator app",
+                raise RemoteError(f"{what} needs a code from your user's authenticator app",
                                   error_code="remote.code_needed")
             code = read_code()
         try:
-            return ask(config, {"command": "pair_finish", "pairing": begun["pairing"],
-                                "code": code.strip()})
+            return ask(config, {**request, "code": code.strip()})
         except RemoteError as exc:
             if exc.error_code != "remote.code_wrong" or left == 1:
                 raise

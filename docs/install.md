@@ -834,7 +834,21 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   store and the entry's folder only. `journalctl -u mulebox-gateway` shows what it does; no
   request's content and no token is logged.
 
-**Away mode** is off until you turn it on, and ends by itself. On the node:
+**Away mode** is off until you turn it on, and ends by itself. From the dev machine, at home,
+both locks at once (from 1.79.0; the relay's VPS needs `relay install` of 1.79.0 or later, which
+writes the sudo rule that lets it switch with no password, relay.md, On and off):
+
+```
+mulebox away on --for 12h --vps vps-1   # the VPS's ssh name, given once; asks your code
+mulebox away status                     # on or off, until when, the relay, and whether the
+                                        # gateway reached it (--json)
+mulebox away off                        # both off now, no code
+```
+
+`away on` turns the gateway's lock on first (a wrong code changes nothing on the VPS), then gives
+the relay the same end time and starts it; a relay that will not start turns the gateway off
+again. Both end by themselves at that time. Each switch is in the dashboard's settings history.
+The gateway's lock alone, on the node:
 
 ```
 mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most
@@ -848,8 +862,7 @@ Turning away mode on, and raising any limit, asks a code from your authenticator
 `--code <code>`), as anything running as the node's user, a job included, may send the gateway's
 requests through the sudo rule above: without your code, only what lowers exposure goes through
 (`away off`, `away status`, lower limits, revoking a device). Wrong codes count with pairing's:
-five lock codes for 15 minutes. These switch the gateway's lock only; a later command will
-switch the relay's lock with it. Every request from away is written to
+five lock codes for 15 minutes. These switch the gateway's lock only. Every request from away is written to
 `/var/lib/mulebox-gateway/requests.jsonl`: when, the device, the message, the project, the
 snapshot's digest and the outcome, never its content. Revoking a device (`mulebox remote revoke
 <name>`) closes its open sessions within a second and takes its relay token off the relay.

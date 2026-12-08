@@ -47,3 +47,14 @@ def duration(seconds: float | None) -> str:
         return f"{minutes}m {secs:02d}s"
     hours, minutes = divmod(minutes, 60)
     return f"{hours}h {minutes:02d}m"
+
+
+_LENGTH_UNITS = {"m": 60, "h": 3600, "d": 86400}
+
+
+def length_s(text: str) -> int | None:
+    """`30m`, `12h` or `2d` in seconds; None for anything else."""
+    number, unit = text[:-1], text[-1:].lower()
+    if unit not in _LENGTH_UNITS or not number.isdigit():
+        return None
+    return int(number) * _LENGTH_UNITS[unit]

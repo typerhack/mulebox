@@ -178,6 +178,8 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `remote.trust_expired` | 4 | the device's trust ran out (30 days unused or 90 in all) | ask your user to pair it again at home with `mulebox remote pair` |
 | `remote.two_factor_unset` | 2 | 2FA is not set up on the node, so no dev machine can pair yet | for the owner: the last line of the one sudo step in docs/install.md, Pairing a dev machine (`mulebox-gateway ... init`), sets it up at the node's terminal |
 | `remote.code_needed` | 4 | this needs your user: a 2FA code, or the QR code at a terminal | ask your user only if they want this done; they run `mulebox remote pair` themselves, or give you one code for this one action (`--code`) |
+| `remote.relay_switch` | 1 | the relay on the VPS could not be switched by `mulebox away` | for your user: `sudo "$(command -v mulebox)" relay install` again on the VPS writes the rule that lets `mulebox away` switch it with no password; `mulebox relay check <name> --vps <vps>` says what else is wrong |
+| `remote.vps_unknown` | 2 | `mulebox away` does not know the VPS of the relay | give its ssh name once: `mulebox away on --vps <ssh name>` |
 | `remote.code_wrong` | 4 | the 2FA code was wrong or already used | ask your user for the code the app shows now; a code works once, for its 30 s |
 | `remote.code_locked` | 4 | too many wrong 2FA codes: none is taken for 15 minutes | wait the time the message gives; `mulebox remote list` works meanwhile |
 | `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again |

@@ -1,0 +1,93 @@
+"""`mulebox away`: remote access on or off, both locks at once (client/away.py).
+
+    mulebox away on [--for 12h] [--code CODE] [--vps NAME] [--json]   at home, with a 2FA code
+    mulebox away off [--json]                                         no code: lowers exposure
+    mulebox away [status] [--json]                                    what is on, until when
+
+On needs the owner: a code of the authenticator app, asked at a terminal or given with `--code`.
+An agent may run off and status alone, and asks its user for a code before on (design.md,
+Agents and people).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+
+from mulebox.client import away, json_end, remote_pair
+from mulebox.client.guard import guarded
+from mulebox.client.remote_commands import read_code
+from mulebox.client.remote_pair import RemoteUsage
+from mulebox.common import units
+from mulebox.common.config import load_client_config
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("away", help="remote access on or off: the relay on the VPS and the "
+                                    "node's gateway together")
+    actions = p.add_subparsers(dest="away_command", metavar="<action>")
+    on = actions.add_parser("on", help="at home: on for a time (12h unless --for), with a code "
+                                       "from your authenticator app")
+    on.add_argument("--for", dest="for_", metavar="TIME",
+                    help="how long, such as 30m, 12h or 2d (at most 7d)")
+    on.add_argument("--code", help="the code your authenticator app shows now")
+    on.add_argument("--vps", help="the ssh name of the relay's VPS (kept for next time)")
+    json_end.add(on)
+    on.set_defaults(func=guarded(_on, kinds=remote_pair.KINDS))
+    off = actions.add_parser("off", help="off now, both locks (no code)")
+    off.add_argument("--vps", help=argparse.SUPPRESS)
+    off.add_argument("--json", action="store_true")
+    off.set_defaults(func=guarded(_off, kinds=remote_pair.KINDS))
+    status = actions.add_parser("status", help="what is on, and until when")
+    status.add_argument("--vps", help=argparse.SUPPRESS)
+    status.add_argument("--json", action="store_true")
+    status.set_defaults(func=guarded(_status, kinds=remote_pair.KINDS))
+    p.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
+    p.set_defaults(func=guarded(_status, kinds=remote_pair.KINDS), vps=None)
+
+
+def _say(line: str) -> None:
+    print(f"mulebox: {line}", file=sys.stderr, flush=True)
+
+
+def _on(args: argparse.Namespace) -> int:
+    seconds = None
+    if args.for_:
+        seconds = units.length_s(args.for_)
+        if seconds is None:
+            raise RemoteUsage(f"--for takes a time such as 30m, 12h or 2d, not {args.for_!r}",
+                              error_code="usage.invalid")
+    target = away.vps(args.vps)
+    if target is None:
+        raise RemoteUsage("the relay's VPS is not known here", error_code="remote.vps_unknown")
+    done = away.turn_on(load_client_config(), target, seconds, args.code,
+                        read_code if remote_pair.interactive() else None, _say)
+    if not done["connected"]:
+        _say("the gateway has not reached the relay yet; `mulebox away status` shows when it "
+             "has")
+    json_end.record(**done)
+    return 0
+
+
+def _off(args: argparse.Namespace) -> int:
+    done = away.turn_off(load_client_config(), away.vps(args.vps), _say)
+    if args.json:
+        sys.stdout.write(json.dumps(done, indent=2) + "\n")
+    return 0
+
+
+def _status(args: argparse.Namespace) -> int:
+    found = away.status(load_client_config(), away.vps(args.vps))
+    if args.json:
+        sys.stdout.write(json.dumps(found, indent=2) + "\n")
+        return 0
+    if not found["away"]:
+        print(f"away mode is off; the relay is {found['relay']}")
+        return 0
+    until = time.strftime("%Y-%m-%d %H:%M", time.localtime(found["until"]))
+    reached = "reached" if found["connected"] else "not reached yet"
+    print(f"away mode is on until {until}; the relay is {found['relay']} and {reached} by the "
+          "gateway")
+    return 0

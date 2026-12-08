@@ -94,9 +94,13 @@ describe("the settings history", () => {
       change({ id: "c4", how: "approved", old: "15GB", new: "20GB", asked: asked("20GB"), by: "`mulebox storage approve` on alice-laptop", undoable: false }),
       change({ id: "c5", how: "owner", old: "20GB", new: "15GB", asked: null, by: "mulebox machine config", undoable: false }),
       change({ id: "c6", node: null, setting: "agents", how: "agents", old: "ask", new: "allow", asked: null, by: "the dashboard, from 192.168.1.50", undoable: false }),
+      change({ id: "c7", node: null, setting: "away", how: "away", old: null, new: String(NOW + 3600), asked: null, at: NOW, in_force_at: null,
+               by: "the owner's ssh login from 192.168.1.50", undoable: false }),
+      change({ id: "c8", node: null, setting: "away", how: "away", old: null, new: "off", asked: null, at: NOW, in_force_at: null,
+               by: "the owner's ssh login from 192.168.1.50", undoable: false }),
     ] }));
     render(<TipProvider><SettingsHistory now={NOW} /></TipProvider>);
-    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(6));
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(8));
     const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
     expect(rows[0]).toContain("build-1, space for mulebox: 20.0 GB to 25.0 GB. Asked 30.0 GB; approved at another value.");
     expect(rows[0]).toContain("Asked by an agent working on example-app from alice-laptop, job-01JCX4M7Q2: The release branch builds three images.");
@@ -109,6 +113,9 @@ describe("the settings history", () => {
     expect(rows[3]).toContain("Confirmed with mulebox storage approve on alice-laptop.");
     expect(rows[4]).toContain("build-1, space for mulebox: 20.0 GB to 15.0 GB. Nobody asked.Changed with mulebox machine config.");
     expect(rows[5]).toContain("Agents, when an agent asks for a setting change: Ask me first to Allow, and record it. Nobody asked.");
+    expect(rows[6]).toMatch(/^Away mode: on until Today \d\d?:\d\d[^.]*\./);
+    expect(rows[6]).toContain("Remote access from outside the home network.Changed with the owner's ssh login from 192.168.1.50.");
+    expect(rows[7]).toContain("Away mode: off.");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Undo: back to 20.0 GB"]);
   });
 });

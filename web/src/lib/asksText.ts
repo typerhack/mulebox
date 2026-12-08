@@ -106,18 +106,27 @@ export function stamp(at: number, now: number): string {
   return `${today ? "Today" : day(at, now)} ${time}`;
 }
 
+// Away mode switched from the dev machine (`mulebox away`): `new` is "off", or the time it ends.
+function awayEntry(change: Change): Entry {
+  const until = Number(change.new);
+  const title = change.new === "off" || !until ? "Away mode: off." : `Away mode: on until ${stamp(until, change.at)}.`;
+  return { title, how: "Remote access from outside the home network.",
+           confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
+}
+
 // A settings history entry: what changed, how, and who confirmed, with when it took effect.
 const later = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
 const via = (by: string) => (by.startsWith("the dashboard") ? `on ${by}` : `with ${by}`);
 export interface Entry { title: string; how: string; confirm: string; note: string | null; inForce: string | null }
 export function entry(change: Change): Entry {
+  if (change.setting === "away") return awayEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`
     : `${what}: ${valueText(change.setting, change.old)} to ${valueText(change.setting, change.new)}.`;
   const by = change.by ?? "";
   const how = {
-    owner: "Nobody asked.", agents: "Nobody asked.", undo: "An earlier change undone.",
+    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", undo: "An earlier change undone.",
     approved: `${asked}approved as asked.`, approved_other: `${asked}approved at another value.`,
     declined: `${asked}declined.`, allowed: `${asked}applied without asking, as you allowed.`,
   }[change.how] ?? "";

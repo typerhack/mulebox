@@ -96,3 +96,53 @@ fn settings_that_listen_beyond_loopback_are_refused() {
     assert!(out.status.success());
     std::fs::remove_file(&file).unwrap();
 }
+
+#[test]
+fn the_relay_stops_by_itself_once_its_time_is_reached() {
+    let dir = std::env::temp_dir().join(format!("mulebox-relay-until-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let state = dir.to_str().unwrap();
+    let mut set = std::process::Command::new(env!("CARGO_BIN_EXE_mulebox-relay"))
+        .args(["--state", state, "until"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let soon = mulebox_relay::unix_now() + 2;
+    std::io::Write::write_all(set.stdin.as_mut().unwrap(), soon.to_string().as_bytes()).unwrap();
+    let out = set.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert!(text(&out.stdout).contains(&format!("\"until\":{soon}")));
+    let config = dir.join("relay.json");
+    std::fs::write(
+        &config,
+        format!(r#"{{"listen": "127.0.0.1:0", "state": "{state}", "status_file": null}}"#),
+    )
+    .unwrap();
+    let started = std::time::Instant::now();
+    let mut serve = std::process::Command::new(env!("CARGO_BIN_EXE_mulebox-relay"))
+        .args(["serve", "--config", config.to_str().unwrap()])
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let status = loop {
+        if let Some(status) = serve.try_wait().unwrap() {
+            break status;
+        }
+        if started.elapsed() > std::time::Duration::from_secs(20) {
+            serve.kill().unwrap();
+            panic!("the relay did not stop by itself");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    };
+    assert!(
+        status.success(),
+        "a clean stop, which systemd leaves stopped"
+    );
+    let mut said = String::new();
+    std::io::Read::read_to_string(serve.stderr.as_mut().unwrap(), &mut said).unwrap();
+    assert!(said.contains("away mode's time ended"), "{said}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

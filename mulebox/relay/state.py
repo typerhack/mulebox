@@ -40,6 +40,8 @@ def switch(system: System, on: bool) -> None:
     require_root(system)
     if not system.layout.at(paths.INSTALLED).exists():
         raise RelayError("the relay is not installed here", error_code="relay.not_installed")
+    if on:  # by hand: on until switched off, whatever end an earlier away mode left
+        system.layout.at(paths.UNTIL).unlink(missing_ok=True)
     done = system.run(["systemctl", "start" if on else "stop", paths.SERVICE])
     if done.code != 0:
         raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",

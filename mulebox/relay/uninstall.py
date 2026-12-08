@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from mulebox.relay import apply, binary, inspect, paths, webserver
+from mulebox.relay import apply, binary, inspect, paths, sudo_rule, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.system import System, require_root
@@ -74,7 +74,7 @@ def uninstall(system: System, say: Say, purge: bool = False) -> Plan:
 
 def _ours(system: System, path: str, web: webserver.Web) -> bool:
     """A path install could have written that still carries its mark (or is its link)."""
-    allowed = (paths.UNIT, paths.SETTINGS, paths.CLOUDFLARE, *web.files())
+    allowed = (paths.UNIT, paths.SETTINGS, paths.CLOUDFLARE, sudo_rule.PATH, *web.files())
     if path not in allowed and not path.startswith(f"{paths.TLS}/"):
         return False
     here = system.layout.at(path)

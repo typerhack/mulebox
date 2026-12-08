@@ -24,7 +24,8 @@ import sys
 
 from mulebox.client import guard
 from mulebox.common import error_codes, rust_bins, ssh
-from mulebox.relay import check, check_here, homes, install, paths, state, uninstall, webserver
+from mulebox.relay import check, check_here, homes, install, paths, state, sudo_rule, \
+    uninstall, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import describe
 from mulebox.relay.system import System
@@ -111,13 +112,17 @@ def _options(p: argparse.ArgumentParser) -> None:
                    help=f"the loopback port the relay listens on (default {paths.PORT})")
     p.add_argument("--binary", help="a mulebox-relay program to use in place of the release's")
     p.add_argument("--cloudflare-ips", help="Cloudflare's ranges from a file, not fetched")
+    p.add_argument("--owner", help="the user on the VPS who may switch the relay with no "
+                                   "password (`mulebox away` over ssh); default: the user who "
+                                   "ran sudo")
     p.add_argument("--json", action="store_true")
 
 
 def _opts(args: argparse.Namespace) -> install.Options:
     return install.Options(name=args.name, ip=args.ip, web=args.web_server, cdn=args.cdn,
                            port=args.port, cert=args.cert, key=args.key, email=args.email,
-                           binary=args.binary, cloudflare_ips=args.cloudflare_ips)
+                           binary=args.binary, cloudflare_ips=args.cloudflare_ips,
+                           owner=sudo_rule.owner(args.owner))
 
 
 def _homes(acts: argparse._SubParsersAction) -> None:

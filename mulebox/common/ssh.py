@@ -84,7 +84,7 @@ def key_options(key: str | None) -> list[str]:
 def ssh_base_argv(target: str, connect_timeout_s: int = 10,
                   options: Sequence[str] = ()) -> list[str]:
     """Return the ssh argv up to and including the target (no remote command)."""
-    _check_target(target)
+    check_target(target)
     if isinstance(connect_timeout_s, bool) or not isinstance(connect_timeout_s, int):
         raise SSHError(f"connect timeout must be an integer, got {connect_timeout_s!r}")
     if connect_timeout_s < 1:
@@ -227,7 +227,7 @@ def ssh_command(target: str, argv: Sequence[str], connect_timeout_s: int,
     return ssh_base_argv(target, connect_timeout_s, options) + ["--", shlex.join(argv)]
 
 
-def _check_target(target: str) -> None:
+def check_target(target: str) -> None:
     if not isinstance(target, str) or not target:
         raise SSHError("ssh target is empty; set it to a host such as build-1")
     if target.startswith("-"):

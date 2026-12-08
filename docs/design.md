@@ -2012,14 +2012,23 @@ DOCKER-USER firewall stays out: it needs root and cannot tell an away build from
 
 Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks with one switch:
 
-1. **The relay**, on the VPS: started over SSH to the VPS, with a key the VPS lets run only
-   `mulebox relay on|off|status` (a forced command, like a worker's key today). With the relay
+1. **The relay**, on the VPS: started over SSH to the VPS with the owner's own login and a sudo
+   rule `relay install` writes (built in 1.79.0, the user's ask of 2026-12-07: no password, no
+   command to remember). The rule allows `systemctl start|stop mulebox-relay.service` as root and
+   `mulebox-relay --state <its state> until` as the relay's user, the end time on stdin, and
+   nothing else: every program in it belongs to root. A rule for `mulebox relay on` itself, as
+   first planned, would name a program in the owner's home that the owner's user can change, so
+   root for anyone with that user. The relay checks the end time every 5 s and stops cleanly at
+   it (systemd leaves it stopped); started by hand (`relay on`) it has none. With the relay
    stopped nothing listens behind the web server, so there is nothing to attack.
 2. **The coordinator's gateway**: while it is off, the gateway does not dial out at all. This lock
    is the one that counts, as the VPS is the part trusted least.
 
 Both end by themselves at the time given; `mulebox away off` ends them at once, and `mulebox
-away` says what is on and until when, as `--json` too. Switching on from outside needs the owner
+away` says what is on and until when, as `--json` too. `away on` turns the gateway's lock on
+first, with the code, so a wrong code changes nothing on the VPS, then the relay with the
+gateway's end time; a relay that does not start turns the gateway off again. Each switch goes into
+the settings history (`how` away) besides the gateway's audit log. Switching on from outside needs the owner
 to have allowed it at home, and then a 2FA code; until then away mode can only be switched on at
 home (as installed).
 
