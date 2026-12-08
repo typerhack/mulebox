@@ -147,3 +147,21 @@ def test_a_key_only_root_can_read_is_planned_as_a_copy_never_read(vps, pem):
     assert "PRIVATE KEY" not in json.dumps(as_user.public()) and secret not in as_user.text()
     run(vps, name=NAME, cert=pem[0], key=pem[1])
     assert secret.strip() in vps.layout.at(copy.path).read_text()
+
+
+def test_a_reinstall_with_the_kept_certificate_root_alone_reads_is_not_refused(vps, pem):
+    """The upgrade relay.md gives: --cert and --key from the relay's own tls folder, which only
+    root reads; plan, as the VPS's user, used to call the certificate unreadable PEM."""
+    run(vps, name=NAME, cert=pem[0], key=pem[1])
+    tls = vps.layout.at(paths.TLS)
+    kept = [str(tls / f"{NAME}.crt"), str(tls / f"{NAME}.key")]
+    assert run(vps, name=NAME, cert=kept[0], key=kept[1]).steps == []
+    tls.chmod(0o000)
+    try:
+        as_user = plan(vps, name=NAME, cert=kept[0], key=kept[1])
+    finally:
+        tls.chmod(0o700)
+    assert as_user.refusals == []
+    copies = {s.path for s in as_user.steps if s.kind == "copy"}
+    assert {f"{paths.TLS}/{NAME}.crt", f"{paths.TLS}/{NAME}.key"} <= copies
+    assert all(s.maybe for s in as_user.steps if s.kind == "copy")

@@ -1481,6 +1481,36 @@ from the skill alone.
       `remote list` showed both, `remote revoke` made it revoked and its status said so. The
       node's user cannot list the store, and sudo allows it only the exact `request` line. The
       container and its image were removed.
+- [x] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
+      locks together: the relay on the VPS (over SSH to the VPS) and the coordinator's gateway; both
+      end by themselves. From outside, only if the owner allowed it, and then with a 2FA code.
+      Agents may do whatever lowers exposure alone (away off, relay off, revoke a device, end
+      sessions, every status as `--json`); whatever raises it they ask the user for
+      (`mulebox away ask`, like `mulebox storage ask`), confirmed by a code or on the dashboard
+      at home, and recorded in the settings history. Error codes with fixes, the contract and the
+      skill. No password and no command to remember for the relay (the user's ask, 2026-12-07,
+      after the first run from away needed `sudo "$(command -v mulebox)" relay on|off` typed by
+      hand on the VPS): `mulebox relay install` writes a sudo rule on the VPS for the owner's
+      user, for exactly `mulebox relay on`, `relay off` and `relay status` (no other argument),
+      checked with `visudo -c` and removed by uninstall, so `mulebox away on|off` runs them over
+      SSH with `sudo -n`. The relay on alone opens nothing (the gateway's away mode, with its
+      code, is the lock), and off only lowers exposure. Done when: from the dev machine at home,
+      `mulebox away on --for 1h` with one code makes a device reach the node through the relay,
+      `mulebox away off` closes both, and no password was typed.
+      Built 2026-12-08 (1.79.0), with tests: `mulebox away on|off|status` (client/away.py), the
+      gateway's lock first with the code, then the relay with its end time
+      (`mulebox-relay ... until`, which stops it by itself); the sudo rule names programs root
+      owns (`systemctl start|stop`, the relay's `until`), not `mulebox relay on`, which lives in
+      the owner's home (design.md, Away mode). Each switch in the settings history. Left for
+      M27.10, with the dashboard: `mulebox away ask` confirmed there, and turning on from outside
+      (today a code at home is the one way; an agent asks its user for it). Open: the done-when
+      on the real node and VPS, with M27.8's check of a walled job through the relay.
+      Done 2026-12-08 (1.79.1): the owner ran `relay install` of 1.79.1 on the VPS (the rule
+      passed `visudo -c`; `sudo -n -l` lists exactly its three lines), then `mulebox away on
+      --for 1h --vps <vps>` with one code turned both on, the gateway reaching the relay; a job
+      sent through the relay ran walled (PyPI 200 through the proxy; router, node and any direct
+      connection refused); `mulebox away off` turned both off and the relay's name answered 404.
+      No password for on or off.
 - [x] M27.12 A key of mulebox's own on the dev machine (the user's decision, 2026-12-06, after
       Sol and Fable): `mulebox setup` makes `~/.mulebox/keys/device` and adds it to the node's
       authorized_keys as `command="... ssh-gate --device <name>",restrict`, like a worker key, so
