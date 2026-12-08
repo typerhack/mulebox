@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.83.1 - 2026-12-08 - patch
+- M14.21 done: cargo test progress seen on the real node in the CLI and on the dashboard, after the gate and a build earlier, first against the tests announced so far, then against the count of its last pass
+
 ## 1.83.0 - 2026-12-08 - minor
 - node.toml `job_path`: folders of tools installed in a home folder (rustup's `~/.cargo/bin`, Go), put after pinned toolchains and before the service's `PATH` for every job run on the machine; `~/` is the service user's home; it applies from the next job with no restart (live_config.py). Found putting Rust on a node: the service reads no shell profile, so such tools were `command not found` and the only way was a link in /usr/local/bin with sudo
 - Docs: install.md (the setting, installing Rust for jobs with no sudo), getting-started.md's table of where tools come from, a troubleshooting entry for `command not found`, node.toml.example; the skill tells an agent to name the setting to the user rather than work around it

@@ -607,6 +607,27 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Built 2026-12-08, with tests (design.md, Progress, CI runs): the worker sends the steps
       from the runner's diary, kept in `ci_steps` (schema 39) apart from mulebox's stages.
       Done 2026-12-08 (1.82.2): on the real node, a project's CI run after 3 passed runs read about 17, 22, 27, 32 and 36% through its long check step (step 13 of 19, against each step's usual length over 4 runs), on its card beside an agent job's. The first run, by count, found the runner's own steps counted against the list (fixed 1.82.1).
+- [x] M14.21 Progress a job can show (the user's ask, 2026-12-07: the time a job usually takes says
+      little of how far it is). While a job runs, a percentage from the best signal its output
+      gives, named with it so an estimate never looks exact: the runner's own counter where it
+      prints one (pytest's `[ 45%]`, Playwright's `[120/340]`, cargo's `running N tests` and its
+      lines); else the tests seen so far against the count of the last passing run of that job
+      (common/test_counts.py's runners, as they print a line per test or file); else, for builds
+      and installs, the stage it is in against the usual length of each stage (the waterfall,
+      M13.14). Shown in `status`, `wait` and the check-ins, `--json` and the contract (so agents
+      see it), and on the job's card and page. Done when: on the real node, a pytest gate, a
+      cargo test and a build each show a progress that moves, in the CLI and on the dashboard,
+      and a project with no counter falls back to stages without a wrong percentage.
+      Built 2026-12-08 (1.80.0), with tests (design.md, Progress): the worker's reading of the
+      output in the heartbeat's activity, the figure from the coordinator in `status`, check-ins,
+      `progress` events and `--json`, contract 32 and the skill. Dashboard built
+      2026-12-08 (1.81.0) from the owner's pick (docs/design-system/progress/combined.html, option
+      3): a Progress row on cards, steps above one bar with stage times on the job's page, and the
+      whole job's share. Done 2026-12-08 (1.83.1) on the real node, in the CLI and on the dashboard: a pytest gate by
+      its counter; a build with no counter by stages, 3% to 99%; and cargo test, once Rust was put
+      on the node (with node.toml `job_path`, 1.83.0): its first run counted against the tests
+      announced so far (94%, 99%, "more may follow"), the next against the 147 of its last pass
+      (5% to 68% and on, seen live on the job's page).
 
 ## M15: Managed environments
 - [x] M15.1 A job declares what it needs; mulebox builds the environment, reuses it until the
