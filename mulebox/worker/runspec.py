@@ -10,6 +10,8 @@ takes root, so a person does it once, and then adds `playwright` to `capabilitie
 
 from __future__ import annotations
 
+import dataclasses
+import os
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -49,6 +51,21 @@ class Machine:
     docker: Docker | None
     ports: PortPool
     job_env: Mapping[str, str] = field(default_factory=dict)
+    job_path: Sequence[str] = ()  # node.toml's, before the service's PATH (config_node.py)
+
+
+def following(machine: Machine, job_path: Sequence[str]) -> Machine:
+    """`machine` with node.toml's `job_path` as it now is (a hand edit applies from the next job)."""
+    return machine if tuple(machine.job_path) == tuple(job_path) else dataclasses.replace(
+        machine, job_path=tuple(job_path))
+
+
+def base_path(machine: Machine) -> str | None:
+    """The `PATH` a job starts from before its toolchains: the machine's `job_path`, then the
+    service's own; None, the service's alone, when node.toml sets none."""
+    if not machine.job_path:
+        return None
+    return os.pathsep.join([*machine.job_path, os.environ.get("PATH", os.defpath)])
 
 
 def _capability_env(machine: Machine, needs: Sequence[str]) -> dict[str, str]:
@@ -129,8 +146,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
             **xcode.env_for(claim.get("toolchain") or {}), **xcode.derived_data_env(scratch)}
 
     def environment(extra: dict[str, str]) -> dict[str, str]:
-        return jobspec.build_env(job_id, bins, project_env=values, extra={**base, **extra},
-                                 machine_env=machine.job_env)
+        return jobspec.build_env(job_id, bins, base_path(machine), project_env=values,
+                                 extra={**base, **extra}, machine_env=machine.job_env)
 
     walled = isolation.WALLED in needs  # sent from away: isolated whatever else it says
     isolate = walled or isolation.CAPABILITY in needs

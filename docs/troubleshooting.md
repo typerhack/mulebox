@@ -34,6 +34,7 @@ code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-
 
 | What you see | What to do |
 | --- | --- |
+| `cargo: command not found` (or `go`, `uv`, `bun`; exit 127) on the node, though it runs in your shell there | The tool is installed in a home folder (rustup's `~/.cargo/bin`), which a login shell's profile adds to `PATH` and the mulebox service does not. Confirm: `ssh <node> 'ls ~/.cargo/bin'`. Fix, on the node, no sudo: add `job_path = ["~/.cargo/bin"]` to `~/.config/mulebox/node.toml`, above the first `[table]`; it applies from the next job ([install.md, Node config](install.md#node-config)). Then send the job again |
 | The job fails on the node and passes on the dev machine | The usual causes: a file git ignores or a `.env` file, which are not uploaded; a tool that is only in your login shell's `PATH` (`command not found`, exit 127, and see [getting-started.md, section 2](getting-started.md#2-decide-where-the-projects-tools-come-from)); or macOS against Linux, such as the case of a file name |
 | `queued, position 1; waiting: no node for this job is online` | Nothing starts until the worker is back: see the node section below |
 | Waiting with no such line | Normal: there is one line for everyone. `mulebox queue` shows it. Use `--detach` to go on working |

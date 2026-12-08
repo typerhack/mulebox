@@ -307,6 +307,10 @@ different versions, tell the user.
   from the node or a compose service's image), and if that fails the error lists the versions the
   machine has. Use one only if it matches the project; otherwise
   tell the user why it failed.
+- `command not found` (exit 127) for a tool such as `cargo`, `go` or `uv`: the node may have it in
+  a home folder the service's `PATH` lacks. Do not install anything or add a work-around to the
+  project: tell the user the node's `job_path` in node.toml needs that folder, such as
+  `~/.cargo/bin` (troubleshooting.md, Jobs).
 - A job waits in the queue: that is normal too. Other projects and CI share it. If `check`
   suggests detaching, cancel nothing: the suggestion is for the next run. If the reason says a
   node is resting, it names the fault and the fix: use `--on` another node if one offers what the

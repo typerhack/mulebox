@@ -218,6 +218,16 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   in `needs`, and they live in `<cache>/packages/<project>/`. Nothing removes them by itself.
   `mulebox cache list` shows their size, and `mulebox cache clear <project>` removes them,
   with no job of that project running. What sharing means: [agents.md](agents.md), 2a-1.
+- `job_path`: folders of tools installed in a home folder, put before the service's `PATH` for
+  every job run on this machine, such as `job_path = ["~/.cargo/bin", "~/go/bin"]`. The
+  service does not read a shell profile, so rustup's `cargo`, Go or a `uv` installed for one
+  user are otherwise `command not found` in jobs. `~/` is the service user's home; each entry
+  is an absolute folder. Pinned toolchains still come first. It applies from the next job, with
+  no restart. It reaches jobs run on the machine itself, not isolated jobs, which have their
+  image's tools, nor GitHub runner jobs. Like `[job_env]` it stays a hand edit on the machine.
+  Installing Rust for jobs, with no sudo: `curl --proto '=https' --tlsv1.2 -Sf https://sh.rustup.rs
+  | sh -s -- -y --profile minimal`, then `job_path = ["~/.cargo/bin"]`; rustup picks the version a project's
+  `rust-toolchain.toml` pins.
 - `[job_env]`: environment for every job on this machine, for what the machine needs and a
   project should not have to know, such as a setting for a slow network. A project's `env:`
   overrides a value and can add to it with `${NAME}`. Names follow the rules of `env:`. It
@@ -665,7 +675,7 @@ no job: the machine takes no new one until it is under the new count. `keep_core
 `keep_memory` (0 by default) are kept for whoever uses the machine: jobs that declare a `size:`
 share only what is left (docs/design.md, Job sizes); jobs that declare none count as one slot
 each. Only `slots`, `priority`, `dev`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
-`docker_clean`, `max_size`, `slim_hours`, `min_free`), `keep_failed_min` (how long a failed compose job's containers stay for `mulebox check --from-stage`, 15 minutes, 0 for none) and `keep_files_max` (the most a job may keep for `mulebox fetch`, 200MB) can be changed this way: `capabilities` say what the machine really has, and `[job_env]` reaches
+`docker_clean`, `max_size`, `slim_hours`, `min_free`), `keep_failed_min` (how long a failed compose job's containers stay for `mulebox check --from-stage`, 15 minutes, 0 for none) and `keep_files_max` (the most a job may keep for `mulebox fetch`, 200MB) can be changed this way: `capabilities` say what the machine really has, and `[job_env]` and `job_path` reach
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.
 

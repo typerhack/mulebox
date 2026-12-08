@@ -7,6 +7,8 @@ docstring, and those of `slots` and `priority` in node_settings.py.
 from __future__ import annotations
 
 import ipaddress
+import os
+from pathlib import Path
 from typing import Any
 
 from mulebox.common import job_size, node_settings, storage_policy
@@ -18,6 +20,19 @@ DEFAULT_DASHBOARD_PORT = 8090
 
 def slots(reader: Reader) -> int:
     return reader.integer("slots", 1, node_settings.MIN_SLOTS)  # no top: a big machine may want more
+
+
+def job_path(reader: Reader) -> tuple[str, ...]:
+    """`job_path`: folders put before the service's `PATH` for every job run on the machine itself,
+    for tools installed in a home folder (`~/.cargo/bin`); `~/` is the service user's home."""
+    found = []
+    for index, item in enumerate(reader.strings("job_path")):
+        folder = str(Path(item).expanduser()) if item.startswith("~/") else item
+        if not folder.startswith("/") or os.pathsep in folder:
+            reader.fail(f"job_path[{index}]", f"must be an absolute folder or start with ~/, "
+                        f"without '{os.pathsep}', got {item!r}")
+        found.append(folder)
+    return tuple(found)
 
 
 def priority(reader: Reader) -> str:

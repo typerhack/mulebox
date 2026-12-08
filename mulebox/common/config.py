@@ -172,6 +172,7 @@ class NodeConfig:
     coordinator_key: str | None = None  # a worker's own key for it (`mulebox setup --worker-of`)
     dashboard: dict[str, Any] = field(default_factory=dict)
     job_env: dict[str, str] = field(default_factory=dict)
+    job_path: tuple[str, ...] = ()  # before the service's PATH in each job (config_node.py)
     retention: dict[str, int] = field(default_factory=dict)
     limits: dict[str, int] = field(default_factory=dict)
     storage: StoragePolicy = field(default_factory=StoragePolicy)  # common/storage_policy.py
@@ -338,6 +339,7 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
         coordinator_key=reader.absolute_path("coordinator_key"),
         dashboard=config_node.dashboard(reader),
         job_env=config_project.job_env(reader),
+        job_path=config_node.job_path(reader),
         retention=config_project.retention(reader, DEFAULT_LOG_DAYS, DEFAULT_STEP_DAYS),
         limits=config_project.limits(reader, DEFAULT_UNATTENDED_IDLE_MIN,
                                      DEFAULT_UNATTENDED_MAX_HOURS),
