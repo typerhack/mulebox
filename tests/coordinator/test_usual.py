@@ -148,3 +148,11 @@ def test_lengths_at_once_agree_with_each_job_alone(store, staging, monkeypatch):
             alone = usual.for_job(conn, job)
             assert together[job["job_id"]] == (alone["job_s"] if alone else None)
     assert [together[i] for i in ids] == [None, 10.0, 10.0, 20.0, None]
+
+
+def test_stages_come_in_the_order_a_job_runs_them(store, staging):
+    # a stage only one run had would otherwise land where that run is read, after `cleanup`
+    run(store, staging, [("prepare", 1), ("command", 10), ("cleanup", 1)])
+    run(store, staging, [("prepare", 1), ("setup", 5), ("command", 10), ("cleanup", 1)])
+    assert list(read(store)["stages"]) == ["prepare", "setup", "command", "cleanup"]
+    assert list(read(store)["stages"]) == ["prepare", "setup", "command", "cleanup"]

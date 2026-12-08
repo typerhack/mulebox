@@ -110,6 +110,10 @@ them in light, Gauge in dark, and they want the viewer to choose.
 - Only load uses the ramp. Job states, strips, buttons and everything else follow the rest of
   this page in both styles; the ramp is the one allowed exception to "status colour only for
   status", and only for load.
+- A share that is not load (a running job's Progress, a download's Down) is one plain fill in
+  both styles, soft with an outline when it is an estimate. On a ramp, a job near its end would
+  read as a machine near its limit; two shapes on a card, segments for load and a plain fill for
+  how far, are information (asked of Fable and Sol, and decided by the owner, 2026-12-08).
 
 ## Type
 

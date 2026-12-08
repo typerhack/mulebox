@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.81.2 - 2026-12-08 - patch
+- A job's usual stages come in the order a job runs them (status.STAGES): seen on the real node, a job page's steps read prepare, environment, command, cleanup, setup, as `setup` was first met in a newer run
+- design-system.md: a share that is not load (Progress, Down) stays one plain fill in both meter styles, the owner's decision after Fable and Sol were asked
+
 ## 1.81.1 - 2026-12-08 - patch
 - Docs brought up to date with progress (README, agents.md, troubleshooting.md, interfaces-m1.md, the skill): where the figure comes from, `whole`, quote `text` and never a percentage of one's own, and why a job may show none
 - Screenshots retaken with a running job's progress on its card and page (the stand-in data has one); the job page shot is taller so the Progress panel fits
