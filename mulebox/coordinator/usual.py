@@ -24,6 +24,7 @@ from statistics import median_low
 from typing import Any
 
 from mulebox.common.protocol import JobState
+from mulebox.common.status import STAGES
 
 RUNS = 20  # recent enough to follow a project as it changes
 MIN_RUNS = 3  # fewer say too little to tell someone in the queue
@@ -57,7 +58,8 @@ def _per_stage(rows: list[sqlite3.Row]) -> dict[str, float]:
 def usual(conn: sqlite3.Connection, project: str, job: str,
           argv: list[str] | None = None, before: int | None = None) -> dict[str, Any] | None:
     """`{"runs": n, "job_s": seconds, "stages": {stage: seconds}}`, or None without history.
-    A stage appears if any of those runs had it, with the median of the runs that did."""
+    A stage appears if any of those runs had it, with the median of the runs that did, in the
+    order stages run (status.STAGES), so a stage first seen in an older run is not put last."""
     encoded = None if argv is None else json.dumps(argv, sort_keys=True)  # as the store does
     runs = _rows(conn, project, job, encoded, before)
     if not runs:
@@ -68,7 +70,12 @@ def usual(conn: sqlite3.Connection, project: str, job: str,
         for stage, seconds in _per_stage(rows).items():
             stages[stage].append(seconds)
     return {"runs": len(runs), "job_s": round(median_low(lengths), 3),
-            "stages": {stage: round(median_low(values), 3) for stage, values in stages.items()}}
+            "stages": {stage: round(median_low(stages[stage]), 3) for stage in _in_order(stages)}}
+
+
+def _in_order(stages: dict[str, list[float]]) -> list[str]:
+    """The stages in the order a job runs them; a name mulebox does not know comes last."""
+    return sorted(stages, key=lambda stage: STAGES.index(stage) if stage in STAGES else len(STAGES))
 
 
 def for_job(conn: sqlite3.Connection, job: dict[str, Any]) -> dict[str, Any] | None:
