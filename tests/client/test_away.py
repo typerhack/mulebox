@@ -100,7 +100,7 @@ def test_off_needs_no_code_and_stops_both(world, capsys):
     assert world.asked == [{"command": "away_off"}]
     assert world.ran == [("sudo -n systemctl stop mulebox-relay.service", None)]
     assert json.loads(capsys.readouterr().out) == {"away": False, "relay": "off",
-                                                   "vps": "vps-1"}
+                                                   "gateway": "off", "vps": "vps-1"}
 
 
 def test_off_stops_the_relay_even_when_the_node_does_not_answer(world):
@@ -124,7 +124,7 @@ def test_a_bad_vps_name_is_refused(world):
         away.vps("-oProxyCommand=x")
 
 
-def test_off_stops_the_relay_when_ssh_to_the_node_fails(world, monkeypatch):
+def test_off_stops_the_relay_when_ssh_to_the_node_fails(world, monkeypatch, capsys):
     away.vps("vps-1")
     real = world.run_remote
 
@@ -134,5 +134,17 @@ def test_off_stops_the_relay_when_ssh_to_the_node_fails(world, monkeypatch):
         return real(target, argv, **kw)
 
     monkeypatch.setattr(ssh, "run_remote", node_down)
-    assert main(["away", "off"]) != 0
+    assert main(["away", "off", "--json"]) == 0, "away from home: the relay off closes access"
     assert world.ran == [("sudo -n systemctl stop mulebox-relay.service", None)]
+    out = json.loads(capsys.readouterr().out)
+    assert out["relay"] == "off" and out["gateway"] == "not reached"
+
+
+def test_off_with_the_node_and_the_vps_out_of_reach_fails(world, monkeypatch):
+    away.vps("vps-1")
+
+    def all_down(target, argv, **kw):
+        raise ssh.SSHUnavailable(f"no route to {target}")
+
+    monkeypatch.setattr(ssh, "run_remote", all_down)
+    assert main(["away", "off"]) != 0

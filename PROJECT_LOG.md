@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.5 - 2026-12-08 - patch
+- `mulebox away off` from away passes once the relay is off, with a notice that the node's lock was not reached and ends at its time (the user's choice, after the docs audit): with the relay off nothing reaches the node from outside. `--json` names the gateway's state (`off`, `not reached`, `not switched`); with the relay not stopped either, it still fails.
+
 ## 1.79.4 - 2026-12-08 - patch
 - Roadmap M27.19: `mulebox relay install` ends with what fits the relay as it is: on a relay that kept its homes it names them and says their tokens still work, never "next: `relay home add`", whose new token would cut the coordinator off; off or on as it really is; `mulebox away` named for switching it. relay.md gains "Upgrading the relay", the steps used on the owner's VPS.
 - `mulebox remote-gateway --help` no longer says `mulebox away` comes later (found by the docs audit).
