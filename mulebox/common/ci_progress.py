@@ -58,10 +58,22 @@ def _by_history(reading: dict[str, Any] | None, usual: dict[str, Any] | None,
                     f"of each step over {usual['runs']} runs{counted})"}
 
 
+# The runner's own steps, never in the job message's list: counted, they put the count ahead
+# (seen on a real run, 2026-12-08: "step 13 of 13" in the 12th listed step).
+RUNNER_OWN = frozenset({"Set up runner", "Set up job", "Complete runner", "Complete job"})
+
+
+def _listed(row: dict[str, Any]) -> bool:
+    """Whether a step is one of the job's own, not the runner's set-up or an action's post step,
+    which runs once every listed step is done."""
+    name = row.get("name") or row.get("stage") or ""
+    return name not in RUNNER_OWN and not name.startswith("Post ")
+
+
 def _by_count(rows: list[dict[str, Any]], total: Any) -> dict[str, Any] | None:
     if not isinstance(total, int) or isinstance(total, bool) or total <= 0:
         return None
-    done = sum(1 for row in rows if row.get("finished_at") is not None)
+    done = sum(1 for row in rows if row.get("finished_at") is not None and _listed(row))
     at = min(total, done + (1 if rows[-1].get("finished_at") is None else 0) or 1)
     pct = _cap(min(done, total), total)
     return {"pct": pct, "whole": pct, "source": "steps", "runner": None,

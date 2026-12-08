@@ -130,8 +130,9 @@ def test_with_fewer_runs_the_steps_the_job_lists_count_and_none_without_them(sto
          activity={"step": "Run tests", "steps_total": 5})
     found = call(store, staging, "status", now=start + 11,
                  job_id=job_id).body["activity"]["progress"]
-    assert (found["pct"], found["source"], found["step"], found["steps"]) == (40, "steps", 3, 5)
-    assert found["text"].startswith("about 40% (step 3 of 5, counting the steps the job lists")
+    # "Set up job" is the runner's own, not one the job lists: checkout done, Run tests the 2nd
+    assert (found["pct"], found["source"], found["step"], found["steps"]) == (20, "steps", 2, 5)
+    assert found["text"].startswith("about 20% (step 2 of 5, counting the steps the job lists")
 
 
 def test_a_finished_slot_has_no_progress(store, staging):

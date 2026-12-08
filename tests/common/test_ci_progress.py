@@ -36,3 +36,13 @@ def test_too_little_history_counts_steps_and_never_goes_past_the_list():
 def test_nothing_tells_without_rows_history_or_a_list():
     assert estimate(None, USUAL, [], 4, 0) is None
     assert estimate(None, None, [row("Set up job", 0)], None, 1) is None
+
+
+def test_the_runners_own_steps_are_not_counted_against_the_list():
+    # as seen on a real run: "Set up runner" ran first, so the 12th listed step read 13 of 13
+    rows = [row("Set up runner", 0, 1)] + [row(f"s{n}", n + 1, n + 2) for n in range(11)]
+    found = estimate(None, None, rows + [row("Run pnpm check", 12)], 13, 13)
+    assert (found["step"], found["steps"], found["pct"]) == (12, 13, 84)
+    post = estimate(None, None, rows + [row("Run pnpm check", 12, 20), row("s13", 20, 21),
+                                        row("Post Run actions/checkout@v4", 21)], 13, 22)
+    assert (post["step"], post["pct"]) == (13, 99)
