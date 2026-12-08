@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.1 - 2026-12-08 - patch
+- The gateway's test of a revoked device waits up to 5 s for its request to close instead of sleeping 300 ms, which failed once on a slow CI runner (1.79.0's CI).
+
 ## 1.79.0 - 2026-12-08 - minor
 Roadmap M27.9, away mode from the dev machine (design.md, Away mode, two locks):
 - `mulebox away on [--for 12h] [--vps NAME]`, `away off` and `away status` (with `--json`) switch both locks at once, at home: the gateway's first, with a code of the owner's authenticator app, so a wrong code changes nothing on the VPS, then the relay with the same end time; a relay that will not start turns the gateway off again. Off needs no code and tries both whatever one answers. The VPS's ssh name is kept after the first `--vps`.
