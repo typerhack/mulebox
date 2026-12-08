@@ -49,7 +49,7 @@ ASKS = {**CLEAN, "MULEBOX_MOCK_ASKS": "two"}
 SHOTS = [
     Shot("queue-dark", "#/", env=CLEAN),
     Shot("queue-light", "#/", "light", env=CLEAN),
-    Shot("job-dark", "job:running-agent", env=CLEAN),
+    Shot("job-dark", "job:running-agent", height=1120, env=CLEAN),
     Shot("ci-run-light", "job:running-runner", "light", env=CLEAN),
     Shot("history-light", "#/history", "light", env=CLEAN),
     Shot("statistics-dark", "#/stats", env=CLEAN),
