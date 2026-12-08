@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.82.1 - 2026-12-08 - patch
+- A CI run's step count before 3 passed runs leaves out the runner's own steps (Set up runner, Set up job, Complete runner, Complete job, and actions' Post steps): seen on a real run, its 12th listed step read "step 13 of 13"
+
 ## 1.82.0 - 2026-12-08 - minor
 - A GitHub CI run in a slot gets progress (M14.22, the owner's pick "steps by usual length"): its steps, read from the runner's diary, kept per run in a new `ci_steps` table (schema 39), apart from job_steps, which six readers take as mulebox's own stages
 - With 3 passed runs, steps done and the time in the current one against each step's usual length (a repeated name by its place among its namesakes); before that, the step against the count the job's message lists up front, said as rough; a test counter in the step's output refines it, trailing GitHub's 4 KB blocks
