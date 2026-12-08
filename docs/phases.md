@@ -363,7 +363,7 @@ from the skill alone.
       internal network, its only way out the proxy), then `build:` projects too. Done when, for
       compose: a Laravel-style project (its own Dockerfile with apt and composer, a database)
       passes from away, and from a service the router and the node are refused.
-- [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
+- [~] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
       locks together: the relay on the VPS (over SSH to the VPS) and the coordinator's gateway; both
       end by themselves. From outside, only if the owner allowed it, and then with a 2FA code.
       Agents may do whatever lowers exposure alone (away off, relay off, revoke a device, end
@@ -379,6 +379,14 @@ from the skill alone.
       code, is the lock), and off only lowers exposure. Done when: from the dev machine at home,
       `mulebox away on --for 1h` with one code makes a device reach the node through the relay,
       `mulebox away off` closes both, and no password was typed.
+      Built 2026-12-08 (1.79.0), with tests: `mulebox away on|off|status` (client/away.py), the
+      gateway's lock first with the code, then the relay with its end time
+      (`mulebox-relay ... until`, which stops it by itself); the sudo rule names programs root
+      owns (`systemctl start|stop`, the relay's `until`), not `mulebox relay on`, which lives in
+      the owner's home (design.md, Away mode). Each switch in the settings history. Left for
+      M27.10, with the dashboard: `mulebox away ask` confirmed there, and turning on from outside
+      (today a code at home is the one way; an agent asks its user for it). Open: the done-when
+      on the real node and VPS, with M27.8's check of a walled job through the relay.
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
       and the settings history. Mockups to pick from first.

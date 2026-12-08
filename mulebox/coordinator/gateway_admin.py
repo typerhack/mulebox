@@ -32,16 +32,19 @@ import getpass
 import json
 import os
 import pwd
+import sqlite3
 import stat
 import subprocess
 import sys
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from mulebox.common import rust_bins
+from mulebox.common import rust_bins, units
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
+from mulebox.coordinator import setting_changes
 from mulebox.coordinator.node import open_local
 
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
@@ -49,7 +52,6 @@ SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
                       "away_status", "limits", "relay_forget"})
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
-_UNITS = {"m": 60, "h": 3600, "d": 86400}
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60
 
@@ -173,18 +175,43 @@ def run(gateway: Gateway, ask: dict) -> tuple[int, dict]:
 def answer(line: str, node_config: Path | None, env: Mapping[str, str]) -> tuple[int, dict]:
     """The gateway's exit code and reply to one request line, refusals included."""
     try:
-        return run(locate(env), prepare(line, node_config, env))
+        ask = prepare(line, node_config, env)
+        code, reply = run(locate(env), ask)
     except MuleboxError as exc:
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}
+    if reply.get("ok") and ask["command"] in ("away_on", "away_off"):
+        remember(ask, reply, node_config)
+    return code, reply
+
+
+def remember(ask: dict, reply: dict, node_config: Path | None) -> None:
+    """Away mode switched, in the settings history beside every other change (the gateway's
+    own audit log has it too). Best effort: a node with no store yet has no history."""
+    new = str(reply.get("until")) if ask["command"] == "away_on" else "off"  # on: until when
+    try:  # never in the way of the gateway's answer, which is what counts
+        store, _ = open_local(load_node_config(node_config))
+    except (MuleboxError, OSError, sqlite3.Error):
+        return
+    try:
+        with store.write() as conn:
+            setting_changes.record(conn, node=None, setting="away", old=None, new=new,
+                                   how="away", at=time.time(), by=ask.get("by"))
+    except (MuleboxError, OSError, sqlite3.Error):
+        pass
+    finally:
+        try:
+            store.close()
+        except (MuleboxError, OSError, sqlite3.Error):
+            pass
 
 
 def seconds(text: str) -> int:
     """`30m`, `12h` or `2d` in seconds."""
-    number, unit = text[:-1], text[-1:].lower()
-    if unit not in _UNITS or not number.isdigit():
+    found = units.length_s(text)
+    if found is None:
         raise GatewayError(f"--for takes a time such as 30m, 12h or 2d, not {text!r}",
                            error_code="usage.invalid")
-    return int(number) * _UNITS[unit]
+    return found
 
 
 def asked(args: argparse.Namespace) -> dict:

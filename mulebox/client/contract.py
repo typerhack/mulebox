@@ -54,7 +54,9 @@ from mulebox.common.status import STAGES
 #     relay.refused; no new command for agents yet (the client's route is M27.7)
 # 30: jobs from away run isolated with no home network (M27.8): remote.apple_refused,
 #     remote.compose_refused; proxy variables are set in such a job
-SCHEMA = 30
+# 31: away mode from the dev machine (M27.9): `mulebox away status|off` alone, `away on` only
+#     with the user's code; remote.relay_switch, remote.vps_unknown
+SCHEMA = 31
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -91,6 +93,7 @@ COMMANDS = {
     "why_it_failed": "mulebox logs <job-id> --summary",
     "cancel": "mulebox cancel <job-id>",
     "report_a_problem": "mulebox feedback guide",
+    "away_mode_state": "mulebox away status --json",
     "skill_status": "mulebox skill status",
     "update_the_skill": "mulebox skill update",
 }

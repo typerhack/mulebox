@@ -7,7 +7,7 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, nginx, paths, unit, webserver
+from mulebox.relay import certs, nginx, paths, sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -26,6 +26,7 @@ class Want:
     ranges: tuple[str, ...]
     program: str            # where the program comes from, as said in the plan
     program_ok: bool        # the program there is this version already
+    owner: str | None = None  # the user whose sudo rule switches the relay (sudo_rule.py)
 
 
 def build(want: Want, system: System, found: dict, version: str) -> Plan:
@@ -46,6 +47,7 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
     if files.write(paths.UNIT, unit.service(), 0o644):
         plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                                undo=("systemctl", "daemon-reload")))
+    _sudo_rule(plan, want, system, files, found)
     cert, key, fetch = _certificate(want, found, files)
     site = Site(want.name, want.port, cdn_ranges=want.ranges, ipv6=_ipv6(system),
                 acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
@@ -73,6 +75,29 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
                                why="a relay that is on takes the change; one that is off stays "
                                "off"))
     return plan
+
+
+def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: dict) -> None:
+    """The owner's rule to switch the relay with no password, checked by sudo's own visudo. An
+    install with no owner (as root) keeps a rule an earlier one wrote, and still lists it, so
+    uninstall takes it away."""
+    if not want.owner:
+        if sudo_rule.PATH in ((found.get("installed") or {}).get("files") or []):
+            files.ours.append(sudo_rule.PATH)
+        return
+    if not sudo_rule.valid(want.owner):
+        plan.refuse("usage.invalid", f"{want.owner!r} is not a user name",
+                    "`--owner <user>` names the user who runs `mulebox away` over ssh")
+        return
+    if not system.has(sudo_rule.VISUDO):
+        plan.warnings.append("sudo is not installed: no rule to switch the relay with no "
+                             "password; `mulebox away` then cannot switch it")
+        return
+    before = len(plan.steps)
+    files.write(sudo_rule.PATH, sudo_rule.text(want.owner, sudo_rule.systemctl(system)), 0o440)
+    if len(plan.steps) > before:
+        plan.steps.append(Step("check", argv=sudo_rule.check_argv(),
+                               why="sudo's own check of the rule"))
 
 
 def _refusals(plan: Plan, want: Want, system: System, found: dict) -> None:

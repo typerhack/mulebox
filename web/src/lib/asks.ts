@@ -12,7 +12,7 @@ export interface Ask {
   project: string | null; job_id: string | null; client: string | null; asked_at: number;
   state: "waiting" | "approved" | "declined" | "applied"; answer: AskAnswer | null; change_id: string | null;
 }
-export type How = "owner" | "approved" | "approved_other" | "declined" | "allowed" | "undo" | "agents";
+export type How = "owner" | "approved" | "approved_other" | "declined" | "allowed" | "undo" | "agents" | "away";
 export interface AskedFor { value: string; reason: string | null; project: string | null; job_id: string | null; client: string | null; asked_at: number }
 export interface Change {
   id: string; node: string | null; setting: string; old: string | null; new: string | null; how: How;

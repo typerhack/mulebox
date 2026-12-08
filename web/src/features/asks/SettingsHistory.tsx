@@ -15,7 +15,7 @@ import { cx } from "../../ui/cx";
 
 const ICON: Record<How, [LucideIcon, string]> = {
   approved: [CircleCheck, "text-passed"], approved_other: [CircleCheck, "text-passed"], declined: [Ban, "text-cancelled"],
-  allowed: [Bot, "text-ink-1"], owner: [Pencil, "text-ink-2"], agents: [Pencil, "text-ink-2"], undo: [Undo2, "text-ink-2"],
+  allowed: [Bot, "text-ink-1"], owner: [Pencil, "text-ink-2"], agents: [Pencil, "text-ink-2"], undo: [Undo2, "text-ink-2"], away: [Pencil, "text-ink-2"],
 };
 
 function Row({ change, now, editable }: { change: Change; now: number; editable: boolean }) {

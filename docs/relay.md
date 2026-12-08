@@ -38,7 +38,8 @@ installed, it is not started, and it does not start at boot.
 | --- | --- | --- |
 | `mulebox relay plan`, `plan --print`, `plan --uninstall` | an agent, alone | no |
 | `mulebox relay check`, `check --vps`, `status`, `home list` | an agent, alone | no |
-| `mulebox relay off` | an agent, alone: it only lowers exposure | yes |
+| `mulebox relay off`, `mulebox away off` | an agent, alone: it only lowers exposure | yes (away: no) |
+| `mulebox away on` (from the dev machine) | the owner, or an agent with the owner's code | no |
 | `install`, `uninstall`, `on`, `home add|remove`, `cloudflare-ips` | the owner, or an agent with the owner's yes | yes |
 | DNS records and Cloudflare's settings | the owner only | - |
 
@@ -214,6 +215,16 @@ mulebox relay status                                 # installed, on or off, hom
 sudo "$(command -v mulebox)" relay on               # start it
 sudo "$(command -v mulebox)" relay off              # stop it: all remote access ends at once
 ```
+
+Day to day the owner switches it from the dev machine with `mulebox away on|off` (install.md,
+The gateway's service), with no password: install writes `/etc/sudoers.d/mulebox-relay` for the
+user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows exactly
+`systemctl start|stop mulebox-relay.service` and `mulebox-relay --state /var/lib/mulebox-relay
+until` (as the relay's user: the time it stops by itself, on stdin) and nothing else. Every program
+in it belongs to root; mulebox itself, in the owner's home, is not one, as a rule for it would be
+root for anyone with the owner's user. Started by hand with `relay on`, the relay runs until
+switched off; started by `away on`, it stops by itself when away mode ends. Uninstall removes the
+rule. A relay installed before 1.79.0 gets it from `relay install` again.
 
 A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
 is for the coordinator's gateway: give it to `relay set` on the node (install.md, The gateway's

@@ -7,19 +7,22 @@
 //!     mulebox-relay --state <dir> home add <name> [--replace]   a home's token, shown once
 //!     mulebox-relay --state <dir> home remove <name>
 //!     mulebox-relay --state <dir> home list [--json]
+//!     mulebox-relay --state <dir> until             the time it stops by itself, on stdin
+//!                                                   (until.rs; away mode)
 //!
 //! Exit 0 when done, 1 when it failed (`[relay.<code>]` on stderr), 2 for a usage error.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use mulebox_relay::config::Settings;
 use mulebox_relay::hub::Hub;
-use mulebox_relay::{Error, homes, server, status};
+use mulebox_relay::{Error, homes, server, status, until};
 
 const USAGE: &str = "usage: mulebox-relay --version | serve [--config <file>] | check \
                      [--config <file>] | --state <dir> home add <name> [--replace] | --state \
-                     <dir> home remove <name> | --state <dir> home list [--json]";
+                     <dir> home remove <name> | --state <dir> home list [--json] | --state <dir> until";
 const CONFIG: &str = "/etc/mulebox-relay/relay.json";
 
 fn main() -> ExitCode {
@@ -35,6 +38,7 @@ fn main() -> ExitCode {
         ["check"] => settings(None).map(|s| say_settings(&s)),
         ["check", "--config", file] => settings(Some(file)).map(|s| say_settings(&s)),
         ["--state", dir, "home", rest @ ..] => home(Path::new(dir), rest),
+        ["--state", dir, "until"] => set_until(Path::new(dir)),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -89,9 +93,16 @@ fn serve(settings: Settings) -> Result<(), Error> {
             settings.listen
         ));
         let status_file: Option<PathBuf> = settings.status_file.clone();
+        let state = settings.state.clone();
         let hub = Hub::new(settings);
         tokio::spawn(status::keep_writing(hub.clone(), status_file));
-        server::serve(listener, hub, stopped()).await;
+        let ends = async move {
+            tokio::select! {
+                () = stopped() => {}
+                () = until::reached(state) => server::log("away mode's time ended"),
+            }
+        };
+        server::serve(listener, hub, ends).await;
         server::log("stopped");
         Ok(())
     })
@@ -106,6 +117,15 @@ async fn stopped() {
         _ = term.recv() => {}
         _ = tokio::signal::ctrl_c() => {}
     }
+}
+
+/// The end time from stdin into the state folder (until.rs).
+fn set_until(state: &Path) -> Result<(), Error> {
+    let mut input = String::new();
+    std::io::stdin().take(64).read_to_string(&mut input)?;
+    let until = until::set(state, &input, mulebox_relay::unix_now())?;
+    println!("{}", serde_json::json!({ "until": until }));
+    Ok(())
 }
 
 fn home(state: &Path, rest: &[&str]) -> Result<(), Error> {

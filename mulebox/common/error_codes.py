@@ -153,6 +153,12 @@ _ALL = (
     Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
          "terminal", "ask your user only if they want this done; they run `mulebox remote "
          "pair` themselves, or give you one code for this one action (`--code`)"),
+    Code("remote.relay_switch", FAILED, "the relay on the VPS could not be switched by `mulebox "
+         "away`", "for your user: `sudo \"$(command -v mulebox)\" relay install` again on the VPS "
+         "writes the rule that lets `mulebox away` switch it with no password; `mulebox relay "
+         "check <name> --vps <vps>` says what else is wrong"),
+    Code("remote.vps_unknown", USAGE, "`mulebox away` does not know the VPS of the relay",
+         "give its ssh name once: `mulebox away on --vps <ssh name>`"),
     Code("remote.code_wrong", REFUSED, "the 2FA code was wrong or already used",
          "ask your user for the code the app shows now; a code works once, for its 30 s"),
     Code("remote.code_locked", REFUSED, "too many wrong 2FA codes: none is taken for 15 "

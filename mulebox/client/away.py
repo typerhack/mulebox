@@ -1,0 +1,171 @@
+"""Away mode from the dev machine (design.md, Away mode, two locks; M27.9): both locks with one
+command, at home.
+
+- The gateway's lock, the one that counts: `away_on` and `away_off` to the node's gateway over
+  the owner's own ssh (remote_pair.ask), as `mulebox remote` does. On needs a code of the owner's
+  authenticator app; off needs none.
+- The relay's: over ssh to the VPS, with the sudo rule `mulebox relay install` wrote for the
+  owner (relay/sudo_rule.py), so no password: first the time the relay stops by itself
+  (`mulebox-relay ... until`, the gateway's own end), then `systemctl start`. Off is
+  `systemctl stop`. The relay on alone opens nothing.
+
+On turns the gateway on first, so a wrong code changes nothing on the VPS; a relay that will not
+start turns the gateway off again. Off turns off both, whatever one of them answers. The VPS's
+ssh name is given once (`--vps`) and kept in `~/.mulebox/remote/away.json`.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from typing import Any
+
+from mulebox.client import remote_pair, remote_state
+from mulebox.client.remote_pair import RemoteError, Say, error
+from mulebox.common import ssh
+from mulebox.common.config import ClientConfig
+from mulebox.common.errors import MuleboxError
+
+FILE = "away.json"
+SERVICE = "mulebox-relay.service"
+RELAY_USER = "mulebox-relay"
+RELAY_BIN = "/usr/local/bin/mulebox-relay"
+RELAY_STATE = "/var/lib/mulebox-relay"
+SSH_TIMEOUT_S = 30
+CONNECT_WAIT_S = 20
+Run = Callable[..., ssh.RemoteResult]
+RULE_FIX = ("on the VPS, the owner runs `sudo \"$(command -v mulebox)\" relay install` again "
+            "(mulebox 1.79.0 or later), which adds the rule that lets `mulebox away` switch the "
+            "relay with no password")
+
+
+def vps(given: str | None) -> str | None:
+    """The VPS's ssh name: `given`, kept for next time, else the one kept."""
+    path = remote_state.folder() / FILE
+    if given:
+        try:
+            ssh.check_target(given)
+        except ssh.SSHError as exc:
+            raise error(str(exc), "usage.invalid") from None
+        remote_state.write(path, json.dumps({"vps": given}) + "\n")
+        return given
+    try:
+        found = json.loads(path.read_text(encoding="utf-8")).get("vps")
+    except (FileNotFoundError, ValueError, AttributeError):
+        return None
+    return found if isinstance(found, str) and found else None
+
+
+def _on_vps(target: str, argv: list[str], stdin: bytes | None = None,
+            run: Run | None = None) -> ssh.RemoteResult:
+    try:
+        return (run or ssh.run_remote)(target, argv, stdin=stdin, timeout_s=SSH_TIMEOUT_S,
+                                       check=False)
+    except ssh.SSHError as exc:
+        raise error(f"the VPS {target} did not answer over ssh: {exc}",
+                    "remote.relay_switch") from exc
+
+
+def _sudo(target: str, argv: list[str], stdin: bytes | None = None,
+          run: Run | None = None) -> str:
+    done = _on_vps(target, ["sudo", "-n", *argv], stdin, run)
+    if done.exit_code != 0:
+        said = done.stderr.decode(errors="replace").strip()
+        missing = "password" in said or "not allowed" in said
+        failed = error(f"the relay on {target} could not be switched: "
+                       f"{said or done.exit_code}", "remote.relay_switch")
+        failed.fix = RULE_FIX if missing else (f"`mulebox relay check <name> --vps {target}` "
+                                               "says what is wrong on the VPS")
+        raise failed
+    return done.stdout.decode(errors="replace")
+
+
+def relay_on(target: str, until: int, run: Run | None = None) -> None:
+    _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"],
+          f"{until}\n".encode(), run)
+    _sudo(target, ["systemctl", "start", SERVICE], run=run)
+
+
+def relay_off(target: str, run: Run | None = None) -> None:
+    _sudo(target, ["systemctl", "stop", SERVICE], run=run)
+
+
+def relay_state(target: str, run: Run | None = None) -> str:
+    """`on`, `off`, or `unknown` when the VPS does not answer."""
+    try:
+        done = _on_vps(target, ["systemctl", "is-active", SERVICE], run=run)
+    except RemoteError:
+        return "unknown"
+    return "on" if done.stdout.decode(errors="replace").strip() == "active" else "off"
+
+
+def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | None,
+            read_code: Callable[[], str] | None, say: Say,
+            run: Run | None = None) -> dict[str, Any]:
+    request: dict[str, Any] = {"command": "away_on", **({"seconds": seconds} if seconds else {})}
+    reply = remote_pair.with_code(config, request, "away mode", code, read_code, say)
+    until = int(reply["until"])
+    say(f"the gateway's lock is on until {_when(until)}")
+    try:
+        relay_on(target, until, run)
+    except RemoteError:
+        try:
+            remote_pair.ask(config, {"command": "away_off"})
+            say("the gateway's lock is off again, as the relay did not start")
+        except MuleboxError as exc:
+            say(f"the gateway's lock could not be turned off again ({exc}): `mulebox away off`")
+        raise
+    say(f"the relay on {target} is on, and stops by itself at the same time")
+    return {"away": True, "until": until, "relay": "on", "vps": target,
+            "connected": _connected(config)}
+
+
+def turn_off(config: ClientConfig, target: str | None, say: Say,
+             run: Run | None = None) -> dict[str, Any]:
+    """Both locks off; each is tried even when the other fails, an ssh that does not reach the
+    node included."""
+    failed: list[MuleboxError] = []
+    try:
+        remote_pair.ask(config, {"command": "away_off"})
+        say("the gateway's lock is off: it holds no connection to the relay")
+    except MuleboxError as exc:
+        failed.append(exc)
+    relay = "not known"
+    if target:
+        try:
+            relay_off(target, run)
+            relay = "off"
+            say(f"the relay on {target} is off")
+        except MuleboxError as exc:
+            failed.append(exc)
+    else:
+        say("the VPS is not known here (`--vps <ssh name>` once), so only the gateway was "
+            "switched; it alone keeps the node shut")
+    if failed:
+        raise failed[0]
+    return {"away": False, "relay": relay, "vps": target}
+
+
+def status(config: ClientConfig, target: str | None,
+           run: Run | None = None) -> dict[str, Any]:
+    reply = remote_pair.ask(config, {"command": "away_status"})
+    service = reply.get("service") or {}
+    return {"away": bool(reply.get("away")), "until": reply.get("until"),
+            "set_by": reply.get("set_by"), "connected": bool(service.get("connected")),
+            "relay": relay_state(target, run) if target else "not known", "vps": target,
+            "limits": reply.get("limits")}
+
+
+def _connected(config: ClientConfig, wait_s: float = CONNECT_WAIT_S) -> bool:
+    """Whether the gateway reached the relay within `wait_s`."""
+    ends = time.monotonic() + wait_s
+    while True:
+        service = remote_pair.ask(config, {"command": "away_status"}).get("service") or {}
+        if service.get("connected") or time.monotonic() >= ends:
+            return bool(service.get("connected"))
+        time.sleep(2)
+
+
+def _when(at: int) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(at))

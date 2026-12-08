@@ -55,12 +55,12 @@ def _when(at: Any) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(at)) if isinstance(at, int) else "-"
 
 
-def _read_code() -> str:
+def read_code() -> str:
     return getpass.getpass("mulebox: the code your authenticator app shows: ")
 
 
 def _pair(args: argparse.Namespace) -> int:
-    kept = remote_pair.pair(load_client_config(), _say, args.name, args.code, _read_code)
+    kept = remote_pair.pair(load_client_config(), _say, args.name, args.code, read_code)
     _say(f"paired {kept['device']} with {kept['node']}; trusted while used, until "
          f"{_when(kept['trust_ends'])} if unused (30 days unused or 90 in all, then pair again "
          "at home)")

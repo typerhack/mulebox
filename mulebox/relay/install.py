@@ -33,6 +33,7 @@ class Options:
     email: str | None = None
     binary: str | None = None
     cloudflare_ips: str | None = None
+    owner: str | None = None      # whose sudo rule (sudo_rule.py); None: root's own, no rule
 
 
 def make_plan(opts: Options, system: System, version: str,
@@ -51,7 +52,8 @@ def make_plan(opts: Options, system: System, version: str,
     found = inspect.facts(system, name, opts.web, ranges, opts.cert)
     program, ok = _program(opts, system, version)
     want = Want(name, sslip, found["web"], opts.cdn, opts.port, opts.cert, opts.key,
-                opts.email, tuple(ranges) if opts.cdn == "cloudflare" else (), program, ok)
+                opts.email, tuple(ranges) if opts.cdn == "cloudflare" else (), program, ok,
+                opts.owner)
     plan = build(want, system, found, version)
     if binary.found(system) == "":
         plan.refuse("relay.conflict", f"{paths.BINARY} is there and is not mulebox's relay",

@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.0 - 2026-12-08 - minor
+Roadmap M27.9, away mode from the dev machine (design.md, Away mode, two locks):
+- `mulebox away on [--for 12h] [--vps NAME]`, `away off` and `away status` (with `--json`) switch both locks at once, at home: the gateway's first, with a code of the owner's authenticator app, so a wrong code changes nothing on the VPS, then the relay with the same end time; a relay that will not start turns the gateway off again. Off needs no code and tries both whatever one answers. The VPS's ssh name is kept after the first `--vps`.
+- `mulebox relay install` writes a sudo rule for the user who ran it (or `--owner`), checked by `visudo -c` and removed by uninstall: exactly `systemctl start|stop mulebox-relay.service` and `mulebox-relay ... until`, so no password is typed (the user's ask, 2026-12-07). Only programs root owns are in it; a rule for `mulebox relay on`, as first planned, would have named a program the owner's user can change.
+- The relay stops by itself at away mode's end (`mulebox-relay --state <dir> until`, checked every 5 s); started by hand with `relay on` it has no end, as before.
+- From Sol's review: `away off` stops the relay also when ssh to the node fails; a settings history that does not open never hides the gateway's answer; an install as root keeps an earlier rule listed, so uninstall still removes it; two `until` at once never touch each other's file.
+- Each switch goes into the settings history (on the dashboard: "Away mode: on until ..."), besides the gateway's audit log. New codes `remote.relay_switch` and `remote.vps_unknown`; contract schema 31; the skill, install.md, relay.md and troubleshooting.md say who may run what.
+
 ## 1.78.1 - 2026-12-08 - patch
 Isolated compose jobs read nothing of the node outside the job (found by Sol's and Fable's reviews of compose from away; design.md, Isolation per job):
 - Bind mounts (read-only too), `env_file:`, `secrets:`, `configs:`, and a build's context, Dockerfile and extra contexts must be inside the project or the job's caches, after links are followed; before, a service could mount the node's `~/.ssh` read-only and the job read it. `/etc/localtime` and `/etc/timezone` read-only stay allowed.
