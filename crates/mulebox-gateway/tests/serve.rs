@@ -202,7 +202,11 @@ async fn a_revoked_device_is_cut_off_mid_stream_and_its_request_closed() {
         String::from_utf8_lossy(&out).contains("tick"),
         "it streamed first"
     );
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    // Closed within a moment; waited for, not slept on, as CI runners are slow at times.
+    let waited = std::time::Instant::now();
+    while world.seen.lock().unwrap().closed == 0 && waited.elapsed() < Duration::from_secs(5) {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
     assert_eq!(
         world.seen.lock().unwrap().closed,
         1,
