@@ -37,23 +37,22 @@ commands: run, follow, cancel, fetch (its own jobs' files only) and the queue re
 "going through the relay"); steering the line, `hold` and the owner's commands work at home only
 (`remote.not_allowed`). `remote.session`, `remote.session_ended`, `relay.refused` and
 `relay.unreachable` mean: run it again, a transfer goes on where it stopped; `remote.entry_down`
-is for the user. Away mode opens it: `mulebox away status --json` and `mulebox away off` you may
-run alone (off lowers exposure); `mulebox away on [--for 12h]` needs the user's code, so ask
-only when they want it on, and their code is for that one action. `remote.relay_switch` and
-`remote.vps_unknown` are for the user.
-Away mode on the node (`mulebox remote-gateway away on|off|status`, and its `limits`) is the
-user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit (both
-need the user's 2FA code). From
-away, `remote.away_off` and `remote.project_not_allowed` are for the user too; `remote.limit`
-means wait for a job or stream of this dev machine to end. A job sent from away runs in a
-container with no home network: it reaches only public addresses, through a proxy mulebox sets
-(`HTTPS_PROXY`), so git over ssh and anything on the LAN fail there; the job's log names what
-was refused. `remote.apple_refused` and `remote.compose_refused`: run that job at home.
+is for the user. Away mode opens it, switched at home from this dev machine: `mulebox away status
+--json` and `mulebox away off` you may run alone (off lowers exposure); `mulebox away on [--for
+12h]` needs the user's code, so ask only when they want it on, and their code is for that one
+action. On the node, `mulebox remote-gateway away off` also lowers exposure; never raise its
+`limits`. `remote.relay_switch`, `remote.vps_unknown`, `remote.away_off` and
+`remote.project_not_allowed` are for the user; `remote.limit` means wait for a job or stream of
+this dev machine to end. A job sent from away runs in a container with no home network: it
+reaches only public addresses, through a proxy mulebox sets (`HTTPS_PROXY`), so git over ssh and
+anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused` and
+`remote.compose_refused`: run that job at home.
 
-The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order. You
-may run `mulebox relay plan` and `mulebox relay status` on the VPS over ssh, `mulebox relay check
-<name> --vps <ssh name>` from here (all read-only, `--json`), and `mulebox relay off` (it lowers
-exposure). `relay install` (with the plan's `--expect <digest>`), `uninstall`, `on`, `home` and
+The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order, and
+install.md's "Remote access, in order" the whole path. You may run `mulebox relay plan` and
+`mulebox relay status` on the VPS over ssh, `mulebox relay check <name> --vps <ssh name>` from
+here (all read-only, `--json`); to stop the relay, `mulebox away off` from here (no sudo). `relay
+install` (with the plan's `--expect <digest>`), `uninstall`, `on`, `off`, `home` and
 `cloudflare-ips` need sudo on the VPS, and DNS records and Cloudflare's settings are the user's:
 show the plan, ask, and let them run it or say yes. After install, run the check and report it.
 
@@ -63,7 +62,7 @@ It uploads nothing, and finds what a job would fail on.
 
 This skill was written for contract schema 31. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 30, run `mulebox skill update`, then read the
+its first line gives a schema higher than 31, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

@@ -66,8 +66,8 @@ code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-
 | What you see | What to do |
 | --- | --- |
 | stderr says `going through the relay` while you are at home | The node did not answer on its ssh port within 2 s. `MULEBOX_ROUTE=ssh` forces ssh; check the node is on and on this network |
-| `[remote.away_off]` (exit 3) | Away mode is off on the node. Your user turns it on at home: `mulebox remote-gateway away on --for 12h` on the node, with a code from their authenticator app |
-| `[relay.unreachable]` or `[relay.refused]` (exit 3) | Check this network reaches the relay's address (`mulebox remote status`), wait a minute and run it again. A relay switched off answers like this too |
+| `[remote.away_off]` (exit 3) | Away mode is off on the node. Your user turns it on at home, before leaving: `mulebox away on --for 12h` on the dev machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)) |
+| `[relay.unreachable]` or `[relay.refused]` (exit 3) | Check this network reaches the relay's address (`mulebox remote status`), wait a minute and run it again. A relay switched off answers like this too: away mode ended, or `mulebox away off` ran |
 | `[remote.session]` or `[remote.session_ended]` (exit 3) | Run the command again. An upload or `mulebox fetch` goes on where it stopped |
 | `[remote.entry_down]` (exit 1) | The gateway cannot reach the coordinator. On the node: `mulebox service status`, then `mulebox service restart coordinator` ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)) |
 | `[remote.not_allowed]` | That command works at home only: steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands |

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.3 - 2026-12-08 - patch
+- Docs and skill audited against the CLI after remote access (M27): every command, flag and error code named in README, install.md, relay.md, agents.md, troubleshooting.md and the skill exists as written.
+- install.md: "Remote access, in order", one table from the relay to `mulebox away off` with who does each step (agent, owner, sudo, 2FA); `away on` and `away status` work at home only, and from away `away off` still stops the relay.
+- The skill: `mulebox away` in place of the node's `remote-gateway away` for agents, `away off` (no sudo) in place of `relay off`, and the schema it checks against is 31 (it said 30).
+- relay.md: who may run `relay off` and `relay home list` (both need root) and `away status`; a pointer to the whole path; the gateway's `relay set` written out. troubleshooting.md: `remote.away_off` points to `mulebox away on`. README: `mulebox away` in the commands and the away-from-home feature. agents.md: an away mode row, and Mac nodes in its first line. design.md: `away status`, `away ask` marked not built.
+
 ## 1.79.2 - 2026-12-08 - patch
 - `mulebox relay plan` without root no longer refuses a reinstall whose `--cert` is the one an earlier install kept in /etc/mulebox-relay/tls/, which only root reads ("cannot be read as a PEM certificate", seen upgrading the owner's relay to 1.79.1): it plans a copy root checks at install, as for the key.
 - Roadmap: M27.9 done, run on the real node and VPS (away on with one code, a walled job through the relay, away off, no password); M27.8's check through the relay seen.

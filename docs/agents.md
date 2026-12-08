@@ -4,7 +4,7 @@ This file is written for AI coding agents. A user may tell you: "read mulebox's
 docs/agents.md and set this project up" or "use mulebox here". Follow it step by step.
 To test mulebox on a project and report back, see [agent-trial.md](agent-trial.md).
 
-mulebox runs a project's builds, type checks, lint and tests on a Linux node
+mulebox runs a project's builds, type checks, lint and tests on a node (Linux or Mac)
 through one queue, instead of on the dev machine you are working on. You keep editing, reading,
 searching and using git locally; heavy commands go through `mulebox`.
 
@@ -80,6 +80,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | revoke a paired device (a lost or stolen dev machine) | `mulebox remote revoke <name>`: lowers exposure, so no code and no person needed |
 | work away from home | nothing to do: on a paired dev machine, a node that does not answer at home is reached through the relay by itself (stderr says "going through the relay"), for `check`, `run`, `wait`, `status`, `logs`, `events`, `ok`, `cancel`, `fetch` (its own jobs' files) and reading `queue`, `history` and `projects`; steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at home only (`remote.not_allowed`). `MULEBOX_ROUTE=ssh` or `relay` forces a way |
 | pair this dev machine for remote access | only your user: `mulebox remote pair` at home, at a terminal, with their authenticator app. Never ask them for a 2FA code unless they want that action; a code given for one action (`--code`) is for that one |
+| see or switch away mode (remote access on for a time) | at home: `mulebox away status --json` alone; `mulebox away off` alone, any time (it lowers exposure; from away it stops the relay); `mulebox away on --for 12h` only when your user wants it on, with their code. Setting remote access up: [install.md, Remote access, in order](install.md#remote-access-in-order) |
 
 - The job's output arrives on stdout as if it ran locally; mulebox's own status lines go to
   stderr and start with `mulebox:`.
