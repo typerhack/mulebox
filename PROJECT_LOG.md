@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.82.2 - 2026-12-08 - patch
+- M14.22 done: on the real node a CI run after 3 passed runs showed progress timed by its steps' usual lengths, moving through its long check step, on its card and page
+
 ## 1.82.1 - 2026-12-08 - patch
 - A CI run's step count before 3 passed runs leaves out the runner's own steps (Set up runner, Set up job, Complete runner, Complete job, and actions' Post steps): seen on a real run, its 12th listed step read "step 13 of 13"
 

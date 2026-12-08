@@ -598,6 +598,15 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       watched job ends, and tells runs of one job apart. Done 2026-11-06 (0.66.0): in real Edge a real job
       ended and the page went to the queue, which showed the next job; scrolled up in a log, it stayed;
       passed, failed and running each showed their icon and word.
+- [x] M14.22 Progress for CI runs (the owner's ask, 2026-12-08): a GitHub job holding a mulebox
+      slot gets progress as an agent job does, by its steps: the steps done and the time in the
+      current one against the usual length of each step over 3 passed runs of that repository
+      and job, else the steps done of those the job lists, else none; always an estimate, on its
+      card, at the top of its page's Steps panel, and in `status --json`. Done when: a CI run on
+      the real node shows a moving progress on its card and page after 3 passed runs.
+      Built 2026-12-08, with tests (design.md, Progress, CI runs): the worker sends the steps
+      from the runner's diary, kept in `ci_steps` (schema 39) apart from mulebox's stages.
+      Done 2026-12-08 (1.82.2): on the real node, a project's CI run after 3 passed runs read about 17, 22, 27, 32 and 36% through its long check step (step 13 of 19, against each step's usual length over 4 runs), on its card beside an agent job's. The first run, by count, found the runner's own steps counted against the list (fixed 1.82.1).
 
 ## M15: Managed environments
 - [x] M15.1 A job declares what it needs; mulebox builds the environment, reuses it until the
