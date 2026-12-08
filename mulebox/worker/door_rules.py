@@ -11,14 +11,23 @@ the node's containers. So the door answers only these, with the API version pref
   wait, start, stop, restart, kill, and making an exec in it (never a privileged one);
 - an exec the door itself made for this job: start, inspect, resize.
 
+Start and restart are refused for a container that mounts a folder below the job's folder or
+one of its caches (`start_problem`): the job writes there, so it could put a link in that
+folder's place, and Docker follows links each time it starts a container. The roots themselves
+are mount points in the job's container, which it cannot replace, so a service that mounts the
+project's folder itself restarts.
+
 Anything else is refused with a message that names the call.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 _VERSION = re.compile(r"^/v[0-9]+\.[0-9]+(?=/)")
@@ -42,6 +51,7 @@ class Decision:
     container: str | None = None
     exec_id: str | None = None
     exec_create: bool = False
+    starts: bool = False  # start or restart: its mounts are looked at first (start_problem)
     why: str = ""
 
 
@@ -85,7 +95,8 @@ def decide(method: str, raw_path: str, job_label: str, execs: set[str]) -> Decis
         return Decision(True, target=f"{prefix}{path}?{_job_list(parts.query, job_label)}")
     if (found := _CONTAINER.match(path)) and _CONTAINER_METHODS[found.group(2)] == method:
         return Decision(True, target=raw_path, container=found.group(1),
-                        exec_create=found.group(2) == "exec")
+                        exec_create=found.group(2) == "exec",
+                        starts=found.group(2) in ("start", "restart"))
     if (found := _EXEC.match(path)) and _EXEC_METHODS[found.group(2)] == method:
         if found.group(1) in execs:
             return Decision(True, target=raw_path, exec_id=found.group(1))
@@ -114,3 +125,24 @@ def has_label(inspect_body: bytes, job_label: str) -> bool:
         return False
     key, _, value = job_label.partition("=")
     return isinstance(labels, dict) and labels.get(key) == value
+
+
+def start_problem(inspect_body: bytes, writable: Sequence[Path]) -> str | None:
+    """Why a container may not be started from inside the job: a bind mount of a folder the
+    job could have replaced by a link (below one of the `writable` roots, not a root itself)."""
+    try:
+        mounts = json.loads(inspect_body).get("Mounts") or []
+    except (ValueError, AttributeError):
+        return "mulebox: the container's mounts could not be read"
+    roots = [Path(os.path.normpath(root)) for root in writable]
+    roots += [Path(os.path.realpath(root)) for root in writable]  # as Compose resolved them
+    for mount in mounts if isinstance(mounts, list) else []:
+        if not isinstance(mount, dict) or mount.get("Type") != "bind":
+            continue
+        source = Path(os.path.normpath(str(mount.get("Source") or "")))
+        if any(source != root and root in source.parents for root in roots):
+            return (f"mulebox: an isolated job may not start or restart a container that mounts "
+                    f"{source}, a folder inside the job, as the job could have put a link in "
+                    "its place; mount the project's folder itself, or restart it from the job's "
+                    "compose lines on the node")
+    return None

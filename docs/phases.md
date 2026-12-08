@@ -352,9 +352,17 @@ from the skill alone.
       out mulebox's egress proxy (worker/walled.py, egress_proxy.py), public IPv4 only; Apple
       and compose jobs from away refused at submit. Seen on the node's real Docker with the
       worker's own script: PyPI and git over HTTPS out, router and node refused, no direct route.
-      Open: a job sent through the relay seen walled on the deployed node (needs away mode, the
-      user's code); compose jobs from away (their services and image builds use the node's
-      engine, whose networks reach the LAN: a choice for the user, design.md, Remote jobs).
+      Open: a job sent through the relay seen walled on the deployed node, with M27.9's check
+      (one code for both, the user's choice 2026-12-08). Compose jobs from away, staged (the
+      user's choice 2026-12-08, after Sol's and Fable's reviews; design.md, Remote jobs): 1. an
+      isolated compose job reads nothing of the node outside it (done 1.78.1); 2. walled service
+      networks (internal, no node address, the proxy for services, `NO_PROXY` with every service
+      name, registry hosts checked as public before a pull) and a per-project permission "compose
+      from away", off by default, confirmed once with a 2FA code, removed with none; projects
+      without `build:` then run from away; 3. a walled BuildKit builder (rootless, on the job's
+      internal network, its only way out the proxy), then `build:` projects too. Done when, for
+      compose: a Laravel-style project (its own Dockerfile with apt and composer, a database)
+      passes from away, and from a service the router and the node are refused.
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
       locks together: the relay on the VPS (over SSH to the VPS) and the coordinator's gateway; both
       end by themselves. From outside, only if the owner allowed it, and then with a 2FA code.

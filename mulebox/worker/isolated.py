@@ -146,12 +146,13 @@ def _image_lines(image: str, recipe: str) -> list[str]:
             "fi"]
 
 
-def _door_lines(job_id: str, access: ComposeAccess) -> list[str]:
+def _door_lines(job_id: str, access: ComposeAccess, writable: Sequence[Path]) -> list[str]:
     socket = shlex.quote(str(access.socket))
+    folders = "".join(f" --writable {shlex.quote(str(path))}" for path in writable)
     dirs = " ".join(f'"{d}"' for d in _PLUGIN_DIRS)
     return [f"rm -f {socket}",
             f"{shlex.quote(sys.executable)} -I -m mulebox.worker.docker_door --listen {socket} "
-            f"--job {shlex.quote(job_id)} &",
+            f"--job {shlex.quote(job_id)}{folders} &",
             f"for _ in $(seq 100); do [ -S {socket} ] && break; sleep 0.1; done",
             "mulebox_tools=()",
             "mulebox_docker=$(command -v docker)",
@@ -193,6 +194,7 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
     """`spec`, run in the job's container. `image`: the project's own; None for mulebox's.
     `host_lines`: mulebox's lines that run on the node first (a compose job's `up`).
     `walled`: a job sent from away, with no home network (walled.py); never a compose job."""
+    read_write = list(read_write)
     if walled and access is not None:
         raise ExecutorError("a compose job sent from away cannot run walled yet")
     recipe = job_image.dockerfile(job_image.base_image())
@@ -217,7 +219,7 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
         lines += walls.setup_lines(name(job_id), labels, own, user)
     tools = ""
     if access is not None:
-        lines += _door_lines(job_id, access)
+        lines += _door_lines(job_id, access, [spec.cwd, *read_write])
         tools = ' "${mulebox_tools[@]}"'
     lines.append(f"{shlex.join(create)}{tools} {shlex.quote(image)} {shlex.join(spec.argv)} "
                  ">/dev/null")

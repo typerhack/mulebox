@@ -120,8 +120,9 @@ def _request(method: str, target: str, header_lines: list[str], body: bytes,
 
 
 class Door:
-    def __init__(self, job_id: str, upstream: str) -> None:
+    def __init__(self, job_id: str, upstream: str, writable: tuple[Path, ...] = ()) -> None:
         self.label = f"{compose.LABEL_JOB}={job_id}"
+        self.writable = writable  # the job's folder and caches (door_rules.start_problem)
         self.upstream = upstream
         self.execs: set[str] = set()
         self.lock = threading.Lock()
@@ -140,9 +141,12 @@ class Door:
             words, _, headers = parse_head(head)
             return int(words[1]), read_body(conn, headers, rest)
 
-    def _owned(self, container: str) -> bool:
+    def _owned(self, container: str, starts: bool = False) -> str | None:
+        """Why the job may not act on `container` this way, or None."""
         status, body = self._ask("GET", f"/containers/{container}/json")
-        return status == 200 and door_rules.has_label(body, self.label)
+        if status != 200 or not door_rules.has_label(body, self.label):
+            return f"mulebox: container {container} is not this job's"
+        return door_rules.start_problem(body, self.writable) if starts else None
 
     def serve(self, client: socket.socket) -> None:
         try:
@@ -157,8 +161,9 @@ class Door:
                 print(decision.why, file=sys.stderr, flush=True)
                 _answer(client, 403, decision.why)
                 return
-            if decision.container is not None and not self._owned(decision.container):
-                why = f"mulebox: container {decision.container} is not this job's"
+            why = (self._owned(decision.container, decision.starts)
+                   if decision.container is not None else None)
+            if why is not None:
                 print(why, file=sys.stderr, flush=True)
                 _answer(client, 403, why)
                 return
@@ -241,12 +246,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="docker_door")
     parser.add_argument("--listen", required=True)
     parser.add_argument("--job", required=True)
+    parser.add_argument("--writable", action="append", default=[], type=Path,
+                        help="a folder the job writes (its own, a cache); repeated")
     args = parser.parse_args(argv)
     upstream = docker_socket.socket_path()
     if upstream is None:
         print("mulebox: no Docker socket for the job's door", file=sys.stderr)
         return 1
-    door = Door(args.job, upstream)
+    door = Door(args.job, upstream, tuple(args.writable))
     server = listen(Path(args.listen))
     while True:
         client, _ = server.accept()

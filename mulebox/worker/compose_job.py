@@ -55,8 +55,17 @@ class ComposeJob:
     images: tuple[str, ...] = ()  # the images its services pull (image_use.py)
 
 
-def _config(docker: Docker, env: Mapping[str, str], src: Path) -> dict[str, Any]:
-    text = docker.run("compose", "config", "--format", "json", env={**os.environ, **env},
+# What `compose config` keeps of the worker's own environment for an isolated job: what the
+# Docker CLI needs, so `${VAR}` in a project's file cannot read the rest of it.
+_CLEAN = ("PATH", "HOME", "LANG", "XDG_RUNTIME_DIR", "DOCKER_HOST", "DOCKER_CONFIG",
+          "DOCKER_CONTEXT")
+
+
+def _config(docker: Docker, env: Mapping[str, str], src: Path,
+            strict: bool = False) -> dict[str, Any]:
+    base = ({name: os.environ[name] for name in _CLEAN if name in os.environ} if strict
+            else dict(os.environ))
+    text = docker.run("compose", "config", "--format", "json", env={**base, **env},
                       cwd=src, timeout_s=CONFIG_TIMEOUT_S)
     try:
         model = json.loads(text)
@@ -99,11 +108,12 @@ def _port_notes(ports: Sequence[Port], assigned: Mapping[str, int]) -> list[str]
 def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str, src: Path,
             project_env: Mapping[str, str], build_env: EnvBuilder,
             shared: Sequence[Path] = (), machine_names: Collection[str] = (),
-            scratch: Path | None = None) -> ComposeJob:
+            scratch: Path | None = None, strict: bool = False) -> ComposeJob:
     """Write the job's compose file; `build_env(extra)` makes the job's environment. `shared`:
     the job's package cache folders, which its services may mount. `machine_names`: the names
     in the machine's `job_env`, which go to services with the value this job has for them.
-    `scratch`: the job's own folder, for the generated file; default: beside `src`."""
+    `scratch`: the job's own folder, for the generated file; default: beside `src`. `strict`: an
+    isolated job's, whose files read nothing of the node outside it (compose_strict.py)."""
     project = compose.project_name(job_id)
     names = compose.split_files(files)
     generated = (scratch or src.parent) / GENERATED_FILE
@@ -113,17 +123,17 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
              "UID": str(os.getuid()), "GID": str(os.getgid())}
     unknown = dict.fromkeys(port_references(project_env), "0")
     try:
-        first = _config(docker, build_env({**fixed, **unknown}), src)
+        first = _config(docker, build_env({**fixed, **unknown}), src, strict)
         ports = compose_file.published_ports(first)
         assigned = pool.take(job_id, {port.variable: port.protocol for port in ports})
         port_env = {name: str(port) for name, port in assigned.items()}
         env = build_env({**fixed, **port_env})
-        final = _config(docker, env, src)
+        final = _config(docker, env, src, strict)
         machine_env = {name: env[name] for name in machine_names}
         labels = {compose.LABEL_JOB: job_id, compose.LABEL_WORKER: worker}
         checkout = Path(os.path.realpath(src))
         model, notes = compose_file.rewrite(final, job_id, labels, assigned, checkout, shared,
-                                            machine_env)
+                                            machine_env, strict)
     except DockerError as exc:
         raise ComposeError(f"the compose files cannot be used: {exc}") from exc
     generated.write_text(json.dumps(model, indent=1), encoding="utf-8")
