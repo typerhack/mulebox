@@ -66,7 +66,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self.meter = activity.MachineMeter()
         # The machine's CPU, memory and fullest disk, sent with claims and heartbeats.
         self.host = HostLoad(roots=dict(node.roots))
-        self.machine = runspec.Machine(node.name, paths, docker, self.ports, node.job_env)
+        self.machine = runspec.Machine(node.name, paths, docker, self.ports, node.job_env,
+                                       node.job_path)
         self.active: dict[str, ActiveJob] = {}
         self.finishing: list[ActiveJob] = []
         self.kept = kept_jobs.KeptJobs()  # failed jobs kept for a rerun (agent_kept.py)
@@ -139,6 +140,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self._health_asked(reply)
         if self.live is not None:
             self.node = self.live.follow(self.node, reply) if reply else self.live.check(self.node)
+            self.machine = runspec.following(self.machine, self.node.job_path)
             if hasattr(self.link, "cluster_slots"):
                 self.link.cluster_slots = self.node.slots  # the local coordinator's least (link.py)
         return live_config.report(self.node, self.live.error if self.live else None)

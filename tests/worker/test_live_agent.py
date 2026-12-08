@@ -88,3 +88,15 @@ def test_the_local_coordinators_least_follows_the_slots(tmp_path, roots_config, 
     agent = Agent(load_node_config(path), link, SubprocessExecutor(), paths, live=LiveConfig(path))
     agent._settings({"node_settings": {"slots": 4}, "node_settings_at": 1.0})
     assert link.cluster_slots == 4
+
+
+def test_a_hand_edited_job_path_reaches_the_next_job(tmp_path, roots_config, paths):
+    path = node_toml(tmp_path, roots_config, 1)
+    now = [0.0]
+    agent = Agent(load_node_config(path), FakeLink(None), SubprocessExecutor(), paths,
+                  live=LiveConfig(path, clock=lambda: now[0]))
+    assert agent.machine.job_path == ()
+    path.write_text('job_path = ["/opt/tools/bin"]\n' + path.read_text())
+    now[0] = 10.0
+    agent._settings()
+    assert agent.machine.job_path == ("/opt/tools/bin",)

@@ -30,6 +30,11 @@ slots = 2
 # What this node offers to jobs (`needs` in a project's .mulebox.yml), e.g. ["docker"].
 capabilities = []
 
+# Folders of tools installed in a home folder, which the service's PATH does not have, put
+# before it for every job run on this machine, e.g. rustup's cargo or Go. `~/` is this user's
+# home. Applies from the next job.
+# job_path = ["~/.cargo/bin", "~/go/bin"]
+
 # mulebox only creates and deletes files inside these folders. Keep them separate and
 # outside system paths; they must not be your home folder itself.
 [roots]

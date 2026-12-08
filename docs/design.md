@@ -1478,7 +1478,7 @@ restart.
   value counts from the next claim. Running jobs keep their slot: a lower value than what runs
   only stops new claims until enough jobs end, it never stops a job. A hand edit of `node.toml`
   applies the same way: the worker looks at the file's time every 2 s and takes `slots`,
-  `priority` and `capabilities` from it live; a file that does not read is logged and the old
+  `priority`, `capabilities` and `job_path` from it live; a file that does not read is logged and the old
   values stay; other changed fields are logged as needing `mulebox service restart worker`.
 - **A suggestion beside the value.** From the cores and memory the worker last reported: about 4
   cores and 6 GB a job, at least 1, `max(1, min(cores // 4, memory_gb // 6))` with memory in

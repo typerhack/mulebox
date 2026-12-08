@@ -140,3 +140,19 @@ def test_a_project_without_pnpm_gets_nothing(machine, tmp_path):
 def test_the_fresh_list_is_the_workers_and_never_reaches_the_job(machine, tmp_path):
     spec, _ = build(machine, tmp_path, env={fresh_paths.KEY: ".next/types"})
     assert fresh_paths.KEY not in spec.env
+
+
+def test_the_machines_job_path_comes_after_toolchains_and_before_the_services(paths, tmp_path,
+                                                                              monkeypatch):
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    home = runspec.Machine("build-1", paths, None, PortPool(), job_path=("/home/alice/.cargo/bin",))
+    claim = {**claim_body(["true"]), "needs": [], "env": {}}
+    spec, _ = runspec.build(home, new_id("job"), claim, tmp_path, tmp_path / "out.log",
+                            [tmp_path / "node" / "bin"])
+    assert spec.env["PATH"] == f"{tmp_path}/node/bin:/home/alice/.cargo/bin:/usr/bin:/bin"
+
+
+def test_with_no_job_path_a_job_has_the_services_path(machine, tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    spec, _ = build(machine, tmp_path)
+    assert spec.env["PATH"] == "/usr/bin:/bin"
