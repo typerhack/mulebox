@@ -24,7 +24,10 @@ export const job = (id: string, more: Record<string, unknown>): MockJob => ({
 export function makeQueue() {
   const running: MockJob[] = [
     job("A41F9C", { state: "running", worker: "build-1", branch: "feature/login", boost: true, started_at: now() - 134,
-                    elapsed_s: 134, usual_s: 240, doing: { stage: "command", cpu_pct: 320 }, section: "running" }),
+                    elapsed_s: 134, usual_s: 240, section: "running",
+                    // pytest's own counter at 45% of the command; with the stages done, about 55% of the whole job
+                    doing: { stage: "command", cpu_pct: 320, progress: { pct: 45, source: "counter", runner: "pytest", done: 45,
+                             total: 100, text: "45% (pytest's own counter)", whole: 55 } } }),
     job("C07E55", { state: "running", worker: "build-1", kind: "runner", project: "example-org__docs-site", job: "build",
                     client: "github", client_os: null, pinned_worker: "build-1", started_at: now() - 41, elapsed_s: 41,
                     usual_s: 90, doing: { step: "Build site", cpu_pct: 110 }, section: "running",

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.81.1 - 2026-12-08 - patch
+- Docs brought up to date with progress (README, agents.md, troubleshooting.md, interfaces-m1.md, the skill): where the figure comes from, `whole`, quote `text` and never a percentage of one's own, and why a job may show none
+- Screenshots retaken with a running job's progress on its card and page (the stand-in data has one); the job page shot is taller so the Progress panel fits
+
 ## 1.81.0 - 2026-12-08 - minor
 - Dashboard shows a running job's progress (M14.21, the owner's pick from docs/design-system/progress/combined.html, option 3): a Progress row on its card, one plain bar, solid for a runner's own count and soft for an estimate, with where the figure came from
 - The job's page has a Progress panel: the whole job's figure, its stages as even steps above one bar (first and last flush with its ends), each step's times on pointing or focus, and a "Stage times" table, which stands in for the steps on a narrow screen

@@ -37,7 +37,8 @@ machine, here and now, and it takes your CI along in the same line.
   agents' jobs, so a node never runs more than it has room for.
   ([GitHub Actions](#github-actions-on-the-same-machines))
 - **You see and steer everything.** A live dashboard has logs, resource graphs, stages as a
-  waterfall, a CI run's steps as they happen, download progress, and job minutes. From it or the
+  waterfall, how far a running job is, a CI run's steps as they happen, download progress, and job
+  minutes. From it or the
   CLI you can freeze, boost, move or cancel a job, pause a machine, set a node's slots, and set
   rules for the order of the line. ([The dashboard](#the-dashboard-1), [You steer](#you-steer))
 - **A pass you can require on GitHub.** `check` can post its result as a commit status on the
@@ -401,6 +402,10 @@ All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the
   speed on the job's card and in `mulebox status`, and a download that stalls says so.
 - **How long it usually takes.** Each job and each stage shows its usual length from past passed
   runs, beside the time so far.
+- **How far it is.** A running job's progress comes from the best signal there is: the test
+  runner's own count (pytest's `[ 45%]`, Playwright's `[120/340]`), else the tests so far against
+  the last pass, else its stages against their usual lengths, always named with its source. It is in
+  `status`, the check-ins, `wait` and `check` at each tenth, `events` and the dashboard.
 
 ### Real projects
 
@@ -504,6 +509,11 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 
 - **Live**: the line by machine, every running job with its stages as a waterfall and its log as it
   happens, and a note when a job is quiet but still working.
+- **Progress**: a running job's card has one bar and its percentage, solid when the test runner
+  counts itself and soft, "about 61%", when it is an estimate from past runs, with a line naming
+  where the figure comes from. Its page shows the whole job's figure with its stages as steps
+  above the bar (each step's times on hover or focus) and a Stage times table on demand. A job
+  with nothing to go by shows no bar rather than a wrong one.
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the busiest
   cores; memory with what jobs use and swap; disk with Docker's share; network in and out; every
   machine with its slots and what it offers.
@@ -609,7 +619,7 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox queue` | what is running, waiting and recently finished, and why a job waits |
-| `mulebox status <id>` | one job's state, stage, last line and usual length |
+| `mulebox status <id>` | one job's state, stage, progress, last line and usual length |
 | `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
 | `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |
 | `mulebox logs <id>` | a job's log; `--summary` gives only the failure summary |

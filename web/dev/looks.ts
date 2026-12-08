@@ -18,7 +18,8 @@ const quiet = (verdict: string, seconds: number, stage: string, last_line: strin
 
 export function looksScene() {
   const running = [
-    run("A41F9C", "build-1", 134, { branch: "feature/login-form", doing: { stage: "command", cpu_pct: 320 },
+    run("A41F9C", "build-1", 134, { branch: "feature/login-form", doing: { stage: "command", cpu_pct: 320,
+      progress: { pct: 45, source: "counter", runner: "pytest", done: 45, total: 100, text: "45% (pytest's own counter)", whole: 55 } },
       looks: { verdict: "working", text: "", stage: "command", last_line: "vitest run", limit_s: 120 } }),
     run("B0E6F5", "build-1", 362, { project: "example-shop", branch: "fix/cart-total", client_os: "Linux", usual_s: 180,
       doing: { stage: "toolchain", cpu_pct: 0, download: { what: "tool", name: "node-v22.tar.xz", done_bytes: 41 * MB,
