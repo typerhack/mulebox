@@ -71,11 +71,13 @@ older mulebox stay readable. A database from a newer mulebox is refused.
   (coordinator/node_hold.py).
 - 37 -> 38: `jobs.group_id`, the group of a sharded job's shards, and `jobs.folder`, the folder of
   its own a shard after the first runs in on a node (common/shards.py); NULL for other jobs.
+- 38 -> 39: the `ci_steps` table, a GitHub job's steps as its runner's diary gives them
+  (coordinator/ci_steps.py), kept apart from `job_steps`, whose stages mulebox names.
 """
 
 import sqlite3
 
-from mulebox.coordinator import clients
+from mulebox.coordinator import ci_steps, clients
 
 from mulebox.common.errors import MuleboxError
 
@@ -225,6 +227,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     36: ("ALTER TABLE jobs ADD COLUMN hold_slots INTEGER NOT NULL DEFAULT 0",),
     37: ("ALTER TABLE jobs ADD COLUMN group_id TEXT",
          "ALTER TABLE jobs ADD COLUMN folder TEXT"),
+    38: (ci_steps.TABLE,),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

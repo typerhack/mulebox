@@ -25,7 +25,7 @@ from mulebox.coordinator.errors import Conflict, NotFound
 # 2: reservations for GitHub runners; 3: job env; 4: worker reports; 5: detached; 6: steps;
 # 7: env order; 8: stop reason and activity; 9: told; 10: disk; 11: install;
 # 12: worker version (migrate.py)
-SCHEMA_VERSION = 38
+SCHEMA_VERSION = 39
 BASE_SCHEMA = 12  # what _SCHEMA builds, as it runs at every open; later columns are migrate steps
 BUSY_TIMEOUT_MS = 10_000
 # FULL: a commit the coordinator answered survives a power cut (design.md, Sudden power loss).

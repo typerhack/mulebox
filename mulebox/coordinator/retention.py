@@ -56,7 +56,10 @@ def sweep(store: Store, staging: Staging, now: float, log_days: int,
             files.remove(staging, job_id)
         except MuleboxError as exc:
             _log.warning("could not remove the files %s kept: %s", job_id, exc)
+    gone = 0
     with store.write() as conn:
-        cursor = conn.execute(f"DELETE FROM job_steps WHERE job_id IN ({_FINISHED_BEFORE})",
-                              (JobState.FINISHED.value, now - step_days * DAY_S))
-    return removed, cursor.rowcount
+        for table in ("job_steps", "ci_steps"):  # a GitHub job's steps go with the stages
+            cursor = conn.execute(f"DELETE FROM {table} WHERE job_id IN ({_FINISHED_BEFORE})",
+                                  (JobState.FINISHED.value, now - step_days * DAY_S))
+            gone += cursor.rowcount
+    return removed, gone

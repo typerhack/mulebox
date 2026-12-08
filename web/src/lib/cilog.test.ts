@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCiLog, stepSeconds } from "./cilog";
+import { parseCiLog, stepKeys, stepSeconds } from "./cilog";
 
 const T = (iso: string) => Date.parse(iso) / 1000;
 
@@ -34,5 +34,10 @@ describe("parseCiLog with step times and results", () => {
     const { steps } = parseCiLog("mulebox: step: Tests\nmulebox: step failed: Tests\n");
     expect(steps).toMatchObject([{ name: "Tests", result: "failed", startedAt: null, endedAt: null }]);
     expect(stepSeconds(steps[0], 0)).toBeNull();
+  });
+
+  it("keys a repeated step by its place among its namesakes, as the coordinator does", () => {
+    const { steps } = parseCiLog("mulebox: step: Run actions/checkout\nmulebox: step: Run tests\nmulebox: step: Run actions/checkout\n");
+    expect(stepKeys(steps)).toEqual(["Run actions/checkout\n1", "Run tests\n1", "Run actions/checkout\n2"]);
   });
 });

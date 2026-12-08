@@ -45,9 +45,13 @@ export interface Doing {
 
 // How far a running job is (coordinator/progress.py): `pct` the figure of the source named,
 // `whole` the whole job's percentage from its stages' usual lengths, null with too little history.
+// A GitHub job's (common/ci_progress.py) also has `step` of `steps`, and source `steps` when it is
+// counted against the steps the job lists, with too few passed runs to time them.
 export interface Progress {
   pct: number;
-  source: "counter" | "tests" | "stages" | string;
+  source: "counter" | "tests" | "stages" | "steps" | string;
+  step?: number | null;
+  steps?: number | null;
   runner?: string | null;
   done?: number | null;
   total?: number | null;
@@ -213,6 +217,7 @@ export interface JobDetail extends Job {
   stop_text?: string | null;
   steps?: Step[];
   usual?: Usual | null;
+  ci_usual?: Usual | null;   // a GitHub job's usual length of each step (coordinator/ci_steps.py)
   failed_stage?: string | null;
   activity?: Activity | null;
   log_size?: number;

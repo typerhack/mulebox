@@ -112,7 +112,16 @@ anything else dropped. Stored as `jobs.ci_result` (schema 17); empty means not k
   job process is alive (`Runner.Worker` process whose cwd or argv is under
   `<runners>/<runner>/`, found through `/proc`, or by argv in `ps` on a Mac; injectable for
   tests), send a worker
-  heartbeat; if it has been gone for 60 s, `release` with outcome `interrupted`.
+  heartbeat; if it has been gone for 60 s, `release` with outcome `interrupted`. The heartbeat's
+  `activity` carries the step it is on, `steps_total` (the steps the job's message listed) and
+  the open step's test-counter reading, for its progress.
+- Every second: the job's steps as rows, read from the runner's diary (`runners/ci_steps.py`),
+  in a `steps` message whenever one changed: `seq`, `stage` (the step's name as GitHub gives
+  it), `started_at` and `finished_at` (the diary's times), `result` (`passed`, `failed`,
+  `cancelled`, `skipped` or null). The coordinator keeps them in `ci_steps` (schema 39), apart
+  from `job_steps`, and takes them while the reservation runs and for `LATE_LOG_S` after its
+  release. A coordinator before 1.82 refuses them; the worker then stops sending them for that
+  job.
 - The worker's own claim loop is unchanged otherwise.
 
 ## Runner management (`mulebox/runners/manage.py`, `mulebox/runners/github.py`)

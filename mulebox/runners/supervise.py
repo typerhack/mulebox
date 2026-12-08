@@ -8,7 +8,9 @@ CPU, its compose containers' included (runner_meter.py), the step it is on, and 
 downloads (live_log.py, common/download_watch.py), for its card on the dashboard. The traffic
 beside a download is the job's own for an isolated runner, else the node's. Once the process has
 been gone for 60 s the reservation is released as `interrupted`. A granted reservation's steps and
-output also go into its log from the runner's own files, every second (live_log.py). Pause and
+output also go into its log from the runner's own files, every second (live_log.py), and its
+steps as rows in a `steps` report, for its progress (ci_steps.py); a coordinator before 1.82
+refuses that report, and it is then not sent again for that job. Pause and
 boost asked for a running reservation are applied to its runner each round (runner_controls.py).
 
 `runner_alive` reads `/proc/<pid>/cmdline` and `/proc/<pid>/cwd`; a Mac has no /proc, so there
@@ -161,6 +163,7 @@ class Supervisor:
         self.controls = controls
         self.machine = machine if machine is not None else MachineMeter()
         self._names = Redactor()  # a download's name comes from a page line not yet redacted
+        self._no_steps: set[str] = set()  # jobs whose coordinator refused their step rows
 
     def tick(self, now: float, send: Callable[[Message], Message]) -> None:
         """One supervision round when due. Link errors propagate to the caller."""
@@ -191,8 +194,10 @@ class Supervisor:
             try:  # its last step: the completed hook released the slot as the runner ended
                 follower.poll(after)
                 follower.send(send)
+                self._send_steps(job_id, follower, send)
             finally:  # a link error propagates, like the rest of a round
                 follower.close()
+                self._no_steps.discard(job_id)
         for job in jobs:
             job_id, runner, started = job.get("job_id"), job.get("runner"), job.get("started_at")
             if (job_id not in self.logs and job.get("state") != JobState.QUEUED
@@ -205,9 +210,21 @@ class Supervisor:
         if now < self.next_follow or not self.logs:
             return
         self.next_follow = now + FOLLOW_S
-        for follower, after in self.logs.values():
+        for job_id, (follower, after) in self.logs.items():
             follower.poll(after)
             follower.send(send)
+            self._send_steps(job_id, follower, send)
+
+    def _send_steps(self, job_id: str, follower: RunnerLog,
+                    send: Callable[[Message], Message]) -> None:
+        """The job's steps as rows when they changed, unless its coordinator refused them."""
+        rows = None if job_id in self._no_steps else follower.steps.due()
+        if rows is not None:
+            reply = send(request(MessageType.STEPS, job_id=job_id, steps=rows))  # may raise
+            if reply.type is MessageType.ERROR:
+                self._no_steps.add(job_id)
+            else:
+                follower.steps.sent(rows)
 
     def _check(self, job: dict[str, Any], now: float,
                send: Callable[[Message], Message]) -> None:
@@ -233,8 +250,13 @@ class Supervisor:
         follower = self.logs.get(job_id)
         step = follower[0].step if follower else None
         cpu = self.meter.cpu_pct(job_id, runner, now, step if isinstance(step, str) else None)
+        rows = follower[0].steps if follower else None
         return {"job_cpu_pct": cpu, "step": step, "usage": self.meter.usage(job_id),
-                "download": self._download(follower[0] if follower else None, job_id, cpu, now)}
+                "download": self._download(follower[0] if follower else None, job_id, cpu, now),
+                # for its progress (coordinator/ci_progress.py): the job's own count of its
+                # steps, and the open step's test counter
+                "steps_total": rows.total if rows else None,
+                "progress": rows.progress.reading() if rows else None}
 
     def _download(self, follower: RunnerLog | None, job_id: str, cpu: float | None,
                   now: float) -> dict[str, Any] | None:

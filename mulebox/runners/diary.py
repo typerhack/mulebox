@@ -17,6 +17,7 @@ The diary is only read, never changed. Anything not found is unknown (None), nev
 
 from __future__ import annotations
 
+import calendar
 import json
 import os
 import re
@@ -27,6 +28,7 @@ from mulebox.common.protocol import Outcome
 from mulebox.runners.diag_files import open_diag
 
 STEP = re.compile(r"Processing step: DisplayName='(.*)'\s*$")
+TIME = re.compile(r"^\[(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\dZ) ")  # each line's own, in UTC
 FAILED = re.compile(r"Step result: (Failed|Cancell?ed)\b")
 _STATE = re.compile(r"(?:job state = |current step result )'(\w+)'")
 _OUTCOMES = {"succeeded": Outcome.PASSED, "succeededwithissues": Outcome.PASSED,
@@ -51,6 +53,18 @@ class JobResult:
 
 
 MAX_DIARY_BYTES = 64 * 1024 * 1024
+
+
+def line_time(line: str) -> float | None:
+    """A diary line's own time as a Unix time, to the second; None when it has none."""
+    found = TIME.match(line)
+    if found is None:
+        return None
+    try:
+        parts = [int(n) for n in found[1].split("-") + found[2].rstrip("Z").split(":")]
+        return float(calendar.timegm((*parts, 0, 0, 0)))
+    except (ValueError, OverflowError):
+        return None
 
 
 def newest(runner_dir: Path) -> Path | None:

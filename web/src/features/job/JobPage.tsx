@@ -103,8 +103,8 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
       {ci && (
         <p className="max-w-read text-sm text-ink-2">
           GitHub Actions runs this job of {repository(job)} on this machine and holds one of its build slots while it
-          does. The steps below show each step as it starts, and a step's output once the runner writes it, often only
-          when the step ends. GitHub has it second by second, and the result.
+          does. The steps below show about how far it is while it runs, each step as it starts, and a step's output once
+          the runner writes it, often only when the step ends. GitHub has it second by second, and the result.
         </p>
       )}
       {!ci && <ProgressPanel job={job} live={live} now={now} />}
@@ -115,7 +115,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
           <TestsPanel job={job} now={now} />
           <FilesPanel job={job} now={now} />
         </div>
-        {ci ? <CiSteps job={job} now={now} onState={setState} onEnd={onEnd} />
+        {ci ? <CiSteps job={job} now={now} progress={(live?.doing ?? job.doing)?.progress} onState={setState} onEnd={onEnd} />
             : <LogPanel jobId={job.job_id} quiet={job.state === "finished" ? "" : quietText(job.activity)} onState={setState} onEnd={onEnd} />}
       </div>
       <JobFacts job={job} />

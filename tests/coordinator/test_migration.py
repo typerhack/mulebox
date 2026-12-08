@@ -55,7 +55,7 @@ def old_db(staging):
 
 def test_version_one_store_is_migrated(old_db, staging):
     with Store(old_db).open() as store:
-        assert store.schema_version() == st.SCHEMA_VERSION == 38
+        assert store.schema_version() == st.SCHEMA_VERSION == 39
         with store.read() as conn:
             assert {"kind", "pinned_worker", "runner", "run_url", "detached", "pin_side",
                     "pin_job", "pin_order", "workflow"} <= columns(conn, "jobs")
@@ -64,6 +64,8 @@ def test_version_one_store_is_migrated(old_db, staging):
             assert {"project", "branch", "created_at"} == columns(conn, "storage_keeps")
             assert {"ask_id", "node", "value", "state", "answer"} <= columns(conn, "setting_asks")
             assert {"change_id", "old", "new", "how", "by"} <= columns(conn, "setting_changes")
+            assert {"job_id", "seq", "name", "started_at", "finished_at",
+                    "result"} == columns(conn, "ci_steps")
             indexes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master "
                                                   "WHERE type = 'index'")}
             assert {"jobs_kind", "jobs_finished"} <= indexes

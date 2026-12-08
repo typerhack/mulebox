@@ -59,7 +59,10 @@ from mulebox.common.status import STAGES
 # 32: a running job's progress (M14.21): `progress` in status activity and check-ins, and a
 #     `progress` event, with pct, source (counter, tests or stages), text and whole (the whole
 #     job's share with stage history, else null); an estimate
-SCHEMA = 32
+# 33: a GitHub job in a slot has progress too (M14.22), in `status`'s activity only: by its
+#     steps, with step and steps, source stages, or steps when counted against the job's own
+#     list; always an estimate
+SCHEMA = 33
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -175,7 +178,9 @@ EVENTS = (
     "progress; a reading it could not measure is null",
     "progress comes as a running job passes each tenth, with pct, source and text: source "
     "counter is the test runner's own count, tests the tests seen against the last pass, "
-    "stages the stages against their usual length, both estimates; none when nothing tells",
+    "stages the stages against their usual length, both estimates; none when nothing tells; "
+    "a GitHub job's status has it too, by its steps (step of steps): stages against their "
+    "usual length, or steps, counted against the steps the job lists, both estimates",
     "stuck comes when a running job starts to look stuck, with verdict (slow, waiting, asking "
     "or stuck), text, stage, last_line and limit_s, and since and quiet_s when nothing moved; "
     "moving comes when it works again",

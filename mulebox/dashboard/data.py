@@ -18,7 +18,7 @@ from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
-from mulebox.coordinator import (api, attendance, clients, files, fresh_day, line, line_rules, node_hold,
+from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, line, line_rules, node_hold,
                                  node_settings, progress, queue, setting_asks, stats, stats_api, steps,
                                  storage, usual, workers)
 from mulebox.coordinator import store as st
@@ -143,8 +143,11 @@ class DashboardData:
             failed = steps.failed_stage(conn, job).get("stage")
             why = line.read(conn, now).explain(job)
             moved = progress.for_job(conn, job, rows, now, typical)
+            # a GitHub job's usual length of each step, for its Steps panel (ci_steps.py)
+            ci_usual = ci_steps.usual(conn, job) if job["kind"] == "runner" else None
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
+                  **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),
                   **attendance.fields(job, now, limits), **why,
                   **node_hold.row_fields(job, now), **self._kept(job),
                   **{key: attendance.status_fields(job, rows, now, limits, moved)[key]
