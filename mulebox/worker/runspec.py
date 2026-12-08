@@ -132,6 +132,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
         return jobspec.build_env(job_id, bins, project_env=values, extra={**base, **extra},
                                  machine_env=machine.job_env)
 
+    walled = isolation.WALLED in needs  # sent from away: isolated whatever else it says
+    isolate = walled or isolation.CAPABILITY in needs
     first: tuple[str, ...] = ()
     extra: dict[str, str] = {}
     notes: tuple[str, ...] = ()
@@ -143,15 +145,13 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
             raise ExecutorError("this worker has no Docker to run a compose: project")
         ready = compose_job.prepare(machine.docker, machine.ports, job_id, machine.name, files,
                                     src, values, environment, cached.folders,
-                                    (*machine.job_env, *settled), scratch)
+                                    (*machine.job_env, *settled), scratch, isolate)
         first, extra, notes = ready.script, ready.extra_env, ready.notes
         try:
             image_use.noted(machine.paths, ready.images, time.time())  # for the storage cleanup
         except Exception as exc:  # noqa: BLE001 - a note must never fail the job
             LOG.warning("could not note the job's images: %s", exc)
     marker = marker or steps.new_marker()
-    walled = isolation.WALLED in needs  # sent from away: isolated whatever else it says
-    isolate = walled or isolation.CAPABILITY in needs
     access = (_access(machine, job_id, ready, extra) if isolate and ready is not None
               else None)
     # an isolated job's compose lines run on the node, before its container (isolated.py)

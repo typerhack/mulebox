@@ -543,7 +543,13 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
    `localhost:$MULEBOX_PORT_...` (forwarded inside the container when its image has `python3`).
    `docker compose exec`, `logs`, `ps` and `restart` of the job's own services work; anything
    that would make a container, image or volume (`docker run`, `build`, `cp`, Testcontainers) is
-   refused with a message (docs/design.md, Isolation per job).
+   refused with a message (docs/design.md, Isolation per job). The project's git repository is
+   read-only there: git reads work, a commit or fetch does not. Its compose files may read
+   nothing of the node outside the project and its caches: bind mounts (read-only too, except
+   `/etc/localtime` and `/etc/timezone`), `env_file:`, `secrets:`, `configs:` and a build's
+   context and Dockerfile stay inside the project, or the job is refused before it starts
+   (`compose.refused`). A service that mounts a folder below the project's (`./storage`) is not
+   started or restarted from inside the job; one that mounts the project's folder itself is.
 
    A node's owner can make every job there isolated (`isolation = "container"` in node.toml),
    with or without this field. Leave the field out to take what the node gives; write

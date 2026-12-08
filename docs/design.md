@@ -1687,6 +1687,17 @@ bash and `docker` start it and would honour `LD_PRELOAD` or `DOCKER_CONFIG`; a c
 runs in an isolated Python. A job in the container can no longer commit or fetch into the
 repository; reading it works.
 
+Fixed in 1.78.1, after Sol's and Fable's reviews of compose from away: an isolated compose job's
+model reads nothing of the node outside the job (`worker/compose_strict.py`): bind mounts,
+read-only too (a service could mount `~/.ssh` and the job read it), `env_file:`, `secrets:`,
+`configs:`, and a build's context, Dockerfile and extra contexts must be inside the checkout or
+the job's caches, after links are followed; `/etc/localtime` and `/etc/timezone` read-only are
+the exceptions. `docker compose config` runs for it with only what the Docker CLI needs of the
+worker's environment, so `${VAR}` reads nothing else. The door refuses start and restart of a
+container that mounts a folder below the job's folder or a cache: the job could put a link in
+its place, and Docker follows it at each start (seen on the node: a restart mounted the folder
+the link led to). A service that mounts the project's folder itself still restarts.
+
 Part 2, 1.19.0: compose jobs. The job's unit runs, on the node, the lines mulebox writes for a
 compose job (`up --wait` and the report of the services' logs on failure), then makes the
 container with `docker create`, joins it to every network of the job's Compose project, and
@@ -1984,6 +1995,18 @@ address and a name that does not resolve refused, each named at the end of the l
 connection, to the internet or the LAN, with no route; no DNS answer for an outside name inside
 the job's network (Docker's resolver there answers container names only); the job's exit code
 kept.
+
+**Compose from away, decided by the user (2026-12-08)**, after Sol's and Fable's reviews: the wall
+is technical and the owner's word sits on top of it, never in its place. A setting alone, or a
+code per job, would let a project's Dockerfile reach the LAN, and a code per job is approved
+without reading. In stages: an isolated compose job reads nothing of the node outside it
+(1.78.1); then the services on internal networks of the job's with no node address, the proxy
+joined to each and named for them, `NO_PROXY` listing every service, registry hosts checked as
+public before a pull, and a per-device, per-project permission "compose from away", off by
+default, given with one 2FA code (as the project list, M27.14) and taken back with none; projects
+without `build:` run from away then; last, builds in a rootless BuildKit builder of the job's on
+its internal network, its RUN lines' only way out the proxy, never a privileged builder. The
+DOCKER-USER firewall stays out: it needs root and cannot tell an away build from a home one.
 
 ### Away mode, two locks
 

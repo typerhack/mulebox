@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.78.1 - 2026-12-08 - patch
+Isolated compose jobs read nothing of the node outside the job (found by Sol's and Fable's reviews of compose from away; design.md, Isolation per job):
+- Bind mounts (read-only too), `env_file:`, `secrets:`, `configs:`, and a build's context, Dockerfile and extra contexts must be inside the project or the job's caches, after links are followed; before, a service could mount the node's `~/.ssh` read-only and the job read it. `/etc/localtime` and `/etc/timezone` read-only stay allowed.
+- `docker compose config` runs for an isolated job with only what the Docker CLI needs of the worker's environment.
+- The door refuses start and restart of a container that mounts a folder below the job's folder or a cache, as the job could swap it for a link Docker follows at the next start (seen on the node).
+
 ## 1.78.0 - 2026-12-08 - minor
 Roadmap M27.8, jobs sent from away walled off from the home network (design.md, Remote jobs):
 - The coordinator gives every job a device sends from away the needs `isolated` and `walled` (a project's `isolation: none` does not hold there), and refuses an Apple job (`remote.apple_refused`) and, for now, a compose job (`remote.compose_refused`) before anything is uploaded; with no node that walls jobs, the refusal says to upgrade one.
