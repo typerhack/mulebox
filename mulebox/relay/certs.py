@@ -5,6 +5,7 @@ one from Let's Encrypt through certbot's webroot, which certbot renews and reloa
 
 from __future__ import annotations
 
+import os
 import ssl
 import time
 from pathlib import Path
@@ -38,6 +39,20 @@ def read(file: str) -> dict[str, Any]:
     return {"names": names, "ends": ends}
 
 
+def root_only(file: str) -> bool:
+    """A file only root can read, such as the certificate an earlier install kept in its own
+    folder: plan, run without root, cannot tell what it says."""
+    try:
+        with open(file, "rb"):
+            return False
+    except PermissionError:
+        return True
+    except FileNotFoundError:
+        return not os.access(os.path.dirname(os.path.abspath(file)), os.X_OK)
+    except OSError:
+        return False
+
+
 def covers(names: list[str], name: str) -> bool:
     return name in names or any(n.startswith("*.") and name.split(".", 1)[-1] == n[2:]
                                 for n in names)
@@ -46,6 +61,8 @@ def covers(names: list[str], name: str) -> bool:
 def state(system: System, name: str, cert_file: str | None, web: str | None) -> dict[str, Any]:
     """Which certificate install will use, and anything wrong with it."""
     if cert_file:
+        if root_only(cert_file):  # plan without root: install, as root, reads and checks it
+            return {"mode": "given", "file": cert_file, "unreadable": True, "problem": ""}
         found = read(cert_file)
         problem = ("cannot be read as a PEM certificate" if not found else
                    f"does not cover {name} (it names {', '.join(found['names']) or 'nothing'})"

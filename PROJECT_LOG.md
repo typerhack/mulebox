@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.79.2 - 2026-12-08 - patch
+- `mulebox relay plan` without root no longer refuses a reinstall whose `--cert` is the one an earlier install kept in /etc/mulebox-relay/tls/, which only root reads ("cannot be read as a PEM certificate", seen upgrading the owner's relay to 1.79.1): it plans a copy root checks at install, as for the key.
+- Roadmap: M27.9 done, run on the real node and VPS (away on with one code, a walled job through the relay, away off, no password); M27.8's check through the relay seen.
+
 ## 1.79.1 - 2026-12-08 - patch
 - The gateway's test of a revoked device waits up to 5 s for its request to close instead of sleeping 300 ms, which failed once on a slow CI runner (1.79.0's CI).
 

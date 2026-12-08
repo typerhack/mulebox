@@ -156,7 +156,10 @@ def _certificate(want: Want, found: dict, files: "_Files") -> tuple[str | None, 
         cert, key = certs.given_paths(want.name)
         caddy = want.web == webserver.CADDY
         files.folder(paths.TLS, 0o750 if caddy else 0o700, group="caddy" if caddy else "")
-        files.write(cert, certs.pem_text(want.cert), 0o644, web=True)
+        if found["certificate"].get("unreadable"):  # plan without root: root checks it
+            files.copy(cert, want.cert, 0o644)
+        else:
+            files.write(cert, certs.pem_text(want.cert), 0o644, web=True)
         files.copy(key, want.key, 0o640 if caddy else 0o600, group="caddy" if caddy else "")
         return cert, key, False
     if mode == "caddy":
