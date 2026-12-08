@@ -3,13 +3,14 @@
 // the rest, so a machine with many cores keeps the box its size (the user's idea, 2026-11-11).
 
 import { ChartNoAxesColumnDecreasing, LayoutGrid } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { busiest, rest } from "../../lib/cores";
 import { percent } from "../../lib/format";
 import { remembered } from "../../lib/prefs";
 import { IconButton } from "../../ui/Button";
 import { Meter } from "../../ui/Meter";
+import { useMedia } from "../../ui/useMedia";
 
 export type CpuView = "details" | "compact";
 const VIEW = remembered<CpuView>("mulebox-cpu-view", ["details", "compact"], "details");
@@ -18,16 +19,7 @@ const WIDE = "(min-width: 1101px)"; // the lg breakpoint, where cores sit four t
 const SAYS = { details: "details, every core", compact: "compact, the busiest cores" };
 const ICON = { details: LayoutGrid, compact: ChartNoAxesColumnDecreasing };
 
-export function useWide(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const list = window.matchMedia?.(WIDE);
-      list?.addEventListener("change", changed);
-      return () => list?.removeEventListener("change", changed);
-    },
-    () => window.matchMedia?.(WIDE).matches ?? true,
-  );
-}
+export const useWide = (): boolean => useMedia(WIDE, true);
 
 // How many cores the compact view names: two rows of the grid, beside the line for the rest.
 export const shownCount = (wide: boolean) => (wide ? 6 : 4);

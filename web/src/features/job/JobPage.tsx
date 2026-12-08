@@ -1,4 +1,5 @@
-// One job's page: how it went, its controls, its stages beside its live log, and its details.
+// One job's page: how it went, its controls, how far it is while it runs, its stages beside its
+// live log, and its details.
 // A GitHub job's page says GitHub has its output and shows its steps (CiSteps.tsx).
 
 import { ArrowLeft, ExternalLink, Server } from "lucide-react";
@@ -22,6 +23,7 @@ import { AloneNote, GoingBack, JobFacts, resultText } from "./JobParts";
 import { LOG_ID, LogPanel } from "./LogPanel";
 import { clearSummaries, underlineSummaries } from "./logMarks";
 import { LooksNote } from "./LooksNote";
+import { ProgressPanel } from "./ProgressPanel";
 import { TestsNote } from "./TestsNote";
 import { TestsPanel } from "./TestsPanel";
 import { useJob } from "./useJob";
@@ -105,6 +107,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
           when the step ends. GitHub has it second by second, and the result.
         </p>
       )}
+      {!ci && <ProgressPanel job={job} live={live} now={now} />}
       <div className="job-split">
         <div className="grid min-w-0 content-start gap-gap">
           {ci ? <RunTimePanel job={job} live={live} cores={cores} now={now} used={used} version={node?.version} />

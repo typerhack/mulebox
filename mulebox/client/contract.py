@@ -57,7 +57,8 @@ from mulebox.common.status import STAGES
 # 31: away mode from the dev machine (M27.9): `mulebox away status|off` alone, `away on` only
 #     with the user's code; remote.relay_switch, remote.vps_unknown
 # 32: a running job's progress (M14.21): `progress` in status activity and check-ins, and a
-#     `progress` event, with pct, source (counter, tests or stages) and text; an estimate
+#     `progress` event, with pct, source (counter, tests or stages), text and whole (the whole
+#     job's share with stage history, else null); an estimate
 SCHEMA = 32
 FULL_GATE = "check"
 Contract = dict[str, Any]

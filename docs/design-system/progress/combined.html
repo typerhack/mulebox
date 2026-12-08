@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: a running job's progress, A with its stages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="progress.css">
+</head>
+<body>
+<div class="doc">
+  <header>
+    <div class="doc-top">
+      <div>
+        <h1>A running job's progress: option A, with its stages</h1>
+        <p class="doc-lead">The second round of 2026-12-08 for M14.21, from the owner's pick: option A's meter, named Progress, whose bar is split into the job's stages as in option C wherever past runs tell how long each stage takes. With no such history the bar is plain, as in A. The first round is in <a href="index.html">index.html</a>.</p>
+      </div>
+      <button class="btn" type="button" data-theme-switch></button>
+    </div>
+    <nav class="doc-nav" aria-label="On this page"><a href="#cards">Cards</a><a href="#p1">Page: 1 list</a><a href="#p2">2 chips</a><a href="#p3">3 steps</a><a href="#phone">At 390 px</a><a href="#rules">How it reads</a></nav>
+  </header>
+
+  <section class="case" id="cards"><h2 class="opt-title">Cards</h2>
+    <p>One plain bar, as in option A (the owner's pick after the stage split was tried): it fills solid for the runner's own count and soft with an outline for an estimate. The number is the whole job: with stages it adds the stages done to the current one's figure, at their usual lengths, so it is always "about"; with a plain bar it is the runner's own figure. The line under it says what the current stage's figure came from.</p>
+    <div class="stage"><div class="gap"><div class="lane-head"><strong>build-1</strong><span class="lane-note">6 running, 0 of 6 slots free</span></div>
+      <div class="p-grid" data-d-cards></div></div></div>
+  </section>
+
+  <section class="case" id="page"><h2>The job's page: three ways to name the stages</h2>
+    <p>Names under each part only fit the long stages: prepare and cleanup were cut, and a job with more stages would lose most of them. Each option below keeps the same bar, sized by usual length, and names the stages another way. Each is shown with the five stages of an ordinary job and with the eight of a compose job.</p>
+  </section>
+  <section class="case" id="p1"><h2 class="opt-title">1. A stage list under the bar <span class="pick-tag">Fable's pick</span></h2>
+    <p>One line per stage, in order: a marker that says done, now or next, its name, the time it took or is taking, and its usual length. Nothing is cut, whatever the number of stages; the list is the Stages panel of today brought up into Progress, so that panel can go. Pointing at or focusing a row outlines its part of the bar, and the reverse.</p>
+    <div class="stage" data-d-page="list" data-job="2"></div><div class="stage" data-d-page="list" data-job="6"></div>
+  </section>
+  <section class="case" id="p2"><h2 class="opt-title">2. Chips that wrap <span class="pick-tag" data-fable="p2" hidden>Fable's pick</span></h2>
+    <p>The stages as small tags in order under the bar, done ones with a check, the current one outlined with its time; they wrap onto a second line when there are many. Compact, but the tag no longer sits under its part of the bar.</p>
+    <div class="stage" data-d-page="chips" data-job="2"></div><div class="stage" data-d-page="chips" data-job="6"></div>
+  </section>
+  <section class="case" id="p3"><h2 class="opt-title">3. Even steps above one bar <span class="pick-tag">The owner's pick</span></h2>
+    <p>A stepper with every stage at the same width, its full name under a dot, the first at the bar's start and the last at its end; under it one plain bar, as on the cards, filled to the whole job's figure. Names stay readable up to about eight stages on a wide screen; on a phone it falls back to the list (1).</p>
+    <div class="stage" data-d-page="steps" data-job="2"></div><div class="stage" data-d-page="steps" data-job="6"></div>
+  </section>
+
+  <section class="case" id="phone"><h2>At 390 px</h2>
+    <div class="stage narrow"><div class="gap"><div class="p-grid" data-d-cards data-only="0,4"></div></div></div>
+  </section>
+
+  <p class="foot" id="rules"><b>How it reads.</b> On the card, one bar: how far, and in its texture whether that is counted or estimated. On the job's page the steps above it say where in the run the job is. With at least 3 passed runs (the rule of the usual time on the card) the number is the whole job, the stages done and the current one's figure at their usual lengths; with fewer, it is the runner's own count alone. A job with nothing to go by shows no Progress row. The label is Progress, not Done, so "Progress about 40%" reads as a sentence.</p>
+  <p class="foot">Static page with example data; the rest of the dashboard is as today. Colours, type, space and corners come from tokens.css; the icons are Lucide, outline.</p>
+</div>
+<script src="combined.js"></script>
+<script src="../storage/storage.js"></script>
+<script src="../mockups-2026-11-13.js"></script>
+</body>
+</html>

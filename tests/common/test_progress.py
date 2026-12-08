@@ -51,7 +51,7 @@ def test_a_counter_of_a_suite_that_ended_gives_way_to_the_one_running_now():
 def test_stages_against_their_usual_lengths():
     # prepare (10) done, install for 20 s of its usual 40: 30 of 100
     got = estimate(None, None, USUAL, rows(("prepare", 0.0), ("install", 10.0)), 30.0)
-    assert got == {"pct": 30, "source": "stages", "runner": None, "stage": "install", "runs": 5,
+    assert got == {"pct": 30, "source": "stages", "runner": None, "stage": "install", "runs": 5, "whole": 30,
                    "text": "about 30% (by stage, in install, against the usual length of each "
                            "stage over 5 runs)"}
     # a stage past its usual length holds at its end
@@ -64,3 +64,19 @@ def test_nothing_to_go_by_gives_nothing():
     assert estimate({"counter": None, "seen": {"go": 3}, "runner": "go"}, {}, None, [], 0) is None
     finished = [{"seq": 0, "stage": "command", "started_at": 0.0, "finished_at": 9.0}]
     assert estimate(None, None, USUAL, finished, 10.0) is None
+
+
+def test_whole_job_adds_the_stages_done_to_the_counter_of_the_stage_running():
+    reading = {"counter": {"runner": "pytest", "done": 40, "total": 100}, "seen": {},
+               "runner": "pytest"}
+    got = estimate(reading, None, USUAL, rows(("prepare", 0), ("install", 10), ("command", 50)), 70)
+    assert got["pct"] == 40 and got["whole"] == 70  # 10 + 40 + 50 * 0.4 of 100
+
+
+def test_whole_job_is_the_stage_figure_itself_by_stage_and_none_without_history():
+    got = estimate(None, None, USUAL, rows(("prepare", 0), ("install", 10)), 30)
+    assert got["source"] == "stages" and got["whole"] == got["pct"]
+    reading = {"counter": {"runner": "pytest", "done": 40, "total": 100}, "seen": {},
+               "runner": "pytest"}
+    assert estimate(reading, None, None, rows(("command", 0)), 5)["whole"] is None
+    assert estimate(reading, None, USUAL, rows(("setup", 0)), 5)["whole"] is None

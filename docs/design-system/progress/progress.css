@@ -42,3 +42,76 @@
 
 .stage.narrow { width: calc(var(--space-1) * 97.5); max-width: 100%; padding: var(--space-4); }
 .narrow .p-grid { margin-top: 0; }
+
+/* The pick of 2026-12-08: A's meter, its bar split into the job's stages (C) where they are
+   known. Each part is a stage at its usual length; stages done fill solid (a fact), the current
+   one fills solid for the runner's own count and soft for an estimate. */
+.d-card { --meter-label: 8ch; }
+.d-card .meter-row { grid-template-columns: var(--meter-label) minmax(0, 1fr) 9ch; }
+.d-card .meter-row > :last-child { justify-content: flex-end; }
+.d-parts { display: flex; gap: var(--hair); height: var(--meter-h); min-width: 0; }
+.d-parts > span { position: relative; overflow: hidden; border-radius: var(--meter-r); background: var(--meter-track); }
+.d-parts > span > i { display: block; height: 100%; width: var(--v, 0%); background: var(--meter-fill); }
+.d-parts > span.done > i { width: 100%; }
+.d-parts > span.est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
+.d-parts.big { height: calc(var(--meter-h) * 2); margin-top: var(--space-2); }
+.d-keys { display: flex; gap: var(--hair); min-width: 0; margin-bottom: var(--space-2); color: var(--text-3); font: var(--text-xs)/1.4 var(--font-mono); }
+.d-keys > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-keys > span.now { color: var(--text-1); }
+.d-keys > span.done { color: var(--text-2); }
+.d-variants { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--text-2); font-size: var(--text-sm); }
+
+/* The job's page, three ways to name the stages under the same bar. */
+.d-list { list-style: none; display: grid; gap: var(--space-1); margin: var(--space-3) 0 0; padding: 0; max-width: var(--read); }
+.d-list > li { display: grid; grid-template-columns: max-content minmax(0, 1fr) 10ch 13ch; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.d-list > li > .num { text-align: right; }
+.d-list > li.s-now { color: var(--text-1); font-weight: 500; }
+.d-list > li.s-next { color: var(--text-3); }
+.d-list > li.s-done > svg { color: var(--meter-fill); }
+.t3 { color: var(--text-3); font-weight: 400; }
+.d-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-3) 0 0; padding: 0; }
+.d-chips > li { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-full); font-size: var(--text-xs); line-height: 1.9; color: var(--text-2); }
+.d-chips > li.s-done > svg { color: var(--meter-fill); }
+.d-chips > li.s-now { color: var(--text-1); border-color: var(--meter-fill); }
+.d-chips > li.s-next { color: var(--text-3); }
+.d-steps { list-style: none; display: flex; margin: var(--space-2) 0 0; padding: 0; }
+.d-steps > li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: var(--space-1); position: relative; font-size: var(--text-xs); color: var(--text-3); text-align: center; }
+.d-steps > li::before { content: ""; position: absolute; top: 4px; left: -50%; width: 100%; height: 1px; background: var(--border); }
+.d-steps > li:first-child::before { display: none; }
+.d-steps > li > .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--meter-track); position: relative; }
+.d-steps > li.s-done { color: var(--text-2); }
+.d-steps > li.s-done > .dot { background: var(--meter-fill); }
+.d-steps > li.s-now { color: var(--text-1); font-weight: 500; }
+.d-steps > li.s-now > .dot { background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--meter-fill); }
+.d-name { overflow-wrap: anywhere; }
+.d-chips, .d-list { margin-bottom: var(--space-3); }
+.d-steps + .d-parts.big { margin-bottom: var(--space-3); }
+.d-list > li.d-head { color: var(--text-3); font-size: var(--text-xs); }
+.d-list > li[data-part] { border-radius: var(--radius-s); outline: none; }
+.d-list > li.lit { background: var(--surface-2); }
+.d-list > li:focus-visible { box-shadow: 0 0 0 2px var(--meter-fill); }
+.d-parts > span.lit { box-shadow: 0 0 0 2px var(--text-1); }
+
+/* The owner's pick (2026-12-08): even steps above one plain bar; the first step starts where the
+   bar starts and the last ends where it ends, one line behind every dot. */
+.d-steps { position: relative; }
+.d-steps::before { content: ""; position: absolute; top: 4px; left: 4px; right: 4px; height: 1px; background: var(--border); }
+.d-steps > li::before { display: none; }
+.d-steps > li:first-child { justify-items: start; text-align: left; }
+.d-steps > li:last-child { justify-items: end; text-align: right; }
+.d-steps > li:first-child, .d-steps > li:last-child { flex-grow: 0.5; }
+
+/* A step's times on pointing or focus; the whole table behind "Stage times" (the owner's ask). */
+.d-steps > li { outline: none; cursor: default; }
+.d-steps > li > .d-tip { position: absolute; bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-3);
+  color: var(--text-1); font-weight: 400; font-size: var(--text-xs); opacity: 0; pointer-events: none; z-index: 2; }
+.d-steps > li:first-child > .d-tip { left: 0; transform: none; }
+.d-steps > li:last-child > .d-tip { left: auto; right: 0; transform: none; }
+.d-steps > li:hover > .d-tip, .d-steps > li:focus-visible > .d-tip { opacity: 1; }
+.d-steps > li:focus-visible > .d-name { text-decoration: underline; }
+.d-times { margin: 0 0 var(--space-3); }
+.d-times > summary { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; font-size: var(--text-sm); color: var(--text-2); }
+.d-times > summary:hover { color: var(--text-1); }
+.d-times[open] > summary { color: var(--text-1); }
+.d-times > .d-list { margin-top: var(--space-2); }

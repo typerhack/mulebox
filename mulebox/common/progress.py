@@ -14,6 +14,11 @@ stage rows in; one dict out, or None when nothing tells. In order:
 4. `stages`: the stages done and the time in the current one, each at most its usual length,
    against the usual length of every stage, from at least usual.MIN_RUNS passed runs.
 
+With stage history (as 4.) the result also has `whole`, the whole job's percentage: the stages
+done at their usual lengths, and the current stage at its usual length times the figure found
+for it, so a test counter of the command stage says where the whole job is. The dashboard shows
+it (docs/design.md, Progress); `pct` stays the figure of the source named. None without history.
+
 No signal gives None, never a guess: a job with no counter, no last pass and too short a history
 shows no percentage. An estimate never says 100 while the job runs, and its `text` names what it
 was counted from, so it does not read as exact.
@@ -79,18 +84,31 @@ def _announced(reading: dict[str, Any]) -> dict[str, Any] | None:
                     "so far; more may follow)"}
 
 
+def _lengths(usual: dict[str, Any] | None, rows: list[dict[str, Any]]) -> dict[str, float]:
+    """The usual length of each stage, empty without enough history or a stage running."""
+    if not usual or (usual.get("runs") or 0) < MIN_RUNS or not rows:
+        return {}
+    if rows[-1].get("finished_at") is not None:
+        return {}
+    return {stage: n for stage, value in (usual.get("stages") or {}).items()
+            if (n := number(value)) is not None and n > 0}
+
+
+def _behind(lengths: dict[str, float], rows: list[dict[str, Any]]) -> float:
+    """The usual seconds of the stages a job has left behind."""
+    current = rows[-1].get("stage")
+    passed = {row.get("stage") for row in rows[:-1]} - {current}
+    return sum(lengths.get(stage, 0.0) for stage in passed)
+
+
 def _stages(usual: dict[str, Any] | None, rows: list[dict[str, Any]],
             now: float) -> dict[str, Any] | None:
-    if not usual or (usual.get("runs") or 0) < MIN_RUNS or not rows:
-        return None
-    lengths = {stage: n for stage, value in (usual.get("stages") or {}).items()
-               if (n := number(value)) is not None and n > 0}
+    lengths = _lengths(usual, rows)
     total = sum(lengths.values())
-    if total <= 0 or rows[-1].get("finished_at") is not None:
+    if total <= 0:
         return None
     current, started = rows[-1].get("stage"), number(rows[-1].get("started_at"))
-    passed = {row.get("stage") for row in rows[:-1]} - {current}
-    done = sum(lengths.get(stage, 0.0) for stage in passed)
+    done = _behind(lengths, rows)
     if started is not None:
         done += min(max(0.0, now - started), lengths.get(current, 0.0))
     pct = _pct(done, total)
@@ -109,5 +127,17 @@ def estimate(reading: dict[str, Any] | None, last: dict[str, Any] | None,
     for found in (_counter(reading), _tests(reading, last or {}), _announced(reading),
                   _stages(usual, rows, now)):
         if found is not None:
-            return found
+            return {**found, "whole": _whole(found, usual, rows)}
     return None
+
+
+def _whole(found: dict[str, Any], usual: dict[str, Any] | None,
+           rows: list[dict[str, Any]]) -> int | None:
+    """The whole job's percentage, from the figure found for the stage it is in."""
+    if found["source"] == "stages":
+        return found["pct"]
+    lengths = _lengths(usual, rows)
+    total, here = sum(lengths.values()), lengths.get(rows[-1].get("stage") if rows else "")
+    if total <= 0 or here is None:
+        return None
+    return _pct(_behind(lengths, rows) + here * found["pct"] / 100, total)

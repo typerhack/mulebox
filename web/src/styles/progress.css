@@ -1,0 +1,54 @@
+/* How far a running job is (the owner's pick, docs/design-system/progress/combined.html). */
+
+@layer components {
+  /* A card's meters: labels wide enough for Progress, and one number column, so the bars line
+     up and "about 45%" fits beside "3.2". */
+  .job-card { --meter-label: 8ch; }
+  .job-card .meter-row { grid-template-columns: var(--meter-label) minmax(0, 1fr) 9ch; }
+  /* An estimate fills soft with an outline; the runner's own count fills solid. */
+  .meter.meter-est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
+  .meter.meter-tall { height: calc(var(--spacing-meter) * 2); }
+  .progress-src { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+
+  .progress-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+  .progress-big > b { font: 600 var(--text-display)/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+
+  /* Even steps above the bar: the first starts where the bar starts and the last ends where it
+     ends, one line behind every dot. */
+  .stage-steps { --dot: calc(var(--space-1) * 2.25); position: relative; display: flex; list-style: none;
+    margin: 0; padding: 0; }
+  .stage-steps::before { content: ""; position: absolute; top: calc(var(--dot) / 2); left: calc(var(--dot) / 2);
+    right: calc(var(--dot) / 2); height: 1px; background: var(--border); }
+  .stage-steps > li { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: var(--space-1);
+    font-size: var(--text-xs); color: var(--text-3); text-align: center; outline: none; }
+  .stage-steps > li:first-child { flex-grow: 0.5; justify-items: start; text-align: left; }
+  .stage-steps > li:last-child { flex-grow: 0.5; justify-items: end; text-align: right; }
+  .stage-steps .dot { position: relative; width: var(--dot); height: var(--dot); border-radius: var(--radius-full);
+    background: var(--meter-track); }
+  .stage-steps .name { overflow-wrap: anywhere; }
+  .stage-steps > li[data-state="done"] { color: var(--text-2); }
+  .stage-steps > li[data-state="done"] > .dot { background: var(--meter-fill); }
+  .stage-steps > li[data-state="now"] { color: var(--text-1); font-weight: 500; }
+  .stage-steps > li[data-state="now"] > .dot { background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--meter-fill); }
+  .stage-steps > li:focus-visible > .name { text-decoration: underline; }
+  .stage-steps > li:focus-visible > .dot { outline: 2px solid var(--text-1); outline-offset: 2px; }
+  /* A step's times, above it on hover or focus; the end steps' keep inside the panel. */
+  .stage-steps .tip { position: absolute; bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%);
+    z-index: 2; white-space: nowrap; padding: var(--space-1) var(--space-2); border: 1px solid var(--border);
+    border-radius: var(--radius-s); background: var(--surface-3); color: var(--text-1); font-weight: 400;
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease); }
+  .stage-steps > li:first-child > .tip { left: 0; transform: none; }
+  .stage-steps > li:last-child > .tip { left: auto; right: 0; transform: none; }
+  .stage-steps > li:hover > .tip, .stage-steps > li:focus-visible > .tip { opacity: 1; }
+
+  .stage-times-box > summary { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer;
+    font-size: var(--text-sm); color: var(--text-2); }
+  .stage-times-box > summary:hover, .stage-times-box[open] > summary { color: var(--text-1); }
+  .stage-times-box > .stage-times { margin-top: var(--space-2); }
+  .stage-times th[scope="row"] { font-weight: 400; color: var(--text-2); }
+  .stage-times th:first-child, .stage-times td:first-child { padding-left: 0; }
+  .stage-times th:last-child, .stage-times td:last-child { padding-right: 0; }
+  .stage-times tr[data-state="now"] th[scope="row"] { color: var(--text-1); font-weight: 500; }
+  .stage-times tr[data-state="next"] th[scope="row"] { color: var(--text-3); }
+  .stage-times tr[data-state="done"] .mark { color: var(--meter-fill); }
+}

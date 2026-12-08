@@ -1209,6 +1209,18 @@ which alone knows the history, turns it into the figure (`common/progress.py`,
 alone; a client before 1.80 ignores the key. A `watch` stream sends a `progress` notice as the
 figure passes each tenth or changes source, which `wait`, `check` and `events` print.
 
+With stage history (4.'s rule) the figure also has `whole`, the whole job's percentage: the
+stages done at their usual lengths, plus the current stage's usual length times the figure found
+for it. `pct` stays the figure of its source, so `wait` keeps saying "45% (pytest's own
+counter)"; the dashboard shows `whole` where it has one (the owner's pick, 2026-12-08, mockup
+docs/design-system/progress/combined.html, option 3). A card has a Progress row under Cores: one
+plain bar, solid for a runner's own count and soft with an outline for an estimate, the number
+("about 61%"), and a line naming where it came from. A running job's page has a Progress panel:
+the big figure, the job's stages as even steps above one plain bar, the first at its start and
+the last at its end, each step's times on pointing or focus, and "Stage times", closed, opening
+the table of every stage, what it took and what is usual. On a narrow screen the table stands in
+for the steps.
+
 ## Multiple machines
 
 - Workers declare capabilities (`slots`, `docker`, `arch`, toolchains) and claim the

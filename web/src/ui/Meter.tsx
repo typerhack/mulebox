@@ -2,7 +2,9 @@
 // Gauge or Rainbow, is the stylesheet's; this only sets the share. A meter turns warning from
 // 80% and danger from 92%, with the icon beside its number, so colour never says it alone.
 // `mark` draws an ink tick across the bar at a share of it: a value to hold the bar against,
-// such as a running job's peak so far (design-system.md, The ink tick).
+// such as a running job's peak so far (design-system.md, The ink tick). `flat` keeps one solid
+// fill in both meter styles, for a share that is not load; `estimate` fills it soft with an
+// outline, for a figure that is not counted (a running job's progress by its stages).
 
 import { OctagonAlert, TriangleAlert } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
@@ -15,13 +17,14 @@ const share = (value: number) => ({ "--v": `${Math.max(0, Math.min(100, value)).
 
 type Level = "warn" | "danger" | null;
 // `level` sets the colour itself, for a meter whose warning is not its fullness (a download).
-interface BarProps { value: number | null; label: string; levels?: boolean; level?: Level; mark?: number | null; className?: string }
+interface BarProps { value: number | null; label: string; levels?: boolean; level?: Level; mark?: number | null;
+                   flat?: boolean; estimate?: boolean; className?: string }
 
 // The bar alone, for a table cell or a card.
-export function MeterBar({ value, label, levels = true, level, mark, className }: BarProps) {
+export function MeterBar({ value, label, levels = true, level, mark, flat, estimate, className }: BarProps) {
   const shown = value ?? 0;
   const bar = (
-    <div className={cx("meter", className)} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100}
+    <div className={cx("meter", (flat || estimate) && "meter-flat", estimate && "meter-est", className)} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100}
       aria-valuenow={Math.round(shown)} data-level={(level !== undefined ? level : levels && levelOf(shown)) || undefined} style={share(shown)}>
       <i />
     </div>
@@ -36,12 +39,12 @@ interface Props extends BarProps {
   text: ReactNode;    // the number on the right
 }
 
-export function Meter({ name, text, value, label, levels = true, mark, className }: Props) {
+export function Meter({ name, text, value, label, levels = true, mark, flat, estimate, className }: Props) {
   const level = levels && value !== null ? levelOf(value) : null;
   return (
     <div className={cx("meter-row", className)}>
       <span className="truncate text-sm text-ink-2">{name}</span>
-      <MeterBar value={value} label={label} levels={levels} mark={mark} />
+      <MeterBar value={value} label={label} levels={levels} mark={mark} flat={flat} estimate={estimate} />
       <span className="num inline-flex items-center justify-end gap-1 text-sm font-medium">
         {level === "danger" && <OctagonAlert aria-hidden className="status-icon size-icon-s text-danger" />}
         {level === "warn" && <TriangleAlert aria-hidden className="status-icon size-icon-s text-warning" />}
