@@ -871,8 +871,9 @@ mulebox away off                        # both off now, no code
 the relay the same end time and starts it; a relay that will not start turns the gateway off
 again. Both end by themselves at that time. Each switch is in the dashboard's settings history.
 `on` and `status` reach the node over your own ssh, so they work at home only. From away, `away
-off` still stops the relay, which ends every remote session at once, and says the node's lock
-could not be reached; that lock ends at its time. The gateway's lock alone, on the node:
+off` still stops the relay, which ends every remote session at once, and passes (exit 0, `"gateway":
+"not reached"` in `--json`): it says the node's lock could not be reached and ends at its time, or
+with `away off` at home. The gateway's lock alone, on the node:
 
 ```
 mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most

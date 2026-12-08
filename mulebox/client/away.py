@@ -124,12 +124,19 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
 def turn_off(config: ClientConfig, target: str | None, say: Say,
              run: Run | None = None) -> dict[str, Any]:
     """Both locks off; each is tried even when the other fails, an ssh that does not reach the
-    node included."""
+    node included. From away the node's ssh is out of reach: with the relay off, nothing reaches
+    the node from outside, so that is a success, with a word on the gateway's lock (the user's
+    choice, 2026-12-08)."""
     failed: list[MuleboxError] = []
+    gateway = "off"
     try:
         remote_pair.ask(config, {"command": "away_off"})
         say("the gateway's lock is off: it holds no connection to the relay")
+    except (ssh.SSHUnavailable, ssh.RemoteTimeout) as exc:
+        gateway = "not reached"
+        failed.append(exc)
     except MuleboxError as exc:
+        gateway = "not switched"
         failed.append(exc)
     relay = "not known"
     if target:
@@ -142,9 +149,15 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
     else:
         say("the VPS is not known here (`--vps <ssh name>` once), so only the gateway was "
             "switched; it alone keeps the node shut")
-    if failed:
+    away_from_home = (relay == "off" and len(failed) == 1
+                      and isinstance(failed[0], (ssh.SSHUnavailable, ssh.RemoteTimeout)))
+    if away_from_home:
+        say("the node's own lock was not reached (away from home, its ssh is out of reach); "
+            "with the relay off nothing reaches the node from outside, and the lock ends by "
+            "itself at its time, or with `mulebox away off` at home")
+    elif failed:
         raise failed[0]
-    return {"away": False, "relay": relay, "vps": target}
+    return {"away": False, "relay": relay, "gateway": gateway, "vps": target}
 
 
 def status(config: ClientConfig, target: str | None,
