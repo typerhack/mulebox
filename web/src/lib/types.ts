@@ -40,6 +40,21 @@ export interface Doing {
   step?: string | null;
   cpu_pct?: number | null;
   download?: Download | null;
+  progress?: Progress | null;
+}
+
+// How far a running job is (coordinator/progress.py): `pct` the figure of the source named,
+// `whole` the whole job's percentage from its stages' usual lengths, null with too little history.
+export interface Progress {
+  pct: number;
+  source: "counter" | "tests" | "stages" | string;
+  runner?: string | null;
+  done?: number | null;
+  total?: number | null;
+  stage?: string | null;
+  runs?: number | null;
+  text: string;
+  whole?: number | null;
 }
 
 // What a running job looks like from outside (docs/design.md, A job that looks stuck): one

@@ -142,7 +142,8 @@ stage took and what passed runs usually take. `usual` is a length from the past,
 so never turn it into a percentage yourself. While a job runs, its `activity.progress` (in
 `status`, the check-ins and `progress` events) gives one where something tells: `pct`, and
 `source`, which says how exact it is: `counter` is the test runner's own count, `tests` and
-`stages` are estimates against past runs. No `progress` means nothing tells; that is no problem. Image pull progress is summarised, so a quiet log during a
+`stages` are estimates against past runs; `whole`, when there, is the whole job's share, an
+estimate. No `progress` means nothing tells; that is no problem. Image pull progress is summarised, so a quiet log during a
 pull is normal. Logs expire after 30 days by default; the job and its stages remain.
 
 A queued job that says "waiting for room" is held back by its `size:` in `.mulebox.yml` (the

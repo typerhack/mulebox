@@ -154,9 +154,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       and a project with no counter falls back to stages without a wrong percentage.
       Built 2026-12-08 (1.80.0), with tests (design.md, Progress): the worker's reading of the
       output in the heartbeat's activity, the figure from the coordinator in `status`, check-ins,
-      `progress` events and `--json`, contract 32 and the skill. Dashboard: data only; three
-      mockups in docs/design-system/progress/ (A recommended) for the user to pick. Open: the
-      pick and the UI, and the "done when" on the real node.
+      `progress` events and `--json`, contract 32 and the skill. Dashboard built
+      2026-12-08 (1.81.0) from the owner's pick (docs/design-system/progress/combined.html, option
+      3): a Progress row on cards, steps above one bar with stage times on the job's page, and the
+      whole job's share. Open: the "done when" on the real node.
 
 - [x] M14.4 The live job page tells a quiet job from a dead page (2026-11-06, 0.65.0)
 - [x] M14.5 A job's page says how it went and goes back to the queue when it ends (2026-11-06, 0.66.0)

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.81.0 - 2026-12-08 - minor
+- Dashboard shows a running job's progress (M14.21, the owner's pick from docs/design-system/progress/combined.html, option 3): a Progress row on its card, one plain bar, solid for a runner's own count and soft for an estimate, with where the figure came from
+- The job's page has a Progress panel: the whole job's figure, its stages as even steps above one bar (first and last flush with its ends), each step's times on pointing or focus, and a "Stage times" table, which stands in for the steps on a narrow screen
+- progress gains `whole`, the whole job's share from the stages done and the current stage's figure at their usual lengths, null without stage history; `pct` and the CLI's lines are unchanged (contract 32, not yet released, notes it)
+
 ## 1.80.0 - 2026-12-08 - minor
 Roadmap M14.21, how far a running job is (design.md, Progress; the user's ask, 2026-12-07):
 - While a job runs, `mulebox status`, the check-ins and a new `progress` event (in `wait`, `check` and `events`, at each tenth) give a percentage named with its source: the test runner's own count (pytest's `[ 45%]`, Playwright's `[120/340]`), else the tests of the runner running now seen against its count in the last passing run of the same job and command, else (cargo with no last pass) the tests its binaries announced so far, else the stages against their usual length over at least 3 passed runs. An estimate never says 100% and says "about"; nothing to go by gives no figure.
