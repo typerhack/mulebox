@@ -2025,7 +2025,7 @@ Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks 
    is the one that counts, as the VPS is the part trusted least.
 
 Both end by themselves at the time given; `mulebox away off` ends them at once, and `mulebox
-away` says what is on and until when, as `--json` too. `away on` turns the gateway's lock on
+away status` says what is on and until when, as `--json` too. `away on` turns the gateway's lock on
 first, with the code, so a wrong code changes nothing on the VPS, then the relay with the
 gateway's end time; a relay that does not start turns the gateway off again. Each switch goes into
 the settings history (`how` away) besides the gateway's audit log. Switching on from outside needs the owner
@@ -2042,8 +2042,9 @@ rule: lowering exposure is free, raising it needs the person.
 | --- | --- |
 | use remote access while it is on; every status as `--json`; `away off`; `relay off`; revoke a device; end sessions | `away on` from outside; pair a device; more projects for a device; raise a limit or a trust length; allow away mode from outside; change 2FA |
 
-An agent that needs the person asks as for more space (Agents asking for more space, above):
-`mulebox away ask --for 8h --why "..."` records the request, and the reply's fix says to ask the
+Not built yet (M27.9 built `away on|off|status`, with the code typed by the person or given by
+them for that one action): an agent that needs the person asks as for more space (Agents asking
+for more space, above): `mulebox away ask --for 8h --why "..."` records the request, and the reply's fix says to ask the
 user for a code (`mulebox away on --code <code>`) or to confirm on the dashboard at home. The
 settings history records who asked and who confirmed.
 
@@ -2132,8 +2133,8 @@ home folders, write access to its store and the entry's folder only, no new priv
   included, may send any request through the sudo rule, so the gateway itself takes `away_on`,
   and a `limits` change that raises any limit, only with the owner's 2FA code in the request
   (exposure.rs; `remote.code_needed`, wrong codes counted with pairing's under `home`); `away_off`,
-  status, lower limits, revoking and `relay_forget` need none. M27.9's `mulebox away` wraps this
-  with the relay's lock and the rules for agents.
+  status, lower limits, revoking and `relay_forget` need none. `mulebox away on|off|status`
+  (M27.9, 1.79.0) wraps this with the relay's lock and the rules for agents.
 - **The relay.** `relay.json` (0600): the relay's address and the home token, set by `mulebox-gateway
   relay set --url <url>`, the token read from the terminal with echo off or from stdin, checked as
   a home token, never printed, logged or answered. Outside TLS to the relay with the web's roots

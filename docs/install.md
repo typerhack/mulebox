@@ -669,6 +669,28 @@ each. Only `slots`, `priority`, `dev`, `keep_cores`, `keep_memory` and the disk 
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.
 
+## Remote access, in order
+
+Using mulebox away from home takes these steps, once, in this order. Each names who does it; an
+agent may run every read-only step and check alone, and shows the user the rest.
+
+| # | Step | Where | Who |
+| --- | --- | --- | --- |
+| 1 | The relay: plan, install, DNS and the check ([relay.md](relay.md), sections 1 to 6) | the VPS | plan and check: an agent; install (sudo), DNS and Cloudflare: the owner |
+| 2 | A home token for the coordinator: `sudo "$(command -v mulebox)" relay home add home` ([relay.md](relay.md), section 7), shown once | the VPS | the owner |
+| 3 | `mulebox setup <node>` at the current version, which puts `mulebox-gateway` and `mulebox-link` in place (The binaries, below) | the dev machine | anyone |
+| 4 | The gateway's own user and 2FA: the sudo step in [The gateway's own user](#pairing-a-dev-machine-for-remote-access), its last line at the node's own terminal with the authenticator app | the node | the owner |
+| 5 | The gateway's upgrader, once ([The gateway upgrades itself](#the-gateway-upgrades-itself)) | the node | the owner (one sudo line) |
+| 6 | The gateway's service and the relay's address with the home token of step 2 ([The gateway's service](#the-gateways-service-remote-access-from-away)) | the node | the owner (sudo) |
+| 7 | Pair each dev machine: `mulebox remote pair` ([Pairing](#pairing-a-dev-machine-for-remote-access)) | the dev machine, at home | the owner (a 2FA code) |
+| 8 | Before leaving: `mulebox away on --for 12h --vps vps-1` | the dev machine, at home | the owner (a 2FA code) |
+| 9 | Away: nothing to change, job commands go through the relay ([Using it from away](#the-gateways-service-remote-access-from-away)) | the dev machine | anyone |
+| 10 | Back home, or when in doubt: `mulebox away off` (no code) | the dev machine | anyone, an agent included |
+
+Steps 6 and 7 must come in this order: a device gets the relay's address and its own relay token
+at pairing, so one paired before step 6 pairs again. At home, `mulebox away status --json` and
+`mulebox remote status --json` say where things stand.
+
 ## Pairing a dev machine for remote access
 
 Remote access (docs/design.md, Remote access through a relay; roadmap M27) lets a dev machine use
@@ -848,7 +870,9 @@ mulebox away off                        # both off now, no code
 `away on` turns the gateway's lock on first (a wrong code changes nothing on the VPS), then gives
 the relay the same end time and starts it; a relay that will not start turns the gateway off
 again. Both end by themselves at that time. Each switch is in the dashboard's settings history.
-The gateway's lock alone, on the node:
+`on` and `status` reach the node over your own ssh, so they work at home only. From away, `away
+off` still stops the relay, which ends every remote session at once, and says the node's lock
+could not be reached; that lock ends at its time. The gateway's lock alone, on the node:
 
 ```
 mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most

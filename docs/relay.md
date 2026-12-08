@@ -8,7 +8,9 @@ it from nothing and a person can check what it did. Examples use the relay's nam
 The relay is one of three parts. The coordinator's gateway connects out to it while away mode is
 on (install.md, The gateway's service), and a paired dev machine's commands go through it by
 themselves when the node does not answer at home (install.md, Using it from away). Installing the
-relay changes nothing for mulebox at home.
+relay changes nothing for mulebox at home. This page is steps 1 and 2 of the whole path;
+[install.md, Remote access, in order](install.md#remote-access-in-order) has the rest, on the node
+and the dev machine.
 
 ## What runs where
 
@@ -37,9 +39,11 @@ installed, it is not started, and it does not start at boot.
 | Step | Who | Root |
 | --- | --- | --- |
 | `mulebox relay plan`, `plan --print`, `plan --uninstall` | an agent, alone | no |
-| `mulebox relay check`, `check --vps`, `status`, `home list` | an agent, alone | no |
-| `mulebox relay off`, `mulebox away off` | an agent, alone: it only lowers exposure | yes (away: no) |
-| `mulebox away on` (from the dev machine) | the owner, or an agent with the owner's code | no |
+| `mulebox relay check`, `check --vps`, `status` | an agent, alone | no |
+| `mulebox relay home list` | read-only, but the homes file is root's: the owner, or an agent with the owner's yes | yes |
+| `mulebox away off` (from the dev machine) | an agent, alone: it only lowers exposure | no |
+| `mulebox away on`, `away status` (from the dev machine, at home) | on: the owner, or an agent with the owner's code; status: an agent, alone | no |
+| `mulebox relay off` | it only lowers exposure, but needs sudo: an agent uses `mulebox away off` instead | yes |
 | `install`, `uninstall`, `on`, `home add|remove`, `cloudflare-ips` | the owner, or an agent with the owner's yes | yes |
 | DNS records and Cloudflare's settings | the owner only | - |
 
@@ -227,8 +231,9 @@ switched off; started by `away on`, it stops by itself when away mode ends. Unin
 rule. A relay installed before 1.79.0 gets it from `relay install` again.
 
 A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
-is for the coordinator's gateway: give it to `relay set` on the node (install.md, The gateway's
-service), where it is asked at the terminal, never on a command line. Keep it secret.
+is for the coordinator's gateway: give it to `mulebox-gateway ... relay set --url
+wss://m.example.com` on the node (install.md, The gateway's service), where it is asked at the
+terminal, never on a command line. Keep it secret.
 `relay home list` shows the homes, `relay home remove <home>` stops its token at its next
 connection, and `relay home add <home> --replace` gives it a new one. A token admits to the relay
 only and gives no right in mulebox.
