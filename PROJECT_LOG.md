@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.83.2 - 2026-12-08 - patch
+- The gateway's and link's CLI tests accept a closed pipe when the program refuses before reading its input: `init_runs_only_at_a_terminal` failed once on the node with BrokenPipe, a race the program exiting first could win
+
 ## 1.83.1 - 2026-12-08 - patch
 - M14.21 done: cargo test progress seen on the real node in the CLI and on the dashboard, after the gate and a build earlier, first against the tests announced so far, then against the count of its last pass
 
