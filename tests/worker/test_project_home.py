@@ -1,6 +1,7 @@
 """A project's home: set up once, kept between jobs, safe from what a job leaves behind."""
 
 import os
+import shutil
 import stat
 import subprocess
 
@@ -10,6 +11,7 @@ from mulebox.common.compose import COMPOSE_FILES_KEY
 from mulebox.common.ids import new_id
 from mulebox.common.safepath import UnsafePath
 from mulebox.worker import project_home as home
+from mulebox.worker import workspace
 
 from .conftest import make_tar
 
@@ -337,3 +339,31 @@ def test_a_job_with_nothing_to_send_says_so_plainly(send):
     tree = send().tree
     (tree / "left-by-a-job.txt").write_text("x")  # a job's leftover is not a deletion
     assert send().deleted == 0
+
+
+def test_a_rewritten_dot_git_never_gives_the_workers_git_a_config(paths, tmp_path):
+    """A job (an isolated one too) writes its folder: a `.git` pointing at a git directory of its
+    own with `core.fsmonitor` would run that command on the node at the next sync."""
+    tree = home.tree_for(paths, "example-app", "main")
+    real = workspace.admin_dir(tree)
+    evil = tree / "evil-git"
+    shutil.copytree(real, evil)
+    (evil / "commondir").write_text(str(evil) + "\n")
+    shutil.copytree(real.parent.parent / "objects", evil / "objects")
+    (evil / "refs").mkdir(exist_ok=True)
+    pwned = tmp_path / "pwned"
+    (evil / "config").write_text(f"[core]\n\tfsmonitor = touch {pwned}\n\tbare = false\n")
+    (tree / ".git").unlink()
+    (tree / ".git").write_text(f"gitdir: {evil}\n")
+    (tree / "a.txt").write_text("x")
+    assert workspace.admin_dir(tree) == real
+    workspace.tree_git(tree, "add", "-A")
+    workspace.tree_git(tree, "status", "--porcelain")
+    assert not pwned.exists()
+
+
+def test_a_folder_the_repository_does_not_know_is_refused(paths, tmp_path):
+    stray = paths.project_home("example-app") / "trees" / "stray"
+    stray.mkdir(parents=True)
+    with pytest.raises(workspace.WorkspaceError, match="not a worktree"):
+        workspace.tree_git(stray, "status")

@@ -118,6 +118,9 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     image = values.pop(isolation.IMAGE_KEY, None)
     values.pop(fresh_paths.KEY, None)  # used before the job's files went in (agent_skip.py)
     _check_names(values, files is not None)
+    if isolation.WALLED in (claim.get("needs") or ()) and files is not None:
+        raise ExecutorError("a compose job sent from away cannot run walled yet; the "
+                            "coordinator refuses one at submit (remote.compose_refused)")
     needs = claim.get("needs") or ()
     cached = caches.for_job(machine.paths, claim["project"], needs)
     own = _host_ports(machine, job_id, names)
@@ -147,7 +150,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
         except Exception as exc:  # noqa: BLE001 - a note must never fail the job
             LOG.warning("could not note the job's images: %s", exc)
     marker = marker or steps.new_marker()
-    isolate = isolation.CAPABILITY in needs
+    walled = isolation.WALLED in needs  # sent from away: isolated whatever else it says
+    isolate = walled or isolation.CAPABILITY in needs
     access = (_access(machine, job_id, ready, extra) if isolate and ready is not None
               else None)
     # an isolated job's compose lines run on the node, before its container (isolated.py)
@@ -159,7 +163,7 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
                    timeout_s=_runtime_limit(claim))
     if isolate:
         spec, notes = _isolate(machine, job_id, claim, spec, image, bins, cached.folders, notes,
-                               first, marker, access)
+                               first, marker, access, walled)
     ports = (f"port {port} is ${name}" for name, port in own.items())
     return spec, (*cached.notes, *ports, *notes)
 
@@ -173,7 +177,8 @@ def _access(machine: Machine, job_id: str, ready: compose_job.ComposeJob,
 def _isolate(machine: Machine, job_id: str, claim: dict[str, Any], spec: RunSpec,
              image: str | None, bins: Sequence[Path], cache_folders: Sequence[Path],
              notes: tuple[str, ...], host_lines: Sequence[str], marker: str,
-             access: isolated.ComposeAccess | None) -> tuple[RunSpec, tuple[str, ...]]:
+             access: isolated.ComposeAccess | None,
+             walled: bool = False) -> tuple[RunSpec, tuple[str, ...]]:
     """The job in its own container (isolated.py); its toolchains and browsers read-only."""
     if machine.docker is None:
         raise ExecutorError("this worker has no Docker to run an isolated job")
@@ -184,6 +189,7 @@ def _isolate(machine: Machine, job_id: str, claim: dict[str, Any], spec: RunSpec
     if PLAYWRIGHT_CAPABILITY in (claim.get("needs") or ()):
         read_only.append(machine.paths.browsers_dir())
     wrapped = isolated.wrap(spec, job_id, machine.name, image=image, bins=bins,
-                            read_write=[repo, *cache_folders], read_only=read_only,
-                            host_lines=host_lines, marker=marker, access=access)
-    return wrapped, (isolated.note(image, bool(cache_folders), access is not None), *notes)
+                            read_write=cache_folders, read_only=[repo, *read_only],
+                            host_lines=host_lines, marker=marker, access=access, walled=walled)
+    return wrapped, (isolated.note(image, bool(cache_folders), access is not None, walled),
+                     *notes)

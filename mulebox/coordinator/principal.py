@@ -19,7 +19,8 @@ from how it reached the node, never from what its message says:
   remote_entry.py), which names it from its certificate, with the projects the gateway's table
   gives it. Only job operations of its projects, and reads filtered to them
   (remote_views.py); a job's files go up only for a job it sent, and its jobs waiting in line
-  are counted against the gateway's limit. The gateway checks the same list first
+  are counted against the gateway's limit. Its jobs run isolated and walled off from the home
+  network, and an Apple or compose job is refused (away_jobs.py). The gateway checks the same list first
   (crates/mulebox-gateway, allow.rs).
 
 Every list denies what it does not name. design.md, A key of mulebox's own, has the table.
@@ -31,6 +32,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from mulebox.common.protocol import Message, MessageType
+from mulebox.coordinator import away_jobs
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.worker_keys import WORKER_MESSAGES
@@ -140,6 +142,8 @@ def _from_away(store: Store, principal: Principal, msg: Message) -> None:
         if body.get("project") not in projects:
             raise refused(principal, f"send jobs of project {body.get('project')!r}",
                           "remote.project_not_allowed")
+        if (cannot := away_jobs.refusal(body)) is not None:
+            raise cannot
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "
                                    "(?, ?)", (principal.name, *_WAITING)).fetchone()[0]
@@ -169,6 +173,8 @@ def stamp(principal: Principal, msg: Message) -> Message:
     if msg.type in (MessageType.SUBMIT, MessageType.HOLD) and (
             "client" in body or principal.role == DEVICE_ROLE):
         body["client"] = principal.name
+    if msg.type is MessageType.SUBMIT and principal.role == DEVICE_ROLE:
+        body = away_jobs.shaped(body)  # isolated and walled, no rerun (away_jobs.py)
     said = body.get("dev_machine")
     if isinstance(said, dict):
         body["dev_machine"] = {**said, "client": principal.name}

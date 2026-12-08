@@ -42,7 +42,10 @@ Away mode on the node (`mulebox remote-gateway away on|off|status`, and its `lim
 user's: `away off` lowers exposure and you may run it; never turn it on or raise a limit (both
 need the user's 2FA code). From
 away, `remote.away_off` and `remote.project_not_allowed` are for the user too; `remote.limit`
-means wait for a job or stream of this dev machine to end.
+means wait for a job or stream of this dev machine to end. A job sent from away runs in a
+container with no home network: it reaches only public addresses, through a proxy mulebox sets
+(`HTTPS_PROXY`), so git over ssh and anything on the LAN fail there; the job's log names what
+was refused. `remote.apple_refused` and `remote.compose_refused`: run that job at home.
 
 The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order. You
 may run `mulebox relay plan` and `mulebox relay status` on the VPS over ssh, `mulebox relay check
@@ -55,9 +58,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 29. Keep it current, in every session, before
+This skill was written for contract schema 30. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 29, run `mulebox skill update`, then read the
+its first line gives a schema higher than 30, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

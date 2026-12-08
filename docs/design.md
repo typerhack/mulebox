@@ -1677,6 +1677,16 @@ teardown of compose jobs removes them, and pause and boost reach it. The project
 repository is mounted too, as the branch tree is a worktree of it. A compose job asking for it
 is refused until part 2.
 
+Fixed in 1.78.0, after Sol's review of M27.8: the project's repository reaches the container
+read-only, and the worker's git in a branch's folder names its git directory from the
+repository's own records (`workspace.tree_git`), as a job could rewrite the folder's `.git` or
+the repository's config to set `core.fsmonitor` or a filter, which the worker's next git command
+would have run on the node. A job with no compose services gets its values on the node only
+renamed (`MULEBOX_CARRIED_<NAME>`, back under their names inside the container), as the node's
+bash and `docker` start it and would honour `LD_PRELOAD` or `DOCKER_CONFIG`; a compose job's door
+runs in an isolated Python. A job in the container can no longer commit or fetch into the
+repository; reading it works.
+
 Part 2, 1.19.0: compose jobs. The job's unit runs, on the node, the lines mulebox writes for a
 compose job (`up --wait` and the report of the services' logs on failure), then makes the
 container with `docker create`, joins it to every network of the job's Compose project, and
@@ -1944,6 +1954,36 @@ the router, other machines and the node's own services. Today an isolated job re
 far as the firewall leaves it, so this is new: a mulebox egress proxy (Decided, 1). A remote job
 that cannot run in a container (an Apple job on a Mac node, which has no `container` level) is
 refused at submit.
+
+**Built (M27.8, 1.78.0).** The coordinator (`coordinator/away_jobs.py`, from principal.py) gives
+every submit of a `device` the needs `isolated` and `walled` and takes out `unisolated`, so a
+project's `isolation: none` does not hold from away; a worker that can isolate offers `walled`
+from 1.78.0, so an older one never claims such a job, and with none that can the refusal says to
+upgrade a node. Refused at submit, before any upload: a job that runs on macOS
+(`remote.apple_refused`) and a compose job (`remote.compose_refused`), as its services and image
+builds use the node's engine, whose networks reach the home network; walling them is a later
+step. The job's network also has no address of the node on its bridge
+(`com.docker.network.bridge.inhibit_ipv4`): an internal network still has one, and through it
+a job reached the node's ssh in a drill. `--from-stage` is dropped from away, as what a rerun takes over is a kept compose job
+made at home. On the worker (`worker/walled.py`), the job's own network is made `--internal`, so its
+container has no route out, and a second network of the job's, with a route out, holds only the
+egress proxy (`worker/egress_proxy.py`, the standard library run by mulebox's image, in a
+container confined like the job's, 256 MB). The proxy joins the job's network as
+`mulebox-egress`, and the job gets `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY`, their lower-case
+forms and `NO_PROXY=localhost,...`; values a project or `job_env` set for those names are not
+passed. It takes `CONNECT` and plain `http://` requests, resolves the name itself, IPv4 only, and
+connects to the address it checked only when every address of the name is public
+(`ipaddress.is_global`, multicast out) and none is the node's own (`hostname -I`), so a name
+that answers otherwise a second time gains nothing. Any port of a public address is allowed: the
+wall is about the home network, not about what the internet offers. Its decisions are its
+container's log; the job's log ends with the destinations it refused. Proxy and networks carry
+the job's labels, so the job's teardown removes them. Not covered: the home's own public
+address, which reaches only what the router already opens to the internet. Seen on the node
+(2026-12-08): PyPI and `git ls-remote` over HTTPS through the proxy; the router, the node's own
+address and a name that does not resolve refused, each named at the end of the log; a direct
+connection, to the internet or the LAN, with no route; no DNS answer for an outside name inside
+the job's network (Docker's resolver there answers container names only); the job's exit code
+kept.
 
 ### Away mode, two locks
 

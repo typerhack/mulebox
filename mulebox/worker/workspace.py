@@ -2,10 +2,17 @@
 
 The project's own files live in its home (project_home.py). Git runs with fixed identity, no
 hooks, no signing and no pager, never through a shell.
+
+In a branch's folder git runs with the folder's git directory named (`tree_git`), never found
+through the folder's own `.git` file: a job writes that folder, an isolated one included, and a
+`.git` it rewrote could point git at a config of its own (`core.fsmonitor`, a filter), which
+would run on the node outside the container. The repository, where the real one is, reaches a
+container read-only (runspec.py).
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -39,11 +46,35 @@ def git(cwd: Path, *args: str) -> bytes:
         proc = subprocess.run(argv, cwd=cwd, capture_output=True, timeout=GIT_TIMEOUT_S,
                               stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise WorkspaceError(f"git {args[0]} failed in {cwd}: {exc}") from exc
+        raise WorkspaceError(f"git {_verb(args)} failed in {cwd}: {exc}") from exc
     if proc.returncode != 0:
         detail = proc.stderr.decode("utf-8", errors="replace").strip()[-500:]
-        raise WorkspaceError(f"git {args[0]} failed in {cwd} (exit {proc.returncode}): {detail}")
+        raise WorkspaceError(f"git {_verb(args)} failed in {cwd} (exit {proc.returncode}): {detail}")
     return proc.stdout
+
+
+def _verb(args: tuple[str, ...]) -> str:
+    return next((a for a in args if not a.startswith("--")), "")
+
+
+def admin_dir(tree: Path) -> Path:
+    """The git directory of a branch's folder `<home>/trees/<name>`, from the repository's own
+    record of where each of its worktrees is (`worktrees/*/gitdir`), not from the folder."""
+    records = tree.parent.parent / "repo.git" / "worktrees"
+    want = os.path.realpath(tree)
+    for record in sorted(records.glob("*/gitdir")) if records.is_dir() else ():
+        try:
+            said = record.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if os.path.realpath(os.path.dirname(said)) == want:
+            return record.parent
+    raise WorkspaceError(f"{tree} is not a worktree of its project's repository")
+
+
+def tree_git(tree: Path, *args: str) -> bytes:
+    """`git` in a branch's folder, with its git directory and work tree named (admin_dir)."""
+    return git(tree, f"--git-dir={admin_dir(tree)}", f"--work-tree={tree}", *args)
 
 
 def job_dir(paths: NodePaths, project: str, job_id: str) -> Path:

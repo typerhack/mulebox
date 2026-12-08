@@ -345,8 +345,16 @@ from the skill alone.
       only what the other side sends (Sol: a write taken is the buffers' word, not the
       peer's; today a relay that drains could keep a session past its device for as long as
       the request's output lasts, nothing more).
-- [ ] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
+- [~] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
+      Built 2026-12-08 (1.78.0), with tests: a device's jobs get the needs `isolated` and
+      `walled` (coordinator/away_jobs.py); a walled job's network is `--internal`, its one way
+      out mulebox's egress proxy (worker/walled.py, egress_proxy.py), public IPv4 only; Apple
+      and compose jobs from away refused at submit. Seen on the node's real Docker with the
+      worker's own script: PyPI and git over HTTPS out, router and node refused, no direct route.
+      Open: a job sent through the relay seen walled on the deployed node (needs away mode, the
+      user's code); compose jobs from away (their services and image builds use the node's
+      engine, whose networks reach the LAN: a choice for the user, design.md, Remote jobs).
 - [ ] M27.9 Away mode: off by default. `mulebox away on --for 12h` (at most 7 days) switches two
       locks together: the relay on the VPS (over SSH to the VPS) and the coordinator's gateway; both
       end by themselves. From outside, only if the owner allowed it, and then with a 2FA code.

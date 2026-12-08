@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.78.0 - 2026-12-08 - minor
+Roadmap M27.8, jobs sent from away walled off from the home network (design.md, Remote jobs):
+- The coordinator gives every job a device sends from away the needs `isolated` and `walled` (a project's `isolation: none` does not hold there), and refuses an Apple job (`remote.apple_refused`) and, for now, a compose job (`remote.compose_refused`) before anything is uploaded; with no node that walls jobs, the refusal says to upgrade one.
+- A Linux worker with Docker offers `walled`: the job's network has no route out, and its only way out is mulebox's egress proxy in a confined container of its own, which reaches public IPv4 addresses only, never the node, its LAN, the router or a VPN's private range, checked on the address it connects to. The job gets `HTTPS_PROXY` and the like, and its log ends with what the proxy refused. Seen on the node's Docker: PyPI and git over HTTPS out, the router and the node refused, no direct route.
+- The walled network has no address of the node on its bridge (an internal network still had one, and a drill reached the node's ssh through it); `--from-stage` is dropped from away, so a job from away never takes over a kept job made at home.
+- Isolated jobs, from home too (found by Sol's review): the project's repository reaches the container read-only, and the worker's git in a branch's folder names its git directory from the repository's records, so a job can no longer give it a config (`core.fsmonitor`) that would run on the node; a job with no compose services gets its values on the node only renamed, so `LD_PRELOAD` and the like no longer act on the bash and `docker` that start its container; the compose door's Python runs isolated (`-I`). A job in the container can no longer commit or fetch into the repository.
+- Contract schema 30; the skill, install.md, troubleshooting.md and the README say what a job from away reaches.
+
 ## 1.77.6 - 2026-12-07 - patch
 - Roadmap M27.19: `relay install` on an installed relay no longer to suggest `home add` (which would cut the coordinator off), and relay.md to say how to upgrade the relay; found upgrading the owner's relay to 1.77.5.
 

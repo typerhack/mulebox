@@ -183,6 +183,8 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again |
 | `remote.not_allowed` | 4 | this is not open from away: only job requests of the device's own projects are (docs/design.md, What a device may do) | run it at home, where the dev machine reaches the node over ssh |
 | `remote.project_not_allowed` | 4 | this device may not use that project from away | a device uses from away the projects it ran at home; run it at home, or ask your user to pair it again at home after that project ran there |
+| `remote.apple_refused` | 4 | a job sent from away cannot run on macOS: a Mac has no container to wall it off from the home network | run it at home, where the dev machine reaches the node over ssh |
+| `remote.compose_refused` | 4 | a compose job cannot be sent from away yet: its services use the node's Docker engine, which reaches the home network | run it at home, or send from away a job of the project without `compose:` |
 | `remote.limit` | 4 | this device is at one of its limits from away (sessions, uploads at once, watch streams or queued jobs) | wait for one of its jobs or streams to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes them |
 | `remote.away_off` | 3 | away mode is off, so the node holds no connection to the relay | ask your user: away mode is turned on at home (`mulebox remote-gateway away on` on the node) |
 | `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session |

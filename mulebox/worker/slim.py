@@ -38,7 +38,7 @@ def is_slim(paths: NodePaths, project: str, folder: str) -> bool:
 
 def ignored(tree: Path) -> list[Path]:
     """What git ignores in the folder, each ignored folder once (not the files in it)."""
-    listing = workspace.git(tree, "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
+    listing = workspace.tree_git(tree, "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
                             "--directory")
     names = {name.decode("utf-8", "surrogateescape").rstrip("/")
              for name in listing.split(b"\0") if name}

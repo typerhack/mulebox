@@ -165,6 +165,12 @@ _ALL = (
     Code("remote.project_not_allowed", REFUSED, "this device may not use that project from away",
          "a device uses from away the projects it ran at home; run it at home, or ask your user "
          "to pair it again at home after that project ran there"),
+    Code("remote.apple_refused", REFUSED, "a job sent from away cannot run on macOS: a Mac has "
+         "no container to wall it off from the home network", "run it at home, where the dev "
+         "machine reaches the node over ssh"),
+    Code("remote.compose_refused", REFUSED, "a compose job cannot be sent from away yet: its "
+         "services use the node's Docker engine, which reaches the home network", "run it at "
+         "home, or send from away a job of the project without `compose:`"),
     Code("remote.limit", REFUSED, "this device is at one of its limits from away (sessions, "
          "uploads at once, watch streams or queued jobs)", "wait for one of its jobs or streams "
          "to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes "

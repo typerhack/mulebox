@@ -52,7 +52,9 @@ from mulebox.common.status import STAGES
 # 29: errors from away (M27.6): remote.not_allowed, remote.project_not_allowed, remote.limit,
 #     remote.away_off, remote.session_ended, remote.session, remote.entry_down, relay.unreachable,
 #     relay.refused; no new command for agents yet (the client's route is M27.7)
-SCHEMA = 29
+# 30: jobs from away run isolated with no home network (M27.8): remote.apple_refused,
+#     remote.compose_refused; proxy variables are set in such a job
+SCHEMA = 30
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

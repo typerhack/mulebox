@@ -72,6 +72,9 @@ code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-
 | `[remote.entry_down]` (exit 1) | The gateway cannot reach the coordinator. On the node: `mulebox service status`, then `mulebox service restart coordinator` ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)) |
 | `[remote.not_allowed]` | That command works at home only: steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands |
 | `[remote.project_not_allowed]` | This dev machine may use from away only projects it ran at home before. Run the project once at home |
+| A job sent from away fails to download or clone, and its log ends with `the proxy refused:` | A job from away reaches public addresses only, through mulebox's proxy ([install.md, Using it from away](install.md#the-gateways-service-remote-access-from-away)). A mirror or registry on the LAN, git over ssh, or a tool that ignores `HTTPS_PROXY` cannot work from away: use a public source, or run it at home |
+| `[remote.apple_refused]` or `[remote.compose_refused]` | An Apple job, and for now a compose job, cannot be walled off from the home network, so it runs at home only |
+| No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later` | Upgrade a Linux node with Docker (`mulebox setup <node>`), or run the job at home |
 | `[remote.revoked]` or `[remote.trust_expired]` | Pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app |
 
 ## Reporting a problem
