@@ -9,6 +9,8 @@
   (toolchain_go.py).
 - uv: the official build from uv's GitHub release, checked against its published SHA-256; python:
   installed by the newest uv toolchain (toolchain_uv.py).
+- bun: the official build from bun's GitHub release, checked against its SHASUMS256.txt
+  (toolchain_bun.py).
 - xcode and simulator: found on a Mac node, never installed (xcode.py, simulator.py); a
   missing one fails the job at once.
 
@@ -33,7 +35,7 @@ from mulebox.common.ids import new_ulid
 from mulebox.common.network_errors import REGISTRY
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.common.config import FOUND_ON_NODE, INSTALLED_BY_JOB
-from mulebox.worker import toolchain_go, toolchain_uv, xcode
+from mulebox.worker import toolchain_bun, toolchain_go, toolchain_uv, xcode
 from mulebox.common.archive import extract_tar
 from mulebox.worker.paths import NodePaths
 
@@ -152,6 +154,13 @@ def _go_build() -> str:
         raise ToolchainError(f"go: {exc}") from exc
 
 
+def _bun_build() -> str:
+    try:
+        return toolchain_bun.build()
+    except (download.DownloadError, KeyError) as exc:
+        raise ToolchainError(f"bun: no build for this machine ({exc})") from exc
+
+
 def _uv_target() -> str:
     try:
         return toolchain_uv.target()
@@ -165,11 +174,10 @@ def _newest_uv(paths: NodePaths) -> Path | None:
 
 
 def _expected_sha(sums: str, filename: str) -> str:
-    for line in sums.splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[1] == filename and re.fullmatch(r"[0-9a-f]{64}", parts[0]):
-            return parts[0]
-    raise ToolchainError(f"{filename} is not listed in SHASUMS256.txt")
+    found = download.sha256_listed(sums, filename)
+    if found is None:
+        raise ToolchainError(f"{filename} is not listed in SHASUMS256.txt")
+    return found
 
 
 def _install_node(paths: NodePaths, version: str, tmp: Path, fetch: Fetch, build: str) -> Path:
@@ -254,6 +262,9 @@ def _install_once(paths: NodePaths, name: str, version: str, fetch: Fetch, run: 
         elif name == "go":
             tree = toolchain_go.install(paths, version, tmp, fetch, build or _go_build(),
                                         ToolchainError)
+        elif name == "bun":
+            tree = toolchain_bun.install(paths, version, tmp, fetch, build or _bun_build(),
+                                         ToolchainError)
         elif name == "uv":
             tree = toolchain_uv.install_uv(paths, version, tmp, fetch, build or _uv_target(),
                                            ToolchainError)

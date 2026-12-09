@@ -154,7 +154,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       first check, its log saying "installing go 1.22.5 on this machine", the test printing
       go1.22.5 (the node's own is 1.26.1). Python with uv built (1.90.0), with tests: a real uv
       0.13.13 and Python 3.12.8 installed by it on the Mac, a venv made and pip run from it.
-      Open: Python on the node, then bun.
+      bun built (1.91.0), with tests: worker/toolchain_bun.py, archive.extract_zip; a real bun
+      1.4.5 installed by it on the Mac, bun and bunx run. Open: Python and bun on the node.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
