@@ -10,6 +10,7 @@ from mulebox.common import storage_policy
 from mulebox.common import fresh_paths, systems
 from mulebox.common.ids import new_id
 from mulebox.common.package_cache import CAPABILITIES as PACKAGE_CACHES
+from mulebox.common.toolchain_names import OFFERED as TOOLCHAINS
 from mulebox.common.protocol import MessageType
 from mulebox.worker import workspace
 from mulebox.worker.agent import FINISHING_POLL_S, HEARTBEAT_S, POLL_S, Agent
@@ -98,7 +99,7 @@ def test_passed_job(agent, fake_link, paths):
     assert free > 0 and load["disk"]["free"] == free  # the fullest of its roots, read once
     assert set(load["disk"]["roots"]) <= set(agent.node.roots)
     assert claim == {"worker": "build-1", "capabilities": ["node", "unisolated", *PACKAGE_CACHES,
-                                                           "fresh-v1", "toolchain-go", *systems.offered()],
+                                                           "fresh-v1", *TOOLCHAINS, *systems.offered()],
                      "free_slots": 1,
                      "toolchains": {}, "version": get_version(),
                      "restarted": True,  # the first claim after a start

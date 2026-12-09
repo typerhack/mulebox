@@ -92,7 +92,7 @@ XCODE = "xcode"
 SIMULATOR = "simulator"
 FOUND_ON_NODE = (XCODE, SIMULATOR)
 # Toolchains a job installs on a node by itself: INSTALLED_BY_JOB, from toolchain_names.py.
-# Anything else, such as python or php, is what the node has, or comes from a container image.
+# Anything else, such as php or ruby, is what the node has, or comes from a container image.
 
 
 def _toolchain(reader: Reader) -> dict[str, str]:
@@ -103,6 +103,9 @@ def _toolchain(reader: Reader) -> dict[str, str]:
                         f"{', '.join(INSTALLED_BY_JOB)}, and a Mac node offers "
                         f"{' and '.join(FOUND_ON_NODE)}. Remove it: jobs use the node's own "
                         f"{name}, or the one in a compose service's image")
+    if "python" in pinned and "uv" not in pinned:
+        reader.fail("toolchain.python", "is installed by uv: pin uv too, such as "
+                    "`uv: \"0.13.13\"`, the version of `uv --version`")
     return pinned
 
 

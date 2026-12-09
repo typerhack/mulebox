@@ -264,5 +264,10 @@ def test_isolation_mistakes_are_config_errors(tmp_path, extra, words):
 def test_a_toolchain_no_job_installs_is_refused(tmp_path):
     """Found by an agent: `python` was accepted, doctor said a job would install it, and the
     job exited 5."""
-    err = error_for(tmp_path, MINIMAL + 'toolchain:\n  python: "3.12"\n')
-    assert "toolchain.python" in str(err) and "installs only node, pnpm, go" in str(err)
+    err = error_for(tmp_path, MINIMAL + 'toolchain:\n  php: "8.3.0"\n')
+    assert "toolchain.php" in str(err) and "installs only node, pnpm, go" in str(err)
+
+
+def test_a_pinned_python_needs_uv_pinned_too(tmp_path):
+    err = error_for(tmp_path, MINIMAL + 'toolchain:\n  python: "3.12.8"\n')
+    assert "toolchain.python" in str(err) and "pin uv too" in str(err)
