@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.6 - 2026-12-09 - patch
+- Roadmap (the user's asks): M27.21, the progress of sending and fetching through the relay, in the CLI, on the job's card and in Active now; M33.6, notices in one place (a notification center with a mark in the header, toasts) in place of the stacking strip, with Fable's opinion first. Docs only
+
 ## 1.96.5 - 2026-12-09 - patch
 - Roadmap: M33.5, dragging a waiting job to its place in the line (the user's ask), with the usual times shown while it moves and a keyboard way too. Docs only
 
