@@ -270,6 +270,30 @@ mulebox service restart coordinator worker dashboard
 (launchd): `install`, `restart <name>...`, `stop <name>...` (and keep them stopped), `status`, and
 `logs [-f] <name>...`.
 
+### Restarting the services
+
+What a plain `mulebox service restart` does to work under way:
+
+- `worker`: its running jobs stop as `interrupted` (exit 75) and are never run again; a dev
+  machine waiting on one prints that. GitHub runs in a container of their own keep running.
+- `coordinator`: running jobs go on, as their worker keeps them; while it is down, a new job,
+  `status` or `queue` gets no answer, and a dev machine waiting on a job reconnects for 4 minutes.
+- `dashboard`: nothing; an open page reconnects.
+
+To restart once the jobs running on this node end, on the node:
+
+```sh
+mulebox service restart --when-idle worker            # follows it; Ctrl-C leaves it to run
+mulebox service restart --when-idle --detach coordinator worker
+```
+
+The restart goes first in line, like an upgrade sent with `mulebox setup --queued`: nothing new
+starts on the node while it waits, the dashboard says "A restart of build-1 waits for 1 job", and
+`mulebox queue` lists it. When the running jobs end it restarts the services in the order given,
+from a process of its own, so a closed terminal or ssh session does not stop it, and then the
+line goes on. `mulebox cancel <id>` takes it back while it waits. It needs the coordinator at
+1.85.0 or later.
+
 The dashboard (`mulebox-dashboard`) is installed and started with the coordinator. It
 reads the queue's database read-only and never changes anything.
 

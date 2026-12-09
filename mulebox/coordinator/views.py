@@ -61,7 +61,9 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
     if job["state"] != JobState.QUEUED or job["kind"] not in ("job", upgrades.UPGRADE_KIND):
         return None
     if job["kind"] == upgrades.UPGRADE_KIND:
-        return (f"it installs once the jobs running on {job['pinned_worker']} end; "
+        verb = ("it restarts " + ", ".join(job["argv"][1:]) if job["job"] == upgrades.RESTART_JOB
+                else "it installs")
+        return (f"{verb} once the jobs running on {job['pinned_worker']} end; "
                 "nothing new starts there meanwhile")
     if job.get("paused"):
         from mulebox.coordinator import pause_notes  # pause_notes needs nothing of this module
@@ -78,7 +80,7 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
     if holds.draining(conn, now):
         return holds.DRAIN_REASON
     if (upgrade := upgrades.ahead_of(conn, job, now, order)) is not None:
-        return (f"an upgrade of {upgrade['pinned_worker']} to {upgrade['branch']} is ahead of it "
+        return (f"{upgrades.what(upgrade)} is ahead of it "
                 f"({upgrade['job_id']})")
     from mulebox.coordinator import node_hold  # node_hold -> views
 

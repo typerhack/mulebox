@@ -1,5 +1,6 @@
 // Every pause in force, as the queue snapshot carries it (coordinator/pauses.py; docs/design.md,
-// Pauses say who and why): a whole-node stop for an upgrade, an upgrade waiting or installing,
+// Pauses say who and why): a whole-node stop for an upgrade, an upgrade or a restart of the
+// services waiting or under way,
 // a hold on a node, a draining machine, a paused project and a paused job. Each says who asked
 // (`by`, or the ready sentence `who`), why, since when and until when. Here: the words the strip
 // says for each, and what Resume does for it (docs/design-system/pauses/, option A).
@@ -7,7 +8,7 @@
 import { clockTime, jobName, plural, shortId } from "./format";
 import type { Job, Machine, QueueSnapshot } from "./types";
 
-export type PauseKind = "node" | "upgrade" | "hold" | "machine" | "project" | "job";
+export type PauseKind = "node" | "upgrade" | "restart" | "hold" | "machine" | "project" | "job";
 export interface PauseBy { agent?: string; session?: string; machine?: string; from?: string; person?: string }
 export interface Pause {
   kind: PauseKind | string;
@@ -17,8 +18,9 @@ export interface Pause {
   why?: string | null;
   at?: number | null;
   until?: number | null;
-  job_id?: string;              // upgrade and hold
-  state?: string;               // upgrade, hold and job
+  job_id?: string;              // upgrade, restart and hold
+  state?: string;               // upgrade, restart, hold and job
+  jobs?: number;                // upgrade and restart: the jobs running on its node, which it waits for
   holds?: string;               // hold: "the whole node", "1 slot"
   project?: string;             // job
 }
@@ -40,7 +42,8 @@ function jobOf(p: Pause, snapshot: QueueSnapshot | null): Job | undefined {
 export function pauseTitle(p: Pause, snapshot: QueueSnapshot | null, machines: Machine[]): string {
   switch (p.kind) {
     case "node": return "Every node is stopped for an upgrade";
-    case "upgrade": return running(p) ? `${p.target} is upgrading` : `An upgrade of ${p.target} waits in line`;
+    case "upgrade": return running(p) ? `${p.target} is upgrading` : `An upgrade of ${p.target} ${waitsFor(p)}`;
+    case "restart": return running(p) ? `${p.target} is restarting its services` : `A restart of ${p.target} ${waitsFor(p)}`;
     case "hold": return running(p) ? `${p.target} is held (${p.holds ?? "the whole node"})` : `A hold of ${p.target} waits in line`;
     case "machine": {
       const busy = machines.find((m) => m.name === p.target)?.jobs.length;
@@ -55,8 +58,12 @@ export function pauseTitle(p: Pause, snapshot: QueueSnapshot | null, machines: M
   }
 }
 
-// The asker's own words, quoted, or a plain fact the coordinator wrote (an upgrade's version).
-export const whyQuoted = (p: Pause) => p.kind !== "upgrade" && p.kind !== "node";
+// "waits for 1 job" while jobs run on its node, else "waits in line" (it waits for its turn).
+const waitsFor = (p: Pause) => (p.jobs ? `waits for ${plural(p.jobs, "job")}` : "waits in line");
+
+// The asker's own words, quoted, or a plain fact the coordinator wrote (an upgrade's version, a
+// restart's services).
+export const whyQuoted = (p: Pause) => p.kind !== "upgrade" && p.kind !== "restart" && p.kind !== "node";
 // A whole-node stop says "an upgrade" when nobody gave a reason: its title says so already.
 export const whyShown = (p: Pause) => (p.kind === "node" && p.why === "an upgrade" ? null : p.why ?? null);
 
@@ -72,6 +79,8 @@ function effectOf(p: Pause, snapshot: QueueSnapshot | null): string {
     case "node": return "Running jobs finish; nothing new starts on any node until the upgrade is done.";
     case "upgrade": return running(p) ? `${p.target} takes jobs again once it is done.`
       : jobOf(p, snapshot)?.waiting_for ?? `It installs once the jobs running on ${p.target} end; nothing new starts there meanwhile.`;
+    case "restart": return running(p) ? `${p.target} takes jobs again once its services are back.`
+      : jobOf(p, snapshot)?.waiting_for ?? `It restarts once the jobs running on ${p.target} end; nothing new starts there meanwhile.`;
     case "hold": return running(p) ? (p.holds && p.holds !== "the whole node" ? "The other slots keep running jobs."
       : `Nothing starts on ${p.target} meanwhile.`) : jobOf(p, snapshot)?.waiting_for ?? "It takes the node when its turn comes.";
     case "machine": return "Its running jobs finish. It takes no new job.";

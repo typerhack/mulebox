@@ -104,6 +104,25 @@ describe("the strip of pauses", () => {
     expect(within(lines()[2]).getByRole("button", { name: "Release build-1" })).toBeTruthy();
   });
 
+  it("says a restart waits for the jobs running on its node, then that it is under way", () => {
+    const RESTART: Pause = { kind: "restart", target: "build-1", job_id: "job-rs", state: "queued", by: {},
+      who: "alice on build-1", why: "restart of coordinator, worker", at: NOW - 30, until: null, jobs: 1 };
+    lay([RESTART], [job("job-rs", { kind: "upgrade", job: "restart",
+      waiting_for: "it restarts coordinator, worker once the jobs running on build-1 end; nothing new starts there meanwhile" })]);
+    render(<TipProvider><PauseStrip /></TipProvider>);
+    const said = lines()[0].textContent ?? "";
+    expect(said).toContain("A restart of build-1 waits for 1 job.");
+    expect(said).toContain("restart of coordinator, worker");
+    expect(said).not.toContain("\u201crestart of");  // the coordinator's fact, not quoted words
+    expect(said).toContain("It restarts coordinator, worker once the jobs running on build-1 end");
+    expect(within(lines()[0]).queryByRole("button")).toBeNull();  // not lifted from the page
+    cleanup();
+    lay([{ ...RESTART, state: "running", jobs: 0 }]);
+    render(<TipProvider><PauseStrip /></TipProvider>);
+    expect(lines()[0].textContent).toContain("build-1 is restarting its services.");
+    expect(lines()[0].textContent).toContain("Build-1 takes jobs again once its services are back.");
+  });
+
   it("resumes a draining machine in two steps, Keep paused first", async () => {
     const server = heldServer(() => ({ machine: "build-2", action: "resume" }));
     lay([NODE]);

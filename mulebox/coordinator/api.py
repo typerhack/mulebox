@@ -195,8 +195,9 @@ def cancel(req: Request) -> Message:
     with req.store.write() as conn:
         before = st.require_job(conn, v.job_id(req.body))
         if before["kind"] == upgrades.UPGRADE_KIND and before["state"] in st.ACTIVE_STATES:
-            raise Conflict(f"upgrade {before['job_id']} is installing; stopping it halfway would "
-                           "leave the machine without mulebox. It ends by itself")
+            raise Conflict(f"{upgrades.what(before)} ({before['job_id']}) is under way; "
+                           "stopping it halfway could leave the machine without mulebox. It "
+                           "ends by itself")
         if before["kind"] == node_hold.HOLD_KIND:
             job = node_hold.release(conn, before, req.now, "cancelled")
         else:

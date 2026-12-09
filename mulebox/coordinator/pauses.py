@@ -6,6 +6,7 @@ job. It shows a pause even when nothing waits behind it, so a pause is never sil
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Any
 
@@ -57,10 +58,14 @@ def whole_node(conn: sqlite3.Connection, now: float) -> list[dict[str, Any]]:
                                          "queued", "starting", "running")).fetchall()
     for row in rows:
         if row["kind"] == upgrades.UPGRADE_KIND:
-            found.append({"kind": "upgrade", "target": row["pinned_worker"], "job_id": row["job_id"],
+            row = dict(row)  # argv is JSON in the table
+            row["argv"] = json.loads(row["argv"] or "[]")
+            restart = row["job"] == upgrades.RESTART_JOB
+            found.append({"kind": "restart" if restart else "upgrade",
+                          "target": row["pinned_worker"], "job_id": row["job_id"],
                           "state": row["state"], "by": {}, "who": row["client"],
-                          "why": f"upgrade to {row['branch']}", "at": row["created_at"],
-                          "until": None})
+                          "why": upgrades.what(row, whole=False), "at": row["created_at"], "until": None,
+                          "jobs": len(upgrades.running_on(conn, row["pinned_worker"]))})
         else:
             note = pause_notes.read(conn, "hold", row["job_id"])
             entry = _entry("hold", row["pinned_worker"], note, None)

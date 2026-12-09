@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.85.0 - 2026-12-09 - minor
+- M16.6: `mulebox service restart --when-idle [--detach] <name>...` on a node: the restart goes first in line as a row like a queued upgrade (`job` "restart"), nothing new starts on the node while it waits, a waiter started apart restarts the services in order once the running jobs end and reports each one's state, and the command follows it until done (Ctrl-C leaves it to run). The coordinator's `upgrade` message takes `restart` and a read-only `look`; a coordinator before 1.85 is named as too old
+- The dashboard's pauses strip shows a restart ("A restart of build-1 waits for 1 job", then "is restarting its services"), and a waiting upgrade says how many jobs it waits for too; a restart row's source reads Restart, its menu Cancel restart
+- install.md, Restarting the services: what a plain restart of the worker, coordinator and dashboard does to running jobs
+
 ## 1.84.2 - 2026-12-09 - patch
 - M27.18 done: v1.84.1 signed with 48 KB of checksums and attestations fetched and no binary, its gateway binary checked against the manifest afterwards
 

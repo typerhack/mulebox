@@ -121,7 +121,7 @@ def test_an_installing_upgrade_is_not_cancelled(store, staging):
     upgrade = line_up(store, staging)["job_id"]
     assert ask(store, staging, action="turn", job_id=upgrade)["go"] is True
     reply = api.handle(store, staging, request("cancel", job_id=upgrade), 1001.0)
-    assert reply.type == "error" and "installing" in reply.body["message"]
+    assert reply.type == "error" and "under way" in reply.body["message"]
 
 
 def test_a_job_behind_it_says_why_it_waits(store, staging):

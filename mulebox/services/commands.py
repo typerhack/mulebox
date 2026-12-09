@@ -1,7 +1,7 @@
 """`mulebox service`: mulebox's own services on this node, the same words on Linux and macOS.
 
     mulebox service install [--config FILE]   write them all, (re)start what node.toml's roles run
-    mulebox service restart <name>...
+    mulebox service restart [--when-idle [--detach]] <name>...   (restart_wait.py)
     mulebox service stop <name>...            and keep them from starting again
     mulebox service status [<name>...]
     mulebox service logs [-f] [<name>...]     journalctl on Linux, the log files on macOS
@@ -37,6 +37,16 @@ def register(sub: argparse._SubParsersAction) -> None:
         cmd.add_argument("names", nargs="+", choices=SERVICES, metavar="name",
                          help=", ".join(SERVICES))
         cmd.set_defaults(func=_each, action=action)
+        if action == "restart":
+            cmd.add_argument("--when-idle", action="store_true",
+                             help="wait for the jobs running here to end; nothing new starts "
+                                  "meanwhile (a plain restart of the worker interrupts them)")
+            cmd.add_argument("--detach", action="store_true",
+                             help="with --when-idle: put it in line and go")
+    wait = actions.add_parser("restart-wait", help="a restart's waiter (run by --when-idle)")
+    wait.add_argument("job_id")
+    wait.add_argument("names", nargs="+", choices=SERVICES, metavar="name")
+    wait.set_defaults(func=_restart_wait)
     status = actions.add_parser("status", help="whether each service runs")
     status.add_argument("names", nargs="*", metavar="name", help=", ".join(SERVICES))
     status.set_defaults(func=_status)
@@ -101,13 +111,32 @@ def _trial(args: argparse.Namespace) -> int:
 
 def _each(args: argparse.Namespace) -> int:
     """`restart` or `stop` on each named service, in the order given."""
+    if getattr(args, "detach", False) and not args.when_idle:
+        print("mulebox: --detach goes with --when-idle", file=sys.stderr)
+        return 2
     try:
+        if getattr(args, "when_idle", False):
+            from mulebox.services import restart_wait
+            return restart_wait.when_idle(args.names, args.detach, _say)
         manager = for_platform()
         for name in args.names:
             getattr(manager, args.action)(name)
     except MuleboxError as exc:
         return _fail(exc)
     return 0
+
+
+def _say(text: str) -> None:
+    print(f"mulebox: {text}", flush=True)
+
+
+def _restart_wait(args: argparse.Namespace) -> int:
+    from mulebox.services import restart_wait
+
+    try:
+        return restart_wait.wait_and_restart(args.job_id, args.names)
+    except MuleboxError as exc:
+        return _fail(exc)
 
 
 def _status(args: argparse.Namespace) -> int:

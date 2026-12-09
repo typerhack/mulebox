@@ -33,7 +33,7 @@ def run_wait(monkeypatch, tmp_path, turns, install_code=0):
     class Paths:
         roots = object()
 
-    monkeypatch.setattr(upgrade_wait, "_open", lambda: (None, link, Paths))
+    monkeypatch.setattr(upgrade_wait, "open_node", lambda: (None, link, Paths))
     monkeypatch.setattr(upgrade_wait.time, "sleep", lambda s: None)
     monkeypatch.setattr(upgrade_wait.safepath, "remove_tree", lambda p, r: removed.append(p))
 
