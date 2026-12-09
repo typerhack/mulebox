@@ -446,6 +446,32 @@ gateway's port are a must), and a fallback through relays (DERP) the owner does 
 - [ ] M30.1 Design note: the gateway listening on the private network's address only, ACLs to
       its port, the same messages and audit; when to pick it over the relay.
 
+## M32: An upgrade you can watch (the user's ask, 2026-12-09; next)
+Seen on the real dashboard during `setup pc --when-idle` to 1.95.0: the strip said every node was
+stopped for an upgrade, but the queue showed no upgrade row (only `setup --queued` has ever made
+one; `--when-idle` is a bare drain since 0.63.0), and while it installed the page showed nothing.
+Asked of Fable and Sol; both agreed: every upgrade one tracked job, whichever way it was sent. The
+strip keeps the effect and who and why; the row shows the progress; no sentence in both.
+- [ ] M32.1 Design note and mockups to pick from: the row waiting (first in line, the jobs it
+      waits for by name, Cancel), installing (its steps, elapsed against the usual), the page while
+      the coordinator restarts (the last card kept, "restarting, this page reconnects by itself",
+      time still counting, nothing invented), and after ("Upgraded to X" in Recent; undone and lost
+      contact told apart); how holding the node changes (row leases in place of the drain, the
+      drain kept for an older coordinator). Done when: the user picked one.
+- [ ] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
+      (a full setup also the Rust programs and the gateway). Done when: on the real node, `setup pc
+      --when-idle` with a job running shows the row first in line and one strip line, and Cancel
+      lets the node go.
+- [ ] M32.3 Steps reported as they happen (prepare, send, install, restart, the 60 s trial, the
+      programs), kept on the node across its own restart. Done when: during a real upgrade the
+      row shows the step under way, and its result is right after the restart.
+- [ ] M32.4 The usual time of an upgrade, per node, from past ones (waiting apart from
+      installing), said with how many it comes from; none known, said so. Done when: the second
+      upgrade shows "usually about N min".
+- [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
+      upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
+      health are checked.
+
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
 optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
