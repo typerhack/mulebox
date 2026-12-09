@@ -23,9 +23,10 @@ from mulebox.client.init_files import IN_SERVICE, Detected, json_file, mapping, 
 from mulebox.client.init_langs import PYTHON_FILES, composer, flutter, python
 from mulebox.common import fresh_paths, package_cache
 
-LOCKFILES = (("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("package-lock.json", "npm"))
+LOCKFILES = (("pnpm-lock.yaml", "pnpm"), ("bun.lock", "bun"), ("bun.lockb", "bun"),
+             ("yarn.lock", "yarn"), ("package-lock.json", "npm"))
 INSTALL = {"pnpm": "pnpm install --frozen-lockfile", "npm": "npm ci",
-           "yarn": "yarn install --frozen-lockfile"}
+           "yarn": "yarn install --frozen-lockfile", "bun": "bun install --frozen-lockfile"}
 CACHE = {"pnpm": package_cache.PNPM, "npm": package_cache.NPM}
 SCRIPTS = (("lint", "lint"), ("typecheck", "typecheck"), ("type-check", "typecheck"),
            ("test", "test"))
@@ -37,7 +38,7 @@ VERSION_TIMEOUT_S = 5
 _EXACT = re.compile(r"v?(\d+\.\d+\.\d+)")
 _MAJOR = re.compile(r"\D*(\d+)")
 _OVERLAY = re.compile(r"(docker-)?compose\.(ci|test)[.-]?[\w-]*\.ya?ml")
-_PACKAGE_MANAGER = re.compile(r"(pnpm|npm|yarn)@(\d+\.\d+\.\d+)")
+_PACKAGE_MANAGER = re.compile(r"(pnpm|npm|yarn|bun)@(\d+\.\d+\.\d+)")
 _NOT_A_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
 
@@ -115,8 +116,8 @@ def _node(root: Path, found: Detected, top: Path) -> None:
     package = json_file(root / "package.json")
     manager, version = _node_manager(root, package)
     _pin(found, "node", _node_version(root, package, top))
-    if manager == "pnpm":
-        _pin(found, "pnpm", version)
+    if manager in ("pnpm", "bun"):  # toolchains a job installs (toolchain_names.py)
+        _pin(found, manager, version)
     elif manager == "yarn":
         found.notes.append("yarn: mulebox has no yarn toolchain, so the machine must have it")
     if not any((root / lock).is_file() for lock, _ in LOCKFILES):

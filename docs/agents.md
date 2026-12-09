@@ -397,12 +397,13 @@ and pull requests.
 
 ```yaml
 project: example-app            # letters, digits, '.', '_', '-'
-toolchain:                      # exact versions, quoted; node, pnpm, go, uv, python install themselves
+toolchain:                      # exact versions, quoted; node, pnpm, go, uv, python, bun install themselves
   node: "22.22.3"
   pnpm: "11.22.0"
   # go: "1.22.5"                # from go.mod; runs with GOTOOLCHAIN=local, so this Go is the one
   # python: "3.12.8"            # from .python-version; installed by uv, so pin uv too; jobs run
   # uv: "0.13.13"               # with UV_PYTHON naming it, and uv downloads no other Python
+  # bun: "1.4.5"                # from packageManager or this computer's bun
   # xcode: "16.2"               # Mac nodes only; the node must have it, a job never installs it
                                 # anything else (python, php) is refused: the node's own is used
 needs: []                       # worker capabilities, e.g. [playwright]

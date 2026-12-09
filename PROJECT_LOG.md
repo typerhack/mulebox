@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.91.0 - 2026-12-09 - minor
+- M16.8, bun: `toolchain: {bun: "1.4.5"}` installs bun from its GitHub release, the zip for the machine (musl where the C library is musl, `baseline` on an x64 CPU without AVX2, as bun's own installer picks), checked against the release's SHASUMS256.txt (worker/toolchain_bun.py); `bunx` links to `bun`; workers offer `toolchain-bun`
+- common/archive.py `extract_zip`: a zip unpacked with the checks a tar gets (no absolute or `..` names, under its prefix, counted against the unpack budget), plain files and folders only, a link refused, a file keeping only its execute bit; `download.sha256_listed` reads a SHASUMS256.txt for node's and bun's
+- `mulebox init` knows bun: `bun.lock` or `bun.lockb`, or `packageManager: bun@x.y.z`, gives `bun install --frozen-lockfile`, `bun run <script>` and a pinned bun
+
 ## 1.90.1 - 2026-12-09 - patch
 - `mulebox wait` checks whether a result is stale only from a checkout on the job's branch: run from the main checkout for a job sent from a worktree of the same project, it compared the main checkout's files with the job's and called a good result stale (seen twice in real use); troubleshooting.md has the warning's entry
 

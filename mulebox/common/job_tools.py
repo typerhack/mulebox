@@ -17,7 +17,8 @@ COMMANDS = ("go", "cargo", "rustc", "python3", "python", "uv", "poetry", "pip", 
             "bundle", "rake", "php", "composer", "swift", "zig", "elixir", "mix", "flutter",
             "dart")
 GIVEN_BY = {"node": ("node", "npm", "npx", "corepack"), "pnpm": ("pnpm",), "go": ("go", "gofmt"),
-            "uv": ("uv", "uvx"), "python": ("python", "python3", "pip", "pip3")}
+            "uv": ("uv", "uvx"), "python": ("python", "python3", "pip", "pip3"),
+            "bun": ("bun", "bunx")}
 _BETWEEN = {"&&", "||", ";", "|", "&", "(", ")"}
 _LEADING = {"env", "exec", "time", "command", "nice", "sudo", "!"}
 
