@@ -52,17 +52,22 @@ class Machine:
     ports: PortPool
     job_env: Mapping[str, str] = field(default_factory=dict)
     job_path: Sequence[str] = ()  # node.toml's, before the service's PATH (config_node.py)
+    search_path: str | None = None  # the whole of it, as tool_path.py finds it; None: not read
 
 
-def following(machine: Machine, job_path: Sequence[str]) -> Machine:
-    """`machine` with node.toml's `job_path` as it now is (a hand edit applies from the next job)."""
-    return machine if tuple(machine.job_path) == tuple(job_path) else dataclasses.replace(
-        machine, job_path=tuple(job_path))
+def following(machine: Machine, job_path: Sequence[str], search_path: str | None = None) -> Machine:
+    """`machine` with node.toml's `job_path` as it now is (a hand edit applies from the next job),
+    and the PATH tool_path.py found with it."""
+    if tuple(machine.job_path) == tuple(job_path) and machine.search_path == search_path:
+        return machine
+    return dataclasses.replace(machine, job_path=tuple(job_path), search_path=search_path)
 
 
 def base_path(machine: Machine) -> str | None:
-    """The `PATH` a job starts from before its toolchains: the machine's `job_path`, then the
-    service's own; None, the service's alone, when node.toml sets none."""
+    """The `PATH` a job starts from before its toolchains: tool_path.py's when read, else the
+    machine's `job_path`, then the service's own; None, the service's alone, for neither."""
+    if machine.search_path:
+        return machine.search_path
     if not machine.job_path:
         return None
     return os.pathsep.join([*machine.job_path, os.environ.get("PATH", os.defpath)])

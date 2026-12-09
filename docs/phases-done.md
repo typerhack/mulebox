@@ -166,6 +166,32 @@ queue and returns the same result as running it locally.
       Done 2026-12-01 (1.54.5): the tag v1.54.4, made in UTC, passed `git tag -v` against the
       allowed signers file and showed verified on GitHub; the release workflow published 1.54.4 to
       PyPI, and `uv tool install mulebox==1.54.4` in an empty folder ran it.
+- [x] M6.7 Problems and their fixes, for agents first (the user's ask, 2026-12-07, after an agent
+      could not post feedback and neither it nor the user could tell why). troubleshooting.md
+      sorted by task (setup, jobs, the node, remote access, feedback), each entry: what you see,
+      in the words an agent would search for; why; the command that confirms it; the fix, and
+      whether it needs the user. A generated docs/errors.md with every error code and its fix,
+      from error_codes.py, with a test that fails when a code has no entry. The skill points to
+      both when something fails with no code, before any work-around, and to feedback when
+      nothing fits. From then on, every bug found in real use adds or updates an entry in the
+      same commit as its fix (AGENTS.md). Done when: a fresh agent, given a node with a setting
+      that blocks one command, finds the cause and the fix from the docs and the skill alone.
+      Built 2026-12-09 (1.86.0), with tests: troubleshooting.md by task, errors.md generated from
+      error_codes.py (common/error_docs.py), the skill and AGENTS.md pointing to both.
+      Tried 2026-12-09 with a fresh agent, the skill and docs only, on three real failures with
+      no code of their own (cargo not found on the node, npm ETIMEDOUT over a VPN, compose
+      `Host is unreachable`): it found the cause, the confirming command, the fix and that each
+      is the user's, for all three; its three notes on what misled it fixed the same day. Open:
+      the real run, on a node whose node.toml blocks one command (the user's node, their call).
+      First real run 2026-12-09 tested nothing: with `job_path` taken out, cargo was still found,
+      as the node's service has `~/.cargo/bin` in its own PATH; and plain `check` gave back the
+      pass from before the change (the skill now says `--again` after a change on the node).
+      Real run 2026-12-09 on the node, nothing changed there: a throwaway Go project failed with
+      `go: command not found` (exit 127), Go being in `/usr/local/go/bin`, which neither
+      `job_path` nor the service's PATH named. The fresh agent, with the skill and docs alone,
+      found the cause, confirmed it over ssh, gave the fix and left it to the user. Its note, that
+      the fix showed a `job_path` the node already had, is in 1.88.0's entry. Done 2026-12-09
+      (1.88.0). The failure itself led to M16.7: jobs now find such a tool by themselves.
 - [x] M6.8 A release page a person can read (the user's ask, 2026-12-07): binaries.yml writes the
       release's notes with a table of which file is for which machine, in plain words (a Mac
       with Apple silicon, an Intel Mac, Linux on Intel or AMD, Linux on ARM; the Linux files are

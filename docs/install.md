@@ -218,11 +218,18 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   in `needs`, and they live in `<cache>/packages/<project>/`. Nothing removes them by itself.
   `mulebox cache list` shows their size, and `mulebox cache clear <project>` removes them,
   with no job of that project running. What sharing means: [agents.md](agents.md), 2a-1.
-- `job_path`: folders of tools installed in a home folder, put before the service's `PATH` for
-  every job run on this machine, such as `job_path = ["~/.cargo/bin", "~/go/bin"]`. The
-  service does not read a shell profile, so rustup's `cargo`, Go or a `uv` installed for one
-  user are otherwise `command not found` in jobs. `~/` is the service user's home; each entry
-  is an absolute folder. Pinned toolchains still come first. It applies from the next job, with
+- Tools: a job finds what you find in a shell on the node, whatever the language. The worker
+  reads the `PATH` an interactive login shell of its user gets (your `~/.profile`, and
+  `~/.bashrc` or `~/.zshrc`, where Go's, rustup's, uv's and nvm's installers write), again
+  every 5 minutes, so a tool you install shows up in jobs by itself. A job's `PATH` is
+  `job_path`, then that shell's, then the service's own, then the usual tool folders that exist
+  (`~/.local/bin`, `~/.cargo/bin`, `/usr/local/go/bin`, `~/go/bin`, `~/.bun/bin`, ...), each
+  folder once and absolute ones only; pinned toolchains still come before all of it. Each worker
+  reports the tools it finds, and `mulebox doctor` warns when a project's commands start with
+  one no node has.
+- `job_path`: folders to put first, for a tool your shell does not find either, or to pick one
+  of two, such as `job_path = ["/opt/tools/bin"]`. `~/` is the service user's home; each entry
+  is an absolute folder. It applies from the next job, with
   no restart. It reaches jobs run on the machine itself, not isolated jobs, which have their
   image's tools, nor GitHub runner jobs. Like `[job_env]` it stays a hand edit on the machine.
   Installing Rust for jobs, with no sudo: `curl --proto '=https' --tlsv1.2 -Sf https://sh.rustup.rs

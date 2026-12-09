@@ -30,7 +30,13 @@ def test_a_claim_records_toolchains_and_version(store, staging):
                                 "toolchains": {"node": ["22.22.3"]}, "version": "1.2.3",
                                 "slots": 1, "disk_free": None, "draining": False, "load": None,
                                 "priority": None, "dev": False, "pending": None,
-                                "health": None}]  # an older worker reports none
+                                "health": None, "commands": None}]  # an older worker: none
+
+
+def test_a_claim_records_the_tools_on_the_node_and_keeps_them(store, staging):
+    claim(store, staging, commands={"go": "/usr/local/go/bin/go"})
+    claim(store, staging)  # an older worker, or one that could not look: what it said stays
+    assert machines(store, staging)["workers"][0]["commands"] == {"go": "/usr/local/go/bin/go"}
 
 
 def test_an_older_worker_reports_nothing_and_keeps_what_it_said(store, staging):
@@ -127,3 +133,8 @@ def test_graph_readings_are_checked_one_by_one():
     assert "cpu" not in got and "memory" not in got and got["disk"] == GRAPHS["disk"]
     assert "cpu" not in validate.load({"load": {"cpu": []}})
     assert "disk" not in validate.load({"load": {"disk": {**GRAPHS["disk"], "roots": ["x" * 40]}}})
+
+
+def test_tools_on_the_node_must_be_absolute_paths(store, staging):
+    reply = claim(store, staging, commands={"go": "bin/go"})
+    assert reply.type is MessageType.ERROR and "commands" in reply.body["message"]

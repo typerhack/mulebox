@@ -55,11 +55,12 @@ def old_db(staging):
 
 def test_version_one_store_is_migrated(old_db, staging):
     with Store(old_db).open() as store:
-        assert store.schema_version() == st.SCHEMA_VERSION == 39
+        assert store.schema_version() == st.SCHEMA_VERSION == 40
         with store.read() as conn:
             assert {"kind", "pinned_worker", "runner", "run_url", "detached", "pin_side",
                     "pin_job", "pin_order", "workflow"} <= columns(conn, "jobs")
             assert {"slots", "toolchains", "version", "draining", "load", "settings", "wanted",
+                    "commands",
                     "wanted_at", "storage"} <= columns(conn, "workers")
             assert {"project", "branch", "created_at"} == columns(conn, "storage_keeps")
             assert {"ask_id", "node", "value", "state", "answer"} <= columns(conn, "setting_asks")
