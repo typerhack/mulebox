@@ -121,15 +121,18 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 
 ## Jobs
 
-### `cargo: command not found` (or `go`, `uv`, `bun`; exit 127) on the node, though it runs in a shell there
-- **Why**: the tool is in a folder (rustup's `~/.cargo/bin`, Go's `/usr/local/go/bin`) which a
-  login shell's profile adds to `PATH` and the mulebox service does not. A job's `PATH` is the
-  node's `job_path`, then the service's own.
-- **Confirm**: `ssh <node> 'ls ~/.cargo/bin /usr/local/go/bin'` shows the tool, and
-  `ssh <node> 'grep job_path ~/.config/mulebox/node.toml'` does not name its folder.
-- **Fix**: on the node, no sudo: `job_path = ["~/.cargo/bin"]` in `~/.config/mulebox/node.toml`,
-  above the first `[table]`; it applies from the next job ([install.md, Node config](install.md#node-config)).
-  Then send the job again. Do not install the tool or add a work-around to the project.
+### `go: command not found` (or `cargo`, `uv`, `bun`; exit 127) on the node, or doctor's `tools` warning
+- **Why**: a job finds what the owner finds in an interactive login shell on the node, plus the
+  usual tool folders and `job_path` (from 1.88.0; [install.md, Node config](install.md#node-config)).
+  So the node lacks the tool, or has it where no shell there finds it. A node on an older
+  mulebox finds only the service's own `PATH` and `job_path`.
+- **Confirm**: `mulebox doctor` names the tool and the nodes without it. On the node,
+  `ssh <node> 'bash -lic "command -v go"'` prints nothing when no shell finds it.
+- **Fix**: install the tool on the node; jobs find it within 5 minutes, with no restart. If it is
+  installed where no shell finds it, add its folder to the list in `job_path` in
+  `~/.config/mulebox/node.toml`, above the first `[table]`, keeping what is there, such as
+  `job_path = ["~/.cargo/bin", "/opt/tools/bin"]`; that applies from the next job. Then
+  `mulebox check --again`. Do not install the tool or add a work-around to the project.
 - **Who**: the user.
 
 ### The job fails on the node and passes on the dev machine

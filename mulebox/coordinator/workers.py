@@ -19,27 +19,29 @@ OFFLINE_AFTER_S = 15.0  # workers poll every 1 s, or heartbeat every 3 s while b
 def upsert(conn: sqlite3.Connection, worker: str, capabilities: list[str],
            free_slots: int, now: float, slots: int | None = None,
            toolchains: dict[str, list[str]] | None = None, version: str | None = None,
-           disk_free: int | None = None, load: dict[str, Any] | None = None) -> None:
+           disk_free: int | None = None, load: dict[str, Any] | None = None,
+           commands: dict[str, str] | None = None) -> None:
     """Record a worker seen at `now`, and what it told of `slots`, `toolchains`, `version`,
-    `disk_free` and `load`."""
+    `disk_free`, `load` and `commands`."""
     conn.execute(
         "INSERT INTO workers (worker, capabilities, free_slots, last_seen, slots, toolchains, "
-        "version, disk_free, load) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "version, disk_free, load, commands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT (worker) DO UPDATE SET capabilities = excluded.capabilities, "
         "free_slots = excluded.free_slots, last_seen = excluded.last_seen, "
         "slots = COALESCE(excluded.slots, workers.slots), "
         "toolchains = COALESCE(excluded.toolchains, workers.toolchains), "
         "version = COALESCE(excluded.version, workers.version), "
         "disk_free = COALESCE(excluded.disk_free, workers.disk_free), "
-        "load = COALESCE(excluded.load, workers.load)",
+        "load = COALESCE(excluded.load, workers.load), "
+        "commands = COALESCE(excluded.commands, workers.commands)",
         (worker, json.dumps(sorted(capabilities)), free_slots, now, slots,
          None if toolchains is None else json.dumps(toolchains, sort_keys=True), version,
-         disk_free, _json(load)),
+         disk_free, _json(load), _json(commands)),
     )
 
 
-def _json(load: dict[str, Any] | None) -> str | None:
-    return None if load is None else json.dumps(load, sort_keys=True)
+def _json(value: dict[str, Any] | None) -> str | None:
+    return None if value is None else json.dumps(value, sort_keys=True)
 
 
 def touch(conn: sqlite3.Connection, worker: str | None, now: float,
@@ -66,7 +68,7 @@ def _decoded(row: sqlite3.Row) -> dict[str, Any]:
     data["capabilities"] = systems.inferred(json.loads(data["capabilities"]))  # older: none named
     tools = data.get("toolchains")  # absent in a read-only view of a store not yet upgraded
     data["toolchains"] = json.loads(tools) if tools else None
-    for name in ("load", "settings", "wanted"):  # settings and wanted: node_settings.py
+    for name in ("load", "settings", "wanted", "commands"):  # settings, wanted: node_settings.py
         value = data.get(name)
         data[name] = json.loads(value) if value else None
     return data
@@ -100,6 +102,7 @@ def report(worker: dict[str, Any], now: float) -> dict[str, Any]:
             "capabilities": worker["capabilities"], "toolchains": worker["toolchains"],
             "version": worker.get("version"), "slots": worker["slots"],
             "disk_free": worker.get("disk_free"), "draining": bool(worker.get("draining")),
+            "commands": worker.get("commands"),
             "priority": (worker.get("settings") or {}).get("priority"),
             "dev": is_dev(worker), "pending": worker.get("wanted") or None,
             "load": worker.get("load") if is_online(worker, now) else None,

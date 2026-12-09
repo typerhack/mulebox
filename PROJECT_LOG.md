@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.88.0 - 2026-12-09 - minor
+- M16.7: a job finds what the owner finds in a shell on the node, whatever the language. The worker reads the PATH of its user's interactive login shell (a login shell alone if that fails; 5 s each, no terminal, read after a mark through `env`), at start, every 5 minutes and when `job_path` changes; a job's PATH is `job_path`, that shell's, the service's own, then the usual tool folders that exist, each once and absolute only (worker/tool_path.py). Before, a Go installed in `/usr/local/go/bin`, or anything put on PATH in `~/.bashrc`, was `command not found` in jobs until the owner added its folder by hand
+- Each worker reports the tools it finds (`commands` with its claims; store schema 40, `workers.commands`), and `mulebox doctor` warns, before any upload, of a tool a project's commands start with that no node running them on the node itself has, with the user's fix (client/doctor_tools.py, common/job_tools.py)
+- M6.7 done: on the real node a fresh agent with the skill and docs alone found why a Go job failed with exit 127, confirmed it and left the fix to the user. troubleshooting.md's entry, the skill and install.md say what a job finds now, and the fix keeps what `job_path` already lists (the agent's note); getting-started.md's table has one row for every installed tool; design.md, Tools on the node; M16.8, more managed toolchains, on the roadmap
+
 ## 1.87.1 - 2026-12-09 - patch
 - M6.8 done: released as 1.87.0, its page on GitHub has the install line, which file is for which machine and program, how to check one, and every change since 1.85.1
 - From M6.7's first real run: the skill says a change on the node is not one of the files `check` compares, so after one, or to see whether a failure is still there, use `--again` (the trial's agent was given back the pass from before the change); troubleshooting.md's `command not found` entry says a job's PATH is `job_path` then the service's own, names Go's `/usr/local/go/bin`, and confirms with the node's `job_path`

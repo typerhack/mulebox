@@ -17,6 +17,7 @@ from mulebox.client import (
     compose_check,
     doctor,
     doctor_sizes,
+    doctor_tools,
     gitinfo,
     report,
     skill_install,
@@ -75,7 +76,9 @@ def _about_machines(project: ProjectConfig | None, facts: Facts) -> list[Finding
     if workers is None:
         return [Finding(doctor.WARN, "machine", "the node's mulebox is too old to say "
                         "what it offers; upgrade it")]
-    return doctor.machines(project, workers) if project else doctor.inventory(workers)
+    if not project:
+        return doctor.inventory(workers)
+    return doctor.machines(project, workers) + doctor_tools.findings(project, workers)
 
 
 def _about_registries(project: ProjectConfig | None, remote: Remote) -> list[Finding]:

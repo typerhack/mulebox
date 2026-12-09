@@ -1499,6 +1499,33 @@ restart.
   it was left (Which node runs a job, above). Runner reservations are pinned to their machine
   and do not use it.
 
+## Tools on the node (M16.7, the user's ask, 2026-12-09)
+
+A job finds what the owner finds in a shell on the node, whatever the language. Before this, a
+job had the service's `PATH` and node.toml's `job_path`; every installer that writes to a shell
+profile (Go's guide, rustup, uv, nvm, sdkman, bun, deno) gave `command not found` until the
+owner added its folder by hand, one language at a time, and an agent could do nothing but ask.
+
+- The worker reads the `PATH` of its user's interactive login shell (`$SHELL -li`), as at an ssh
+  prompt, since many installers write to `~/.bashrc` past its "not interactive" line; a login
+  shell alone if that fails. Every profile is the owner's own, run as the worker's own user;
+  stdin is empty, there is no terminal, each try has 5 s, and only what follows a mark counts,
+  read through `env`, so a profile that prints, or fish, reads the same.
+- It is read at start, every 5 minutes and when `job_path` changes: half a second each, and a
+  tool installed while the worker runs shows up by itself.
+- A job's `PATH`: `job_path` (the owner's word), the shell's, the service's own, then the usual
+  tool folders that exist (for a profile that cannot be read). Each folder once, absolute only:
+  a relative entry would be looked up in the job's folder, among the project's files. Pinned
+  toolchains still come first, so a project's pinned node wins over nvm's.
+- The worker looks up the tools a job's command commonly starts with (common/job_tools.py) on
+  that `PATH` and reports where each is with its claims (`commands`, store schema 40);
+  `mulebox doctor` reads the first word of each part of a project's commands and warns, before
+  any upload, of one no node that would run it on the node itself has. A warning only: the
+  project's own `install` may put it there. Isolated and compose jobs are not judged, as their
+  image has the tools.
+- Left for M16.8: mulebox installing more toolchains itself (Go, Python with uv, bun), pinned per
+  project as node and pnpm are, so an agent can add a language with no sudo.
+
 ## Job usage (M23.8, the user's decisions, 2026-11-25)
 
 Slots are a guess: 2 on a node with 8 cores and 16 GB, whatever its jobs need. Job sizes (M23.2)
