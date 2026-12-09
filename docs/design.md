@@ -1531,7 +1531,14 @@ owner added its folder by hand, one language at a time, and an agent could do no
   `toolchain goX.Y.Z`, else an exact `go X.Y.Z`. A toolchain added after node and pnpm is
   announced (common/toolchain_names.py): a worker that installs it offers `toolchain-go`, and a
   project pinning it needs that, so an older worker never claims the job only to fail it.
-  Python with uv and bun next.
+  Python next (1.90.0): uv is a toolchain (its GitHub release, checked against the `.sha256`
+  beside it; on Linux the static build), and python is installed by the newest uv toolchain
+  (`uv python install`, which checks the download against the SHA-256 built into uv), so a
+  project pinning python pins uv too. The Python goes to one store that never moves, as pip's
+  scripts name their own folder; the version's folder is a link to its install, not to `bin`
+  alone, as a venv looks for the standard library beside the `bin` it was made from. A job
+  pinning python runs with `UV_PYTHON` naming it and `UV_PYTHON_DOWNLOADS=never`. init pins an
+  exact `.python-version`, with this computer's uv. bun next.
 
 ## Job usage (M23.8, the user's decisions, 2026-11-25)
 

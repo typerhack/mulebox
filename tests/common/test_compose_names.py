@@ -6,6 +6,7 @@ import pytest
 
 from mulebox.common import compose
 from mulebox.common.package_cache import CAPABILITIES as PACKAGE_CACHES
+from mulebox.common.toolchain_names import OFFERED as TOOLCHAINS
 from mulebox.common.ids import new_id
 
 BAD_IDS = ["", "job", "job-", "job-short", "*", "job-*", "../job", "att-" + "0" * 26,
@@ -46,20 +47,20 @@ def test_a_tampered_file_list_is_refused(value):
 
 def test_a_worker_reports_compose_by_itself_only_with_docker():
     assert compose.worker_capabilities(("docker", "node"), "darwin") == [
-        "docker", "node", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", "toolchain-go", "macos"]
+        "docker", "node", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
     assert compose.worker_capabilities(("node",), "darwin") == [
-        "node", "unisolated", *PACKAGE_CACHES, "fresh-v1", "toolchain-go", "macos"]
-    assert compose.worker_capabilities((), "darwin") == ["unisolated", *PACKAGE_CACHES, "fresh-v1", "toolchain-go", "macos"]
+        "node", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
+    assert compose.worker_capabilities((), "darwin") == ["unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
 
 
 def test_saying_it_twice_changes_nothing():
     assert compose.worker_capabilities(("docker", "compose-v1"), "darwin") == [
-        "docker", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", "toolchain-go", "macos"]
+        "docker", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
 
 
 def test_a_linux_worker_with_docker_offers_isolated_jobs_by_itself():
     assert compose.worker_capabilities(("docker",), "linux") == [
-        "docker", "compose-v1", "isolated", "walled", "unisolated", *PACKAGE_CACHES, "fresh-v1", "toolchain-go", "linux"]
+        "docker", "compose-v1", "isolated", "walled", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "linux"]
     assert "isolated" not in compose.worker_capabilities(("node",), "linux")
     assert "isolated" not in compose.worker_capabilities(("docker",), "darwin")
 
