@@ -41,3 +41,9 @@ def test_a_pinned_toolchain_gives_its_tools():
                             toolchain={"node": "22.22.3"}, install="npm ci")
     assert doctor_tools.wanted(project) == []
     assert doctor_tools.wanted(ProjectConfig(project="a", jobs={"c": "npm test"})) == ["npm"]
+
+
+def test_a_pinned_go_gives_go():
+    project = ProjectConfig(project="example-app", jobs={"test": "go test ./... && gofmt -l ."},
+                            toolchain={"go": "1.22.5"})
+    assert doctor_tools.wanted(project) == []

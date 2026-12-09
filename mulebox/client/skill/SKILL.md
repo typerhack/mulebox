@@ -304,9 +304,9 @@ different versions, tell the user.
 
 - A job failed: that is a normal result. Read the short failure summary at the end of its
   output first, the full log only if that is not enough, and fix the code.
-- A toolchain will not install: a pinned node or pnpm installs itself on first use (only those:
-  `toolchain:` takes node, pnpm and, on a Mac, xcode and simulator; python, php and the rest come
-  from the node or a compose service's image), and if that fails the error lists the versions the
+- A toolchain will not install: a pinned node, pnpm or go installs itself on first use (only
+  those: `toolchain:` takes node, pnpm, go and, on a Mac, xcode and simulator; python, php and
+  the rest come from the node or a compose service's image), and if that fails the error lists the versions the
   machine has. Use one only if it matches the project; otherwise
   tell the user why it failed.
 - `command not found` (exit 127) for a tool such as `cargo`, `go` or `uv`, or doctor's `tools`

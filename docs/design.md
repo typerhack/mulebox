@@ -1523,8 +1523,15 @@ owner added its folder by hand, one language at a time, and an agent could do no
   any upload, of one no node that would run it on the node itself has. A warning only: the
   project's own `install` may put it there. Isolated and compose jobs are not judged, as their
   image has the tools.
-- Left for M16.8: mulebox installing more toolchains itself (Go, Python with uv, bun), pinned per
-  project as node and pnpm are, so an agent can add a language with no sudo.
+- M16.8, more toolchains a job installs, pinned per project as node and pnpm are, so an agent
+  adds a language with no sudo. Go first (1.89.0): the official build from dl.google.com,
+  checked against the SHA-256 published beside it, unpacked under `<cache>/toolchains/go/`; a
+  job pinning it runs with `GOTOOLCHAIN=local`, so a newer `go` line in go.mod fails with Go's
+  own message instead of a Go downloaded behind the pin. `mulebox init` pins go.mod's
+  `toolchain goX.Y.Z`, else an exact `go X.Y.Z`. A toolchain added after node and pnpm is
+  announced (common/toolchain_names.py): a worker that installs it offers `toolchain-go`, and a
+  project pinning it needs that, so an older worker never claims the job only to fail it.
+  Python with uv and bun next.
 
 ## Job usage (M23.8, the user's decisions, 2026-11-25)
 
