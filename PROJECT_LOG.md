@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.87.0 - 2026-12-09 - minor
+- M6.8: a release's page reads for a person: binaries.yml's new notes job writes it with tools/release_notes.py (read-only rights), and the publish job, which runs nothing from the repository, puts it on the release, also on one made before. It says that most people install with `uv tool install mulebox` and let `mulebox setup` fetch the rest, which file is for which machine in plain words (a Mac with Apple silicon or Intel, Linux on Intel or AMD or on 64-bit ARM, static for every distribution) and which program does what, how to check a file (its SHA-256, `gh attestation verify`, the signed manifest with `mulebox-link verify-release`), and what changed: every PROJECT_LOG.md entry since the release before
+- docs/building.md: building every program from source (`cargo build --release --locked`, static Linux builds with musl) and where each goes; releasing.md follows
+
 ## 1.86.0 - 2026-12-09 - minor
 - M6.7: docs/troubleshooting.md rewritten for agents, sorted by task (setting up and connecting, a project, jobs, the node, remote access, feedback): each entry starts with what you see, in the words printed, then why, a command that confirms it, the fix and who does it; it opens with what to do when something fails, before any work-around
 - docs/errors.md, generated from the error-code table by `python -m mulebox.common.error_docs`: every code by area, with its exit, meaning, fix and whether the fix is the agent's, the user's, or the agent's first; a test fails when the page is not what the table makes. agents.md links it in place of its own copy of the table

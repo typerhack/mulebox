@@ -128,8 +128,12 @@ Only after the user has said to release.
    tag, making the release if there is none; a file already there is never replaced. `mulebox
    setup` downloads its own version's from there (install.md, Pairing a dev machine), so a
    version that is to have remote access is released before it is set up. Check one with `gh
-   attestation verify <file> --repo typerhack/mulebox`. The workflow can also be run by hand (`gh
-   workflow run binaries.yml`) to try a build with no tag: then nothing is published.
+   attestation verify <file> --repo typerhack/mulebox`. Its notes job writes the release's text
+   (tools/release_notes.py: which file is for which machine, how to check one, and every
+   PROJECT_LOG.md entry since the release before), which the publish job puts on the release;
+   building every program from source is [building.md](building.md). The workflow can also be
+   run by hand (`gh workflow run binaries.yml`) to try a build with no tag: then nothing is
+   published.
 5. Sign its manifest, once binaries.yml has put the binaries on the release (Signed manifests,
    below): `python3 tools/sign_release.py v1.1.0`. Nodes upgrade the gateway's service only
    from a signed release.
