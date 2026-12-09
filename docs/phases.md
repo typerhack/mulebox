@@ -279,8 +279,11 @@ from the skill alone.
       answering as before and every address of the name 404 with the relay off; `relay check` from
       the dev machine passed every check with the relay on, a request through the public name
       reaching the relay with the client's address. Found there and fixed 1.69.1: `plan` stopped on
-      a private key only root reads. Open: a second install as root changing nothing, and
-      `uninstall` (on a throwaway name, not the owner's relay).
+      a private key only root reads. Drilled 2026-12-09 (1.95.0) in a throwaway Ubuntu 24.04
+      with systemd and nginx serving a site of its own: a second install as root changed no file;
+      `uninstall` left every nginx file as it was and the other site answering. Found there and
+      fixed 1.95.5: a second install with the plan's own `--expect` always refused. Open: the
+      same on the owner's VPS.
 - [ ] M27.13 The relay as a Docker image (the user's ask, 2026-12-06): a small image of the relay
       published with each release (GitHub's container registry, signed and with build provenance
       like the binaries), and `mulebox relay install --docker` running it in place of the system
