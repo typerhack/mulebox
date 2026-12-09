@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.5 - 2026-12-09 - patch
+- Roadmap: M33.5, dragging a waiting job to its place in the line (the user's ask), with the usual times shown while it moves and a keyboard way too. Docs only
+
 ## 1.96.4 - 2026-12-09 - patch
 - Roadmap: M33, a tidier dashboard (the user's asks): the usual time on a waiting row, the Order window redesigned with tabs and a search, the Storage page sorted into parts, and retired projects (by hand, by an agent or after a time without jobs; a Retired page; retiring frees its folders, caches and images, its history kept; a new job brings one back), each with Fable's (and for retiring Sol's) opinion first. The user's picks recorded: M32.1 option A, M27.10 page B with header mark 1. Docs only
 
