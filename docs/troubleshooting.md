@@ -1,107 +1,383 @@
 # Troubleshooting
 
-Start with `mulebox doctor` in the project's folder: it changes nothing, and it says whether the
-file, the machine and the connection are fine. A failed job ends with a short summary, so read
-the end of its output first; `mulebox logs <job-id> --summary` shows it again. What each exit
-code means: [agents.md, section 1](agents.md#1-everyday-use-project-already-set-up).
+Problems and their fixes, sorted by what you were doing, written first for agents. Each entry
+starts with what you see, in the words mulebox or the system prints, so search this page for a
+line of the output. Then: **Why** it happens, a command that **confirms** it, the **fix**, and
+**who** does it: you (the agent, or whoever runs the command), or the user, who owns the
+machines and their settings.
 
-## Connecting
+## When something fails
 
-| What you see | What to do |
-| --- | --- |
-| `client.toml: file not found` | The dev machine is not set up: [install.md, section 2](install.md#2-install-on-the-dev-machine) |
-| `node unreachable: cannot connect to build-1 over ssh` (exit 3) | Run `ssh build-1 true`. It must succeed and ask nothing. mulebox's ssh never prompts, so log in once by hand to accept the host key, and load a key with a passphrase into your ssh agent. Check `coordinator` in `client.toml` too: the template's `build-1` is an example |
-| `mulebox setup`: `this dev machine does not know a machine called ...` | The name is not one ssh can find. Give what you would type after `ssh`: a `Host` alias from `~/.ssh/config` (with `HostName <address>` under it), an address such as `192.168.1.50`, or `alice@192.168.1.50` |
-| Unreachable (exit 3) or a machine offline after a reboot or a network drop, when it worked before | Its address probably changed: give it a fixed one and update the configs, [README, Give every machine a fixed address](../README.md#give-every-machine-a-fixed-address) |
-| `mulebox setup`: `cannot reach ...` | The name is known but the machine does not answer: check it is on, on this network (or VPN), and runs an ssh server |
-| `mulebox setup`: `cannot log in to ... without a prompt` | The machine answers but refuses the login: copy a key with `ssh-copy-id`, then `ssh <host> true` once |
-| `node.toml: file not found` from `mulebox toolchain` on the dev machine | That command belongs to the node: run it there, [install.md, Toolchains](install.md#toolchains) |
-| An agent in a sandbox (such as Codex) gets exit 3 or `cannot bind` while `ssh build-1 true` works in your own terminal | Your ssh config shares one connection per host (`ControlMaster` with a `ControlPath`), and the sandbox cannot make that socket. Since 1.59.3 mulebox notices it and uses a connection of its own for the agent; upgrade the dev machine. Nothing in your ssh config needs to change |
-| `mulebox doctor` warns that client and node differ | Upgrade the older side: [install.md, Upgrade](install.md#upgrade) |
+1. **The output has a code**, `mulebox: error [<code>]: ...` and `mulebox: fix: ...`: do the fix
+   it prints. [errors.md](errors.md) lists every code, by area, with whose fix it is.
+2. **No code**: search this page for the words you see. A job that failed is a normal result:
+   read the summary at the end of its output first (`mulebox logs <job-id> --summary` shows it
+   again).
+3. **Nothing here fits**: run `mulebox doctor` in the project's folder. It changes nothing, and
+   says whether the project's file, the node and the connection are fine.
+4. **Still nothing**: do not work around it (run the command on the dev machine instead, edit a
+   node's files, install a tool). Tell the user what you ran, what it printed and every job id,
+   and if they want it reported, `mulebox feedback guide` ([Feedback](#feedback)).
+
+Exit codes are in [agents.md, section 1](agents.md#1-everyday-use-project-already-set-up). Every
+bug found in real use adds or updates an entry here, in the same commit as its fix.
+
+## Setting up the dev machine and connecting
+
+### `client.toml: file not found`
+- **Why**: this dev machine was never set up, so mulebox does not know which node to use.
+- **Confirm**: `ls ~/.config/mulebox/client.toml`
+- **Fix**: `mulebox setup <node>` writes it ([install.md, section 2](install.md#2-install-on-the-dev-machine)).
+- **Who**: the user, who knows the node's name.
+
+### `node unreachable: cannot connect to build-1 over ssh` (exit 3)
+- **Why**: mulebox's ssh never prompts: a host key not yet accepted, a key with a passphrase not in
+  the ssh agent, or the template's example name `build-1` left in `client.toml`.
+- **Confirm**: `ssh build-1 true` must succeed and ask nothing; `grep coordinator ~/.config/mulebox/client.toml`.
+- **Fix**: log in once by hand to accept the host key, load the key into the ssh agent, or put the
+  node's real name in `client.toml`.
+- **Who**: the user.
+
+### Exit 3, or a node offline after a reboot or a network drop, when it worked before
+- **Why**: the node's address probably changed.
+- **Confirm**: `ssh <node> true` fails; the router lists the node under a new address.
+- **Fix**: give the node a fixed address and update the configs:
+  [README, Give every machine a fixed address](../README.md#give-every-machine-a-fixed-address).
+- **Who**: the user.
+
+### An agent in a sandbox (such as Codex) gets exit 3 or `cannot bind`, while `ssh build-1 true` works in a terminal
+- **Why**: the ssh config shares one connection per host (`ControlMaster` with a `ControlPath`),
+  and the sandbox cannot make that socket.
+- **Confirm**: `ssh -G build-1 | grep -i controlmaster`
+- **Fix**: since 1.59.3 mulebox uses a connection of its own for the agent: upgrade the dev
+  machine (`uv tool upgrade mulebox`). Nothing in the ssh config needs to change.
+- **Who**: the user.
+
+### `mulebox setup`: `this dev machine does not know a machine called ...`
+- **Why**: the name is not one ssh can find.
+- **Confirm**: `ssh -G <name> | grep '^hostname'` prints the name itself back.
+- **Fix**: give what you would type after `ssh`: a `Host` alias from `~/.ssh/config` (with
+  `HostName <address>` under it), an address such as `192.168.1.50`, or `alice@192.168.1.50`.
+- **Who**: you, with the name from the user.
+
+### `mulebox setup`: `cannot reach ...`
+- **Why**: the name is known but the machine does not answer.
+- **Confirm**: `ping -c 1 <address>`; `ssh <node> true`.
+- **Fix**: check that it is on, on this network (or VPN), and runs an ssh server.
+- **Who**: the user.
+
+### `mulebox setup`: `cannot log in to ... without a prompt`
+- **Why**: the machine answers but refuses the login.
+- **Confirm**: `ssh -o BatchMode=yes <node> true`
+- **Fix**: `ssh-copy-id <node>`, then `ssh <node> true` once.
+- **Who**: the user.
+
+### `mulebox doctor` warns that the dev machine and the node differ
+- **Why**: one side was upgraded and the other not.
+- **Confirm**: `mulebox doctor` names both versions.
+- **Fix**: upgrade the older side: [install.md, Upgrade](install.md#upgrade).
+- **Who**: you for the dev machine if allowed; the node with `mulebox setup <node>`, which the
+  user approves.
+
+### `node.toml: file not found` from `mulebox toolchain` on the dev machine
+- **Why**: that command belongs to the node.
+- **Fix**: run it on the node: [install.md, Toolchains](install.md#toolchains).
+- **Who**: the user.
 
 ## Setting up a project
 
-| What you see | What to do |
-| --- | --- |
-| `no .mulebox.yml here or in any parent directory` (exit 2) | Run it from the project, or write the file: [getting-started.md](getting-started.md#3-set-up-the-project) |
-| `is not inside a git worktree` (exit 2) | mulebox uploads the files git knows about, so the project needs `git init` |
-| `has no commits yet` (exit 2) | Commit once, then run it again. The job records the commit it came from |
-| `no node offers docker` or another need (exit 4) | A person adds it to `capabilities` in `node.toml` and restarts the worker: [install.md, Node config](install.md#node-config) |
-| `toolchain node ... is not installed on this worker` (exit 5) | Install that version on the node, or pin one it lists: [install.md, Toolchains](install.md#toolchains) |
-| `snapshot is ... over the 1.1 GB upload limit` | Add generated folders to `.gitignore`, or to `exclude` in `.mulebox.yml` |
+### `no .mulebox.yml here or in any parent directory` (exit 2)
+- **Why**: the command ran outside the project, or the project has no file yet.
+- **Confirm**: `git rev-parse --show-toplevel` and `ls .mulebox.yml` there.
+- **Fix**: run it from the project, or `mulebox init` writes a first file
+  ([getting-started.md](getting-started.md#3-set-up-the-project)).
+- **Who**: you.
+
+### `is not inside a git worktree` or `has no commits yet` (exit 2)
+- **Why**: mulebox uploads the files git knows about, and records the commit a job came from.
+- **Confirm**: `git status`
+- **Fix**: `git init`, or commit once, then run it again.
+- **Who**: you, if the user is fine with a commit.
+
+### `no node offers docker`, or another need (exit 4)
+- **Why**: the job's `needs` names something no node lists in `capabilities`.
+- **Confirm**: `mulebox doctor` shows what each node offers.
+- **Fix**: add it to `capabilities` in the node's `node.toml` ([install.md, Node config](install.md#node-config)),
+  or change the job's `needs` if it asks for too much.
+- **Who**: the user for the node; you for `.mulebox.yml`.
+
+### `toolchain node ... is not installed on this worker` (exit 5)
+- **Why**: the project pins a version the node lacks and cannot install by itself.
+- **Confirm**: the error lists the versions the node has.
+- **Fix**: pin one it lists if it matches the project; otherwise the version is installed on the
+  node ([install.md, Toolchains](install.md#toolchains)).
+- **Who**: you for the pin; the user for the node.
+
+### `snapshot is ... over the 1.1 GB upload limit`
+- **Why**: build output or data is tracked by git.
+- **Confirm**: `git ls-files | xargs du -ch 2>/dev/null | tail -1`
+- **Fix**: add generated folders to `.gitignore`, or to `exclude` in `.mulebox.yml`.
+- **Who**: you.
 
 ## Jobs
 
-| What you see | What to do |
-| --- | --- |
-| `cargo: command not found` (or `go`, `uv`, `bun`; exit 127) on the node, though it runs in your shell there | The tool is installed in a home folder (rustup's `~/.cargo/bin`), which a login shell's profile adds to `PATH` and the mulebox service does not. Confirm: `ssh <node> 'ls ~/.cargo/bin'`. Fix, on the node, no sudo: add `job_path = ["~/.cargo/bin"]` to `~/.config/mulebox/node.toml`, above the first `[table]`; it applies from the next job ([install.md, Node config](install.md#node-config)). Then send the job again |
-| The job fails on the node and passes on the dev machine | The usual causes: a file git ignores or a `.env` file, which are not uploaded; a tool that is only in your login shell's `PATH` (`command not found`, exit 127, and see [getting-started.md, section 2](getting-started.md#2-decide-where-the-projects-tools-come-from)); or macOS against Linux, such as the case of a file name |
-| `queued, position 1; waiting: no node for this job is online` | Nothing starts until the worker is back: see the node section below |
-| Waiting with no such line | Normal: there is one line for everyone. `mulebox queue` shows it. Use `--detach` to go on working |
-| A running job shows no progress: no bar on its card, no `progress` in `mulebox status <job-id> --json`'s `activity` | Normal: nothing tells how far it is. Progress needs the test runner's own count (pytest's `[ 45%]`, Playwright's `[120/340]`), or a last passing run of the same job and command to count its tests against, or at least 3 passed runs for the stages' usual lengths. It comes once the job has that history; do not work one out from `usual` ([agents.md, 1a](agents.md#1a-time-limits)) |
-| A GitHub job in a slot shows no progress | It needs 3 passed runs of the same repository and job to time its steps by, or the list of steps in the job's message, which the runner writes to its diary first; and a node and coordinator on 1.82 or later (`mulebox doctor` names their versions). It comes on its own after 3 passed runs |
-| Progress says "about" and seems to stand still | An estimate (`source` `tests` or `stages`), not the runner's own count. A stage past its usual length holds there, and an estimate never says 100% while the job runs. The job is judged by its check-ins, not its progress |
-| `stale` warning at the end | You edited files while it ran. The result belongs to the upload, so run it again |
-| Exit 75, `interrupted` | The node restarted or the worker died. Run it again once |
-| Exit 76, `stopped: stuck` | The job did nothing and nobody answered its question. It says nothing about your code: find what hangs, and run it again. |
-| A job's log has expired | Logs are kept for 30 days by default: [install.md, Node config](install.md#node-config) |
-| Containers refused, ports or caches behave oddly | [agents.md, 2a](agents.md#2a-projects-that-need-containers-compose) lists what is refused and why, and how ports and caches work |
+### `cargo: command not found` (or `go`, `uv`, `bun`; exit 127) on the node, though it runs in a shell there
+- **Why**: the tool is in a home folder (rustup's `~/.cargo/bin`), which a login shell's profile
+  adds to `PATH` and the mulebox service does not.
+- **Confirm**: `ssh <node> 'ls ~/.cargo/bin'`
+- **Fix**: on the node, no sudo: `job_path = ["~/.cargo/bin"]` in `~/.config/mulebox/node.toml`,
+  above the first `[table]`; it applies from the next job ([install.md, Node config](install.md#node-config)).
+  Then send the job again. Do not install the tool or add a work-around to the project.
+- **Who**: the user.
+
+### The job fails on the node and passes on the dev machine
+- **Why**, usually: a file git ignores or a `.env` file, which are not uploaded; a tool only in
+  your login shell's `PATH` (exit 127, see [getting-started.md, section 2](getting-started.md#2-decide-where-the-projects-tools-come-from));
+  or macOS against Linux, such as the case of a file name.
+- **Confirm**: `mulebox logs <job-id> --summary`; `git check-ignore -v <file>` for a missing file.
+- **Fix**: commit what the job needs, or make the code work on Linux.
+- **Who**: you.
+
+### `queued, position 1; waiting: no node for this job is online`
+- **Why**: the worker that offers what the job needs is off or stopped.
+- **Confirm**: `mulebox machine list`
+- **Fix**: nothing starts until it is back: see [The node](#the-node).
+- **Who**: the user.
+
+### A job waits with no such line
+- **Why**: normal: there is one line for everyone, other projects and CI share it.
+- **Confirm**: `mulebox queue` shows the line and why each job waits.
+- **Fix**: none; `--detach` lets you go on working.
+- **Who**: nobody.
+
+### A running job shows no progress: no bar on its card, no `progress` in `mulebox status <job-id> --json`'s `activity`
+- **Why**: nothing tells how far it is yet. Progress needs the test runner's own count (pytest's
+  `[ 45%]`, Playwright's `[120/340]`), a last passing run of the same job and command to count its
+  tests against, or 3 passed runs for the stages' usual lengths.
+- **Fix**: none; it comes once the job has that history. Do not work one out from `usual`
+  ([agents.md, 1a](agents.md#1a-time-limits)).
+- **Who**: nobody.
+
+### A GitHub job in a slot shows no progress
+- **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
+  list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.
+- **Confirm**: `mulebox doctor` names their versions.
+- **Fix**: none; it comes after 3 passed runs.
+- **Who**: nobody.
+
+### Progress says "about" and seems to stand still
+- **Why**: an estimate (`source` `tests` or `stages`), not the runner's own count. A stage past its
+  usual length holds there, and an estimate never says 100% while the job runs.
+- **Fix**: none; the job is judged by its check-ins, not its progress.
+- **Who**: nobody.
+
+### `stale` warning at the end
+- **Why**: files were edited while the job ran; the result belongs to the upload.
+- **Fix**: run it again.
+- **Who**: you.
+
+### Exit 75, `interrupted`
+- **Why**: the node restarted, or its worker did (a plain `mulebox service restart worker`
+  interrupts running jobs; [install.md, Restarting the services](install.md#restarting-the-services)).
+- **Fix**: run it again once.
+- **Who**: you.
+
+### Exit 76, `stopped: stuck`
+- **Why**: the job did nothing and nobody answered its question. It says nothing about the code.
+- **Confirm**: `mulebox logs <job-id>` shows the last lines.
+- **Fix**: find what hangs (a prompt, a server that never exits), then run it again.
+- **Who**: you.
+
+### A job's log has expired
+- **Why**: logs are kept for 30 days by default.
+- **Fix**: `log_days` under `[retention]` in the node's `node.toml` keeps them longer ([install.md, Node config](install.md#node-config)).
+- **Who**: the user.
+
+### Containers refused, ports or caches behave oddly
+- **Why** and **fix**: [agents.md, 2a](agents.md#2a-projects-that-need-containers-compose) lists
+  what is refused and why, and how ports and caches work.
 
 ## The node
 
-| Problem | What to do |
-| --- | --- |
-| `git is required` | `sudo apt-get install git` on the machine, then run the same `mulebox setup` again |
-| `Python cannot create virtual environments here` | `sudo apt-get install python3-venv` (or `python3.12-venv`), then rerun the installer |
-| `Python 3.12 or newer is required` | install a newer Python and set `MULEBOX_PYTHON`, e.g. `MULEBOX_PYTHON=python3.12` |
-| `'systemctl --user' does not work` | log in as the user over ssh or a desktop session; `su`/`sudo -u` sessions have no user manager |
-| Services stop after logout or do not start at boot | `loginctl show-user alice -p Linger`; if `Linger=no`, run `sudo loginctl enable-linger alice` |
-| Generated or edited `node.toml` does not validate | the error names the file and the field; fix it and rerun the installer |
-| A service is not running | `mulebox service status` on the node, then `mulebox service restart worker` (or the one that stopped) |
-| Job or worker errors | `mulebox service logs worker coordinator` (journalctl on Linux, `~/Library/Logs/mulebox/` on a Mac); `-f` follows |
-| A Mac node runs nothing after a restart | its services start when its user logs in: turn on automatic login for that user, or log in once |
-| `pip` inside the venv | use `~/.mulebox/venv/bin/python -m pip ...` (the venv is built in a temp folder and moved, so its `bin/pip` script may point at the old path) |
-| Old venvs and copied wheels pile up | everything in `~/.mulebox/tmp/` is safe to delete by hand |
-| `compose:` services cannot reach each other (`Host is unreachable`), or a published port resets, while `docker0` containers work | NetworkManager is managing Docker's `br-*` bridges and detaches their ports. Check with `journalctl -u NetworkManager \| grep detached`; `docker network create` with no mulebox shows the same thing. Fix, as root: put `[keyfile]` and `unmanaged-devices=interface-name:br-*;interface-name:veth*` in a file in `/etc/NetworkManager/conf.d/` and reload NetworkManager. New bridges then work; profiles left from before do no harm |
-| npm, pnpm or `node` fail with `ETIMEDOUT` after about 3 s while `curl` reaches the same address | connections take longer than Node's limit per address (250 ms), as they can over a VPN or a slow network. Add `NODE_OPTIONS = "--network-family-autoselection-attempt-timeout=5000"` under `[job_env]` in `node.toml` and restart the worker |
+### `git is required`, `Python cannot create virtual environments here`, or `Python 3.12 or newer is required` from `mulebox setup`
+- **Why**: the node lacks what the installer needs.
+- **Fix**: `sudo apt-get install git`, or `python3-venv` (or `python3.12-venv`), or a newer Python
+  with `MULEBOX_PYTHON=python3.12`; then the same `mulebox setup` again.
+- **Who**: the user (sudo).
+
+### `'systemctl --user' does not work`
+- **Why**: a `su` or `sudo -u` session has no user manager.
+- **Fix**: log in as the node's user over ssh or a desktop session.
+- **Who**: the user.
+
+### Services stop after logout or do not start at boot
+- **Why**: systemd's linger is off for the node's user.
+- **Confirm**: `loginctl show-user alice -p Linger` says `Linger=no`.
+- **Fix**: `sudo loginctl enable-linger alice`.
+- **Who**: the user (sudo).
+
+### A Mac node runs nothing after a restart
+- **Why**: its services start when its user logs in.
+- **Fix**: turn on automatic login for that user, or log in once.
+- **Who**: the user.
+
+### A generated or edited `node.toml` does not validate
+- **Why**: a field has a wrong value; the error names the file and the field.
+- **Fix**: correct that field, then run the installer again.
+- **Who**: the user.
+
+### A service is not running, or jobs and the worker log errors
+- **Confirm**: `mulebox service status` on the node; `mulebox service logs worker coordinator`
+  (journalctl on Linux, `~/Library/Logs/mulebox/` on a Mac; `-f` follows).
+- **Fix**: `mulebox service restart <name>`. With jobs running, `--when-idle` waits for them
+  ([install.md, Restarting the services](install.md#restarting-the-services)).
+- **Who**: the user.
+
+### A node shows `resting` or `no docker` in `mulebox machine list`
+- **Why**: one of its own checks failed: free space under `min_free`, a folder it cannot write,
+  `git` missing, systemd's user manager not answering (linger off), Docker or Xcode not answering,
+  or three jobs of different projects in a row that could not start (a rest of 10 minutes).
+- **Confirm**: `mulebox machine list` shows what is wrong and the fix under the table.
+- **Fix**: the user fixes it; then `mulebox machine check <name>` checks again at once.
+  Meanwhile `--on` another node that offers what the job needs.
+- **Who**: the user, then you for the check.
+
+### A warning that a node is low on disk
+- **Why**: under 10% of the disk, or 10 GB on a small disk, holding its folders. Under its
+  `min_free` (5 GB unless set) it takes no job until there is room.
+- **Confirm**: `mulebox doctor`; `docker system df` on the node for Docker's share.
+- **Fix**: the node cleans up by its own rules (install.md, Disk use and cleanup on its own).
+  Beyond them, `mulebox project clean` lists branch folders no job used for 14 days and `--yes`
+  removes them; `mulebox project reset <project> --caches` clears a project's package caches.
+  Docker's images are not mulebox's to remove.
+- **Who**: you may list; removing is the user's call.
+
+### `pip` inside the node's venv fails
+- **Why**: the venv is built in a temp folder and moved, so its `bin/pip` script may point at the
+  old path.
+- **Fix**: `~/.mulebox/venv/bin/python -m pip ...`
+- **Who**: the user.
+
+### Old venvs and copied wheels pile up on the node
+- **Fix**: everything in `~/.mulebox/tmp/` is safe to delete by hand.
+- **Who**: the user.
+
+### `compose:` services cannot reach each other (`Host is unreachable`), or a published port resets, while `docker0` containers work
+- **Why**: NetworkManager manages Docker's `br-*` bridges and detaches their ports.
+- **Confirm**: `journalctl -u NetworkManager | grep detached`; `docker network create` with no
+  mulebox shows the same.
+- **Fix**, as root: `[keyfile]` and `unmanaged-devices=interface-name:br-*;interface-name:veth*`
+  in a file in `/etc/NetworkManager/conf.d/`, then reload NetworkManager. New bridges then work.
+- **Who**: the user (root).
+
+### npm, pnpm or `node` fail with `ETIMEDOUT` (`connect ETIMEDOUT`, often in `install:`) while `curl` reaches the same address
+- **Why**: connections take longer than Node's limit per address (250 ms), as over a VPN or a slow
+  network; npm gives up after a few seconds. A node's setting, so it is under The node though the
+  job fails.
+- **Confirm**: `mulebox run -- curl -sI https://registry.npmjs.org` answers.
+- **Fix**: `NODE_OPTIONS = "--network-family-autoselection-attempt-timeout=5000"` under
+  `[job_env]` in `node.toml`, then restart the worker.
+- **Who**: the user.
 
 ## Remote access (from away)
 
-| What you see | What to do |
-| --- | --- |
-| stderr says `going through the relay` while you are at home | The node did not answer on its ssh port within 2 s. `MULEBOX_ROUTE=ssh` forces ssh; check the node is on and on this network |
-| `[remote.away_off]` (exit 3) | Away mode is off on the node. Your user turns it on at home, before leaving: `mulebox away on --for 12h` on the dev machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)) |
-| `[relay.unreachable]` or `[relay.refused]` (exit 3) | Check this network reaches the relay's address (`mulebox remote status`), wait a minute and run it again. A relay switched off answers like this too: away mode ended, or `mulebox away off` ran |
-| `[remote.session]` or `[remote.session_ended]` (exit 3) | Run the command again. An upload or `mulebox fetch` goes on where it stopped |
-| `[remote.entry_down]` (exit 1) | The gateway cannot reach the coordinator. On the node: `mulebox service status`, then `mulebox service restart coordinator` ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)) |
-| `[remote.not_allowed]` | That command works at home only: steering the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands |
-| `[remote.project_not_allowed]` | This dev machine may use from away only projects it ran at home before. Run the project once at home |
-| A job sent from away fails to download or clone, and its log ends with `the proxy refused:` | A job from away reaches public addresses only, through mulebox's proxy ([install.md, Using it from away](install.md#the-gateways-service-remote-access-from-away)). A mirror or registry on the LAN, git over ssh, or a tool that ignores `HTTPS_PROXY` cannot work from away: use a public source, or run it at home |
-| `mulebox away on` fails with `[remote.relay_switch]`, "a password is required" | The relay's VPS has no sudo rule for `mulebox away` (a relay installed before 1.79.0): the owner runs `sudo "$(command -v mulebox)" relay install` there again, which adds it (relay.md, On and off); the gateway's lock was turned off again |
-| `[remote.apple_refused]` or `[remote.compose_refused]` | An Apple job, and for now a compose job, cannot be walled off from the home network, so it runs at home only |
-| No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later` | Upgrade a Linux node with Docker (`mulebox setup <node>`), or run the job at home |
-| `[remote.revoked]` or `[remote.trust_expired]` | Pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app |
+### stderr says `going through the relay` while you are at home
+- **Why**: the node did not answer on its ssh port within 2 s.
+- **Confirm**: `ssh <node> true`
+- **Fix**: check the node is on and on this network; `MULEBOX_ROUTE=ssh` forces ssh.
+- **Who**: you to check; the user if the node is off.
 
-## Reporting a problem
+### `[remote.away_off]` (exit 3)
+- **Why**: away mode is off on the node.
+- **Fix**: the user turns it on at home, before leaving: `mulebox away on --for 12h` on the dev
+  machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)).
+- **Who**: the user.
 
-`mulebox feedback draft <job-id> --summary "what happened"` writes a report with personal details
-removed and sends nothing. Read it before you share it: [agents.md, section 4](agents.md#4-reporting-what-mulebox-could-not-handle).
+### `[relay.unreachable]` or `[relay.refused]` (exit 3)
+- **Why**: this network does not reach the relay, or the relay is off (away mode ended, or
+  `mulebox away off` ran).
+- **Confirm**: `mulebox remote status`
+- **Fix**: wait a minute and run it again; if it stays, ask the user whether away mode is on.
+- **Who**: you, then the user.
 
-## A machine that rests
+### `[remote.session]` or `[remote.session_ended]` (exit 3)
+- **Fix**: run the command again. An upload or `mulebox fetch` goes on where it stopped.
+- **Who**: you.
 
-`mulebox machine list` shows a node `resting` (it takes no job) or `no docker` (it takes only
-jobs without Docker) when one of its own checks fails, with what is wrong and the fix under the
-table. The checks: free space under `min_free`, a folder it cannot write, `git` missing, systemd's
-user manager not answering (linger off), Docker or Xcode not answering, or three jobs of different
-projects in a row that could not start (a rest of 10 minutes). Fix it, then
-`mulebox machine check <name>`: the node checks again at once and takes jobs if all pass.
+### `[remote.entry_down]` (exit 1)
+- **Why**: the gateway cannot reach the coordinator.
+- **Confirm**: on the node, `mulebox service status`.
+- **Fix**: on the node, `mulebox service restart coordinator`
+  ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)).
+- **Who**: the user.
 
-## A warning that a machine is low on disk
+### `[remote.not_allowed]` or `[remote.project_not_allowed]`
+- **Why**: from away only job commands of projects this dev machine ran at home are open; steering
+  the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's
+  commands work at home only.
+- **Fix**: run it at home; a project runs once at home before it works from away.
+- **Who**: you, at home.
 
-Each worker reports the free space of the fullest disk holding its folders. Under 10% of the disk,
-or 10 GB on a small disk, `mulebox doctor` and every command from a project warn, and the node
-cleans up by its own rules (install.md, Disk use and cleanup on its own). Under its `min_free`
-(5 GB unless set) it takes no job until there is room again (the next section). Beyond its rules:
-`mulebox project clean` lists the branch folders no job has used for 14 days, and `--yes` removes
-them; `mulebox project reset <project> --caches` also clears a project's package caches. Docker's
-images are not mulebox's to remove, so `docker system df` on the machine shows what it holds.
+### A job sent from away fails to download or clone, and its log ends with `the proxy refused:`
+- **Why**: a job from away reaches public addresses only, through mulebox's proxy. A mirror or
+  registry on the LAN, git over ssh, or a tool that ignores `HTTPS_PROXY` cannot work there.
+- **Fix**: use a public source, or run it at home.
+- **Who**: you.
+
+### `mulebox away on` fails with `[remote.relay_switch]`, "a password is required"
+- **Why**: the relay's VPS has no sudo rule for `mulebox away` (a relay installed before 1.79.0).
+- **Fix**: on the VPS, `sudo "$(command -v mulebox)" relay install` again adds it (relay.md, On and
+  off); the gateway's lock was turned off again.
+- **Who**: the user.
+
+### `[remote.apple_refused]` or `[remote.compose_refused]`
+- **Why**: an Apple job, and for now a compose job, cannot be walled off from the home network.
+- **Fix**: run it at home.
+- **Who**: you, at home.
+
+### No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later`
+- **Fix**: upgrade a Linux node with Docker (`mulebox setup <node>`), or run the job at home.
+- **Who**: the user.
+
+### `[remote.revoked]` or `[remote.trust_expired]`
+- **Fix**: pair again at home: `mulebox remote pair`, at a terminal, with the authenticator app.
+- **Who**: the user.
+
+## Feedback
+
+Reporting what mulebox could not handle: `mulebox feedback guide` prints the whole procedure, and
+[agents.md, section 4](agents.md#4-reporting-what-mulebox-could-not-handle) explains it. A draft
+sends nothing; posting needs the user's approval of the final file.
+
+### `client.toml has no feedback_repo` (exit 2; before 1.86, `set feedback_repo = "owner/name" in client.toml first`)
+- **Why**: `feedback post` does not know where to open the issue.
+- **Confirm**: `grep feedback_repo ~/.config/mulebox/client.toml`
+- **Fix**: `feedback_repo = "typerhack/mulebox"` in `client.toml`, above the first `[table]`.
+- **Who**: the user (their dev machine's settings).
+
+### `[feedback.failed] the draft holds something private (line N: <kind>); nothing was sent`
+- **Why**: the draft still holds what the scrub removes: this project's name, folder or branch,
+  the user's names, a name the node knows, a private link or address, or a secret. A draft edited
+  by hand often brings one back.
+- **Confirm**: the message names each line and the kind of thing on it.
+- **Fix**: replace each with a placeholder or a plain description, or make a new draft with
+  `mulebox feedback draft`, which scrubs for you; then show the user the final file again.
+- **Who**: you.
+
+### `[github.failed] gh could not open the issue: ...`
+- **Why**: `gh` is not logged in on this dev machine, or its account cannot open issues there.
+- **Confirm**: `gh auth status`
+- **Fix**: the user runs `gh auth login`.
+- **Who**: the user.
+
+### `the draft must start with a # title line`
+- **Why**: the file is not a draft as `feedback draft` writes it.
+- **Fix**: keep the `# title` line at the top, or draft again with `--title`.
+- **Who**: you.
+
+### `feedback post` was refused in a client's project before 1.74
+- **Why**: `feedback_off` in `client.toml` turned feedback off per project. Since then every
+  project may post, and the setting is read and ignored; what keeps a client's details out is the
+  scrub above.
+- **Fix**: upgrade the dev machine (`uv tool upgrade mulebox`).
+- **Who**: the user.

@@ -153,7 +153,9 @@ def test_cli_post_is_off_until_a_repository_is_configured(cli, monkeypatch, caps
     path = folder / "draft.md"
     path.write_text(CLEAN)
     assert main(["feedback", "post", str(path)]) == 2
-    assert sent == [] and "feedback_repo" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert sent == [] and "no feedback_repo" in err
+    assert 'mulebox: fix: for your user: feedback_repo = "typerhack/mulebox"' in err
 
 
 def test_a_project_once_listed_in_feedback_off_posts_with_its_names_kept_out(cli, monkeypatch,

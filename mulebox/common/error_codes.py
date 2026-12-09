@@ -1,9 +1,9 @@
 """Every error code mulebox prints, with its exit code, meaning and default fix: one table.
 
 design.md, Errors with a code and a fix. Codes are dotted words, `area.what`. A released code
-is never renamed or reused; a new case gets a new code. docs/agents.md and `mulebox contract`
-are made from this table, and tests/common/test_error_codes.py ties every code the code names
-to it. The exit codes are the contract's (client/report.py); a code refines one, never
+is never renamed or reused; a new case gets a new code. docs/errors.md (error_docs.py) and
+`mulebox contract` are made from this table, and tests/common/test_error_codes.py ties every
+code the code names to it. The exit codes are the contract's (client/report.py); a code refines one, never
 replaces it.
 """
 
@@ -91,7 +91,9 @@ _ALL = (
     Code("images.unreachable", NOT_STARTED, "the node could not fetch an image over the network",
          "ask your user to check the node's network; `mulebox doctor` checks the registries"),
     Code("install.failed", NOT_STARTED, "the project's `install:` failed, so its code did not run",
-         "read the install output above it; fix the lockfile or the `install:` line"),
+         "read the install output above it; fix the lockfile or the `install:` line. A network "
+         "error there (ETIMEDOUT, ECONNRESET, could not resolve) is the node's: search "
+         "docs/troubleshooting.md for its words"),
     Code("xcode.missing", NOT_STARTED, "the Xcode a job pins is not on the Mac node",
          "`mulebox doctor` lists each Mac's Xcodes; pin one of them with `xcode:`"),
     Code("simulator.missing", NOT_STARTED, "no simulator runtime the job asks for is on the node",

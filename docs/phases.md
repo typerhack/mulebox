@@ -71,7 +71,7 @@ Each in full in [phases-done.md](phases-done.md).
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release, declared by the user (2026-11-11, 1.0.0)
 - [x] M6.6 Signed release tags (2026-12-01, 1.54.5)
-- [ ] M6.7 Problems and their fixes, for agents first (the user's ask, 2026-12-07, after an agent
+- [~] M6.7 Problems and their fixes, for agents first (the user's ask, 2026-12-07, after an agent
       could not post feedback and neither it nor the user could tell why). troubleshooting.md
       sorted by task (setup, jobs, the node, remote access, feedback), each entry: what you see,
       in the words an agent would search for; why; the command that confirms it; the fix, and
@@ -81,6 +81,13 @@ Each in full in [phases-done.md](phases-done.md).
       nothing fits. From then on, every bug found in real use adds or updates an entry in the
       same commit as its fix (AGENTS.md). Done when: a fresh agent, given a node with a setting
       that blocks one command, finds the cause and the fix from the docs and the skill alone.
+      Built 2026-12-09 (1.86.0), with tests: troubleshooting.md by task, errors.md generated from
+      error_codes.py (common/error_docs.py), the skill and AGENTS.md pointing to both.
+      Tried 2026-12-09 with a fresh agent, the skill and docs only, on three real failures with
+      no code of their own (cargo not found on the node, npm ETIMEDOUT over a VPN, compose
+      `Host is unreachable`): it found the cause, the confirming command, the fix and that each
+      is the user's, for all three; its three notes on what misled it fixed the same day. Open:
+      the real run, on a node whose node.toml blocks one command (the user's node, their call).
 - [ ] M6.8 A release page a person can read (the user's ask, 2026-12-07): binaries.yml writes the
       release's notes with a table of which file is for which machine, in plain words (a Mac
       with Apple silicon, an Intel Mac, Linux on Intel or AMD, Linux on ARM; the Linux files are

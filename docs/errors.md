@@ -1,0 +1,199 @@
+# Error codes
+
+Generated from `mulebox/common/error_codes.py` by `python -m mulebox.common.error_docs`: do not
+edit by hand. `mulebox contract` lists the same codes with no network.
+
+mulebox prints an error as `mulebox: error [<code>]: <what happened>`, then `mulebox: fix:
+<what to do>`; with `--json`, `{"error": {"code", "message", "fix", "exit"}}`. The fix it prints
+may be closer than the default below, so do that one first. **Who** says whether the fix is
+yours, the user's (tell them, with the code and the message), or yours first and then theirs if
+it does not help. An error with no code:
+[troubleshooting.md](troubleshooting.md), by the words you see.
+
+## Configuration
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `config.missing` | 2 | no .mulebox.yml here or in a folder above | `mulebox init` writes one for this project | you |
+| `config.invalid` | 2 | .mulebox.yml is not valid | correct the key the message names; `mulebox doctor` checks the whole file | you |
+| `config.client` | 2 | this dev machine's client.toml is missing or not valid | `mulebox setup <host>` writes it; or correct the key the message names | you |
+
+## Using a command
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `usage.invalid` | 2 | the command was not used as it can be | `mulebox <command> --help` shows how | you |
+
+## The project's folder
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `project.snapshot` | 2 | the worktree could not be packed for the node | run it in the project's git worktree, after its first commit | you |
+| `project.not_git` | 2 | the folder is not in a git worktree | run it in the project's git checkout | you |
+| `project.no_commit` | 2 | the repository has no commit yet | commit once, then run it again | you |
+| `project.too_large` | 2 | the worktree is over the node's upload limit | leave build output and data out of git (.gitignore), or name them in `exclude:` | you |
+
+## Reaching the node
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `node.unreachable` | 3 | the node did not answer; the job was not run | `mulebox doctor`, then ask your user to check that the node is on and reachable | you, then the user |
+| `node.timeout` | 3 | the node took too long to answer | run it again; if it keeps happening, `mulebox doctor` | you |
+| `node.connection_lost` | 3 | the live view lost the node; the job goes on there | `mulebox wait <job-id>` gets its result | you |
+| `node.protocol` | 4 | the node's answer could not be read | `mulebox doctor` compares the versions; `mulebox setup <host>` brings the node up | you |
+| `node.refused` | 4 | the node refused the request | read the message; if it is not clear, tell your user | you, then the user |
+| `node.too_old` | 4 | the node's mulebox is too old for what was asked | `mulebox setup <host>` upgrades it to this dev machine's mulebox | you |
+| `node.internal` | 4 | the node failed on the request | run it again once; if it fails again, `mulebox feedback guide` | you |
+| `node.unknown` | 4 | no node has that name | `mulebox machine list` names the nodes | you |
+| `node.config` | 2 | this node's node.toml is missing or not valid | correct the key the message names in node.toml; `mulebox setup <host>` from a dev machine writes it | you |
+| `node.store` | 2 | the coordinator's store could not be opened | `mulebox service status` on the node; `mulebox setup <host>` from a dev machine on the newest mulebox installs or upgrades it | you |
+| `node.unsafe_path` | 1 | mulebox refused a path outside its roots or unsafe to touch | nothing to force: mulebox only writes inside its roots; `mulebox feedback guide` if a path of its own was refused | you |
+
+## What the node refused
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `request.invalid` | 4 | the node found the request not valid | `mulebox <command> --help`; if the command is right, `mulebox feedback guide` | you |
+| `request.not_found` | 4 | what the request names does not exist on the node | check the name: `mulebox queue` lists jobs, `mulebox machine list` nodes, `mulebox projects` projects | you |
+| `request.conflict` | 4 | the request does not fit the state it found | `mulebox queue` shows the state now; try again once it changed | you |
+| `request.too_large` | 4 | the request is over the node's size limit | send less: fewer or smaller files | you |
+
+## Jobs
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `job.not_found` | 4 | the node has no job with that id | `mulebox queue` lists the jobs; an id is printed by `check --detach` | you |
+| `job.no_files` | 4 | the job has no kept files to fetch | name them with `keep:` in .mulebox.yml or `--keep <path>`, then run the job again; kept files stay 7 days (`files_days`) | you |
+| `job.no_node` | 4 | no node offers what the job needs, so it would wait forever | `mulebox doctor` shows what each node offers; change `needs:`, or ask your user to set a node up for it | you, then the user |
+| `job.too_big` | 4 | no node has room for the job's `size:` | lower `size:` in .mulebox.yml; `mulebox machine list` shows each node's cores | you |
+| `job.spec` | 5 | the node could not use the job's settings | `mulebox doctor` checks .mulebox.yml against the node | you |
+| `job.workspace` | 5 | the node could not set up the job's folder | run it again; if it repeats, `mulebox machine check <node>` | you |
+| `job.executor` | 5 | the node could not start the job's process | `mulebox machine check <node>`; ask your user for `mulebox service logs worker` there | you, then the user |
+
+## Setting up a node
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `setup.failed` | 1 | setting up or upgrading the node did not finish | fix what the message names and run the same `mulebox setup` again | you |
+
+## Feedback
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `feedback.failed` | 2 | the feedback draft or post could not be made | read the message; `mulebox feedback guide` has the steps | you |
+
+## A job that could not start
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `start.failed` | 5 | the node could not start the job; no project code ran | run it again; if it fails the same way, `mulebox machine check <node>` | you |
+| `toolchain.failed` | 5 | a pinned toolchain is missing or would not install | pin a version the node has (the log lists them), or check that the version exists | you |
+| `compose.refused` | 5 | the node refuses something in the compose files | `mulebox doctor` shows what the node refuses; change the compose files | you |
+| `docker.failed` | 5 | a Docker command failed on the node | `mulebox machine check <node>`; if Docker is down, ask your user to start it there | you, then the user |
+| `images.unreachable` | 5 | the node could not fetch an image over the network | ask your user to check the node's network; `mulebox doctor` checks the registries | the user |
+| `install.failed` | 5 | the project's `install:` failed, so its code did not run | read the install output above it; fix the lockfile or the `install:` line. A network error there (ETIMEDOUT, ECONNRESET, could not resolve) is the node's: search docs/troubleshooting.md for its words | you |
+| `xcode.missing` | 5 | the Xcode a job pins is not on the Mac node | `mulebox doctor` lists each Mac's Xcodes; pin one of them with `xcode:` | you |
+| `simulator.missing` | 5 | no simulator runtime the job asks for is on the node | `mulebox doctor` lists the runtimes; pin one of them | you |
+| `download.failed` | 5 | a download the job needs failed | run it again; if it repeats, ask your user to check the node's network | you, then the user |
+
+## The node's services
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `service.failed` | 1 | a mulebox service could not be installed or controlled | `mulebox service status` and `mulebox service logs <name>` show why | you |
+
+## The worker
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `worker.link` | 1 | the worker could not reach its coordinator | check `coordinator` in node.toml and that `ssh <coordinator>` works from this node | you |
+| `worker.key_refused` | 2 | a worker key asked for something it may not do | a worker key runs only `mulebox rpc`; set the worker up again with `mulebox setup <worker> --worker-of <coordinator>` | you |
+| `worker.key_invalid` | 2 | the worker's name or public key is not valid | give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin | you |
+
+## This dev machine's key
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `device.key_refused` | 2 | a dev machine's device key asked for something it may not do | a device key runs only mulebox's requests; an owner's request takes the owner's own ssh login, which mulebox's owner commands use by themselves | you, then the user |
+| `device.key_invalid` | 2 | the device's name or public key is not valid | `mulebox device add` on the dev machine makes and sends both | you |
+
+## Remote access (from away)
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `remote.not_installed` | 2 | mulebox-link (dev machine) or mulebox-gateway (node) is not installed | for the owner: `mulebox setup <node>` installs both; docs/install.md, Pairing a dev machine, says what it needs | the user |
+| `remote.store` | 1 | the gateway's store on the node is missing, unsafe or cannot be run as its user | for the owner: the one sudo step in docs/install.md, Pairing a dev machine, makes the gateway's user, store and rule | the user |
+| `remote.internal` | 1 | the gateway failed in a way it did not expect | run it again once; if it fails again, `mulebox feedback guide` | you |
+| `remote.request_invalid` | 4 | the gateway could not read the request | `mulebox doctor`: the dev machine and the node must be on the same mulebox | you |
+| `remote.device_invalid` | 4 | the device's name, key or projects are not valid, or its key is paired under another name | `mulebox remote pair` again; `--name` takes letters, digits, dots, dashes and underscores | you |
+| `remote.not_paired` | 4 | no paired device has that name or key | `mulebox remote list` shows the paired devices; pairing needs your user, at home | you, then the user |
+| `remote.revoked` | 4 | the device was revoked | ask your user to pair it again at home with `mulebox remote pair` | the user |
+| `remote.trust_expired` | 4 | the device's trust ran out (30 days unused or 90 in all) | ask your user to pair it again at home with `mulebox remote pair` | the user |
+| `remote.two_factor_unset` | 2 | 2FA is not set up on the node, so no dev machine can pair yet | for the owner: the last line of the one sudo step in docs/install.md, Pairing a dev machine (`mulebox-gateway ... init`), sets it up at the node's terminal | the user |
+| `remote.code_needed` | 4 | this needs your user: a 2FA code, or the QR code at a terminal | ask your user only if they want this done; they run `mulebox remote pair` themselves, or give you one code for this one action (`--code`) | the user |
+| `remote.relay_switch` | 1 | the relay on the VPS could not be switched by `mulebox away` | for your user: `sudo "$(command -v mulebox)" relay install` again on the VPS writes the rule that lets `mulebox away` switch it with no password; `mulebox relay check <name> --vps <vps>` says what else is wrong | the user |
+| `remote.vps_unknown` | 2 | `mulebox away` does not know the VPS of the relay | give its ssh name once: `mulebox away on --vps <ssh name>` | you |
+| `remote.code_wrong` | 4 | the 2FA code was wrong or already used | ask your user for the code the app shows now; a code works once, for its 30 s | the user |
+| `remote.code_locked` | 4 | too many wrong 2FA codes: none is taken for 15 minutes | wait the time the message gives; `mulebox remote list` works meanwhile | you |
+| `remote.pairing_expired` | 4 | no pairing waits for a code (10 minutes passed, or another began) | `mulebox remote pair` again | you |
+| `remote.not_allowed` | 4 | this is not open from away: only job requests of the device's own projects are (docs/design.md, What a device may do) | run it at home, where the dev machine reaches the node over ssh | you |
+| `remote.project_not_allowed` | 4 | this device may not use that project from away | a device uses from away the projects it ran at home; run it at home, or ask your user to pair it again at home after that project ran there | you, then the user |
+| `remote.apple_refused` | 4 | a job sent from away cannot run on macOS: a Mac has no container to wall it off from the home network | run it at home, where the dev machine reaches the node over ssh | you |
+| `remote.compose_refused` | 4 | a compose job cannot be sent from away yet: its services use the node's Docker engine, which reaches the home network | run it at home, or send from away a job of the project without `compose:` | you |
+| `remote.limit` | 4 | this device is at one of its limits from away (sessions, uploads at once, watch streams or queued jobs) | wait for one of its jobs or streams to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes them | you, then the user |
+| `remote.away_off` | 3 | away mode is off, so the node holds no connection to the relay | ask your user: away mode is turned on at home (`mulebox remote-gateway away on` on the node) | the user |
+| `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session | you |
+| `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node | you |
+| `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node, then `mulebox service restart coordinator`; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service) | the user |
+
+## The relay
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `relay.unreachable` | 3 | the relay did not answer, or its address is not valid | check this network reaches the relay's address (`mulebox remote status`), then again | you |
+| `relay.refused` | 3 | the relay refused the connection (over its limits, or not accepted by the node) | wait a minute and run it again | you |
+| `relay.not_root` | 2 | this relay command changes the VPS and needs root | for the owner, on the VPS: `sudo "$(command -v mulebox)" relay <command> ...` | the user |
+| `relay.unsupported` | 2 | the relay runs on a Linux VPS with systemd | use a Linux VPS with systemd (docs/relay.md) | you |
+| `relay.web_server` | 2 | no single web server (nginx or Caddy) serves the VPS's ports 80 and 443, or its configuration fails its own check | `--web-server nginx` or `--web-server caddy` names it; mulebox installs none | you |
+| `relay.name_taken` | 4 | another site of the web server already serves the relay's name | give the relay a name of its own, such as a new subdomain | you |
+| `relay.conflict` | 4 | a file mulebox did not write is where install would write | move that file away if it is not needed, or add the site by hand from `mulebox relay plan --print` | you |
+| `relay.dns` | 4 | the relay's name has no DNS record, or points elsewhere | for the owner: an A record for the name to the VPS (docs/relay.md), then `mulebox relay plan` again | the user |
+| `relay.plan_changed` | 4 | the VPS changed since the plan given to install was made | `mulebox relay plan` again, read it, then `install --expect <its digest>` | you |
+| `relay.check` | 1 | a check of `mulebox relay check` failed | each failed check names its own fix; `mulebox relay check` again after it | you |
+| `relay.name` | 2 | the relay's name is not a domain name, or no public address was found to make one | give `--name m.example.com`, or `--ip <the VPS's public IPv4>` for a name under sslip.io | you |
+| `relay.not_installed` | 2 | the relay is not installed on this machine | for the owner, on the VPS: `mulebox relay install`; docs/relay.md | the user |
+| `relay.config` | 2 | the relay's settings file is not valid | correct the key the message names in /etc/mulebox-relay/relay.json; `mulebox-relay check` checks it | you |
+| `relay.web_check` | 1 | the web server's own check refused the relay's site; every change was put back | read the web server's message; `sudo nginx -t` or `caddy validate --config /etc/caddy/Caddyfile` shows it again | you |
+| `relay.certificate` | 1 | the relay's certificate could not be had | check that the name's DNS record points at the VPS and port 80 reaches it; or give `--cert` and `--key` (docs/relay.md) | you |
+| `relay.home` | 4 | no home has that name, or one has it already | `mulebox relay home list` shows the homes; `--replace` gives one a new token | you |
+| `relay.state` | 1 | the relay's folder or homes file is missing or unsafe | for the owner: `mulebox relay install` again makes /var/lib/mulebox-relay (mode 700, the relay's user) | the user |
+| `relay.listen` | 1 | the relay could not listen on its address | another program holds the port: give `mulebox relay install --port <port>` | you |
+| `relay.failed` | 1 | a step of the relay's install or service failed | read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS show the relay's state | you |
+
+## The dashboard
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `dashboard.lan` | 2 | the dashboard's LAN mode is not ready | set `lan_range` and `lan_address` under [dashboard] in node.toml | you |
+| `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` | you |
+
+## GitHub runners
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `runner.usage` | 2 | the runner command was not used as it can be | `mulebox runner <command> --help` shows how | you |
+| `runner.failed` | 1 | a runner operation failed on the node | `mulebox runner list`; `mulebox service logs worker` on the node shows why | you |
+| `runner.download` | 1 | the GitHub runner could not be downloaded or checked | run it again; if it repeats, ask your user to check the node's network | you, then the user |
+| `runner.place` | 1 | an isolated runner's container could not be made or run | `mulebox machine check <node>`; Docker must answer on the node | you |
+| `runner.refused_run` | 1 | the runner refused a run not from its own accounts | nothing on this runner: such a run belongs on GitHub's machines | you |
+| `github.failed` | 4 | `gh` or GitHub refused or could not answer | `gh auth status` shows the login; the account must be an admin of the repository | you |
+| `hook.failed` | 1 | a runner hook could not hold a build slot | re-run the job on GitHub; `mulebox service logs worker` on the node shows why | you |
+| `hook.refused` | 1 | the coordinator refused the runner's slot | `mulebox queue` and `mulebox machine list` show what the node holds; re-run the job | you |
+| `hook.ended` | 1 | the runner's reservation ended before it got a slot | re-run the job on GitHub; `mulebox queue` shows what ended it | you |
+| `hook.timeout` | 1 | the runner waited too long for a build slot | `mulebox queue` shows what holds the slots; raise MULEBOX_HOOK_TIMEOUT_MIN if it should wait longer | you |
+
+## A fault in mulebox
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `mulebox.internal` | 1 | mulebox failed in a way it did not expect | run it again with MULEBOX_DEBUG=1 for the trace, then `mulebox feedback guide` | you |
