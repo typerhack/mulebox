@@ -171,8 +171,8 @@ _ALL = (
          "device's own projects are (docs/design.md, What a device may do)",
          "run it at home, where the dev machine reaches the node over ssh"),
     Code("remote.project_not_allowed", REFUSED, "this device may not use that project from away",
-         "a device uses from away the projects it ran at home; run it at home, or ask your user "
-         "to pair it again at home after that project ran there"),
+         "your user picks a device's projects at home (`mulebox remote projects`); away, one "
+         "code from them adds this one: ask once, then `mulebox check --code <code>`"),
     Code("remote.apple_refused", REFUSED, "a job sent from away cannot run on macOS: a Mac has "
          "no container to wall it off from the home network", "run it at home, where the dev "
          "machine reaches the node over ssh"),

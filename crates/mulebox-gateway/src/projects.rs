@@ -1,0 +1,153 @@
+//! Which projects a device may use from away, picked by the owner (design.md, Decided, 3; M27.14).
+//! At home the owner reads and sets a device's list (`projects`); adding any project raises
+//! exposure, so it takes the owner's 2FA code, and taking projects off takes none. From away, a
+//! submit of a project not on the list is refused with `remote.code_needed`, and the same submit
+//! with one code (`project_code`) adds it: on the list, it never asks again.
+
+use serde_json::{Value, json};
+
+use crate::audit::{self, Record};
+use crate::devices::{self, Devices};
+use crate::store::Store;
+use crate::{Error, Now, Settings, exposure, pairing};
+
+fn not_paired(name: &str) -> Error {
+    Error::refused(
+        "remote.not_paired",
+        format!("no paired device is called {name:?}"),
+    )
+}
+
+/// The live device `name`'s projects.
+///
+/// # Errors
+/// `remote.not_paired`, or a store that does not read.
+pub fn read(store: &Store, name: &str) -> Result<Value, Error> {
+    let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let device = table.live(name).ok_or_else(|| not_paired(name))?;
+    Ok(json!({"device": name, "projects": device.projects}))
+}
+
+/// Sets the live device `name`'s projects to `wanted`; a list that adds any asks `code`.
+///
+/// # Errors
+/// `remote.not_paired`, `remote.device_invalid` for a list that is not valid, or the code's
+/// refusals (exposure.rs).
+pub fn set(
+    store: &Store,
+    name: &str,
+    wanted: Vec<String>,
+    code: Option<&str>,
+    by: &str,
+    now: Now,
+    s: &Settings,
+) -> Result<Value, Error> {
+    let mut wanted = pairing::checked_projects(wanted)?;
+    wanted.sort();
+    wanted.dedup();
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let had = table
+        .live(name)
+        .ok_or_else(|| not_paired(name))?
+        .projects
+        .clone();
+    let added: Vec<&String> = wanted.iter().filter(|p| !had.contains(p)).collect();
+    if !added.is_empty() {
+        exposure::require_code(
+            store,
+            code,
+            "letting a device use more projects",
+            by,
+            now,
+            s,
+        )?;
+    }
+    let detail = format!("projects: {}", wanted.join(", "));
+    write(
+        store,
+        &mut table,
+        name,
+        wanted.clone(),
+        "projects_set",
+        &detail,
+        by,
+        now,
+    )?;
+    Ok(json!({"device": name, "projects": wanted, "added": added}))
+}
+
+/// Adds `project` to the list of the device of `fingerprint`, from away, with one code: the
+/// list as it is then.
+///
+/// # Errors
+/// `remote.code_needed` without a code, the code's refusals, `remote.not_paired`.
+pub fn add_from_away(
+    store: &Store,
+    fingerprint: &str,
+    project: &str,
+    code: Option<&str>,
+    now: Now,
+    s: &Settings,
+) -> Result<Vec<String>, Error> {
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let device = table
+        .by_fingerprint(fingerprint)
+        .filter(|d| d.revoked_at.is_none())
+        .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
+    let (name, mut list) = (device.name.clone(), device.projects.clone());
+    if list.iter().any(|p| p == project) {
+        return Ok(list);
+    }
+    let by = format!("{name} from away");
+    if code.is_none_or(|c| c.trim().is_empty()) {
+        return Err(Error::refused(
+            "remote.code_needed",
+            format!(
+                "{project:?} is not on the projects {name} may use from away: one code from \
+                 your user's authenticator app adds it (`--code`), and it never asks again"
+            ),
+        ));
+    }
+    exposure::require_code(store, code, "adding a project from away", &by, now, s)?;
+    list.push(project.to_owned());
+    list = pairing::checked_projects(list)?;
+    list.sort();
+    let detail = format!("added from away: {project}");
+    write(
+        store,
+        &mut table,
+        &name,
+        list.clone(),
+        "project_added",
+        &detail,
+        &by,
+        now,
+    )?;
+    Ok(list)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn write(
+    store: &Store,
+    table: &mut Devices,
+    name: &str,
+    projects: Vec<String>,
+    event: &str,
+    detail: &str,
+    by: &str,
+    now: Now,
+) -> Result<(), Error> {
+    let device = table
+        .devices
+        .iter_mut()
+        .find(|d| d.name == name && d.revoked_at.is_none())
+        .ok_or_else(|| not_paired(name))?;
+    device.projects = projects;
+    let mut record = Record::new(now, event);
+    record.device = Some(name);
+    record.fingerprint = Some(&device.fingerprint);
+    record.by = Some(by);
+    record.detail = Some(detail);
+    audit::write(store, &record)?;
+    store.write_json(devices::FILE, table)
+}

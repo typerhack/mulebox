@@ -762,14 +762,25 @@ What it does, in order:
 4. Type the code the app shows. The gateway signs the device's certificate, and the dev machine
    keeps it, the root and the gateway's key (pinned) in `~/.mulebox/remote/`.
 5. The device may use from away the projects it has run at home before; the pairing is in the
-   gateway's audit log.
+   gateway's audit log. `mulebox remote projects` changes that list (Projects from away, below).
 
 ```
 mulebox remote pair            # at home, at a terminal; --name to name it, --code to give a code
 mulebox remote status          # this dev machine's pairing and when its trust ends
 mulebox remote list            # every paired device, its state and trust (--json for both)
 mulebox remote revoke <name>   # refuse a device from now on: no code needed
+mulebox remote projects        # the projects this device may use from away: tick them
 ```
+
+- **Projects from away**: you pick which of the node's projects each device may use from away.
+  `mulebox remote projects` lists them newest first, with when each last ran and from which
+  machine, and at a terminal you type the numbers of the ones to allow; `--add <project>`,
+  `--remove <project>` and `--set a,b` do the same in one line, `--device <name>` for another
+  device, and `--json` gives the list to an agent, which may propose a `--set` for you to confirm.
+  A list that adds a project asks one code from your app; taking projects off asks none. Away,
+  a job of a project not on the list is refused before anything is uploaded
+  (`remote.code_needed`): the same command with `--code <code>` adds it, once, and it never
+  asks again. Every change is in the gateway's audit log.
 
 - **Another dev machine** pairs the same way; it asks a code from the same app, as pairing a
   device raises exposure. A code works once, for its 30 seconds (and one step either side, for

@@ -265,6 +265,9 @@ impl Session {
             .await
             .map_err(|e| End::Quiet(format!("reading the store: {e}")))?;
         self.still_allowed(&fresh)?;
+        if let Ok(now) = fresh.check(&self.device.fingerprint) {
+            self.device = now.clone(); // its projects as they are now (projects.rs)
+        }
         self.serial += 1;
         let ctx = Ctx {
             shared: &self.shared,

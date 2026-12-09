@@ -342,7 +342,7 @@ from the skill alone.
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
-- [ ] M27.14 Projects from away, picked by the owner (the user's decisions, 2026-12-07; design.md,
+- [~] M27.14 Projects from away, picked by the owner (the user's decisions, 2026-12-07; design.md,
       Decided, 3). At pairing, or later with its own command, mulebox lists the node's projects
       (newest first, with when each last ran and from where) and the owner ticks the ones this
       device may use from away: a checklist at a terminal, or the agent proposes a list with
@@ -352,6 +352,11 @@ from the skill alone.
       project needs no code. Done when: on the real node a device paired with two picked projects
       runs one of them through the relay with no code, a third project is refused until one code
       adds it, and its next job asks none.
+      Built 2026-12-09 (1.92.0), with tests (Rust, the client and the real programs end to end):
+      the gateway's `projects` request (adding asks the code, taking off none), `mulebox remote
+      projects` with the node's projects newest first and a checklist at a terminal, and from
+      away a submit off the list refused before any upload, or with `--code` the project added
+      once, the code never reaching the node. Open: the done-when on the real node.
 - [ ] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
       every step that needs no root itself and writes the rest into one script for the owner, run
       with one `sudo` line, where the owner types the relay's home token once; the agent never

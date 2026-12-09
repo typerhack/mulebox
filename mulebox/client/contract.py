@@ -62,7 +62,10 @@ from mulebox.common.status import STAGES
 # 33: a GitHub job in a slot has progress too (M14.22), in `status`'s activity only: by its
 #     steps, with step and steps, source stages, or steps when counted against the job's own
 #     list; always an estimate
-SCHEMA = 33
+# 34: projects from away picked by the owner (M27.14): a project off a device's list is refused
+#     with remote.code_needed before any upload; one code from the user, `--code <code>` on
+#     check or run, adds it once; `mulebox remote projects --json` shows the list
+SCHEMA = 34
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

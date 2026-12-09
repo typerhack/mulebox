@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from mulebox.client import remote_pair
-from mulebox.common import ssh
+from mulebox.common import isolation, ssh
 from mulebox.common.config import load_client_config
 from mulebox.common.protocol import encode
 from mulebox.coordinator import gateway_admin, remote_entry
@@ -298,7 +298,9 @@ def test_a_delta_and_a_fetch_through_the_relay_use_the_streams_that_resume(
 
     def worker(kind, **body):
         return api.handle(store, staging, request(kind, **body), time.time(), cluster_slots=10).body
-    claim = worker("claim", worker="wrk-a", capabilities=["node", "docker"], free_slots=1)
+    # A job from away needs a node that walls it off (M27.8; away_jobs.py).
+    claim = worker("claim", worker="wrk-a", free_slots=1,
+                   capabilities=["node", "docker", *isolation.from_away([])])
     assert claim["job_id"] == first
     job = {"job_id": first, "attempt_id": claim["attempt_id"]}
     worker("job_update", state="running", **job)
@@ -310,3 +312,28 @@ def test_a_delta_and_a_fetch_through_the_relay_use_the_streams_that_resume(
     assert dest.read_bytes() == pack
     sent = (home["gw"] / "requests.jsonl").read_text()
     assert '"rpc-upload-delta-resume"' in sent and '"rpc-download-resume"' in sent
+
+
+def test_a_project_off_the_list_is_refused_before_any_upload_and_the_owner_sets_it(
+        home, monkeypatch):
+    from mulebox.coordinator.store import Store
+
+    monkeypatch.setattr(gateway_admin, "load_node_config", lambda path: None)
+    monkeypatch.setattr(gateway_admin, "open_local", lambda node, readonly=False: (
+        Store(home["staging"].db_path).open(), home["staging"]))
+    done = link("rpc", data=encode(request("submit", **submit_body(project="vacation"))))
+    assert done.returncode == 4 and b"[remote.code_needed]" in done.stderr, done.stderr
+    assert b"vacation" in done.stderr and b"--code" in done.stderr
+    with home["store"].read() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM jobs WHERE project = 'vacation'").fetchone()[0] == 0
+    submit(home["store"], home["staging"], project="shop", client="alice-desktop")
+    code, reply = ask({"command": "projects", "name": "alice-laptop"})
+    assert code == 0 and reply["projects"] == ["example-app"], reply
+    assert reply["node_projects"][0]["project"] == "shop"
+    code, reply = ask({"command": "projects", "name": "alice-laptop", "set": ["shop"]})
+    assert reply["error"] == "remote.code_needed"  # adding asks the owner's code
+    code, reply = ask({"command": "projects", "name": "alice-laptop", "set": []})
+    assert code == 0 and reply["projects"] == []  # taking off asks none
+    time.sleep(1.5)  # the service reads the table each second; a request reads it fresh anyway
+    done = link("rpc", data=encode(request("submit", **submit_body())))
+    assert done.returncode == 4 and b"[remote.code_needed]" in done.stderr

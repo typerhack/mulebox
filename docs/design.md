@@ -2532,6 +2532,13 @@ other than the relay.
    from the node's projects, in a checklist at a terminal or through their agent, confirmed with
    one 2FA code; a project not on the list, a new one started away included, is added with one
    code from away; a project on the list never asks a code again.
+   Built (M27.14, 1.92.0): the gateway's `projects` request reads or sets a device's list
+   (projects.rs), a list that adds asking the code; the coordinator adds the node's projects,
+   newest first with when and from where (`node_projects`). From away the gateway reads a
+   submit's project before anything reaches the node: one not on the list is refused with
+   `remote.code_needed`, and with `project_code` in the submit (`mulebox check --code`) the code
+   is checked, the project added, and the code taken off the line, so the node never sees it.
+   Wrong codes count with pairing's, so one lock-out covers both.
 4. **2FA secret**: one per owner (one entry in the app), not one per device.
 5. **The dashboard from away**: none in M27. Later perhaps a read-only view through mulebox-link,
    its page served by the coordinator inside the inner TLS, never by the VPS.

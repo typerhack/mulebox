@@ -1,7 +1,8 @@
 //! One request of a session: the gateway's own check first (allow.rs: the stream, its words, and
 //! for `rpc` the message's type, read off its first line before anything reaches the node), then
 //! the device's counts (registry.rs: uploads and live views at once, an upload's bytes), then the
-//! request passed to the remote entry (entry.rs), its input under backpressure.
+//! request passed to the remote entry (entry.rs), its input under backpressure. A submit of a
+//! project not on the device's list is refused, or with one code added to it (projects.rs).
 
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ use super::entry::{self, Out, ToEntry};
 use super::registry::{Count, Held};
 use crate::allow;
 use crate::devices::Device;
+use crate::store::Store;
 
 /// The longest first line of an `rpc` request, as the node reads it (common/protocol.py).
 pub const MAX_LINE: usize = 1 << 20;
@@ -44,6 +46,10 @@ pub struct Exec {
     guards: Vec<Held>,
     sent: u64,
     upload_limit: Option<u64>,
+    /// A submit's project not on the device's list, with the code that adds it, if one came.
+    add: Option<(String, Option<String>)>,
+    /// The device's projects once one was added, for the entry.
+    projects: Option<Vec<String>>,
 }
 
 /// A refusal with its code, as `mulebox rpc` would end one: exit 4.
@@ -80,6 +86,8 @@ impl Exec {
             guards: Vec::new(),
             sent: 0,
             upload_limit: None,
+            add: None,
+            projects: None,
             open,
         };
         if allow::UPLOADS.contains(&exec.open.op.as_str()) {
@@ -141,7 +149,12 @@ impl Exec {
 
     async fn connect(&mut self, ctx: &Ctx<'_>, first: Vec<u8>) -> Result<(), Exit> {
         let queued = ctx.shared.snapshot.borrow().limits.queued_jobs;
-        let (from, to) = entry::open(&ctx.shared.config.entry, &self.open, ctx.device, queued)
+        let device = self.projects.as_ref().map(|projects| Device {
+            projects: projects.clone(),
+            ..ctx.device.clone()
+        });
+        let device = device.as_ref().unwrap_or(ctx.device);
+        let (from, to) = entry::open(&ctx.shared.config.entry, &self.open, device, queued)
             .await
             .map_err(|e| entry::down(&e.to_string()))?;
         let (tx, rx) = mpsc::channel(16);
@@ -173,11 +186,16 @@ impl Exec {
                 }
                 return Taken::Yes;
             };
-            let line = sniff[..cut].to_vec();
-            if let Err(exit) = self.first_line(&line, ctx) {
+            let (line, rest) = (sniff[..cut].to_vec(), sniff[cut..].to_vec());
+            let first = match self.first_line(&line, ctx) {
+                Ok(Some(clean)) => [clean, rest].concat(),
+                Ok(None) => self.sniff.take().unwrap_or_default(),
+                Err(exit) => return Taken::Refused(exit),
+            };
+            self.sniff = None;
+            if let Err(exit) = self.add_project(ctx).await {
                 return Taken::Refused(exit);
             }
-            let first = self.sniff.take().unwrap_or_default();
             if let Err(exit) = self.connect(ctx, first).await {
                 return Taken::Refused(exit);
             }
@@ -215,9 +233,10 @@ impl Exec {
         }
     }
 
-    /// The message an `rpc` request sends, checked by its type.
-    fn first_line(&mut self, line: &[u8], ctx: &Ctx<'_>) -> Result<(), Exit> {
-        let parsed: Value = serde_json::from_slice(line).map_err(|_| {
+    /// The message an `rpc` request sends, checked by its type; the line to pass on in its place
+    /// when it carried a code, which never reaches the node.
+    fn first_line(&mut self, line: &[u8], ctx: &Ctx<'_>) -> Result<Option<Vec<u8>>, Exit> {
+        let mut parsed: Value = serde_json::from_slice(line).map_err(|_| {
             refusal(
                 "remote.request_invalid",
                 "the request is not a mulebox message",
@@ -235,8 +254,48 @@ impl Exec {
             self.hold(ctx, Count::Watch, limit, "live views")?;
         }
         self.project = parsed["body"]["project"].as_str().map(str::to_owned);
+        let code = parsed["body"]
+            .as_object_mut()
+            .and_then(|b| b.remove("project_code"));
+        if kind == "submit"
+            && let Some(project) = &self.project
+            && !ctx.device.projects.contains(project)
+        {
+            let code = code.as_ref().and_then(Value::as_str).map(str::to_owned);
+            self.add = Some((project.clone(), code));
+        }
         self.message = Some(kind);
-        Ok(())
+        Ok(code.map(|_| serde_json::to_vec(&parsed).unwrap_or_default()))
+    }
+
+    /// A submit's project put on the device's list with its code, or the refusal: no code
+    /// (`remote.code_needed`), a wrong one, a lock-out.
+    async fn add_project(&mut self, ctx: &Ctx<'_>) -> Result<(), Exit> {
+        let Some((project, code)) = self.add.take() else {
+            return Ok(());
+        };
+        let (dir, fingerprint) = (ctx.shared.dir.clone(), ctx.device.fingerprint.clone());
+        let (now, settings) = (ctx.shared.now(), ctx.shared.config.settings);
+        let added = tokio::task::spawn_blocking(move || {
+            let store = Store::open(&dir)?;
+            crate::projects::add_from_away(
+                &store,
+                &fingerprint,
+                &project,
+                code.as_deref(),
+                now,
+                &settings,
+            )
+        })
+        .await
+        .map_err(|e| refusal("remote.internal", e.to_string()))?;
+        match added {
+            Ok(list) => {
+                self.projects = Some(list);
+                Ok(())
+            }
+            Err(e) => Err(refusal(e.code(), e.to_string())),
+        }
     }
 }
 
