@@ -88,17 +88,10 @@ Each in full in [phases-done.md](phases-done.md).
       `Host is unreachable`): it found the cause, the confirming command, the fix and that each
       is the user's, for all three; its three notes on what misled it fixed the same day. Open:
       the real run, on a node whose node.toml blocks one command (the user's node, their call).
-- [~] M6.8 A release page a person can read (the user's ask, 2026-12-07): binaries.yml writes the
-      release's notes with a table of which file is for which machine, in plain words (a Mac
-      with Apple silicon, an Intel Mac, Linux on Intel or AMD, Linux on ARM; the Linux files are
-      static and run on every distribution), how to check a file (`gh attestation verify`, the
-      signed manifest), and that most people install with `uv tool install mulebox` and let
-      `mulebox setup` fetch the rest. The file names stay, as setup downloads them by name. A doc
-      on building every program from source (`cargo build --release --locked`) and where to
-      put each. Packages (.deb, .rpm, an install script) stay in M28.2. Done when: on the next
-      release's page a person picks the right file without knowing what a target triple is.
-      Built 2026-12-09 (1.87.0), with tests: tools/release_notes.py, binaries.yml's notes job,
-      docs/building.md. Open: the next release's page.
+      First real run 2026-12-09 tested nothing: with `job_path` taken out, cargo was still found,
+      as the node's service has `~/.cargo/bin` in its own PATH; and plain `check` gave back the
+      pass from before the change (the skill now says `--again` after a change on the node).
+- [x] M6.8 A release page a person can read (2026-12-09, 1.87.1)
 
 ## M13: Second reports from real projects
 Fixes from the second project tests (2026-11-04).
