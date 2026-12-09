@@ -218,7 +218,10 @@ def test_binaries_go_on_the_tags_release_from_a_job_that_runs_no_code():
 
     workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
     job = workflow["jobs"]["publish"]
-    assert job["needs"] == "build" and job["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    assert job["needs"] == ["build", "notes"]
+    assert job["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    # The notes job runs the repository's script, so it may only read (tools/release_notes.py).
+    assert workflow["jobs"]["notes"]["permissions"] == {"contents": "read"}
     assert job["permissions"] == {"contents": "write"}
     uses = [step.get("uses", "") for step in job["steps"]]
     assert not any(u.startswith("actions/checkout") for u in uses)
