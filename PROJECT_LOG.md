@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.84.1 - 2026-12-09 - patch
+- serde, serde_core and serde_derive 1.0.229 -> 1.0.230 in Cargo.lock: 1.0.229 was yanked on crates.io, so `cargo deny check` failed CI on 1.84.0
+
 ## 1.84.0 - 2026-12-09 - minor
 - M27.18: tools/sign_release.py downloads no binary: per target, one archive's `.sha256` file and GitHub's attestation of it (about 12 KB), checked with sigstore-python (`sigstore verify github`, by digest, pinned to the repository, binaries.yml, the tag, its commit and a push; GitHub-hosted runners read from the signed statement), the plain binaries' digests taken from that statement. `gh attestation verify` needs the file itself, so it could not do this (the user chose sigstore-python)
 - binaries.yml attests each plain binary as `<program>-<version>-<target>` in its target's statement, beside the archives; the plain files are not uploaded. releasing.md and design.md follow
