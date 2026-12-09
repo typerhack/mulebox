@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.1 - 2026-12-09 - patch
+- Roadmap: M31, mulebox in the desktop's bar (the user's idea; Fable's and Sol's opinions merged): a status command over the existing route, a Waybar module, an AppIndicator tray, a macOS menu-bar item and notifications off by default. Not built
+
 ## 1.95.0 - 2026-12-09 - minor
 - Dashboard: the header on a phone (under 761px) is two lines, the user's pick of three options (docs/design-system/phone-header-mockup.html, option A): the name, the live mark (an amber box when not connected), the out-of-step mark, Queue actions and three dots on one line, the six views edge to edge on the next. The three dots open a menu with Agents, Logo, Meters and Theme (each three choices at once), Sign out and the version, in place of the loose cluster of icons on a line of its own. The desktop header is unchanged. design-system.md says how; the mockup's phone frames load only from its top page
 
