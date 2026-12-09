@@ -730,6 +730,25 @@ agent may run every read-only step and check alone, and shows the user the rest.
 | 9 | Away: nothing to change, job commands go through the relay ([Using it from away](#the-gateways-service-remote-access-from-away)) | the dev machine | anyone |
 | 10 | Back home, or when in doubt: `mulebox away off` (no code) | the dev machine | anyone, an agent included |
 
+**Or let `mulebox remote setup` drive steps 3 to 7** (after the relay, steps 1 and 2): run at
+home on the dev machine, by you or your agent, it looks at every step and says what it found and
+what is left (`--json` for an agent). It asks once whether a relay is set up and its name
+(`--relay m.example.com`), or points to `mulebox relay plan`. Every step that needs root goes into
+one script it puts on the node, with one line for you to run at the node's own terminal:
+
+```
+sudo sh -c 'set -e; t=$(mktemp); ... sha256sum -c --quiet; sh "$t"'
+```
+
+That line checks the script against the SHA-256 the dev machine computed, and the script checks
+the gateway and its upgrader against the release's signed manifest, so a job that changed a file
+in your home folder gets nothing run as root. The script makes the gateway's user, store and sudo
+rule, installs the gateway and its upgrader, makes the entry folder, asks you for the relay's home
+token (typed, never shown), starts the gateway's service, and sets up 2FA with the QR code. Each
+part does only what is missing, so the line can run again. Then `mulebox remote setup` again
+restarts the coordinator so it opens its remote entry, and `--code <code>` pairs this dev machine
+with one code from your app. It ends with `ready`, or the one step left and who does it.
+
 Steps 6 and 7 must come in this order: a device gets the relay's address and its own relay token
 at pairing, so one paired before step 6 pairs again. At home, `mulebox away status --json` and
 `mulebox remote status --json` say where things stand.

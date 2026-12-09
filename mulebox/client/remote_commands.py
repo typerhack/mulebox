@@ -4,6 +4,8 @@
     mulebox remote list [--json]                               the node's paired devices
     mulebox remote revoke NAME [--json]                        refuse a device from now on
     mulebox remote status [--json]                             this dev machine's pairing
+    mulebox remote setup [--relay NAME] [--code CODE] [--json]  at home: every step, the
+                            owner's root steps as one sudo line, then pairing
     mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
                             [--json]                           what a device may use from away
 
@@ -21,7 +23,11 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import json_end, remote_pair, remote_projects
+from pathlib import Path
+
+from mulebox.client import json_end, remote_pair, remote_projects, remote_setup_run, setup_rust
+from mulebox.common.error_codes import CODES
+from mulebox.version import get_version
 from mulebox.client.guard import guarded
 from mulebox.common.config import load_client_config
 
@@ -47,6 +53,13 @@ def register(sub: argparse._SubParsersAction) -> None:
     status = actions.add_parser("status", help="this dev machine's pairing and its trust")
     status.add_argument("--json", action="store_true")
     status.set_defaults(func=guarded(_status, kinds=remote_pair.KINDS))
+    setup = actions.add_parser("setup", help="at home: set remote access up as far as it goes "
+                               "without root; the rest as one sudo line for the owner")
+    setup.add_argument("--relay", metavar="NAME", help="the relay's name, such as m.example.com")
+    setup.add_argument("--code", help="the code your authenticator app shows now, to pair")
+    setup.add_argument("--name", help="this dev machine's name on the node, when it pairs")
+    setup.add_argument("--json", action="store_true")
+    setup.set_defaults(func=guarded(_setup, kinds=remote_pair.KINDS))
     chosen = actions.add_parser("projects", help="the projects a device may use from away: "
                                 "pick them at a terminal, or set them (adding asks a 2FA code)")
     chosen.add_argument("--device", help="the paired device (default: this dev machine)")
@@ -125,6 +138,35 @@ def _status(args: argparse.Namespace) -> int:
           f"{', '.join(found.get('projects') or []) or 'none'}")
     _say("`mulebox remote projects` picks the projects it may use from away")
     return 0
+
+
+def _ask_relay() -> str | None:
+    said = input("mulebox: is a relay set up on your VPS? Its name (such as m.example.com), "
+                 "or Enter if not: ").strip()
+    return said or None
+
+
+def _setup(args: argparse.Namespace) -> int:
+    config = load_client_config()
+    person = remote_pair.interactive() and not args.json
+    report = remote_setup_run.run(
+        config, _say, version=get_version(), link=Path.home() / setup_rust.BIN / "mulebox-link",
+        relay=args.relay, code=args.code, name=args.name,
+        ask_relay=_ask_relay if person else None, read_code=read_code if person else None)
+    left = report.first_left()
+    if args.json:
+        sys.stdout.write(json.dumps(report.as_json(), indent=2) + "\n")
+        return 0 if left is None else CODES[left.code].exit if left.code in CODES else 4
+    for step in report.steps:
+        print(step.line())
+    if report.owner_line:
+        _say(f"for the owner, at {config.coordinator}'s own terminal (one sudo; it asks the "
+             "relay's home token and shows a 2FA QR code), then `mulebox remote setup` again:")
+        print(report.owner_line)
+    if left is None:
+        _say("remote access is set up; before leaving: `mulebox away on --for 12h --vps <vps>`")
+        return 0
+    raise remote_pair.error(f"{left.step}: {left.left}", left.code or "node.refused")
 
 
 def _projects(args: argparse.Namespace) -> int:

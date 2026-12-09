@@ -187,10 +187,10 @@ fn relay_set(dir: &Path, url: &str) -> ExitCode {
                 .status();
         }
     };
+    echo(false); // before the prompt: a token typed or pasted at once is never shown
     if terminal {
         eprint!("the home's token from `mulebox-relay home add` (not shown): ");
     }
-    echo(false);
     let mut line = String::new();
     let read = std::io::stdin().lock().take(4096).read_line(&mut line);
     echo(true);

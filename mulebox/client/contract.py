@@ -65,7 +65,10 @@ from mulebox.common.status import STAGES
 # 34: projects from away picked by the owner (M27.14): a project off a device's list is refused
 #     with remote.code_needed before any upload; one code from the user, `--code <code>` on
 #     check or run, adds it once; `mulebox remote projects --json` shows the list
-SCHEMA = 34
+# 35: remote access set up by an agent (M27.15): `mulebox remote setup --json` gives every step
+#     with what is left and who does it; remote.no_relay, remote.setup_programs,
+#     remote.setup_owner_step (its `owner_line` is for the user), remote.setup_unsigned
+SCHEMA = 35
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
