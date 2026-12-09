@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.86.0 - 2026-12-09 - minor
+- M6.7: docs/troubleshooting.md rewritten for agents, sorted by task (setting up and connecting, a project, jobs, the node, remote access, feedback): each entry starts with what you see, in the words printed, then why, a command that confirms it, the fix and who does it; it opens with what to do when something fails, before any work-around
+- docs/errors.md, generated from the error-code table by `python -m mulebox.common.error_docs`: every code by area, with its exit, meaning, fix and whether the fix is the agent's, the user's, or the agent's first; a test fails when the page is not what the table makes. agents.md links it in place of its own copy of the table
+- `mulebox feedback post` with no `feedback_repo` says so and names the setting as its fix, for the user, where it printed `--help` as the fix
+- From a fresh agent's trial with the docs alone: `install.failed`'s fix says a network error in the install output is the node's and to search troubleshooting.md; the ETIMEDOUT entry's heading matches what npm prints; install.md lists every node.toml setting that applies with no restart (it said three, `job_path` among those left out)
+- The skill sends an agent to troubleshooting.md and errors.md for a failure with no code, before any work-around; AGENTS.md: a bug found in real use updates its troubleshooting entry in the same commit as its fix
+
 ## 1.85.1 - 2026-12-09 - patch
 - M16.6 done: on the real node a worker restart sent with --when-idle waited for two real jobs (both passed), showed in `mulebox queue` and on the dashboard, then restarted the worker and the line went on
 - A restart under way has a 5-minute lease, not an upgrade's 30: a waiter lost mid-way holds the machine minutes at most

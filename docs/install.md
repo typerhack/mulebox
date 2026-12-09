@@ -256,8 +256,10 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   `"off"` turns it off; `"lan"` also serves it to your network, see "Dashboard on the LAN"
   below. Contract: [interfaces-m2.md](interfaces-m2.md).
 
-The installer never overwrites this file. `slots`, `priority` and `capabilities` apply without a
-restart: the worker reads the file again within 2 s of a change and counts them from its next job,
+The installer never overwrites this file. `slots`, `priority`, `dev`, `keep_cores`,
+`keep_memory`, `capabilities`, `isolation`, `[storage]` and `job_path` apply without a restart
+(worker/live_config.py): the worker reads the file again within 2 s of a change and counts them
+from its next job,
 and a file that does not read leaves the old values (the worker's log says why). For anything
 else, check it and restart:
 

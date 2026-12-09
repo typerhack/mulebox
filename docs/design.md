@@ -1041,9 +1041,10 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
 
 - **Codes are dotted words**, `area.what` (`config.invalid`, `node.unreachable`, `job.not_found`),
   readable without a lookup (the user's pick over numbers). One table, `common/error_codes.py`,
-  holds each code with its exit code, its meaning and its default fix; docs/agents.md and
-  `mulebox contract` (`errors`) are made from it, and a test ties every code raised in the code
-  to the table. A released code is never renamed or reused; a new case gets a new code.
+  holds each code with its exit code, its meaning and its default fix; docs/errors.md (by area,
+  with whose fix it is, common/error_docs.py) and `mulebox contract` (`errors`) are made from it,
+  and a test ties every code raised in the code to the table and fails when errors.md is not
+  what the table makes. A released code is never renamed or reused; a new case gets a new code.
 - **Every error has a fix.** A `MuleboxError` names its code and, where the place that raises it
   knows better, its own fix (`fix=`); otherwise its class's code and that code's default fix
   apply. A fix is a command where one exists, else what to do in words, and never empty: an

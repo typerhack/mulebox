@@ -1,5 +1,5 @@
 """One table of error codes (common/error_codes.py): every code the code names is in it, and
-docs/agents.md lists exactly its rows."""
+docs/errors.md is made from it (common/error_docs.py)."""
 
 import re
 from pathlib import Path
@@ -33,10 +33,25 @@ def test_wire_codes_map_to_known_codes():
     assert set(error_codes.FROM_WIRE.values()) <= set(error_codes.CODES)
 
 
-def test_agents_md_lists_the_table():
-    text = (ROOT / "docs" / "agents.md").read_text()
+def test_errors_md_is_what_the_table_makes():
+    """A code with no entry on the page fails here: regenerate it with
+    `python -m mulebox.common.error_docs > docs/errors.md`."""
+    from mulebox.common import error_docs
+
+    text = (ROOT / "docs" / "errors.md").read_text()
+    assert text == error_docs.render()
     rows = re.findall(r"^\| `([a-z_.]+)` \| (\d) \| ", text, re.M)
-    assert rows == [(c.name, str(c.exit)) for c in error_codes.CODES.values()]
+    assert sorted(rows) == sorted((c.name, str(c.exit)) for c in error_codes.CODES.values())
+
+
+def test_who_fixes_it_reads_the_fix():
+    from mulebox.common.error_docs import who
+
+    fix = lambda text: error_codes.Code("a.b", 1, "m", text)  # noqa: E731
+    assert who(fix("`mulebox init` writes one")) == "you"
+    assert who(fix("for the owner: `mulebox setup <node>`")) == "the user"
+    assert who(fix("ask your user to pair it again")) == "the user"
+    assert who(fix("run it again; if it repeats, ask your user to check")) == "you, then the user"
 
 
 def test_an_unknown_code_gets_the_internal_fix():

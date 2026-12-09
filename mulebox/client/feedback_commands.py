@@ -152,7 +152,11 @@ def _guide(args: argparse.Namespace) -> int:
 def _post(args: argparse.Namespace) -> int:
     project, root, config = _context()
     if config is None or not config.feedback_repo:
-        raise UsageError("set feedback_repo = \"owner/name\" in client.toml first")
+        raise UsageError("feedback post does not know where to open the issue: client.toml has "
+                         "no feedback_repo",
+                         fix="for your user: feedback_repo = \"typerhack/mulebox\" in "
+                             "~/.config/mulebox/client.toml, above the first [table] "
+                             "(docs/troubleshooting.md, Feedback)")
     try:
         text = args.file.read_text(encoding="utf-8")
     except OSError as exc:
