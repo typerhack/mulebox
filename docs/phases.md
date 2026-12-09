@@ -371,6 +371,11 @@ from the skill alone.
       totals and their job, and a job's origin kept, not read from `walled`. Never on the
       sign-in page or `/healthz`: the relay's name, devices and away times tell a LAN attacker
       when the owner is out.
+      Picked 2026-12-09 from design-system/remote-access-mockup.html: page B (the route drawn on
+      top, Active now under it, then tabs for Devices, Settings, Audit log and Settings history)
+      and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
+      Fable's picks. Open: whether off shows as nothing or "LAN only", and the page's door when it
+      shows as nothing (the three dots, or a link on Machines).
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
@@ -488,7 +493,9 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       the coordinator restarts (the last card kept, "restarting, this page reconnects by itself",
       time still counting, nothing invented), and after ("Upgraded to X" in Recent; undone and lost
       contact told apart); how holding the node changes (row leases in place of the drain, the
-      drain kept for an older coordinator). Done when: the user picked one.
+      drain kept for an older coordinator). Done when: the user picked one. Picked 2026-12-09:
+      option A of design-system/upgrade-row-mockup.html (the steps as a waterfall on the card,
+      Fable's pick); the design note is still to write.
 - [ ] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
       (a full setup also the Rust programs and the gateway). Done when: on the real node, `setup pc
       --when-idle` with a job running shows the row first in line and one strip line, and Cancel
@@ -502,6 +509,37 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 - [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
       upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
       health are checked.
+
+## M33: A tidier dashboard (the user's asks, 2026-12-09)
+From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
+work); M33.4 also asks Sol.
+- [ ] M33.1 Usual time on a waiting row: beside "waiting 8m 51s", how long the job usually runs
+      (the same `usual` as its card, from past passed runs; none known said so), so the owner can
+      order the line by hand knowing what each costs. Done when: on the deployed dashboard every
+      waiting row with history shows its usual time, and one without says so.
+- [ ] M33.2 The Order window, redesigned: today one long window of every setting and every
+      project and branch, examples and drills included. Tabs (such as rules, projects, branches),
+      a search for a project or job, and what is set apart from what is not. Fable's opinion and
+      mockups first. Done when: the user picked one, and on the deployed dashboard a project is
+      found by search and given a level in a few clicks.
+- [ ] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
+      disk, cleanup, projects, caches, toolchains, runners, Docker, 50 cleanups and every setting
+      change. Tabs or folds (such as overview, projects, caches and toolchains, Docker, history),
+      the bar and the cleanup line kept on top. Fable's opinion and mockups first. Done when: the
+      user picked one, and on the deployed dashboard each part is one click from the top.
+- [ ] M33.4 Retired projects: a project the owner no longer watches (examples, drills, finished
+      work) keeps its record but leaves the everyday views: Usage, Storage's lists, Statistics,
+      the Order window, the filters and pickers. Retired by the owner or an agent (`mulebox
+      project retire`, from the dashboard), or by itself after a time without jobs the owner sets
+      (such as 15 or 30 days; off by default); a new job brings it back by itself. A Retired page
+      lists them, with when and why, and brings one back. Retiring frees its space (the user's
+      decision, 2026-12-09): its branch folders, its own caches and images and its kept files go,
+      the job history and logs stay; the Retired page says what was freed, and a project brought
+      back starts cold. To decide in the design: what counts as its own (a cache shared with
+      another project stays), what agents see.
+      Fable's and Sol's opinions first. Done when: on the deployed dashboard the example and drill
+      projects are retired, gone from Usage, Storage and the Order window, their space freed and
+      listed on the Retired page, and a job from one brings it back.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
