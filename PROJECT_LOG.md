@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.90.1 - 2026-12-09 - patch
+- `mulebox wait` checks whether a result is stale only from a checkout on the job's branch: run from the main checkout for a job sent from a worktree of the same project, it compared the main checkout's files with the job's and called a good result stale (seen twice in real use); troubleshooting.md has the warning's entry
+
 ## 1.90.0 - 2026-12-09 - minor
 - M16.8, Python: `toolchain: {uv: "0.13.13", python: "3.12.8"}` installs uv from its GitHub release, checked against the SHA-256 beside it (the static build on Linux), then that Python with `uv python install`, which checks it against the SHA-256 built into uv (worker/toolchain_uv.py). The Python lives in one store that never moves; the version's folder links to the whole install, so a venv made from it finds its standard library. A job pinning python runs with `UV_PYTHON` naming it and `UV_PYTHON_DOWNLOADS=never`. A pinned python needs uv pinned too (config error otherwise); uv installs first
 - `mulebox init` pins an exact `.python-version` with this computer's uv, and says what to pin when either is missing; workers offer `toolchain-uv` and `toolchain-python`; doctor counts python, pip, uv and uvx as given by them; uv's own words for a lost network (`error sending request`, `operation timed out`) count as one, so the install is tried again

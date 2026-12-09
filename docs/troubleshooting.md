@@ -193,6 +193,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Fix**: find what hangs (a prompt, a server that never exits), then run it again.
 - **Who**: you.
 
+### `warning: files changed since the snapshot was taken; this result is stale`
+- **Why**: the project's files changed after the job's snapshot was taken, so the result is for
+  the files as they were. Before 1.90.1, `mulebox wait` also said it when run from another
+  checkout of the same project, such as the main one for a job sent from a worktree, as it
+  compared that folder's files with the job's.
+- **Confirm**: from the folder the job was sent from, `mulebox check` gives back the same job
+  ("ran on exactly these files") when nothing changed.
+- **Fix**: if files really changed, `mulebox check` again. Run `mulebox wait` from the folder
+  the job was sent from.
+- **Who**: you.
+
 ### A job's log has expired
 - **Why**: logs are kept for 30 days by default.
 - **Fix**: `log_days` under `[retention]` in the node's `node.toml` keeps them longer ([install.md, Node config](install.md#node-config)).
