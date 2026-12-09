@@ -338,6 +338,10 @@ has every step, with who does it):
 3. **Pair each dev machine, at home**: `mulebox remote pair`, with a code from your authenticator
    app. Pairing goes over the ssh you already trust, never through the relay.
 
+Or let your agent run `mulebox remote setup` for steps 2 and 3: it does what needs no root, puts
+the rest into one sudo line for you to run on the node (where you type the relay's token and scan
+the 2FA code), then pairs with one code from your app.
+
 Then, each time you leave:
 
 ```sh
@@ -699,7 +703,9 @@ command prints. The ones you and your agents use:
 | `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
+| `mulebox remote setup` | at home: remote access set up step by step, the root steps as one sudo line for you, then pairing |
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
+| `mulebox remote projects` | the projects a device may use from away; adding one asks your code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](docs/relay.md)) |
 | `mulebox relay on`, `off`, `status`, `home` | on your VPS: switch the relay by hand, see who is connected, add a home's token |
 | `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |

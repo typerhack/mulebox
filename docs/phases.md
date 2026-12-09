@@ -369,7 +369,7 @@ from the skill alone.
       projects` with the node's projects newest first and a checklist at a terminal, and from
       away a submit off the list refused before any upload, or with `--code` the project added
       once, the code never reaching the node. Open: the done-when on the real node.
-- [ ] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
+- [~] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
       every step that needs no root itself and writes the rest into one script for the owner, run
       with one `sudo` line, where the owner types the relay's home token once; the agent never
       sees a password or the token. It asks whether a relay is already set up and, if so, only
@@ -377,6 +377,13 @@ from the skill alone.
       what it found and what is left, with `--json`, error codes and fixes, so an agent runs it
       to the end. Done when: from a node with mulebox and no gateway, an agent following the
       skill gets remote access working with the owner running one sudo line and giving one code.
+      Built 2026-12-09 (1.93.0), with tests: `mulebox remote setup` (remote_setup*.py), every step
+      with what it found and what is left (`--json`), the root steps as one checked script and
+      one sudo line, then the entry and pairing with `--code`. Its line run in a throwaway Ubuntu
+      container with systemd as a fresh node: every root step done, a second run changing
+      nothing, a changed script or gateway refused. Found there and fixed: the relay's token
+      prompt turned echo off after printing (a token typed at once was shown), and the service's
+      state needs no D-Bus. Open: the done-when, on the real node with the owner.
 - [~] M27.16 README and docs for remote access (the user's ask, 2026-12-07): the README's features,
       commands and screenshots brought up to date, with how to set up a relay and pair a dev
       machine in a few steps; docs/relay.md and install.md read end to end as one path. After

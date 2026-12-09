@@ -2539,6 +2539,20 @@ other than the relay.
    `remote.code_needed`, and with `project_code` in the submit (`mulebox check --code`) the code
    is checked, the project added, and the code taken off the line, so the node never sees it.
    Wrong codes count with pairing's, so one lock-out covers both.
+
+**Setup an agent can drive (M27.15, 1.93.0).** `mulebox remote setup` on the dev machine looks at
+every step of Remote access, in order (install.md) over the owner's ssh, as the node's user: the
+programs, the relay (from outside, as `relay check` does), the root steps, the entry, the pairing.
+The root steps become one script in the node user's `~/.mulebox/upgrade/` with the release's
+gateway and upgrader, and one line: the line copies the script into a file of root's and checks
+its SHA-256, computed on the dev machine, before running it; the script checks both programs
+against the signed manifest, verified on the dev machine (as the upgrader's one-time line does).
+So a job, which runs as the node's user and could change the staged files, gets nothing run as
+root. The home token is typed into `relay set` and 2FA set up at the terminal; neither passes
+through the agent. Each part looks first and does only what is missing. Seen in a throwaway
+Ubuntu 24.04 container with systemd, as a fresh node, with the 1.91.0 release's programs: the
+line did every part (exit 0), a second run changed no file, and a changed script or gateway
+was refused with nothing run or installed and no temporary file left.
 4. **2FA secret**: one per owner (one entry in the app), not one per device.
 5. **The dashboard from away**: none in M27. Later perhaps a read-only view through mulebox-link,
    its page served by the coordinator inside the inner TLS, never by the VPS.

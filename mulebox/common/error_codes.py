@@ -155,6 +155,17 @@ _ALL = (
     Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
          "terminal", "ask your user only if they want this done; they run `mulebox remote "
          "pair` themselves, or give you one code for this one action (`--code`)"),
+    Code("remote.setup_programs", USAGE, "the node has no mulebox-gateway of this mulebox's "
+         "version", "`mulebox setup <node>` puts it in place; then `mulebox remote setup` again"),
+    Code("remote.no_relay", USAGE, "no relay is named for remote access",
+         "ask your user whether a relay is set up on their VPS, and its name: `mulebox remote "
+         "setup --relay <name>`; if not, docs/relay.md starts one with `mulebox relay plan`"),
+    Code("remote.setup_owner_step", REFUSED, "the steps of remote access that need root wait "
+         "for your user", "show your user the one sudo line `mulebox remote setup` printed: they "
+         "run it at the node's terminal, type the relay's home token and scan the 2FA code; then "
+         "`mulebox remote setup` again"),
+    Code("remote.setup_unsigned", USAGE, "this mulebox has no signed release, whose files the "
+         "owner's sudo step checks", "run `mulebox remote setup` from a released mulebox"),
     Code("remote.relay_switch", FAILED, "the relay on the VPS could not be switched by `mulebox "
          "away`", "for your user: `sudo \"$(command -v mulebox)\" relay install` again on the VPS "
          "writes the rule that lets `mulebox away` switch it with no password; `mulebox relay "

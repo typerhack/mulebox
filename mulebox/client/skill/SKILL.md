@@ -42,6 +42,11 @@ is for the user. Away mode opens it, switched at home from this dev machine: `mu
 12h]` needs the user's code, so ask only when they want it on, and their code is for that one
 action. On the node, `mulebox remote-gateway away off` also lowers exposure; never raise its
 `limits`. `remote.relay_switch`, `remote.vps_unknown` and `remote.away_off` are for the user.
+To set remote access up, run `mulebox remote setup --json` at home and follow what it leaves:
+`remote.no_relay` asks the user whether a relay is set up and its name (`--relay`);
+`remote.setup_programs` is yours (`mulebox setup <node>`); `remote.setup_owner_step` shows the
+user its `owner_line`, which they run at the node's terminal; `remote.code_needed` asks them one
+code for `--code`. Run it again after each, until `ready`.
 A project not on this dev machine's list from away is refused with `remote.code_needed` before
 any upload: ask the user once for a code, then the same command with `--code <code>` adds the
 project, and it never asks again. At home the user picks the list (`mulebox remote projects`;
@@ -63,9 +68,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 34. Keep it current, in every session, before
+This skill was written for contract schema 35. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 34, run `mulebox skill update`, then read the
+its first line gives a schema higher than 35, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
