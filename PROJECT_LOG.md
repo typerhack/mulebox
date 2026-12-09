@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.6 - 2026-12-09 - patch
+- Dashboard: a waiting row could stay "Moving" with its arrows off until the page was reloaded (seen on the real dashboard). The row remembered the place a move was sent from and waited while the job was still there, clearing it only on a refused move: a move the server took that left the job at its place (an order rule put it back), or a job that came back to that place later, kept it. The row now waits only while its move is being sent. Tests for both endings
+
 ## 1.95.5 - 2026-12-09 - patch
 - `mulebox relay install --expect <digest>` on a relay already installed refused every time: the plan, made without root, cannot read the owner's sudo rule, and counted the `visudo` check that follows it in its digest, while root's install, which reads the rule, has no such step. That check is now as uncertain as the rule and stays out of the digest. Found in a drill of M27.5's open part in a throwaway Ubuntu with systemd and nginx, which also saw a second install as root change no file and `uninstall` leave nginx and its other site as they were. A test, a troubleshooting entry
 

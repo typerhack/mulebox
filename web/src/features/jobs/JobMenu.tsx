@@ -31,23 +31,25 @@ const MOVES: [JobAction, string, LucideIcon][] = [
 ];
 
 // Positions are the real line's, across every lane, so "up" passes the job just ahead of it in
-// the whole queue. The queue event that follows redraws the list; until then the row waits.
+// the whole queue. The row waits while its move is sent, and only then: a move that leaves the
+// job where it was (an order rule puts it back) or a job that comes back to that place later
+// must not keep its arrows off. The queue event that follows redraws the list.
 export function MoveButtons({ job, total }: { job: Job; total: number }) {
   const token = useStore(tokenStore);
-  const [moving, setMoving] = useState<number | null>(null);  // the position it was sent from
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const at = job.position;
   if (!token || !at || job.cancel_requested) return null;
-  const busy = moving === at;
   const blocked: Record<string, boolean> = { first: at === 1, up: at === 1, down: at >= total, last: at >= total };
   const move = async (action: JobAction) => {
     setProblem(null);
-    setMoving(at);
+    setBusy(true);
     try {
       await controlJob(job.job_id, action);
     } catch (failure) {
-      setMoving(null);
       setProblem(`Not moved. ${problemText(failure)}`);
+    } finally {
+      setBusy(false);
     }
   };
   return (
