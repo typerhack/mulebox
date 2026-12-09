@@ -304,8 +304,8 @@ different versions, tell the user.
 
 - A job failed: that is a normal result. Read the short failure summary at the end of its
   output first, the full log only if that is not enough, and fix the code.
-- A toolchain will not install: a pinned node, pnpm, go, uv or python installs itself on first
-  use (only those: `toolchain:` takes them and, on a Mac, xcode and simulator; python needs uv
+- A toolchain will not install: a pinned node, pnpm, go, uv, python or bun installs itself on
+  first use (only those: `toolchain:` takes them and, on a Mac, xcode and simulator; python needs uv
   pinned too; php and the rest come from the node or a compose service's image), and if that fails the error lists the versions the
   machine has. Use one only if it matches the project; otherwise
   tell the user why it failed.

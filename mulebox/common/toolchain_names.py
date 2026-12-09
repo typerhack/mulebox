@@ -6,8 +6,8 @@ fail the job with "unknown toolchain", never claims one (AGENTS.md, a new featur
 by the part that has it).
 """
 
-INSTALLED_BY_JOB = ("node", "pnpm", "go", "uv", "python")
-ANNOUNCED = ("go", "uv", "python")
+INSTALLED_BY_JOB = ("node", "pnpm", "go", "uv", "python", "bun")
+ANNOUNCED = ("go", "uv", "python", "bun")
 
 
 def capability(name: str) -> str:

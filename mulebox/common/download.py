@@ -86,6 +86,16 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_listed(sums: str, filename: str) -> str | None:
+    """`filename`'s SHA-256 in a `SHASUMS256.txt` (`<hex>  <name>` lines), or None."""
+    for line in sums.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*") == filename and len(parts[0]) == 64 \
+                and all(c in "0123456789abcdef" for c in parts[0]):
+            return parts[0]
+    return None
+
+
 def cpu_arch(machine: str | None = None) -> str:
     """`x64` or `arm64` for this (or the given) CPU; DownloadError for anything else."""
     machine = (machine or platform.machine()).lower()

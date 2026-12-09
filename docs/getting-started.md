@@ -65,7 +65,7 @@ shell's, so tools from a shell profile (`nvm`, `~/.local/bin`) are not there.
 
 | The project uses | Do this |
 | --- | --- |
-| Node, pnpm, Go, or Python with uv | Pin exact versions under `toolchain:` (`mulebox init` reads them from the project: `package.json`, `go.mod`, `.python-version`). The first job that needs one installs it on the node, once. |
+| Node, pnpm, bun, Go, or Python with uv | Pin exact versions under `toolchain:` (`mulebox init` reads them from the project: `package.json`, `go.mod`, `.python-version`). The first job that needs one installs it on the node, once. |
 | Docker containers, a database, or a language with no toolchain here | Use `compose:` ([agents.md, 2a](agents.md#2a-projects-that-need-containers-compose)). The machine must offer `docker`: [install.md, Node config](install.md#node-config) |
 | Python, Rust, Go, C++ or any other tool installed on the node | Nothing: a job finds what the owner finds in a shell there, home folders and `~/.bashrc` included ([install.md, Node config](install.md#node-config)). Make a Python virtual environment in `setup` |
 

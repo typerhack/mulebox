@@ -1,4 +1,4 @@
-"""Safe tar extraction into a folder inside the given roots (a node's, or a project's for `mulebox fetch`).
+"""Safe tar and zip extraction into a folder inside the given roots (a node's, or a project's for `mulebox fetch`).
 
 Used for job snapshots (tar.gz from the client), toolchain tarballs (tar.xz) and kept files. Every
 member is checked before anything is written: no absolute names, no `..`, no device or
@@ -11,8 +11,12 @@ against a budget first (common/unpack_limits.py), so a small archive cannot fill
 
 from __future__ import annotations
 
+import os
 import posixpath
+import shutil
+import stat
 import tarfile
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -100,3 +104,55 @@ def extract_tar(archive: Path, dest: Path, roots: Roots, *, strip_prefix: str | 
     except (tarfile.TarError, OSError, EOFError) as exc:
         raise ArchiveError(f"{archive}: cannot extract: {exc}") from exc
     return dest
+
+
+def extract_zip(archive: Path, dest: Path, roots: Roots, *, strip_prefix: str | None = None,
+                ) -> Path:
+    """Extract a zip (a toolchain's, such as bun's) into dest, created inside the roots, with
+    the checks extract_tar makes: no absolute or `..` names, every entry under `strip_prefix`,
+    counted against the budget first. A zip's links are refused, not followed, and nothing is
+    written but plain files and folders, so no entry can write through a link; a file keeps only
+    its execute bits."""
+    ensure_dir(dest, roots)
+    try:
+        with zipfile.ZipFile(archive) as zipped:
+            entries = list(_zip_entries(zipped, strip_prefix, archive))
+            for info, name in entries:
+                target = dest / name
+                if info.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                mode = 0o755 if (info.external_attr >> 16) & 0o111 else 0o644
+                fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+                with os.fdopen(fd, "wb") as out, zipped.open(info) as src:
+                    shutil.copyfileobj(src, out)
+    except ArchiveError:
+        raise
+    except UnpackLimit as exc:
+        raise ArchiveError(str(exc), fix=exc.fix) from None
+    except (zipfile.BadZipFile, OSError, EOFError, ValueError) as exc:
+        raise ArchiveError(f"{archive}: cannot extract: {exc}") from exc
+    return dest
+
+
+def _zip_entries(zipped: zipfile.ZipFile, prefix: str | None,
+                 where: Path) -> Iterator[tuple[zipfile.ZipInfo, str]]:
+    budget = Budget(str(where))
+    for info in zipped.infolist():
+        budget.take(_as_tar_member(info))
+        name = _strip(_clean_name(info.filename.rstrip("/"), where), prefix, where)
+        if name is None or name == ".":
+            continue
+        kind = stat.S_IFMT(info.external_attr >> 16)
+        if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
+            raise ArchiveError(f"{where}: refusing entry {info.filename!r} (a link or special file)")
+        yield info, name
+
+
+def _as_tar_member(info: zipfile.ZipInfo) -> tarfile.TarInfo:
+    """What the budget counts (unpack_limits.Budget takes tar members): a file's unpacked size."""
+    member = tarfile.TarInfo(info.filename)
+    member.type = tarfile.DIRTYPE if info.is_dir() else tarfile.REGTYPE
+    member.size = info.file_size
+    return member

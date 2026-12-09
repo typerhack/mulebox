@@ -1538,7 +1538,11 @@ owner added its folder by hand, one language at a time, and an agent could do no
   scripts name their own folder; the version's folder is a link to its install, not to `bin`
   alone, as a venv looks for the standard library beside the `bin` it was made from. A job
   pinning python runs with `UV_PYTHON` naming it and `UV_PYTHON_DOWNLOADS=never`. init pins an
-  exact `.python-version`, with this computer's uv. bun next.
+  exact `.python-version`, with this computer's uv. Then bun (1.91.0): the zip of bun's GitHub
+  release for the machine (musl where the C library is, `baseline` on an x64 CPU without AVX2,
+  as bun's own installer picks), checked against the release's SHASUMS256.txt and unpacked by
+  archive.extract_zip, which makes the checks a tar gets and writes plain files only, never a
+  link; `bunx` links to `bun`. init knows bun's lockfiles and `packageManager: bun@x.y.z`.
 
 ## Job usage (M23.8, the user's decisions, 2026-11-25)
 
