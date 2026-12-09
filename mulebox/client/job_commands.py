@@ -13,7 +13,8 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import attention, events, json_end, report, shard_commands, usage_commands
+from mulebox.client import (attention, events, gitinfo, json_end, report, shard_commands,
+                            usage_commands)
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
@@ -54,11 +55,15 @@ def _ok(args: argparse.Namespace) -> int:
 
 
 def _warn_if_stale(result: dict[str, Any], io: Streams) -> None:
-    """As `check` does, when run from the job's project; elsewhere there is nothing to compare."""
+    """As `check` does, when run from the job's project on the job's branch; elsewhere, such as
+    another worktree of the project, there is nothing to compare: its files are another's."""
     fingerprint = result.get("fingerprint")
     try:
         project, root = project_here()
     except ConfigError:
+        return
+    sent_from = result.get("branch")
+    if sent_from and gitinfo.branch(root) not in (sent_from, ""):
         return
     if fingerprint and project.project == result.get("project"):
         stale_check(root, project, fingerprint, io)
