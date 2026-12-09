@@ -71,26 +71,7 @@ Each in full in [phases-done.md](phases-done.md).
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release, declared by the user (2026-11-11, 1.0.0)
 - [x] M6.6 Signed release tags (2026-12-01, 1.54.5)
-- [~] M6.7 Problems and their fixes, for agents first (the user's ask, 2026-12-07, after an agent
-      could not post feedback and neither it nor the user could tell why). troubleshooting.md
-      sorted by task (setup, jobs, the node, remote access, feedback), each entry: what you see,
-      in the words an agent would search for; why; the command that confirms it; the fix, and
-      whether it needs the user. A generated docs/errors.md with every error code and its fix,
-      from error_codes.py, with a test that fails when a code has no entry. The skill points to
-      both when something fails with no code, before any work-around, and to feedback when
-      nothing fits. From then on, every bug found in real use adds or updates an entry in the
-      same commit as its fix (AGENTS.md). Done when: a fresh agent, given a node with a setting
-      that blocks one command, finds the cause and the fix from the docs and the skill alone.
-      Built 2026-12-09 (1.86.0), with tests: troubleshooting.md by task, errors.md generated from
-      error_codes.py (common/error_docs.py), the skill and AGENTS.md pointing to both.
-      Tried 2026-12-09 with a fresh agent, the skill and docs only, on three real failures with
-      no code of their own (cargo not found on the node, npm ETIMEDOUT over a VPN, compose
-      `Host is unreachable`): it found the cause, the confirming command, the fix and that each
-      is the user's, for all three; its three notes on what misled it fixed the same day. Open:
-      the real run, on a node whose node.toml blocks one command (the user's node, their call).
-      First real run 2026-12-09 tested nothing: with `job_path` taken out, cargo was still found,
-      as the node's service has `~/.cargo/bin` in its own PATH; and plain `check` gave back the
-      pass from before the change (the skill now says `--again` after a change on the node).
+- [x] M6.7 Problems and their fixes, for agents first (2026-12-09, 1.88.0)
 - [x] M6.8 A release page a person can read (2026-12-09, 1.87.1)
 
 ## M13: Second reports from real projects
@@ -161,6 +142,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [-] M16.4 Reuse a passed result: moved to M18.3, the user wants it now (dropped)
 - [x] M16.5 An upgrade as an entry in the waiting list (2026-11-10, 0.89.0)
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
+- [~] M16.7 Jobs find every tool the owner has (the user's ask, 2026-12-09, after a Go job failed
+      with `command not found` though Go was installed): the worker reads its user's interactive
+      login shell's PATH and the usual tool folders, and reports the tools found; `doctor` warns
+      of a command's tool no node has (design.md, Tools on the node). Done when: on the real
+      node, with no `job_path` change, a Go project's check passes, and doctor warns of a tool
+      the node lacks before any job.
+- [ ] M16.8 More managed toolchains (the user's ask, 2026-12-09): Go, Python with uv, bun and
+      others installed by mulebox, pinned per project under `toolchain:` as node and pnpm are,
+      so an agent adds a language with no sudo and no user step. Done when: a project pinning
+      a Go version the node lacks passes its first check, the install said in its log.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

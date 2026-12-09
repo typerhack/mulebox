@@ -26,7 +26,7 @@ from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.common.status import PREPARE, TOOLCHAIN
 from mulebox.worker import activity, advert, background, job_meter, live_config, runspec
 from mulebox.worker import kept as kept_jobs
-from mulebox.worker import contact, files_out, simulator, toolchains, xcode
+from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, xcode
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -66,6 +66,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self.meter = activity.MachineMeter()
         # The machine's CPU, memory and fullest disk, sent with claims and heartbeats.
         self.host = HostLoad(roots=dict(node.roots))
+        self.tools = tool_path.ToolPath(clock)  # the job PATH and the tools on it
         self.machine = runspec.Machine(node.name, paths, docker, self.ports, node.job_env,
                                        node.job_path)
         self.active: dict[str, ActiveJob] = {}
@@ -140,9 +141,10 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self._health_asked(reply)
         if self.live is not None:
             self.node = self.live.follow(self.node, reply) if reply else self.live.check(self.node)
-            self.machine = runspec.following(self.machine, self.node.job_path)
             if hasattr(self.link, "cluster_slots"):
                 self.link.cluster_slots = self.node.slots  # the local coordinator's least (link.py)
+        self.machine = runspec.following(self.machine, self.node.job_path,
+                                         self.tools.current(self.node.job_path))
         return live_config.report(self.node, self.live.error if self.live else None)
 
     def _free_slots(self) -> int:
@@ -155,7 +157,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
 
     def _claim(self, now: float) -> None:
         msg = request(MessageType.CLAIM, **self._claim_body(
-                          advert.fields(self.node, self.paths, self.host), self._free_slots(), now),
+                          advert.fields(self.node, self.paths, self.host, self.tools.commands), self._free_slots(), now),
                       restarted=self.fresh,
                       settings=self._settings(), **self._storage_fields(),
                       **self._kept_fields(now))

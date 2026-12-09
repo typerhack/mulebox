@@ -29,9 +29,11 @@ def by_name(paths: NodePaths, platform: str = sys.platform) -> dict[str, list[st
     return found
 
 
-def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None) -> dict[str, Any]:
+def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None,
+           commands: dict[str, str] | None = None) -> dict[str, Any]:
     """The claim body's facts about this worker; `load` its machine's CPU, memory and fullest disk
-    (M5.3), whose free space is `disk_free` too when it read one."""
+    (M5.3), whose free space is `disk_free` too when it read one; `commands` the tools a job finds
+    on the node (tool_path.py), when read."""
     sample = load.sample() if load is not None else None
     fullest = (sample or {}).get("disk")
     free = fullest["free"] if fullest else disk.free_bytes(node.roots.values())
@@ -41,4 +43,5 @@ def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None) -> 
     offers = list(dict.fromkeys((*offers, *(name for name in FOUND_ON_NODE if tools.get(name)))))
     return {"worker": node.name, "capabilities": offers,
             "toolchains": tools, "version": get_version(), "disk_free": free,
-            **({"load": sample} if sample is not None else {})}
+            **({"load": sample} if sample is not None else {}),
+            **({"commands": commands} if commands else {})}

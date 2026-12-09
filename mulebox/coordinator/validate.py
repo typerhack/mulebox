@@ -66,6 +66,20 @@ def versions_by_name(body: dict[str, Any], name: str) -> dict[str, list[str]] | 
     return value
 
 
+def commands(body: dict[str, Any]) -> dict[str, str] | None:
+    """A worker's `commands`: tool names to absolute paths (worker/tool_path.py); None when
+    absent, as from a worker older than 1.88."""
+    value = body.get("commands")
+    if value is None:
+        return None
+    ok = isinstance(value, dict) and len(value) <= 200 and all(
+        isinstance(k, str) and 0 < len(k) <= 64 and isinstance(v, str) and v.startswith("/")
+        and len(v) <= 4096 for k, v in value.items())
+    if not ok:
+        raise BadRequest("field 'commands' must map tool names to absolute paths")
+    return value
+
+
 def integer(body: dict[str, Any], name: str, default: Any = _MISSING,
             low: int | None = None, high: int | None = None) -> Any:
     """An int within [low, high] (bool is rejected); `default` when absent or null."""

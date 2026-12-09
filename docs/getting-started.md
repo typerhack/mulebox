@@ -67,10 +67,10 @@ shell's, so tools from a shell profile (`nvm`, `~/.local/bin`) are not there.
 | --- | --- |
 | Node or pnpm | Pin exact versions under `toolchain:`. The first job that needs one installs it on the node, once. |
 | Docker containers, a database, or a language with no toolchain here | Use `compose:` ([agents.md, 2a](agents.md#2a-projects-that-need-containers-compose)). The machine must offer `docker`: [install.md, Node config](install.md#node-config) |
-| Python, or anything else already installed for all users | Nothing: jobs find it on the machine. Make a virtual environment in `setup` |
-| Rust, Go or another tool installed in the node's home folder (rustup's `~/.cargo/bin`) | List its folder in the node's `job_path`: [install.md, Node config](install.md#node-config) |
+| Python, Rust, Go, C++ or any other tool installed on the node | Nothing: a job finds what the owner finds in a shell there, home folders and `~/.bashrc` included ([install.md, Node config](install.md#node-config)). Make a Python virtual environment in `setup` |
 
-`mulebox doctor` shows what the machine offers, and which versions.
+`mulebox doctor` shows what the machine offers, and which versions, and warns when a command of
+the project starts with a tool no node has.
 
 ## 3. Set up the project
 

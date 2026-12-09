@@ -73,6 +73,8 @@ older mulebox stay readable. A database from a newer mulebox is refused.
   its own a shard after the first runs in on a node (common/shards.py); NULL for other jobs.
 - 38 -> 39: the `ci_steps` table, a GitHub job's steps as its runner's diary gives them
   (coordinator/ci_steps.py), kept apart from `job_steps`, whose stages mulebox names.
+- 39 -> 40: `workers.commands` (JSON, name to path), the tools a job finds on the node
+  (worker/tool_path.py); NULL until reported.
 """
 
 import sqlite3
@@ -228,6 +230,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     37: ("ALTER TABLE jobs ADD COLUMN group_id TEXT",
          "ALTER TABLE jobs ADD COLUMN folder TEXT"),
     38: (ci_steps.TABLE,),
+    39: ("ALTER TABLE workers ADD COLUMN commands TEXT",),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

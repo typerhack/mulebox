@@ -7,7 +7,18 @@ import pytest
 
 from mulebox.common import rust_release, ssh_mux
 from mulebox.coordinator import fresh_day, remote_entry, store
-from mulebox.worker import xcode
+from mulebox.worker import tool_path, xcode
+
+
+@pytest.fixture(autouse=True)
+def no_login_shell(request, monkeypatch):
+    """No worker made in a test runs the login shell of the machine the suite runs on, or finds
+    the tools there (worker/tool_path.py), so the results are the same everywhere;
+    test_tool_path.py tests both."""
+    if request.module.__name__.endswith("test_tool_path"):
+        return
+    monkeypatch.setattr(tool_path, "login_path", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tool_path, "found", lambda path: {})
 
 
 @pytest.fixture(autouse=True)
