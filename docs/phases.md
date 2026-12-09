@@ -446,6 +446,36 @@ gateway's port are a must), and a fallback through relays (DERP) the owner does 
 - [ ] M30.1 Design note: the gateway listening on the private network's address only, ACLs to
       its port, the same messages and audit; when to pick it over the relay.
 
+## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
+Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
+optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
+GNOME top bar, KDE's or Xfce's tray, a Waybar or Omarchy module, the macOS menu bar. One command
+gives the data, over the route mulebox already has (SSH at home, the relay away), and each desktop
+gets the thinnest piece that shows it: no new port, no secret outside the CLI, no GNOME Shell
+extension of mulebox's own (its API breaks each release; the AppIndicator extension instead).
+It shows idle, running, needs you (a failure since last seen, an agent's ask, a pause) and
+unreachable, with counts, the last results of this device's jobs, the nodes, and the route (LAN or
+relay, away mode until when); old facts shown as old, never as a failure, and connectivity kept
+apart from a job's result. It acts only to open the dashboard or the latest failure, refresh, and
+pause or resume; logs, graphs, cancel, queue order, pairing, settings and away mode stay in the
+dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
+through the relay).
+- [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
+      the JSON's schema and versions. Done when: the user picked one.
+- [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
+      coordinator, announced as a feature, and polling with backoff against an older node; names
+      escaped for every desktop's markup. Done when: on Omarchy a Waybar module from the docs shows
+      a job start, fail and a node go offline within 5 s, at home and through the relay, and a
+      revoked device shows unreachable.
+- [ ] M31.3 `mulebox-tray` for StatusNotifierItem desktops, installed as a user service by `mulebox
+      tray install`; `doctor` says when GNOME lacks the AppIndicator extension. Done when: on
+      Ubuntu's GNOME, KDE and Fedora's GNOME with the extension, the icon follows a real job, and
+      "open the dashboard" and "latest failure" open the right page; it survives suspend and resume.
+- [ ] M31.4 The macOS menu-bar item, installed with no Apple Developer ID (M28.2's path). Done
+      when: on a clean Mac it installs from the docs with no Gatekeeper refusal and starts at login.
+- [ ] M31.5 Notifications, off by default: failures and asks only, one per job. Done when: one
+      failed job gives one notification whose click opens its page.
+
 ## Parking lot
 - Packages, left from M28.2 (whose done-when covered what remote access needs): an APT
   repository signed with a key of mulebox's own (`.deb` by cargo-deb), PyPI wheels holding the
