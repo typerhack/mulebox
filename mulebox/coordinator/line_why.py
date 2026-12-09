@@ -35,7 +35,8 @@ def part_text(part: dict[str, Any]) -> str:
 
 def pin_text(row: dict[str, Any], side: str, anchor: str | None, in_line: bool) -> str:
     if side == "front":
-        return ("an upgrade, sent to go first" if row["kind"] == UPGRADE_KIND
+        return (("a restart" if row.get("job") == "restart" else "an upgrade") + ", sent to go first"
+                if row["kind"] == UPGRADE_KIND
                 else "moved to the front by hand")
     where = "ahead of" if side == "before" else "behind"
     if in_line:

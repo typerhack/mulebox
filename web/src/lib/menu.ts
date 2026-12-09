@@ -74,7 +74,9 @@ export function jobGroups(job: Job, total: number): MenuGroups {
   if (job.kind === "hold") return holdGroups(job, total);
   if (job.kind === "upgrade") {
     return [moves(job, total), [open],
-            [item("cancel", X, "Cancel upgrade", "Takes it out of line; the machine stays as it is",
+            [item("cancel", X, job.job === "restart" ? "Cancel restart" : "Cancel upgrade",
+                  job.job === "restart" ? "Takes it out of line; nothing is restarted"
+                    : "Takes it out of line; the machine stays as it is",
                   () => cancelJob(job.job_id), {})]];
   }
   const running = RUNNING.has(job.state);

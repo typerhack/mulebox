@@ -57,7 +57,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     report.set_defaults(func=_report)
 
 
-def _open() -> tuple[Any, Any, NodePaths]:
+def open_node() -> tuple[Any, Any, NodePaths]:
     from mulebox.worker.commands import open_link
 
     node = load_node_config(None)
@@ -65,7 +65,7 @@ def _open() -> tuple[Any, Any, NodePaths]:
     return node, open_link(node, paths), paths
 
 
-def _call(link: Any, **body: Any) -> dict[str, Any]:
+def call(link: Any, **body: Any) -> dict[str, Any]:
     reply: Message = link.call(request(MessageType.UPGRADE, **body))
     if reply.type == MessageType.ERROR:
         raise MuleboxError(reply.body.get("message", "the coordinator refused"))
@@ -85,13 +85,13 @@ def _version(wheel: Path) -> str:
 
 def _queue(args: argparse.Namespace) -> int:
     try:
-        node, link, paths = _open()
+        node, link, paths = open_node()
         source = Path(args.bundle).resolve()
         version = _version(_wheel(source))
         home = safepath.ensure_dir(paths.staging / "upgrades", paths.roots)
         bundle = home / source.name
         shutil.move(str(source), str(bundle))
-        made = _call(link, action="queue", worker=node.name, version=version,
+        made = call(link, action="queue", worker=node.name, version=version,
                      first=not args.behind, client=args.client)
         try:
             for_platform().detach(f"mulebox-upgrade-{made['job_id'].lower()}", [
@@ -107,23 +107,29 @@ def _queue(args: argparse.Namespace) -> int:
     return 0
 
 
-def _wait(args: argparse.Namespace) -> int:
-    job_id = check_job_id(args.job_id)
-    _, link, paths = _open()
-    bundle = Path(args.bundle)
+def wait_turn(link: Any, job_id: str) -> bool:
+    """Ask for the row's turn until it comes (True) or the row ends, cancelled or let go."""
     while True:
         try:
-            turn = _call(link, action="turn", job_id=job_id)
+            turn = call(link, action="turn", job_id=job_id)
         except MuleboxError as exc:
             print(f"mulebox: asking for the turn failed, trying again: {exc}", file=sys.stderr)
             time.sleep(ASK_EVERY_S)
             continue
-        if turn.get("outcome"):  # cancelled, or let go
-            safepath.remove_tree(bundle, paths.roots)
-            return 0
+        if turn.get("outcome"):
+            return False
         if turn.get("go"):
-            break
+            return True
         time.sleep(ASK_EVERY_S)
+
+
+def _wait(args: argparse.Namespace) -> int:
+    job_id = check_job_id(args.job_id)
+    _, link, paths = open_node()
+    bundle = Path(args.bundle)
+    if not wait_turn(link, job_id):
+        safepath.remove_tree(bundle, paths.roots)
+        return 0
     log = bundle / "install.log"  # goes with the bundle
     passed = _install(bundle, log)
     # The installed program reports: this process's own code was just replaced.
@@ -146,9 +152,9 @@ def _install(bundle: Path, log: Path) -> bool:
 
 
 def _report(args: argparse.Namespace) -> int:
-    node, link, _ = _open()
+    node, link, _ = open_node()
     log = Path(args.log)
     text = log.read_text(errors="replace") if log.is_file() else ""
-    _call(link, action="done", job_id=check_job_id(args.job_id), passed=args.passed and not args.failed,
+    call(link, action="done", job_id=check_job_id(args.job_id), passed=args.passed and not args.failed,
           log=Redactor(secret_values(node.job_env)).redact(text))
     return 0

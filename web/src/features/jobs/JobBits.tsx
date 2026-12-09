@@ -1,7 +1,7 @@
 // The small pieces a job is shown with, wherever it appears: its name and link, branch, where
 // it came from, the marks its owner set, the waiting question and its ticking times.
 
-import { Download, GitBranch, Laptop, Pause, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
+import { Download, GitBranch, Laptop, Pause, RotateCw, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
 
 import { RUNNING, duration, isCI, jobHref, nameParts, roughly, shortId, timeLeft } from "../../lib/format";
 import type { Job } from "../../lib/types";
@@ -32,7 +32,8 @@ export const JobId = ({ job }: { job: Job }) => (
 // it. Older clients do not say, and then it is only a dev machine.
 export function Source({ job, className }: { job: Job; className?: string }) {
   const [Icon, word, tip]: [LucideIcon, string, string] = job.kind === "upgrade"
-    ? [Download, "Upgrade", "A mulebox upgrade: nothing new starts here before it"]
+    ? (job.job === "restart" ? [RotateCw, "Restart", "A restart of mulebox's services: nothing new starts here before it"]
+      : [Download, "Upgrade", "A mulebox upgrade: nothing new starts here before it"])
     : isCI(job) ? [Workflow, "CI", "A GitHub CI run"]
       : job.kind === "hold" ? [Laptop, job.client ?? "Dev machine", "Held from a dev machine with `mulebox hold`".replaceAll("`", "")]
       : [Laptop, job.client_os ?? "Dev machine", `Sent from a dev machine${job.client_os ? `, ${job.client_os}` : ""}`];

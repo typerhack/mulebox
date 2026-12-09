@@ -12,6 +12,11 @@ a row of kind `upgrade` in the line, pinned to that machine, and a waiter on the
 - It then holds the machine while the waiter installs, and ends `passed` or `failed` with the
   installer's output as its log. The line goes on after it.
 
+A restart that waits for running jobs (`mulebox service restart --when-idle`, M16.6) is the same
+row with `job` "restart" and the services in its argv: it holds the machine the same way, and its
+waiter (services/restart_wait.py) restarts them in place of installing. `look` reads a row for the
+node that sent it, which may not ask `status` (principal.py).
+
 A waiting upgrade can be cancelled, moved and paused like a job. A waiter that stops asking
 (the machine rebooted, the unit was stopped) lets its row go after TURN_LEASE_S, and one that
 dies mid-install after INSTALL_LEASE_S, so a lost upgrade never holds a machine for good.
@@ -31,9 +36,11 @@ from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, Conflict
 from mulebox.coordinator.store import ACTIVE_STATES
-from mulebox.coordinator.views import status_body
+from mulebox.coordinator.views import status_body, waiting_for
 
 UPGRADE_KIND = "upgrade"
+RESTART_JOB = "restart"  # an upgrade row's `job` when it restarts services in place of installing
+SERVICES = ("coordinator", "dashboard", "worker")  # services/base.py SERVICES
 TURN_LEASE_S = 90.0  # the waiter asks every few seconds
 INSTALL_LEASE_S = 1800.0  # past the installer's own limit
 MAX_LOG = 64 * 1024
@@ -76,6 +83,32 @@ def ahead_of(conn: sqlite3.Connection, row: dict[str, Any], now: float | None = 
     return None
 
 
+def what(row: dict[str, Any], whole: bool = True) -> str:
+    """How messages name an upgrade row: "an upgrade of wrk-a to 1.2.3", "a restart of worker on
+    wrk-a"; not `whole`, for the dashboard's pauses: "upgrade to 1.2.3", "restart of worker"."""
+    worker = row["pinned_worker"]
+    if row["job"] == RESTART_JOB:
+        names = ", ".join(row["argv"][1:])
+        return f"a restart of {names} on {worker}" if whole else f"restart of {names}"
+    return f"an upgrade of {worker} to {row['branch']}" if whole else f"upgrade to {row['branch']}"
+
+
+def running_on(conn: sqlite3.Connection, worker: str) -> list[dict[str, Any]]:
+    """Jobs and GitHub slots running on `worker`, the ones an upgrade or restart waits for."""
+    marks = ", ".join("?" * len(ACTIVE_STATES))
+    rows = st.select_jobs(conn, f"worker = ? AND kind != ? AND state IN ({marks})",
+                          (worker, UPGRADE_KIND, *(s.value for s in ACTIVE_STATES)), "seq")
+    return [{"job_id": r["job_id"], "project": r["project"], "job": r["job"]} for r in rows]
+
+
+def _services(body: dict[str, Any]) -> list[str]:
+    names = body.get("restart")
+    if (not isinstance(names, list) or not names or len(set(names)) != len(names)
+            or any(n not in SERVICES for n in names)):
+        raise BadRequest(f"field 'restart' must list services among {', '.join(SERVICES)}")
+    return names
+
+
 def _due(conn: sqlite3.Connection, upgrade: dict[str, Any], now: float) -> bool:
     """The machine runs nothing, and nothing ahead in line could start there first."""
     worker = upgrade["pinned_worker"]
@@ -97,17 +130,22 @@ def _due(conn: sqlite3.Connection, upgrade: dict[str, Any], now: float) -> bool:
 
 def _create(req: Request) -> dict[str, Any]:
     worker = v.text(req.body, "worker")
-    version = v.text(req.body, "version")
+    if "restart" in req.body:
+        names = _services(req.body)
+        job, version, argv = RESTART_JOB, "", [RESTART_JOB, *names]
+    else:
+        version = v.text(req.body, "version")
+        job, argv = "upgrade", ["upgrade", version]
     first = req.body.get("first", True) is not False
     with req.store.write() as conn:
         for found in pending(conn, worker):
-            raise Conflict(f"an upgrade of {worker} to {found['branch']} is already in line "
-                           f"({found['job_id']}); cancel it first: mulebox cancel {found['job_id']}")
+            raise Conflict(f"{what(found)} is already in line ({found['job_id']}); "
+                           f"cancel it first: mulebox cancel {found['job_id']}")
         ahead = line_moves.front(line.read(conn, req.now), {"job_id": ""}) if first else {}
         return st.insert_job(conn, {
             "job_id": new_id("job"), "kind": UPGRADE_KIND, "pinned_worker": worker,
-            "project": "mulebox", "job": "upgrade", "branch": version,
-            "client": v.text(req.body, "client", "upgrade"), "argv": ["upgrade", version],
+            "project": "mulebox", "job": job, "branch": version,
+            "client": v.text(req.body, "client", job), "argv": argv,
             "fingerprint": "", "base_commit": "", "timeout_min": 0, "detached": True,
             "idempotency_key": f"upgrade-{new_id('key')}", **ahead,
             "state": JobState.QUEUED, "created_at": req.now, "queued_at": req.now,
@@ -128,6 +166,15 @@ def _turn(req: Request) -> dict[str, Any]:
                 job = st.require_job(conn, job["job_id"])
         return {**status_body(job, queue.position(conn, job, req.now)),
                 "go": job["state"] in ACTIVE_STATES}
+
+
+def _look(req: Request) -> dict[str, Any]:
+    """Where a row stands, read only: its status, why it waits, and what runs on its machine."""
+    with req.store.read() as conn:
+        job = _require(conn, req)
+        position = queue.position(conn, job, req.now)
+        return {**status_body(job, position, waiting_for(conn, job, req.now)),
+                "running": running_on(conn, job["pinned_worker"])}
 
 
 def _done(req: Request) -> dict[str, Any]:
@@ -162,7 +209,7 @@ def expire(conn: sqlite3.Connection, now: float) -> list[str]:
     return [job["job_id"] for job in gone]
 
 
-_ACTIONS = {"queue": _create, "turn": _turn, "done": _done}
+_ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done}
 
 
 def upgrade(req: Request) -> Message:
@@ -171,6 +218,7 @@ def upgrade(req: Request) -> Message:
         raise BadRequest(f"field 'action' must be one of {', '.join(_ACTIONS)}")
     made = _ACTIONS[action](req)
     if action == "queue":
-        with req.store.read() as conn:
-            made = status_body(made, queue.position(conn, made, req.now))
+        said = {"restart": made["argv"][1:]} if made["job"] == RESTART_JOB else {}
+        with req.store.read() as conn:  # `restart` said back: a coordinator before 1.85 drops it
+            made = status_body(made, queue.position(conn, made, req.now), **said)
     return req.reply(MessageType.STATUS_OK, made)
