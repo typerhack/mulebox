@@ -142,6 +142,16 @@ them in light, Gauge in dark, and they want the viewer to choose.
   their icons go, the gap between them is `--space-2`, and the Storage count is a dot (its
   number in its label and title), so the six fit on one line at 390px; wrapping stays the fallback
   for a narrower screen.
+- Under 760px the header is two lines (option A of design-system/phone-header-mockup.html, the
+  user's pick, 2026-12-09). The name's line holds what is read and acted on: the live mark (the
+  icon alone; not connected, an amber box, so the change is a shape as well as a colour), the
+  out-of-step mark when there is one, Queue actions as a bare icon, and three dots. The views
+  keep their own line and span it edge to edge. The three dots open a menu with what is set
+  once: Agents and Logo, each opening its window; Meters and Theme, each a boxed row of its three
+  choices with their icons, the chosen one filled (`--surface-3`) and heavier, a pick applied
+  at once with the menu left open; Sign out where the dashboard asks for a sign-in; the version
+  at its foot. From 761px the header is as before, every switch in the bar
+  (web/src/features/header/Header.tsx, More.tsx).
 
 ## Corners
 
@@ -390,5 +400,6 @@ Settled in the React dashboard (M14.10):
   (web/src/features/job/Waterfall.tsx, LogPanel.tsx, CiSteps.tsx for a GitHub run).
 - The meter style switch is an icon button in the header, left of the theme switch, and steps
   through Auto, Gauge and Rainbow with the icons `contrast`, `gauge` and `rainbow`; its tooltip
-  names the current style and the next one.
+  names the current style and the next one. Under 760px it is a line of the three-dots menu, all
+  three styles shown at once.
 

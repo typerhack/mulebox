@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.0 - 2026-12-09 - minor
+- Dashboard: the header on a phone (under 761px) is two lines, the user's pick of three options (docs/design-system/phone-header-mockup.html, option A): the name, the live mark (an amber box when not connected), the out-of-step mark, Queue actions and three dots on one line, the six views edge to edge on the next. The three dots open a menu with Agents, Logo, Meters and Theme (each three choices at once), Sign out and the version, in place of the loose cluster of icons on a line of its own. The desktop header is unchanged. design-system.md says how; the mockup's phone frames load only from its top page
+
 ## 1.94.0 - 2026-12-09 - minor
 - M27.8, compose from away, stage 2: the owner allows a project's compose jobs from away per device, in the gateway's devices table (`mulebox remote projects --compose-on <project>` with one 2FA code, `--compose-off` with none); the gateway passes the list to the coordinator, which lets such a job through and asks for a worker offering `walled-compose` (new, so older workers never claim one). The worker walls its services (worker/compose_walled.py): every network internal with no node address, the default one declared, every service pointed at mulebox's egress proxy with `NO_PROXY` naming every service, the proxy joined to each network before the services start; refused: `build:` (`remote.compose_build`, stage 3), host or bridge networking, host or another container's pid or ipc, external networks, other drivers, `host-gateway`; every image's registry must resolve to public addresses before any pull (`remote.registry_private`). Contract 36; install.md, troubleshooting, the skill, README and design.md say how
 
