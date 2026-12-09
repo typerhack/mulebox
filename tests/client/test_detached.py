@@ -168,6 +168,19 @@ def test_wait_from_elsewhere_has_no_stale_check(local, in_project, capsys, tmp_p
     assert "stale" not in capsys.readouterr().err
 
 
+def test_wait_from_another_branch_of_the_project_has_no_stale_check(local, in_project, capsys):
+    """Seen 2026-12-09: a job sent from a worktree, waited for from the main checkout of the same
+    project, was called stale, as wait compared the main checkout's files with the job's."""
+    import subprocess
+
+    job_id, _ = detach(capsys)
+    FakeWorker(local.store, local.staging, exit_code=0).run_next()
+    subprocess.run(["git", "checkout", "-q", "-b", "elsewhere"], cwd=in_project, check=True)
+    (in_project / "new.txt").write_text("another branch's files\n")
+    assert cli.main(["wait", job_id]) == 0
+    assert "stale" not in capsys.readouterr().err
+
+
 def test_an_interrupted_wait_leaves_the_job_alone(local, in_project, capsys, monkeypatch):
     from mulebox.client import job_commands
 
