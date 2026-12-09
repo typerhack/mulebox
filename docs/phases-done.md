@@ -166,6 +166,18 @@ queue and returns the same result as running it locally.
       Done 2026-12-01 (1.54.5): the tag v1.54.4, made in UTC, passed `git tag -v` against the
       allowed signers file and showed verified on GitHub; the release workflow published 1.54.4 to
       PyPI, and `uv tool install mulebox==1.54.4` in an empty folder ran it.
+- [x] M6.8 A release page a person can read (the user's ask, 2026-12-07): binaries.yml writes the
+      release's notes with a table of which file is for which machine, in plain words (a Mac
+      with Apple silicon, an Intel Mac, Linux on Intel or AMD, Linux on ARM; the Linux files are
+      static and run on every distribution), how to check a file (`gh attestation verify`, the
+      signed manifest), and that most people install with `uv tool install mulebox` and let
+      `mulebox setup` fetch the rest. The file names stay, as setup downloads them by name. A doc
+      on building every program from source (`cargo build --release --locked`) and where to
+      put each. Packages (.deb, .rpm, an install script) stay in M28.2. Done when: on the next
+      release's page a person picks the right file without knowing what a target triple is.
+      Built 2026-12-09 (1.87.0), with tests: tools/release_notes.py, binaries.yml's notes job,
+      docs/building.md. Released as 1.87.0 the same day: its page has the install line, the
+      table of machines and programs, the checks and every change since 1.85.1. Done 2026-12-09 (1.87.1).
 
 ## M7: Agents
 Order agreed with the user on 2026-11-04.

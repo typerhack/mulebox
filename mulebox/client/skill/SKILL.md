@@ -175,7 +175,9 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   for that long, or 15 minutes if that is shorter. It then shows `stopped: stuck`, with an exit code of its own, which is not a failed
   check: it says nothing about the code.
 - `mulebox check` does not repeat itself. On the same files and settings it gives the result of
-  the last 24 hours, or joins the same job if it is running. `--again` forces a run.
+  the last 24 hours, or joins the same job if it is running. `--again` forces a run. A change
+  on the node (a setting, a tool installed) is not one of the files: after one, or to see whether
+  a failure is still there, use `--again`, as a result given back says nothing about the node now.
 - A compose job that failed in `install`, `setup` or its command keeps its containers on the node
   for a while; its failure summary says how long and gives the command. After a fix,
   `mulebox check --from-stage <stage>` reruns it from there with no new images or services,
