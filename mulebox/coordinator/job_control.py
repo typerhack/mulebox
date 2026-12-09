@@ -14,8 +14,9 @@ mulebox runs on its owner's own network, so whoever reaches the queue may steer 
   takes no new job until it ends (queue.boosted_on). A queued job is also moved first.
 - `normal`: ends the boost; the job keeps its place in line.
 
-A GitHub run's slot moves in line while it waits. Once its run holds the slot, it can be
-paused (frozen) and boosted like a job: the worker applies both to the runner's service and the
+A GitHub run's slot moves in line while it waits, and may be boosted then as a job may: it goes
+first, and its runner is boosted once it runs (the owner's ask, 2026-12-09). Once its run holds
+the slot, it can be paused (frozen) and boosted like a job: the worker applies both to the runner's service and the
 run's Compose containers (runners/supervise.py). A long freeze can make GitHub give up on the
 runner and fail the run; the owner chose to have it anyway. A waiting upgrade only moves in line,
 and a finished or cancelled job has nothing to steer.
@@ -70,7 +71,11 @@ def _allowed(job: dict[str, Any], action: str) -> bool:
         return True
     if action in MOVES:
         return job["state"] == JobState.QUEUED
-    return job["kind"] == queue.RUNNER_KIND and job["state"] in (JobState.STARTING, JobState.RUNNING)
+    if job["kind"] != queue.RUNNER_KIND:
+        return False
+    if action in ("boost", "normal"):  # a waiting run goes first, and is boosted once it runs
+        return job["state"] in (JobState.QUEUED, JobState.STARTING, JobState.RUNNING)
+    return job["state"] in (JobState.STARTING, JobState.RUNNING)
 
 
 def control(req: Request) -> Message:
@@ -80,8 +85,8 @@ def control(req: Request) -> Message:
     with req.store.write() as conn:
         job = st.require_job(conn, v.job_id(req.body))
         if not _allowed(job, action):
-            what = ("holds a slot for a GitHub run; while it waits it can only move in line, "
-                    "and once it runs it can be paused or boosted" if job["kind"] == queue.RUNNER_KIND
+            what = ("holds a slot for a GitHub run; while it waits it can move in line or be "
+                    "boosted, and once it runs also paused" if job["kind"] == queue.RUNNER_KIND
                     else "is an upgrade; it can only move in line while it waits, or be cancelled")
             raise Conflict(f"job {job['job_id']} {what}")
         if job["state"] not in _STEERABLE or job["cancel_requested"]:
