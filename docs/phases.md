@@ -376,6 +376,13 @@ from the skill alone.
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
       Fable's picks. Open: whether off shows as nothing or "LAN only", and the page's door when it
       shows as nothing (the three dots, or a link on Machines).
+- [ ] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
+      sent to the node and files fetched back show their progress where the owner and the agent
+      look: the CLI (bytes of the whole, speed, time left, a resumed chunk said so; `--json`
+      progress events for agents), the job's card while it uploads ("sending 12 of 40 MB") and
+      M27.10's Active now. Needs the gateway to report bytes per transfer (M27.10 lists it).
+      Done when: from away, through the real relay, a large `check` and `fetch` each show their
+      progress in the terminal and on the dashboard, and a drop mid-way shows the resume.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
@@ -547,6 +554,14 @@ work); M33.4 also asks Sol.
       handle in place of the whole row. Fable's opinion and mockups first. Done when: on the
       deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
       shows the same order.
+- [ ] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
+      (out of step, pauses, storage asks, holds) is a strip under the header, stacking as they grow.
+      In their place something like a notification center: a mark in the header with a count and
+      the worst level, a panel listing each notice with its action, toasts for what just happened,
+      and only what blocks work kept in sight; dismissed notices come back if they still hold.
+      Fable's opinion and mockups first; the M27.10 header mark is designed with it. Done when:
+      the user picked one, and on the deployed dashboard every notice of today's strip is in the
+      new place with its action.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
