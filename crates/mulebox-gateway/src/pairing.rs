@@ -73,7 +73,7 @@ fn public_key(algorithm: &str, bits_hex: &str) -> Result<PublicKey, Error> {
     Ok(PublicKey::new(algorithm, bits))
 }
 
-fn checked_projects(projects: Vec<String>) -> Result<Vec<String>, Error> {
+pub(crate) fn checked_projects(projects: Vec<String>) -> Result<Vec<String>, Error> {
     let fine = |p: &String| !p.is_empty() && p.len() <= 200 && !p.chars().any(char::is_control);
     if projects.len() > MAX_PROJECTS || !projects.iter().all(fine) {
         return Err(refused(

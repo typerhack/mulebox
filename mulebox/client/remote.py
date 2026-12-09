@@ -91,6 +91,7 @@ class Remote:
         self.program = remote_program(config.remote_bin)
         self.connect_timeout_s = config.connect_timeout_s
         self.heartbeat_s = heartbeat_s
+        self.project_code: str | None = None  # `--code`: adds the project from away (M27.14)
         self.options = ([] if owner else
                         device_ssh.options(config.device_key, config.coordinator))
         self.route = route.SSH if owner else route.choose(config.coordinator)
@@ -114,6 +115,8 @@ class Remote:
     def _call(self, msg: Message) -> Message:
         if msg.type != MessageType.SUBMIT:  # a submit says it in its own fields
             msg = replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})
+        elif self.project_code and self.route.relay:  # for the gateway, which takes it off
+            msg = replace(msg, body={**msg.body, "project_code": self.project_code.strip()})
         argv = [self.program, "rpc"]
         result = ssh.run_remote(
             self.target,

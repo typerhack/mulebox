@@ -204,4 +204,5 @@ def status(config: ClientConfig) -> dict[str, Any]:
     row = next((r for r in rows if r.get("fingerprint") == mine.get("fingerprint")), None)
     return {"paired": True, **mine, "state": row["state"] if row else "unknown to the node",
             "last_used": row.get("last_used") if row else None,
+            "projects": row.get("projects", mine.get("projects")) if row else mine.get("projects"),
             "trust_ends": row.get("trust_ends") if row else mine.get("trust_ends")}

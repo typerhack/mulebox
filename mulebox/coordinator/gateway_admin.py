@@ -50,7 +50,7 @@ from mulebox.coordinator.node import open_local
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
 SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
-                      "away_status", "limits", "relay_forget"})
+                      "away_status", "limits", "relay_forget", "projects"})
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60
@@ -131,6 +131,23 @@ def projects_of(device: str, node_config: Path | None) -> list[str]:
     return [row["project"] for row in rows]
 
 
+def node_projects(node_config: Path | None) -> list[dict]:
+    """Every project that ran here, newest first, with when it last ran and from where (the
+    dev machine or device that sent its latest job): what the owner picks from (M27.14)."""
+    try:
+        store, _ = open_local(load_node_config(node_config), readonly=True)
+    except (MuleboxError, OSError):
+        return []
+    try:
+        with store.read() as conn:  # SQLite takes `client` from the row of the MAX
+            rows = conn.execute("SELECT project, MAX(created_at) AS last, client FROM jobs "
+                                "GROUP BY project ORDER BY last DESC").fetchall()
+    finally:
+        store.close()
+    return [{"project": r["project"], "last_ran": int(r["last"]), "from": r["client"]}
+            for r in rows]
+
+
 def who_asked(env: Mapping[str, str]) -> str:
     """For the audit log: the owner's ssh login, and the address it came from."""
     origin = (env.get("SSH_CONNECTION") or "").split(" ")[0]
@@ -182,6 +199,8 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str]) -> tuple
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}
     if reply.get("ok") and ask["command"] in ("away_on", "away_off"):
         remember(ask, reply, node_config)
+    if reply.get("ok") and ask["command"] == "projects":
+        reply["node_projects"] = node_projects(node_config)
     return code, reply
 
 

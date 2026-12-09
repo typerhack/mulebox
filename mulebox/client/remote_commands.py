@@ -4,6 +4,8 @@
     mulebox remote list [--json]                               the node's paired devices
     mulebox remote revoke NAME [--json]                        refuse a device from now on
     mulebox remote status [--json]                             this dev machine's pairing
+    mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
+                            [--json]                           what a device may use from away
 
 Each goes over the user's own ssh login at home. Pairing and any 2FA code need the person;
 list, status and revoke (which lowers exposure) an agent may run alone (design.md, Agents and
@@ -19,7 +21,7 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import json_end, remote_pair
+from mulebox.client import json_end, remote_pair, remote_projects
 from mulebox.client.guard import guarded
 from mulebox.common.config import load_client_config
 
@@ -45,6 +47,15 @@ def register(sub: argparse._SubParsersAction) -> None:
     status = actions.add_parser("status", help="this dev machine's pairing and its trust")
     status.add_argument("--json", action="store_true")
     status.set_defaults(func=guarded(_status, kinds=remote_pair.KINDS))
+    chosen = actions.add_parser("projects", help="the projects a device may use from away: "
+                                "pick them at a terminal, or set them (adding asks a 2FA code)")
+    chosen.add_argument("--device", help="the paired device (default: this dev machine)")
+    chosen.add_argument("--set", help="the whole list, comma-separated")
+    chosen.add_argument("--add", action="append", default=[], metavar="PROJECT")
+    chosen.add_argument("--remove", action="append", default=[], metavar="PROJECT")
+    chosen.add_argument("--code", help="the code your authenticator app shows now")
+    chosen.add_argument("--json", action="store_true")
+    chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
 
 
 def _say(line: str) -> None:
@@ -66,6 +77,7 @@ def _pair(args: argparse.Namespace) -> int:
          "at home)")
     projects = ", ".join(kept["projects"]) or "none yet"
     _say(f"projects it may use from away: {projects}")
+    _say("`mulebox remote projects` picks them from the node's projects (adding asks a code)")
     json_end.record(device=kept["device"], fingerprint=kept["fingerprint"],
                     gateway_pin=kept["gateway_pin"], projects=kept["projects"],
                     trust_ends=kept["trust_ends"], protected=kept["protected"])
@@ -111,7 +123,47 @@ def _status(args: argparse.Namespace) -> int:
     print(f"{found['device']} paired with {found['node']}: {found['state']}, trust until "
           f"{_when(found.get('trust_ends'))} if unused; projects: "
           f"{', '.join(found.get('projects') or []) or 'none'}")
+    _say("`mulebox remote projects` picks the projects it may use from away")
     return 0
+
+
+def _projects(args: argparse.Namespace) -> int:
+    config = load_client_config()
+    device = args.device or remote_projects.this_device()
+    found = remote_projects.show(config, device)
+    rows = found["node_projects"]
+    wanted = [p.strip() for p in args.set.split(",") if p.strip()] if args.set is not None else None
+    if wanted is None and not (args.add or args.remove):
+        if args.json or not remote_pair.interactive():
+            if args.json:
+                sys.stdout.write(json.dumps(found, indent=2) + "\n")
+            else:
+                _print_rows(rows)
+            return 0
+        _print_rows(rows)
+        try:
+            wanted = remote_projects.picked(rows, input(
+                "mulebox: the numbers of the projects it may use from away (Enter keeps it): "))
+        except ValueError as exc:
+            raise remote_pair.error(str(exc), "usage.invalid") from None
+        if wanted is None:
+            return 0
+    new = remote_projects.changed(found["projects"], args.add, args.remove, wanted)
+    reply = remote_projects.set_list(config, device, new, args.code,
+                                     read_code if remote_pair.interactive() else None, _say)
+    _say(f"{device} may use from away: {', '.join(reply.get('projects') or []) or 'no project'}")
+    if args.json:
+        sys.stdout.write(json.dumps(_public(reply), indent=2) + "\n")
+    return 0
+
+
+def _print_rows(rows: list[dict[str, Any]]) -> None:
+    if not rows:
+        _say("no project has run on the node yet")
+    for n, row in enumerate(rows, 1):
+        mark = "[x]" if row["allowed"] else "[ ]"
+        print(f"{n:>3} {mark} {row['project']:<32} {_when(row.get('last_ran'))}  "
+              f"{row.get('from') or '-'}")
 
 
 def _public(reply: dict[str, Any]) -> dict[str, Any]:

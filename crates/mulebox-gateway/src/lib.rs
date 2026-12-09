@@ -20,6 +20,7 @@ pub mod error;
 pub mod exposure;
 pub mod limits;
 pub mod pairing;
+pub mod projects;
 pub mod relay_link;
 pub mod request;
 pub mod serve;

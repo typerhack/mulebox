@@ -217,7 +217,17 @@ async fn answer(mut stream: UnixStream, seen: &Mutex<Seen>) {
         seen.lock().unwrap().closed += 1;
         return;
     }
-    let reply = json!({"header": header, "input": input.len()}).to_string();
+    let first = if header["op"] == "rpc" {
+        input.split(|b| *b == b'\n').next().unwrap_or_default()
+    } else {
+        &[]
+    };
+    let reply = json!({
+        "header": header,
+        "input": input.len(),
+        "first": String::from_utf8_lossy(first),
+    })
+    .to_string();
     let _ = frames::write(&mut stream, &Frame::new(Kind::Data, reply.into_bytes())).await;
     let exit = Exit {
         code: 0,

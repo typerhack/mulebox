@@ -327,12 +327,21 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)).
 - **Who**: the user.
 
-### `[remote.not_allowed]` or `[remote.project_not_allowed]`
-- **Why**: from away only job commands of projects this dev machine ran at home are open; steering
-  the line, `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's
-  commands work at home only.
-- **Fix**: run it at home; a project runs once at home before it works from away.
+### `[remote.not_allowed]`
+- **Why**: from away only job commands of this dev machine's projects are open; steering the line,
+  `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at
+  home only.
+- **Fix**: run it at home.
 - **Who**: you, at home.
+
+### `mulebox check` from away ends with `[remote.code_needed]`, "is not on the projects ... may use from away"
+- **Why**: the owner picks which projects each device may use from away (`mulebox remote
+  projects`); this one is not on the list, so nothing was uploaded.
+- **Confirm**: at home, `mulebox remote projects --json` lists the device's projects.
+- **Fix**: one code from the owner's authenticator app adds it: the same command with `--code
+  <code>`. Once on the list it never asks again. At home, `mulebox remote projects --add
+  <project>` does the same.
+- **Who**: the user gives the code; an agent asks once and reruns.
 
 ### A job sent from away fails to download or clone, and its log ends with `the proxy refused:`
 - **Why**: a job from away reaches public addresses only, through mulebox's proxy. A mirror or

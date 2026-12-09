@@ -41,8 +41,11 @@ is for the user. Away mode opens it, switched at home from this dev machine: `mu
 --json` and `mulebox away off` you may run alone (off lowers exposure); `mulebox away on [--for
 12h]` needs the user's code, so ask only when they want it on, and their code is for that one
 action. On the node, `mulebox remote-gateway away off` also lowers exposure; never raise its
-`limits`. `remote.relay_switch`, `remote.vps_unknown`, `remote.away_off` and
-`remote.project_not_allowed` are for the user; `remote.limit` means wait for a job or stream of
+`limits`. `remote.relay_switch`, `remote.vps_unknown` and `remote.away_off` are for the user.
+A project not on this dev machine's list from away is refused with `remote.code_needed` before
+any upload: ask the user once for a code, then the same command with `--code <code>` adds the
+project, and it never asks again. At home the user picks the list (`mulebox remote projects`;
+`--json` shows it, and you may propose a `--set` for them to confirm with their code). `remote.limit` means wait for a job or stream of
 this dev machine to end. A job sent from away runs in a container with no home network: it
 reaches only public addresses, through a proxy mulebox sets (`HTTPS_PROXY`), so git over ssh and
 anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused` and
@@ -60,9 +63,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 33. Keep it current, in every session, before
+This skill was written for contract schema 34. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 33, run `mulebox skill update`, then read the
+its first line gives a schema higher than 34, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
