@@ -92,7 +92,8 @@ svg.logo { width: var(--space-5); height: var(--space-5); flex: none; display: b
 .facts dt { font-weight: 600; }
 .facts dd { color: var(--text-2); }
 .facts dd b { color: var(--text-1); font-weight: 600; }
-.shots { display: grid; gap: var(--space-6); margin-top: var(--space-5); }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-5); }
+.shots > figure { min-width: 0; }
 .shot-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
 .shot-cap b { font-weight: 600; }
 .shot-cap span { color: var(--text-2); font-size: var(--text-sm); max-width: var(--read); }
@@ -113,7 +114,8 @@ html.frame .doc { display: none; }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600;
   letter-spacing: -0.015em; text-decoration: none; }
 .ver { font: var(--text-xs)/1.5 var(--font-mono); color: var(--text-3); }
-.views { display: flex; gap: 0 var(--space-5); }
+.views { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.hd:not(.phone) .bar { flex-wrap: wrap; }
 .views a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--head); border-block: var(--hair) solid transparent;
   font-weight: 500; color: var(--text-2); text-decoration: none; white-space: nowrap; }
 .views a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
@@ -213,7 +215,7 @@ html.frame .doc { display: none; }
 .axis > div { display: flex; justify-content: space-between; font-size: var(--text-xs); }
 .card-wide, .inset .panel-body { container-type: inline-size; }
 @container (max-width: 420px) {   /* a phone: the track keeps room to be read */
-  .stage { grid-template-columns: 15.5ch minmax(0, 1fr) 6ch; gap: var(--space-2); }
+  .stage { grid-template-columns: 14.5ch minmax(0, 1fr) 6ch; gap: var(--space-2); }
   .axis > div span:not(:first-child):not(:last-child) { display: none; }
 }
 .key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); color: var(--text-2); }

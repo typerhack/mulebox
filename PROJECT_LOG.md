@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.4 - 2026-12-09 - patch
+- Mockups to pick from, by Fable, final versions (their drafts went into 1.95.3 by mistake): docs/design-system/upgrade-row-mockup.html (M32.1: an upgrade you can watch, three options, every state from waiting to undone and lost contact, at desktop and 390 px) and docs/design-system/remote-access-mockup.html (M27.10: the Remote access page, three options for the page and three for the header's route mark, the strip lines and "Submitted via relay"). Each page says what the node must report that it does not today. Docs only
+
 ## 1.95.3 - 2026-12-09 - patch
 - Roadmap: M27.8's walled compose jobs seen on the real node (1.95.0): the job reached its service directly and PyPI through the proxy, the router and the node were refused, and the service could not reach the router. Docs only
 
