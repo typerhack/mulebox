@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.7 - 2026-12-09 - patch
+- Roadmap: M16.9, one boost per node (the user's decision): boosted jobs on one node share it equally, so a second boost undoes the first while still keeping new jobs off the node. Whether a new boost takes over or is refused, and how waiting and GitHub runs count, is left to the design. Docs only
+
 ## 1.96.6 - 2026-12-09 - patch
 - Roadmap (the user's asks): M27.21, the progress of sending and fetching through the relay, in the CLI, on the job's card and in Active now; M33.6, notices in one place (a notification center with a mark in the header, toasts) in place of the stacking strip, with Fable's opinion first. Docs only
 
