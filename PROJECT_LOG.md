@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.2 - 2026-12-09 - patch
+- Roadmap: M32, an upgrade you can watch (the user's ask, seen during a `--when-idle` upgrade; Fable's and Sol's opinions merged): one tracked upgrade row for both setup ways, its steps, the usual time from past upgrades and the page kept across the coordinator's restart. Next, from its design note and mockups
+
 ## 1.95.1 - 2026-12-09 - patch
 - Roadmap: M31, mulebox in the desktop's bar (the user's idea; Fable's and Sol's opinions merged): a status command over the existing route, a Waybar module, an AppIndicator tray, a macOS menu-bar item and notifications off by default. Not built
 
