@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.95.3 - 2026-12-09 - patch
+- Roadmap: M27.8's walled compose jobs seen on the real node (1.95.0): the job reached its service directly and PyPI through the proxy, the router and the node were refused, and the service could not reach the router. Docs only
+
 ## 1.95.2 - 2026-12-09 - patch
 - Roadmap: M32, an upgrade you can watch (the user's ask, seen during a `--when-idle` upgrade; Fable's and Sol's opinions merged): one tracked upgrade row for both setup ways, its steps, the usual time from past upgrades and the page kept across the coordinator's restart. Next, from its design note and mockups
 
