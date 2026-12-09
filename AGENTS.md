@@ -39,7 +39,11 @@ product work, not a personal script.
    from it and continue the next open task. Mark a task done only after its "done when"
    check passed, then move its full text to [docs/phases-done.md](docs/phases-done.md) and
    leave one line in phases.md, which agents load every session and must stay small.
-9. **Docs follow code.** A behaviour change updates the relevant doc in the same commit.
+9. **Docs follow code.** A behaviour change updates the relevant doc in the same commit. A bug
+   found in real use adds or updates its entry in [docs/troubleshooting.md](docs/troubleshooting.md)
+   (what you see, why, how to confirm, the fix, who does it) in the same commit as its fix. A new
+   error code regenerates [docs/errors.md](docs/errors.md): `python -m mulebox.common.error_docs
+   > docs/errors.md` (a test fails otherwise).
 10. **One design system.** Every screen follows [docs/design-system.md](docs/design-system.md):
     colors, type, space, corners and motion come only from its
     [tokens.css](docs/design-system/tokens.css), never typed into a component. A change to the

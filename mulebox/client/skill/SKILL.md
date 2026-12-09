@@ -321,6 +321,11 @@ different versions, tell the user.
   user (the node is off, a node to set up), tell them, with the code. With `--json`, the same
   is on stdout as `{"error": {"code", "message", "fix", "exit"}}`. The contract lists every
   code (`errors`).
+- A failure with no code, or a fix that did not help: before any work-around (running it here
+  instead, editing the node, installing a tool), search mulebox's docs/troubleshooting.md for
+  the words you see. Each entry says why, a command that confirms it, the fix, and whether the
+  fix is yours or the user's. docs/errors.md has every code by area, with the same. If nothing
+  fits, run `mulebox doctor`, then tell the user (the last point).
 - Exit 1 with `[mulebox.internal]` on stderr is a fault in mulebox, not in the project.
 - mulebox itself did something wrong (a wrong result, a job that could not start with no clear
   reason, a confusing message): tell the user what happened, with the command, the exit code
