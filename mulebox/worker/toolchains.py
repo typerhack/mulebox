@@ -7,6 +7,8 @@
   installed node toolchain (the newest one).
 - go: the official build from dl.google.com, checked against its published SHA-256
   (toolchain_go.py).
+- uv: the official build from uv's GitHub release, checked against its published SHA-256; python:
+  installed by the newest uv toolchain (toolchain_uv.py).
 - xcode and simulator: found on a Mac node, never installed (xcode.py, simulator.py); a
   missing one fails the job at once.
 
@@ -31,7 +33,7 @@ from mulebox.common.ids import new_ulid
 from mulebox.common.network_errors import REGISTRY
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.common.config import FOUND_ON_NODE, INSTALLED_BY_JOB
-from mulebox.worker import toolchain_go, xcode
+from mulebox.worker import toolchain_go, toolchain_uv, xcode
 from mulebox.common.archive import extract_tar
 from mulebox.worker.paths import NodePaths
 
@@ -102,12 +104,13 @@ def path_for(paths: NodePaths, toolchain: Mapping[str, str]) -> list[Path]:
 
 
 def missing(paths: NodePaths, toolchain: Mapping[str, str]) -> list[tuple[str, str]]:
-    """What a job's toolchain map still needs, node first: pnpm installs through it. A pinned
+    """What a job's toolchain map still needs, node and uv first: pnpm and python install
+    through them. A pinned
     Xcode the machine lacks cannot be installed, so it is an error here (xcode.XcodeMissing)."""
     xcode.pinned(toolchain)
     gaps = [(name, version) for name, version in _installable(toolchain).items()
             if not (toolchain_dir(paths, name, version) / "bin").is_dir()]
-    return sorted(gaps, key=lambda gap: gap[0] != "node")
+    return sorted(gaps, key=lambda gap: gap[0] not in ("node", "uv"))
 
 
 def _not_installed(paths: NodePaths, name: str, version: str) -> str:
@@ -147,6 +150,18 @@ def _go_build() -> str:
         return toolchain_go.build()
     except download.DownloadError as exc:
         raise ToolchainError(f"go: {exc}") from exc
+
+
+def _uv_target() -> str:
+    try:
+        return toolchain_uv.target()
+    except (download.DownloadError, KeyError) as exc:
+        raise ToolchainError(f"uv: no build for this machine ({exc})") from exc
+
+
+def _newest_uv(paths: NodePaths) -> Path | None:
+    uvs = [v for n, v in installed(paths) if n == "uv"]
+    return toolchain_dir(paths, "uv", uvs[-1]) / "bin" / "uv" if uvs else None
 
 
 def _expected_sha(sums: str, filename: str) -> str:
@@ -239,6 +254,13 @@ def _install_once(paths: NodePaths, name: str, version: str, fetch: Fetch, run: 
         elif name == "go":
             tree = toolchain_go.install(paths, version, tmp, fetch, build or _go_build(),
                                         ToolchainError)
+        elif name == "uv":
+            tree = toolchain_uv.install_uv(paths, version, tmp, fetch, build or _uv_target(),
+                                           ToolchainError)
+        elif name == "python":
+            tree = toolchain_uv.install_python(paths, version, tmp, run, _newest_uv(paths),
+                                               machine_env or {}, ToolchainError,
+                                               ToolchainNetwork)
         else:
             tree = _install_pnpm(paths, version, tmp, run, machine_env or {})
         if final.exists():  # a leftover without bin/ from an older, broken install

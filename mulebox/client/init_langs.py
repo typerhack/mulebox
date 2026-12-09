@@ -4,6 +4,7 @@ the rest). A PHP folder a compose service is built from runs composer and its te
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -40,14 +41,43 @@ def python(root: Path, found: Detected) -> None:
                        f"{VENV}/bin/pip install -q --disable-pip-version-check {install}")
     found.venv = VENV
     found.needs.append(package_cache.PIP)
-    found.notes.append("python: the machine's python3 is used, as mulebox has no Python "
-                       "toolchain")
+    _pin_python(root, found)
     if _uses_pytest(root):
         found.jobs.setdefault("test", f"{VENV}/bin/python -m pytest")
         found.checks.append(f"{VENV}/bin/python -m pytest")
     if not _ignored(root, VENV):
         found.notes.append(f"python: add `{VENV}/` to .gitignore; setup makes it, and a folder "
                            "git does not ignore is lost between jobs, so setup runs every time")
+
+
+def uv_version() -> str | None:
+    """The exact version of this computer's uv (`uv 0.13.13 (...)`), or None."""
+    uv = shutil.which("uv")
+    try:
+        out = subprocess.run([uv, "--version"], capture_output=True, text=True, timeout=10,
+                             check=False).stdout if uv else ""
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.match(r"uv (\d+\.\d+\.\d+)\b", out)
+    return match.group(1) if match else None
+
+
+def _pin_python(root: Path, found: Detected) -> None:
+    """An exact `.python-version` pins that Python, installed by uv at this computer's version;
+    anything else leaves the node's own python3, as it says."""
+    said = text(root / ".python-version").strip() if (root / ".python-version").is_file() else ""
+    exact = re.fullmatch(r"\d+\.\d+\.\d+", said)
+    uv = uv_version() if exact else None
+    if exact and uv:
+        found.toolchain.update(python=said, uv=uv)
+        found.notes.append(f"python: pinned {said} from .python-version, installed by uv {uv} "
+                           "(this computer's) with the first job")
+    elif exact:
+        found.notes.append(f"python: .python-version says {said}; to have the job install it, "
+                           "pin `python` and `uv` (the version of `uv --version`) in `toolchain:`")
+    else:
+        found.notes.append("python: the node's own python3 is used; an exact .python-version, "
+                           "such as 3.12.8, would pin it")
 
 
 def _uses_pytest(root: Path) -> bool:
