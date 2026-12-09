@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from mulebox.relay import apply, binary, inspect, paths, sudo_rule, webserver
+from mulebox.relay import apply, binary, docker_plan, inspect, paths, sudo_rule, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.system import System, require_root
@@ -37,15 +37,19 @@ def make_plan(system: System, purge: bool = False) -> Plan:
         here = system.layout.at(record["import"])
         if here.is_file() and webserver.CADDY_IMPORT in here.read_text().splitlines():
             plan.steps.append(Step("unline", record["import"], webserver.CADDY_IMPORT, web=True))
-    if binary.found(system):
+    in_docker = bool(record.get("docker"))
+    if not in_docker and binary.found(system):
         plan.steps.append(Step("remove", paths.BINARY))
     plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                            undo=("systemctl", "daemon-reload")))
     if any(s.web for s in plan.steps):
         plan.steps.append(Step("check", argv=tuple(web.check)))
         plan.steps.append(Step("reload", argv=tuple(web.reload)))
+    if in_docker:
+        docker_plan.uninstall_steps(plan, system, record, purge)
     if purge:
-        for folder in (paths.STATE, paths.ACME, paths.TLS):
+        for folder in ((paths.ACME, paths.TLS) if in_docker else
+                       (paths.STATE, paths.ACME, paths.TLS)):
             if system.layout.at(folder).exists():
                 plan.steps.append(Step("purge", folder))
         if record.get("certificate") == "certbot":
@@ -68,7 +72,8 @@ def uninstall(system: System, say: Say, purge: bool = False) -> Plan:
         if here.is_dir() and not any(here.iterdir()):
             here.rmdir()
     if not purge:
-        say(f"kept {paths.STATE} (the homes) and the certificate; `--purge` takes them too")
+        homes = "the volume mulebox-relay" if record.get("docker") else paths.STATE
+        say(f"kept {homes} (the homes) and the certificate; `--purge` takes them too")
     return plan
 
 

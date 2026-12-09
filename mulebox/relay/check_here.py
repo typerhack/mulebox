@@ -11,7 +11,7 @@ import json
 import time
 from collections.abc import Callable
 
-from mulebox.relay import binary, cloudflare, inspect, paths, webserver
+from mulebox.relay import binary, cloudflare, docker, inspect, paths, webserver
 from mulebox.relay.check import Result, _answer
 from mulebox.relay.probe import Probe
 from mulebox.relay.system import System, has_user
@@ -30,11 +30,7 @@ def here(system: System, probe: Probe | None = None,
     name = record["name"]
     found = [Result("installed", True, f"for {name}, {record.get('web')}, cdn "
                     f"{record.get('cdn')}, mulebox {record.get('version')}")]
-    found.append(Result("user", has_user(system), f"the system user {paths.USER}",
-                        "`sudo mulebox relay install` again", "relay.failed"))
-    said = binary.found(system)
-    found.append(Result("program", bool(said), said or f"no relay program at {paths.BINARY}",
-                        "`sudo mulebox relay install` again", "relay.failed"))
+    found += _docker(system, record) if record.get("docker") else _program(system)
     web = webserver.layout(system, record.get("web") or webserver.NGINX)
     site = system.layout.at(web.site_file)
     ours = site.is_file() and paths.MARK in site.read_text(errors="replace")
@@ -54,6 +50,28 @@ def here(system: System, probe: Probe | None = None,
     found += _through(system, name, record.get("cdn") == "cloudflare", probe or Probe(), sleep,
                       fetch_ips)
     return found
+
+
+def _program(system: System) -> list[Result]:
+    said = binary.found(system)
+    return [Result("user", has_user(system), f"the system user {paths.USER}",
+                   "`sudo mulebox relay install` again", "relay.failed"),
+            Result("program", bool(said), said or f"no relay program at {paths.BINARY}",
+                   "`sudo mulebox relay install` again", "relay.failed")]
+
+
+def _docker(system: System, record: dict) -> list[Result]:
+    """The image and the volume, as far as Docker answers this user (root, or its group)."""
+    path, image = record.get("docker_path") or docker.DOCKERS[0], record.get("image") or ""
+    here = docker.image_id(system, path, image)
+    volume = docker.has_volume(system, path)
+    if docker.UNKNOWN in (here, volume):
+        return [Result("image", None, "Docker answers root only: the image and the volume are "
+                       "not checked", "`sudo mulebox relay check --here` checks them too")]
+    again = "`sudo mulebox relay install --docker` again"
+    return [Result("image", here is not None, f"the image {image}", again, "relay.docker"),
+            Result("volume", volume is True, f"the homes' volume {docker.VOLUME}", again,
+                   "relay.docker")]
 
 
 def _through(system, name, cdn, probe, sleep, fetch_ips) -> list[Result]:

@@ -58,6 +58,9 @@ class System:
     def has(self, program: str) -> bool:
         return shutil.which(program) is not None or Path("/usr/sbin", program).exists()
 
+    def which(self, program: str) -> str | None:
+        return shutil.which(program)
+
     def has_systemd(self) -> bool:
         return Path("/run/systemd/system").is_dir()
 

@@ -18,6 +18,7 @@ NAME = "m.example.com"
 VPS_IP = "203.0.113.7"
 CDN_IP = "198.51.100.9"  # in the stand-in Cloudflare range below
 CDN_RANGES = "198.51.100.0/24\n"
+DOCKER = "/usr/bin/docker"
 
 
 @dataclass
@@ -32,6 +33,9 @@ class FakeVps(System):
     ran: list[tuple[str, ...]] = field(default_factory=list)
     users: set[str] = field(default_factory=set)
     version: str = "1.0.0"
+    images: dict[str, str] = field(default_factory=dict)   # Docker's, name -> id
+    volumes: set[str] = field(default_factory=set)
+    docker_denied: bool = False  # Docker answers root only, and this is not root
 
     def is_root(self) -> bool:
         return self.root_user
@@ -48,6 +52,9 @@ class FakeVps(System):
     def has_systemd(self) -> bool:
         return True
 
+    def which(self, program: str) -> str | None:
+        return f"/usr/bin/{program}" if program in self.programs else None
+
     def resolve(self, name: str) -> list[str]:
         return self.dns.get(name, [])
 
@@ -62,6 +69,8 @@ class FakeVps(System):
                 if isinstance(answer, list):  # one answer per call, the last one kept
                     return answer.pop(0) if len(answer) > 1 else answer[0]
                 return answer
+        if argv[0] == DOCKER:
+            return self._docker(argv[1:])
         if argv[:2] == ("id", "-u"):
             return Done(0 if argv[2] in self.users else 1)
         if argv[:2] == ("systemctl", "is-active"):
@@ -79,6 +88,37 @@ class FakeVps(System):
             live.mkdir(parents=True)
             shutil.copy(self.layout.root / "origin.crt", live / "fullchain.pem")
             shutil.copy(self.layout.root / "origin.key", live / "privkey.pem")
+        return Done(0)
+
+    def _docker(self, args: tuple[str, ...]) -> Done:
+        """Docker as far as the relay's install asks it."""
+        if self.docker_denied:
+            return Done(1, err="permission denied while trying to connect to the Docker daemon")
+        if args[0] == "version":
+            return Done(0, "29.0.0\n")
+        if args[:2] == ("image", "inspect"):
+            found = self.images.get(args[-1])
+            return Done(0, found + "\n") if found else Done(1, err=f"Error: No such image: "
+                                                                    f"{args[-1]}")
+        if args[0] == "pull":
+            self.images[args[1]] = "sha256:" + format(abs(hash(args[1])), "x")
+        if args[0] == "tag":
+            self.images[args[2]] = self.images.get(args[1], args[1])
+        if args[:2] == ("image", "rm"):
+            for name in args[2:]:
+                self.images.pop(name, None)
+        if args[:2] == ("volume", "inspect"):
+            if args[-1] not in self.volumes:
+                return Done(1, err="Error response from daemon: get x: no such volume")
+            return Done(0, "/var/lib/docker/volumes/mulebox-relay/_data\n")
+        if args[:2] == ("volume", "create"):
+            self.volumes.add(args[-1])
+        if args[:2] == ("volume", "rm"):
+            self.volumes.discard(args[-1])
+        if args[:2] == ("container", "inspect"):
+            return Done(1, err="Error: No such container")
+        if args[0] == "run" and "home" in args:
+            return Done(0, '{"homes": []}\n' if "list" in args else "mbh1_token\n")
         return Done(0)
 
     def commands(self, first: str) -> list[tuple[str, ...]]:
@@ -122,6 +162,14 @@ def vps(tmp_path: Path) -> FakeVps:
     make_cert(tmp_path)
     (tmp_path / "built-relay").write_bytes(b"#!/bin/sh\n")
     return FakeVps(layout=paths.Layout(tmp_path))
+
+
+@pytest.fixture
+def docker_vps(vps: FakeVps) -> FakeVps:
+    vps.programs.add("docker")
+    vps.layout.at(DOCKER).parent.mkdir(parents=True, exist_ok=True)
+    vps.layout.at(DOCKER).write_text("")
+    return vps
 
 
 @pytest.fixture

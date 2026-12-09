@@ -66,6 +66,18 @@ def test_on_sets_the_relays_end_then_starts_it(world, capsys):
     assert away.vps(None) == "vps-1"
 
 
+def test_a_relay_in_docker_takes_its_end_through_its_image(world):
+    world.gateway = [on_reply(), connected()]
+    world.vps = {"sudo -n -u": ssh.RemoteResult(1, b"", b"sudo: unknown user mulebox-relay\n")}
+    assert main(["away", "on", "--code", "123456", "--vps", "vps-1", "--json"]) == 0
+    told = f"{UNTIL}\n".encode()
+    assert world.ran[1:] == [
+        ("sudo -n docker run -i --rm --pull never --read-only --cap-drop ALL --security-opt "
+         "no-new-privileges --user 65532:65532 -v mulebox-relay:/var/lib/mulebox-relay --network "
+         "none mulebox-relay:installed --state /var/lib/mulebox-relay until", told),
+        ("sudo -n systemctl start mulebox-relay.service", None)]
+
+
 def test_a_wrong_code_changes_nothing_on_the_vps(world):
     world.gateway = [{"ok": False, "error": "remote.code_wrong", "message": "wrong code"}]
     assert main(["away", "on", "--code", "000000", "--vps", "vps-1"]) == 4
@@ -80,7 +92,8 @@ def test_without_a_code_or_a_person_it_asks_for_one(world, capsys):
 
 def test_a_relay_that_will_not_start_turns_the_gateway_off_again(world, capsys):
     world.gateway = [on_reply(), {"ok": True, "away": False}]
-    world.vps = {"sudo -n -u": ssh.RemoteResult(1, b"", b"sudo: a password is required\n")}
+    refused = ssh.RemoteResult(1, b"", b"sudo: a password is required\n")
+    world.vps = {"sudo -n -u": refused, "sudo -n docker": refused}
     assert main(["away", "on", "--code", "123456", "--vps", "vps-1", "--json"]) == 1
     assert world.asked[-1] == {"command": "away_off"}
     end = json.loads(capsys.readouterr().out)

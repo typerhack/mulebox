@@ -16,7 +16,7 @@ and the dev machine.
 
 | Where | What | Its part |
 | --- | --- | --- |
-| The VPS | `mulebox-relay`, a service under a system user of its own, on `127.0.0.1:8478` only | joins a dev machine's connection to its home's coordinator, moves the bytes |
+| The VPS | `mulebox-relay`, a service under a system user of its own, or its image in Docker (In Docker, below), on `127.0.0.1:8478` only | joins a dev machine's connection to its home's coordinator, moves the bytes |
 | The VPS | one site for the relay's name in the web server already there, nginx or Caddy | HTTPS on 443; the relay's one address passed to it, all else a 404 |
 | The coordinator's node | `mulebox-gateway` (paired devices, keys, 2FA) | connects out to the relay while away mode is on |
 | The dev machine | `mulebox-link` | connects to the relay away from home |
@@ -247,6 +247,54 @@ to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until s
 Next, on the node and the dev machine: [install.md, Remote access, in
 order](install.md#remote-access-in-order), from step 3.
 
+## In Docker (`--docker`)
+
+A VPS that runs Docker can run the relay as the release's image in place of a system user and a
+program: `--docker` on `plan`, `install` and the rest, with the same options otherwise. The web
+server's site, the certificate, the settings, `on`, `off`, `status`, `check`, `home` and `mulebox
+away` are the same; only how the relay runs differs.
+
+```
+ssh vps-1 mulebox relay plan --docker --name m.example.com --cdn cloudflare \
+  --cert /home/alice/m.example.com.pem --key /home/alice/m.example.com.key
+sudo "$(command -v mulebox)" relay install --docker --expect <digest> --name m.example.com ...
+```
+
+**The image.** `ghcr.io/typerhack/mulebox-relay`, made by each release from the same static
+binary as the program (releasing.md, Making a release): no base image, so no shell and no other
+program in it, its own user (65532), about 2 MB. The release names it by its digest in
+`mulebox-relay-<version>-image.txt`, which install downloads with its SHA-256 file and checks like
+the binaries, so Docker pulls exactly the image the release built and signed. To check it
+yourself, `gh attestation verify oci://ghcr.io/typerhack/mulebox-relay@sha256:<digest> --repo
+typerhack/mulebox`. `--image <name>` runs an image already on the VPS in place of the release's
+(one you built from crates/mulebox-relay/Dockerfile); it is never pulled.
+
+**How it runs.** The service is a thin one around `docker run`, so the relay stays off unless
+switched on, as the program does, and a VPS that restarts leaves it off. The container:
+
+- is read-only, with no capabilities (`--cap-drop ALL`) and no new privileges, as user 65532;
+- shares the VPS's network and listens on `127.0.0.1:8478` only, as the program does (the relay
+  refuses any other address), so no port is published and Docker adds no firewall rule;
+- keeps the homes in one named volume, `mulebox-relay`, at `/var/lib/mulebox-relay`;
+- reads `/etc/mulebox-relay/relay.json` read-only, and writes its status to `/run/mulebox-relay/`;
+- is removed when it stops (`--rm`); systemd restarts it after a failure (`Restart=on-failure`),
+  and it stays stopped when away mode's time ends.
+
+`mulebox relay home add|list|remove` runs the image on the volume with no network, whether the
+relay is on or off. `mulebox away on` sets away mode's end the same way, through the sudo rule,
+whose third line is that one `docker run` in place of the program's.
+
+What install does in place of the user, the program and the state folder: pull the image by its
+digest, name it `mulebox-relay:installed` on the VPS (the name the sudo rule uses), and make the
+volume. Docker answers root alone on most VPSes, so `plan` without root lists these steps as done
+only if needed, and install checks. An upgrade pulls the new image, restarts the relay if it is
+on, then removes the old image. Switching an installed relay between the program and Docker is
+refused (`relay.conflict`): uninstall first, then add the homes again. Docker missing or not
+running, or a mulebox version with no image, is `relay.docker`.
+
+Uninstall stops it and removes the service, the files, any container left and the image; the
+volume (the homes) only with `--purge`.
+
 ## Upgrading the relay (the user)
 
 On the VPS, as the user who installed mulebox there: the new mulebox, then install again with the
@@ -256,7 +304,7 @@ check to install):
 
 ```
 uv tool install --force mulebox==<version>
-ARGS=$(python3 -c 'import json,shlex; r=json.load(open("/etc/mulebox-relay/installed.json")); a=["--name",r["name"],"--web-server",r["web"],"--cdn",r.get("cdn") or "none","--port",str(r["port"])]; t="/etc/mulebox-relay/tls/"+r["name"]; a+=["--cert",t+".crt","--key",t+".key"] if r.get("certificate")=="given" else []; print(" ".join(map(shlex.quote,a)))')
+ARGS=$(python3 -c 'import json,shlex; r=json.load(open("/etc/mulebox-relay/installed.json")); a=["--name",r["name"],"--web-server",r["web"],"--cdn",r.get("cdn") or "none","--port",str(r["port"])]+(["--docker"] if r.get("docker") else []); t="/etc/mulebox-relay/tls/"+r["name"]; a+=["--cert",t+".crt","--key",t+".key"] if r.get("certificate")=="given" else []; print(" ".join(map(shlex.quote,a)))')
 eval ~/.local/bin/mulebox relay plan $ARGS
 eval sudo ~/.local/bin/mulebox relay install $ARGS
 ```
