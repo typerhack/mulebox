@@ -416,6 +416,19 @@ from the skill alone.
 - [x] M27.17 The gateway upgrades with no password (2026-12-07, 1.76.2)
 - [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
+- [ ] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
+      may not upgrade a node (`upgrade` and setup are the owner's, over ssh at home). A paired device
+      asks, with one 2FA code, for the node to upgrade to a version; the relay carries only that
+      request and the answers, never a file. The node fetches the release itself (PyPI and the
+      GitHub release), installs only one whose manifest the owner signed and never one older than
+      it runs, upgrades when idle as `setup --when-idle` does (programs and the gateway included),
+      keeps the 60 s trial that puts the version before back, and reports each step and the end
+      through the tracked upgrade of M32, which the device follows (`mulebox remote upgrade
+      <version> --code`, `--detach`). No ssh and no shell from away. Needs a design note first
+      (who may ask, what the node may fetch from where, the upgrader's rights, a node that does
+      not come back). Done when: from a network away from home, through the real relay, the node
+      upgrades to a signed release, the device sees each step and "upgraded", a downgrade or an
+      unsigned version is refused, and a trial that fails leaves the version before running.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
