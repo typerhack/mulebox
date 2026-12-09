@@ -380,23 +380,7 @@ Every step ships on its own: old and new parts speak the same versioned messages
 (common/protocol.py), and a part moves only once it gives the same output, `--json` and exit codes
 as the one it replaces. AGENTS.md's rules (file size, one job per module, tests) hold for Rust too.
 - [x] M28.1 Rust in the repository: workspace, CI on four machines, release builds (2026-12-06, 1.62.1)
-- [~] M28.2 Installs with no Apple signing: Homebrew through a tap of mulebox's own, an APT
-      repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
-      (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for
-      its system and chip. A binary installed by Homebrew, pip, cargo or curl carries no quarantine
-      mark, so macOS runs it. The tap: `typerhack/homebrew-tap` (AGENTS.md rule 6), made by the
-      user when this starts, its formula pushed by each release.
-      No Homebrew tap before 2.0 (the user's decision, 2026-12-06).
-      Built 2026-12-06 (1.68.0), the part remote access needs: on a tag, binaries.yml puts every
-      binary and its SHA-256 file on the tag's GitHub release; `mulebox setup <node>` puts
-      `mulebox-gateway` for the node's system and chip in its `~/.mulebox/bin/` and `mulebox-link`
-      in the dev machine's, downloaded for the exact version over https and checked against its
-      SHA-256 before use, built with cargo from a checkout with no release, else said as missing
-      while setup goes on (design.md, Installing the Rust programs). A file Python writes carries
-      no quarantine mark, so macOS runs it. With tests on a stand-in release, cargo and ssh.
-      Done when: after the next release, `mulebox setup` from a released mulebox puts both
-      programs in place on the real node and the dev machine, each printing that version, and
-      the sudo step installs the gateway from `~/.mulebox/bin/`.
+- [x] M28.2 Installs with no Apple signing, the part remote access needs (2026-12-09, 1.91.2)
 - [ ] M28.3 The client CLI, command by command, each checked against the Python one.
 - [ ] M28.4 The coordinator.
 - [ ] M28.5 The worker.
@@ -432,6 +416,9 @@ gateway's port are a must), and a fallback through relays (DERP) the owner does 
       its port, the same messages and audit; when to pick it over the relay.
 
 ## Parking lot
+- Packages, left from M28.2 (whose done-when covered what remote access needs): an APT
+  repository signed with a key of mulebox's own (`.deb` by cargo-deb), PyPI wheels holding the
+  binary (maturin), a shell installer. Homebrew only after 2.0 (the user's decision).
 - Remote access: M27. Waking a node after a power cut or a shutdown: "restore on AC power loss"
   in its BIOS first; then an ESP32 with a W5500 Ethernet module on a short cable straight to the
   node's wired port (Wake-on-LAN; Wi-Fi cards rarely wake), on Wi-Fi to the VPS, pinging the node

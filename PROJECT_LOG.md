@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.91.2 - 2026-12-09 - patch
+- M28.2 done: after the 1.91.0 release, `mulebox setup` put `mulebox-link` and `mulebox-gateway` 1.91.0 in place on the dev machine and the node, each byte for byte the file in the release's signed manifest, the gateway's service running them; the packages its text also named (APT, wheels holding the binary, a shell installer) go to the parking lot
+
 ## 1.91.1 - 2026-12-09 - patch
 - M16.8 done: released as 1.91.0, on the node a project pinning Python 3.12.8 with uv 0.13.13 and a bun project pinning 1.4.5 each passed their first check, each install said in the job's log, on a node whose own Python is 3.12.3 and which has no bun
 
