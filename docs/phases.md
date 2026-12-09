@@ -386,19 +386,7 @@ from the skill alone.
       machine in a few steps; docs/relay.md and install.md read end to end as one path. After
       M27.7, so it shows the commands as used.
 - [x] M27.17 The gateway upgrades with no password (2026-12-07, 1.76.2)
-- [~] M27.18 Signing a release downloads almost nothing (the user's ask, 2026-12-07, after
-      signing 1.76.0 took most of an hour on a network slow to GitHub's files): binaries.yml also
-      attests each plain binary and publishes its SHA-256; tools/sign_release.py fetches only the
-      attestation bundles by digest (`gh attestation verify --bundle`), pinned as today, and signs
-      the manifest from those digests, never downloading a binary. Done when: a release is
-      signed with under 1 MB downloaded, and a digest with no attestation of this workflow, tag
-      and commit is refused.
-      Built 2026-12-09 (1.84.0), with tests. `gh attestation verify` needs the file, so the check
-      is sigstore-python's `sigstore verify github` by digest (the user's choice). binaries.yml
-      attests the plain binaries in each target's statement, and the script reads their digests
-      from it. Seen on v1.83.0's real attestation: the right tag and commit accepted (12 KB), a
-      wrong commit, a wrong tag and an unknown digest refused, and a statement with no plain
-      binaries refused. Open: signing the first release built this way.
+- [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.84.2 - 2026-12-09 - patch
+- M27.18 done: v1.84.1 signed with 48 KB of checksums and attestations fetched and no binary, its gateway binary checked against the manifest afterwards
+
 ## 1.84.1 - 2026-12-09 - patch
 - serde, serde_core and serde_derive 1.0.229 -> 1.0.230 in Cargo.lock: 1.0.229 was yanked on crates.io, so `cargo deny check` failed CI on 1.84.0
 
