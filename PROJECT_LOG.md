@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.93.0 - 2026-12-09 - minor
+- M27.15: `mulebox remote setup`, remote access set up from the dev machine as far as an agent can take it. It looks at every step over the owner's ssh (the node's programs, the relay from outside, the gateway's user, store and sudo rule, the upgrader, the entry folder, the relay address, the service, 2FA, the coordinator's entry, this dev machine's pairing), says what it found and what is left and by whom (`--json`, new codes remote.no_relay, remote.setup_programs, remote.setup_owner_step, remote.setup_unsigned), asks once whether a relay is set up, and puts every root step into one script on the node with one sudo line for the owner: the line checks the script's SHA-256 before running it, and the script checks the gateway and its upgrader against the signed manifest, so a job that changed a staged file gets nothing run as root. The owner types the relay's home token and scans the 2FA code there; then `remote setup` restarts the coordinator for its entry and pairs with `--code`. Contract 35; skill, README, install.md and design.md say how
+- Run in a throwaway Ubuntu container with systemd as a fresh node, with the 1.91.0 release's programs: the line did every root step, a second run changed no file, a changed script or gateway was refused with nothing run. Found there and fixed: `mulebox-gateway relay set` printed its "(not shown)" prompt before turning echo off, so a token typed or pasted at once was shown; the service's state is read without D-Bus, which a node's user may not have
+
 ## 1.92.1 - 2026-12-09 - patch
 - Roadmap: M27.10's mockups also show connectivity (the user's ask, after reviews by Fable and Sol): the route as a mark in the header, live transfers through the relay on the Remote access page, job cards submitted via relay, and the node reporting transfers in progress and a job's origin first
 
