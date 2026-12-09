@@ -66,3 +66,16 @@ def test_a_restart_under_way_is_not_cancelled_one_waiting_is(store, staging):
     assert ask(store, staging, 6.0, action="turn", job_id=going)["go"] is True
     reply = api.handle(store, staging, request("cancel", job_id=going), 7.0)
     assert reply.type == "error" and "a restart of worker on wrk-a" in reply.body["message"]
+
+
+def test_a_restart_lost_mid_way_holds_its_machine_minutes_not_half_an_hour(store, staging):
+    from mulebox.coordinator import store as st
+    from mulebox.coordinator.upgrades import INSTALL_LEASE_S, RESTART_LEASE_S
+
+    made = restart(store, staging)["job_id"]
+    ask(store, staging, 10.0, action="turn", job_id=made)
+    upgrade = line_up(store, staging, worker="wrk-b", now=11.0)["job_id"]
+    ask(store, staging, 12.0, action="turn", job_id=upgrade)
+    with store.read() as conn:
+        assert st.require_job(conn, made)["worker_lease_until"] == 10.0 + RESTART_LEASE_S
+        assert st.require_job(conn, upgrade)["worker_lease_until"] == 12.0 + INSTALL_LEASE_S

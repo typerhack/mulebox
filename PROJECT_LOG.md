@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.85.1 - 2026-12-09 - patch
+- M16.6 done: on the real node a worker restart sent with --when-idle waited for two real jobs (both passed), showed in `mulebox queue` and on the dashboard, then restarted the worker and the line went on
+- A restart under way has a 5-minute lease, not an upgrade's 30: a waiter lost mid-way holds the machine minutes at most
+
 ## 1.85.0 - 2026-12-09 - minor
 - M16.6: `mulebox service restart --when-idle [--detach] <name>...` on a node: the restart goes first in line as a row like a queued upgrade (`job` "restart"), nothing new starts on the node while it waits, a waiter started apart restarts the services in order once the running jobs end and reports each one's state, and the command follows it until done (Ctrl-C leaves it to run). The coordinator's `upgrade` message takes `restart` and a read-only `look`; a coordinator before 1.85 is named as too old
 - The dashboard's pauses strip shows a restart ("A restart of build-1 waits for 1 job", then "is restarting its services"), and a waiting upgrade says how many jobs it waits for too; a restart row's source reads Restart, its menu Cancel restart

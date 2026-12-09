@@ -661,6 +661,24 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       1.3 s; with a job running, the upgrade waited at #1 and a job sent after it waited with a slot
       free; when the job ended it installed in 14 s with the installer's output as its log, and a
       real job and a CI run started right after. No bundle or unit was left.
+- [x] M16.6 A restart that waits for running jobs (the user's ask, 2026-12-07, waiting by hand
+      for a job before restarting the coordinator): `mulebox service restart --when-idle`, like
+      `setup --when-idle` (M16.3, M16.5): an entry in the waiting list and a notice on the
+      dashboard ("restart waiting for 1 job"), new jobs held, the restart once the running ones
+      end, then the queue goes on. The docs say what a plain restart does to a running job.
+      Done when: on the real node, a restart asked with a job running waits for it, shows on
+      the dashboard and in `mulebox queue`, and the queued job then runs.
+      Built 2026-12-09 (1.85.0), with tests: the restart is an upgrade row with `job` "restart"
+      (coordinator/upgrades.py), so it holds the line the same way; services/restart_wait.py puts
+      it in line, starts a waiter apart that restarts the services on its turn, and follows it
+      (`look`, which a worker's key may send); the dashboard's pauses strip says "A restart of
+      <node> waits for N jobs". install.md, Restarting the services.
+      Done 2026-12-09 (1.85.0 on the real node, busy with two real jobs and six waiting): `mulebox
+      service restart --when-idle --detach worker` went first in line; `mulebox queue` and the
+      dashboard's strip ("A restart of daniel-ubuntu waits for 2 jobs") said why; when both jobs
+      ended (both passed, neither interrupted) it restarted the worker ("restarted worker:
+      running") and the two jobs behind it started at once; no waiter unit was left. 1.85.1 gives
+      a restart under way a 5-minute lease in place of an upgrade's 30, from a review.
 
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
