@@ -1127,7 +1127,8 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   environment variables or full container inspect output. A job's `setup` line is redacted the
   same way before the dashboard shows it, as the command is.
 - The page can steer the queue: cancel, pause, resume, move in line and boost a job, and pause a
-  machine. A GitHub run's slot moves in line while it waits; once it runs it can be frozen and
+  machine. A GitHub run's slot moves in line, or is boosted (it goes first, and is boosted once it runs;
+  since 1.96.3), while it waits; once it runs it can be frozen and
   boosted like a job (its runner's service and containers), and cancelled, by asking GitHub. mulebox is for its owner's own network, so these are on wherever the page opens, as
   the same commands are from any dev machine with ssh to the machine (decided by the user on
   2026-11-10; before 0.87.0 cancelling needed a sign-in on the `lan` address and was off by
