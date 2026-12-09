@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.87.1 - 2026-12-09 - patch
+- M6.8 done: released as 1.87.0, its page on GitHub has the install line, which file is for which machine and program, how to check one, and every change since 1.85.1
+- From M6.7's first real run: the skill says a change on the node is not one of the files `check` compares, so after one, or to see whether a failure is still there, use `--again` (the trial's agent was given back the pass from before the change); troubleshooting.md's `command not found` entry says a job's PATH is `job_path` then the service's own, names Go's `/usr/local/go/bin`, and confirms with the node's `job_path`
+
 ## 1.87.0 - 2026-12-09 - minor
 - M6.8: a release's page reads for a person: binaries.yml's new notes job writes it with tools/release_notes.py (read-only rights), and the publish job, which runs nothing from the repository, puts it on the release, also on one made before. It says that most people install with `uv tool install mulebox` and let `mulebox setup` fetch the rest, which file is for which machine in plain words (a Mac with Apple silicon or Intel, Linux on Intel or AMD or on 64-bit ARM, static for every distribution) and which program does what, how to check a file (its SHA-256, `gh attestation verify`, the signed manifest with `mulebox-link verify-release`), and what changed: every PROJECT_LOG.md entry since the release before
 - docs/building.md: building every program from source (`cargo build --release --locked`, static Linux builds with musl) and where each goes; releasing.md follows

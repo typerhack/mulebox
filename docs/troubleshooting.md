@@ -122,9 +122,11 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 ## Jobs
 
 ### `cargo: command not found` (or `go`, `uv`, `bun`; exit 127) on the node, though it runs in a shell there
-- **Why**: the tool is in a home folder (rustup's `~/.cargo/bin`), which a login shell's profile
-  adds to `PATH` and the mulebox service does not.
-- **Confirm**: `ssh <node> 'ls ~/.cargo/bin'`
+- **Why**: the tool is in a folder (rustup's `~/.cargo/bin`, Go's `/usr/local/go/bin`) which a
+  login shell's profile adds to `PATH` and the mulebox service does not. A job's `PATH` is the
+  node's `job_path`, then the service's own.
+- **Confirm**: `ssh <node> 'ls ~/.cargo/bin /usr/local/go/bin'` shows the tool, and
+  `ssh <node> 'grep job_path ~/.config/mulebox/node.toml'` does not name its folder.
 - **Fix**: on the node, no sudo: `job_path = ["~/.cargo/bin"]` in `~/.config/mulebox/node.toml`,
   above the first `[table]`; it applies from the next job ([install.md, Node config](install.md#node-config)).
   Then send the job again. Do not install the tool or add a work-around to the project.
