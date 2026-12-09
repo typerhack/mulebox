@@ -397,9 +397,10 @@ and pull requests.
 
 ```yaml
 project: example-app            # letters, digits, '.', '_', '-'
-toolchain:                      # exact versions, quoted; only node and pnpm install themselves
+toolchain:                      # exact versions, quoted; only node, pnpm and go install themselves
   node: "22.22.3"
   pnpm: "11.22.0"
+  # go: "1.22.5"                # from go.mod; runs with GOTOOLCHAIN=local, so this Go is the one
   # xcode: "16.2"               # Mac nodes only; the node must have it, a job never installs it
                                 # anything else (python, php) is refused: the node's own is used
 needs: []                       # worker capabilities, e.g. [playwright]

@@ -60,6 +60,8 @@ from mulebox.common import isolation as isolation_rules
 from mulebox.common.config_node import DASHBOARD_MODES, DEFAULT_DASHBOARD_PORT  # noqa: F401
 from mulebox.common.config_reader import ConfigError, Reader, load_toml, load_yaml
 from mulebox.common.storage_policy import StoragePolicy
+from mulebox.common import toolchain_names
+from mulebox.common.toolchain_names import INSTALLED_BY_JOB
 
 __all__ = [
     "ClientConfig",
@@ -89,9 +91,8 @@ DEFAULT_UNATTENDED_MAX_HOURS = 24
 XCODE = "xcode"
 SIMULATOR = "simulator"
 FOUND_ON_NODE = (XCODE, SIMULATOR)
-# Toolchains a job installs on a node by itself (worker/toolchains.py). Anything else, such as
-# python or php, is what the node has, or comes from a container image.
-INSTALLED_BY_JOB = ("node", "pnpm")
+# Toolchains a job installs on a node by itself: INSTALLED_BY_JOB, from toolchain_names.py.
+# Anything else, such as python or php, is what the node has, or comes from a container image.
 
 
 def _toolchain(reader: Reader) -> dict[str, str]:
@@ -99,7 +100,7 @@ def _toolchain(reader: Reader) -> dict[str, str]:
     for name in pinned:
         if name not in (*INSTALLED_BY_JOB, *FOUND_ON_NODE):
             reader.fail(f"toolchain.{name}", "cannot be pinned: a job installs only "
-                        f"{' and '.join(INSTALLED_BY_JOB)}, and a Mac node offers "
+                        f"{', '.join(INSTALLED_BY_JOB)}, and a Mac node offers "
                         f"{' and '.join(FOUND_ON_NODE)}. Remove it: jobs use the node's own "
                         f"{name}, or the one in a compose service's image")
     return pinned
@@ -136,7 +137,8 @@ class ProjectConfig:
         `xcode` or `simulator` for one that pins it: a Mac node that has it offers it. The
         system its jobs run on is the coordinator's to add, from `os:` (common/systems.py)."""
         implied = (compose.DOCKER_CAPABILITY, compose.COMPOSE_CAPABILITY) if self.compose else ()
-        implied = (*implied, *(name for name in FOUND_ON_NODE if name in self.toolchain))
+        implied = (*implied, *(name for name in FOUND_ON_NODE if name in self.toolchain),
+                   *toolchain_names.needed(self.toolchain))
         if self.isolation == isolation_rules.CONTAINER:
             implied = (*implied, compose.DOCKER_CAPABILITY, isolation_rules.CAPABILITY)
         elif self.isolation == isolation_rules.NONE:  # asked for: refused on an isolated node

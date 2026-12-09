@@ -42,7 +42,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     tool = sub.add_parser("toolchain", help="install or list pinned toolchains")
     tool_sub = tool.add_subparsers(dest="toolchain_command", metavar="<action>", required=True)
     install = tool_sub.add_parser("install", help="install a toolchain (node, pnpm)")
-    install.add_argument("name", help="node or pnpm")
+    install.add_argument("name", help="node, pnpm or go")
     install.add_argument("version", help="exact version, e.g. 22.22.3")
     install.add_argument("--config", help="node config file")
     install.set_defaults(func=_install)

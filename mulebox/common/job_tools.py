@@ -16,7 +16,7 @@ COMMANDS = ("go", "cargo", "rustc", "python3", "python", "uv", "poetry", "pip", 
             "cc", "c++", "clang", "clang++", "cmake", "make", "ninja", "meson", "dotnet", "ruby",
             "bundle", "rake", "php", "composer", "swift", "zig", "elixir", "mix", "flutter",
             "dart")
-GIVEN_BY = {"node": ("node", "npm", "npx", "corepack"), "pnpm": ("pnpm",)}
+GIVEN_BY = {"node": ("node", "npm", "npx", "corepack"), "pnpm": ("pnpm",), "go": ("go", "gofmt")}
 _BETWEEN = {"&&", "||", ";", "|", "&", "(", ")"}
 _LEADING = {"env", "exec", "time", "command", "nice", "sudo", "!"}
 

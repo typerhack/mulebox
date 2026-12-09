@@ -1,7 +1,7 @@
 """Work out a project's `.mulebox.yml` from the files it already has.
 
-Reads manifests, and asks this computer's node and pnpm for their versions; runs nothing of
-the project's. Each language gives its install step and its checks; a project with several
+Reads manifests (go.mod's Go version among them), and asks this computer's node and pnpm for
+their versions; runs nothing of the project's. Each language gives its install step and its checks; a project with several
 gets them all, and one with no checks at its root is looked for one folder down, so
 `api/` and `web/` both count. What the project's CI uses comes first: its compose files and its
 Node version (init_ci.py). A folder a compose service is built from has its tools run in that
@@ -159,12 +159,31 @@ def _languages(root: Path, found: Detected, top: Path) -> None:
         flutter(root, found)
     elif init_apple.found_in(root):  # a Flutter app's ios/ folder is Flutter's to build
         init_apple.apple(root, found)
-    for manifest, command, tool in (("go.mod", "go test ./...", "go"),
-                                    ("Cargo.toml", "cargo test", "cargo")):
-        if (root / manifest).is_file():
-            found.jobs.setdefault("test", command)
-            found.checks.append(command)
-            found.notes.append(f"{tool}: the machine must have it installed")
+    if (root / "go.mod").is_file():
+        found.jobs.setdefault("test", "go test ./...")
+        found.checks.append("go test ./...")
+        _pin_go(root / "go.mod", found)
+    if (root / "Cargo.toml").is_file():
+        found.jobs.setdefault("test", "cargo test")
+        found.checks.append("cargo test")
+        found.notes.append("cargo: the machine must have it installed")
+
+
+_GO_LINE = re.compile(r"^\s*(toolchain\s+go|go\s+)(\d+\.\d+\.\d+)\s*$", re.MULTILINE)
+
+
+def _pin_go(go_mod: Path, found: Detected) -> None:
+    """go.mod's `toolchain goX.Y.Z`, else its `go X.Y.Z`: the Go a job installs and runs. A
+    `go 1.21` with no patch pins nothing, and the node's own Go is used."""
+    lines = {kind.split()[0]: version for kind, version in
+             _GO_LINE.findall(go_mod.read_text(encoding="utf-8", errors="replace"))}
+    version = lines.get("toolchain") or lines.get("go")
+    if version:
+        found.toolchain["go"] = version
+        found.notes.append(f"go: pinned {version} from go.mod; the first job installs it")
+    else:
+        found.notes.append("go: go.mod names no exact version, so the node's own Go is used; "
+                           "pin one in `toolchain:` to have the job install it")
 
 
 def _add_folder(found: Detected, folder: Path) -> None:

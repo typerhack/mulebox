@@ -5,6 +5,8 @@
   that release's `SHASUMS256.txt`, extracted safely (archive.py).
 - pnpm: `npm install -g --prefix <cache>/toolchains/pnpm/<ver> pnpm@<ver>`, run with an
   installed node toolchain (the newest one).
+- go: the official build from dl.google.com, checked against its published SHA-256
+  (toolchain_go.py).
 - xcode and simulator: found on a Mac node, never installed (xcode.py, simulator.py); a
   missing one fails the job at once.
 
@@ -29,7 +31,7 @@ from mulebox.common.ids import new_ulid
 from mulebox.common.network_errors import REGISTRY
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.common.config import FOUND_ON_NODE, INSTALLED_BY_JOB
-from mulebox.worker import xcode
+from mulebox.worker import toolchain_go, xcode
 from mulebox.common.archive import extract_tar
 from mulebox.worker.paths import NodePaths
 
@@ -140,6 +142,13 @@ def node_build(machine: str | None = None, system: str | None = None) -> str:
         raise ToolchainError(f"node: {exc}") from exc
 
 
+def _go_build() -> str:
+    try:
+        return toolchain_go.build()
+    except download.DownloadError as exc:
+        raise ToolchainError(f"go: {exc}") from exc
+
+
 def _expected_sha(sums: str, filename: str) -> str:
     for line in sums.splitlines():
         parts = line.split()
@@ -227,6 +236,9 @@ def _install_once(paths: NodePaths, name: str, version: str, fetch: Fetch, run: 
     try:
         if name == "node":
             tree = _install_node(paths, version, tmp, fetch, build or node_build())
+        elif name == "go":
+            tree = toolchain_go.install(paths, version, tmp, fetch, build or _go_build(),
+                                        ToolchainError)
         else:
             tree = _install_pnpm(paths, version, tmp, run, machine_env or {})
         if final.exists():  # a leftover without bin/ from an older, broken install
