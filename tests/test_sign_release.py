@@ -1,10 +1,11 @@
-"""The parts of tools/sign_release.py that need no network: asset names, archives, the manifest."""
+"""tools/sign_release.py with no network: checksums, signed statements, sigstore's pins, the
+manifest. gh and sigstore are stand-ins here; the real ones run at each release."""
 
+import base64
 import hashlib
 import importlib.util
-import io
 import json
-import tarfile
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -15,59 +16,129 @@ sign_release = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(sign_release)
 
 
-def _archive(members: dict[str, bytes]) -> bytes:
-    out = io.BytesIO()
-    with tarfile.open(fileobj=out, mode="w:gz") as tar:
-        for name, data in members.items():
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
-    return out.getvalue()
+COMMIT = "c" * 40
 
 
-def test_only_this_versions_binaries_are_assets():
-    assert sign_release.asset("mulebox-gateway-1.76.0-x86_64-unknown-linux-musl.tar.gz",
-                              "1.76.0") == ("mulebox-gateway", "x86_64-unknown-linux-musl")
-    assert sign_release.asset("mulebox-gateway-upgrade-1.76.0-aarch64-apple-darwin.tar.gz",
-                              "1.76.0") == ("mulebox-gateway-upgrade", "aarch64-apple-darwin")
-    for other in ("mulebox-gateway-1.75.0-x86_64-unknown-linux-musl.tar.gz",
-                  "mulebox-gateway-1.76.0-x86_64-unknown-linux-musl.tar.gz.sha256",
-                  "mulebox-1.76.0-manifest.json", "../x-1.76.0-a-b.tar.gz"):
-        assert sign_release.asset(other, "1.76.0") is None
+def _statement(version="1.86.0", target="x86_64-unknown-linux-musl", runner="github-hosted",
+               commit=COMMIT, extra=()):
+    subjects = [{"name": f"{p}-{version}-{target}", "digest": {"sha256": f"{i:x}" * 64}}
+                for i, p in enumerate(sign_release.PROGRAMS, start=1)]
+    subjects.append({"name": f"mulebox-gateway-{version}-{target}.tar.gz",
+                     "digest": {"sha256": "f" * 64}})
+    return {"subject": subjects + list(extra), "predicate": {"buildDefinition": {
+        "internalParameters": {"github": {"runner_environment": runner}},
+        "resolvedDependencies": [{"digest": {"gitCommit": commit}}]}}}
 
 
-def test_an_archive_must_hold_exactly_its_one_program():
-    assert sign_release.plain_binary(_archive({"mulebox-gateway": b"elf"}),
-                                     "mulebox-gateway") == b"elf"
-    for members in ({"other": b"x"}, {"mulebox-gateway": b"x", "extra": b"y"}):
+def test_the_lead_archive_checksum_is_read_exactly():
+    file = "mulebox-gateway-1.86.0-aarch64-apple-darwin.tar.gz"
+    assert sign_release.archive_digest(f"{'a' * 64}  {file}\n", file) == "a" * 64
+    for text in (f"{'a' * 64}  other.tar.gz", f"{'a' * 63}  {file}",
+                 f"{'a' * 64}  {file}\n{'b' * 64}  {file}", ""):
         with pytest.raises(ValueError):
-            sign_release.plain_binary(_archive(members), "mulebox-gateway")
+            sign_release.archive_digest(text, file)
+
+
+def test_the_plain_binaries_come_from_the_signed_statement():
+    digests = sign_release.plain_digests(_statement(), "1.86.0", "x86_64-unknown-linux-musl",
+                                         COMMIT)
+    assert digests == {p: f"{i:x}" * 64 for i, p in enumerate(sign_release.PROGRAMS, start=1)}
+
+
+@pytest.mark.parametrize("signed", [
+    _statement(runner="self-hosted"),
+    _statement(commit="d" * 40),
+    _statement(version="1.85.0"),
+    _statement(target="aarch64-apple-darwin"),
+    _statement(extra=[{"name": "mulebox-link-1.86.0-x86_64-unknown-linux-musl",
+                       "digest": {"sha256": "e" * 64}}]),
+])
+def test_a_statement_that_does_not_fit_is_refused(signed):
+    with pytest.raises(ValueError):
+        sign_release.plain_digests(signed, "1.86.0", "x86_64-unknown-linux-musl", COMMIT)
+
+
+def test_only_an_in_toto_statement_is_read():
+    body = base64.b64encode(json.dumps({"subject": []}).encode()).decode()
+    assert sign_release.statement({"dsseEnvelope": {
+        "payloadType": "application/vnd.in-toto+json", "payload": body}}) == {"subject": []}
+    with pytest.raises(ValueError):
+        sign_release.statement({"dsseEnvelope": {"payloadType": "text/plain", "payload": body}})
+
+
+def test_sigstore_is_pinned_to_the_repository_workflow_tag_and_commit(tmp_path):
+    argv = sign_release.verify_args(tmp_path / "b.json", "v1.86.0", COMMIT, "a" * 64)
+    assert argv[:3] == ["sigstore", "verify", "github"] and argv[-1] == f"sha256:{'a' * 64}"
+    pairs = dict(zip(argv[3:-1:2], argv[4:-1:2]))
+    assert pairs == {
+        "--bundle": str(tmp_path / "b.json"), "--repository": "typerhack/mulebox",
+        "--ref": "refs/tags/v1.86.0", "--sha": COMMIT, "--trigger": "push",
+        "--cert-identity": "https://github.com/typerhack/mulebox/.github/workflows/"
+                           "binaries.yml@refs/tags/v1.86.0"}
+
+
+def _attestations(monkeypatch, bundles, accepted):
+    """gh api gives `bundles`; sigstore accepts the bundles whose index is in `accepted`."""
+    raw = json.dumps({"attestations": [{"bundle": b} for b in bundles]})
+    monkeypatch.setattr(sign_release, "_run", lambda *argv, cwd=None: raw)
+
+    def sigstore(argv, **_):
+        index = int(argv[argv.index("--bundle") + 1].rsplit("-", 1)[1].split(".")[0])
+        return subprocess.CompletedProcess(argv, 0 if index in accepted else 1, "",
+                                           "ERROR Certificate's GitHubWorkflowSHA does not match")
+    monkeypatch.setattr(sign_release.subprocess, "run", sigstore)
+    return raw
+
+
+def _bundle(signed):
+    return {"dsseEnvelope": {"payloadType": "application/vnd.in-toto+json",
+                             "payload": base64.b64encode(json.dumps(signed).encode()).decode()}}
+
+
+def test_a_digest_github_has_no_attestation_of_is_refused(monkeypatch, tmp_path):
+    def gh(*argv, cwd=None):
+        raise SystemExit("gh api: gh: Not Found (HTTP 404)")
+    monkeypatch.setattr(sign_release, "_run", gh)
+    with pytest.raises(SystemExit, match="none on GitHub"):
+        sign_release.checked("v1.86.0", COMMIT, "a" * 64, tmp_path)
+
+
+def test_a_digest_with_no_attestation_of_this_build_is_refused(monkeypatch, tmp_path):
+    _attestations(monkeypatch, [], accepted=set())
+    with pytest.raises(SystemExit, match="none on GitHub"):
+        sign_release.checked("v1.86.0", COMMIT, "a" * 64, tmp_path)
+    _attestations(monkeypatch, [_bundle(_statement())], accepted=set())
+    with pytest.raises(SystemExit, match="does not match"):
+        sign_release.checked("v1.86.0", COMMIT, "a" * 64, tmp_path)
+
+
+def test_the_attestation_sigstore_accepts_is_the_one_read(monkeypatch, tmp_path):
+    other = _statement(commit="d" * 40)
+    raw = _attestations(monkeypatch, [_bundle(other), _bundle(_statement())], accepted={1})
+    signed, size = sign_release.checked("v1.86.0", COMMIT, "a" * 64, tmp_path)
+    assert signed == _statement() and size == len(raw)
 
 
 def test_the_manifest_names_each_plain_binary_in_order():
     body = json.loads(sign_release.manifest("1.76.0", "a" * 40, [
-        ("mulebox-link", "x86_64-apple-darwin", b"b"),
-        ("mulebox-gateway", "x86_64-unknown-linux-musl", b"a")]))
+        ("mulebox-link", "x86_64-apple-darwin", "b" * 64),
+        ("mulebox-gateway", "x86_64-unknown-linux-musl", "a" * 64)]))
     assert body["tag"] == "v1.76.0" and body["format"] == 1
     assert [e["program"] for e in body["files"]] == ["mulebox-gateway", "mulebox-link"]
-    assert body["files"][0]["sha256"] == hashlib.sha256(b"a").hexdigest()
+    assert body["files"][0]["sha256"] == "a" * 64
     with pytest.raises(ValueError):
         sign_release.manifest("1.76.0", "not a commit", [])
+    with pytest.raises(ValueError):
+        sign_release.manifest("1.76.0", "a" * 40, [("mulebox-link", "x", "A" * 64)])
 
 
 def test_the_rust_tests_read_what_this_writes():
     fixture = (Path(__file__).parent.parent / "crates" / "mulebox-release" / "tests" / "data"
                / "manifest-from-python.json")
     assert fixture.read_bytes() == sign_release.manifest("1.76.0", "a" * 40, [
-        ("mulebox-gateway", "x86_64-unknown-linux-musl", b"gateway"),
-        ("mulebox-gateway-upgrade", "x86_64-unknown-linux-musl", b"upgrader")])
-
-
-def test_only_a_whole_release_is_signed():
-    every = {(p, t) for p in sign_release.PROGRAMS for t in sign_release.TARGETS}
-    assert sign_release.missing(every) == []
-    assert sign_release.missing(every - {("mulebox-link", "x86_64-apple-darwin")}) == [
-        "mulebox-link for x86_64-apple-darwin"]
+        ("mulebox-gateway", "x86_64-unknown-linux-musl", hashlib.sha256(b"gateway").hexdigest()),
+        ("mulebox-gateway-upgrade", "x86_64-unknown-linux-musl",
+         hashlib.sha256(b"upgrader").hexdigest())])
 
 
 def test_the_targets_are_the_ones_binaries_yml_builds():
@@ -77,3 +148,6 @@ def test_the_targets_are_the_ones_binaries_yml_builds():
     for program in sign_release.PROGRAMS:
         assert program in workflow
     assert f'-eq {len(sign_release.PROGRAMS) * len(sign_release.TARGETS)}' in workflow
+    # The plain binaries are attested under the names sign_release.py reads.
+    assert 'cp "target/${{ matrix.target }}/release/$bin" "plain/$name"' in workflow
+    assert "            plain/*\n" in workflow

@@ -2384,8 +2384,9 @@ own program in place of the gateway. Asked of Sol and Fable; both agreed on this
   relay's binary, another chip's build, an older gateway) is refused.
 - **The key is the maintainer's, never CI's.** CI keeps building and attesting as it does
   (binaries.yml). At release, on the maintainer's machine, where the signed tag is made,
-  `scripts/sign_release.py` checks the tag's signature, downloads the assets, checks each
-  attestation pinned to this repository, binaries.yml and that tag, writes the manifest and
+  `tools/sign_release.py` checks the tag's signature, checks each target's attestation pinned
+  to this repository, binaries.yml, that tag and its commit, takes the plain binaries' digests
+  from that signed statement (no binary is downloaded since 1.84.0), writes the manifest and
   signs it with a key that never enters GitHub, then uploads the two files. A stolen CI token or
   a swapped asset then fails on the node. A build poisoned inside CI still passes: only
   reproducible builds would close that.

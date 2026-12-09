@@ -60,17 +60,23 @@ jobs:
             test "$("$out/$bin" --version)" = "$bin $(cat VERSION)"
             if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/$bin")"; fi
           done
+      # The plain binaries are attested too, each under its own name (plain/, never uploaded):
+      # the maintainer signs the manifest from their digests in this statement and downloads no
+      # binary (tools/sign_release.py, M27.18).
       - name: Pack
         run: |
-          mkdir dist
+          mkdir dist plain
           for bin in mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link; do
             name="$bin-$(cat VERSION)-${{ matrix.target }}"
             tar -czf "dist/$name.tar.gz" -C "target/${{ matrix.target }}/release" "$bin"
             (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+            cp "target/${{ matrix.target }}/release/$bin" "plain/$name"
           done
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
-          subject-path: dist/*.tar.gz
+          subject-path: |
+            dist/*.tar.gz
+            plain/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: binaries-${{ matrix.target }}

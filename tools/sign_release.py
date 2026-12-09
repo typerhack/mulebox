@@ -3,12 +3,16 @@ docs/design.md, Upgrading the gateway with no password). Never in CI: the key ne
 
     python3 tools/sign_release.py v1.76.0 [--key ~/.config/mulebox-release/main.key]
 
+No binary is downloaded (M27.18): a few kilobytes of checksums and attestations are enough.
+
 1. The tag's signature is checked (`git tag -v`), and its commit taken.
-2. The release's binaries (`<program>-<version>-<target>.tar.gz`) are downloaded, each checked
-   with `gh attestation verify` pinned to this repository, binaries.yml, the tag and its commit,
-   on GitHub's own machines.
-3. Each archive's one plain file is taken out and hashed: the manifest names the plain binaries,
-   as the node's upgrader never unpacks anything.
+2. For each target, the release's small `.sha256` file of one archive gives a digest, and GitHub's
+   attestations of that digest are fetched (`gh api`, about 12 KB each). Each build job of
+   binaries.yml signs one statement naming every file it made, plain binaries included.
+3. The attestation is checked with sigstore-python (`sigstore verify github`), pinned to this
+   repository, binaries.yml, the tag, its commit and a push; the signed statement must say
+   GitHub's own machines built it. The plain binaries' SHA-256 are read from that statement: the
+   manifest names the plain binaries, as the node's upgrader never unpacks anything.
 4. The manifest is written (`mulebox-<version>-manifest.json`), signed with
    `mulebox-release sign`, checked with `mulebox-release verify` (the keys compiled in), and both
    files are put on the release. A release that has a manifest already is never changed.
@@ -17,63 +21,81 @@ docs/design.md, Upgrading the gateway with no password). Never in CI: the key ne
 from __future__ import annotations
 
 import argparse
-import hashlib
-import io
+import base64
 import json
 import re
+import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 from pathlib import Path
 
 REPO = "typerhack/mulebox"
-WORKFLOW = f"{REPO}/.github/workflows/binaries.yml"
+WORKFLOW = "binaries.yml"
 ROOT = Path(__file__).resolve().parent.parent
 KEY = Path.home() / ".config" / "mulebox-release" / "main.key"
-_ASSET = re.compile(r"(?P<program>mulebox-[a-z-]+?)-(?P<version>\d+\.\d+\.\d+)-"
-                    r"(?P<target>[a-z0-9_]+-[a-z0-9_-]+)\.tar\.gz")
-BINARY_MOST = 64 * 1024 * 1024
+_HEX = re.compile(r"[0-9a-f]{64}")
 # What binaries.yml builds: a manifest names all of it or is not signed, as a signed manifest is
 # never changed and a missing program or target could never be upgraded through it.
 PROGRAMS = ("mulebox-gateway", "mulebox-gateway-upgrade", "mulebox-link", "mulebox-relay")
 TARGETS = ("aarch64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-apple-darwin",
            "x86_64-unknown-linux-musl")
+# The archive whose `.sha256` file leads to each target's attestation.
+LEAD = PROGRAMS[0]
 
 
-def missing(found: set[tuple[str, str]]) -> list[str]:
-    """The (program, target) binaries.yml builds that `found` lacks, as asset-like names."""
-    return [f"{p} for {t}" for p in PROGRAMS for t in TARGETS if (p, t) not in found]
+def plain_name(program: str, version: str, target: str) -> str:
+    """The name binaries.yml attests a plain binary under."""
+    return f"{program}-{version}-{target}"
 
 
-def asset(name: str, version: str) -> tuple[str, str] | None:
-    """(program, target) of a release asset of `version`, or None for any other file."""
-    found = _ASSET.fullmatch(name)
-    if found is None or found["version"] != version:
-        return None
-    return found["program"], found["target"]
+def archive_digest(text: str, file: str) -> str:
+    """The SHA-256 a `shasum -a 256` line gives for `file`."""
+    lines = text.strip().splitlines()
+    if len(lines) != 1:
+        raise ValueError(f"{file}.sha256 holds {len(lines)} lines, not one")
+    digest, _, name = lines[0].partition("  ")
+    if name != file or not _HEX.fullmatch(digest):
+        raise ValueError(f"{file}.sha256 does not give {file}'s SHA-256")
+    return digest
 
 
-def plain_binary(archive: bytes, program: str) -> bytes:
-    """The one plain file named `program` in a release archive."""
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
-        members = tar.getmembers()
-        if len(members) != 1 or members[0].name != program or not members[0].isfile():
-            raise ValueError(f"the archive of {program} holds {[m.name for m in members]}")
-        if members[0].size > BINARY_MOST:
-            raise ValueError(f"{program} is larger than {BINARY_MOST} bytes")
-        data = tar.extractfile(members[0])
-        assert data is not None
-        return data.read()
+def statement(bundle: dict) -> dict:
+    """The in-toto statement a bundle signs. Read only after sigstore has checked the bundle."""
+    envelope = bundle["dsseEnvelope"]
+    if envelope.get("payloadType") != "application/vnd.in-toto+json":
+        raise ValueError(f"the bundle signs {envelope.get('payloadType')!r}, not a statement")
+    return json.loads(base64.b64decode(envelope["payload"]))
 
 
-def manifest(version: str, commit: str, files: list[tuple[str, str, bytes]]) -> bytes:
-    """The manifest's exact bytes, for (program, target, plain binary) of each file."""
+def plain_digests(signed: dict, version: str, target: str, commit: str) -> dict[str, str]:
+    """{program: SHA-256} of `target`'s plain binaries, from a checked statement. Refused unless
+    GitHub's own machines built them from `commit`, and each is named exactly once."""
+    build = signed["predicate"]["buildDefinition"]
+    runner = build["internalParameters"]["github"].get("runner_environment")
+    if runner != "github-hosted":
+        raise ValueError(f"{target} was built on {runner!r}, not GitHub's own machines")
+    if not any(s.get("digest", {}).get("gitCommit") == commit
+               for s in build["resolvedDependencies"]):
+        raise ValueError(f"{target}'s statement does not name commit {commit}")
+    digests = {}
+    for program in PROGRAMS:
+        name = plain_name(program, version, target)
+        found = [s["digest"].get("sha256", "") for s in signed["subject"] if s["name"] == name]
+        if len(found) != 1 or not _HEX.fullmatch(found[0]):
+            raise ValueError(f"the attestation of {target} names {name} {len(found)} times")
+        digests[program] = found[0]
+    return digests
+
+
+def manifest(version: str, commit: str, files: list[tuple[str, str, str]]) -> bytes:
+    """The manifest's exact bytes, for (program, target, SHA-256 of the plain binary) of each."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError(f"{commit!r} is not a commit")
-    entries = sorted(
-        ({"program": p, "target": t, "sha256": hashlib.sha256(b).hexdigest()}
-         for p, t, b in files), key=lambda e: (e["program"], e["target"]))
+    if any(not _HEX.fullmatch(d) for _, _, d in files):
+        raise ValueError("a file's SHA-256 is not 64 hex digits")
+    entries = sorted(({"program": p, "target": t, "sha256": d} for p, t, d in files),
+                     key=lambda e: (e["program"], e["target"]))
     body = {"format": 1, "version": version, "tag": f"v{version}", "commit": commit,
             "files": entries}
     return (json.dumps(body, indent=1) + "\n").encode()
@@ -86,6 +108,37 @@ def _run(*argv: str | Path, cwd: Path | None = None) -> str:
     return done.stdout.strip()
 
 
+def verify_args(bundle: Path, tag: str, commit: str, digest: str) -> list[str]:
+    """`sigstore verify github`, pinned to this repository, binaries.yml, the tag and commit."""
+    return ["sigstore", "verify", "github", "--bundle", str(bundle), "--repository", REPO,
+            "--ref", f"refs/tags/{tag}", "--sha", commit, "--trigger", "push",
+            "--cert-identity",
+            f"https://github.com/{REPO}/.github/workflows/{WORKFLOW}@refs/tags/{tag}",
+            f"sha256:{digest}"]
+
+
+def checked(tag: str, commit: str, digest: str, work: Path) -> tuple[dict, int]:
+    """The statement of an attestation of `digest` that sigstore accepts for this tag and
+    commit, and the bytes fetched. A tag pushed again can have several; any other is refused."""
+    try:
+        raw = _run("gh", "api", f"repos/{REPO}/attestations/sha256:{digest}")
+    except SystemExit as error:
+        if "(HTTP 404)" not in str(error):
+            raise
+        raw = '{"attestations": []}'
+    refused = []
+    for i, entry in enumerate(json.loads(raw)["attestations"]):
+        path = work / f"{digest}-{i}.json"
+        path.write_text(json.dumps(entry["bundle"]))
+        done = subprocess.run(verify_args(path, tag, commit, digest), capture_output=True,
+                              text=True)
+        if done.returncode == 0:
+            return statement(entry["bundle"]), len(raw)
+        refused += done.stderr.strip().splitlines()[-2:]
+    raise SystemExit(f"no attestation of {digest} by {WORKFLOW} at {tag} ({commit}): "
+                     f"{' '.join(refused) or 'none on GitHub'}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="sign a release's manifest")
     parser.add_argument("tag")
@@ -93,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not re.fullmatch(r"v\d+\.\d+\.\d+", args.tag):
         parser.error("the tag is vMAJOR.MINOR.PATCH")
+    if shutil.which("sigstore") is None:
+        raise SystemExit("sigstore-python is missing: uv tool install sigstore")
     version = args.tag[1:]
     _run("git", "tag", "-v", args.tag, cwd=ROOT)
     commit = _run("git", "rev-list", "-n", "1", args.tag, cwd=ROOT)
@@ -104,30 +159,31 @@ def main(argv: list[str] | None = None) -> int:
     _run("cargo", "build", "-q", "--release", "--locked", "-p", "mulebox-release", "--bin",
          "mulebox-release", cwd=ROOT)
     tool = ROOT / "target" / "release" / "mulebox-release"
+    fetched = 0
     with tempfile.TemporaryDirectory(prefix="mulebox-sign-") as folder:
         work = Path(folder)
-        _run("gh", "release", "download", args.tag, "--repo", REPO, "--pattern", "*.tar.gz",
-             "--dir", work)
         files = []
-        for archive in sorted(work.glob("*.tar.gz")):
-            found = asset(archive.name, version)
-            if found is None:
-                continue
-            _run("gh", "attestation", "verify", archive, "--repo", REPO,
-                 "--signer-workflow", WORKFLOW, "--source-ref", f"refs/tags/{args.tag}",
-                 "--source-digest", commit, "--deny-self-hosted-runners")
-            files.append((*found, plain_binary(archive.read_bytes(), found[0])))
-            print(f"checked {archive.name}", file=sys.stderr)
-        lacking = missing({(p, t) for p, t, _ in files})
-        if lacking:
-            raise SystemExit(f"{args.tag} lacks {', '.join(lacking)}: wait for binaries.yml")
+        for target in TARGETS:
+            archive = f"{plain_name(LEAD, version, target)}.tar.gz"
+            _run("gh", "release", "download", args.tag, "--repo", REPO, "--pattern",
+                 f"{archive}.sha256", "--dir", work)
+            text = (work / f"{archive}.sha256").read_text()
+            signed, size = checked(args.tag, commit, archive_digest(text, archive), work)
+            fetched += len(text) + size
+            try:
+                digests = plain_digests(signed, version, target, commit)
+            except ValueError as error:
+                raise SystemExit(f"{args.tag}: {error}") from None
+            files += [(program, target, digest) for program, digest in digests.items()]
+            print(f"checked {target}", file=sys.stderr)
         out = work / name
         out.write_bytes(manifest(version, commit, files))
         _run(tool, "sign", "--key", args.key, out)
         sig = out.with_name(out.name + ".sig")
         print(_run(tool, "verify", out, sig), file=sys.stderr)
         _run("gh", "release", "upload", args.tag, out, sig, "--repo", REPO)
-    print(f"{args.tag}: {name} and its signature are on the release ({len(files)} binaries)")
+    print(f"{args.tag}: {name} and its signature are on the release ({len(files)} binaries, "
+          f"{fetched // 1024} KB of checksums and attestations fetched, no binary)")
     return 0
 
 

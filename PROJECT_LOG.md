@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.84.0 - 2026-12-09 - minor
+- M27.18: tools/sign_release.py downloads no binary: per target, one archive's `.sha256` file and GitHub's attestation of it (about 12 KB), checked with sigstore-python (`sigstore verify github`, by digest, pinned to the repository, binaries.yml, the tag, its commit and a push; GitHub-hosted runners read from the signed statement), the plain binaries' digests taken from that statement. `gh attestation verify` needs the file itself, so it could not do this (the user chose sigstore-python)
+- binaries.yml attests each plain binary as `<program>-<version>-<target>` in its target's statement, beside the archives; the plain files are not uploaded. releasing.md and design.md follow
+
 ## 1.83.2 - 2026-12-08 - patch
 - The gateway's and link's CLI tests accept a closed pipe when the program refuses before reading its input: `init_runs_only_at_a_terminal` failed once on the node with BrokenPipe, a race the program exiting first could win
 
