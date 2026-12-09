@@ -11,7 +11,8 @@ reading into a percentage (common/progress.py), as only it knows the job's histo
   binary at a time, so its `running N tests` lines are summed as they come, as `announced`.
 - `seen`: per runner, tests whose own line has come (cargo's `test x ... ok`, pytest's `-v`
   `::test PASSED`, Go's `--- PASS:`, XCTest's `Test Case '...' passed`, Playwright's list
-  lines), for comparing with the count of the last passing run.
+  lines), or a test file's count as it ends (vitest's `✓ a.test.ts (6 tests)`), for comparing
+  with the count of the last passing run.
 - `runner`: the runner whose line came last, so a gate running two suites is read for the one
   running now.
 
@@ -30,7 +31,7 @@ MAX_NAME = 40
 MAX_COUNT = 10_000_000
 # runners: test_counts.py's names, so a count compares with the last pass's
 WHOLE_RUN = ("pytest", "playwright")  # whose counter covers the whole run
-SEEN = ("cargo", "pytest", "go", "xctest", "playwright")
+SEEN = ("cargo", "pytest", "go", "xctest", "playwright", "vitest")
 
 _PYTEST_PCT = re.compile(r"\S.*\s\[\s?(\d{1,3})%\]\s*$|\[gw\d+\] \[\s?(\d{1,3})%\] ")  # or xdist
 _PYTEST_TEST = re.compile(r"::\S+ (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
@@ -39,6 +40,9 @@ _PW_LIST = re.compile(r"^\s*\S{1,2}\s+(\d+)\s+.*\s›\s")  # "  ✓  12 [chromiu
 _CARGO_RUN = re.compile(r"^running (\d+) tests?$")
 _CARGO_TEST = re.compile(r"^test \S.* \.\.\. (ok|FAILED|ignored)\b")
 _XC_TEST = re.compile(r"^Test Case '.+' (passed|failed|skipped)")
+# vitest's line for a test file that ended: mark, its project's label if any, the file, the count
+_VITEST_FILE = re.compile(r"^\s?[✓×↓❯]\s+(?:\S+\s+)?\S+\.(?:test|spec)\.[cm]?[jt]sx?\s+"
+                          r"\((\d+) tests?\b")
 
 
 class ProgressLines:
@@ -82,6 +86,8 @@ class ProgressLines:
             self._saw("go")
         elif _XC_TEST.match(line):
             self._saw("xctest")
+        elif match := _VITEST_FILE.match(line):
+            self._saw("vitest", int(match[1]))
 
     def _count(self, runner: str, done: int, total: int) -> None:
         if 0 < total and 0 <= done <= total:
@@ -90,8 +96,8 @@ class ProgressLines:
             self.counter = {"runner": runner, "done": done, "total": total}
             self.runner = runner
 
-    def _saw(self, runner: str) -> None:
-        self.seen[runner] = self.seen.get(runner, 0) + 1
+    def _saw(self, runner: str, tests: int = 1) -> None:
+        self.seen[runner] = self.seen.get(runner, 0) + tests
         self.runner = runner
 
     def reading(self) -> dict[str, Any] | None:

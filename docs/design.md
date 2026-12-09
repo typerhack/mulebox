@@ -1192,7 +1192,8 @@ nothing tells, rather than a wrong one:
    against `Running 340 tests`. Only the runner whose line came last counts, so a gate running
    pytest and then cargo is not shown at pytest's 100%.
 2. `tests`: that runner's tests whose own line has come (cargo's `test x ... ok`, pytest `-v`,
-   `go test -v`, XCTest, Playwright's list) against its count in the last passing run of the same
+   `go test -v`, XCTest, Playwright's list; vitest's line for each test file as it ends, with its
+   count) against its count in the last passing run of the same
    job and command (`jobs.tests`, Proof that tests ran). Cargo counts one test binary at a time,
    so it is read this way whenever there is a last pass.
 3. Cargo with no last pass: its tests so far against those its binaries announced so far, said

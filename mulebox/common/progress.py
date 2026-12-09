@@ -33,7 +33,7 @@ from mulebox.common.status import number
 MIN_RUNS = 3  # as coordinator/usual.py: fewer say too little
 MOST = 99  # while it runs, an estimate is never done
 NAMES = {"pytest": "pytest", "playwright": "Playwright", "cargo": "cargo", "go": "go test",
-         "xctest": "XCTest"}
+         "xctest": "XCTest", "vitest": "vitest"}
 SOURCES = ("counter", "tests", "stages")
 
 
