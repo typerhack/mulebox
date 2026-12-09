@@ -30,7 +30,8 @@ function moves(job: Job, total: number): MenuItem[] {
 }
 const inLine = (job: Job, total: number) => (WAITING.has(job.state) && job.position ? moves(job, total) : []);
 
-// A GitHub run's slot: it moves while it waits; once it runs, its runner is frozen or boosted
+// A GitHub run's slot: it moves, or is boosted (it goes first), while it waits; once it runs, its
+// runner is frozen or boosted
 // (runners/runner_controls.py). Cancel asks GitHub, which owns the run (runners/cancel_run.py).
 function runnerGroups(job: Job, total: number, open: MenuItem): MenuGroups {
   const running = RUNNING.has(job.state);
@@ -39,9 +40,10 @@ function runnerGroups(job: Job, total: number, open: MenuItem): MenuGroups {
     ? item("resume", Play, "Resume", "The runner goes on where it stopped", control(job, "resume"))
     : item("freeze", Snowflake, "Freeze", "Stops the runner and its containers; a long freeze can fail the run",
            control(job, "pause"));
-  const boost = !running ? null : job.boost
+  const boost = job.boost
     ? item("calm", Minus, "End boost", "Shares the machine again", control(job, "normal"))
-    : item("boost", Zap, "Boost", "Gets the CPU and disk first; nothing new starts beside it", control(job, "boost"));
+    : item("boost", Zap, "Boost", running ? "Gets the CPU and disk first; nothing new starts beside it"
+                                          : "Goes first, then gets its machine to itself", control(job, "boost"));
   const github = run && item("github", ExternalLink, "Open on GitHub", "The run, its steps and its output there",
                              () => { window.open(run, "_blank", "noopener"); });
   const cancel = run && item("cancel", X, "Cancel on GitHub", "Asks GitHub to cancel the run; the slot frees",

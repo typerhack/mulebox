@@ -127,18 +127,29 @@ def test_a_paused_job_does_not_hold_a_slot_back(store, staging):
     assert acquire(store, staging, res, now=T0 + 2)["state"] == "running"
 
 
-def test_a_waiting_slot_only_moves_and_a_running_one_is_paused_or_boosted(store, staging):
+def test_a_waiting_slot_moves_or_is_boosted_and_a_running_one_is_also_paused(store, staging):
     res = reserve(store, staging, now=T0)
-    for action in ("pause", "boost"):
-        reply = control(store, staging, res, action)
-        assert reply.type is MessageType.ERROR and "only move in line" in reply.body["message"]
+    reply = control(store, staging, res, "pause")
+    assert reply.type is MessageType.ERROR and "move in line or be boosted" in reply.body["message"]
     acquire(store, staging, res, now=T0 + 1)
-    assert "only move in line" in control(store, staging, res, "first").body["message"]
+    assert "move in line or be boosted" in control(store, staging, res, "first").body["message"]
     for action, field, value in (("pause", "paused", 1), ("boost", "boost", 1),
                                  ("resume", "paused", 0), ("normal", "boost", 0)):
         assert control(store, staging, res, action).type is MessageType.STATUS_OK
         with store.read() as conn:
             assert st.require_job(conn, res)[field] == value
+
+
+def test_a_waiting_run_boosted_goes_first_and_keeps_its_machine_once_it_runs(store, staging):
+    """The owner's ask (2026-12-09): a GitHub run waiting in line had no Boost, as a job has."""
+    earlier = queued(store, staging, now=T0)
+    res = reserve(store, staging, now=T0 + 1)
+    assert earlier and control(store, staging, res, "boost").body["position"] == 1
+    with store.read() as conn:
+        assert st.require_job(conn, res)["boost"] == 1
+    assert acquire(store, staging, res, now=T0 + 2)["state"] == "running"
+    queued(store, staging, now=T0 + 3)
+    assert claim(store, staging, now=T0 + 4, slots=2).type is not MessageType.CLAIM_OK
 
 
 def test_a_boosted_run_keeps_new_jobs_off_its_machine(store, staging):

@@ -23,11 +23,12 @@ describe("menus", () => {
     expect(frozen).toEqual([["Resume"], [], ["End boost", "Open its page"], ["Cancel job"]]);
   });
 
-  it("offers a GitHub run its moves while it waits, and asks GitHub to cancel", () => {
+  it("offers a GitHub run its moves and Boost while it waits, and asks GitHub to cancel", () => {
     const run = job({ kind: "runner", run_url: "https://github.com/example-org/x/actions/runs/1" });
     const waiting = jobGroups(run, 3);
     expect(labels(waiting)).toEqual([[], ["Move to the front", "Move up one", "Move down one", "Move to the end"],
-                                     ["Open its page", "Open on GitHub"], ["Cancel on GitHub"]]);
+                                     ["Boost", "Open its page", "Open on GitHub"], ["Cancel on GitHub"]]);
+    expect(waiting[2][0]).toMatchObject({ hint: "Goes first, then gets its machine to itself" });
     expect(waiting[3][0]).toMatchObject({ danger: true, sure: "Yes, cancel the run" });
     expect(labels(jobGroups({ ...run, state: "running", position: null }, 3))[0]).toEqual(["Freeze"]);
     expect(labels(jobGroups({ ...run, run_url: "javascript:1" }, 3))[3]).toEqual([]);

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.3 - 2026-12-09 - patch
+- A GitHub run waiting in line can be boosted, as a job can (the owner's ask: its menu had no Boost while it waited): it goes first, and its runner is boosted once it runs, its machine taking no new job beside it. Pause stays for a running one only. The coordinator, the dashboard's menu ("Goes first, then gets its machine to itself"), tests, design.md and the interface table
+
 ## 1.96.2 - 2026-12-09 - patch
 - Roadmap: M27.20, upgrading the node from away (the user's ask): a paired device asks with one 2FA code, the relay carries only the request and the answers, the node fetches and checks a signed release itself, upgrades when idle with the trial, and reports through M32's tracked upgrade. Not built
 
