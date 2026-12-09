@@ -43,6 +43,7 @@ RESTART_JOB = "restart"  # an upgrade row's `job` when it restarts services in p
 SERVICES = ("coordinator", "dashboard", "worker")  # services/base.py SERVICES
 TURN_LEASE_S = 90.0  # the waiter asks every few seconds
 INSTALL_LEASE_S = 1800.0  # past the installer's own limit
+RESTART_LEASE_S = 300.0  # a restart takes seconds; a waiter lost mid-way holds the machine no longer
 MAX_LOG = 64 * 1024
 _PENDING = (JobState.QUEUED.value, *(s.value for s in ACTIVE_STATES))
 
@@ -159,7 +160,9 @@ def _turn(req: Request) -> dict[str, Any]:
         if job["state"] == JobState.QUEUED:
             if not job["paused"] and _due(conn, job, req.now):
                 job = st.transition(conn, job, JobState.STARTING, worker=job["pinned_worker"],
-                                    started_at=req.now, worker_lease_until=req.now + INSTALL_LEASE_S)
+                                    started_at=req.now, worker_lease_until=req.now + (
+                                        RESTART_LEASE_S if job["job"] == RESTART_JOB
+                                        else INSTALL_LEASE_S))
                 job = st.transition(conn, job, JobState.RUNNING)
             else:
                 st.update_job(conn, job["job_id"], client_lease_until=req.now + TURN_LEASE_S)

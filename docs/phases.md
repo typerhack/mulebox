@@ -158,18 +158,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.3 Deploy when idle: an upgrade waits until no job is running (2026-11-06, 0.64.1)
 - [-] M16.4 Reuse a passed result: moved to M18.3, the user wants it now (dropped)
 - [x] M16.5 An upgrade as an entry in the waiting list (2026-11-10, 0.89.0)
-- [~] M16.6 A restart that waits for running jobs (the user's ask, 2026-12-07, waiting by hand
-      for a job before restarting the coordinator): `mulebox service restart --when-idle`, like
-      `setup --when-idle` (M16.3, M16.5): an entry in the waiting list and a notice on the
-      dashboard ("restart waiting for 1 job"), new jobs held, the restart once the running ones
-      end, then the queue goes on. The docs say what a plain restart does to a running job.
-      Done when: on the real node, a restart asked with a job running waits for it, shows on
-      the dashboard and in `mulebox queue`, and the queued job then runs.
-      Built 2026-12-09 (1.85.0), with tests: the restart is an upgrade row with `job` "restart"
-      (coordinator/upgrades.py), so it holds the line the same way; services/restart_wait.py puts
-      it in line, starts a waiter apart that restarts the services on its turn, and follows it
-      (`look`, which a worker's key may send); the dashboard's pauses strip says "A restart of
-      <node> waits for N jobs". install.md, Restarting the services.
+- [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
