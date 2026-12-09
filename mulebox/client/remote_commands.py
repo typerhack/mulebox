@@ -66,6 +66,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--set", help="the whole list, comma-separated")
     chosen.add_argument("--add", action="append", default=[], metavar="PROJECT")
     chosen.add_argument("--remove", action="append", default=[], metavar="PROJECT")
+    chosen.add_argument("--compose-on", action="append", default=[], metavar="PROJECT",
+                        help="let it send this project's compose jobs from away, walled (a code)")
+    chosen.add_argument("--compose-off", action="append", default=[], metavar="PROJECT")
     chosen.add_argument("--code", help="the code your authenticator app shows now")
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
@@ -174,6 +177,8 @@ def _projects(args: argparse.Namespace) -> int:
     device = args.device or remote_projects.this_device()
     found = remote_projects.show(config, device)
     rows = found["node_projects"]
+    if args.compose_on or args.compose_off:
+        return _compose(args, config, device, found)
     wanted = [p.strip() for p in args.set.split(",") if p.strip()] if args.set is not None else None
     if wanted is None and not (args.add or args.remove):
         if args.json or not remote_pair.interactive():
@@ -199,13 +204,26 @@ def _projects(args: argparse.Namespace) -> int:
     return 0
 
 
+def _compose(args: argparse.Namespace, config: Any, device: str, found: dict[str, Any]) -> int:
+    new = remote_projects.changed(found["compose"], args.compose_on, args.compose_off, None)
+    reply = remote_projects.set_list(config, device, new, args.code,
+                                     read_code if remote_pair.interactive() else None, _say,
+                                     key="compose")
+    _say(f"{device} may send compose jobs from away, walled, of: "
+         f"{', '.join(reply.get('compose') or []) or 'no project'}")
+    if args.json:
+        sys.stdout.write(json.dumps(_public(reply), indent=2) + "\n")
+    return 0
+
+
 def _print_rows(rows: list[dict[str, Any]]) -> None:
     if not rows:
         _say("no project has run on the node yet")
     for n, row in enumerate(rows, 1):
         mark = "[x]" if row["allowed"] else "[ ]"
+        compose = "  compose" if row.get("compose") else ""
         print(f"{n:>3} {mark} {row['project']:<32} {_when(row.get('last_ran'))}  "
-              f"{row.get('from') or '-'}")
+              f"{row.get('from') or '-'}{compose}")
 
 
 def _public(reply: dict[str, Any]) -> dict[str, Any]:

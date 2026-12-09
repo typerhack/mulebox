@@ -60,7 +60,7 @@ def test_saying_it_twice_changes_nothing():
 
 def test_a_linux_worker_with_docker_offers_isolated_jobs_by_itself():
     assert compose.worker_capabilities(("docker",), "linux") == [
-        "docker", "compose-v1", "isolated", "walled", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "linux"]
+        "docker", "compose-v1", "isolated", "walled", "walled-compose", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "linux"]
     assert "isolated" not in compose.worker_capabilities(("node",), "linux")
     assert "isolated" not in compose.worker_capabilities(("docker",), "darwin")
 

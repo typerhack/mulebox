@@ -85,3 +85,38 @@ fn from_away_one_code_adds_a_project_and_it_never_asks_again() {
     let gone = projects::add_from_away(&store, fp, "other", Some("123456"), T0 + 7, &s);
     assert_eq!(gone.unwrap_err().code(), "remote.not_paired");
 }
+
+#[test]
+fn compose_from_away_is_given_with_a_code_and_taken_back_with_none() {
+    let t = TempStore::new();
+    let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60);
+    let read = ask(
+        &store,
+        &json!({"command": "projects", "name": "alice-laptop"}),
+        T0,
+    );
+    assert_eq!(read["compose"], json!([]), "off until given: {read}");
+    let on = json!({"command": "projects", "name": "alice-laptop", "compose": ["example-app"]});
+    assert_eq!(ask(&store, &on, T0)["error"], "remote.code_needed");
+    let code = app_code(&store, T0);
+    let given = json!({"command": "projects", "name": "alice-laptop",
+                       "compose": ["example-app"], "code": code});
+    assert_eq!(ask(&store, &given, T0)["compose"], json!(["example-app"]));
+    let off = json!({"command": "projects", "name": "alice-laptop", "compose": []});
+    assert_eq!(ask(&store, &off, T0 + 1)["compose"], json!([]));
+    let both = json!({"command": "projects", "name": "alice-laptop", "set": [], "compose": []});
+    assert_eq!(ask(&store, &both, T0)["error"], "remote.request_invalid");
+    assert_eq!(
+        audit_events(&store)
+            .iter()
+            .filter(|e| *e == "compose_set")
+            .count(),
+        2
+    );
+    assert_eq!(
+        list_of(&store, "alice-laptop"),
+        ["example-app"],
+        "the projects stay"
+    );
+}

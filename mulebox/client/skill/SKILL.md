@@ -53,8 +53,10 @@ project, and it never asks again. At home the user picks the list (`mulebox remo
 `--json` shows it, and you may propose a `--set` for them to confirm with their code). `remote.limit` means wait for a job or stream of
 this dev machine to end. A job sent from away runs in a container with no home network: it
 reaches only public addresses, through a proxy mulebox sets (`HTTPS_PROXY`), so git over ssh and
-anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused` and
-`remote.compose_refused`: run that job at home.
+anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused`,
+`remote.compose_build` and `remote.registry_private`: run that job at home.
+`remote.compose_refused`: the user allows a project's compose jobs from away at home (`mulebox
+remote projects --compose-on <project>`, one code), or you run it at home.
 
 The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order, and
 install.md's "Remote access, in order" the whole path. You may run `mulebox relay plan` and
@@ -68,9 +70,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 35. Keep it current, in every session, before
+This skill was written for contract schema 36. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 35, run `mulebox skill update`, then read the
+its first line gives a schema higher than 36, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it

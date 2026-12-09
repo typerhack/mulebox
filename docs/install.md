@@ -984,7 +984,14 @@ HTTPS, curl, pip, uv, npm, pnpm, cargo and Go read; git over ssh, a database on 
 that ignore those variables (Java's, for one) do not get out, and the job's log ends with what the
 proxy refused. It takes a Linux node with Docker on mulebox 1.78.0 or later. A job that cannot run
 that way is refused before anything is uploaded: an Apple job (`remote.apple_refused`, a Mac has
-no container) and, for now, a compose job (`remote.compose_refused`).
+no container), and a compose job unless you allowed that project's compose jobs for that device
+(`remote.compose_refused`). `mulebox remote projects --compose-on <project>` allows it, with one
+code from your app (`--compose-off` takes it back, with none). Such a job runs walled too, on a
+node with mulebox 1.94.0 or later: its services on internal networks of the job's with no address
+of the node, their way out the same proxy, the services reaching each other directly. Its images
+come only from registries at public addresses (`remote.registry_private`), and a service that
+builds its image (`build:`) is refused for now (`remote.compose_build`), as is one on the host's
+network or mapping a name to the node.
 `MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
 
 ## A relay on a VPS

@@ -187,9 +187,15 @@ _ALL = (
     Code("remote.apple_refused", REFUSED, "a job sent from away cannot run on macOS: a Mac has "
          "no container to wall it off from the home network", "run it at home, where the dev "
          "machine reaches the node over ssh"),
-    Code("remote.compose_refused", REFUSED, "a compose job cannot be sent from away yet: its "
-         "services use the node's Docker engine, which reaches the home network", "run it at "
-         "home, or send from away a job of the project without `compose:`"),
+    Code("remote.compose_refused", REFUSED, "this device may not send this project's compose "
+         "jobs from away: the owner gives that per project, and such a job then runs walled",
+         "ask your user: at home, `mulebox remote projects --compose-on <project>` with one "
+         "code; or run it at home"),
+    Code("remote.compose_build", REFUSED, "a compose job from away cannot build an image yet "
+         "(`build:`), as a build reaches the home network", "run it at home, or use a built "
+         "image from a public registry for that service"),
+    Code("remote.registry_private", REFUSED, "a compose job from away pulls images only from "
+         "registries at public addresses", "run it at home, or use a public registry"),
     Code("remote.limit", REFUSED, "this device is at one of its limits from away (sessions, "
          "uploads at once, watch streams or queued jobs)", "wait for one of its jobs or streams "
          "to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes "

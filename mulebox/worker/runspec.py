@@ -140,9 +140,6 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     image = values.pop(isolation.IMAGE_KEY, None)
     values.pop(fresh_paths.KEY, None)  # used before the job's files went in (agent_skip.py)
     _check_names(values, files is not None)
-    if isolation.WALLED in (claim.get("needs") or ()) and files is not None:
-        raise ExecutorError("a compose job sent from away cannot run walled yet; the "
-                            "coordinator refuses one at submit (remote.compose_refused)")
     needs = claim.get("needs") or ()
     cached = caches.for_job(machine.paths, claim["project"], needs)
     own = _host_ports(machine, job_id, names)
@@ -169,7 +166,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
             raise ExecutorError("this worker has no Docker to run a compose: project")
         ready = compose_job.prepare(machine.docker, machine.ports, job_id, machine.name, files,
                                     src, values, environment, cached.folders,
-                                    (*machine.job_env, *settled), scratch, isolate)
+                                    (*machine.job_env, *settled), scratch, isolate,
+                                    isolated.name(job_id) if walled else None)
         first, extra, notes = ready.script, ready.extra_env, ready.notes
         try:
             image_use.noted(machine.paths, ready.images, time.time())  # for the storage cleanup
@@ -195,7 +193,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
 def _access(machine: Machine, job_id: str, ready: compose_job.ComposeJob,
             extra: dict[str, str]) -> isolated.ComposeAccess:
     return isolated.ComposeAccess(ready.project, Path(extra["COMPOSE_FILE"]),
-                                  isolated.door_socket(machine.paths, job_id), ready.forwards)
+                                  isolated.door_socket(machine.paths, job_id), ready.forwards,
+                                  ready.services)
 
 
 def _isolate(machine: Machine, job_id: str, claim: dict[str, Any], spec: RunSpec,

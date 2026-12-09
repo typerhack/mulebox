@@ -355,10 +355,18 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   off); the gateway's lock was turned off again.
 - **Who**: the user.
 
-### `[remote.apple_refused]` or `[remote.compose_refused]`
-- **Why**: an Apple job, and for now a compose job, cannot be walled off from the home network.
-- **Fix**: run it at home.
+### `[remote.apple_refused]`, `[remote.compose_build]` or `[remote.registry_private]`
+- **Why**: an Apple job, an image built by a compose service (`build:`), and an image from a
+  registry on the LAN cannot be walled off from the home network.
+- **Fix**: run it at home; for a compose service, an image from a public registry.
 - **Who**: you, at home.
+
+### `[remote.compose_refused]`
+- **Why**: the owner allows compose jobs from away per device and project; this one is not.
+- **Confirm**: at home, `mulebox remote projects --json` shows `compose` for each project.
+- **Fix**: at home, `mulebox remote projects --compose-on <project>`, with one code from the
+  owner's app; or run it at home.
+- **Who**: the user.
 
 ### No node takes a job from away: `... takes a Linux node with Docker on mulebox 1.78.0 or later`
 - **Fix**: upgrade a Linux node with Docker (`mulebox setup <node>`), or run the job at home.

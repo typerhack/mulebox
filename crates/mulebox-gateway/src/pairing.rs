@@ -229,6 +229,7 @@ pub fn finish(
         revoked_at: None,
         revoked_why: None,
         relay_hash: Some(relay_hash),
+        compose: Vec::new(),
     };
     let mut record = Record::new(now, "paired");
     record.device = Some(&device.name);

@@ -40,7 +40,7 @@ from typing import Any
 
 from mulebox.common import compose
 from mulebox.common.compose import ComposeError
-from mulebox.worker import compose_policy, compose_strict
+from mulebox.worker import compose_policy, compose_strict, compose_walled
 
 Model = dict[str, Any]
 LOOPBACK = "127.0.0.1"
@@ -166,14 +166,17 @@ def rewrite(model: Model, job_id: str, labels: Mapping[str, str],
             assigned: Mapping[str, int], checkout: Path,
             shared: Sequence[Path] = (),
             machine_env: Mapping[str, str] | None = None,
-            strict: bool = False) -> tuple[Model, list[str]]:
+            strict: bool = False, walled: bool = False) -> tuple[Model, list[str]]:
     """The model a job runs, plus notes for its log. ComposeError for what is refused.
-    `strict`: an isolated job's, which reads nothing of the node outside it (compose_strict.py)."""
+    `strict`: an isolated job's, which reads nothing of the node outside it (compose_strict.py).
+    `walled`: one sent from away, its services with no home network (compose_walled.py)."""
     result, notes = copy.deepcopy(model), []
     result["name"] = compose.project_name(job_id)
     compose_policy.check(result, checkout, shared)
-    if strict:
+    if strict or walled:
         compose_strict.check(result, checkout, shared)
+    if walled:
+        notes += compose_walled.apply(result)
     _own_images(_services(result), job_id, notes)
     for name, spec in _services(result).items():
         _rewrite_service(name, spec, labels, assigned, checkout, notes)

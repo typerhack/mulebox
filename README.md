@@ -353,8 +353,9 @@ mulebox away off                        # back home, or whenever in doubt; no co
 From away a dev machine runs, follows, cancels and fetches its own jobs, and reads the queue and
 history of its own projects; steering the line, holds, settings and the owner's commands stay at
 home. A job sent from away always runs in a container of its own, walled off from your home
-network: its only way out is a proxy that reaches public addresses. Compose and Apple jobs are
-refused from away for now, before anything is uploaded. A device's trust ends after 30 days
+network: its only way out is a proxy that reaches public addresses. A compose job runs from away
+walled the same way, services included, for projects you allow (`mulebox remote projects
+--compose-on`, with a code); Apple jobs and services that build their image stay at home. A device's trust ends after 30 days
 unused or 90 in all, and `mulebox remote revoke` ends it at once, mid-stream too.
 
 ## Features

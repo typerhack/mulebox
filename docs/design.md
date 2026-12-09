@@ -2116,6 +2116,22 @@ without `build:` run from away then; last, builds in a rootless BuildKit builder
 its internal network, its RUN lines' only way out the proxy, never a privileged builder. The
 DOCKER-USER firewall stays out: it needs root and cannot tell an away build from a home one.
 
+**Compose from away, stage 2 as built (1.94.0).** The permission lives in the gateway's devices
+table (`compose`, per device, beside its projects; projects.rs, `set_compose`), given with one code
+and taken back with none, and reaches the coordinator in the entry's header
+(`compose_projects`); away_jobs.py lets a compose job through only for a project on it, adding
+the need `walled-compose`, which workers offer from 1.94.0, so an older one never claims it. On the
+worker, compose_walled.py rewrites the resolved model: every network `internal` with
+`inhibit_ipv4`, the default one declared so a service with none is walled too, every service given
+the proxy's variables with `NO_PROXY` naming every service (a project's own values for those names
+replaced), and refused: `build:` (`remote.compose_build`), `network_mode` other than `none`
+(`bridge` is the node's own), `pid` or `ipc` of the host or another container, an external network
+or another driver, `extra_hosts` to `host-gateway`. Before anything is pulled, every image's
+registry must resolve to public addresses only (`remote.registry_private`), as the node's engine
+pulls on the node's network. The job's script makes the proxy first, then `up --no-start` creates
+the networks, the proxy joins each as `mulebox-egress`, and the services start; the job's own
+container (isolated.py) reaches them by name, directly.
+
 ### Away mode, two locks
 
 Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks with one switch:

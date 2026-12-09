@@ -51,6 +51,21 @@ def test_an_apple_job_from_away_is_refused_before_anything_goes_up(store, stagin
     assert call(store, staging, AWAY, os="any")["type"] == "submit_ok"
 
 
+def test_a_compose_job_the_owner_allowed_runs_walled_on_a_node_that_walls_compose(store,
+                                                                                 staging):
+    allowed = principal.device("alice-laptop", frozenset({"example-app"}), 5,
+                               frozenset({"example-app"}))
+    reply = call(store, staging, allowed, env={compose.COMPOSE_FILES_KEY: "compose.yml"})
+    assert reply["type"] == "submit_ok", reply
+    have = needs_of(store, reply["body"]["job_id"])
+    assert {isolation.WALLED, isolation.WALLED_COMPOSE} <= set(have)
+    other = principal.device("alice-laptop", frozenset({"example-app", "shop"}), 5,
+                             frozenset({"shop"}))
+    reply = call(store, staging, other, env={compose.COMPOSE_FILES_KEY: "compose.yml"})
+    assert reply["body"]["error_code"] == "remote.compose_refused"
+    assert "--compose-on" in reply["body"]["fix"]
+
+
 def test_a_compose_job_from_away_is_refused(store, staging):
     reply = call(store, staging, AWAY, env={compose.COMPOSE_FILES_KEY: "compose.yml"})
     assert reply["body"]["error_code"] == "remote.compose_refused"

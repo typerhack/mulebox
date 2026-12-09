@@ -28,13 +28,15 @@ def this_device() -> str:
 def show(config: ClientConfig, device: str) -> dict[str, Any]:
     """The device's list, and every project of the node with whether it is on it."""
     reply = remote_pair.ask(config, {"command": "projects", "name": device})
-    allowed = set(reply.get("projects") or [])
-    rows = [{**row, "allowed": row["project"] in allowed}
+    allowed, compose = set(reply.get("projects") or []), set(reply.get("compose") or [])
+    rows = [{**row, "allowed": row["project"] in allowed, "compose": row["project"] in compose}
             for row in reply.get("node_projects") or []]
     known = {row["project"] for row in rows}
-    rows += [{"project": p, "last_ran": None, "from": None, "allowed": True}
+    rows += [{"project": p, "last_ran": None, "from": None, "allowed": True,
+              "compose": p in compose}
              for p in sorted(allowed - known)]  # on the list, never run here (yet)
-    return {"device": device, "projects": sorted(allowed), "node_projects": rows}
+    return {"device": device, "projects": sorted(allowed), "compose": sorted(compose),
+            "node_projects": rows}
 
 
 def changed(now: list[str], add: list[str], remove: list[str],
@@ -45,9 +47,10 @@ def changed(now: list[str], add: list[str], remove: list[str],
 
 
 def set_list(config: ClientConfig, device: str, wanted: list[str], code: str | None,
-             read_code: Callable[[], str] | None, say: Say) -> dict[str, Any]:
-    """Sets the list; asks the code only when it adds a project."""
-    request = {"command": "projects", "name": device, "set": wanted}
+             read_code: Callable[[], str] | None, say: Say, key: str = "set") -> dict[str, Any]:
+    """Sets the list (`key` "compose": the compose projects, M27.8); asks the code only when
+    it adds a project."""
+    request = {"command": "projects", "name": device, key: wanted}
     if code:
         return remote_pair.ask(config, {**request, "code": code.strip()})
     try:
