@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.89.0 - 2026-12-09 - minor
+- M16.8, Go first: `toolchain: {go: "1.22.5"}` installs that Go on the node with the first job that needs it, the official build from dl.google.com checked against the SHA-256 published beside it (worker/toolchain_go.py), and the job runs with `GOTOOLCHAIN=local`, so the pinned Go is the one that runs; `mulebox toolchain install go <version>` as for node
+- `mulebox init` pins go.mod's `toolchain goX.Y.Z`, else an exact `go X.Y.Z`; a `go 1.21` with no patch pins nothing and the node's own Go is used, as it says
+- A toolchain added after node and pnpm is announced (common/toolchain_names.py): a worker that installs Go offers `toolchain-go`, and a project pinning Go needs it, so an older worker never claims such a job to fail it with "unknown toolchain"
+- doctor's tools check counts `go` and `gofmt` as given by a pinned Go; the skill, agents.md, getting-started.md and design.md (Tools on the node) say Go installs itself
+
 ## 1.88.1 - 2026-12-09 - patch
 - M16.7 done: released as 1.88.0 and the node upgraded, a Go project that had failed with exit 127 passed with `job_path` unchanged, Go found through `~/.bashrc`; doctor warned of `zig`, which the node lacks, and not of `go`
 

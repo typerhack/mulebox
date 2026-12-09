@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 import sys
 
-from mulebox.common import fresh_paths, isolation, systems
+from mulebox.common import fresh_paths, isolation, systems, toolchain_names
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import is_valid_id
 from mulebox.common.package_cache import CAPABILITIES as PACKAGE_CACHES
@@ -49,6 +49,7 @@ def worker_capabilities(configured: tuple[str, ...], platform: str = sys.platfor
     implied = (COMPOSE_CAPABILITY,) if DOCKER_CAPABILITY in configured else ()
     implied = (*implied, *isolation.offered(configured, DOCKER_CAPABILITY, platform, floor))
     return list(dict.fromkeys((*configured, *implied, *PACKAGE_CACHES, fresh_paths.CAPABILITY,
+                               *toolchain_names.OFFERED,
                                *systems.offered(platform))))
 
 

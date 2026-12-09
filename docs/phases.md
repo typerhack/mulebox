@@ -143,10 +143,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.5 An upgrade as an entry in the waiting list (2026-11-10, 0.89.0)
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
 - [x] M16.7 Jobs find every tool the owner has (2026-12-09, 1.88.1)
-- [ ] M16.8 More managed toolchains (the user's ask, 2026-12-09): Go, Python with uv, bun and
+- [~] M16.8 More managed toolchains (the user's ask, 2026-12-09): Go, Python with uv, bun and
       others installed by mulebox, pinned per project under `toolchain:` as node and pnpm are,
       so an agent adds a language with no sudo and no user step. Done when: a project pinning
       a Go version the node lacks passes its first check, the install said in its log.
+      Go built 2026-12-09 (1.89.0), with tests: worker/toolchain_go.py (dl.google.com, its
+      SHA-256), `GOTOOLCHAIN=local`, init pins go.mod's version, the need `toolchain-go`
+      (common/toolchain_names.py); a real Go 1.22.5 installed by it on the Mac and ran. Open: the
+      run on the node, then Python with uv and bun.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

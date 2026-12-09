@@ -23,7 +23,7 @@ from mulebox.common.safepath import ensure_dir
 from mulebox.common.config import XCODE
 from mulebox.common.log import get_logger
 from mulebox.worker import (caches, compose_job, image_use, isolated, jobspec, simulator, steps,
-                            xcode)
+                            toolchain_go, xcode)
 from mulebox.worker.docker import Docker
 from mulebox.worker.executor import ExecutorError, RunSpec, unit_name
 from mulebox.worker.paths import NodePaths
@@ -148,7 +148,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     own = _host_ports(machine, job_id, names)
     settled = _pnpm_settled(claim)
     base = {**_capability_env(machine, needs), **cached.env, **own, **settled,
-            **xcode.env_for(claim.get("toolchain") or {}), **xcode.derived_data_env(scratch)}
+            **xcode.env_for(claim.get("toolchain") or {}), **xcode.derived_data_env(scratch),
+            **toolchain_go.env_for(claim.get("toolchain") or {})}
 
     def environment(extra: dict[str, str]) -> dict[str, str]:
         return jobspec.build_env(job_id, bins, base_path(machine), project_env=values,

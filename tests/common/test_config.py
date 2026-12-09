@@ -265,4 +265,4 @@ def test_a_toolchain_no_job_installs_is_refused(tmp_path):
     """Found by an agent: `python` was accepted, doctor said a job would install it, and the
     job exited 5."""
     err = error_for(tmp_path, MINIMAL + 'toolchain:\n  python: "3.12"\n')
-    assert "toolchain.python" in str(err) and "installs only node and pnpm" in str(err)
+    assert "toolchain.python" in str(err) and "installs only node, pnpm, go" in str(err)
