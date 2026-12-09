@@ -338,6 +338,18 @@ from the skill alone.
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
       and the settings history. Mockups to pick from first.
+      Connectivity in the same mockups (the user's ask, 2026-12-09, after reviews by Fable and
+      Sol): a mark in the header on every page for the route (away mode on until when, relay
+      connected, connecting, unreachable, or status unknown when stale; off shown as nothing or
+      as "LAN only", both mocked), opening the page; on the page, "Active now", one row per
+      transfer through the relay (device, uploading a snapshot, fetching files, following a log,
+      bytes of the whole when known, "connected, idle"), and the relay's state kept apart from
+      "VPS not checked"; job cards marked "Submitted via relay" with the device; strip lines
+      for away on with the relay unreachable, a device's trust ending soon, away mode ending
+      during a transfer. The node reports first what it lacks: transfers in progress with bytes,
+      totals and their job, and a job's origin kept, not read from `walled`. Never on the
+      sign-in page or `/healthz`: the relay's name, devices and away times tell a LAN attacker
+      when the owner is out.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
