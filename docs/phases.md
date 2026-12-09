@@ -144,15 +144,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
 - [x] M16.7 Jobs find every tool the owner has (2026-12-09, 1.88.1)
 - [x] M16.8 More managed toolchains: Go, Python with uv, bun (2026-12-09, 1.91.1)
-- [ ] M16.9 One boost per node (the user's decision, 2026-12-09). Today any number of jobs can be
-      boosted (coordinator/job_control.py), but boosted jobs on one node share it equally, so two
-      boosts are none, and the node takes no new job until every boosted one ends. At most one
-      boosted job per node: the CLI, the dashboard and `--json` say which job holds it. To decide in
-      the design: a new boost takes it from the old one (recommended, the old one back to normal and
-      the answer says so) or is refused naming it; a boosted waiting job, whose node is not known yet
-      (one boosted waiting job in all, or per node it may run on); a GitHub run's boost the same.
-      Done when: on the real node, boosting a second running job leaves exactly one boosted, as
-      decided, in `mulebox queue` and on the dashboard in Edge.
+- [ ] M16.9 One boost per node among running jobs (the user's decisions, 2026-12-09). Today any
+      number of running jobs on a node can be boosted (coordinator/job_control.py), but boosted jobs
+      on one node share it equally, so two boosts are none. Decided: on a node, only one running job
+      is boosted; boosting another running job there takes the boost over, the first going back to
+      normal, and the answer (CLI, dashboard, `--json`) says which job lost it. Waiting jobs stay as
+      they are: any number may be boosted, each going first, and they run one by one (a node running
+      a boosted job takes no new one, so a boosted waiting job never starts beside another boosted
+      job). GitHub runs follow the same rule. Done when: on the real node, with two jobs running,
+      boosting one then the other leaves only the second boosted, in `mulebox queue` and on the
+      dashboard in Edge, and a run's runner the same.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
