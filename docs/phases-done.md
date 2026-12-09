@@ -731,6 +731,25 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       `~/.bashrc`; doctor on a project running `zig build test && go vet ./...` warned of `zig`,
       which the node lacks, and not of `go`. Done 2026-12-09 (1.88.1).
 
+- [x] M16.8 More managed toolchains (the user's ask, 2026-12-09): Go, Python with uv, bun and
+      others installed by mulebox, pinned per project under `toolchain:` as node and pnpm are,
+      so an agent adds a language with no sudo and no user step. Done when: a project pinning
+      a Go version the node lacks passes its first check, the install said in its log.
+      Go built 2026-12-09 (1.89.0), with tests: worker/toolchain_go.py (dl.google.com, its
+      SHA-256), `GOTOOLCHAIN=local`, init pins go.mod's version, the need `toolchain-go`
+      (common/toolchain_names.py); a real Go 1.22.5 installed by it on the Mac and ran. Released
+      as 1.89.0 and run on the node: a project pinning Go 1.22.5, which the node lacked, passed its
+      first check, its log saying "installing go 1.22.5 on this machine", the test printing
+      go1.22.5 (the node's own is 1.26.1). Python with uv built (1.90.0), with tests: a real uv
+      0.13.13 and Python 3.12.8 installed by it on the Mac, a venv made and pip run from it.
+      bun built (1.91.0), with tests: worker/toolchain_bun.py, archive.extract_zip; a real bun
+      1.4.5 installed by it on the Mac, bun and bunx run. Released as 1.91.0 and run on the node: a
+      project pinning Python 3.12.8 and uv 0.13.13 (the node's own Python is 3.12.3) passed its
+      first check, its log saying "installing uv 0.13.13, python 3.12.8", its venv and pip made
+      from that Python and its test asserting 3.12.8; a bun project pinning 1.4.5, on a node
+      with no bun, passed, its log saying "installing bun 1.4.5" and its test printing bun 1.4.5.
+      The toolchains stay in the node's cache for later jobs (go 253 MB, uv 44 MB, python 83 MB,
+      bun 103 MB): mulebox has no command to remove one yet. Done 2026-12-09 (1.91.1).
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
 Measured by that comparison on real jobs.
