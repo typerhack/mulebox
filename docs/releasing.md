@@ -170,10 +170,14 @@ manifest the maintainer signed. The key is kept on the maintainer's machine and 
 GitHub, so a workflow, a token or an Action taken over cannot make a release that nodes install
 (design.md, Upgrading the gateway with no password).
 
-`tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`), downloads the release's
-binaries and checks each with `gh attestation verify`, pinned to this repository, binaries.yml,
-the tag, its commit and GitHub's own machines. It writes `mulebox-<version>-manifest.json` with
-the SHA-256 of each plain binary, signs it with `mulebox-release sign` (Ed25519), checks the
+`tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`) and downloads no binary,
+only a few kilobytes: for each target, one archive's `.sha256` file and GitHub's attestation of
+that digest. binaries.yml attests every archive and every plain binary of a target in one signed
+statement, the plain ones under `<program>-<version>-<target>`. sigstore-python checks it
+(`sigstore verify github`, installed once with `uv tool install sigstore`), pinned to this
+repository, binaries.yml, the tag, its commit and a push, and the statement must say GitHub's own
+machines built it. It writes `mulebox-<version>-manifest.json` with the SHA-256 of each plain
+binary, read from that statement, signs it with `mulebox-release sign` (Ed25519), checks the
 signature with the keys compiled into the programs, and puts the manifest and its `.sig` on the
 release. A release that has a manifest is never changed.
 
