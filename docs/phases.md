@@ -540,6 +540,13 @@ work); M33.4 also asks Sol.
       Fable's and Sol's opinions first. Done when: on the deployed dashboard the example and drill
       projects are retired, gone from Usage, Storage and the Order window, their space freed and
       listed on the Retired page, and a job from one brings it back.
+- [ ] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
+      to its place in its machine's line, beside First, Up and Down in the three dots, with the
+      usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs
+      move, a moved job is marked "moved by hand"); usable by keyboard too, and on a phone a
+      handle in place of the whole row. Fable's opinion and mockups first. Done when: on the
+      deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
+      shows the same order.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
