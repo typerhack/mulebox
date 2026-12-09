@@ -244,6 +244,9 @@ The plan it showed and its digest, whether install passed (or the error, which s
 put back), the output of `mulebox relay check m.example.com --vps vps-1`, what the user still has
 to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until switched on.
 
+Next, on the node and the dev machine: [install.md, Remote access, in
+order](install.md#remote-access-in-order), from step 3.
+
 ## Upgrading the relay (the user)
 
 On the VPS, as the user who installed mulebox there: the new mulebox, then install again with the

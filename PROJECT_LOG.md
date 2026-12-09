@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.91.3 - 2026-12-09 - patch
+- M27.16: the README's "Away from home" section, the whole path in a few steps (the relay with plan, install and check, the node's gateway, pairing at home, then `away on`, jobs as at home, `away off`) and what a device may do from away, with links to install.md's ten steps and relay.md; relay.md's last step names the next one in install.md; the README's toolchain and init lines name Go, bun and Python with uv, and that jobs find the owner's own tools
+
 ## 1.91.2 - 2026-12-09 - patch
 - M28.2 done: after the 1.91.0 release, `mulebox setup` put `mulebox-link` and `mulebox-gateway` 1.91.0 in place on the dev machine and the node, each byte for byte the file in the release's signed manifest, the gateway's service running them; the packages its text also named (APT, wheels holding the binary, a shell installer) go to the parking lot
 

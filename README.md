@@ -315,6 +315,44 @@ A sign-in lasts 24 hours; restarting the dashboard signs everyone out. It is pla
 turn on HTTPS, and a network you trust can go without the password (`lan_password = false`).
 All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the-lan).
 
+## Away from home
+
+At home your dev machine reaches the node over ssh. Away, the same commands go through a relay on
+a VPS you already have, by themselves, when the node does not answer at home. The relay only
+joins connections and moves bytes it cannot read: every message is encrypted end to end between
+your dev machine and the node, with keys made at pairing. SSH never leaves your network, and
+nothing listens for the internet at home: the node connects out to the relay, and only while you
+have away mode on.
+
+Once, in this order ([install.md, Remote access, in order](docs/install.md#remote-access-in-order)
+has every step, with who does it):
+
+1. **The relay, on your VPS**, behind the nginx or Caddy already there. `mulebox relay plan`
+   shows every change first; `mulebox relay install` makes them, and puts all back if a step
+   fails; `mulebox relay check m.example.com --vps vps-1` checks it from outside. Then a home
+   token for your node, shown once: `sudo "$(command -v mulebox)" relay home add home`. An agent can follow
+   [relay.md](docs/relay.md) from nothing; the sudo steps and DNS are yours.
+2. **The node's gateway.** `mulebox setup <node>` puts it in place; one sudo step gives it a user
+   of its own and the 2FA secret for your authenticator app, and another its service with the
+   relay's address and the home token.
+3. **Pair each dev machine, at home**: `mulebox remote pair`, with a code from your authenticator
+   app. Pairing goes over the ssh you already trust, never through the relay.
+
+Then, each time you leave:
+
+```sh
+mulebox away on --for 12h --vps vps-1   # at home, with a 2FA code: the gateway and the relay on
+mulebox check                           # away: as at home, through the relay
+mulebox away off                        # back home, or whenever in doubt; no code
+```
+
+From away a dev machine runs, follows, cancels and fetches its own jobs, and reads the queue and
+history of its own projects; steering the line, holds, settings and the owner's commands stay at
+home. A job sent from away always runs in a container of its own, walled off from your home
+network: its only way out is a proxy that reaches public addresses. Compose and Apple jobs are
+refused from away for now, before anything is uploaded. A device's trust ends after 30 days
+unused or 90 in all, and `mulebox remote revoke` ends it at once, mid-stream too.
+
 ## Features
 
 ### For agents
@@ -392,8 +430,12 @@ All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the
   there instead of the internet (`needs: [cache-pnpm]` in `.mulebox.yml`). On one real project, a
   second job reused all 73 packages and downloaded none; a Composer install ran with the network
   turned off.
-- **Toolchains install themselves.** A project pins Node and pnpm, and the first job that needs a
-  version installs it on the node, checked against the official checksums, once for every project.
+- **Toolchains install themselves.** A project pins Node, pnpm, Go, bun, or Python with uv, and the
+  first job that needs a version installs it on the node, checked against the official checksums,
+  once for every project.
+- **Your tools, found.** Anything else you installed on the node, a job finds as you do in a shell
+  there, home folders and `~/.bashrc` included; `mulebox doctor` warns before any upload when a
+  project's command starts with a tool no node has.
 - **Branches side by side.** Different branches run at once; a second job on the same branch waits.
 - **Get ready ahead of time.** `mulebox warm` fetches toolchains, images and caches and runs the
   installs, with no command.
@@ -409,8 +451,8 @@ All of it, step by step: [Dashboard on the LAN](docs/install.md#dashboard-on-the
 
 ### Real projects
 
-- **`mulebox init`** writes `.mulebox.yml` from the project's own files: Node, pnpm, npm, yarn, PHP with
-  Composer, Python, Flutter, Go and Rust, also one folder down (`api/`, `web/`), following what the
+- **`mulebox init`** writes `.mulebox.yml` from the project's own files: Node, pnpm, npm, yarn, bun, PHP
+  with Composer, Python, Flutter, Go and Rust, pinning the versions they name, also one folder down (`api/`, `web/`), following what the
   project's CI uses.
 - **Docker Compose.** Every job gets its own containers, names, networks and host ports (a port in use
   moves), removed on every outcome, files written as root included. Services get 65536 open files and

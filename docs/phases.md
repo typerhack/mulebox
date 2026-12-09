@@ -360,10 +360,14 @@ from the skill alone.
       what it found and what is left, with `--json`, error codes and fixes, so an agent runs it
       to the end. Done when: from a node with mulebox and no gateway, an agent following the
       skill gets remote access working with the owner running one sudo line and giving one code.
-- [ ] M27.16 README and docs for remote access (the user's ask, 2026-12-07): the README's features,
+- [~] M27.16 README and docs for remote access (the user's ask, 2026-12-07): the README's features,
       commands and screenshots brought up to date, with how to set up a relay and pair a dev
       machine in a few steps; docs/relay.md and install.md read end to end as one path. After
       M27.7, so it shows the commands as used.
+      Written 2026-12-09 (1.91.3): the README's "Away from home", the toolchain lines, relay.md
+      handing over to install.md's steps. The README's screenshots stay: remote access has no
+      dashboard page yet (M27.10), and its pictures come with it. Open: a person or agent
+      following the path from the README to a working relay (M27.15's run covers it).
 - [x] M27.17 The gateway upgrades with no password (2026-12-07, 1.76.2)
 - [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
