@@ -718,6 +718,19 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       running") and the two jobs behind it started at once; no waiter unit was left. 1.85.1 gives
       a restart under way a 5-minute lease in place of an upgrade's 30, from a review.
 
+- [x] M16.7 Jobs find every tool the owner has (the user's ask, 2026-12-09, after a Go job failed
+      with `command not found` though Go was installed): the worker reads its user's interactive
+      login shell's PATH and the usual tool folders, and reports the tools found; `doctor` warns
+      of a command's tool no node has (design.md, Tools on the node). Done when: on the real
+      node, with no `job_path` change, a Go project's check passes, and doctor warns of a tool
+      the node lacks before any job.
+      Built 2026-12-09 (1.88.0), with tests: worker/tool_path.py, common/job_tools.py,
+      client/doctor_tools.py, `workers.commands` (store schema 40). Released as 1.88.0 the same
+      day and the node upgraded: the Go project that had failed with exit 127 passed (`ok
+      example.com/trialgo`) with `job_path` still only `["~/.cargo/bin"]`, Go found through
+      `~/.bashrc`; doctor on a project running `zig build test && go vet ./...` warned of `zig`,
+      which the node lacks, and not of `go`. Done 2026-12-09 (1.88.1).
+
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
 Measured by that comparison on real jobs.

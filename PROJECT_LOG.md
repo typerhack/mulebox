@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.88.1 - 2026-12-09 - patch
+- M16.7 done: released as 1.88.0 and the node upgraded, a Go project that had failed with exit 127 passed with `job_path` unchanged, Go found through `~/.bashrc`; doctor warned of `zig`, which the node lacks, and not of `go`
+
 ## 1.88.0 - 2026-12-09 - minor
 - M16.7: a job finds what the owner finds in a shell on the node, whatever the language. The worker reads the PATH of its user's interactive login shell (a login shell alone if that fails; 5 s each, no terminal, read after a mark through `env`), at start, every 5 minutes and when `job_path` changes; a job's PATH is `job_path`, that shell's, the service's own, then the usual tool folders that exist, each once and absolute only (worker/tool_path.py). Before, a Go installed in `/usr/local/go/bin`, or anything put on PATH in `~/.bashrc`, was `command not found` in jobs until the owner added its folder by hand
 - Each worker reports the tools it finds (`commands` with its claims; store schema 40, `workers.commands`), and `mulebox doctor` warns, before any upload, of a tool a project's commands start with that no node running them on the node itself has, with the user's fix (client/doctor_tools.py, common/job_tools.py)

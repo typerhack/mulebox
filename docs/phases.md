@@ -142,12 +142,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [-] M16.4 Reuse a passed result: moved to M18.3, the user wants it now (dropped)
 - [x] M16.5 An upgrade as an entry in the waiting list (2026-11-10, 0.89.0)
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
-- [~] M16.7 Jobs find every tool the owner has (the user's ask, 2026-12-09, after a Go job failed
-      with `command not found` though Go was installed): the worker reads its user's interactive
-      login shell's PATH and the usual tool folders, and reports the tools found; `doctor` warns
-      of a command's tool no node has (design.md, Tools on the node). Done when: on the real
-      node, with no `job_path` change, a Go project's check passes, and doctor warns of a tool
-      the node lacks before any job.
+- [x] M16.7 Jobs find every tool the owner has (2026-12-09, 1.88.1)
 - [ ] M16.8 More managed toolchains (the user's ask, 2026-12-09): Go, Python with uv, bun and
       others installed by mulebox, pinned per project under `toolchain:` as node and pnpm are,
       so an agent adds a language with no sudo and no user step. Done when: a project pinning
