@@ -1,5 +1,6 @@
 // The theme switch (system, light, dark), the meter style switch (auto, gauge, rainbow) and the
-// Logo window. Each shows the current choice; all are remembered per browser.
+// Logo window. Each shows the current choice; all are remembered per browser. On a phone they
+// are lines of the three-dots menu instead (More.tsx), which draws them with the icons here.
 
 import { Contrast, Gauge, Monitor, Moon, Rainbow, Sun } from "lucide-react";
 import { useRef, useState } from "react";
@@ -10,8 +11,8 @@ import { IconButton } from "../../ui/Button";
 import { Logo } from "../../ui/Logo";
 import { LogoWindow } from "../logo/LogoWindow";
 
-const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
-const METER_ICON = { auto: Contrast, gauge: Gauge, rainbow: Rainbow };
+export const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
+export const METER_ICON = { auto: Contrast, gauge: Gauge, rainbow: Rainbow };
 const METER_SAYS = {
   auto: "auto (Rainbow in light, Gauge in dark)", gauge: "Gauge, one solid fill",
   rainbow: "Rainbow, coloured by load",

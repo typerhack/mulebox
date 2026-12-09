@@ -15,7 +15,7 @@ import { Window } from "../../ui/Window";
 
 const CHOICES = (["ask", "allow"] as AgentsOption[]).map((value) => ({ value, label: AGENTS_LABEL[value] }));
 
-function AgentsWindow({ opener, onClose }: { opener: React.RefObject<HTMLElement | null>; onClose: () => void }) {
+export function AgentsWindow({ opener, onClose }: { opener: React.RefObject<HTMLElement | null>; onClose: () => void }) {
   const { body, problem: unread } = useAsksBody();
   const [picked, setPicked] = useState<AgentsOption | null>(null);
   const [busy, setBusy] = useState(false);
