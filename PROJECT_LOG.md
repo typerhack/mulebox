@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.92.0 - 2026-12-09 - minor
+- M27.14: projects from away, picked by the owner. The gateway's `projects` request reads or sets a device's list: a list that adds a project asks the owner's 2FA code, taking projects off asks none, each change in its audit log. `mulebox remote projects` shows the node's projects newest first with when and from where they last ran, as a checklist at a terminal, with `--add`, `--remove`, `--set`, `--device` and `--json` for an agent to propose a list. From away, a submit of a project off the list is refused by the gateway before any upload (`remote.code_needed`); `mulebox check --code <code>` (and `run`) adds it once, the code checked and taken off before the node sees the request. The contract goes to 34; the skill, install.md, troubleshooting and design.md say how
+- The end-to-end test of resuming deltas and fetches through the relay passed again: its stand-in worker now offers what a job from away needs (broken since 1.78.0, hidden where the Rust programs are not built)
+
 ## 1.91.3 - 2026-12-09 - patch
 - M27.16: the README's "Away from home" section, the whole path in a few steps (the relay with plan, install and check, the node's gateway, pairing at home, then `away on`, jobs as at home, `away off`) and what a device may do from away, with links to install.md's ten steps and relay.md; relay.md's last step names the next one in install.md; the README's toolchain and init lines name Go, bun and Python with uv, and that jobs find the owner's own tools
 

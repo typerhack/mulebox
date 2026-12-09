@@ -57,6 +57,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     check.add_argument("--shard", metavar="NAME",
                        help="run one shard of a sharded job alone, as a job named <job>:<NAME>")
     _on(check)
+    _code(check)
     _from_stage(check)
     _keep(check)
     json_end.add(check)
@@ -81,6 +82,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                      help="once the command passed, copy this file back into the project "
                           "(repeat for more), e.g. --take api/composer.lock")
     _on(run)
+    _code(run)
     _from_stage(run)
     _keep(run)
     json_end.add(run)
@@ -113,6 +115,13 @@ def _on(parser: argparse.ArgumentParser) -> None:
                         help="run it on this node only, as `mulebox machine list` names it")
 
 
+def _code(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--code", metavar="CODE",
+                        help="away from home, for a project this dev machine may not use from "
+                             "away yet: a code from the user's authenticator app, which adds it "
+                             "(asked once a project)")
+
+
 def _keep(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--keep", action="append", default=[], metavar="PATH",
                         help="keep this file, folder or pattern for `mulebox fetch`, on any "
@@ -132,10 +141,13 @@ def project_here() -> tuple[ProjectConfig, Path]:
     return load_project_config(path), path.parent
 
 
-def connect(owner: bool = False) -> Remote:
+def connect(owner: bool = False, code: str | None = None) -> Remote:
     """The coordinator; `owner` for the owner's requests, over the user's own ssh login even
-    where this dev machine has a device key (client/remote.py)."""
-    return Remote(load_client_config(), owner=owner)
+    where this dev machine has a device key (client/remote.py). `code`: the one a submit from
+    away carries to add its project (`--code`)."""
+    remote = Remote(load_client_config(), owner=owner)
+    remote.project_code = code
+    return remote
 
 
 def _contract(args: argparse.Namespace) -> int:
@@ -172,12 +184,13 @@ def _check(args: argparse.Namespace) -> int:
             raise UsageError("--from-stage reruns one job; for a shard: --shard <name> --from-stage")
         return github_status.around(
             project, root, name, args.detach, sys.stderr,
-            lambda: shards.run(project, name, root, connect(), detach=args.detach,
+            lambda: shards.run(project, name, root, connect(code=args.code), detach=args.detach,
                                again=args.again, on=args.on, fewer_tests=args.fewer_tests,
                                keep=tuple(args.keep)))
     return github_status.around(
         project, root, name, args.detach, sys.stderr,
-        lambda: run_job(project, name, root, connect(), detach=args.detach, again=args.again,
+        lambda: run_job(project, name, root, connect(code=args.code), detach=args.detach,
+                        again=args.again,
                         on=args.on, fewer_tests=args.fewer_tests, from_stage=args.from_stage,
                         keep=tuple(args.keep), extra=extra),
         rerun=bool(args.from_stage))
@@ -207,7 +220,7 @@ def _run(args: argparse.Namespace) -> int:
         take = take_back.check(args.take, project.exclude)
     except ValueError as exc:
         raise UsageError(str(exc)) from None
-    return run_job(project, argv, root, connect(), detach=args.detach,
+    return run_job(project, argv, root, connect(code=args.code), detach=args.detach,
                    options=BARE if args.bare else None, take=take, on=args.on,
                    from_stage=args.from_stage, keep=tuple(args.keep))
 

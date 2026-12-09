@@ -188,3 +188,23 @@ def test_a_store_that_does_not_open_never_hides_the_gateways_answer(monkeypatch)
     monkeypatch.setattr(gateway_admin, "open_local", locked)
     assert gateway_admin.answer('{"command": "away_on", "code": "1"}', None, {}) == \
         (0, {"ok": True, "until": 1})
+
+
+def test_the_projects_to_pick_from_are_newest_first_with_where_they_came_from(store, staging,
+                                                                             monkeypatch):
+    from .helpers import submit
+
+    for at, (project, client) in enumerate([("example-app", "alice-laptop"),
+                                            ("shop", "alice-desktop"),
+                                            ("example-app", "build-2")]):
+        submit(store, staging, now=1000.0 + at, project=project, client=client)
+    monkeypatch.setattr(gateway_admin, "load_node_config", lambda path: None)
+    monkeypatch.setattr(gateway_admin, "open_local",
+                        lambda node, readonly=False: (Store(staging.db_path).open(), staging))
+    rows = gateway_admin.node_projects(None)
+    assert [(r["project"], r["from"]) for r in rows] == [("example-app", "build-2"),
+                                                          ("shop", "alice-desktop")]
+    assert all(isinstance(r["last_ran"], int) for r in rows)
+    ask = gateway_admin.prepare(json.dumps({"command": "projects", "name": "alice-laptop"}),
+                                None, {})
+    assert ask["command"] == "projects" and "projects" not in ask

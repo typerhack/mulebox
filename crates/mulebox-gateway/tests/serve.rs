@@ -286,3 +286,45 @@ async fn a_relay_that_changes_or_adds_bytes_breaks_the_inner_tls() {
     let log = requests_log(&world.store.dir);
     assert!(log.iter().any(|l| l["event"] == "session_refused"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_off_the_list_takes_one_code_from_away_then_none() {
+    let world = World::start("projects", true).await;
+    let mut session = world.session().await;
+    let submit = |code: Option<String>| {
+        let mut body = json!({"project": "vacation", "job": "check"});
+        if let Some(code) = code {
+            body["project_code"] = json!(code);
+        }
+        rpc_line("submit", &body)
+    };
+    let (_, exit) = call(&mut session, "rpc", &[], &submit(None)).await;
+    assert_eq!(
+        exit.error.as_deref(),
+        Some("remote.code_needed"),
+        "{exit:?}"
+    );
+    assert_eq!(world.seen.lock().unwrap().headers.len(), 0);
+    // The code of the next step: the pairing used this one.
+    let code = common::app_code(&world.store(), now() + 30);
+    let (out, exit) = call(&mut session, "rpc", &[], &submit(Some(code))).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let echoed: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(
+        echoed["header"]["projects"],
+        json!(["example-app", "vacation"])
+    );
+    let first = echoed["first"].as_str().unwrap();
+    assert!(
+        !first.contains("project_code"),
+        "the code never reaches the node: {first}"
+    );
+    assert!(first.contains("vacation"));
+    let (out, exit) = call(&mut session, "rpc", &[], &submit(None)).await;
+    assert_eq!(exit.code, 0, "on the list now, no code: {exit:?}");
+    let echoed: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(
+        echoed["header"]["projects"],
+        json!(["example-app", "vacation"])
+    );
+}

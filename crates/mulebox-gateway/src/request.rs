@@ -11,11 +11,12 @@
 //! {"command": "away_status"}
 //! {"command": "limits", "by": "...", "set": {"uploads": 2, ...}, "code": ...}   (`set` left out: read them)
 //! {"command": "relay_forget", "by": "..."}
+//! {"command": "projects", "by": "...", "name": ..., "set": [...], "code": ...}   (`set` left out: read them; M27.14)
 //! ```
 //!
-//! What raises exposure, `away_on` and a `limits` change that raises any limit, needs the owner's
-//! 2FA code in `code` (exposure.rs): the node's user, jobs included, may send any request through
-//! sudo, so only what lowers exposure passes without one.
+//! What raises exposure (`away_on`, a `limits` change that raises any limit, a `projects` list
+//! that adds one) needs the owner's 2FA code in `code` (exposure.rs): the node's user, jobs
+//! included, may send any request through sudo, so only what lowers exposure passes without one.
 //!
 //! The relay's home token is never a request: only the gateway's user gives it (`relay set`).
 //!
@@ -29,7 +30,7 @@ use serde_json::{Value, json};
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
-use crate::{admin, away, exposure, limits, relay_link};
+use crate::{admin, away, exposure, limits, projects, relay_link};
 
 /// Requests are small; anything longer is refused before it is parsed.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -49,6 +50,15 @@ struct Named {
 #[derive(Deserialize)]
 struct AwayOn {
     seconds: Option<i64>,
+    #[serde(default)]
+    code: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ProjectsAsk {
+    name: String,
+    #[serde(default)]
+    set: Option<Vec<String>>,
     #[serde(default)]
     code: Option<String>,
 }
@@ -140,6 +150,15 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
             limits::set(store, wanted, &by, now).map(|l| json!({"limits": l}))
         }
         "relay_forget" => relay_link::forget(store, &by, now),
+        "projects" => {
+            let ask = parse::<ProjectsAsk>(line)?;
+            match ask.set {
+                None => projects::read(store, &ask.name),
+                Some(list) => {
+                    projects::set(store, &ask.name, list, ask.code.as_deref(), &by, now, s)
+                }
+            }
+        }
         other => Err(invalid(format!("unknown command {other:?}"))),
     }
 }
