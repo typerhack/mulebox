@@ -17,7 +17,8 @@ TLS = f"{ETC}/tls"
 STATE = "/var/lib/mulebox-relay"
 ACME = "/var/lib/mulebox-relay-acme"
 STATUS = "/run/mulebox-relay/status.json"
-UNTIL = f"{STATE}/until"  # when away mode's relay stops by itself (crates/mulebox-relay until.rs)
+UNTIL_FILE = "until"
+UNTIL = f"{STATE}/{UNTIL_FILE}"  # when away mode's relay stops by itself (crates/mulebox-relay until.rs)
 UNIT = f"/etc/systemd/system/{SERVICE}"
 # nginx reads these folders in name order, and with no `default_server` the first block loaded for
 # a port answers every name no site claims (a visit by the VPS's address): `zz-` keeps the relay's

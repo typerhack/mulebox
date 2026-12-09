@@ -5,7 +5,9 @@ password is typed and no command is remembered on the VPS.
 It allows exactly three command lines and nothing else:
 - `systemctl start mulebox-relay.service` and `systemctl stop mulebox-relay.service`, as root;
 - `mulebox-relay --state /var/lib/mulebox-relay until`, as the relay's own user, which takes the
-  time the relay stops by itself on stdin (crates/mulebox-relay/src/until.rs).
+  time the relay stops by itself on stdin (crates/mulebox-relay/src/until.rs); with the relay in
+  Docker, one fixed `docker run` of the installed image on its volume with no network, as root
+  (docker.py, `until_argv`), its `,`, `:` and `=` escaped as sudoers reads them.
 
 Each program is one root owns (systemctl, and the relay's binary install puts in
 /usr/local/bin), never mulebox itself: the owner's mulebox lives in the owner's home, where the
@@ -19,7 +21,7 @@ from __future__ import annotations
 import os
 import re
 
-from mulebox.relay import paths
+from mulebox.relay import docker, paths
 from mulebox.relay.system import System
 
 PATH = "/etc/sudoers.d/mulebox-relay"   # no dot in the name: sudo skips files with one
@@ -50,7 +52,7 @@ def systemctl(system: System) -> str:
     return SYSTEMCTLS[0]
 
 
-def text(owner_name: str, systemctl_path: str) -> str:
+def text(owner_name: str, systemctl_path: str, docker_path: str | None = None) -> str:
     if not valid(owner_name):
         raise ValueError(f"not a user name: {owner_name!r}")
     unit = paths.SERVICE
@@ -59,8 +61,15 @@ def text(owner_name: str, systemctl_path: str) -> str:
             "the dev machine), and nothing else.\n"
             f"{owner_name} ALL=(root) NOPASSWD: {systemctl_path} start {unit}, "
             f"{systemctl_path} stop {unit}\n"
-            f"{owner_name} ALL=({paths.USER}) NOPASSWD: {paths.BINARY} --state {paths.STATE} "
-            "until\n")
+            + (f"{owner_name} ALL=(root) NOPASSWD: {_line(docker.until_argv(docker_path))}\n"
+               if docker_path else
+               f"{owner_name} ALL=({paths.USER}) NOPASSWD: {paths.BINARY} --state {paths.STATE} "
+               "until\n"))
+
+
+def _line(argv: list[str]) -> str:
+    """A command line as sudoers reads it: `,`, `:`, `=` and `\\` in an argument escaped."""
+    return " ".join(re.sub(r"([,:=\\])", r"\\\1", arg) for arg in argv)
 
 
 def check_argv() -> tuple[str, ...]:

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from mulebox.relay import paths
+from mulebox.relay import docker, inspect, paths
 from mulebox.relay.errors import RelayError
 from mulebox.relay.system import System, require_root
 
@@ -23,7 +23,8 @@ def status(system: System) -> dict:
     active = system.run(["systemctl", "is-active", paths.SERVICE], changes=False)
     found = {"installed": True, "complete": record.get("complete", True),
              "name": record.get("name"), "cdn": record.get("cdn"), "port": record.get("port"),
-             "version": record.get("version"), "on": active.out.strip() == "active",
+             "version": record.get("version"), "docker": bool(record.get("docker")),
+             "on": active.out.strip() == "active",
              "service": active.out.strip() or "unknown"}
     if found["on"]:
         try:
@@ -41,11 +42,21 @@ def switch(system: System, on: bool) -> None:
     if not system.layout.at(paths.INSTALLED).exists():
         raise RelayError("the relay is not installed here", error_code="relay.not_installed")
     if on:  # by hand: on until switched off, whatever end an earlier away mode left
-        system.layout.at(paths.UNTIL).unlink(missing_ok=True)
+        _forget_until(system)
     done = system.run(["systemctl", "start" if on else "stop", paths.SERVICE])
     if done.code != 0:
         raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",
                          fix="`journalctl -u mulebox-relay` shows why")
+
+
+def _forget_until(system: System) -> None:
+    record = inspect.installed(system) or {}
+    folder = paths.STATE
+    if record.get("docker"):  # in the homes' volume, which root reads where Docker keeps it
+        folder = docker.volume_folder(system, record.get("docker_path") or docker.DOCKERS[0])
+        if folder is None:
+            return  # no volume yet: no end either
+    system.layout.at(f"{folder}/{paths.UNTIL_FILE}").unlink(missing_ok=True)
 
 
 def after_install(system: System, homes_found: list[str] | None) -> list[str]:

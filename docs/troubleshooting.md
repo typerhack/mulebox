@@ -366,6 +366,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   off); the gateway's lock was turned off again.
 - **Who**: the user.
 
+### `mulebox relay plan --docker` or `install --docker` fails with `[relay.docker]`
+- **Why**: Docker is not installed on the VPS, is installed but not running, or this mulebox
+  version's release names no relay image (a version from a checkout, or one before 1.96.0).
+- **Confirm**: on the VPS, `sudo docker version` (both Client and Server answer), and `mulebox
+  --version`.
+- **Fix**: for the owner: install and start Docker (`sudo systemctl enable --now docker`), or
+  install a released mulebox (`uv tool install mulebox`); with an image built on the VPS from
+  crates/mulebox-relay/Dockerfile, `--image <name>`; or leave out `--docker` for the relay as a
+  program (relay.md, In Docker).
+- **Who**: the user.
+
 ### `[remote.apple_refused]`, `[remote.compose_build]` or `[remote.registry_private]`
 - **Why**: an Apple job, an image built by a compose service (`build:`), and an image from a
   registry on the LAN cannot be walled off from the home network.

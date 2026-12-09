@@ -255,6 +255,10 @@ _ALL = (
          "the relay's user)"),
     Code("relay.listen", FAILED, "the relay could not listen on its address",
          "another program holds the port: give `mulebox relay install --port <port>`"),
+    Code("relay.docker", FAILED, "the relay in Docker cannot be had: Docker missing or not "
+         "running, or no image for this version",
+         "for the owner: install and start Docker, or give `--image`; or install the relay as "
+         "a program (leave out `--docker`); docs/relay.md, In Docker"),
     Code("relay.failed", FAILED, "a step of the relay's install or service failed",
          "read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS "
          "show the relay's state"),

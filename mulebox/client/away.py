@@ -7,7 +7,9 @@ command, at home.
 - The relay's: over ssh to the VPS, with the sudo rule `mulebox relay install` wrote for the
   owner (relay/sudo_rule.py), so no password: first the time the relay stops by itself
   (`mulebox-relay ... until`, the gateway's own end), then `systemctl start`. Off is
-  `systemctl stop`. The relay on alone opens nothing.
+  `systemctl stop`. The relay on alone opens nothing. A relay installed in Docker takes the
+  time through its image (relay/docker.py, `until_argv`), tried when the program's line is
+  refused, so the dev machine need not know how the VPS runs it.
 
 On turns the gateway on first, so a wrong code changes nothing on the VPS; a relay that will not
 start turns the gateway off again. Off turns off both, whatever one of them answers. The VPS's
@@ -26,6 +28,7 @@ from mulebox.client.remote_pair import RemoteError, Say, error
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
+from mulebox.relay import docker
 
 FILE = "away.json"
 SERVICE = "mulebox-relay.service"
@@ -82,8 +85,14 @@ def _sudo(target: str, argv: list[str], stdin: bytes | None = None,
 
 
 def relay_on(target: str, until: int, run: Run | None = None) -> None:
-    _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"],
-          f"{until}\n".encode(), run)
+    told = f"{until}\n".encode()
+    try:
+        _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"], told, run)
+    except RemoteError as first:
+        try:  # sudo finds the full path of docker itself, as the rule names it
+            _sudo(target, docker.until_argv("docker"), told, run)
+        except RemoteError:
+            raise first from None
     _sudo(target, ["systemctl", "start", SERVICE], run=run)
 
 

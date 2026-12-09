@@ -5,7 +5,8 @@ cloudflare-ips change the VPS and need root, the owner's yes.
     mulebox relay plan [OPTIONS] [--print] [--json] [--uninstall [--purge]]
     mulebox relay install [OPTIONS] [--expect DIGEST] [--json]
         OPTIONS: --name NAME | --ip ADDRESS, --web-server nginx|caddy, --cdn none|cloudflare,
-                 --cert F --key F, --email E, --port P, --binary F, --cloudflare-ips F
+                 --cert F --key F, --email E, --port P, --binary F, --cloudflare-ips F,
+                 --docker [--image REF]   the relay's image in Docker, not a program
     mulebox relay check [NAME] [--vps SSH_NAME] [--here] [--json]
     mulebox relay uninstall [--purge] [--json]
     mulebox relay on | off                    start or stop it (never started at boot)
@@ -111,6 +112,9 @@ def _options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--port", type=int, default=paths.PORT,
                    help=f"the loopback port the relay listens on (default {paths.PORT})")
     p.add_argument("--binary", help="a mulebox-relay program to use in place of the release's")
+    p.add_argument("--docker", action="store_true", help="run the release's image in Docker, "
+                   "in place of a system user and program (docs/relay.md, In Docker)")
+    p.add_argument("--image", help="with --docker: an image on this VPS in place of the release's")
     p.add_argument("--cloudflare-ips", help="Cloudflare's ranges from a file, not fetched")
     p.add_argument("--owner", help="the user on the VPS who may switch the relay with no "
                                    "password (`mulebox away` over ssh); default: the user who "
@@ -122,7 +126,8 @@ def _opts(args: argparse.Namespace) -> install.Options:
     return install.Options(name=args.name, ip=args.ip, web=args.web_server, cdn=args.cdn,
                            port=args.port, cert=args.cert, key=args.key, email=args.email,
                            binary=args.binary, cloudflare_ips=args.cloudflare_ips,
-                           owner=sudo_rule.owner(args.owner))
+                           owner=sudo_rule.owner(args.owner), docker=args.docker,
+                           image=args.image)
 
 
 def _homes(acts: argparse._SubParsersAction) -> None:
