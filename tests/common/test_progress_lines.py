@@ -67,3 +67,18 @@ def test_clean_keeps_known_keys_and_sane_numbers():
                  "seen": {"cargo": 3, "go": -1, "pytest": True}, "runner": 5, "announced": 7,
                  "extra": 1})
     assert got == {"counter": None, "seen": {"cargo": 3}, "runner": None, "announced": 7}
+
+
+def test_vitest_counts_each_test_file_as_it_ends_not_its_nested_lines():
+    """Seen on a real project (2026-12-09): a vitest job of 7830 tests showed no progress, as no
+    line was read. Its test-file lines carry their count; the lines nested under them do not."""
+    got = read(" RUN  v5.1.0 /app",
+               " \x1b[32m✓\x1b[39m \x1b[30m\x1b[45m dom \x1b[49m\x1b[39m tests/unit/a.test.tsx "
+               "\x1b[2m(\x1b[22m\x1b[2m6 tests\x1b[22m\x1b[2m)\x1b[22m 3701ms",
+               "   ✓ the Coverage tab's counted notice (6)",
+               "     ✓ says when the numbers were counted 1253ms",
+               " ✓ src/b.spec.ts (1 test) 4ms",
+               " ❯ src/c.test.ts (12 tests | 2 failed) 80ms",
+               " ↓ src/d.test.mts (3 tests | 3 skipped)")
+    assert got["seen"] == {"vitest": 22} and got["runner"] == "vitest"
+    assert read("✓ built in 1.2s (12 tests of patience)") is None
