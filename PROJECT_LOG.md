@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.92.1 - 2026-12-09 - patch
+- Roadmap: M27.10's mockups also show connectivity (the user's ask, after reviews by Fable and Sol): the route as a mark in the header, live transfers through the relay on the Remote access page, job cards submitted via relay, and the node reporting transfers in progress and a job's origin first
+
 ## 1.92.0 - 2026-12-09 - minor
 - M27.14: projects from away, picked by the owner. The gateway's `projects` request reads or sets a device's list: a list that adds a project asks the owner's 2FA code, taking projects off asks none, each change in its audit log. `mulebox remote projects` shows the node's projects newest first with when and from where they last ran, as a checklist at a terminal, with `--add`, `--remove`, `--set`, `--device` and `--json` for an agent to propose a list. From away, a submit of a project off the list is refused by the gateway before any upload (`remote.code_needed`); `mulebox check --code <code>` (and `run`) adds it once, the code checked and taken off before the node sees the request. The contract goes to 34; the skill, install.md, troubleshooting and design.md say how
 - The end-to-end test of resuming deltas and fetches through the relay passed again: its stand-in worker now offers what a job from away needs (broken since 1.78.0, hidden where the Rust programs are not built)
