@@ -309,6 +309,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   machine, with a code from their authenticator app ([install.md, Remote access, in order](install.md#remote-access-in-order)).
 - **Who**: the user.
 
+### `[relay.plan_changed]` on a second `relay install --expect`
+- **What you see**: on a relay already installed, `mulebox relay plan` then `sudo ... relay install
+  --expect <digest>` with the plan's own digest refuses: the VPS changed since the plan was made.
+- **Why**: before 1.95.5 the plan, made without root, could not read the sudo rule and counted the
+  check that follows it in its digest; root's install, which reads the rule, had no such step.
+- **Confirm**: `mulebox --version` on the VPS is older than 1.95.5, and the install with no `--expect`
+  says "nothing to change".
+- **Fix**: upgrade mulebox on the VPS (`uv tool install --force mulebox==<version>`), or run the
+  install without `--expect`, as the upgrade steps in docs/relay.md do.
+- **Who**: the owner, on the VPS.
+
 ### `[relay.unreachable]` or `[relay.refused]` (exit 3)
 - **Why**: this network does not reach the relay, or the relay is off (away mode ended, or
   `mulebox away off` ran).

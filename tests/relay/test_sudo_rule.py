@@ -100,3 +100,23 @@ def test_install_never_tells_a_relay_with_homes_to_add_one(vps, pem):
     vps.active.add(paths.SERVICE)
     on = " ".join(state.after_install(vps, ["home"]))
     assert "is installed and on" in on and "404" not in on and "away on|off" not in on
+
+
+def test_a_second_install_takes_the_digest_of_a_plan_made_without_root(vps, pem):
+    """Found in a real drill (1.95.0): the owner's plan cannot read root's files, so it says the
+    rule and the keys may be written; root's install finds nothing to do. The rule's check
+    followed the unread rule into the digest, so `--expect` always refused."""
+    vps.programs.add("visudo")
+    run(vps, name=NAME, cert=pem[0], key=pem[1], owner="alice")
+    hidden = [vps.layout.at(sudo_rule.PATH), *vps.layout.at(paths.TLS).iterdir()]
+    modes = [path.stat().st_mode & 0o777 for path in hidden]
+    for path in hidden:  # root's alone on a real VPS
+        path.chmod(0)
+    try:
+        shown = plan(vps, name=NAME, cert=pem[0], key=pem[1], owner="alice")
+    finally:
+        for path, mode in zip(hidden, modes):
+            path.chmod(mode)
+    assert ("check", True) in [(s.kind, s.maybe) for s in shown.steps]
+    assert run(vps, expect=shown.digest, name=NAME, cert=pem[0], key=pem[1],
+               owner="alice").steps == []

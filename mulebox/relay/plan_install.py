@@ -95,8 +95,8 @@ def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: d
         return
     before = len(plan.steps)
     files.write(sudo_rule.PATH, sudo_rule.text(want.owner, sudo_rule.systemctl(system)), 0o440)
-    if len(plan.steps) > before:
-        plan.steps.append(Step("check", argv=sudo_rule.check_argv(),
+    if len(plan.steps) > before:  # unread without root: its check is as uncertain as it is
+        plan.steps.append(Step("check", argv=sudo_rule.check_argv(), maybe=plan.steps[-1].maybe,
                                why="sudo's own check of the rule"))
 
 
