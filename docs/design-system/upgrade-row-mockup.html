@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: an upgrade you can watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* M32.1. Every colour, size, space, corner and duration is a token of tokens.css or derived from
+   one here, once, the way web/src/styles/theme.css does it. The only typed sizes are the widths
+   at which the dashboard itself folds (760, 640, 520) and the phone drawn (390, on the iframes).
+
+   One file, two uses: opened plainly it is the page of options; opened with ?o=...&s=... it is
+   one phone screen, which the page shows in iframes, so each phone has a real viewport. Only the
+   top page loads the frames; a frame never loads them again. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px: the accent line, the ink tick */
+  --meter-h: calc(var(--space-1) * 1.5);       /* 6px: a meter */
+  --meter-r: calc(var(--space-1) * 0.75);      /* 3px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-m: calc(var(--icon) + var(--hair));   /* 18px */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);      /* 44px: any control on touch */
+  --head: calc(var(--space-3) * 4);            /* 48px: the header */
+  --card-min: calc(var(--space-7) * 7);        /* 280px: a running card, at least */
+  --page-w: calc(var(--space-7) * 30.8);       /* 1232px, as the other mockups */
+  --read: 76ch;
+  --stage-name: 17ch;                          /* "Restart services" whole; a job's stages use 14ch */
+  --stage-took: 7ch;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+code { font: var(--text-xs)/1.5 var(--font-mono); }
+[hidden] { display: none !important; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sm { font-size: var(--text-sm); }
+.t2 { color: var(--text-2); }
+.t3 { color: var(--text-3); }
+.tn { font-variant-numeric: tabular-nums; }
+.full { flex-basis: 100%; }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.m { width: var(--icon-m); height: var(--icon-m); }
+svg.i.status { stroke-width: 1.75; }
+svg.logo { width: var(--space-5); height: var(--space-5); flex: none; display: block; }
+.logo .ink { fill: var(--text-1); }
+.logo .ink-s { fill: none; stroke: var(--text-1); }
+.logo .acc-s { fill: none; stroke: var(--accent); }
+.c-running { color: var(--status-running); }
+.c-queued { color: var(--status-queued); }
+.c-passed { color: var(--status-passed); }
+.c-failed { color: var(--status-failed); }
+.c-warning { color: var(--status-warning); }
+.c-danger { color: var(--status-danger); }
+.c-ink { color: var(--text-1); }
+@keyframes turn { to { transform: rotate(360deg); } }
+.turn { animation: turn 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: var(--read); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt, .same { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h2, .same h2 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4); max-width: calc(var(--read) + 16ch); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.shots { display: grid; gap: var(--space-6); margin-top: var(--space-5); }
+.shot-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.shot-cap b { font-weight: 600; }
+.shot-cap span { color: var(--text-2); font-size: var(--text-sm); max-width: var(--read); }
+.shot { border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); overflow: hidden; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; }
+.phone { display: grid; gap: var(--space-2); max-width: 100%; }
+.phone figcaption { color: var(--text-2); font-size: var(--text-sm); }
+.phone figcaption b { color: var(--text-1); font-weight: 600; }
+.phone iframe { display: block; max-width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.foot { margin-top: var(--space-7); color: var(--text-3); font-size: var(--text-sm); max-width: var(--read); }
+@media (max-width: 520px) { .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .facts dd { margin-bottom: var(--space-3); } }
+
+/* ---------- The dashboard, as web/src draws it ---------- */
+html.frame .doc { display: none; }
+.main { display: grid; gap: var(--app-gap); padding: var(--app-gap) var(--gutter) var(--space-4); }
+.hd { background: var(--surface-0); border-bottom: 1px solid var(--border); }
+.bar { display: flex; align-items: center; gap: var(--space-2) var(--space-5); min-height: var(--head); padding: 0 var(--gutter); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600;
+  letter-spacing: -0.015em; text-decoration: none; }
+.ver { font: var(--text-xs)/1.5 var(--font-mono); color: var(--text-3); }
+.views { display: flex; gap: 0 var(--space-5); }
+.views a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--head); border-block: var(--hair) solid transparent;
+  font-weight: 500; color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.views a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+.live { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.live-mark { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m);
+  border: 1px solid transparent; color: var(--status-passed); }
+.live-mark.off { color: var(--status-warning); background: var(--status-warning-soft); border-color: var(--status-warning); }
+.hd.phone .bar { gap: var(--space-2); }
+.hd.phone .views { justify-content: space-between; gap: 0 var(--space-2); padding: 0 var(--gutter); border-top: 1px solid var(--border); }
+.hd.phone .views a { min-height: var(--ctl-touch); }
+.hd.phone .views svg { display: none; }
+
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-1); flex: none; }
+.ib:hover { background: var(--surface-3); }
+.ib[disabled] { color: var(--text-3); cursor: default; }
+.moves { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+@media (max-width: 520px) { .btn, .ib { height: var(--ctl-touch); } .ib { width: var(--ctl-touch); } .moves .ib { width: var(--ctl); } }
+
+/* Strips: a pause's is calm, in ink; out of step is amber. */
+.strip { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); background: var(--surface-2); }
+.strip > svg { margin-top: 1px; }
+.strip.warn { border-color: var(--status-warning); background: var(--status-warning-soft); }
+.strip-body { display: grid; gap: var(--space-1); min-width: 0; flex: 1; }
+.strip-body p { max-width: var(--read); overflow-wrap: anywhere; }
+.strip strong { font-weight: 600; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.who span { display: inline-flex; align-items: flex-start; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.who b { font-weight: 600; color: var(--text-1); }
+.who svg { margin-top: var(--hair); }
+
+/* The Jobs box. */
+.panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); container-type: inline-size; }
+.panel-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3) 0; }
+.panel-top h3 { font-size: var(--text-lg); font-weight: 600; }
+.heard { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 500; }
+.panel-body { display: grid; gap: var(--space-4); padding: var(--space-3); min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border); }
+.tab { display: inline-flex; align-items: center; gap: var(--space-2); height: calc(var(--space-1) * 9); margin-bottom: -1px;
+  border-bottom: var(--hair) solid transparent; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.count { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2);
+  font-size: var(--text-xs); font-weight: 500; }
+.tab[aria-selected="true"] .count { border-color: var(--border-strong); }
+.lane { display: grid; gap: var(--space-2); min-width: 0; }
+.lane-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.lane-top strong { font-size: var(--text-lg); font-weight: 600; }
+.lane-top .state { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; }
+.lane-top .note { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); }
+.lane-split { display: grid; gap: var(--space-4) var(--space-5); grid-template-columns: minmax(0, 1fr); }
+.lane-split > div { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.col { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.run-cards { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(var(--card-min), 100%), 1fr)); }
+@container (min-width: 760px) {
+  .lane-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lane-split > .lane-wait { border-left: 1px solid var(--border); padding-left: var(--space-5); }
+}
+
+/* A running card. */
+.card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.card-main { display: grid; gap: var(--space-1); min-width: 0; flex: 1; }
+.name { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; }
+.name i { font-style: normal; font-weight: 400; color: var(--text-3); }
+.bits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.bit { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.meter-row { display: grid; grid-template-columns: 5ch minmax(0, 1fr) max-content; gap: var(--space-2); align-items: center; }
+.meter { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: var(--v); border-radius: var(--meter-r); background: var(--meter-fill); }
+.card-foot { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-1) var(--space-2);
+  padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.card-foot > svg { margin-top: var(--hair); }
+.card-foot p { flex: 1; min-width: 0; }
+.card-foot b { font-weight: 600; }
+.card-wide { flex-basis: 100%; display: grid; gap: var(--space-2); min-width: 0; }
+
+/* The stage waterfall of web/src/features/job/Waterfall.tsx, its name column wide enough for a step. */
+.stages { display: grid; gap: var(--space-2); }
+.stage { display: grid; grid-template-columns: var(--stage-name) minmax(0, 1fr) var(--stage-took); gap: var(--space-3); align-items: center; }
+.stage-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; white-space: nowrap; }
+.stage-name span { overflow: hidden; text-overflow: ellipsis; }
+.stage-track { position: relative; height: calc(var(--space-1) * 3.5);
+  border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+  background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: 25% 100%; }
+.stage-bar { position: absolute; top: var(--space-1); height: var(--meter-h); min-width: var(--hair);
+  border-radius: var(--meter-r); background: var(--meter-fill); left: var(--from); width: var(--len); }
+.stage-bar.failed { background: var(--status-failed); }
+.stage-usual { position: absolute; top: 0; bottom: 0; width: var(--hair); margin-left: calc(var(--hair) / -2); background: var(--text-1); left: var(--at); }
+.stage-took { text-align: right; font-size: var(--text-sm); color: var(--text-2); }
+.axis { color: var(--text-3); }   /* the grid keeps the rows' font size, so its ch columns line up with theirs */
+.axis > div { display: flex; justify-content: space-between; font-size: var(--text-xs); }
+.card-wide, .inset .panel-body { container-type: inline-size; }
+@container (max-width: 420px) {   /* a phone: the track keeps room to be read */
+  .stage { grid-template-columns: 15.5ch minmax(0, 1fr) 6ch; gap: var(--space-2); }
+  .axis > div span:not(:first-child):not(:last-child) { display: none; }
+}
+.key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); color: var(--text-2); }
+.key span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.key .k-bar { display: block; width: var(--space-4); height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-fill); }
+.key .k-tick { display: block; width: var(--hair); height: var(--space-3); background: var(--text-1); }
+
+/* Option C: the steps as a list, their times in numbers. */
+.checks { display: grid; }
+.checks li { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border-top: 1px solid var(--border); }
+.checks li:first-child { border-top: 0; }
+.checks .what { flex: 1; min-width: 0; }
+.checks .pending { color: var(--text-2); }
+.checks .times { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-3); font-size: var(--text-sm); }
+
+/* A waiting row; it folds by the width of its own list, as `.wait-row` does. */
+.wait-list { container-type: inline-size; border-top: 1px solid var(--border); min-width: 0; }
+.wait-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.pos { min-width: var(--space-4); text-align: right; font: var(--text-sm)/1.5 var(--font-mono); color: var(--text-2); align-self: start; }
+.wait-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.wait-main .lead { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.why { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.why svg { margin-top: var(--hair); }
+.why a { color: var(--text-1); font-weight: 500; }
+.wait-side { display: flex; align-items: center; gap: var(--space-2); }
+.wait-time { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+@container (max-width: 640px) {
+  .wait-row { grid-template-columns: auto minmax(0, 1fr); }
+  .wait-row > .wait-side { grid-column: 2; justify-content: flex-end; flex-wrap: wrap; }
+  .wait-row > .wait-side > .wait-time { margin-right: auto; }
+}
+
+/* A finished row. */
+.done-list { border-top: 1px solid var(--border); }
+.done-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.state-word { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 12ch; align-self: flex-start; font-weight: 500; white-space: nowrap; }
+.done-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); flex: 1 1 28ch; min-width: 0; }
+.done-main .why { margin-top: var(--hair); }
+.done-side { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.page-note { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.inset { border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.inset .panel-body { gap: var(--space-3); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <div>
+      <h1>An upgrade you can watch</h1>
+      <p class="doc-lead">Mockups for M32.1, 2026-12-09, to pick from before anything is built. During a real upgrade the strip said every node was stopped, the queue showed no upgrade, and while it installed the page showed nothing. From now on every upgrade is one tracked job, whichever way it was sent. The strip above the panels says what it does to the node, who asked and why; its row says how far it is. No sentence is in both. The three options differ in how much of the progress the row carries.</p>
+    </div>
+    <button class="btn" type="button" id="theme"></button>
+  </header>
+  <ol class="index" id="index"></ol>
+
+  <section class="same" id="same">
+    <h2>The same in every option</h2>
+    <dl class="facts">
+      <dt>One job</dt><dd>An upgrade is a row in the node's line and then a card where its jobs run, for <code>--when-idle</code> and <code>--queued</code> alike. It stands first, names the jobs it waits for, and can be cancelled until it starts installing.</dd>
+      <dt>Time</dt><dd>Elapsed against the usual, never a percentage or a time left. The usual comes from the node's own past upgrades and says how many; with none, the page says so and draws no tick.</dd>
+      <dt>The limit</dt><dd>The time on the strip is a safety limit, written as a clock time and called a limit. It never counts down, as it is not when the upgrade ends.</dd>
+      <dt>The restart</dt><dd>The coordinator restarts in the middle of its own upgrade. The page keeps the last card, says so, and lets only its clock run. Bars and steps stay where they were last heard.</dd>
+      <dt>The word</dt><dd>"Upgraded" is said only once the node answers with the new version and its health check passed. Until then the card says "Upgrading". Undone and lost contact are endings of their own, each with its icon and word.</dd>
+    </dl>
+  </section>
+
+  <div id="options"></div>
+
+  <section class="same" id="report">
+    <h2>What the node must report</h2>
+    <dl class="facts">
+      <dt>Waiting</dt><dd>Known today for <code>--queued</code>: the row, its position and the count of running jobs. <b>New:</b> a row for <code>--when-idle</code> too, the ids and names of the jobs it waits for, the version it comes from, who sent it (person or agent, dev machine, folder), and the time the wait is given up.</dd>
+      <dt>Installing</dt><dd><b>New:</b> each step as it starts and ends (prepare, send, install, restart, trial, programs) with its times, written on the node so it survives the node's own restart; the time the row is let go if the installer is lost.</dd>
+      <dt>Usual</dt><dd><b>New:</b> per node, the usual length of each step and of the whole, from past upgrades that finished, and how many that is. Waiting is kept apart from installing.</dd>
+      <dt>Restart</dt><dd><b>New:</b> a last event, "restarting now", sent before the services stop, with the usual length of a restart, so the page can tell a restart from a fault. The page itself keeps the snapshot and the time it last heard.</dd>
+      <dt>After</dt><dd><b>New:</b> the ending as one of upgraded, undone or lost contact, not only passed or failed; the version the node answers with and the health check's result, read after the restart; for undone, the step and the service that failed and the version put back; for lost contact, the step last reported.</dd>
+    </dl>
+  </section>
+  <p class="foot">One static page with example data. Both themes with the button above. Every colour, size and space comes from tokens.css; icons are Lucide outlines.</p>
+</div>
+<div id="screen" hidden></div>
+
+<script>
+const ICONS = {
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m16 9-5.5 5.5L8 12'/>",
+  "circle-x": "<circle cx='12' cy='12' r='10'/><path d='m15 9-6 6'/><path d='m9 9 6 6'/>",
+  "download": "<path d='M12 15V3'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/>",
+  "pause": "<rect x='14' y='3' width='5' height='18' rx='1'/><rect x='5' y='3' width='5' height='18' rx='1'/>",
+  "user": "<path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/>",
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+  "folder": "<path d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/>",
+  "timer": "<line x1='10' x2='14' y1='2' y2='2'/><line x1='12' x2='15' y1='14' y2='11'/><circle cx='12' cy='14' r='8'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "rotate-cw": "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/>",
+  "undo-2": "<path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/>",
+  "octagon-alert": "<path d='M12 16h.01'/><path d='M12 8v4'/><path d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/>",
+  "triangle-alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "radio": "<path d='M16.247 7.761a6 6 0 0 1 0 8.478'/><path d='M19.075 4.933a10 10 0 0 1 0 14.134'/><path d='M4.925 19.067a10 10 0 0 1 0-14.134'/><path d='M7.753 16.239a6 6 0 0 1 0-8.478'/><circle cx='12' cy='12' r='2'/>",
+  "list": "<path d='M3 5h.01'/><path d='M3 12h.01'/><path d='M3 19h.01'/><path d='M8 5h13'/><path d='M8 12h13'/><path d='M8 19h13'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "hard-drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "history": "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/><path d='M12 7v5l4 2'/>",
+  "chart-column": "<path d='M3 3v16a2 2 0 0 0 2 2h16'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>",
+  "cpu": "<path d='M12 20v2'/><path d='M12 2v2'/><path d='M17 20v2'/><path d='M17 2v2'/><path d='M2 12h2'/><path d='M2 17h2'/><path d='M2 7h2'/><path d='M20 12h2'/><path d='M20 17h2'/><path d='M20 7h2'/><path d='M7 20v2'/><path d='M7 2v2'/><rect x='4' y='4' width='16' height='16' rx='2'/><rect x='8' y='8' width='8' height='8' rx='1'/>",
+  "chevrons-up": "<path d='m17 11-5-5-5 5'/><path d='m17 18-5-5-5 5'/>",
+  "chevron-up": "<path d='m18 15-6-6-6 6'/>",
+  "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "chevrons-down": "<path d='m7 6 5 5 5-5'/><path d='m7 13 5 5 5-5'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "unplug": "<path d='m19 5 3-3'/><path d='m2 22 3-3'/><path d='M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z'/><path d='M7.5 13.5 10 11'/><path d='M10.5 16.5 13 14'/><path d='m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z'/>",
+  "list-ordered": "<path d='M11 5h10'/><path d='M11 12h10'/><path d='M11 19h10'/><path d='M4 4h1v5'/><path d='M4 9h2'/><path d='M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02'/>",
+  "house": "<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>",
+  "file-text": "<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/><path d='M14 2v5a1 1 0 0 0 1 1h5'/><path d='M10 9H8'/><path d='M16 13H8'/><path d='M16 17H8'/>",
+  "circle-dashed": "<path d='M10.1 2.182a10 10 0 0 1 3.8 0'/><path d='M13.9 21.818a10 10 0 0 1-3.8 0'/><path d='M17.609 3.721a10 10 0 0 1 2.69 2.7'/><path d='M2.182 13.9a10 10 0 0 1 0-3.8'/><path d='M20.279 17.609a10 10 0 0 1-2.7 2.69'/><path d='M21.818 10.1a10 10 0 0 1 0 3.8'/><path d='M3.721 6.391a10 10 0 0 1 2.7-2.69'/><path d='M6.391 20.279a10 10 0 0 1-2.69-2.7'/>",
+};
+const LOGO = "<svg class='logo' viewBox='0 0 32 32' aria-hidden='true'><mask id='lg'><rect width='32' height='32' fill='white'/><path fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='0 10' stroke-dashoffset='-5' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/></mask><g mask='url(#lg)'><path class='ink-s' stroke-width='5' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/><path class='acc-s' stroke-width='5' stroke-dasharray='62 100' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/></g><rect class='ink' x='13' y='14' width='6' height='6' rx='0.5'/></svg>";
+const VIEWS = [["Queue", "list"], ["Machines", "server"], ["Storage", "hard-drive"], ["History", "history"], ["Statistics", "chart-column"], ["Usage", "cpu"]];
+const ic = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const dur = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`);
+const pct = (part, whole) => `${((100 * part) / whole).toFixed(2)}%`;
+
+/* ---------- Example data ---------- */
+const UP = { node: "build-1", from: "1.94.0", to: "1.95.0", id: "u-7c2e" };
+const STEPS = [["Prepare", 12], ["Send", 25], ["Install", 55], ["Restart services", 15], ["60 s trial", 60], ["Programs", 18]];
+const USUAL = STEPS.reduce((sum, [, s]) => sum + s, 0);   // 3m 05s
+const PAST = 4;                                           // the upgrades of build-1 the usual comes from
+const RUNS = {
+  installing: { took: [11, 27, 58, 9], usual: true },
+  restart: { took: [11, 27, 58, 9], usual: true, still: true, since: 8 },
+  lost: { took: [11, 27, 58, 9], usual: true, still: true, since: 362 },
+  nousual: { took: [13, 31, 18], usual: false },
+};
+const STATES = [
+  ["waiting", "Waiting, 2 jobs running", "First in the line of build-1. It names the two jobs it waits for; Cancel lets the node go."],
+  ["installing", "Installing, at Restart services", "The steps so far against where each usually ends. No percentage."],
+  ["restart", "While the coordinator restarts", "The header says the page is not connected. The card is the last one heard; only its clock runs."],
+  ["upgraded", "Upgraded", "Said once the version and the health check were read after the restart. The strip is gone, as nothing is held back."],
+  ["undone", "Undone after a failed trial", "The earlier version is back. What is out of step is the strip's to say, what happened the row's."],
+  ["nousual", "No past upgrades known", "A first upgrade of this node: no ticks, and the note says there is nothing to compare with."],
+  ["lost", "Lost contact", "An extra state, as it must read apart from undone: silence far longer than a restart, then the row the node leaves when it is let go."],
+];
+
+/* ---------- Small pieces ---------- */
+const STATE_ICON = { running: "loader-circle", queued: "clock", passed: "circle-check", failed: "circle-x" };
+const status = (state, size = "", still = false) =>
+  `<span role="img" aria-label="${state}" class="c-${state}">${ic(STATE_ICON[state], `status ${size} ${state === "running" && !still ? "turn" : ""}`)}</span>`;
+const name = (project, job) => `<a class="name" href="#">${project}${job ? ` <i>/</i> ${job}` : ""}</a>`;
+const branch = (b) => `<span class="bit mono">${ic("git-branch", "s")}${b}</span>`;
+const bit = (icon, text) => `<span class="bit">${ic(icon, "s")}${text}</span>`;
+const dots = (label) => `<button class="ib" type="button" aria-label="More for ${label}">${ic("ellipsis")}</button>`;
+const moves = (first) => `<span class="moves" role="group" aria-label="Move in line">${
+  [["chevrons-up", "To the front", first], ["chevron-up", "Up", first], ["chevron-down", "Down", false], ["chevrons-down", "To the back", false]]
+    .map(([icon, word, off]) => `<button class="ib" type="button" aria-label="${word}"${off ? " disabled" : ""}>${ic(icon)}</button>`).join("")}</span>`;
+const pastWords = `from ${PAST} upgrades of ${UP.node}`;
+const usualWords = `usually about 3 min, ${pastWords}`;
+
+function header(phone, live) {
+  const views = `<nav class="views" aria-label="Views">${VIEWS.map(([word, icon], i) =>
+    `<a href="#"${i ? "" : ' aria-current="page"'}>${ic(icon)}<span>${word}</span></a>`).join("")}</nav>`;
+  const word = live ? "Live" : "Reconnecting";
+  if (phone) {
+    return `<header class="hd phone"><div class="bar"><a class="brand" href="#">${LOGO}mulebox</a>
+      <div class="ctl"><span role="status" aria-label="${word}" class="live-mark ${live ? "" : "off"}">${ic("radio", "status")}</span>${dots("the dashboard")}</div></div>${views}</header>`;
+  }
+  return `<header class="hd"><div class="bar"><a class="brand" href="#">${LOGO}mulebox</a><span class="ver">${UP.from}</span>${views}
+    <div class="ctl"><span role="status" class="live">${ic("radio", `status ${live ? "c-passed" : "c-warning"}`)}${word}</span></div></div></header>`;
+}
+
+/* ---------- The strip: the effect, who and why ---------- */
+const WHO = `<div class="who"><span>${ic("user", "s")}<b>alice</b></span><span>${ic("laptop", "s")}dev-1</span>
+  <span>${ic("folder", "s")}run from /home/alice/example-app</span>`;
+function strip(o, s) {
+  if (s === "upgraded") return "";
+  if (s === "undone") {
+    return `<section class="strip warn" role="status" aria-label="Out of step">${ic("triangle-alert", "status c-warning")}
+      <div class="strip-body"><p><strong>${UP.node} runs mulebox ${UP.from}; dev-1 sends from ${UP.to}.</strong>
+      <span class="t2">Its jobs run as before. Read the upgrade's log, then send it again: <code>mulebox setup ${UP.node} --when-idle</code></span></p></div></section>`;
+  }
+  const waiting = s === "waiting";
+  const why = waiting ? `An upgrade to ${UP.to} is first in its line.` : `It is being upgraded to ${UP.to}.`;
+  const limit = waiting ? "given up at 15:01 if its turn has not come, a safety limit" : "let go at 14:33 at the latest, a safety limit";
+  const effect = waiting ? "Running jobs finish. What waits behind the upgrade starts after it; other nodes go on."
+    : "Jobs for build-1 start once it is done; other nodes go on.";
+  if (o === "b") {  // one line: the row carries who
+    return `<section class="strip" role="status" aria-label="Pauses">${ic("pause", "status c-ink")}
+      <div class="strip-body"><p><strong>${UP.node} starts nothing new.</strong> ${why} <span class="t2">${effect} Safety limit: ${waiting ? "15:01" : "14:33"}.</span></p></div></section>`;
+  }
+  return `<section class="strip" role="status" aria-label="Pauses">${ic("pause", "status c-ink")}
+    <div class="strip-body"><p><strong>${UP.node} starts nothing new.</strong> ${why}</p>
+    ${WHO}<span class="tn">${ic("timer", "s")}since 14:01, ${limit}</span></div>
+    <p class="sm t2">${effect}</p></div></section>`;
+}
+
+/* ---------- Steps ---------- */
+function model(s) {
+  const run = RUNS[s], at = run.took.length - 1;
+  const elapsed = run.took.reduce((a, b) => a + b, 0);
+  const scale = run.usual ? USUAL : elapsed;
+  let from = 0;
+  const rows = STEPS.map(([step, usual], i) => {
+    const took = run.took[i], state = i < at ? "passed" : i === at ? "running" : "queued";
+    const row = { step, usual, took, state, from, tick: run.usual && took !== undefined ? Math.min(from + usual, scale) : null };
+    from += took ?? 0;
+    return row;
+  });
+  return { ...run, rows, at, elapsed, scale, total: elapsed + (run.since ?? 0) };
+}
+const soFar = (m) => `<span class="num"${m.still ? ` data-tick="${m.total}"` : ""}>${dur(m.total)}</span> so far`;
+const timeNote = (m) => (m.usual ? `${soFar(m)} of ${usualWords}` : `${soFar(m)}. No earlier upgrade of ${UP.node} is known, so there is no usual time yet`);
+
+function waterfall(m) {
+  const rows = m.rows.map((r) => `<li class="stage" title="${r.step}${r.took === undefined ? ": not started" : `: ${dur(r.took)}${m.usual ? `, usually ${dur(r.usual)}` : ""}`}">
+    <span class="stage-name">${status(r.state, "s", m.still)}<span${r.state === "queued" ? ' class="t2"' : ""}>${r.step}</span></span>
+    <div class="stage-track">${r.took === undefined ? "" : `<i class="stage-bar" style="--from:${pct(r.from, m.scale)};--len:${pct(r.took, m.scale)}"></i>`}${
+      r.tick === null ? "" : `<i class="stage-usual" style="--at:${pct(r.tick, m.scale)}"></i>`}</div>
+    <span class="stage-took num">${r.took === undefined ? "" : dur(r.took)}</span></li>`).join("");
+  const axis = [0, 1, 2, 3, 4].map((i) => `<span>${i ? dur(Math.round((m.scale * i) / 4)) : "0"}</span>`).join("");
+  return `<ol class="stages" aria-label="Steps">${rows}</ol>
+    <div class="stage axis" aria-hidden="true"><span></span><div class="num">${axis}</div><span></span></div>
+    <p class="key"><span><i class="k-bar"></i>This upgrade</span>${m.usual ? '<span><i class="k-tick"></i>Where the step usually ends</span>' : ""}</p>`;
+}
+function checklist(m) {
+  return `<ol class="checks" aria-label="Steps">${m.rows.map((r) => `<li>${status(r.state, "s", m.still)}
+    <span class="what ${r.state === "queued" ? "pending" : ""}">${r.step}</span>
+    <span class="times num">${r.took === undefined ? "" : `<span>${dur(r.took)}${r.state === "running" ? (m.still ? " when last heard" : " so far") : ""}</span>`}${
+      m.usual ? `<span class="t2">usually ${dur(r.usual)}</span>` : ""}</span></li>`).join("")}</ol>`;
+}
+
+/* ---------- Cards and rows ---------- */
+function jobCard(project, job, br, os, stage, time, cores) {
+  return `<article class="card">${status("running", "m")}
+    <div class="card-main">${name(project, job)}
+      <span class="bits">${branch(br)}<span class="mono t3">${project === "example-app" ? "j-41d0" : "j-9b3a"}</span></span>
+      <span class="bits">${bit("laptop", os)}<span>${stage}</span><span class="num">${time}</span></span>
+      <div class="meter-row"><span class="sm t2">Cores</span><div class="meter" role="img" aria-label="Cores this job uses: ${cores} of 16"><i style="--v:${pct(cores, 16)}"></i></div><span class="num sm">${cores} of 16</span></div>
+    </div>${dots(`${project} ${job}`)}</article>`;
+}
+const RUNNING_JOBS = jobCard("example-app", "test", "main", "macOS", "test", "4m 12s of usually about 6 min", 3.2)
+  + jobCard("example-api", "build", "fix-login", "Linux", "build", "1m 50s of usually about 2 min", 5.1);
+
+function restartFoot(m, s) {
+  if (s === "restart") {
+    return `<div class="card-foot" role="status">${ic("rotate-cw", "status c-ink")}
+      <p><b>Restarting mulebox.</b> This page reconnects by itself. <span class="sm t2">Last heard at 14:02:11; the steps are as they were then.</span></p></div>`;
+  }
+  if (s === "lost") {
+    return `<div class="card-foot" role="status">${ic("octagon-alert", "status c-danger")}
+      <p><b>No word from ${UP.node} for <span class="num" data-tick="${m.since}">${dur(m.since)}</span>.</b> Its restart usually takes about 15 s. <span class="sm t2">How the upgrade went is not known; this is what the page last heard, at 14:02:11.</span></p>
+      <button class="btn" type="button">${ic("rotate-cw")}Try now</button></div>`;
+  }
+  return "";
+}
+function upgradeCard(o, s) {
+  const m = model(s), step = m.rows[m.at];
+  const head = `${status("running", "m", m.still)}<div class="card-main"><a class="name" href="#">Upgrading ${UP.node} to ${UP.to}</a>`;
+  const src = `${bit("download", "Upgrade")}<span>from ${UP.from}</span><span class="mono t3">${UP.id}</span>`;
+  const menu = dots("the upgrade");
+  if (o === "b") {  // a plain job card: who is on it, the steps are on its page
+    return `<article class="card">${head}
+      <span class="bits">${src}${bit("user", "alice")}${bit("laptop", "dev-1")}</span>
+      <span class="bits"><span class="c-ink">${step.step}, step ${m.at + 1} of ${STEPS.length}${m.still ? ", when last heard" : ""}</span></span>
+      <span class="bits"><span>${timeNote(m)}</span></span></div>${menu}${restartFoot(m, s)}</article>`;
+  }
+  return `<article class="card">${head}<span class="bits">${src}</span>
+    <span class="bits"><span>${timeNote(m)}</span></span></div>${menu}
+    <div class="card-wide">${o === "a" ? waterfall(m) : checklist(m)}</div>${restartFoot(m, s)}</article>`;
+}
+// Option B: where its steps are, one click away.
+function pagePanel(s) {
+  const m = model(s);
+  return `<p class="page-note">On the upgrade's own page</p>
+    <section class="inset" aria-label="Stages"><div class="panel-top"><h3>Stages</h3><span class="sm num">${dur(m.elapsed)} so far${m.usual ? " of usually about 3 min" : ""}</span></div>
+    <div class="panel-body">${waterfall(m)}</div></section>`;
+}
+
+function upgradeRow(o) {
+  const jobs = '<a href="#">example-app / test</a> and <a href="#">example-api / build</a>';
+  const cancel = o === "b" ? "" : `<button class="btn" type="button">${ic("x")}Cancel upgrade</button>`;
+  return `<li class="wait-row"><span class="pos num" aria-label="Position 1">1</span>
+    <div class="wait-main"><span class="lead">${ic("download", "s status c-ink")}<a class="name" href="#">mulebox upgrade to ${UP.to}</a></span>
+      <span class="sm t2">from ${UP.from}</span>
+      <span class="why">${ic("clock", "s")}<span>Starts when ${jobs} end.</span></span>
+      ${o === "b" ? "" : `<span class="why">${ic("timer", "s")}<span>Then ${usualWords}.</span></span>`}</div>
+    <div class="wait-side"><span class="wait-time">waiting <span class="num">1m 12s</span></span>${moves(true)}${cancel}${dots("the upgrade")}</div></li>`;
+}
+function jobRow(pos, project, job, br, waited, behind) {
+  return `<li class="wait-row"><span class="pos num" aria-label="Position ${pos}">${pos}</span>
+    <div class="wait-main">${name(project, job)}${branch(br)}<span class="bit sm t2">${ic("laptop", "s")}macOS</span>
+      <span class="why">${ic("pause", "s status c-ink")}<span>${behind}</span></span></div>
+    <div class="wait-side"><span class="wait-time">waiting <span class="num">${waited}</span></span>${moves(false)}${dots(`${project} ${job}`)}</div></li>`;
+}
+const behindRows = (first, why) => jobRow(first, "example-app", "lint", "main", "0m 48s", why) + jobRow(first + 1, "example-api", "test", "fix-login", "0m 21s", why);
+
+function doneRow(o, kind) {
+  const d = {
+    upgraded: ["circle-check", "c-passed", "Upgraded", "14:05", "3m 05s", "shield-check",
+      `Checked after the restart: ${UP.node} answers as ${UP.to}, its services are up, the 60 s trial passed.`],
+    undone: ["undo-2", "c-failed", "Undone", "14:04", "2m 21s", "circle-x",
+      `In 60 s trial: the dashboard's service stopped after 22 s. ${UP.from} was put back and checked: it answers and its services are up.`],
+    lost: ["unplug", "c-failed", "Lost contact", "14:33", "32m 00s", "circle-dashed",
+      `The installer was last heard in Restart services and was let go at its limit. Which version ${UP.node} runs is not known until it answers.`],
+  }[kind];
+  const why = o === "b" && kind === "upgraded" ? "" : `<span class="why">${ic(d[5], "s")}<span>${d[6]}</span></span>`;
+  return `<li class="done-row"><span class="state-word"><span class="${d[1]}">${ic(d[0], "status")}</span>${d[2]}</span>
+    <div class="done-main"><a class="name" href="#">${UP.node} to ${UP.to}</a><span class="sm t2">from ${UP.from}</span>
+      <span class="bit sm t2">${ic("download", "s")}Upgrade</span><span class="mono t3">${UP.id}</span>${why}</div>
+    <span class="done-side num"><span>${d[3]}</span><span>${d[4]}</span></span></li>`;
+}
+const PASSED_ROW = `<li class="done-row"><span class="state-word"><span class="c-passed">${ic("circle-check", "status")}</span>Passed</span>
+  <div class="done-main">${name("example-app", "test")}${branch("main")}<span class="mono t3">j-41d0</span><span class="bit sm t2">${ic("laptop", "s")}macOS</span></div>
+  <span class="done-side num"><span>14:00</span><span>6m 02s</span></span></li>`;
+
+/* ---------- The Jobs box in each state ---------- */
+function lane(note, state, left, right, leftTitle = "Running") {
+  return `<section class="lane" aria-label="${UP.node}"><div class="lane-top"><strong>${UP.node}</strong>${state}<span class="note num">${note}</span></div>
+    <div class="lane-split"><div><h4 class="col">${leftTitle}</h4>${left}</div>
+    <div class="lane-wait"><h4 class="col">Waiting in line</h4><ol class="wait-list">${right}</ol></div></div></section>`;
+}
+function jobsBox(o, s) {
+  const tab = (word, count, on) => `<span class="tab" role="tab" aria-selected="${on}">${word}<span class="count num">${count}</span></span>`;
+  const done = s === "upgraded" || s === "undone";
+  const stale = s === "restart" || s === "lost";
+  const tabs = `<div class="tabs" role="tablist" aria-label="Jobs">${tab("Queue", done ? 2 : s === "waiting" ? 5 : 3, !done)}${tab("Failed", s === "undone" ? 1 : 0, false)}${
+    tab("Passed", 14, false)}${tab("Recent", 20, done)}</div>`;
+  const online = `<span class="state"><span class="c-passed">${ic("circle-check", "status")}</span>Online</span>`;
+  const upgrading = `<span class="state"><span class="c-ink">${ic("download", "status")}</span>Upgrading</span>`;
+  let body;
+  if (s === "waiting") {
+    body = lane("2 running, 3 waiting for it", online, `<div class="run-cards">${RUNNING_JOBS}</div>`,
+      upgradeRow(o) + behindRows(2, `Behind the upgrade of ${UP.node}.`));
+  } else if (done) {
+    body = `<ol class="done-list">${doneRow(o, s)}${PASSED_ROW}</ol>`;
+  } else {
+    const rows = behindRows(1, `Starts when the upgrade of ${UP.node} is done.`);
+    const extra = o === "b" && s === "installing" ? pagePanel(s) : "";
+    body = lane("upgrading, 2 waiting for it", upgrading, upgradeCard(o, s) + extra, rows);
+    if (s === "lost") body += `<p class="page-note">And once the node is let go at its limit, in Recent</p><ol class="done-list">${doneRow(o, "lost")}</ol>`;
+  }
+  const heard = stale ? `<span class="heard" role="status">${ic("radio", "status c-warning")}Not connected. Showing what the page last heard, at 14:02:11.</span>` : "";
+  return `<section class="panel" aria-label="Jobs"><div class="panel-top"><h3>Jobs</h3>${heard}</div><div class="panel-body">${tabs}${body}</div></section>`;
+}
+const stale = (s) => s === "restart" || s === "lost";
+const screenOf = (o, s, phone) => `${phone || stale(s) ? header(phone, !stale(s)) : ""}<main class="main">${strip(o, s)}${jobsBox(o, s)}</main>`;
+
+/* ---------- The page of options ---------- */
+const OPTIONS = [
+  ["a", "The steps on the card", true,
+    "The card where the node's jobs run holds the whole stage waterfall: each step's bar, and an ink tick where it usually ends. The strip is as a pause's is today, with who and the limit.",
+    [["Good", "Whether it is stuck is answered where you already look, with no click. A bar past its tick is slow; a bar short of it is fine. It is the same picture as a job's stages, so nothing new to learn."],
+     ["Good", "The page it would link to goes away with the coordinator; a card that holds everything is still whole across the restart."],
+     ["Cost", "The tallest card on the page. An upgrade holds its node alone, so the space it takes is free."]]],
+  ["b", "A plain card, the steps on its page", false,
+    "The upgrade is a job card like any other: one line for the step it is on, one for the time. Who asked sits on the card, so the strip is a single line. The waterfall is on the upgrade's own page.",
+    [["Good", "The least new on the Queue page, and the shortest strip."],
+     ["Cost", "\"Step 4 of 6\" reads like a share done, which the steps' lengths do not bear out: the 60 s trial alone is a third of the time."],
+     ["Cost", "The detail is a click away, on a page that cannot load while the coordinator restarts. Cancel is in the three dots, as today."]]],
+  ["c", "The steps as a list", false,
+    "The card lists the steps with their times in numbers, each beside its usual. No bars. The strip as in A.",
+    [["Good", "Reads well on a phone and by a screen reader; every number is exact."],
+     ["Cost", "Slow or not is a sum the reader does: six pairs of numbers in place of one glance. And a second picture of stages beside the waterfall a job already has."]]],
+];
+const PHONE = [["waiting", 0], ["installing", 1]];
+function optionSection([o, title, pick, idea, notes]) {
+  const shots = STATES.map(([s, word, what], i) => `<figure><figcaption class="shot-cap"><b>${i + 1}. ${word}</b><span>${what}</span></figcaption>
+    <div class="shot">${screenOf(o, s, false)}</div></figure>`).join("");
+  const phones = PHONE.map(([s, i]) => `<figure class="phone"><figcaption><b>390</b>, ${STATES[i][1].toLowerCase()}</figcaption>
+    <iframe title="Option ${o.toUpperCase()}, 390, ${s}" width="390" height="640" data-src="?o=${o}&amp;s=${s}"></iframe></figure>`).join("");
+  return `<section class="opt" id="opt-${o}"><div class="opt-head"><span class="opt-letter" aria-hidden="true">${o.toUpperCase()}</span><h2>${title}</h2>
+      ${pick ? '<span class="pick">Fable suggests</span>' : ""}<p class="opt-idea">${idea}</p></div>
+    <dl class="facts">${notes.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+    <div class="shots">${shots}<figure><figcaption class="shot-cap"><b>On a phone</b><span>Waiting and installing at 390 px, in a real viewport.</span></figcaption>
+      <div class="phones">${phones}</div></figure></div></section>`;
+}
+
+/* ---------- Start ---------- */
+const params = new URLSearchParams(location.search);
+const root = document.documentElement;
+const setTheme = (t) => { root.dataset.theme = t; };
+if (params.get("t")) setTheme(params.get("t"));
+
+function tick() {  // only the clock of a card that is waiting for the page to reconnect
+  for (const el of document.querySelectorAll("[data-tick]")) {
+    el.dataset.tick = Number(el.dataset.tick) + 1;
+    el.textContent = dur(Number(el.dataset.tick));
+  }
+}
+
+if (params.has("o")) {  // one phone screen; it loads no frames of its own
+  root.classList.add("frame");
+  const screen = document.getElementById("screen");
+  screen.innerHTML = screenOf(params.get("o"), params.get("s"), true);
+  screen.hidden = false;
+  const tell = () => parent.postMessage({ upgradeMock: location.search, height: root.scrollHeight }, "*");
+  addEventListener("load", tell);
+  document.fonts?.ready.then(tell);
+  addEventListener("message", (event) => { if (event.data?.theme) setTheme(event.data.theme); });
+} else {
+  document.getElementById("index").innerHTML = OPTIONS.map(([o, title, pick, idea]) =>
+    `<li><a href="#opt-${o}">${o.toUpperCase()}. ${title}</a>${pick ? '<span class="pick">Fable suggests</span>' : ""}<span class="t2 full">${idea}</span></li>`).join("");
+  document.getElementById("options").innerHTML = OPTIONS.map(optionSection).join("");
+  const frames = [...document.querySelectorAll("iframe[data-src]")];
+  const button = document.getElementById("theme");
+  const paint = () => {
+    const dark = root.dataset.theme === "dark";
+    button.innerHTML = `${ic(dark ? "sun" : "moon")}${dark ? "Light" : "Dark"}`;
+    for (const frame of frames) frame.contentWindow?.postMessage({ theme: root.dataset.theme }, "*");
+  };
+  button.addEventListener("click", () => { setTheme(root.dataset.theme === "dark" ? "light" : "dark"); paint(); });
+  addEventListener("message", (event) => {
+    const frame = frames.find((f) => f.contentWindow === event.source);
+    if (frame && event.data?.height) frame.height = event.data.height;
+  });
+  for (const frame of frames) frame.src = `${frame.dataset.src}&t=${root.dataset.theme}`;
+  paint();
+  setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>

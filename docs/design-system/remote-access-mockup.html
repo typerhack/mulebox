@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: Remote access (M27.10)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Every colour, size, space, corner and duration is a token of tokens.css or derived from one
+   here, once, the way web/src/styles/theme.css does it. The only typed sizes are the widths and
+   heights of the screens drawn (on the iframes) and the share a meter is filled (data).
+
+   One file, two uses: opened plainly it is the page of options; opened with ?v=... it is one
+   screen of the dashboard, which the page shows in iframes. So each screen has a real viewport
+   (the dashboard's own breakpoints apply). Only the top page loads frames. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px: the accent line */
+  --meter-h: calc(var(--space-1) * 1.5);       /* 6px: a meter */
+  --meter-r: calc(var(--space-1) * 0.75);      /* 3px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-m: calc(var(--icon) + var(--hair));   /* 18px */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);      /* 44px: any control on touch */
+  --head: calc(var(--space-3) * 4);            /* 48px: the header */
+  --col-s: calc(var(--space-7) * 3.75);        /* 150px */
+  --col-m: calc(var(--space-7) * 6);           /* 240px */
+  --col-l: calc(var(--space-7) * 7);           /* 280px */
+  --col-xl: calc(var(--space-7) * 8.25);       /* 330px */
+  --read: 76ch;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; }
+.mono, code { font-family: var(--font-mono); font-size: var(--text-sm); }
+code { color: var(--text-1); }
+.t2 { color: var(--text-2); }
+.sm { font-size: var(--text-sm); }
+b, strong { font-weight: 600; }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.m { width: var(--icon-m); height: var(--icon-m); }
+svg.i.status { stroke-width: 1.75; }
+svg.i.spin { animation: turn 1.2s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { svg.i.spin { animation: none; } }
+svg.logo { width: var(--space-5); height: var(--space-5); flex: none; display: block; }
+.logo .ink { fill: var(--text-1); }
+.logo .ink-s { fill: none; stroke: var(--text-1); }
+.logo .acc-s { fill: none; stroke: var(--accent); }
+.warn-i { color: var(--status-warning); }
+.danger-i { color: var(--status-danger); }
+.ok-i { color: var(--status-passed); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: calc(1440px + 2 * var(--gutter)); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-theme { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-4); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: var(--read); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.index .group { margin-top: var(--space-3); color: var(--text-2); font-weight: 500; }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.part { margin-top: var(--space-8); }
+.part > h2 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.part > p { max-width: var(--read); color: var(--text-2); margin-top: var(--space-1); }
+.opt { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; padding-right: max(0px, calc(100% - var(--read))); color: var(--text-2); }
+.shots { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); margin-top: var(--space-4); align-items: flex-start; }
+.shot { display: grid; gap: var(--space-2); max-width: 100%; min-width: 0; }
+.shot figcaption { color: var(--text-2); font-size: var(--text-sm); }
+.shot figcaption b { color: var(--text-1); }
+.shot .scroll { overflow-x: auto; max-width: 100%; }
+.shot iframe { display: block; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.notes { display: grid; gap: var(--space-1); margin-top: var(--space-4); max-width: var(--read); }
+.notes p { color: var(--text-2); }
+.notes p b { color: var(--text-1); }
+
+/* ---------- One screen of the dashboard ---------- */
+html.frame .doc { display: none; }
+.screen { min-height: 100vh; }
+.hd { position: relative; z-index: 2; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: var(--head); padding: 0 var(--gutter); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600;
+  letter-spacing: -0.015em; text-decoration: none; }
+.ver { font: var(--text-xs)/1.5 var(--font-mono); color: var(--text-3); }
+.views { display: flex; gap: 0 var(--space-5); align-self: stretch; margin-left: var(--space-4); }
+.views a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--head); border-block: var(--hair) solid transparent;
+  font-weight: 500; color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.views a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.views .count { padding: 0 var(--space-1); border-radius: var(--radius-full); background: var(--text-1); color: var(--surface-1);
+  font-size: var(--text-xs); font-weight: 600; }
+.ctl { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+.live { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: 500;
+  color: var(--text-2); white-space: nowrap; }
+.live svg { color: var(--status-passed); }
+.hib { display: inline-grid; place-items: center; width: calc(var(--space-1) * 7.5); height: calc(var(--space-1) * 7.5); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); }
+.oos { display: inline-flex; align-items: center; gap: var(--space-1); height: calc(var(--space-1) * 7.5); padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-sm); font-weight: 600; }
+.phone-only { display: none; }
+
+/* The route mark. One link to the Remote access page; its three drawings are the options. */
+.rmark { display: inline-flex; align-items: center; gap: var(--space-2); height: calc(var(--space-1) * 7.5); padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1);
+  font-size: var(--text-sm); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.rmark:hover { border-color: var(--text-1); background: var(--surface-3); }
+.rmark[aria-current="page"] { background: var(--surface-3); border-color: var(--text-1); }
+.rmark.warn { border-color: var(--status-warning); background: var(--status-warning-soft); }
+.rmark.warn svg { color: var(--status-warning); }
+.rmark.quiet { border-color: transparent; background: none; color: var(--text-2); font-weight: 500; }
+.rmark.quiet:hover { background: var(--surface-3); color: var(--text-1); }
+.rmark.icon { width: calc(var(--space-1) * 7.5); padding: 0; justify-content: center; }
+.rmark .short { display: none; }
+.joined { display: inline-flex; align-items: stretch; height: calc(var(--space-1) * 7.5); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; overflow: hidden; }
+.joined > * { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); text-decoration: none; }
+.joined > * + * { border-left: 1px solid var(--border); }
+.joined .lv svg { color: var(--status-passed); }
+.joined a:hover { background: var(--surface-3); }
+.joined a.warn { background: var(--status-warning-soft); }
+.joined a.warn svg { color: var(--status-warning); }
+.joined a.quiet { color: var(--text-2); font-weight: 500; }
+
+@media (max-width: 1360px) {            /* the bar is full: the mark keeps its icon and the time */
+  .rmark .long { display: none; }
+  .rmark .short { display: inline; }
+  .oos + .rmark .short { display: none; }   /* beside the out-of-step mark, the icon alone */
+}
+@media (max-width: 760px) {
+  .desk-only { display: none !important; }
+  .phone-only { display: inline-flex; }
+  nav.phone-only { display: flex; }
+  .bar { flex-wrap: nowrap; gap: var(--space-2); }
+  .views { flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-2); margin: 0; padding: 0 var(--gutter); border-top: 1px solid var(--border); }
+  .views a { min-height: var(--ctl-touch); }
+  .views svg { display: none; }
+  .views .count { width: var(--space-2); height: var(--space-2); padding: 0; font-size: 0; }
+  .ctl .pair { display: flex; margin-right: calc(-1 * var(--space-3)); }
+  .pib { display: inline-grid; place-items: center; width: var(--ctl-touch); height: var(--ctl-touch); border-radius: var(--radius-m); }
+  .live { width: var(--ctl-s); height: var(--ctl-s); padding: 0; justify-content: center; }
+  .live span { display: none; }
+  .rmark, .oos, .joined { height: var(--ctl-s); }
+  .rmark { padding: 0; width: var(--ctl-s); justify-content: center; }
+  .rmark .long, .rmark .short { display: none; }
+  .rmark.quiet { display: none; }      /* off on a phone: the door is in the three dots */
+  .joined > * { padding: 0 var(--space-2); }
+  .joined span.w { display: none; }
+}
+
+/* The page under the header. */
+.main { display: grid; gap: var(--app-gap); padding: var(--app-gap) var(--gutter) var(--space-7); }
+.top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--app-gap); }
+@media (max-width: 760px) { .top { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.panel { min-width: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-l); }
+.panel-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3) 0; }
+.panel-h h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.panel-h h2.strong { font-size: var(--text-lg); color: var(--text-1); }
+.panel-h .note { font-size: var(--text-sm); font-weight: 500; }
+.panel-b { min-width: 0; padding: var(--space-3); }
+.stack { display: grid; gap: var(--space-3); min-width: 0; }
+.stand { display: grid; gap: var(--space-2); padding: var(--space-3); }
+.stand div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.stand b { font-size: var(--text-sm); color: var(--text-2); }
+.stand span { font-size: var(--text-sm); }
+.meter { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); overflow: hidden; min-width: var(--space-7); }
+.meter i { display: block; height: 100%; border-radius: var(--meter-r); background: var(--meter-fill); }
+.meter.warn i { background: var(--status-warning); }
+.meter.open { background: none; border: 1px dashed var(--border-strong); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-sm);
+  font-weight: 500; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.danger { border-color: var(--status-danger); }
+.btn.danger svg { color: var(--status-danger); }
+.btn.danger:hover { background: var(--status-danger); color: var(--on-danger); }
+.btn.danger:hover svg { color: inherit; }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); flex: none; }
+.ib:hover { background: var(--surface-3); border-color: var(--text-1); }
+.ib.bare { border-color: transparent; background: none; color: var(--text-3); }
+.ib[aria-expanded="true"] svg { transform: rotate(90deg); }
+.sw { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 500; min-height: var(--ctl-s); }
+.sw i { position: relative; width: calc(var(--space-4) * 2); height: calc(var(--space-4) + var(--hair)); border-radius: var(--radius-full);
+  background: var(--surface-3); border: 1px solid var(--border-strong); flex: none; }
+.sw i::after { content: ""; position: absolute; top: 1px; left: 1px; width: var(--icon-s); height: var(--icon-s); border-radius: var(--radius-full);
+  background: var(--text-2); transition: transform var(--dur-fast) var(--ease); }
+.sw[aria-checked="true"] i { background: var(--accent); border-color: var(--accent); }
+.sw[aria-checked="true"] i::after { background: var(--accent-ink); transform: translateX(var(--icon-s)); }
+.step { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.step .box { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); overflow: hidden; }
+.step button { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); }
+.step button:hover { background: var(--surface-3); }
+.step output { display: inline-grid; place-items: center; min-width: var(--space-7); padding: 0 var(--space-2); border-inline: 1px solid var(--border);
+  font-family: var(--font-mono); }
+.field { height: var(--ctl); width: calc(var(--space-7) * 2.5); padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-m);
+  background: var(--surface-1); font-family: var(--font-mono); letter-spacing: 0.12em; }
+.field.wide { width: 100%; letter-spacing: 0; font-family: var(--font-ui); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-1); }
+.seg button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-s); padding: 0 var(--space-2);
+  border-radius: var(--radius-m); color: var(--text-2); font-size: var(--text-sm); font-weight: 500; }
+.seg button::before { content: ""; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-full); border: 1px solid var(--border-strong); }
+.seg button:hover { background: var(--surface-3); }
+.seg button[aria-checked="true"] { color: var(--text-1); font-weight: 600; }
+.seg button[aria-checked="true"]::before { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 var(--hair) var(--surface-1); }
+@media (max-width: 520px) {
+  .btn, .seg button, .sw { min-height: var(--ctl-touch); }
+  .ib, .step button { width: var(--ctl-touch); height: var(--ctl-touch); }
+  .field { height: var(--ctl-touch); }
+}
+
+/* Strips, as OutOfStep.tsx and PauseStrip.tsx draw them. */
+.strip { border: 1px solid var(--status-warning); background: var(--status-warning-soft); border-radius: var(--radius-m); padding: var(--space-2) var(--space-3); }
+.strip ul { display: grid; gap: var(--space-2); }
+.strip li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.strip li > svg { align-self: flex-start; margin-top: 1px; }
+.strip p { flex: 1 1 var(--col-l); min-width: 0; }
+
+/* Lists with a head, as the Storage page's. */
+.list { container-type: inline-size; min-width: 0; }
+.list-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border-strong); font-size: var(--text-sm); }
+.list-h h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.list-h h3 span { font-weight: 400; color: var(--text-2); }
+.row { display: grid; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.row > * { min-width: 0; }
+.who { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.who small { font-size: var(--text-sm); color: var(--text-2); font-weight: 400; }
+.fact { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.fact > svg { align-self: flex-start; margin-top: var(--hair); }
+.empty { padding: var(--space-2) 0; font-size: var(--text-sm); color: var(--text-2); }
+
+.xfer { grid-template-columns: var(--col-s) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); }
+.xfer .what { display: flex; align-items: center; gap: var(--space-2); font-weight: 500; }
+.xfer .amount { display: grid; grid-template-columns: minmax(var(--space-7), 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.xfer .amount .t2 { grid-column: 1 / -1; }
+.dev { grid-template-columns: minmax(var(--col-s), 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 0.8fr) auto; }
+.dev .acts { display: inline-flex; align-items: center; gap: var(--space-2); justify-content: flex-end; }
+.dev.gone { color: var(--text-2); }
+.under { padding: var(--space-3); margin: 0 0 var(--space-2); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius-m) var(--radius-m);
+  background: var(--surface-2); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-6); }
+.under h4 { margin: 0 0 var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.under .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.under .line > span:first-child { display: inline-flex; align-items: center; gap: var(--space-2); }
+.under .tail { display: inline-flex; align-items: center; gap: var(--space-3); }
+.ask { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); }
+.ask .go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ask label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.audit { grid-template-columns: calc(var(--space-7) * 1.75) var(--col-s) minmax(0, 2.4fr) minmax(0, 1.6fr); font-size: var(--text-sm); align-items: start; }
+.audit time { font-family: var(--font-mono); color: var(--text-2); }
+.audit .verdict { display: flex; gap: var(--space-2); }
+.audit .verdict svg { margin-top: var(--hair); }
+.change { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
+.change > svg { margin-top: var(--hair); color: var(--text-2); }
+.change time { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+@container (max-width: 700px) {
+  .xfer, .audit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .xfer .amount, .audit .said, .audit .verdict { grid-column: 1 / -1; }
+  .dev { grid-template-columns: minmax(0, 1fr) auto; }
+  .dev > .fact { grid-column: 1 / -1; }
+  .dev > .who { grid-row: 1; }
+  .dev > .acts { grid-row: 1; grid-column: 2; }
+  .dev.gone > .fact { grid-column: 1 / -1 !important; grid-row: 2; }
+  .under { grid-template-columns: minmax(0, 1fr); }
+  .change { grid-template-columns: auto minmax(0, 1fr); }
+  .change time { grid-column: 2; }
+}
+
+/* Settings panels, as the node settings window's. */
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--col-l) * 1.75)), 1fr)); gap: var(--app-gap); }
+.setting { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.on-1 .setting { background: var(--surface-2); border-radius: var(--radius-m); }
+.setting h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.setting > p { font-size: var(--text-sm); color: var(--text-2); }
+.setting .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+.save p { flex: 1 1 var(--col-l); color: var(--text-2); }
+.save label { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Away mode's own block. */
+.away { display: grid; gap: var(--space-2); }
+.away .state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.away .state b { font-size: var(--text-lg); }
+.away .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.time { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); font-size: var(--text-sm); }
+
+/* Option A: one panel; the three facts side by side on top. */
+.facts3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-l)), 1fr)); gap: var(--app-gap); }
+.card { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.card h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.cmd { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.cmd code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Option B: the route. Three stations and the two links between them; a link's line says its state. */
+.route { display: grid; grid-template-columns: minmax(0, 1fr) var(--col-s) minmax(0, 1fr) var(--col-s) minmax(0, 1.25fr); align-items: stretch; }
+.station { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.station h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.station h3 small { font-size: var(--text-sm); font-weight: 400; color: var(--text-2); }
+.link { display: grid; align-content: start; justify-items: center; gap: var(--space-1); padding: var(--space-4) var(--space-1) 0; text-align: center; font-size: var(--text-sm); position: relative; }
+.link::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-4) + var(--ctl-s) / 2 - var(--hair) / 2); border-top: var(--hair) solid var(--text-1); }
+.link .knot { position: relative; display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s);
+  border-radius: var(--radius-full); background: var(--surface-1); border: 1px solid var(--border-strong); }
+.link b { font-weight: 600; }
+.link.trying::before, .link.down::before, .link.idle::before { border-top-style: dashed; }
+.link.down::before { border-top-color: var(--status-warning); }
+.link.down .knot { border-color: var(--status-warning); background: var(--status-warning-soft); color: var(--status-warning); }
+.link.idle::before { border-top-color: var(--border-strong); }
+.link.idle { color: var(--text-2); }
+@media (max-width: 900px) {
+  .route { grid-template-columns: minmax(0, 1fr); }
+  .link { grid-template-columns: var(--ctl-s) minmax(0, 1fr); justify-items: start; text-align: left; gap: 0 var(--space-3); padding: var(--space-2) 0 var(--space-2) var(--space-5); }
+  .link::before { left: calc(var(--space-5) + var(--ctl-s) / 2 - var(--hair) / 2); right: auto; top: 0; bottom: 0; border-top: 0; border-left: var(--hair) solid var(--text-1); }
+  .link.trying::before, .link.down::before, .link.idle::before { border-left-style: dashed; }
+  .link.down::before { border-left-color: var(--status-warning); }
+  .link.idle::before { border-left-color: var(--border-strong); }
+  .link .knot { margin: 0; grid-row: 1 / span 2; }
+  .link > :not(.knot) { grid-column: 2; }
+}
+.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); padding: 0 var(--space-3); border-bottom: 1px solid var(--border); }
+.tabs button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: calc(var(--space-1) * 8.5); border-block: var(--hair) solid transparent;
+  font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text-1); font-weight: 600; }
+.tabs .count { padding: 0 var(--space-1); border-radius: var(--radius-s); background: var(--surface-3); font-size: var(--text-xs); font-weight: 600; color: var(--text-1); }
+@media (max-width: 520px) { .tabs { gap: 0 var(--space-4); } .tabs button { min-height: var(--ctl-touch); } }
+
+/* Option C: settings beside, a card per device. */
+.cols { display: grid; grid-template-columns: var(--col-xl) minmax(0, 1fr); gap: var(--app-gap); align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.dcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-l)), 1fr)); gap: var(--space-2); }
+.dcard { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.dcard .line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.dcard .line > span:first-child { display: inline-flex; align-items: center; gap: var(--space-2); }
+.dcard hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+.dcard .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+/* The Jobs box of the Queue page, as far as this mockup needs it. */
+.lane { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
+@media (max-width: 760px) { .lane { grid-template-columns: minmax(0, 1fr); } }
+.lane h3 { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); margin-bottom: var(--space-2); }
+.jcards { display: grid; gap: var(--space-2); }
+.jcard { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.jcard > svg { color: var(--status-running); margin-top: 1px; }
+.jcard .body { display: grid; gap: var(--space-1); flex: 1; min-width: 0; }
+.jline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.jline span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.via { color: var(--text-1); }
+.cores { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); font-size: var(--text-sm); }
+.wrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.wrow .pos { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.wrow .said { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+
+/* The marks frame: one header per state, each under its caption. */
+.states { display: grid; gap: var(--space-4); padding: var(--space-4) 0; }
+.states figcaption { padding: 0 var(--gutter) var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.states figcaption b { color: var(--text-1); }
+.states .hd { border-top: 1px solid var(--border); }
+
+/* The sign-in page. */
+.signin { min-height: 100vh; display: grid; place-items: center; padding: var(--gutter); }
+.signin form { display: grid; gap: var(--space-3); width: min(100%, var(--col-xl)); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.signin label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <header>
+    <h1>Remote access on the dashboard (M27.10)</h1>
+    <p class="doc-lead">Two things to pick: the mark in the header that says which way the node can be reached, and the page it opens. Three drawings of each, then what is the same whichever you pick: the strip lines, a job sent through the relay, and the sign-in page, which shows none of it. All names and numbers are examples. CPU, memory, disk and machines stay as they are; here they are stand-ins. Devices can be opened, Revoke asks first, and option B's tabs switch.</p>
+    <div class="doc-theme"><span class="t2">Theme of every screen below</span>
+      <span class="seg" role="radiogroup" aria-label="Theme" id="theme">
+        <button type="button" role="radio" data-t="">System</button><button type="button" role="radio" data-t="light">Light</button><button type="button" role="radio" data-t="dark">Dark</button></span></div>
+    <ul class="index" aria-label="The options">
+      <li class="group">The mark in the header</li>
+      <li><a href="#m1">1, words in the bar</a><span class="pick">Fable suggests</span><span class="what">A boxed link beside Queue actions: an icon and "Away until 21:30".</span></li>
+      <li><a href="#m2">2, an icon alone</a><span class="what">One 30px icon; the words are its tooltip.</span></li>
+      <li><a href="#m3">3, joined to Live</a><span class="what">One readout with two cells: this page's link, and the way in from outside.</span></li>
+      <li class="group">The page</li>
+      <li><a href="#a">A, one panel, top to bottom</a><span class="what">Built like Storage: facts, then lists, all in sight on one long page.</span></li>
+      <li><a href="#b">B, the route on top, then tabs</a><span class="pick">Fable suggests</span><span class="what">Devices, relay and node as three stations with the two links between them; the rest in tabs.</span></li>
+      <li><a href="#c">C, a card per device, settings beside</a><span class="what">Two columns: what you set on the left, who is paired on the right.</span></li>
+      <li class="group">The same in every option</li>
+      <li><a href="#same">Strip lines, job cards, sign-in</a></li>
+    </ul>
+  </header>
+
+  <section class="part" aria-labelledby="marks-h">
+    <h2 id="marks-h">The mark in the header</h2>
+    <p>On every page, and a link to the Remote access page. Each screen below stacks the header once per state: away mode on with the relay connected, connecting, unreachable, the gateway's word gone stale, and off drawn two ways, as nothing and as "LAN only". The mark never shows a device's name or the relay's address; those are on the page.</p>
+
+    <div class="opt" id="m1">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">1</span><h3>Words in the bar</h3><span class="pick">Fable suggests</span>
+        <p class="opt-idea">A boxed link left of Queue actions, drawn like the out-of-step mark. The icon is the route's state, the words the one fact that matters most: until when away mode is on, or what is wrong with the relay. Trouble turns the box amber, so the change is a shape and a colour.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1440</b>, every state</figcaption><div class="scroll"><iframe title="Mark 1, desktop" width="1440" height="590" data-src="?v=marks&amp;m=1"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b>, every state</figcaption><iframe title="Mark 1, phone" width="390" height="860" data-src="?v=marks&amp;m=1"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Off.</b> <span class="pick">Fable suggests</span> "LAN only", quiet and with no box, once remote access is set up on the node: it says the house is shut and is the way to the page. A node with no gateway installed shows nothing. Drawn as nothing, the page needs another door: a line in the three dots on a phone, and a link on the Machines page.</p>
+        <p><b>Width.</b> The bar is full at 1280 with the long words, so up to 1360 the mark keeps its icon and the time or one word ("21:30", "Connecting", "Unreachable"), and beside the out-of-step mark its icon alone, as on the Queue screen further down. On a phone it is the icon in a 28px box, amber when the relay cannot be reached, and "LAN only" is not drawn.</p>
+        <p><b>Cost.</b> About 150px of a bar that is already full. The words change, so the things right of the mark move a little when its state does.</p>
+      </div>
+    </div>
+
+    <div class="opt" id="m2">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">2</span><h3>An icon alone</h3>
+        <p class="opt-idea">One icon button, the same on a desktop and a phone. Globe while away mode is on, the running circle while the relay connects, an amber box with a pulled plug when it cannot be reached, a dashed circle when the status is stale, a house for "LAN only". Everything else is in the tooltip.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1440</b>, every state</figcaption><div class="scroll"><iframe title="Mark 2, desktop" width="1440" height="590" data-src="?v=marks&amp;m=2"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b>, every state</figcaption><iframe title="Mark 2, phone" width="390" height="860" data-src="?v=marks&amp;m=2"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Cost.</b> It takes no room and says little: until when away mode is on, the fact that tells you the door will shut by itself, needs a hover, which a phone does not have. A globe beside five other small icons is easy to read as one more setting.</p>
+      </div>
+    </div>
+
+    <div class="opt" id="m3">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">3</span><h3>Joined to Live</h3>
+        <p class="opt-idea">Live and the route become one readout with two cells: the first is this page's link to the node, as today; the second is the way in from outside and opens the page. Both are connections, so they sit together.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1440</b>, every state</figcaption><div class="scroll"><iframe title="Mark 3, desktop" width="1440" height="590" data-src="?v=marks&amp;m=3"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b>, every state</figcaption><iframe title="Mark 3, phone" width="390" height="860" data-src="?v=marks&amp;m=3"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Cost.</b> Two different things in one box: "Live" is about the page you look at, the route is about the node. A reader may take an amber second cell for a problem with this page. Live becomes boxed, which changes a part of the header that works today.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="pages-h">
+    <h2 id="pages-h">The page</h2>
+    <p>All three hold the same things: away mode with its limits and whether it may be turned on from outside, the relay's state apart from what is known of the VPS, Active now, the devices with their trust, projects, compose permission and Revoke, the limits for each device, the audit log and the settings history. Lowering exposure is one press. What raises it (a project more, compose from away, a higher limit, a longer trust, away mode on) asks a code from the authenticator app, as the gateway does.</p>
+
+    <div class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">A</span><h3>One panel, top to bottom</h3>
+        <p class="opt-idea">Built like the Storage page: one panel with away mode, the relay and the VPS as three facts on top, then Active now, Devices, Settings, the audit log and the settings history as lists under each other. Nothing is hidden; you scroll.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1280</b>, away mode on, alice-laptop open</figcaption><div class="scroll"><iframe title="Page A, desktop" width="1280" height="1000" data-src="?v=page&amp;p=a"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b></figcaption><iframe title="Page A, phone" width="390" height="1000" data-src="?v=page&amp;p=a"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Good.</b> The closest to pages you know; the least new to build and to learn.</p>
+        <p><b>Cost.</b> The longest page: the audit log, the part that grows without end, sits under everything, and on a phone the settings are several screens down. Relay and VPS are two cards side by side, alike in shape, which is how they get mixed up.</p>
+      </div>
+    </div>
+
+    <div class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">B</span><h3>The route on top, then tabs</h3><span class="pick">Fable suggests</span>
+        <p class="opt-idea">The top of the page is the way a job travels: the devices away, the relay, the node at home, and the two links between them. Each link carries its own state, so "the node's link to the relay is up" and "the VPS was never checked" cannot be read as one fact. Active now sits under the route, as that is what travels on it. Devices, Settings, Audit log and Settings history are tabs.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1280</b>, away mode on, alice-laptop open</figcaption><div class="scroll"><iframe title="Page B, desktop" width="1280" height="1000" data-src="?v=page&amp;p=b"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b></figcaption><iframe title="Page B, phone" width="390" height="1000" data-src="?v=page&amp;p=b"></iframe></figure>
+        <figure class="shot"><figcaption><b>1280</b>, away mode on, the relay unreachable</figcaption><div class="scroll"><iframe title="Page B, relay unreachable" width="1280" height="560" data-src="?v=page&amp;p=b&amp;s=unreachable"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b>, away mode off</figcaption><iframe title="Page B, away off, phone" width="390" height="560" data-src="?v=page&amp;p=b&amp;s=lan"></iframe></figure>
+        <figure class="shot"><figcaption><b>1280</b>, the Settings tab</figcaption><div class="scroll"><iframe title="Page B, settings" width="1280" height="560" data-src="?v=page&amp;p=b&amp;tab=settings#tabs"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b>, the Audit log tab</figcaption><iframe title="Page B, audit log, phone" width="390" height="560" data-src="?v=page&amp;p=b&amp;tab=audit#tabs"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Good.</b> Someone who has never set up a relay sees what the three parts are and which one is down. A dashed amber link is where the fault is. The page stays about two screens long however long the log gets, and on a phone the route stacks into a line you read downwards.</p>
+        <p><b>Cost.</b> The route is a new drawing for the design system (stations, a link with its state on a round mark), to be agreed there first. The audit log and the settings are one press away instead of in sight.</p>
+      </div>
+    </div>
+
+    <div class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter" aria-hidden="true">C</span><h3>A card per device, settings beside</h3>
+        <p class="opt-idea">Two columns. On the left what you set: away mode, the relay, and the four groups of settings. On the right who is paired: Active now, then a card per device with its trust as a meter of the days left, its projects, what it holds against its limits, and Revoke; then one log panel with a choice between the audit log and the settings history.</p></div>
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1280</b>, away mode on</figcaption><div class="scroll"><iframe title="Page C, desktop" width="1280" height="1000" data-src="?v=page&amp;p=c"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b></figcaption><iframe title="Page C, phone" width="390" height="1000" data-src="?v=page&amp;p=c"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Good.</b> Everything about one device is in one place, and trust running out is a meter you see at a glance. Settings are always in sight on a wide screen.</p>
+        <p><b>Cost.</b> Cards do not line up: comparing last use or trust across five devices is harder than in rows. The settings column is long and rarely used, yet takes a quarter of the screen for good. On a phone the two columns stack, and the devices come after every setting unless the order is changed there.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" id="same" aria-labelledby="same-h">
+    <h2 id="same-h">The same in every option</h2>
+    <p>The Queue page with the three strip lines at once (in real use there is rarely more than one), and jobs sent through the relay beside jobs sent at home. The header here has mark 1, in its short form at this width.</p>
+    <div class="opt">
+      <div class="shots">
+        <figure class="shot"><figcaption><b>1280</b>, Queue: strip lines and job cards</figcaption><div class="scroll"><iframe title="Queue, desktop" width="1280" height="760" data-src="?v=queue"></iframe></div></figure>
+        <figure class="shot"><figcaption><b>390</b></figcaption><iframe title="Queue, phone" width="390" height="760" data-src="?v=queue"></iframe></figure>
+        <figure class="shot"><figcaption><b>390</b>, the sign-in page: no mark, no strip, nothing of remote access</figcaption><iframe title="Sign-in, phone" width="390" height="420" data-src="?v=signin"></iframe></figure>
+      </div>
+      <div class="notes">
+        <p><b>Strip lines.</b> In the amber strip that already holds what is out of step, each with what happens next and one action. "Turn off" needs no code; "Extend" asks one. A device's trust ending is said 7 days ahead, as pairing again can only be done at home.</p>
+        <p><b>Job cards.</b> A job from away says "Submitted via relay" with the globe and the device's name, on its card, its waiting row and its page, in ink: where a job came from is a fact, not a state. A job sent at home keeps its line as today.</p>
+        <p><b>Sign-in and /healthz.</b> Nothing: the relay's name, the devices and away times would tell someone on the LAN when the owner is out. The mark, the strip lines and the page's data come only with a signed-in session.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="screen" id="screen" hidden></div>
+
+<script>
+// The icons are Lucide's own drawings (outline), as the dashboard uses; the logo is mark C, Shoe gauge.
+const ICONS = {
+  "list": "<path d='M3 5h.01'/><path d='M3 12h.01'/><path d='M3 19h.01'/><path d='M8 5h13'/><path d='M8 12h13'/><path d='M8 19h13'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "hard-drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "chart-column": "<path d='M3 3v16a2 2 0 0 0 2 2h16'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>",
+  "cpu": "<path d='M12 20v2'/><path d='M12 2v2'/><path d='M17 20v2'/><path d='M17 2v2'/><path d='M2 12h2'/><path d='M2 17h2'/><path d='M2 7h2'/><path d='M20 12h2'/><path d='M20 17h2'/><path d='M20 7h2'/><path d='M7 20v2'/><path d='M7 2v2'/><rect x='4' y='4' width='16' height='16' rx='2'/><rect x='8' y='8' width='8' height='8' rx='1'/>",
+  "sliders-horizontal": "<path d='M10 5H3'/><path d='M12 19H3'/><path d='M14 3v4'/><path d='M16 17v4'/><path d='M21 12h-9'/><path d='M21 19h-5'/><path d='M21 5h-7'/><path d='M8 10v4'/><path d='M8 12H3'/>",
+  "radio": "<path d='M16.247 7.761a6 6 0 0 1 0 8.478'/><path d='M19.075 4.933a10 10 0 0 1 0 14.134'/><path d='M4.925 19.067a10 10 0 0 1 0-14.134'/><path d='M7.753 16.239a6 6 0 0 1 0-8.478'/><circle cx='12' cy='12' r='2'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+  "rainbow": "<path d='M22 17a10 10 0 0 0-20 0'/><path d='M6 17a6 6 0 0 1 12 0'/><path d='M10 17a2 2 0 0 1 4 0'/>",
+  "monitor": "<rect width='20' height='14' x='2' y='3' rx='2'/><line x1='8' x2='16' y1='21' y2='21'/><line x1='12' x2='12' y1='17' y2='21'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "globe": "<circle cx='12' cy='12' r='10'/><path d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/><path d='M2 12h20'/>",
+  "house": "<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>",
+  "unplug": "<path d='m19 5 3-3'/><path d='m2 22 3-3'/><path d='M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z'/><path d='M7.5 13.5 10 11'/><path d='M10.5 16.5 13 14'/><path d='m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z'/>",
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "circle-dashed": "<path d='M10.1 2.182a10 10 0 0 1 3.8 0'/><path d='M13.9 21.818a10 10 0 0 1-3.8 0'/><path d='M17.609 3.721a10 10 0 0 1 2.69 2.7'/><path d='M2.182 13.9a10 10 0 0 1 0-3.8'/><path d='M20.279 17.609a10 10 0 0 1-2.7 2.69'/><path d='M21.818 10.1a10 10 0 0 1 0 3.8'/><path d='M3.721 6.391a10 10 0 0 1 2.7-2.69'/><path d='M6.391 20.279a10 10 0 0 1-2.69-2.7'/>",
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+  "upload": "<path d='M12 3v12'/><path d='m17 8-5-5-5 5'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>",
+  "download": "<path d='M12 15V3'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/>",
+  "scroll-text": "<path d='M15 12h-5'/><path d='M15 8h-5'/><path d='M19 17V5a2 2 0 0 0-2-2H4'/><path d='M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3'/>",
+  "link": "<path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/>",
+  "shield-off": "<path d='m2 2 20 20'/><path d='M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71'/><path d='M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264'/>",
+  "timer": "<line x1='10' x2='14' y1='2' y2='2'/><line x1='12' x2='15' y1='14' y2='11'/><circle cx='12' cy='14' r='8'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "check": "<path d='M20 6 9 17l-5-5'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "ban": "<circle cx='12' cy='12' r='10'/><path d='M4.929 4.929 19.07 19.071'/>",
+  "copy": "<rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
+  "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "chevron-right": "<path d='m9 18 6-6-6-6'/>",
+  "folder": "<path d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/>",
+  "container": "<path d='M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z'/><path d='M10 21.9V14L2.1 9.1'/><path d='m10 14 11.9-6.9'/><path d='M14 19.8v-8.1'/><path d='M18 17.5V9.4'/>",
+  "key-round": "<path d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/><circle cx='16.5' cy='7.5' r='.5' fill='currentColor'/>",
+  "pencil": "<path d='M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'/><path d='m15 5 4 4'/>",
+  "undo-2": "<path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m16 9-5.5 5.5L8 12'/>",
+  "plus": "<path d='M5 12h14'/><path d='M12 5v14'/>",
+  "minus": "<path d='M5 12h14'/>",
+  "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+  "cloud": "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>",
+  "workflow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "log-out": "<path d='m16 17 5-5-5-5'/><path d='M21 12H9'/><path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/>",
+  "calendar-clock": "<path d='M16 14v2.2l1.6 1'/><path d='M16 2v3'/><path d='M21 7.338V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h2.338'/><path d='M3 9h5.859'/><path d='M8 2v3'/><circle cx='16' cy='16' r='6'/>",
+  "plug": "<path d='M12 22v-5'/><path d='M15 8V2'/><path d='M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z'/><path d='M9 8V2'/>",
+  "brick-wall": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M12 9v6'/><path d='M16 15v6'/><path d='M16 3v6'/><path d='M3 15h18'/><path d='M3 9h18'/><path d='M8 15v6'/><path d='M8 3v6'/>",
+  "octagon-alert": "<path d='M12 16h.01'/><path d='M12 8v4'/><path d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/>",
+  "history": "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/><path d='M12 7v5l4 2'/>",
+  "triangle-alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+};
+const LOGO = "<svg class='logo' viewBox='0 0 32 32' aria-hidden='true'><mask id='lg'><rect width='32' height='32' fill='white'/><path fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='0 10' stroke-dashoffset='-5' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/></mask><g mask='url(#lg)'><path class='ink-s' stroke-width='5' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/><path class='acc-s' stroke-width='5' stroke-dasharray='62 100' d='M8.22 24.78A11 11 0 1 1 23.78 24.78' pathLength='100'/></g><rect class='ink' x='13' y='14' width='6' height='6' rx='0.5'/></svg>";
+const VIEWS = [["queue", "Queue", "list"], ["machines", "Machines", "server"], ["storage", "Storage", "hard-drive"],
+               ["history", "History", "history"], ["stats", "Statistics", "chart-column"], ["usage", "Usage", "cpu"]];
+const VERSION = "1.95.2";
+
+const ic = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const btn = (label, icon, tone = "", more = "") => `<button class="btn ${tone}" type="button" ${more}>${icon ? ic(icon, "s") : ""}${label}</button>`;
+const sw = (on, label, name) => `<button class="sw" type="button" role="switch" aria-checked="${on}"${name ? ` aria-label="${name}"` : ""}><i></i>${label}</button>`;
+const step = (value, unit, name) => `<span class="step"><span class="box" role="group" aria-label="${name}"><button type="button" aria-label="Less">${ic("minus", "s")}</button><output>${value}</output><button type="button" aria-label="More">${ic("plus", "s")}</button></span>${unit}</span>`;
+const meter = (pct, cls = "", label = "") => `<div class="meter ${cls}" role="img" aria-label="${label}"><i style="width:${pct}%"></i></div>`;
+const cmd = (text) => `<span class="cmd"><code title="${text}">${text}</code><button class="ib bare" type="button" aria-label="Copy the command" title="Copy">${ic("copy", "s")}</button></span>`;
+
+// ---------- The route's states: what the mark, the strip and the page say in each ----------
+const STATES = {
+  on: { cap: "Away mode on, relay connected", icon: "globe", long: "Away until 21:30", short: "21:30",
+        tip: "Away mode is on until 21:30. Relay connected, 3 devices connected. Open Remote access" },
+  connecting: { cap: "Away mode on, relay connecting", icon: "loader-circle", spin: true, long: "Relay connecting", short: "Connecting",
+        tip: "Away mode is on until 21:30. Connecting to the relay, for 8 s. Open Remote access" },
+  unreachable: { cap: "Away mode on, relay unreachable", icon: "unplug", warn: true, long: "Relay unreachable", short: "Unreachable",
+        tip: "Away mode is on until 21:30, but the relay cannot be reached since 15:04. Open Remote access" },
+  unknown: { cap: "Status unknown: the gateway's last word is 4 min old", icon: "circle-dashed", long: "Remote status unknown", short: "Unknown",
+        tip: "The gateway last reported at 15:14, 4 min ago. Away mode was on until 21:30 then. Open Remote access" },
+  off: { cap: "Off, drawn as nothing" },
+  lan: { cap: "Off, drawn as \"LAN only\"", icon: "house", quiet: true, long: "LAN only", short: "LAN only",
+        tip: "Away mode is off: the node is reached on the LAN only. Open Remote access" },
+};
+
+function mark(q) {
+  const st = STATES[q.s];
+  if (!st.icon) return q.m === 3 ? `<span class="joined"><span class="lv" role="status" title="Connected, updating live">${ic("radio", "status")}<span class="w">Live</span></span></span>` : "";
+  const cur = q.v === "page" ? ' aria-current="page"' : "";
+  const icon = ic(st.icon, `status${st.spin ? " spin" : ""}`);
+  const cls = `${st.warn ? " warn" : ""}${st.quiet ? " quiet" : ""}`;
+  if (q.m === 3) {
+    return `<span class="joined"><span class="lv" role="status" title="Connected, updating live">${ic("radio", "status")}<span class="w">Live</span></span>
+      <a class="${cls}" href="#" title="${st.tip}" aria-label="${st.tip}"${cur}>${icon}<span class="w">${st.short}</span></a></span>`;
+  }
+  if (q.m === 2) return `<a class="rmark icon${cls}" href="#" title="${st.tip}" aria-label="${st.tip}"${cur}>${icon}</a>`;
+  return `<a class="rmark${cls}" href="#" title="${st.tip}" aria-label="${st.tip}"${cur}>${icon}<span class="long">${st.long}</span><span class="short">${st.short}</span></a>`;
+}
+
+function header(q) {
+  const live = q.m === 3 ? "" : `<span class="live" role="status" title="Connected, updating live">${ic("radio", "status")}<span>Live</span></span>`;
+  const oos = q.oos ? `<button class="oos" type="button" aria-label="${q.oos} to look at: show">${ic("triangle-alert", "status warn-i")}<span class="num">${q.oos}</span></button>` : "";
+  const views = VIEWS.map(([id, name, icon]) => `<a href="#"${id === q.page ? ' aria-current="page"' : ""}>${ic(icon)}<span>${name}</span>${
+    id === "storage" ? '<span class="count num" role="img" aria-label="2 to decide">2</span>' : ""}</a>`).join("");
+  return `<header class="hd"><div class="bar">
+      <a class="brand" href="#" aria-label="mulebox">${LOGO}mulebox</a><span class="ver desk-only">${VERSION}</span>
+      <nav class="views desk-only" aria-label="Views">${views}</nav>
+      <div class="ctl">
+        <span class="phone-only">${live}</span>${oos}${mark(q)}
+        <button class="btn desk-only" type="button">${ic("sliders-horizontal", "s")}Queue actions</button>
+        <span class="desk-only">${live}</span>
+        ${["bot", "rainbow", "monitor"].map((name) => `<button class="hib desk-only" type="button" aria-label="${name}">${ic(name)}</button>`).join("")}
+        <button class="hib desk-only" type="button" aria-label="Logo">${LOGO}</button>
+        <span class="pair phone-only"><button class="pib" type="button" aria-label="Queue actions">${ic("sliders-horizontal")}</button><button class="pib" type="button" aria-label="Settings and more">${ic("ellipsis", "m")}</button></span>
+      </div></div>
+    <nav class="views phone-only" aria-label="Views">${views}</nav></header>`;
+}
+
+const stand = (name, says, pct) => `<section class="panel stand"><div><b>${name}</b><span class="num">${says}</span></div>${meter(pct, "", `${name}: ${says}`)}</section>`;
+const TOP = `<div class="top">${stand("CPU", "38% of 16 cores", 38)}${stand("Memory", "19.4 of 32.0 GB", 61)}${stand("Disk", "440.0 of 930.0 GB", 47)}${stand("Machines", "build-1, 2 of 4 busy", 50)}</div>`;
+
+// ---------- What the page shows ----------
+const DEVICES = [
+  { name: "alice-laptop", os: "macOS", paired: "Nov 20", used: "4 min ago", ends: "Feb 18", left: 71, fp: "7f3a 91c2 e0b4 55d8",
+    projects: [["example-app", true, "ran 4 min ago"], ["example-api", false, "ran yesterday"]], use: [2, 1, 3, 1], open: true },
+  { name: "alice-desktop", os: "Linux", paired: "Sep 13", used: "just now", ends: "Dec 12", left: 3, soon: true, fp: "c20d 4e7b 19aa 06f1",
+    projects: [["example-api", false, "ran just now"]], use: [1, 0, 0, 0] },
+  { name: "alice-mini", os: "macOS", paired: "Dec 1", used: "3 min ago", ends: "Mar 1", left: 82, fp: "05be a3f9 7d10 c4e2",
+    projects: [["example-app", false, "ran Dec 6"], ["example-site", false, "ran Dec 2"]], use: [1, 0, 0, 0] },
+];
+const GONE = { name: "alice-old-laptop", os: "macOS", why: "Revoked Nov 30 from this dashboard. Its 14 jobs keep its name in History." };
+const LIMITS = [["Sessions", 8], ["Uploads at once", 2], ["Jobs waiting in line", 20], ["Logs followed", 8]];
+
+const TRANSFERS = [
+  ["upload", "alice-laptop", "Uploading a snapshot", "example-app", "not in line yet", { pct: 52, text: "41.0 MB of 79.6 MB", more: "1.2 MB/s, about 30 s left" }],
+  ["scroll-text", "alice-laptop", "Following a log", "example-app", "job 4820", { text: "3.1 MB so far", more: "for 12 min; a log has no end to measure against" }],
+  ["download", "alice-desktop", "Fetching files", "example-api", "job 4790", { pct: 23, text: "212.4 MB of 906.4 MB", more: "614.0 KB/s, about 19 min left" }],
+  ["plug", "alice-mini", "Connected, idle", "", "", { idle: "for 3 min, nothing moving" }],
+];
+
+function activeNow(q) {
+  const none = q.s === "unreachable" ? "Nothing can connect while the relay is unreachable." : q.s === "lan" ? "Away mode is off, so no device is connected through the relay." : "";
+  const rows = TRANSFERS.map(([icon, device, what, project, job, a]) => `<li class="row xfer">
+      <span class="who"><b>${device}</b></span>
+      <span class="what">${ic(icon)}${what}</span>
+      <span class="sm t2">${project ? `<code>${project}</code>, ${job}` : ""}</span>
+      ${a.idle ? `<span class="sm t2">${a.idle}</span>` : `<span class="amount num">${a.pct ? meter(a.pct, "", a.text) : '<div class="meter open" role="img" aria-label="No total known"></div>'}<span>${a.text}</span><span class="t2">${a.more}</span></span>`}
+    </li>`).join("");
+  return `<section class="list" aria-label="Active now"><div class="list-h"><h3>${ic("radio", "s")}Active now <span>${none ? "through the relay" : "one line per transfer through the relay"}</span></h3>
+      ${none ? "" : '<span class="num t2">3 devices, 3 transfers</span>'}</div>
+    ${none ? `<p class="empty">${none}</p>` : `<ul>${rows}</ul>`}</section>`;
+}
+
+const trustFact = (d) => (d.soon
+  ? `<span class="fact">${ic("triangle-alert", "s status warn-i")}<span><b style="color:var(--text-1)">Trust ends in ${d.left} days</b>, on ${d.ends}. Pair it again at home before then.</span></span>`
+  : `<span class="fact">${ic("key-round", "s")}<span>Trusted until ${d.ends}, or 30 days unused</span></span>`);
+
+function projectLines(d) {
+  return d.projects.map(([name, compose, ran]) => `<div class="line"><span>${ic("folder", "s")}<code>${name}</code><span class="t2">${ran}</span></span>
+      <span class="tail">${sw(compose, "Compose from away", `Compose jobs of ${name} from away`)}<button class="ib bare" type="button" aria-label="Take ${name} off ${d.name}'s list" title="Take off the list; asks no code">${ic("x", "s")}</button></span></div>`).join("");
+}
+const useLines = (d) => LIMITS.map(([name, top], i) => `<div class="line"><span>${name}</span><span class="num">${d.use[i]} of ${top}</span></div>`).join("");
+const addProject = (d) => `<div class="ask" hidden data-add="${d.name}">
+    <p class="sm"><b>Add a project to ${d.name}.</b> <span class="t2">The node's projects, newest first. One code adds all you tick; after that the project never asks again.</span></p>
+    <label><input type="checkbox" checked> <code>example-site</code> <span class="t2">ran Dec 2, from alice-mini at home</span></label>
+    <label><input type="checkbox"> <code>example-docs</code> <span class="t2">ran Nov 28, from CI</span></label>
+    <div class="go"><label>Code from your authenticator app <input class="field num" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Six digit code"></label>
+      ${btn("Add 1 project", "plus", "primary")}${btn("Not now", "", "", `data-toggle="add:${d.name}"`)}</div></div>`;
+const revokeAsk = (d) => `<div class="ask" hidden data-revoke="${d.name}">
+    <p class="sm"><b>Revoke ${d.name}?</b> <span class="t2">It is refused at once: its ${d.use[0]} ${d.use[0] === 1 ? "session closes" : "sessions close"} and what it uploads stops. ${d.use[2] ? `Its ${d.use[2]} waiting jobs stay in line, listed here to cancel.` : "It has no job in line."} It can be paired again only at home.</span></p>
+    <div class="go">${btn("Keep device", "", "", `data-toggle="revoke:${d.name}"`)}${btn("Revoke now", "shield-off", "danger")}</div></div>`;
+
+function deviceRows() {
+  const rows = DEVICES.map((d) => `<li>
+      <div class="row dev">
+        <span class="who">${ic("laptop")}<b>${d.name}</b><small>${d.os}</small></span>
+        ${trustFact(d)}
+        <span class="fact">${ic("folder", "s")}${d.projects.length} ${d.projects.length === 1 ? "project" : "projects"}${d.projects.some((p) => p[1]) ? ", compose for 1" : ""}</span>
+        <span class="fact num">used ${d.used}</span>
+        <span class="acts"><button class="ib" type="button" aria-expanded="${Boolean(d.open)}" aria-label="${d.name}: projects and limits" data-toggle="open:${d.name}">${ic("chevron-right", "s")}</button>
+          ${btn("Revoke", "shield-off", "danger", `data-toggle="revoke:${d.name}"`)}</span>
+      </div>
+      ${revokeAsk(d).replace('class="ask"', 'class="ask" style="margin:0 0 var(--space-2)"')}
+      <div class="under" data-open="${d.name}"${d.open ? "" : " hidden"}>
+        <div><h4>Projects it may use from away</h4>${projectLines(d)}
+          <p style="margin-top:var(--space-2)">${btn("Add a project", "plus", "", `data-toggle="add:${d.name}"`)}</p></div>
+        <div><h4>What it holds now, of its limits</h4>${useLines(d)}
+          <p class="sm t2" style="margin-top:var(--space-2)">Paired ${d.paired} at home. Key <code>${d.fp}</code></p></div>
+        ${addProject(d)}
+      </div></li>`).join("");
+  return `<section class="list" aria-label="Devices"><div class="list-h"><h3>${ic("laptop", "s")}Devices <span>paired at home with <code>mulebox remote pair</code></span></h3><span class="num t2">3 trusted, 1 revoked</span></div>
+    <ul>${rows}<li><div class="row dev gone"><span class="who">${ic("laptop")}<b>${GONE.name}</b><small>${GONE.os}</small></span>
+      <span class="fact" style="grid-column:2 / -1">${ic("shield-off", "s")}${GONE.why}</span></div></li></ul></section>`;
+}
+
+function settings() {
+  const line = (name, control) => `<div class="line"><span>${name}</span>${control}</div>`;
+  return `<div class="settings">
+    <section class="setting"><h3>${ic("timer")}Away mode</h3><p>How long the way in stays open. It always ends by itself.</p>
+      ${line("When no length is given", step(12, "hours", "Hours when no length is given"))}${line("At most", step(7, "days", "Days at most"))}</section>
+    <section class="setting"><h3>${ic("globe")}Turning it on from outside</h3><p>Off, away mode can only be turned on at home. Turning it off works from anywhere, always.</p>
+      ${line("A paired device may turn away mode on from outside, with a code", sw(false, "Only at home", "Allow away mode to be turned on from outside"))}</section>
+    <section class="setting"><h3>${ic("key-round")}Device trust</h3><p>After either, the device is paired again at home.</p>
+      ${line("Ends when unused for", step(30, "days", "Days unused"))}${line("Ends in all after", step(90, "days", "Days in all"))}
+      ${line("Wrong codes", '<span class="num">5, then locked for 15 min</span>')}</section>
+    <section class="setting"><h3>${ic("sliders-horizontal")}Limits, for each device</h3><p>What one device may hold at once from away.</p>
+      ${line("Sessions", step(8, "", "Sessions"))}${line("Uploads at once", step(2, "", "Uploads at once"))}${line("Size of one upload", step("2.0", "GB", "Gigabytes per upload"))}
+      ${line("Jobs waiting in line", step(20, "", "Jobs waiting"))}${line("Logs followed", step(8, "", "Logs followed"))}</section>
+  </div>
+  <div class="save"><p>Raising a number, or allowing away mode from outside, asks a code from your authenticator app. Lowering asks none.</p>
+    <label>Code <input class="field num" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Six digit code"></label>${btn("Save", "", "primary")}</div>`;
+}
+
+const AUDIT = [
+  ["15:17:42", "alice-laptop", "<code>submit</code> <code>example-app</code>, snapshot <code>9c41e07a</code>", true, "Allowed. In line as job 4821 once its upload ends"],
+  ["15:12:03", "alice-desktop", "<code>fetch</code> <code>example-api</code>, job 4790", true, "Allowed. 906.4 MB, in progress"],
+  ["15:02:11", "alice-mini", "<code>submit</code> <code>example-docs</code>", false, "Refused: the project is not on its list (<code>remote.code_needed</code>). Nothing was uploaded"],
+  ["14:58:20", "alice-laptop", "<code>node_settings</code>", false, "Refused: allowed on the LAN only (<code>remote.not_allowed</code>)"],
+  ["14:40:07", "alice-laptop", "A code to add <code>example-site</code>", false, "Refused: wrong code, 2 of 5 (<code>remote.code_wrong</code>)"],
+  ["14:31:55", "alice-laptop", "<code>logs</code> <code>example-app</code>, job 4820", true, "Allowed. Still following"],
+  ["09:30:12", "at home", "Away mode on, from <code>192.168.1.50</code>", true, "Allowed with a code. Until 21:30"],
+];
+function audit() {
+  return `<section class="list" aria-label="Audit log"><div class="list-h"><h3>${ic("scroll-text", "s")}Audit log <span>every request from away: who, what, allowed or refused. Never the content</span></h3>
+      <span class="seg" role="radiogroup" aria-label="Show"><button type="button" role="radio" aria-checked="true">All</button><button type="button" role="radio" aria-checked="false">Refused</button></span></div>
+    <ul>${AUDIT.map(([at, who, said, ok, verdict]) => `<li class="row audit"><time>${at}</time><b>${who}</b><span class="said">${said}</span>
+      <span class="verdict">${ic(ok ? "check" : "ban", "s status")}<span${ok ? ' class="t2"' : ""}>${verdict}</span></span></li>`).join("")}</ul>
+    <p class="empty">Today, 7 of 212. Kept as long as the job history. ${btn("Show earlier", "")}</p></section>`;
+}
+const CHANGES = [
+  ["pencil", "<b>Away mode on until 21:30.</b> Switched on by hand", "From <code>alice-laptop</code> at home, with a code. Ends by itself.", "today 09:30", ""],
+  ["pencil", "<b>alice-laptop may run compose jobs of <code>example-app</code> from away.</b> Allowed by hand", "On this dashboard, with a code.", "yesterday 18:04", "Undo: take it back"],
+  ["pencil", "<b>Uploads at once, for each device: 3 to 2.</b> Changed by hand", "On this dashboard. Lowering asked no code.", "Dec 7, 11:20", ""],
+  ["shield-off", "<b>alice-old-laptop revoked.</b>", "On this dashboard. 1 session closed, no job was waiting.", "Nov 30, 08:15", ""],
+];
+function changes() {
+  return `<section class="list" aria-label="Settings history"><div class="list-h"><h3>${ic("history", "s")}Settings history <span>every change to remote access, newest first</span></h3></div>
+    <ul>${CHANGES.map(([icon, title, how, at, undo]) => `<li class="row change">${ic(icon, "status")}<div class="stack" style="gap:var(--space-1)"><p>${title}</p><p class="sm t2">${how}</p>${
+      undo ? `<p>${btn(undo, "undo-2")}</p>` : ""}</div><time>${at}</time></li>`).join("")}</ul></section>`;
+}
+
+function away(q) {
+  if (q.s === "lan") {
+    return `<div class="away"><div class="state"><b>Away mode is off</b><span class="t2">The node is reached on the LAN only.</span></div>
+      <p class="sm t2">Last on Dec 8, 09:10 to 19:00.</p>
+      <div class="acts save"><span class="step">For ${step(12, "hours", "Hours")}</span><label>Code <input class="field num" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="Six digit code"></label>${btn("Turn on", "globe", "primary")}</div></div>`;
+  }
+  return `<div class="away"><div class="state"><b>Away mode is on until 21:30</b><span class="t2 num">6 h 12 min left</span></div>
+    <div class="time"><span class="t2 num">09:30</span>${meter(48, "", "5 h 48 min of 12 h gone")}<span class="t2 num">21:30</span></div>
+    <p class="sm t2">Turned on from <b style="color:var(--text-1)">alice-laptop</b> at home. It ends by itself.</p>
+    <div class="acts">${btn("Turn off now", "house")}${btn("Extend", "timer", "", 'title="Asks a code"')}</div></div>`;
+}
+const RELAY = {
+  on: ["check", "Connected", "since 14:02"], unreachable: ["unplug", "Unreachable", "since 15:04, next try in 20 s"], lan: ["house", "Not dialled", "the gateway stays silent while away mode is off"],
+};
+const vps = () => `<p class="fact">${ic("circle-dashed", "s")}<span><b style="color:var(--text-1)">VPS not checked.</b> The node cannot look at the VPS itself. From a dev machine:</span></p>${cmd("mulebox relay check m.example.com --vps vps-1")}`;
+
+// Option A: one panel, like Storage.
+function pageA(q) {
+  const [icon, word, more] = RELAY[q.s];
+  return `<section class="panel" aria-label="Remote access"><header class="panel-h"><h2 class="strong">${ic("globe")}Remote access</h2><span class="note num">${q.s === "lan" ? "LAN only" : "Away until 21:30"}</span></header>
+    <div class="panel-b stack">
+      <div class="facts3">
+        <section class="card"><h3>${ic("timer", "s")}Away mode</h3>${away(q)}</section>
+        <section class="card"><h3>${ic("cloud", "s")}Relay</h3><p><b>${word}</b> <span class="t2">${more}</span></p><p class="sm t2">The node's own link to <code>m.example.com</code>. Devices reach it there.</p></section>
+        <section class="card"><h3>${ic("server", "s")}The VPS behind it</h3>${vps()}</section>
+      </div>
+      ${activeNow(q)}${deviceRows()}
+      <section class="list on-1" aria-label="Settings"><div class="list-h"><h3>${ic("sliders-horizontal", "s")}Settings <span>defaults you can change</span></h3></div><div class="stack" style="padding-top:var(--space-3)">${settings()}</div></section>
+      ${audit()}${changes()}
+    </div></section>`;
+}
+
+// Option B: the route, then tabs.
+function pageB(q) {
+  const [icon, word, more] = RELAY[q.s];
+  const up = q.s === "on";
+  const inner = q.s === "on" ? ["on", "check", "3 connected", "8 sessions at most each"] : q.s === "unreachable" ? ["idle", "minus", "None connected", "nothing gets through"] : ["idle", "minus", "None connected", "away mode is off"];
+  const outer = q.s === "on" ? "on" : q.s === "unreachable" ? "down" : "idle";
+  const tab = q.tab || "devices";
+  const tabs = [["devices", "Devices", 3], ["settings", "Settings"], ["audit", "Audit log"], ["changes", "Settings history"]];
+  return `<section class="panel" aria-label="Remote access"><header class="panel-h"><h2 class="strong">${ic("globe")}Remote access</h2><span class="note num">${q.s === "lan" ? "LAN only" : "Away until 21:30"}</span></header>
+    <div class="panel-b stack">
+      <div class="route">
+        <section class="station"><h3>${ic("laptop")}Devices away</h3>
+          <p class="sm t2">${up ? "alice-laptop, alice-desktop, alice-mini" : "3 trusted, none connected"}</p>
+          <p class="sm t2">A device speaks only mulebox's job messages. No shell, no home network.</p></section>
+        <div class="link ${inner[0]}"><span class="knot">${ic(inner[1], "s status")}</span><b>${inner[2]}</b><span class="t2">${inner[3]}</span></div>
+        <section class="station"><h3>${ic("cloud")}Relay <small class="mono">m.example.com</small></h3>
+          <p class="sm t2">Passes sealed bytes between the two sides. It can read none of them.</p>${vps()}</section>
+        <div class="link ${outer}"><span class="knot">${ic(icon, "s status")}</span><b>${word}</b><span class="t2">${more}</span></div>
+        <section class="station"><h3>${ic("house")}build-1 <small>at home, the gateway</small></h3>${away(q)}</section>
+      </div>
+      ${activeNow(q)}
+    </div></section>
+  <section class="panel" id="tabs" aria-label="Devices, settings and logs">
+    <div class="tabs" role="tablist">${tabs.map(([id, name, n]) => `<button type="button" role="tab" aria-selected="${id === tab}" data-tab="${id}">${name}${n ? `<span class="count num">${n}</span>` : ""}</button>`).join("")}</div>
+    <div class="panel-b">
+      <div data-body="devices"${tab === "devices" ? "" : " hidden"}>${deviceRows().replace('<div class="list-h">', '<div class="list-h" style="padding-top:0">')}</div>
+      <div data-body="settings" class="stack on-1"${tab === "settings" ? "" : " hidden"}>${settings()}</div>
+      <div data-body="audit"${tab === "audit" ? "" : " hidden"}>${audit()}</div>
+      <div data-body="changes"${tab === "changes" ? "" : " hidden"}>${changes()}</div>
+    </div></section>`;
+}
+
+// Option C: settings beside, a card per device.
+function pageC(q) {
+  const [icon, word, more] = RELAY[q.s];
+  const cards = DEVICES.map((d) => `<article class="dcard"><div class="foot"><span class="who">${ic("laptop")}<b>${d.name}</b><small>${d.os}</small></span><span class="sm t2 num">used ${d.used}</span></div>
+      <div class="time"><span class="t2">Trust</span>${meter(Math.round(d.left / 0.9), d.soon ? "warn" : "", `${d.left} of 90 days left`)}<span class="num">${d.left} days left</span></div>
+      <p class="fact">${d.soon ? ic("triangle-alert", "s status warn-i") : ic("key-round", "s")}<span>${d.soon ? `Ends ${d.ends}. Pair it again at home before then.` : `Until ${d.ends}, or 30 days unused`}</span></p>
+      <hr>${d.projects.map(([name, compose]) => `<div class="line"><span>${ic("folder", "s")}<code>${name}</code></span>${sw(compose, "Compose", `Compose jobs of ${name} from away`)}</div>`).join("")}
+      <hr><div class="line"><span class="t2">Holds now</span><span class="num">${d.use[0]} of 8 sessions, ${d.use[2]} of 20 jobs</span></div>
+      <div class="foot">${btn("Add a project", "plus")}${btn("Revoke", "shield-off", "danger")}</div></article>`).join("");
+  return `<div class="cols">
+    <div class="stack">
+      <section class="panel"><header class="panel-h"><h2>${ic("timer", "s")}Away mode</h2></header><div class="panel-b">${away(q)}</div></section>
+      <section class="panel"><header class="panel-h"><h2>${ic("cloud", "s")}Relay</h2><span class="note mono">m.example.com</span></header>
+        <div class="panel-b stack" style="gap:var(--space-2)"><p class="fact">${ic(icon, "s status")}<span><b style="color:var(--text-1)">${word}</b> ${more}</span></p>${vps()}</div></section>
+      ${settings()}
+    </div>
+    <div class="stack">
+      <section class="panel"><div class="panel-b">${activeNow(q).replace('<div class="list-h">', '<div class="list-h" style="padding-top:0">')}</div></section>
+      <section class="panel"><header class="panel-h"><h2 class="strong">${ic("laptop")}Devices</h2><span class="note num t2">3 trusted, 1 revoked</span></header>
+        <div class="panel-b stack"><div class="dcards">${cards}</div>
+          <p class="fact">${ic("shield-off", "s")}<span><b>${GONE.name}</b>. ${GONE.why}</span></p></div></section>
+      <section class="panel"><div class="panel-b stack">
+        <span class="seg" role="radiogroup" aria-label="Log"><button type="button" role="radio" aria-checked="true">Audit log</button><button type="button" role="radio" aria-checked="false">Settings history</button></span>
+        ${audit()}</div></section>
+    </div></div>`;
+}
+
+// ---------- The Queue page: strip lines and job cards ----------
+const STRIP = `<section class="strip" role="status" aria-label="Remote access"><ul>
+  <li>${ic("triangle-alert", "status warn-i")}<p><b>Away mode is on, but the relay cannot be reached.</b> <span class="t2">No device can connect from outside. The node last reached <code>m.example.com</code> at 15:04 and tries again every 20 s. If it stays down, check the VPS from a dev machine: <code>mulebox relay check m.example.com --vps vps-1</code></span></p>${btn("Open Remote access")}${btn("Turn off away mode", "house")}</li>
+  <li>${ic("triangle-alert", "status warn-i")}<p><b>alice-desktop's trust ends in 3 days, on Dec 12.</b> <span class="t2">After that it is refused from away until it is paired again, which works only at home: <code>mulebox remote pair</code> on alice-desktop.</span></p>${btn("Show the device")}</li>
+  <li>${ic("triangle-alert", "status warn-i")}<p><b>Away mode ends in 6 min, while alice-desktop is fetching files.</b> <span class="t2">212.4 MB of 906.4 MB have arrived, about 19 min are left. The fetch stops at 21:30 and goes on from where it stopped the next time away mode is on.</span></p>${btn("Extend by 1 hour", "timer", "", 'title="Asks a code"')}</li>
+</ul></section>`;
+
+const jcard = (name, branch, id, source, stage, time, pct, cores, via) => `<article class="jcard">${ic("loader-circle", "m status spin")}
+    <div class="body"><b>${name}</b>
+      <span class="jline"><span class="mono">${ic("git-branch", "s")}${branch}</span><span class="mono">${id}</span></span>
+      <span class="jline">${source}<span>${stage}</span><span class="num">${time}</span></span>
+      ${via ? `<span class="jline via"><span title="Sent through the relay from ${via}. It runs in a container with no way into the home network.">${ic("globe", "s")}Submitted via relay, <b>${via}</b></span></span>` : ""}
+      <div class="cores"><span class="t2">Cores</span>${meter(pct, "", `Cores: ${cores}`)}<span class="num">${cores}</span></div></div>
+    <button class="ib bare" type="button" aria-label="More for ${name}" style="color:var(--text-1)">${ic("ellipsis")}</button></article>`;
+const wrow = (pos, name, branch, via, waited) => `<li class="wrow"><span class="pos num">${pos}</span>
+    <div class="said"><b>${name}</b><span class="mono t2">${branch}</span>
+      ${via ? `<span class="jline via" style="flex-basis:100%"><span>${ic("globe", "s")}Submitted via relay, <b>${via}</b></span></span>` : `<span class="jline"><span>${ic("laptop", "s")}macOS</span></span>`}</div>
+    <span class="sm t2 num">waiting ${waited}</span></li>`;
+const QUEUE = `<section class="panel" aria-label="Jobs"><header class="panel-h"><h2 class="strong">Jobs</h2><span class="note num t2">build-1: 2 running, 2 waiting</span></header>
+  <div class="panel-b lane">
+    <div><h3>Running</h3><div class="jcards">
+      ${jcard("example-app / check", "fix-login", "4819", `<span>${ic("laptop", "s")}macOS</span>`, "test", "2:14 of 3:10", 44, "3.5 cores", "alice-laptop")}
+      ${jcard("example-api / check", "main", "4818", `<span>${ic("laptop", "s")}Linux</span>`, "lint", "0:41 of 1:05", 19, "1.5 cores", "")}</div></div>
+    <div><h3>Waiting in line</h3><ul>
+      ${wrow(1, "example-app / check", "fix-login", "alice-laptop", "0:52")}
+      ${wrow(2, "example-site / build", "main", "", "0:20")}</ul></div>
+  </div></section>`;
+
+const SIGNIN = `<main class="signin"><form onsubmit="return false"><a class="brand" href="#">${LOGO}mulebox</a>
+  <label>Password <input class="field wide" type="password" autocomplete="off"></label>${btn("Sign in", "", "primary")}</form></main>`;
+
+// ---------- Which screen ----------
+const params = new URLSearchParams(location.search);
+if (params.has("v")) {
+  const q = { v: params.get("v"), t: params.get("t"), m: Number(params.get("m") || 1), s: params.get("s") || "on", p: params.get("p") || "b", tab: params.get("tab") };
+  if (q.t) document.documentElement.dataset.theme = q.t;
+  document.documentElement.classList.add("frame");
+  const screen = document.getElementById("screen");
+  if (q.v === "marks") {
+    screen.innerHTML = `<div class="states">${Object.keys(STATES).map((s) =>
+      `<figure><figcaption><b>${STATES[s].cap}</b>${STATES[s].tip ? `. Tooltip: ${STATES[s].tip.replace(" Open Remote access", "")}` : ""}</figcaption>${header({ ...q, s, page: "queue" })}</figure>`).join("")}</div>`;
+  } else if (q.v === "signin") {
+    screen.innerHTML = SIGNIN;
+  } else if (q.v === "queue") {
+    screen.innerHTML = `${header({ ...q, s: "unreachable", page: "queue", oos: 3 })}<main class="main">${STRIP}${TOP}${QUEUE}</main>`;
+  } else {
+    const page = { a: pageA, b: pageB, c: pageC }[q.p];
+    screen.innerHTML = `${header({ ...q, page: "" })}<main class="main">${TOP}${page(q)}</main>`;
+  }
+  screen.hidden = false;
+  // The little that answers a press: open a device, ask before a revoke, add a project, switch a tab or a switch.
+  screen.addEventListener("click", (event) => {
+    const el = event.target.closest("[data-toggle], [data-tab], [role=switch], [role=radio]");
+    if (!el) return;
+    if (el.dataset.toggle) {
+      const [kind, name] = el.dataset.toggle.split(":");
+      const scope = el.closest("li") || screen;
+      const box = scope.querySelector(`[data-${kind}="${name}"]`);
+      if (kind === "add") scope.querySelector(`[data-open="${name}"]`).hidden = false;
+      if (box) box.hidden = !box.hidden;
+      if (kind === "open") el.setAttribute("aria-expanded", String(!box.hidden));
+    } else if (el.dataset.tab) {
+      for (const tab of screen.querySelectorAll("[data-tab]")) tab.setAttribute("aria-selected", String(tab === el));
+      for (const body of screen.querySelectorAll("[data-body]")) body.hidden = body.dataset.body !== el.dataset.tab;
+    } else if (el.getAttribute("role") === "switch") {
+      el.setAttribute("aria-checked", String(el.getAttribute("aria-checked") !== "true"));
+    } else {
+      for (const part of el.parentElement.children) part.setAttribute("aria-checked", String(part === el));
+    }
+  });
+  if (location.hash === "#tabs") document.getElementById("tabs")?.scrollIntoView();
+}
+else {  // only the top page loads the screens: each is this page again, which must not load them too
+  const theme = params.get("t") || "";
+  const frames = [...document.querySelectorAll("iframe[data-src]")];
+  const load = (t) => {
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    for (const part of document.querySelectorAll("#theme button")) part.setAttribute("aria-checked", String(part.dataset.t === t));
+    for (const frame of frames) {
+      const [path, hash] = frame.dataset.src.split("#");
+      frame.loading = "lazy";
+      frame.src = `${path}${t ? `&t=${t}` : ""}${hash ? `#${hash}` : ""}`;
+    }
+  };
+  document.getElementById("theme").addEventListener("click", (event) => { const part = event.target.closest("button"); if (part) load(part.dataset.t); });
+  load(theme);
+}
+</script>
+</body>
+</html>

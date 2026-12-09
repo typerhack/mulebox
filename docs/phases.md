@@ -337,6 +337,11 @@ from the skill alone.
       Stage 2 built 2026-12-09 (1.94.0), with tests: the permission per device and project in the
       gateway (`mulebox remote projects --compose-on`, one code; off with none), compose jobs
       from away then walled on workers offering `walled-compose` (compose_walled.py).
+      Seen 2026-12-09 (1.95.0) on the real node with real Docker, the walls asked for from home
+      (`needs: [isolated, walled, walled-compose]`): the job reached its service by name directly
+      and PyPI through the proxy; the router and the node refused directly and by the proxy; the
+      service itself could not reach the router; nothing left behind. Open: the same through the
+      relay with the owner's permission, and stage 3.
 - [x] M27.9 Away mode from the dev machine, both locks with one command (2026-12-08, 1.79.1)
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
