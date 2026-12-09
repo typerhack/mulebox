@@ -174,6 +174,7 @@ it does not help. An error with no code:
 | `relay.home` | 4 | no home has that name, or one has it already | `mulebox relay home list` shows the homes; `--replace` gives one a new token | you |
 | `relay.state` | 1 | the relay's folder or homes file is missing or unsafe | for the owner: `mulebox relay install` again makes /var/lib/mulebox-relay (mode 700, the relay's user) | the user |
 | `relay.listen` | 1 | the relay could not listen on its address | another program holds the port: give `mulebox relay install --port <port>` | you |
+| `relay.docker` | 1 | the relay in Docker cannot be had: Docker missing or not running, or no image for this version | for the owner: install and start Docker, or give `--image`; or install the relay as a program (leave out `--docker`); docs/relay.md, In Docker | the user |
 | `relay.failed` | 1 | a step of the relay's install or service failed | read the message; `mulebox relay status` and `journalctl -u mulebox-relay` on the VPS show the relay's state | you |
 
 ## The dashboard

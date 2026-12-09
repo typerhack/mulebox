@@ -10,8 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from mulebox.relay import apply, binary, certs, cloudflare, inspect, names, nginx, paths, \
-    webserver
+from mulebox.relay import apply, binary, certs, cloudflare, docker, inspect, names, nginx, \
+    paths, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan
 from mulebox.relay.plan_install import Want, build
@@ -34,13 +34,20 @@ class Options:
     binary: str | None = None
     cloudflare_ips: str | None = None
     owner: str | None = None      # whose sudo rule (sudo_rule.py); None: root's own, no rule
+    docker: bool = False          # the relay's image in Docker (docker.py)
+    image: str | None = None      # with docker: an image in place of the release's
 
 
 def make_plan(opts: Options, system: System, version: str,
-              fetch_ips: cloudflare.Fetch | None = None) -> tuple[Plan, Want]:
+              fetch_ips: cloudflare.Fetch | None = None, get=None) -> tuple[Plan, Want]:
     """What install would do, from what the VPS has now. Changes nothing."""
     if bool(opts.cert) != bool(opts.key):
         raise RelayError("--cert and --key go together", error_code="usage.invalid")
+    if opts.image and not opts.docker:
+        raise RelayError("--image goes with --docker", error_code="usage.invalid")
+    if opts.docker and opts.binary:
+        raise RelayError("--binary is for the relay as a program; with --docker, --image",
+                         error_code="usage.invalid")
     if not 1024 <= opts.port <= 65535:
         raise RelayError(f"--port {opts.port} is not a port above 1023",
                          error_code="usage.invalid")
@@ -50,12 +57,16 @@ def make_plan(opts: Options, system: System, version: str,
                          error_code="relay.name", fix="leave out `--cdn`, or give `--name`")
     ranges = _ranges(opts, fetch_ips)
     found = inspect.facts(system, name, opts.web, ranges, opts.cert)
-    program, ok = _program(opts, system, version)
+    if opts.docker:
+        image = docker.choose(version, opts.image, get)
+        program, ok = f"the image {image}", True
+    else:
+        image, (program, ok) = "", _program(opts, system, version)
     want = Want(name, sslip, found["web"], opts.cdn, opts.port, opts.cert, opts.key,
                 opts.email, tuple(ranges) if opts.cdn == "cloudflare" else (), program, ok,
-                opts.owner)
+                opts.owner, opts.docker, image)
     plan = build(want, system, found, version)
-    if binary.found(system) == "":
+    if not opts.docker and binary.found(system) == "":
         plan.refuse("relay.conflict", f"{paths.BINARY} is there and is not mulebox's relay",
                     "move it away; mulebox puts its own program there")
     return plan, want
@@ -65,7 +76,7 @@ def install(opts: Options, system: System, version: str, say: Say, expect: str |
             fetch_ips: cloudflare.Fetch | None = None, get=None) -> Plan:
     """Carries out the plan; the plan it carried out."""
     require_root(system)
-    plan, want = make_plan(opts, system, version, fetch_ips)
+    plan, want = make_plan(opts, system, version, fetch_ips, get)
     plan.stop()
     if expect and expect != plan.digest:
         raise RelayError(f"the VPS changed since the plan {expect} was made (it is {plan.digest} "
@@ -134,8 +145,12 @@ def from_record(system: System, record: dict, **more) -> Options:
     cert = key = None
     if record.get("certificate") == "given":
         cert, key = (str(system.layout.at(p)) for p in certs.given_paths(record["name"]))
+    docker_image = record.get("image") if record.get("docker") else None
+    if docker_image and docker.PINNED.fullmatch(docker_image):
+        docker_image = None  # the release's own: this mulebox's
     return Options(name=record["name"], web=record.get("web"), cdn=record.get("cdn", "none"),
-                   port=record.get("port", paths.PORT), cert=cert, key=key, **more)
+                   port=record.get("port", paths.PORT), cert=cert, key=key,
+                   docker=bool(record.get("docker")), image=docker_image, **more)
 
 
 def refresh_cloudflare(system: System, say: Say, file: str | None, version: str,

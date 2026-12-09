@@ -128,7 +128,18 @@ Only after the user has said to release.
    tag, making the release if there is none; a file already there is never replaced. `mulebox
    setup` downloads its own version's from there (install.md, Pairing a dev machine), so a
    version that is to have remote access is released before it is set up. Check one with `gh
-   attestation verify <file> --repo typerhack/mulebox`. Its notes job writes the release's text
+   attestation verify <file> --repo typerhack/mulebox`. Its image job makes the relay's image
+   (crates/mulebox-relay/Dockerfile: no base image, the binary and an empty folder, nothing
+   compiled or run) from the two Linux archives the build jobs attested, checked against their
+   SHA-256, one image per chip and their index, pushed to `ghcr.io/typerhack/mulebox-relay:<version>`
+   with an attestation of the index's digest stored beside it in the registry, and writes
+   `mulebox-relay-<version>-image.txt` (`ghcr.io/typerhack/mulebox-relay@sha256:<digest>`) with
+   its `.sha256`, which the publish job puts on the release; `mulebox relay install --docker`
+   pulls exactly that digest (relay.md, In Docker). A tag pushed again keeps the image already
+   there. Check it with `gh attestation verify
+   oci://ghcr.io/typerhack/mulebox-relay@sha256:<digest> --repo typerhack/mulebox`. The package
+   on GitHub is made public once, by hand, after the first release that has it (the package's
+   settings), or a VPS cannot pull it. Its notes job writes the release's text
    (tools/release_notes.py: which file is for which machine, how to check one, and every
    PROJECT_LOG.md entry since the release before), which the publish job puts on the release;
    building every program from source is [building.md](building.md). The workflow can also be

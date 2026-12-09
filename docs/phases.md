@@ -284,7 +284,7 @@ from the skill alone.
       `uninstall` left every nginx file as it was and the other site answering. Found there and
       fixed 1.95.5: a second install with the plan's own `--expect` always refused. Open: the
       same on the owner's VPS.
-- [ ] M27.13 The relay as a Docker image (the user's ask, 2026-12-06): a small image of the relay
+- [~] M27.13 The relay as a Docker image (the user's ask, 2026-12-06): a small image of the relay
       published with each release (GitHub's container registry, signed and with build provenance
       like the binaries), and `mulebox relay install --docker` running it in place of the system
       user and service: no shell in the image, a read-only root, its own user, no capabilities,
@@ -292,6 +292,16 @@ from the skill alone.
       the relay still sits behind nginx or Caddy. Plan, check and uninstall the same. Done when: on
       a real VPS, install with `--docker`, the check passes, and uninstall leaves no container,
       image, volume or file of it.
+      Built 2026-12-09 (1.96.0), with tests: binaries.yml's image job (from the attested musl
+      binaries, attested in the registry, its digest in a file on the release), `relay plan|install
+      --docker` (relay/docker.py, docker_plan.py) with a thin systemd service around `docker run
+      --rm` on the VPS's network (the relay keeps to the loopback; no port published), homes and
+      away mode's end through the image on the volume. Seen on a Mac's Docker with v1.95.0's
+      released binary in the image and install's exact flags behind a throwaway nginx: the 404s,
+      a home's real token answered 101, no shell, uid 65532, a read-only root, no capabilities,
+      the homes kept across a new container, away mode's end stopping it with exit 0. Open: the
+      first release with the image (its package made public once on GitHub), then the done-when
+      on a real VPS (with `uninstall --purge`, as plain uninstall keeps the homes' volume).
 - [x] M27.6 The coordinator's gateway (2026-12-07, 1.71.2)
 - [~] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two

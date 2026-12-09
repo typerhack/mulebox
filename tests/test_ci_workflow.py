@@ -218,7 +218,7 @@ def test_binaries_go_on_the_tags_release_from_a_job_that_runs_no_code():
 
     workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
     job = workflow["jobs"]["publish"]
-    assert job["needs"] == ["build", "notes"]
+    assert job["needs"] == ["build", "image", "notes"]
     assert job["if"] == "startsWith(github.ref, 'refs/tags/v')"
     # The notes job runs the repository's script, so it may only read (tools/release_notes.py).
     assert workflow["jobs"]["notes"]["permissions"] == {"contents": "read"}
@@ -230,3 +230,23 @@ def test_binaries_go_on_the_tags_release_from_a_job_that_runs_no_code():
     # The builds setup downloads (common/rust_release.py) are the ones the workflow makes.
     built = {entry["target"] for entry in workflow["jobs"]["build"]["strategy"]["matrix"]["include"]}
     assert set(rust_release.TARGETS.values()) == built
+
+
+def test_the_relays_image_is_made_from_the_attested_binaries_and_named_by_digest():
+    from mulebox.relay import docker
+
+    workflow = load(REPO / ".github" / "workflows" / "binaries.yml")
+    job = workflow["jobs"]["image"]
+    assert job["needs"] == "build" and job["if"] == "startsWith(github.ref, 'refs/tags/v')"
+    assert job["permissions"] == {"contents": "read", "packages": "write", "id-token": "write",
+                                  "attestations": "write"}
+    script = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "sha256sum --check" in script and "cargo" not in script
+    assert docker.REPOSITORY in script and docker.image_file("$version") in script
+    attest = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/attest-"))
+    assert attest["with"]["subject-name"] == docker.REPOSITORY
+    assert attest["with"]["push-to-registry"] is True
+    dockerfile = (REPO / "crates" / "mulebox-relay" / "Dockerfile").read_text(encoding="utf-8")
+    assert "FROM scratch" in dockerfile
+    assert not any(line.startswith("RUN") for line in dockerfile.splitlines())
+    assert f"USER {docker.UID}:{docker.UID}" in dockerfile

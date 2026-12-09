@@ -7,7 +7,7 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, nginx, paths, sudo_rule, unit, webserver
+from mulebox.relay import certs, docker, docker_plan, nginx, paths, sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -27,27 +27,35 @@ class Want:
     program: str            # where the program comes from, as said in the plan
     program_ok: bool        # the program there is this version already
     owner: str | None = None  # the user whose sudo rule switches the relay (sudo_rule.py)
+    docker: bool = False    # the relay's image in Docker, in place of the user and program
+    image: str = ""         # with docker: the image, by its digest for the release's
 
 
 def build(want: Want, system: System, found: dict, version: str) -> Plan:
     plan = Plan("install", found)
     _refusals(plan, want, system, found)
+    path = docker_plan.refusals(plan, system, found, want.docker)
     if plan.refusals:
         return plan
     files = _Files(system, plan)
     web = webserver.layout(system, want.web)
-    made_user = not has_user(system)
+    made_user = not want.docker and not has_user(system)
     if made_user:
         plan.steps.append(Step("user", paths.USER, why="the relay runs as its own user"))
-    files.folder(paths.STATE, 0o700, owner=paths.USER)
+    if path:
+        docker_plan.install_steps(plan, system, path, want.image)
+        if plan.refusals:
+            return plan
+    else:
+        files.folder(paths.STATE, 0o700, owner=paths.USER)
     files.folder(paths.ETC, 0o755)
-    if not want.program_ok:
+    if not path and not want.program_ok:
         plan.steps.append(Step("program", paths.BINARY, want.program, 0o755))
     files.write(paths.SETTINGS, unit.settings(want.port), 0o644)
-    if files.write(paths.UNIT, unit.service(), 0o644):
+    if files.write(paths.UNIT, docker.unit(path, want.image) if path else unit.service(), 0o644):
         plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                                undo=("systemctl", "daemon-reload")))
-    _sudo_rule(plan, want, system, files, found)
+    _sudo_rule(plan, want, system, files, found, path)
     cert, key, fetch = _certificate(want, found, files)
     site = Site(want.name, want.port, cdn_ranges=want.ranges, ipv6=_ipv6(system),
                 acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
@@ -68,16 +76,21 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
               "certificate": found["certificate"]["mode"], "files": sorted(set(files.ours)),
               "import": web.import_into or "",
               "made_user": made_user or bool((found.get("installed") or {}).get("made_user"))}
+    if path:
+        record.update(docker=True, image=want.image, docker_path=path)
     files.write(paths.INSTALLED, json.dumps(record, indent=2) + "\n", 0o644, record=True)
     relay_parts = (paths.BINARY, paths.SETTINGS, paths.UNIT)
     if any(s.path in relay_parts and not s.maybe for s in plan.steps):
         plan.steps.append(Step("later", argv=("systemctl", "try-restart", paths.SERVICE),
                                why="a relay that is on takes the change; one that is off stays "
                                "off"))
+    if path:
+        docker_plan.replaced(plan, found, path, want.image)
     return plan
 
 
-def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: dict) -> None:
+def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: dict,
+               docker_path: str | None) -> None:
     """The owner's rule to switch the relay with no password, checked by sudo's own visudo. An
     install with no owner (as root) keeps a rule an earlier one wrote, and still lists it, so
     uninstall takes it away."""
@@ -94,7 +107,8 @@ def _sudo_rule(plan: Plan, want: Want, system: System, files: "_Files", found: d
                              "password; `mulebox away` then cannot switch it")
         return
     before = len(plan.steps)
-    files.write(sudo_rule.PATH, sudo_rule.text(want.owner, sudo_rule.systemctl(system)), 0o440)
+    files.write(sudo_rule.PATH, sudo_rule.text(want.owner, sudo_rule.systemctl(system),
+                                               docker_path), 0o440)
     if len(plan.steps) > before:  # unread without root: its check is as uncertain as it is
         plan.steps.append(Step("check", argv=sudo_rule.check_argv(), maybe=plan.steps[-1].maybe,
                                why="sudo's own check of the rule"))

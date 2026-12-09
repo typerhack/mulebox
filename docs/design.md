@@ -2243,6 +2243,31 @@ reports in its status file).
 
 
 - **nginx's default server.** With no `default_server` on a port, nginx answers every name no site claims with the first server block it loads, in file name order. The relay's file is `zz-mulebox-relay.conf`, so it loads after the owner's sites and never becomes that default (tests/relay/test_paths.py). Caddy has no such fallback: a site answers only its own name.
+
+### The relay as a Docker image (M27.13, the user's ask, 2026-12-06)
+
+`mulebox relay install --docker` runs the relay as an image in place of a system user and a
+program (docs/relay.md, In Docker; mulebox/relay/docker.py). The image is the release's static
+musl binary on no base image (no shell, no other program), user 65532, built by binaries.yml from
+the binaries it attested and attested itself; the release names it by digest in a file install
+checks like the binaries, so the VPS runs exactly that image. Decided while building it:
+
+- **A thin systemd service around `docker run --rm`, not Docker's restart policy.** `on`, `off`,
+  `status`, `check --here` and the sudo rule behind `mulebox away` stay the same commands, the
+  relay stays off after the VPS restarts (Docker's `unless-stopped` would start it again), and
+  systemd's `Restart=on-failure` restarts it after a failure but not after away mode's end, which
+  exits 0.
+- **The VPS's network, not a published port.** The relay refuses any address but the loopback
+  (config.rs), and nginx passes the client's address in a header, so sharing the VPS's network
+  keeps the same binary, settings and check, publishes nothing, and adds no Docker firewall rule
+  (a port published on 127.0.0.1 was reachable from the LAN's neighbours before Docker 28). The
+  container is read-only with no capabilities, so it can only listen and write its volume.
+- **Homes and away mode through the image.** `home add|list|remove` and `until` run the image on
+  the volume with no network, so they work with the relay off, before away mode starts it. For
+  `until`, install names the image `mulebox-relay:installed`, so the owner's sudo rule allows one
+  fixed `docker run` line; `mulebox away` tries the program's line first, then that one, so the
+  dev machine need not know how the VPS runs the relay.
+
 ### The gateway as built (M27.6, 1.70.0)
 
 `mulebox-gateway serve` (crates/mulebox-gateway, `serve/`), a systemd service as the

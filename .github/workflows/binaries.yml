@@ -10,6 +10,11 @@ name: binaries
 # - The right to write the release only for the publish job, which runs nothing from the
 #   repository: it checks out nothing and only uploads the files the build jobs made, and the
 #   notes the notes job wrote (tools/release_notes.py, read-only rights) as the release's text.
+# - The relay's image (M27.13, crates/mulebox-relay/Dockerfile) is made by the image job from
+#   the two Linux binaries the build jobs attested, never compiled again, pushed to GitHub's
+#   container registry with its own attestation, and named by its digest in a file on the release
+#   (`mulebox-relay-<version>-image.txt`), which `mulebox relay install --docker` reads. Only that
+#   job may write packages; it runs no code of the repository (the Dockerfile has no RUN).
 # - Actions pinned to a full commit.
 
 on:
@@ -84,6 +89,69 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  image:
+    name: relay image
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: binaries-*-linux-musl
+          path: dist/
+          merge-multiple: true
+      - name: The two Linux binaries, checked, as the image's context
+        run: |
+          version=$(cat VERSION)
+          (cd dist && sha256sum --check --strict -- mulebox-relay-*.sha256)
+          mkdir -p ctx/linux/amd64 ctx/linux/arm64 ctx/state
+          tar -xzf "dist/mulebox-relay-$version-x86_64-unknown-linux-musl.tar.gz" -C ctx/linux/amd64 mulebox-relay
+          tar -xzf "dist/mulebox-relay-$version-aarch64-unknown-linux-musl.tar.gz" -C ctx/linux/arm64 mulebox-relay
+      # A tag pushed again (history rewritten in UTC) keeps the image a release already names.
+      - name: Build and push, one image per chip and their index
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          image=ghcr.io/typerhack/mulebox-relay
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          if ! docker buildx imagetools inspect "$image:$version" > /dev/null 2>&1; then
+            for arch in amd64 arm64; do
+              docker build --platform "linux/$arch" --provenance=false \
+                -f crates/mulebox-relay/Dockerfile -t "$image:$version-$arch" ctx
+              docker push "$image:$version-$arch"
+            done
+            docker buildx imagetools create -t "$image:$version" "$image:$version-amd64" "$image:$version-arm64"
+          fi
+          digest=$(docker buildx imagetools inspect "$image:$version" --format '{{json .Manifest}}' | jq -r .digest)
+          grep -Eq '^sha256:[0-9a-f]{64}$' <<< "$digest"
+          test "$(docker run --rm --pull always "$image@$digest" --version)" = "mulebox-relay $version"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          mkdir image
+          file="mulebox-relay-$version-image.txt"
+          echo "$image@$digest" > "image/$file"
+          (cd image && shasum -a 256 "$file" > "$file.sha256")
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-name: ghcr.io/typerhack/mulebox-relay
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: relay-image
+          path: image/
+          if-no-files-found: error
+
   notes:
     name: release notes
     if: startsWith(github.ref, 'refs/tags/v')
@@ -106,7 +174,7 @@ jobs:
 
   publish:
     name: publish on the release
-    needs: [build, notes]
+    needs: [build, image, notes]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -122,6 +190,10 @@ jobs:
         with:
           name: release-notes
           path: notes/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: relay-image
+          path: dist/
       - name: Every file has its SHA-256, and matches it
         working-directory: dist
         run: |
