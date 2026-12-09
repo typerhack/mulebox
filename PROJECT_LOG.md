@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.91.1 - 2026-12-09 - patch
+- M16.8 done: released as 1.91.0, on the node a project pinning Python 3.12.8 with uv 0.13.13 and a bun project pinning 1.4.5 each passed their first check, each install said in the job's log, on a node whose own Python is 3.12.3 and which has no bun
+
 ## 1.91.0 - 2026-12-09 - minor
 - M16.8, bun: `toolchain: {bun: "1.4.5"}` installs bun from its GitHub release, the zip for the machine (musl where the C library is musl, `baseline` on an x64 CPU without AVX2, as bun's own installer picks), checked against the release's SHASUMS256.txt (worker/toolchain_bun.py); `bunx` links to `bun`; workers offer `toolchain-bun`
 - common/archive.py `extract_zip`: a zip unpacked with the checks a tar gets (no absolute or `..` names, under its prefix, counted against the unpack budget), plain files and folders only, a link refused, a file keeping only its execute bit; `download.sha256_listed` reads a SHASUMS256.txt for node's and bun's
