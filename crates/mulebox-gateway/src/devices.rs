@@ -41,6 +41,10 @@ pub struct Device {
     /// mulebox rests on the device's certificate.
     #[serde(default)]
     pub relay_hash: Option<String>,
+    /// The projects whose compose jobs it may send from away, walled (M27.8): off until the
+    /// owner gives one with a code (projects.rs); none for a device paired before 1.94.0.
+    #[serde(default)]
+    pub compose: Vec<String>,
 }
 
 /// Whether a device may connect now.

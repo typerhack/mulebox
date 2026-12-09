@@ -72,6 +72,7 @@ class ComposeAccess:
     compose_file: Path
     socket: Path  # the door's, made by door_socket
     forwards: tuple[tuple[int, str, int], ...] = ()
+    services: tuple[str, ...] = ()  # reached directly when walled, past the proxy
 
 
 DOORS = "_doors"  # under the jobs root; a project name starts with a letter or digit
@@ -183,8 +184,14 @@ def _create(spec: RunSpec, job_id: str, worker: str, image: str, bins: Sequence[
             *_mounts([spec.cwd, *read_write], [*read_only, *extra_ro]),
             "--workdir", str(spec.cwd),
             "--env", f"PATH={os.pathsep.join([*(str(b) for b in bins), CONTAINER_PATH])}",
-            "--env", f"HOME={HOME}", *door, *(walls.env_args() if walled else ()),
-            *(arg for n in names for arg in ("--env", n))]
+            "--env", f"HOME={HOME}", *door, *(walls.env_args(_no_proxy(access)) if walled else ()),
+            *(arg for n in names if not (walled and n in walls.PROXY_NAMES)
+              for arg in ("--env", n))]
+
+
+def _no_proxy(access: ComposeAccess | None) -> str:
+    """What a walled job reaches directly: localhost, and a compose job's services."""
+    return ",".join([walls.NO_PROXY, *(access.services if access else ())])
 
 
 def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Sequence[Path],
@@ -193,10 +200,9 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
          uid: int | None = None, gid: int | None = None, walled: bool = False) -> RunSpec:
     """`spec`, run in the job's container. `image`: the project's own; None for mulebox's.
     `host_lines`: mulebox's lines that run on the node first (a compose job's `up`).
-    `walled`: a job sent from away, with no home network (walled.py); never a compose job."""
+    `walled`: a job sent from away, with no home network (walled.py); a compose one's services
+    too, the proxy made before its `up` (compose_walled.py)."""
     read_write = list(read_write)
-    if walled and access is not None:
-        raise ExecutorError("a compose job sent from away cannot run walled yet")
     recipe = job_image.dockerfile(job_image.base_image())
     own = job_image.tag(recipe)  # mulebox's image: the job's unless it names one; the proxy's
     if image:
@@ -211,12 +217,13 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
                      walled)
     container = shlex.quote(name(job_id))
     flags = "".join(f"{flag} " for flag in (walls.network_flags() if walled else ()))
-    lines = ["set -e", *([steps.shell_function(marker)] if marker else []), *host_lines,
+    lines = ["set -e", *([steps.shell_function(marker)] if marker else []),
+             *(() if walled else host_lines),
              f"docker network create {flags}"
              f"{' '.join(f'--label {shlex.quote(x)}' for x in labels)} {container} >/dev/null",
              *_image_lines(own, recipe)]
-    if walled:
-        lines += walls.setup_lines(name(job_id), labels, own, user)
+    if walled:  # the proxy first: a walled compose job's `up` joins it to the services
+        lines += [*walls.setup_lines(name(job_id), labels, own, user), *host_lines]
     tools = ""
     if access is not None:
         lines += _door_lines(job_id, access, [spec.cwd, *read_write])

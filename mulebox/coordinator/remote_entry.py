@@ -114,7 +114,10 @@ def header(body: bytes) -> tuple[str, list[str], principal.Principal]:
     if not (isinstance(name, str) and name and isinstance(projects, list)
             and all(isinstance(p, str) for p in projects) and isinstance(queued, int)):
         raise Refused("remote.request_invalid", "the gateway's header names no device")
-    return op, args, principal.device(name, frozenset(projects), queued)
+    compose = said.get("compose_projects") or []  # a gateway before 1.94.0 sends none
+    if not (isinstance(compose, list) and all(isinstance(p, str) for p in compose)):
+        raise Refused("remote.request_invalid", "the gateway's header is not one this node reads")
+    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose))
 
 
 def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig,

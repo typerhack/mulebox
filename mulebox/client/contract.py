@@ -68,7 +68,9 @@ from mulebox.common.status import STAGES
 # 35: remote access set up by an agent (M27.15): `mulebox remote setup --json` gives every step
 #     with what is left and who does it; remote.no_relay, remote.setup_programs,
 #     remote.setup_owner_step (its `owner_line` is for the user), remote.setup_unsigned
-SCHEMA = 35
+# 36: compose jobs from away (M27.8): allowed per project by the user (`mulebox remote projects
+#     --compose-on`), then run walled; remote.compose_build, remote.registry_private
+SCHEMA = 36
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

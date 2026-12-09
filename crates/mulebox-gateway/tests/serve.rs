@@ -29,6 +29,7 @@ async fn a_request_reaches_the_entry_as_the_device_its_certificate_names() {
     assert_eq!(header["device"], "alice-laptop");
     assert_eq!(header["fingerprint"], world.paired["fingerprint"]);
     assert_eq!(header["projects"], json!(["example-app"]));
+    assert_eq!(header["compose_projects"], json!([]));
     assert_eq!(header["queued_jobs"], 20);
     // A second request on the same session, an upload with its bytes.
     let digest = "a".repeat(64);
