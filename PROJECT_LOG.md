@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.2 - 2026-12-09 - patch
+- Roadmap: M27.20, upgrading the node from away (the user's ask): a paired device asks with one 2FA code, the relay carries only the request and the answers, the node fetches and checks a signed release itself, upgrades when idle with the trial, and reports through M32's tracked upgrade. Not built
+
 ## 1.96.1 - 2026-12-09 - patch
 - A vitest job now shows progress (seen on the real dashboard: a job of 7830 vitest tests ran 10 minutes with no Progress row). Vitest prints no counter of the whole run, and its per-test lines were not read; its line for each test file as it ends carries the file's count (`✓ tests/a.test.ts (6 tests)`, failed and skipped files too), now added up and compared with the last passing run's count, as for the other runners ("about 40% (vitest: 3100 tests so far of the 7830 its last pass ran)"). Lines nested under a file and other tools' lines are not read. Its first run has no last pass to compare with, so it still shows none
 
