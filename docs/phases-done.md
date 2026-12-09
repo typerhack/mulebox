@@ -1765,6 +1765,31 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
       (design.md, Remote access, Versions); `cargo deny` in CI (deny.toml) and Dependabot; Rust
       1.100.1.
 
+- [x] M28.2 Installs with no Apple signing: Homebrew through a tap of mulebox's own, an APT
+      repository signed with a key of its own (`.deb` by cargo-deb), PyPI wheels holding the binary
+      (maturin, as uv and ruff ship), a shell installer; `mulebox setup` sends a node the binary for
+      its system and chip. A binary installed by Homebrew, pip, cargo or curl carries no quarantine
+      mark, so macOS runs it. The tap: `typerhack/homebrew-tap` (AGENTS.md rule 6), made by the
+      user when this starts, its formula pushed by each release.
+      No Homebrew tap before 2.0 (the user's decision, 2026-12-06).
+      Built 2026-12-06 (1.68.0), the part remote access needs: on a tag, binaries.yml puts every
+      binary and its SHA-256 file on the tag's GitHub release; `mulebox setup <node>` puts
+      `mulebox-gateway` for the node's system and chip in its `~/.mulebox/bin/` and `mulebox-link`
+      in the dev machine's, downloaded for the exact version over https and checked against its
+      SHA-256 before use, built with cargo from a checkout with no release, else said as missing
+      while setup goes on (design.md, Installing the Rust programs). A file Python writes carries
+      no quarantine mark, so macOS runs it. With tests on a stand-in release, cargo and ssh.
+      Done when: after the next release, `mulebox setup` from a released mulebox puts both
+      programs in place on the real node and the dev machine, each printing that version, and
+      the sudo step installs the gateway from `~/.mulebox/bin/`.
+      Done 2026-12-09 (1.91.2): after the 1.91.0 release, `mulebox setup pc` from the PyPI
+      mulebox put `mulebox-link` 1.91.0 in this dev machine's `~/.mulebox/bin/` and
+      `mulebox-gateway` 1.91.0 in the node's, each byte for byte the file in the release's signed
+      manifest; the gateway's service runs `/usr/local/bin/mulebox-gateway`, the same bytes,
+      installed by the upgrader (M27.17) in place of the sudo step. The packages its text names
+      (an APT repository, wheels holding the binary, a shell installer) were never in its
+      done-when: they are in the parking lot.
+
 ## M29: The LAN on mulebox's own protocol (the user's decision, 2026-12-06)
 After M27 works away from home, beside M28.4 (the Rust coordinator). Asked of Sol and Fable; all
 three agreed: partly. Daily mulebox traffic on the LAN (dev machines and workers) moves from SSH
