@@ -18,6 +18,51 @@ fn not_paired(name: &str) -> Error {
     )
 }
 
+/// The live device `name`'s compose projects set to `wanted` (M27.8): its compose jobs from away
+/// run walled. A list that adds any asks `code`; taking off asks none.
+///
+/// # Errors
+/// As `set`.
+pub fn set_compose(
+    store: &Store,
+    name: &str,
+    wanted: Vec<String>,
+    code: Option<&str>,
+    by: &str,
+    now: Now,
+    s: &Settings,
+) -> Result<Value, Error> {
+    let mut wanted = pairing::checked_projects(wanted)?;
+    wanted.sort();
+    wanted.dedup();
+    let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    let had = table
+        .live(name)
+        .ok_or_else(|| not_paired(name))?
+        .compose
+        .clone();
+    let added: Vec<&String> = wanted.iter().filter(|p| !had.contains(p)).collect();
+    if !added.is_empty() {
+        let what = "letting a device send compose jobs from away";
+        exposure::require_code(store, code, what, by, now, s)?;
+    }
+    let device = table
+        .devices
+        .iter_mut()
+        .find(|d| d.name == name && d.revoked_at.is_none())
+        .ok_or_else(|| not_paired(name))?;
+    device.compose.clone_from(&wanted);
+    let detail = format!("compose from away: {}", wanted.join(", "));
+    let mut record = Record::new(now, "compose_set");
+    record.device = Some(name);
+    record.fingerprint = Some(&device.fingerprint);
+    record.by = Some(by);
+    record.detail = Some(&detail);
+    audit::write(store, &record)?;
+    store.write_json(devices::FILE, &table)?;
+    Ok(json!({"device": name, "compose": wanted, "added": added}))
+}
+
 /// The live device `name`'s projects.
 ///
 /// # Errors
@@ -25,7 +70,7 @@ fn not_paired(name: &str) -> Error {
 pub fn read(store: &Store, name: &str) -> Result<Value, Error> {
     let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
     let device = table.live(name).ok_or_else(|| not_paired(name))?;
-    Ok(json!({"device": name, "projects": device.projects}))
+    Ok(json!({"device": name, "projects": device.projects, "compose": device.compose}))
 }
 
 /// Sets the live device `name`'s projects to `wanted`; a list that adds any asks `code`.

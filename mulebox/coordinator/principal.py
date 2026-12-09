@@ -85,6 +85,7 @@ class Principal:
     name: str | None = None
     projects: frozenset[str] | None = None  # a device from away: the projects it may use
     max_queued: int | None = None  # ... and how many of its jobs may wait in line
+    compose: frozenset[str] = frozenset()  # ... and whose compose jobs it may send (M27.8)
 
     def __str__(self) -> str:
         return self.role if self.name is None else f"{self.role} {self.name}"
@@ -101,8 +102,9 @@ def lan_device(name: str) -> Principal:
     return Principal(LAN_DEVICE_ROLE, name)
 
 
-def device(name: str, projects: frozenset[str], max_queued: int) -> Principal:
-    return Principal(DEVICE_ROLE, name, projects, max_queued)
+def device(name: str, projects: frozenset[str], max_queued: int,
+           compose: frozenset[str] = frozenset()) -> Principal:
+    return Principal(DEVICE_ROLE, name, projects, max_queued, compose)
 
 
 def refused(principal: Principal, what: str, code: str | None = None) -> BadRequest:
@@ -142,7 +144,8 @@ def _from_away(store: Store, principal: Principal, msg: Message) -> None:
         if body.get("project") not in projects:
             raise refused(principal, f"send jobs of project {body.get('project')!r}",
                           "remote.project_not_allowed")
-        if (cannot := away_jobs.refusal(body)) is not None:
+        if (cannot := away_jobs.refusal(body, body.get("project") in principal.compose)) \
+                is not None:
             raise cannot
         with store.read() as conn:
             waiting = conn.execute("SELECT COUNT(*) FROM jobs WHERE client = ? AND state IN "

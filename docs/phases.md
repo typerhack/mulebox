@@ -334,6 +334,9 @@ from the skill alone.
       internal network, its only way out the proxy), then `build:` projects too. Done when, for
       compose: a Laravel-style project (its own Dockerfile with apt and composer, a database)
       passes from away, and from a service the router and the node are refused.
+      Stage 2 built 2026-12-09 (1.94.0), with tests: the permission per device and project in the
+      gateway (`mulebox remote projects --compose-on`, one code; off with none), compose jobs
+      from away then walled on workers offering `walled-compose` (compose_walled.py).
 - [x] M27.9 Away mode from the dev machine, both locks with one command (2026-12-08, 1.79.1)
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log

@@ -28,6 +28,7 @@ import sys
 
 CAPABILITY = "isolated"
 WALLED = "walled"  # a job sent from away: no home network (M27.8)
+WALLED_COMPOSE = "walled-compose"  # ... a compose job too, its services walled (from 1.94.0)
 UNISOLATED = "unisolated"  # asked by `isolation: none`; offered where the floor is `none`
 NONE, CONTAINER = "none", "container"
 LEVELS = (NONE, CONTAINER)
@@ -63,10 +64,10 @@ def can_isolate(configured: tuple[str, ...], docker_capability: str,
 
 def offered(configured: tuple[str, ...], docker_capability: str,
             platform: str | None = None, floor: str = NONE) -> tuple[str, ...]:
-    """What a worker offers by itself: `isolated` and `walled` if it can isolate, `unisolated`
-    unless its floor is `container`."""
-    found = ((CAPABILITY, WALLED) if can_isolate(configured, docker_capability, platform)
-             else ())
+    """What a worker offers by itself: `isolated`, `walled` and `walled-compose` if it can
+    isolate, `unisolated` unless its floor is `container`."""
+    found = ((CAPABILITY, WALLED, WALLED_COMPOSE)
+             if can_isolate(configured, docker_capability, platform) else ())
     return (*found, *((UNISOLATED,) if floor == NONE else ()))
 
 

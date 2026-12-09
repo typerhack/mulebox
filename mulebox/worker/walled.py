@@ -42,12 +42,26 @@ def out_name(network: str) -> str:
     return f"{network}-out"
 
 
-def env_args() -> list[str]:
-    """`docker create` options that point the job at the proxy."""
+def proxy_env(no_proxy: str = NO_PROXY) -> dict[str, str]:
+    """The variables that point a job, or a walled compose service, at the proxy; `no_proxy`:
+    what stays direct (a compose job's services too, compose_walled.py)."""
     url = f"http://{ALIAS}:{PORT}"
-    pairs = [*((name, url) for name in _VARIABLES), ("NO_PROXY", NO_PROXY),
-             ("no_proxy", NO_PROXY)]
-    return [arg for name, value in pairs for arg in ("--env", f"{name}={value}")]
+    return {**dict.fromkeys(_VARIABLES, url), "NO_PROXY": no_proxy, "no_proxy": no_proxy}
+
+
+def env_args(no_proxy: str = NO_PROXY) -> list[str]:
+    """`docker create` options that point the job at the proxy."""
+    return [arg for name, value in proxy_env(no_proxy).items()
+            for arg in ("--env", f"{name}={value}")]
+
+
+def compose_lines(project_filter: str, network: str) -> list[str]:
+    """After `docker compose up --no-start` made a walled compose job's networks: the proxy
+    joined to each, as `mulebox-egress`, so its services reach it before they start."""
+    proxy = shlex.quote(proxy_name(network))
+    return [f"for net in $(docker network ls --quiet --filter {project_filter}); do",
+            f'  docker network connect --alias {ALIAS} "$net" {proxy}',
+            "done"]
 
 
 def network_flags() -> list[str]:

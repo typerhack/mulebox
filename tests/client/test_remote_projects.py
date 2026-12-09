@@ -118,3 +118,20 @@ def test_a_submit_carries_the_code_through_the_relay_only(home, monkeypatch, lin
             remote.call(msg)
     assert sent[0]["body"].get("project_code") == ("123456" if carried else None)
     assert "project_code" not in sent[1]["body"]
+
+
+def test_compose_from_away_is_turned_on_with_a_code_and_off_with_none(home, monkeypatch, capsys):
+    from mulebox import cli
+
+    shown = {**listed(["example-app"]), "compose": ["shop"]}
+    gateway = Gateway([shown, {"ok": True, "compose": ["example-app", "shop"]},
+                       shown, {"ok": True, "compose": []}])
+    monkeypatch.setattr(ssh, "run_remote", gateway.run_remote)
+    assert cli.main(["remote", "projects", "--device", "alice-laptop", "--compose-on",
+                     "example-app", "--code", "111111"]) == 0
+    assert gateway.asked[1] == {"command": "projects", "name": "alice-laptop",
+                                "compose": ["example-app", "shop"], "code": "111111"}
+    assert cli.main(["remote", "projects", "--device", "alice-laptop", "--compose-off",
+                     "shop"]) == 0
+    assert gateway.asked[3] == {"command": "projects", "name": "alice-laptop", "compose": []}
+    assert "no project" in capsys.readouterr().err

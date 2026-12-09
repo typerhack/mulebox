@@ -1,0 +1,88 @@
+"""A compose job sent from away, walled (worker/compose_walled.py, compose_file.py; M27.8)."""
+
+import pytest
+
+from mulebox.common.compose import ComposeError
+from mulebox.worker import compose_walled, walled
+
+
+def model(**services):
+    return {"name": "p", "services": services or {"api": {"image": "python:3.12"},
+                                                  "db": {"image": "postgres:16",
+                                                         "networks": {"back": None}}},
+            "networks": {"back": {}}}
+
+
+def test_every_network_is_internal_with_no_node_address_and_the_default_declared():
+    m = model()
+    notes = compose_walled.apply(m)
+    assert set(m["networks"]) == {"back", "default"}
+    for net in m["networks"].values():
+        assert net["internal"] is True
+        assert net["driver_opts"]["com.docker.network.bridge.inhibit_ipv4"] == "true"
+    assert m["services"]["api"]["networks"] == {"default": None}
+    assert "walled" in notes[0]
+
+
+def test_services_use_the_proxy_and_reach_each_other_directly():
+    m = model(api={"image": "x", "environment": {"HTTPS_PROXY": "http://192.168.1.50:3128",
+                                                 "KEEP": "1"}},
+              db={"image": "y"})
+    compose_walled.apply(m)
+    env = m["services"]["api"]["environment"]
+    assert env["HTTPS_PROXY"] == f"http://{walled.ALIAS}:{walled.PORT}"
+    assert env["NO_PROXY"] == f"{walled.NO_PROXY},api,db" and env["KEEP"] == "1"
+
+
+@pytest.mark.parametrize("spec, code", [
+    ({"image": "x", "build": {"context": "."}}, "remote.compose_build"),
+    ({"image": "x", "network_mode": "host"}, "compose.refused"),
+    ({"image": "x", "network_mode": "bridge"}, "compose.refused"),
+    ({"image": "x", "network_mode": "service:db"}, "compose.refused"),
+    ({"image": "x", "pid": "host"}, "compose.refused"),
+    ({"image": "x", "extra_hosts": ["node:host-gateway"]}, "compose.refused"),
+    ({"image": "x", "extra_hosts": {"node": "host-gateway"}}, "compose.refused"),
+])
+def test_what_leaves_the_walls_is_refused(spec, code):
+    with pytest.raises(ComposeError) as refused:
+        compose_walled.apply(model(api=spec))
+    assert refused.value.error_code == code
+
+
+def test_an_external_network_or_another_driver_is_refused():
+    for net in ({"external": True}, {"driver": "macvlan"}):
+        m = model()
+        m["networks"]["back"] = net
+        with pytest.raises(ComposeError):
+            compose_walled.apply(m)
+
+
+def test_a_service_with_no_network_stays_without_one():
+    m = model(api={"image": "x", "network_mode": "none"})
+    compose_walled.apply(m)
+    assert "networks" not in m["services"]["api"]
+
+
+@pytest.mark.parametrize("image, host", [
+    ("postgres:16", compose_walled.HUB), ("library/redis", compose_walled.HUB),
+    ("ghcr.io/example/app:1", "ghcr.io"), ("registry.lan:5000/app", "registry.lan"),
+    ("localhost/app", "localhost"),
+])
+def test_the_registry_of_an_image(image, host):
+    assert compose_walled.registry_of(image) == host
+
+
+def test_a_registry_at_a_private_address_is_refused_before_any_pull():
+    addresses = {compose_walled.HUB: ["3.216.34.172"], "registry.lan": ["192.168.1.50"]}
+    m = model(api={"image": "postgres:16"}, db={"image": "registry.lan:5000/db"})
+    with pytest.raises(ComposeError) as refused:
+        compose_walled.check_registries(m, lambda host: addresses[host])
+    assert refused.value.error_code == "remote.registry_private"
+    assert "192.168.1.50" in str(refused.value)
+    compose_walled.check_registries(model(api={"image": "postgres:16"}),
+                                    lambda host: addresses[host])
+
+    def gone(host):
+        raise OSError("no such host")
+
+    assert "does not resolve" in compose_walled.registry_problem(["x.example"], gone)

@@ -12,6 +12,7 @@
 //! {"command": "limits", "by": "...", "set": {"uploads": 2, ...}, "code": ...}   (`set` left out: read them)
 //! {"command": "relay_forget", "by": "..."}
 //! {"command": "projects", "by": "...", "name": ..., "set": [...], "code": ...}   (`set` left out: read them; M27.14)
+//! {"command": "projects", "by": "...", "name": ..., "compose": [...], "code": ...}   (M27.8)
 //! ```
 //!
 //! What raises exposure (`away_on`, a `limits` change that raises any limit, a `projects` list
@@ -59,6 +60,9 @@ struct ProjectsAsk {
     name: String,
     #[serde(default)]
     set: Option<Vec<String>>,
+    /// The compose projects instead (M27.8).
+    #[serde(default)]
+    compose: Option<Vec<String>>,
     #[serde(default)]
     code: Option<String>,
 }
@@ -152,11 +156,14 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
         "relay_forget" => relay_link::forget(store, &by, now),
         "projects" => {
             let ask = parse::<ProjectsAsk>(line)?;
-            match ask.set {
-                None => projects::read(store, &ask.name),
-                Some(list) => {
-                    projects::set(store, &ask.name, list, ask.code.as_deref(), &by, now, s)
+            let code = ask.code.as_deref();
+            match (ask.set, ask.compose) {
+                (Some(_), Some(_)) => Err(invalid("give `set` or `compose`, not both")),
+                (Some(list), None) => projects::set(store, &ask.name, list, code, &by, now, s),
+                (None, Some(list)) => {
+                    projects::set_compose(store, &ask.name, list, code, &by, now, s)
                 }
+                (None, None) => projects::read(store, &ask.name),
             }
         }
         other => Err(invalid(format!("unknown command {other:?}"))),

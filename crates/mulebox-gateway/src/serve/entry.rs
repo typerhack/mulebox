@@ -43,6 +43,8 @@ struct Header<'a> {
     device: &'a str,
     fingerprint: &'a str,
     projects: &'a [String],
+    /// The projects whose compose jobs it may send, walled (M27.8).
+    compose_projects: &'a [String],
     queued_jobs: u32,
 }
 
@@ -65,6 +67,7 @@ pub async fn open(
         device: &device.name,
         fingerprint: &device.fingerprint,
         projects: &device.projects,
+        compose_projects: &device.compose,
         queued_jobs,
     };
     frames::write(&mut stream, &Frame::json(Kind::Open, &header)).await?;

@@ -10,7 +10,7 @@ import pytest
 from mulebox.common import compose, isolation
 from mulebox.common.ids import new_id
 from mulebox.worker import isolated, job_image, runspec, walled
-from mulebox.worker.executor import ExecutorError, RunSpec
+from mulebox.worker.executor import RunSpec
 from mulebox.worker.ports import PortPool
 
 from .fakes import claim_body
@@ -76,9 +76,28 @@ def test_the_proxy_runs_confined_from_muleboxs_image_even_with_a_projects_own(ma
     assert "docker build --quiet" in script  # mulebox's image, for the proxy
 
 
-def test_a_compose_job_is_never_run_walled(machine, tmp_path):
-    with pytest.raises(ExecutorError, match="compose job sent from away"):
-        build(machine, tmp_path, env={compose.COMPOSE_FILES_KEY: "compose.yml"})
+def test_a_walled_compose_job_makes_its_proxy_before_its_services_come_up(tmp_path):
+    job_id = new_id("job")
+    access = isolated.ComposeAccess("mulebox-p", tmp_path / "compose.json", tmp_path / "door",
+                                    services=("api", "db"))
+    spec = RunSpec("unit", ("bash", "-c", "true"), tmp_path,
+                   {"A": "1", "HTTPS_PROXY": "http://192.168.1.50:3128"}, tmp_path / "log")
+    wrapped = isolated.wrap(spec, job_id, "build-1", image=None, bins=[], read_write=[],
+                            read_only=[], host_lines=["docker compose up --no-start"],
+                            access=access, walled=True)
+    script = wrapped.argv[2]
+    proxy = walled.proxy_name(isolated.name(job_id))
+    assert script.index(f"docker start {proxy}") < script.index("docker compose up --no-start")
+    create = job_create(wrapped)
+    assert f"NO_PROXY={walled.NO_PROXY},api,db" in create
+    assert "HTTPS_PROXY" not in create, "the project's own proxy is not passed by name"
+    assert "192.168.1.50:3128" not in script
+
+
+def test_the_compose_lines_join_the_proxy_to_every_network_of_the_job():
+    lines = "\n".join(walled.compose_lines("label=com.docker.compose.project=p", "mbx-job"))
+    assert "docker network ls --quiet --filter label=com.docker.compose.project=p" in lines
+    assert f'docker network connect --alias {walled.ALIAS} "$net" mbx-job-egress' in lines
 
 
 def test_an_isolated_job_from_home_is_not_walled(machine, tmp_path):
