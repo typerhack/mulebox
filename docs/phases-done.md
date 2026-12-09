@@ -1632,6 +1632,22 @@ workers. A phone app later needs its code from somewhere other than the relay.
       1.76.1 with no password (the service active, no crash restart); the same version again said
       `already`; a swapped binary and an edited manifest were each refused (exit 4) with nothing
       changed; the upgrader with an argument needs a password. Done 2026-12-07.
+- [x] M27.18 Signing a release downloads almost nothing (the user's ask, 2026-12-07, after
+      signing 1.76.0 took most of an hour on a network slow to GitHub's files): binaries.yml also
+      attests each plain binary and publishes its SHA-256; tools/sign_release.py fetches only the
+      attestation bundles by digest (`gh attestation verify --bundle`), pinned as today, and signs
+      the manifest from those digests, never downloading a binary. Done when: a release is
+      signed with under 1 MB downloaded, and a digest with no attestation of this workflow, tag
+      and commit is refused.
+      Built 2026-12-09 (1.84.0), with tests. `gh attestation verify` needs the file, so the check
+      is sigstore-python's `sigstore verify github` by digest (the user's choice). binaries.yml
+      attests the plain binaries in each target's statement, and the script reads their digests
+      from it. Seen on v1.83.0's real attestation: the right tag and commit accepted (12 KB), a
+      wrong commit, a wrong tag and an unknown digest refused, and a statement with no plain
+      binaries refused.
+      Done 2026-12-09: v1.84.1, the first release built this way, signed in one minute with 48 KB
+      of checksums and attestations fetched and no binary; the gateway's x86_64 Linux binary
+      downloaded afterwards matched its entry in the manifest.
 
 ## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
 Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,
