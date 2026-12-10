@@ -604,9 +604,12 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 - [x] M32.4 The usual time of an upgrade, per node (2026-12-10, 1.99.0)
 - [x] M32.6 The gateway inside the row; a stopped waiter still reported (2026-12-10, 1.101.3)
 - [x] M32.7 A stopped setup takes its first job back (2026-12-10, 1.99.4)
-- [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
+- [~] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
       upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
-      health are checked.
+      health are checked. Built 2026-12-10, with tests (design.md, An upgrade you can watch, The
+      page across the restart): the last queue kept and carried across the reload, the card as
+      last heard, "Upgraded to X" after the page's own check. Seen in Edge against the dev
+      server's `upgrade` and `upgraded` scenes, the server stopped and started on a new version.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

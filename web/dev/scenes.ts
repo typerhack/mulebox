@@ -22,6 +22,7 @@
 //          (dev/tests.ts), on the Failed, Passed and Recent tabs, the History page and its own page.
 //   holds: a held node, a one-slot hold gone quiet, a hold waiting in line, and finished jobs
 //          that kept files in each way the Files panel shows (dev/holds.ts).
+//   upgrade, upgraded: build-1 upgrading at Restart services, then passed (dev/upgrade.ts).
 //   pauses: one pause of every kind in the strip, whole-node stop first; pause: one paused
 //          project with nothing waiting (dev/pauses.ts).
 
@@ -30,6 +31,7 @@ import { holdsScene } from "./holds.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
+import { upgradeScene, upgradedScene } from "./upgrade.ts";
 import { restingScene } from "./resting.ts";
 import { testsScene } from "./tests.ts";
 
@@ -121,7 +123,8 @@ export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "looks" ? looksScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
-    : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene() : null;
+    : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
+    : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : null;
   if (!made) return null;
   made.queued.forEach((row: MockJob, index) => { row.position = index + 1; row.elapsed_s ??= 25 * (index + 1); });
   const recent: MockJob[] = "recent" in made ? (made.recent as MockJob[]) : [];

@@ -18,11 +18,16 @@ function why(job: Job): string | null {
   return `In ${ci.step}${ci.message ? `: ${ci.message.replace(/\.$/, "")}` : ""}`;
 }
 
+// An upgrade's ending in its own words (design.md, An upgrade you can watch, Endings): a passed
+// row was checked by the node's waiter, version and health, before it passed.
+const UPGRADE_WORDS: Record<string, string> = { passed: "Upgraded", failed: "Not upgraded", interrupted: "Lost contact" };
+const wordOf = (job: Job) => (job.kind === "upgrade" && job.job !== "restart" ? UPGRADE_WORDS[stateOf(job)] : undefined);
+
 export function DoneRow({ job, last }: { job: Job; last: "machine" | "finished" }) {
   const reason = why(job), tests = testsView(job);
   return (
     <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-2">
-      <Status state={stateOf(job)} className="min-w-col-s self-center max-touch:min-w-0" />
+      <Status state={stateOf(job)} word={wordOf(job)} className="min-w-col-s self-center max-touch:min-w-0" />
       <div className="flex min-w-0 flex-1 basis-col-l flex-wrap items-baseline gap-x-3">
         <JobName job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
         <Source job={job} className="text-sm text-ink-2" />

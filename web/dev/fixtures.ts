@@ -8,7 +8,8 @@ const now = () => Date.now() / 1000;
 const COUNT = Number(process.env.MULEBOX_MOCK_MACHINES ?? 2);
 // The repository's version; MULEBOX_MOCK_CLEAN=1 keeps every machine on it and shows no
 // out-of-step notice (for screenshots).
-export const VERSION = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
+// MULEBOX_MOCK_VERSION answers as another version, as after an upgrade (dev/upgrade.ts).
+export const VERSION = process.env.MULEBOX_MOCK_VERSION ?? readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
 export const CLEAN = Boolean(process.env.MULEBOX_MOCK_CLEAN);
 const OFFERS = [["linux", "docker", "node 22", "python 3.12"], ["linux", "docker", "playwright"], ["macos", "docker", "node 22"]];
 
