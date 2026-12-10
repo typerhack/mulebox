@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.99.1 - 2026-12-10 - patch
+- M32.4 and M33.7 done: on the real node an upgrade said its usual time in the terminal and on its card, and both waterfalls' axes read five different, even times in Edge
+
 ## 1.99.0 - 2026-12-10 - minor
 - An upgrade's usual time per node (M32.4): the median of each step and of the node's part as a whole over that node's last 10 passed upgrades that reported their steps (coordinator/upgrade_usual.py), the wait for the turn and the dev machine's prepare and send left out
 - `status` gives it as an upgrade's `usual`, and `setup --when-idle` says it once as the upgrade starts installing ("usually about 1m 28s here, from 3 upgrades", or that there is none yet); the card draws a tick where each step usually ends and says the same under its steps

@@ -508,9 +508,7 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 - [x] M32.1 Design note and mockups, the user's pick (2026-12-10, 1.96.10)
 - [x] M32.2 One tracked upgrade for `--when-idle` and `--queued` (2026-12-10, 1.97.3)
 - [x] M32.3 Steps reported as they happen (2026-12-10, 1.98.1)
-- [ ] M32.4 The usual time of an upgrade, per node, from past ones (waiting apart from
-      installing), said with how many it comes from; none known, said so. Done when: the second
-      upgrade shows "usually about N min".
+- [x] M32.4 The usual time of an upgrade, per node (2026-12-10, 1.99.0)
 - [ ] M32.6 The gateway inside the row (from Sol's review of M32.2, 2026-12-10): its upgrade is a
       step after the trial, so the row holds the node until all of mulebox is on the new version;
       today the dev machine upgrades it after the row has ended. And a result the waiter could not
@@ -566,26 +564,7 @@ work); M33.4 also asks Sol.
       Fable's opinion and mockups first; the M27.10 header mark is designed with it. Done when:
       the user picked one, and on the deployed dashboard every notice of today's strip is in the
       new place with its action.
-- [ ] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an
-      upgrade's card, "0, 45s, 2m, 2m, 3m", as the axis cut any scale in quarters and rounded each
-      label to whole minutes; the job page's Stages panel has the same. Done when: on the deployed
-      dashboard in Edge, a job's Stages panel and an upgrade's card each show five different
-      labels at even steps.
-
-## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
-Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
-optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
-GNOME top bar, KDE's or Xfce's tray, a Waybar or Omarchy module, the macOS menu bar. One command
-gives the data, over the route mulebox already has (SSH at home, the relay away), and each desktop
-gets the thinnest piece that shows it: no new port, no secret outside the CLI, no GNOME Shell
-extension of mulebox's own (its API breaks each release; the AppIndicator extension instead).
-It shows idle, running, needs you (a failure since last seen, an agent's ask, a pause) and
-unreachable, with counts, the last results of this device's jobs, the nodes, and the route (LAN or
-relay, away mode until when); old facts shown as old, never as a failure, and connectivity kept
-apart from a job's result. It acts only to open the dashboard or the latest failure, refresh, and
-pause or resume; logs, graphs, cancel, queue order, pairing, settings and away mode stay in the
-dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
-through the relay).
+- [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
