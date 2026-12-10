@@ -18,6 +18,7 @@ from mulebox.client.remote import CoordinatorError, Remote, refusal, request
 from mulebox.common.config import ClientConfig, client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
+from mulebox.common.units import duration
 
 ASK_EVERY_S = 5.0
 STEP_WORDS = {"install": "the new version goes in", "restart": "the services restart, so the "
@@ -66,10 +67,20 @@ def describe(body: dict[str, Any]) -> str:
     return f"the upgrade is {state}"
 
 
+def usual_text(usual: Any) -> str:
+    """What an upgrade usually takes on this node, said once as it starts installing (M32.4)."""
+    if not isinstance(usual, dict) or not usual.get("job_s") or not usual.get("runs"):
+        return "no usual time yet: no earlier upgrade here reported its steps"
+    runs = usual["runs"]
+    return (f"usually about {duration(usual['job_s'])} here, "
+            f"from {runs} upgrade{'' if runs == 1 else 's'}")
+
+
 def follow(remote: Remote, job_id: str, say: setup.Say,
            sleep: Any = time.sleep, clock: Any = time.monotonic) -> dict[str, Any]:
     """Say each change of the row until it ends; its last status."""
     told: str | None = None
+    usual_said = False
     silent_since: float | None = None
     while True:
         try:
@@ -92,6 +103,9 @@ def follow(remote: Remote, job_id: str, say: setup.Say,
         if line != told:
             say(line)
             told = line
+        if not usual_said and body.get("state") in _ACTIVE:
+            say(usual_text(body.get("usual")))
+            usual_said = True
         sleep(ASK_EVERY_S)
 
 

@@ -25,6 +25,7 @@ from typing import Any
 
 from mulebox.common.protocol import JobState
 from mulebox.common.status import STAGES
+from mulebox.coordinator import upgrade_usual
 
 RUNS = 20  # recent enough to follow a project as it changes
 MIN_RUNS = 3  # fewer say too little to tell someone in the queue
@@ -79,7 +80,10 @@ def _in_order(stages: dict[str, list[float]]) -> list[str]:
 
 
 def for_job(conn: sqlite3.Connection, job: dict[str, Any]) -> dict[str, Any] | None:
-    """`usual` for runs before this one with the same project, name and command."""
+    """`usual` for runs before this one with the same project, name and command; for an
+    upgrade, the upgrades before it on its node (upgrade_usual.py)."""
+    if job.get("kind") == "upgrade":
+        return upgrade_usual.for_upgrade(conn, job)
     return usual(conn, job["project"], job["job"], job["argv"], job["seq"])
 
 
@@ -114,6 +118,9 @@ def lengths(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, f
     """`job_seconds` for many rows at once, in one query per kind whatever their number, so the
     line (line.py) and the dashboard can read it for every waiting row inside one transaction."""
     out: dict[str, float | None] = {row["job_id"]: None for row in rows}
+    for row in rows:  # an upgrade: its node's part only, one lookup each (few are in line)
+        if row["kind"] == "upgrade" and (known := upgrade_usual.for_upgrade(conn, row)):
+            out[row["job_id"]] = known["job_s"]
     for kind, sql, digits in (("job", _JOB_RUNS, 3), ("runner", _RUNNER_RUNS, 1)):
         mine = [row for row in rows if row["kind"] == kind]
         if not mine:

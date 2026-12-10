@@ -11,8 +11,8 @@ const now = Date.now() / 1000;
 const step = (stage: string, from: number, to: number | null, exit_code: number | null = 0): Step =>
   ({ stage, started_at: now - from, finished_at: to === null ? null : now - to, exit_code });
 
-const card = (steps: Step[]) => {
-  const job: Job = { job_id: "job-1", project: "mulebox", job: "upgrade", branch: "9.9.9", state: "running",
+const card = (steps: Step[], usual: Job["upgrade_usual"] = null) => {
+  const job: Job = { upgrade_usual: usual, job_id: "job-1", project: "mulebox", job: "upgrade", branch: "9.9.9", state: "running",
                      kind: "upgrade", doing: { stage: "restart", cpu_pct: 3, download: null }, upgrade_steps: steps };
   return render(<TipProvider><JobCard job={job} cores={8} total={1} /></TipProvider>);
 };
@@ -49,5 +49,17 @@ describe("an upgrade's card", () => {
   it("is a plain card until a step is heard", () => {
     card([]);
     expect(screen.queryByRole("list", { name: "Steps" })).toBeNull();
+  });
+
+  it("says what it usually takes here, from how many, and ticks each step", () => {
+    card([step("install", 30, 27), step("restart", 27, null)],
+         { runs: 3, job_s: 88, stages: { install: 4, restart: 22, trial: 61 } });
+    expect(screen.getByText(/Usually about 1m 28s here, from 3 upgrades/)).toBeTruthy();
+    expect(names()[1]).toMatch(/usually 22s$/);
+  });
+
+  it("says when there is no usual time yet", () => {
+    card([step("install", 10, null)]);
+    expect(screen.getByText(/^No usual time yet/)).toBeTruthy();
   });
 });

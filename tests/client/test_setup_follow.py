@@ -41,6 +41,7 @@ def test_it_says_each_change_once_and_ends_with_the_result():
     assert body["outcome"] == "passed"
     assert said == ["the upgrade waits, #1 in line: 1 job runs on build-1",
                     setup_follow.describe({"state": "running"}),
+                    setup_follow.usual_text(None),
                     "the node does not answer now; asking again"]
 
 
@@ -108,3 +109,10 @@ def test_prepare_and_send_go_onto_the_row_and_an_older_coordinator_is_no_matter(
             raise setup_follow.refusal({"code": "bad_request", "message": "unknown action"})
     setup_follow.report_sent(Old(), queued)  # says nothing, stops nothing
     assert sent[0]["action"] == "step" and sent[0]["steps"] == [{"stage": "prepare"}]
+
+
+def test_the_usual_time_is_said_once_with_how_many_it_comes_from():
+    assert setup_follow.usual_text({"runs": 3, "job_s": 92.0}) == \
+        "usually about 1m 32s here, from 3 upgrades"
+    assert setup_follow.usual_text({"runs": 1, "job_s": 30.0}).endswith("from 1 upgrade")
+    assert setup_follow.usual_text(None).startswith("no usual time yet")
