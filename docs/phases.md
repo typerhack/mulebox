@@ -561,12 +561,7 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 - [x] M32.2 One tracked upgrade for `--when-idle` and `--queued` (2026-12-10, 1.97.3)
 - [x] M32.3 Steps reported as they happen (2026-12-10, 1.98.1)
 - [x] M32.4 The usual time of an upgrade, per node (2026-12-10, 1.99.0)
-- [ ] M32.6 The gateway inside the row (from Sol's review of M32.2, 2026-12-10): its upgrade is a
-      step after the trial, so the row holds the node until all of mulebox is on the new version;
-      today the dev machine upgrades it after the row has ended. And a result the waiter could not
-      report (it died, or the coordinator did not come back within 10 minutes) kept on the node and
-      said at the waiter's next start. Done when: on the real node an upgrade's row shows the
-      gateway step, and a waiter killed after its install ends its row at its next start.
+- [x] M32.6 The gateway inside the row; a stopped waiter still reported (2026-12-10, 1.101.3)
 - [x] M32.7 A stopped setup takes its first job back (2026-12-10, 1.99.4)
 - [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
       upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
