@@ -7,6 +7,7 @@ import sys
 
 from mulebox.client import setup, setup_follow, setup_queued, setup_worker, skill_install
 from mulebox.client.commands import fail, guarded
+from mulebox.common import interrupts
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -38,6 +39,11 @@ def _say(line: str) -> None:
 
 
 def _setup(args: argparse.Namespace) -> int:
+    with interrupts.killed_as(interrupts.as_ctrl_c):  # a kill takes back what Ctrl-C would
+        return _setup_here(args)
+
+
+def _setup_here(args: argparse.Namespace) -> int:
     try:
         if args.behind and not args.queued:
             raise setup.SetupError("--behind goes with --queued")

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.99.3 - 2026-12-10 - patch
+- A `mulebox setup` killed (a `timeout`, a closed terminal) while its first job waits takes that job back, as Ctrl-C did (M32.7, the user's ask): seen on the real node, the job stayed in line 20 minutes with nothing waiting for it; the kill-as-Ctrl-C helper moved from fetch to common/interrupts.py, setup's first job to client/setup_prove.py (setup.py was past 300 lines), troubleshooting entry
+
 ## 1.99.2 - 2026-12-10 - patch
 - Roadmap: M33.6 takes Storage's questions (an idle project's "Clean it?", counted on the Storage tab with nothing on the page saying what the number is), to settle with Fable whether they move to the notification center, the user's ask
 

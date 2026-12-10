@@ -59,7 +59,7 @@ def test_now_goes_ahead_and_every_step_runs_in_order(monkeypatch):
                         lambda target, say, in_line=False: done.append("offers"))
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: done.append("rust"))
     monkeypatch.setattr(setup, "write_client_config", lambda t, say: done.append("config"))
-    monkeypatch.setattr(setup, "prove", lambda target, say: done.append("prove"))
+    monkeypatch.setattr(setup.setup_prove, "prove", lambda target, say: done.append("prove"))
     monkeypatch.setattr(setup, "paused_nodes", lambda target: [])
     setup.run("build-1", lambda line: None, now=True)
     assert done == ["login", "install", "offers", "rust", "config", "prove"]
@@ -82,7 +82,7 @@ def test_a_paused_node_leaves_the_first_job_out_and_says_who_paused_it(monkeypat
     monkeypatch.setattr(setup, "find_offers", lambda target, say, in_line=False: None)
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: None)
     monkeypatch.setattr(setup, "write_client_config", lambda t, say: False)
-    monkeypatch.setattr(setup, "prove", lambda target, say: done.append("prove"))
+    monkeypatch.setattr(setup.setup_prove, "prove", lambda target, say: done.append("prove"))
     monkeypatch.setattr(setup, "paused_nodes", lambda target: ["build-1, paused by alice"])
     setup.run("build-1", said.append)
     assert done == [] and any("first job is left out" in line for line in said)
@@ -144,7 +144,7 @@ def _steps(monkeypatch, drains, order):
     monkeypatch.setattr(setup, "find_offers", lambda target, say, in_line=False: None)
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: None)
     monkeypatch.setattr(setup, "write_client_config", lambda target, say: None)
-    monkeypatch.setattr(setup, "prove", lambda target, say: order.append("prove"))
+    monkeypatch.setattr(setup.setup_prove, "prove", lambda target, say: order.append("prove"))
     monkeypatch.setattr(setup, "paused_nodes", lambda target: [])
 
     def drain(target, seconds):

@@ -515,6 +515,7 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       report (it died, or the coordinator did not come back within 10 minutes) kept on the node and
       said at the waiter's next start. Done when: on the real node an upgrade's row shows the
       gateway step, and a waiter killed after its install ends its row at its next start.
+- [x] M32.7 A stopped setup takes its first job back (2026-12-10, 1.99.3)
 - [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
       upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
       health are checked.
