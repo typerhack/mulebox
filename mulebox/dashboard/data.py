@@ -20,7 +20,7 @@ from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, line, line_rules, node_hold,
                                  node_settings, progress, queue, setting_asks, stats, stats_api, steps,
-                                 storage, usual, workers)
+                                 storage, upgrade_usual, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -62,6 +62,9 @@ class DashboardData:
             doing = {job_id: _doing(job, stages[job_id],
                                     progress.for_job(conn, job, stages[job_id], now))
                      for job, _ in rows if (job_id := job["job_id"]) in stages}
+            # What an upgrade usually takes on its node, for its card's ticks (M32.4).
+            upgraded = {job["job_id"]: upgrade_usual.for_upgrade(conn, job)
+                        for job, _ in rows if job["kind"] == "upgrade" and job["job_id"] in stages}
             # Whether a running job looks stuck, with its evidence (common/stuck.py).
             looks = {job_id: seen for job, _ in rows if (job_id := job["job_id"]) in stages
                      and (seen := attendance.looks(job, stages[job_id], now, limits))}
@@ -78,7 +81,8 @@ class DashboardData:
                  **({"usual_s": typical[job["job_id"]]} if typical.get(job["job_id"]) else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
                  # An upgrade's steps so far, drawn on its card (M32.3, upgrade-row-mockup A).
-                 **({"upgrade_steps": stages[job["job_id"]]}
+                 **({"upgrade_steps": stages[job["job_id"]],
+                     "upgrade_usual": upgraded.get(job["job_id"])}
                     if job["kind"] == "upgrade" and job["job_id"] in stages else {}),
                  **({"looks": looks[job["job_id"]]} if job["job_id"] in looks else {}),
                  **({"waiting_for": why[job["job_id"]]} if job["job_id"] in why else {}),

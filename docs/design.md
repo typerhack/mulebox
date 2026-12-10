@@ -2674,10 +2674,13 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   card says "Upgrading". Undone comes from the trial's roll-back (M23.7) and keeps the step, the
   service that stopped and the version put back. Lost contact is a lease that ran out, and keeps
   the step last heard.
-- **Usual time.** Per node, from that node's past upgrades that ended upgraded: the median of
-  the last 10 for each step and for the whole install, said with how many it comes from. Waiting
-  is kept apart, as it depends on the jobs ahead. With none, the card says so and draws no tick.
-  Never a percentage or a time left.
+- **Usual time.** Per node, from that node's last 10 passed upgrades that reported their steps
+  (coordinator/upgrade_usual.py, built 1.99.0): the median of each step and of the node's part
+  as a whole, from its first step to its last, said with how many it comes from ("usually about
+  1m 28s here, from 3 upgrades", once in the terminal as it starts installing, and under the
+  card's steps with a tick where each usually ends). Waiting is kept apart, as it depends on the
+  jobs ahead, and so are prepare and send, which depend on the dev machine. With none, the card
+  and the terminal say so and draw no tick. Never a percentage or a time left.
 - **Strip and row.** The strip keeps what the upgrade does to the node, who sent it and why, and
   its safety limit as a clock time called a limit, never a countdown. The row and card carry the
   progress. No sentence is in both.

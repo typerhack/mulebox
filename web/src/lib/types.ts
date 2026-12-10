@@ -134,6 +134,7 @@ export interface Job {
   keep?: string[];                // the `keep:` entries it asked for (its page only)
   files?: FilesKept | null;       // what it kept (lib/files.ts); a row has the counts only
   upgrade_steps?: Step[];         // an upgrade's steps so far, while it runs (UpgradeSteps.tsx)
+  upgrade_usual?: Usual | null;   // what its steps usually take on its node (coordinator/upgrade_usual.py)
   needs?: string[];
   can_run_on?: string[];
   waiting_for?: string | null;
