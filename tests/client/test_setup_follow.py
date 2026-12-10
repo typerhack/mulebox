@@ -17,9 +17,11 @@ class Coordinator:
 
     def call(self, msg):
         self.sent.append(msg.type)
-        if msg.type == MessageType.CANCEL:
-            return Message(MessageType.STATUS_OK, "r", {"job_id": JOB, "state": "finished"})
         answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if msg.type == MessageType.CANCEL:
+            if answer["state"] != "queued":  # the coordinator says no once it installs
+                return Message(MessageType.ERROR, "r", {"code": "conflict", "message": "under way"})
+            return Message(MessageType.STATUS_OK, "r", {"job_id": JOB, "state": "finished"})
         if answer is None:
             raise OSError("connection refused")
         return Message(MessageType.STATUS_OK, "r", {"job_id": JOB, **answer})
@@ -52,14 +54,30 @@ def test_a_node_silent_past_the_install_lease_stops_with_how_to_look():
 def test_ctrl_c_takes_back_only_a_waiting_upgrade(state, cancels):
     remote, said = Coordinator([{"state": state}]), []
     setup_follow._stopped(remote, JOB, said.append)
-    assert (MessageType.CANCEL in remote.sent) is cancels
-    assert ("cancelled" in said[0]) is cancels
+    assert remote.sent == [MessageType.CANCEL]  # one request: the coordinator decides
+    assert ("cancelled" in said[0]) is cancels and ("goes on" in said[0]) is not cancels
+
+
+def test_the_row_is_followed_where_it_is_known(monkeypatch, tmp_path):
+    config = tmp_path / "client.toml"
+    config.write_text('coordinator = "build-1"\n')
+    monkeypatch.setattr(setup_follow, "client_config_path", lambda: config)
+    target = object()
+    monkeypatch.setattr(setup_follow.setup, "remote_for", lambda name: target)
+    asked = []
+
+    def call(remote, msg):
+        asked.append(remote.target)
+        return Message(MessageType.ERROR, "r", {"code": "not_found", "message": "no such job"})
+    monkeypatch.setattr(setup_follow.Remote, "call", call)
+    assert setup_follow._coordinator("other-1", JOB) is target  # a node of another cluster
+    assert asked == ["build-1"]
 
 
 def test_an_upgrade_that_did_not_pass_stops_setup_with_its_log(monkeypatch):
     monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: JOB)
-    monkeypatch.setattr(setup_follow, "_coordinator",
-                        lambda target: Coordinator([{"state": "finished", "outcome": "failed"}]))
+    monkeypatch.setattr(setup_follow, "_coordinator", lambda target, job_id: Coordinator(
+        [{"state": "finished", "outcome": "failed"}]))
     monkeypatch.setattr(setup_follow.time, "sleep", lambda s: None)
     with pytest.raises(setup.SetupError, match=f"mulebox logs {JOB}"):
         setup_follow.upgrade_in_line("build-1", lambda line: None)

@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from mulebox.client import setup, setup_queued
-from mulebox.client.remote import Remote, refusal, request
+from mulebox.client.remote import CoordinatorError, Remote, refusal, request
 from mulebox.common.config import ClientConfig, client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
@@ -24,15 +24,20 @@ SILENT_FOR_S = 1800.0  # past the row's install lease (coordinator/upgrades.py I
 _ACTIVE = ("starting", "running", "cleaning")
 
 
-def _coordinator(target: str) -> Remote:
-    """The coordinator that holds the row: this dev machine's own when it has one, as `mulebox
-    status` asks it, since `target` may be a worker-only node; else `target` itself."""
+def _coordinator(target: str, job_id: str) -> Remote:
+    """The coordinator that holds the row: this dev machine's own when it knows the row, as
+    `target` may be a worker-only node; else `target` itself, a node of another cluster."""
     path = client_config_path()
-    if not path.exists():
-        return setup.remote_for(target)
-    config = load_client_config(path)
-    return Remote(ClientConfig(coordinator=config.coordinator, remote_bin=config.remote_bin,
-                               connect_timeout_s=setup.CONNECT_S), owner=True)
+    if path.exists():
+        config = load_client_config(path)
+        own = Remote(ClientConfig(coordinator=config.coordinator, remote_bin=config.remote_bin,
+                                  connect_timeout_s=setup.CONNECT_S), owner=True)
+        try:
+            _ask(own, MessageType.STATUS, job_id)
+            return own
+        except (MuleboxError, OSError):
+            pass
+    return setup.remote_for(target)
 
 
 def _ask(remote: Remote, type_: MessageType, job_id: str) -> dict[str, Any]:
@@ -85,27 +90,32 @@ def follow(remote: Remote, job_id: str, say: setup.Say,
 
 def _stopped(remote: Remote, job_id: str, say: setup.Say) -> None:
     """Ctrl-C: a waiting upgrade is taken back; one installing goes on, as stopping it half way
-    would leave the node worse off."""
+    would leave the node worse off. The coordinator decides which, in one request."""
     try:
-        if _ask(remote, MessageType.STATUS, job_id).get("state") == "queued":
-            _ask(remote, MessageType.CANCEL, job_id)
-            say(f"cancelled the upgrade {job_id}; the node takes jobs again")
+        _ask(remote, MessageType.CANCEL, job_id)
+    except CoordinatorError as exc:
+        if exc.code == "conflict":
+            say(f"the upgrade installs on the node and goes on; `mulebox status {job_id}` "
+                "follows it")
             return
+        say(f"could not cancel the upgrade: {exc}. `mulebox cancel {job_id}` takes it back")
+        return
     except (MuleboxError, OSError) as exc:
         say(f"could not cancel the upgrade: {exc}. `mulebox cancel {job_id}` takes it back")
         return
-    say(f"the upgrade installs on the node and goes on; `mulebox status {job_id}` follows it")
+    say(f"cancelled the upgrade {job_id}; the node takes jobs again")
 
 
 def upgrade_in_line(target: str, say: setup.Say) -> None:
     """Put the upgrade in line on `target` and follow it to its end. Raises setup_queued.TooOld
     for a machine whose mulebox has no queued upgrades, and SetupError if it did not pass."""
     job_id = setup_queued.run(target, say, follow=True)
-    remote = _coordinator(target)
+    remote: Remote | None = None
     try:
+        remote = _coordinator(target, job_id)
         body = follow(remote, job_id, say)
     except KeyboardInterrupt:
-        _stopped(remote, job_id, say)
+        _stopped(remote or setup.remote_for(target), job_id, say)
         raise
     if body["outcome"] != "passed":
         raise setup.SetupError(f"the upgrade {job_id} ended {body['outcome']}; what the "

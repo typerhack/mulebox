@@ -35,6 +35,9 @@ HOLD_WHILE_INSTALLING_S = 1500  # past INSTALL_TIMEOUT_S; ended as soon as the i
 POLL_IDLE_S = 10.0
 _UNPACK = 'mkdir -p "$HOME/.mulebox/tmp" && tar xzf - -C "$HOME/.mulebox/tmp"'
 _RESTART = f'"$HOME/{PROGRAM}" service restart worker'
+# After an upgrade in line the node takes jobs again, so a restart for a new offer waits for the
+# running ones (M16.6): only a waiter before 1.97 leaves offers to us (worker/upgrade_wait.py).
+_RESTART_IN_LINE = f'"$HOME/{PROGRAM}" service restart --when-idle --detach worker'
 Say = Callable[[str], None]
 
 
@@ -122,13 +125,15 @@ def install(target: str, env: dict[str, str] | None = None) -> None:
         raise SetupError(f"the installer on {target} stopped; what it printed above says why")
 
 
-def find_offers(target: str, say: Say) -> None:
+def find_offers(target: str, say: Say, in_line: bool = False) -> None:
+    """What the node offers; a new offer restarts its worker, waiting for its jobs if the node
+    takes jobs again already (`in_line`, after an upgrade in line)."""
     result = ssh.run_remote(target, [PROGRAM, "node-offers", "--write"], timeout_s=LOGIN_TIMEOUT_S,
                             connect_timeout_s=CONNECT_S)
     offers: dict[str, Any] = json.loads(result.stdout)
     if offers["added"]:
-        ssh.run_remote(target, ["sh", "-c", _RESTART], timeout_s=LOGIN_TIMEOUT_S,
-                       connect_timeout_s=CONNECT_S)
+        ssh.run_remote(target, ["sh", "-c", _RESTART_IN_LINE if in_line else _RESTART],
+                       timeout_s=LOGIN_TIMEOUT_S, connect_timeout_s=CONNECT_S)
     say(f"it offers: {', '.join(offers['capabilities']) or 'plain jobs'}")
     if offers["docker"] == "no-access":
         say(f"Docker is there, but this user cannot use it. On {target}, run "
@@ -264,7 +269,7 @@ def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> No
         if not installed:
             say(f"installing mulebox on {target}")
             install(target)
-        find_offers(target, say)
+        find_offers(target, say, in_line=installed)
         setup_rust.run(target, say)
         if write_client_config(target, say):
             use_device_key(say)

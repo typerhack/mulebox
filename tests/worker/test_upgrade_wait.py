@@ -81,14 +81,14 @@ def test_an_unreported_upgrade_keeps_its_log_on_the_machine(monkeypatch, tmp_pat
 class Restarting:
     """A coordinator that does not answer at first, as while this very upgrade restarts it."""
 
-    def __init__(self, silent, reply=MessageType.STATUS_OK):
-        self.silent, self.reply, self.sent = silent, reply, 0
+    def __init__(self, silent, reply=MessageType.STATUS_OK, code="conflict"):
+        self.silent, self.reply, self.sent, self.code = silent, reply, 0, code
 
     def call(self, msg):
         self.sent += 1
         if self.sent <= self.silent:
             raise OSError("connection refused")
-        body = ({"code": "conflict", "message": "no"} if self.reply == MessageType.ERROR
+        body = ({"code": self.code, "message": "no"} if self.reply == MessageType.ERROR
                 else {"job_id": "j", "state": "finished"})
         return Message(self.reply, "r", body)
 
@@ -118,3 +118,10 @@ def test_a_cancelled_upgrade_leaves_nothing(monkeypatch, tmp_path):
     code, _, ran, removed, folder = run_wait(
         monkeypatch, tmp_path, [{"go": False}, {"go": False, "outcome": "cancelled"}])
     assert code == 0 and ran == [] and removed == [folder]
+
+
+def test_a_passing_fault_of_the_coordinator_is_not_taken_for_a_no(monkeypatch, tmp_path):
+    clock = iter(range(0, 10_000, 100))
+    monkeypatch.setattr(upgrade_wait.time, "monotonic", lambda: float(next(clock)))
+    link = Restarting(silent=0, reply=MessageType.ERROR, code="internal")
+    assert run_report(monkeypatch, tmp_path, link) == 1 and link.sent > 1  # asked until the end
