@@ -185,10 +185,27 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       first), maybe others; Fable's and Sol's opinions first, then the user's decision, then a
       design note (starvation, jobs with no history, the reason line). With it a redesign of the
       line order's UI, with M33.2 (the Order window): the mode, its settings and why each job
-      goes where it does, mockups to pick from first. Done when: on the real node, under the
+      goes where it does, mockups to pick from first.
+      Decided 2026-12-10, after Fable's and Sol's opinions: no second ordering engine; three
+      choices over today's rules, Arrival (today's, still the default for a new install), Quick
+      jobs first (this node), Custom (the switches as now). Quick jobs first adds a quick lane: a
+      job with at least 3 past runs whose longest recent run is under the limit (60 s), never one
+      with no history; it passes a long job once, then the long job has the next turn; aging
+      stays. And beside, not only ahead (the user's pick): one extra small place per node, for
+      one quick job at a time, so a 5 s scan does not wait behind full slots; checked against
+      real use on the node before it is any default. Reasons in words ("quick lane: usually 5s"),
+      no scores. GitHub's own time limit: M16.12. Done when: on the real node, under the
       mode the user picked, a short CI job waiting behind long ones starts ahead of them, the
       dashboard in Edge and `mulebox queue` say why, and a long job still starts within its
       bound.
+- [ ] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
+      2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
+      wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30
+      minutes). The node's runner takes a job from GitHub only once the line can start it, so the
+      wait is GitHub's queue, which does not count. Needs a design note first (fresh one-job
+      runners of M23.6, the reservation hook, several runners, what GitHub shows while it waits,
+      GitHub's own limit on a queued job). Done when: on the real node, with the line full, a
+      CI run of a 30-minute limit waits longer than that and then runs to the end.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
