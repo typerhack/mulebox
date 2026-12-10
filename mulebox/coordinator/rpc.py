@@ -58,7 +58,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
                          poll_s=poll_s)
         reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
                                                       cluster_slots=cluster_slots,
-                                                      dashboard=dashboard))
+                                                      dashboard=dashboard, caller=caller))
     except CoordinatorError as exc:
         reply = error_reply(request_id, exc)
     except ProtocolError as exc:

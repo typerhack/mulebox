@@ -117,3 +117,74 @@ fn raising_any_limit_needs_a_code() {
     let same = json!({"command": "limits", "set": {"queued_jobs": 100}});
     assert_eq!(ask(&store, &same, T0 + 1)["ok"], true);
 }
+
+#[test]
+fn a_confirmation_takes_one_right_code_and_is_recorded() {
+    let t = TempStore::new();
+    let store = t.open();
+    let unset = json!({"command": "confirm", "what": "boosting job j-1", "code": "123456"});
+    assert_eq!(ask(&store, &unset, T0)["error"], "remote.two_factor_unset");
+    pair(&store, "alice-laptop", &device_key(), T0 - 60);
+    let none = json!({"command": "confirm", "what": "boosting job j-1"});
+    assert_eq!(ask(&store, &none, T0)["error"], "remote.code_needed");
+    let code = app_code(&store, T0);
+    let nameless = json!({"command": "confirm", "what": " ", "code": code});
+    assert_eq!(
+        ask(&store, &nameless, T0)["error"],
+        "remote.request_invalid"
+    );
+    let good = json!({"command": "confirm", "by": "lan-device alice-laptop",
+                      "what": "boosting job j-1", "code": code});
+    let done = ask(&store, &good, T0);
+    assert_eq!(done["confirmed"], "boosting job j-1", "{done}");
+    assert_eq!(
+        ask(&store, &good, T0 + 1)["error"],
+        "remote.code_wrong",
+        "a code works once"
+    );
+    assert!(audit_events(&store).contains(&"confirmed".to_owned()));
+}
+
+#[test]
+fn wrong_confirmations_lock_only_that_askers_confirmations() {
+    let t = TempStore::new();
+    let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60);
+    for _ in 0..5 {
+        let wrong = json!({"command": "confirm", "what": "boost", "asker": "device a",
+                           "code": wrong_code(&store, T0)});
+        let said = ask(&store, &wrong, T0)["error"].clone();
+        assert!(
+            said == "remote.code_wrong" || said == "remote.code_locked",
+            "{said}"
+        );
+    }
+    let locked = json!({"command": "confirm", "what": "boost", "asker": "device a",
+                        "code": app_code(&store, T0 + 30)});
+    assert_eq!(ask(&store, &locked, T0 + 30)["error"], "remote.code_locked");
+    let other = json!({"command": "confirm", "what": "boost", "asker": "device b",
+                       "code": app_code(&store, T0 + 60)});
+    assert_eq!(
+        ask(&store, &other, T0 + 60)["confirmed"],
+        "boost",
+        "another device is not locked"
+    );
+    let away = json!({"command": "away_on", "code": app_code(&store, T0 + 90)});
+    assert_eq!(
+        ask(&store, &away, T0 + 90)["away"],
+        true,
+        "pairing's count is untouched"
+    );
+}
+
+#[test]
+fn a_code_taken_by_a_confirmation_works_for_nothing_else() {
+    let t = TempStore::new();
+    let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60);
+    let code = app_code(&store, T0);
+    let used = json!({"command": "confirm", "what": "boost", "code": code});
+    assert_eq!(ask(&store, &used, T0)["confirmed"], "boost");
+    let again = json!({"command": "away_on", "code": code});
+    assert_eq!(ask(&store, &again, T0 + 1)["error"], "remote.code_wrong");
+}

@@ -26,6 +26,7 @@ KINDS = (((MuleboxError,), EXIT_CONFIG, "node.config"),)  # common/error_report.
 def register(sub: argparse._SubParsersAction) -> None:
     """Add this package's subcommands. Each sets func=handler(args) -> int."""
     p = sub.add_parser("rpc", help="answer one protocol request from stdin (used over ssh)")
+    p.add_argument("--from-dashboard", action="store_true", help=argparse.SUPPRESS)
     _node_option(p)
     p.set_defaults(func=_rpc)
 
@@ -108,7 +109,8 @@ def _with_store(args: argparse.Namespace, action) -> int:
 def _rpc(args: argparse.Namespace) -> int:
     return _with_store(args, lambda store, staging: rpc.run_rpc(
         store, staging, sys.stdin.buffer, sys.stdout.buffer, sys.stderr,
-        cluster_slots=args.cluster_slots, dashboard=args.dashboard))
+        cluster_slots=args.cluster_slots, dashboard=args.dashboard,
+        caller=principal.DASHBOARD if args.from_dashboard else principal.OWNER))
 
 
 def _upload(args: argparse.Namespace) -> int:

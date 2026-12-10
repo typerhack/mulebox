@@ -20,9 +20,10 @@ TIMEOUT_S = 30.0
 
 
 def rpc_command(config_path: Path | None) -> tuple[str, ...]:
-    """This installation's `mulebox rpc`, with the node.toml the dashboard itself was given."""
+    """This installation's `mulebox rpc`, with the node.toml the dashboard itself was given,
+    saying it is the dashboard, so what it does is recorded as such (coordinator/steer_log.py)."""
     node = ("--node-config", str(config_path)) if config_path else ()
-    return (sys.executable, "-m", "mulebox.cli", "rpc", *node)
+    return (sys.executable, "-m", "mulebox.cli", "rpc", "--from-dashboard", *node)
 
 
 class Canceller:

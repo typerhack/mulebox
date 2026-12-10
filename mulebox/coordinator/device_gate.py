@@ -41,7 +41,8 @@ def register(sub: argparse._SubParsersAction) -> None:
 def gate(args: argparse.Namespace, with_store: WithStore) -> int:
     """Run what a device key asked for, as that device; refuse anything else."""
     try:
-        caller = principal.lan_device(device_keys.checked_name(args.device))
+        name = device_keys.checked_name(args.device)
+        caller = principal.lan_device(name, device_keys.fingerprint_of(name, Path.home()))
         command, words = device_keys.gate_command(os.environ.get("SSH_ORIGINAL_COMMAND"))
     except device_keys.DeviceRefused as exc:
         return error_report.report(exc, KINDS)

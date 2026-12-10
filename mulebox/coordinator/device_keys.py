@@ -14,7 +14,9 @@ dashboard open`. `permitlisten` names a port no user may bind, so no port can be
 from the device's side (`-R`); authorized_keys has no word for none. `command=` means the key
 never gets a shell: whatever it asks for, ssh runs `mulebox ssh-gate --device <name>`, which
 reads SSH_ORIGINAL_COMMAND and allows only what `GATE` lists, as the `lan-device` principal
-(principal.py). Taking the line off cuts the device off at its next connection.
+(principal.py), with the fingerprint of the key on its line (`fingerprint_of`, M16.13): the jobs
+a key sends are stamped with it, so a new key given the same name does not steer the old one's.
+Taking the line off cuts the device off at its next connection.
 """
 
 from __future__ import annotations
@@ -108,6 +110,21 @@ def key_line(name: str, public_key: str, gate: str, port: int) -> str:
                         f'permitopen="localhost:{port}"', f'permitlisten="{NO_PORT}"'))
     return (f'command="{gate} ssh-gate --device {name}",{options} {parts[0]} {parts[1]} '
             f"{MARKER}{name}")
+
+
+def fingerprint_of(name: str, home: Path) -> str | None:
+    """The fingerprint of the key on `name`'s line: the key that just came in with `ssh-gate
+    --device <name>`, as that command is on that line alone (M16.13). Read from the line, so the
+    line stays as an older mulebox writes and reads it (an upgrade that goes back still works).
+    None when the line is not there or not alone, or its key does not read: the caller's jobs
+    are then the user's."""
+    try:
+        found = [device for device in listing(home) if device.name == name]
+    except OSError:
+        return None
+    if len(found) != 1 or not found[0].fingerprint.startswith("SHA256:"):
+        return None
+    return found[0].fingerprint
 
 
 def authorize(name: str, public_key: str, home: Path, port: int) -> Path:

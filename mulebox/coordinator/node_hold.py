@@ -22,11 +22,13 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import line, line_moves, pause_notes, queue, reservations, upgrades, workers
+from mulebox.coordinator import (job_marks, line, line_moves, pause_notes, queue, reservations, steer_log, steer_rules,
+                                 upgrades, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, NotFound
+from mulebox.coordinator.principal import origin
 from mulebox.coordinator.store import ACTIVE_STATES
 from mulebox.coordinator import views
 from mulebox.coordinator.views import status_body
@@ -67,6 +69,7 @@ def _make(req: Request) -> dict[str, Any]:
             "state": JobState.QUEUED, "created_at": req.now, "queued_at": req.now,
             "client_lease_until": req.now + LEASE_S,
         })
+        job_marks.set_sender(conn, job["job_id"], steer_rules.sender(req.caller))
         st.update_job(conn, job["job_id"], branch=what(job))
         if req.body.get("by"):
             pause_notes.write(conn, "hold", job["job_id"], req.body.get("by"),
@@ -115,6 +118,9 @@ def until(job: dict[str, Any]) -> float:
 def _release(req: Request) -> dict[str, Any]:
     with req.store.write() as conn:
         job = _require(conn, req)
+        steer_rules.own(conn, req.caller, job, "let go of")
+        if job["state"] != JobState.FINISHED:
+            steer_log.record(conn, job["job_id"], "release", origin(req.caller), req.now)
         job = release(conn, job, req.now, "let go")
         return _view(conn, job, req.now)
 

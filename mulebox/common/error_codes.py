@@ -73,6 +73,18 @@ _ALL = (
          "to set a node up for it"),
     Code("job.too_big", REFUSED, "no node has room for the job's `size:`",
          "lower `size:` in .mulebox.yml; `mulebox machine list` shows each node's cores"),
+    Code("job.not_yours", REFUSED, "the job was sent by another dev machine or is a GitHub "
+         "run, so steering it is your user's call", "tell your user which job and what you "
+         "would change; they steer it from the dashboard or their own terminal"),
+    Code("boost.code_needed", REFUSED, "a third boost in a row of one project's jobs needs "
+         "your user's 2FA code", "tell your user which job and what the boost would change, and "
+         "ask them to run the command themselves at their terminal, where it asks the code "
+         "unshown; or offer them a higher level for the project instead, which they set "
+         "(`mulebox project priority <project> <level>`)"),
+    Code("order.code_needed", REFUSED, "the order rules and project levels are your user's: a "
+         "change from a dev machine's key needs their 2FA code", "propose the change to your "
+         "user; they make it on the dashboard, or run the command at their terminal, where it "
+         "asks the code unshown"),
     Code("node.unknown", REFUSED, "no node has that name",
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",
