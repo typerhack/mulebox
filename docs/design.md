@@ -2853,19 +2853,25 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   heard and the scroll position in the tab's sessionStorage (lib/carry.ts, two minutes at most), so
   the new page starts on the last queue rather than an empty box, at the same place and route. A
   page started with nothing carried asks `/api/queue` and `/api/machines` over HTTP at once rather
-  than waiting for the stream, and says it is loading the queue meanwhile. So the first upgrade
+  than waiting for the stream, and says it is loading the queue meanwhile; a stream snapshot older
+  than the one HTTP gave (by the server's `now`) is dropped, so the queue never moves backward. So the first upgrade
   into this version may still show that for a moment: the page open before it reloads the old
   way and carries nothing. A page just reloaded skips its first build check, so it never reloads
   twice in a row; later checks are made as usual, and one whose `/healthz` or `/` fails is tried
-  again 5 s later. A browser that refuses sessionStorage only loses the carry.
+  again 5 s later. Each reopening starts its own build check: a late answer to an older one neither
+  ends nor decides it. `/healthz` answers are kept in the order asked, a late one never replacing a
+  later one. The carry also holds the ended upgrade the page follows, which the queue may
+  no longer send. A browser that refuses sessionStorage only loses the carry.
 - **Said by the page.** Once the row has ended, a line at the top of the Jobs box, whichever tab
   is open, says how: "Upgraded to X" only after the page itself read the node's answer after the
   row ended, and once the machine list has come, so no node is checked against another's answer.
   The dashboard's own node from `/healthz`, asked after the row ended (stamped when asked, not
-  when answered) with `ok` true, read again every 5 s until then. Another node from the version it
-  reported, online: the new version counts from the start of its install, as it may be reported
+  when answered) with `ok` true, read again every 5 s until then, with the machine list over HTTP, as a
+  heartbeat moves `last_seen` but sends no event. Another node from the version it reported,
+  online: the new version counts from the start of its install, as it may be reported
   just before the row ends and a heartbeat sends no new event; any other answer only once
-  reported after the end. Until then it says it is checking; a node that answers as another version, a failed row ("Not upgraded") and one let go
+  reported after the end. Until then it says it is checking; past 3 minutes it says plainly the
+  node has not answered as X, with what it last answered, and goes on asking; a node that answers as another version, a failed row ("Not upgraded") and one let go
   at its limit ("Lost contact") each said apart (lib/upgradeEnd.ts). Shown for 15 minutes,
   dismissed per tab; the upgrade it follows is kept by the page, as the queue sends only the
   last 20 finished jobs. In the finished lists an upgrade's word is Upgraded, Not upgraded or Lost

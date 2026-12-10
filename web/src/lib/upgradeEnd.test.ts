@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SHOWN_S, answerOf, endingOf, lastEnded } from "./upgradeEnd";
+import { CHECK_BOUND_S, SHOWN_S, answerOf, endingOf, lastEnded } from "./upgradeEnd";
 import type { Job, Machine } from "./types";
 
 const ended = (id: string, more: Partial<Job> = {}): Job => ({
@@ -56,5 +56,14 @@ describe("how the last upgrade ended", () => {
   it("tells a failed upgrade from one let go at its limit", () => {
     expect(endingOf(ended("b", { outcome: "failed" }), null).kind).toBe("failed");
     expect(endingOf(ended("b", { outcome: "interrupted" }), null).kind).toBe("lost");
+  });
+
+  it("says plainly, past its bound, that a node has not answered as the new version", () => {
+    const job = ended("b"), machines = [machine("build-1", { version: "1.1.0", last_seen: 990 })];
+    const answer = answerOf(job, machines, {}, 0);  // reported before the end, and never since
+    expect(endingOf(job, answer, CHECK_BOUND_S).kind).toBe("checking");
+    expect(endingOf(job, answer, CHECK_BOUND_S + 1)).toMatchObject({ kind: "unconfirmed", answers: "1.1.0" });
+    expect(endingOf(job, answerOf(job, [machine("build-1", { version: "1.2.0", last_seen: 1010 })], {}, 0),
+                    CHECK_BOUND_S + 1).kind).toBe("upgraded");
   });
 });

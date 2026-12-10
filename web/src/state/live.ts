@@ -3,6 +3,7 @@
 
 import { actionToken, getJson } from "../lib/api";
 import { carry, takeCarried } from "../lib/carry";
+import { followedJobs, follow } from "./followed";
 import { liveStream, type Stream } from "../lib/live";
 import { isNewer, otherBuild, reloadWhenFree } from "../lib/upgraded";
 import { createStore, useStore } from "../lib/store";
@@ -51,7 +52,10 @@ let stream: Stream | undefined;
 // with it (lib/carry.ts), so the new page starts where this one was.
 function reloadKeepingView() {
   const { snapshot, at } = queueStore.get();
-  if (snapshot) carry({ snapshot, age_ms: performance.now() - at, heard: heard || Date.now(), scroll: window.scrollY, saved: Date.now() });
+  if (snapshot) {
+    carry({ snapshot, age_ms: performance.now() - at, heard: heard || Date.now(), scroll: window.scrollY,
+            saved: Date.now(), followed: followedJobs() });
+  }
   window.location.reload();
 }
 
@@ -59,28 +63,39 @@ function reloadKeepingView() {
 // a `/healthz` or `/` that fails is tried again RETRY_MS later and at every later read.
 const RETRY_MS = 5000;
 let buildDue = false;
+// Each reopening after a loss starts a new build check (`buildRound`): an answer to an older one,
+// such as a `/` from the build before a second reconnect, neither ends nor decides the newer one.
+let buildRound = 0;
 // A page just reloaded with a carried view runs the newest build already: its first check is
 // skipped, so it never reloads twice in a row, and the ones after it are made as usual.
 let reloaded = false;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
+// Health answers are kept in the order asked: a late answer to an earlier question (one from
+// before the upgrade ended) never replaces a later one already shown.
+let healthAsked = 0, healthKept = 0;
 async function readHealth() {
   const asked = Date.now() / 1000;  // when asked: an answer to an earlier question never counts as later
+  const order = ++healthAsked, round = buildRound;
   const health = await getJson<Health>("/healthz").catch(() => null);
   if (!health) return retryBuildCheck();
-  healthStore.set({ ...health, at: asked });
+  if (order > healthKept) {
+    healthKept = order;
+    healthStore.set({ ...health, at: asked });
+  }
   loaded ??= health.version;
   if (waiting) return;
   if (isNewer(loaded, health.version)) {
     waiting = reloadWhenFree(reloadKeepingView);
     return;
   }
-  if (!buildDue) return;
+  if (!buildDue || round !== buildRound) return;
   if (reloaded) {
     reloaded = false; buildDue = false;
     return;
   }
   const html = await pageHtml();
+  if (round !== buildRound) return;  // a newer reopening checks for itself
   if (html === null) return retryBuildCheck();
   buildDue = false;
   if (otherBuild(html) && !waiting) waiting = reloadWhenFree(reloadKeepingView);
@@ -95,17 +110,28 @@ const pageHtml = () => fetch("/", { cache: "no-store", redirect: "manual" })
 
 // Read `/healthz` now, as when an upgrade's row has ended and the page checks what its node runs.
 export const checkHealth = () => readHealth();
+// Read the machine list over HTTP, as while an upgrade's ending is checked: a heartbeat moves
+// `last_seen` but sends no event (dashboard/machines.py, fingerprint), so a node that answered as
+// before would otherwise never be read again. Kept only if no event came meanwhile.
+let machinesHeard = 0;
+export async function checkMachines() {
+  const before = machinesHeard;
+  const panel = await getJson<MachinesPanel>("/api/machines").catch(() => null);
+  if (Array.isArray(panel?.machines) && machinesHeard === before) machinesStore.set(panel);
+}
 // Open the stream again now, rather than at the browser's next retry.
 export const reconnectNow = () => stream?.reconnect();
 
 // A view carried across the reload: its queue shown, its age kept, until a fresh one comes.
 // Without one (a first load, or a reload by a page from before 1.102, which carries nothing), the
 // queue and the machines are asked over HTTP at once, rather than waiting for the stream's first
-// events; whichever comes first is shown, and the stream's always wins.
+// events; whichever comes first is shown. The stream's wins, unless its snapshot is older than the
+// one HTTP gave (a first event delayed past the answer): the queue never moves backward.
 function restoreCarried(): boolean {
   const view = takeCarried();
   if (!view) return false;
   reloaded = true;
+  follow(view.followed ?? []);
   queueStore.set({ snapshot: view.snapshot, at: performance.now() - view.age_ms - (Date.now() - view.saved) });
   connStore.set({ state: "connecting", text: "Reconnecting", heard: view.heard });
   heard = view.heard;
@@ -115,7 +141,10 @@ function restoreCarried(): boolean {
 function askFirst() {
   const asked = performance.now();
   void getJson<QueueSnapshot>("/api/queue").then((snapshot) => {
-    if (Array.isArray(snapshot?.running) && !queueStore.get().snapshot) queueStore.set({ snapshot, at: asked });
+    if (Array.isArray(snapshot?.running) && !queueStore.get().snapshot) {
+      queueStore.set({ snapshot, at: asked });
+      httpNow = snapshot.now;
+    }
   }).catch(() => undefined);
   void getJson<MachinesPanel>("/api/machines").then((panel) => {
     if (Array.isArray(panel?.machines) && !machinesStore.get()) machinesStore.set(panel);
@@ -123,6 +152,14 @@ function askFirst() {
 }
 
 // Every event counts as hearing from the coordinator, the server's beats too.
+// The server time of the snapshot HTTP gave, until the stream's first newer one; 0 when none.
+let httpNow = 0;
+function streamQueue(snapshot: QueueSnapshot) {
+  if (httpNow && typeof snapshot.now === "number" && snapshot.now < httpNow) return;
+  httpNow = 0;
+  queueStore.set({ snapshot, at: performance.now() });
+}
+
 const hearing = (handle: (event: MessageEvent<string>) => void) => (event: MessageEvent<string>) => {
   heard = Date.now();
   handle(event);
@@ -131,14 +168,16 @@ const hearing = (handle: (event: MessageEvent<string>) => void) => (event: Messa
 export function startLive(): () => void {
   if (!restoreCarried()) askFirst();
   const stop = stream = liveStream(() => "/api/events", Object.fromEntries(Object.entries({
-    queue: (event: MessageEvent<string>) => queueStore.set({ snapshot: parse<QueueSnapshot>(event), at: performance.now() }),
-    machines: (event: MessageEvent<string>) => machinesStore.set(parse<MachinesPanel>(event)),
+    queue: (event: MessageEvent<string>) => streamQueue(parse<QueueSnapshot>(event)),
+    machines: (event: MessageEvent<string>) => { machinesHeard += 1; machinesStore.set(parse<MachinesPanel>(event)); },
     metrics: (event: MessageEvent<string>) => samplesStore.set((samples) => [...samples, parse<Sample>(event)].slice(-MAX_SAMPLES)),
     metrics_history: (event: MessageEvent<string>) => samplesStore.set(parse<{ history: Sample[] }>(event).history.slice(-MAX_SAMPLES)),
     beat: () => undefined,
   }).map(([name, handle]) => [name, hearing(handle)])), {
     opened: () => {
-      if (connStore.get().state !== "live" && connStore.get().heard) buildDue = true;  // reopened after a loss
+      if (connStore.get().state !== "live" && connStore.get().heard) {
+        buildDue = true; buildRound += 1;
+      }  // reopened after a loss
       heard = Date.now();
       connStore.set({ state: "live", text: "Live" });
       void readHealth();

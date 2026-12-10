@@ -2,18 +2,20 @@
 // watch, Endings). A row that passed is said "Upgraded to X" only once the page has heard the
 // node answer as X after the row ended: for the dashboard's own node from its `/healthz` (the
 // version it serves, and `ok`), for another node from the version it last reported, online. Until
-// then it is being checked. A failed row is "Not upgraded"; one let go at its limit is lost contact.
+// then it is being checked, for CHECK_BOUND_S at most: past that the page says plainly the node has
+// not answered as X (`unconfirmed`), and keeps asking. A failed row is "Not upgraded"; one let go at its limit is lost contact.
 // Said for the upgrade that ended last, within SHOWN_S, until the viewer dismisses it.
 
 import type { Job, Machine } from "./types";
 
 export const SHOWN_S = 15 * 60;
+export const CHECK_BOUND_S = 3 * 60;
 
 // What the page read of a node: its version, whether it is up, and whether it was read after the
 // row ended (`fresh`).
 export interface Answer { version: string | null; ok: boolean; fresh: boolean }
 
-export type EndKind = "upgraded" | "checking" | "differs" | "failed" | "lost";
+export type EndKind = "upgraded" | "checking" | "unconfirmed" | "differs" | "failed" | "lost";
 export interface Ending { kind: EndKind; job: Job; node: string; target: string; answers: string | null }
 
 const isUpgrade = (job: Job) => job.kind === "upgrade" && job.job !== "restart";
@@ -55,12 +57,13 @@ export function answerOf(job: Job, machines: Machine[] | null, health: { version
   return { version, ok, fresh: machine.last_seen >= (since ?? Infinity) };
 }
 
-export function endingOf(job: Job, answer: Answer | null): Ending {
+// `waited_s`: how long this page has been checking, by its own clock, since it saw the row ended.
+export function endingOf(job: Job, answer: Answer | null, waited_s = 0): Ending {
   const node = job.worker ?? job.pinned_worker ?? "the node", target = job.branch ?? "?";
   const base = { job, node, target, answers: answer?.version ?? null };
   const state = outcome(job);
   if (state === "interrupted") return { ...base, kind: "lost" };
   if (state !== "passed") return { ...base, kind: "failed" };
-  if (!answer?.fresh) return { ...base, kind: "checking" };
+  if (!answer?.fresh) return { ...base, kind: waited_s > CHECK_BOUND_S ? "unconfirmed" : "checking" };
   return { ...base, kind: answer.ok && answer.version === target ? "upgraded" : "differs" };
 }
