@@ -248,3 +248,19 @@ def test_the_command_is_this_python_with_the_given_config(tmp_path):
     command = rpc_command(tmp_path / "node.toml")
     assert command[1:4] == ("-m", "mulebox.cli", "rpc") and command[-1].endswith("node.toml")
     assert "--node-config" not in rpc_command(None)
+
+
+def test_a_waiting_upgrade_is_cancelled_and_one_installing_is_refused_plainly(lan, run_job, store):
+    waiting, _ = run_job()
+    with store.write() as conn:
+        st.update_job(conn, waiting, kind="upgrade")
+    fakes = [FakeCanceller(), FakeCanceller(CoordinatorError(
+        "the upgrade installs and cannot be cancelled", "conflict"))]
+
+    async def go(http, url):
+        reply = await post(http, url, waiting, page_headers(url, await sign_in(http, url)))
+        return reply.status, await reply.text()
+
+    assert lan(go, fakes[0])[0] == 200 and fakes[0].asked == [waiting]
+    status, text = lan(go, fakes[1])
+    assert status == 409 and "cannot be cancelled" in text  # not a 502: nothing went wrong

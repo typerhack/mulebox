@@ -26,6 +26,9 @@ from mulebox.runners.cancel_run import cancel_run
 from mulebox.runners.github import GitHubError
 
 TOKEN_HEADER = "X-Mulebox-Token"
+# A job, and an upgrade or restart while it waits (coordinator/upgrades.py): the coordinator says
+# no to one already installing. A GitHub run goes to GitHub (_cancel_run); a hold has Release.
+CANCELLED_BY_THE_COORDINATOR = ("job", "upgrade")
 PAGE_TOKEN = secrets.token_hex(32)  # this service's own, for pages without a sign-in
 _log = get_logger(__name__)
 
@@ -70,13 +73,15 @@ async def cancel_job(request: web.Request) -> web.Response:
         raise web.HTTPConflict(text="this job has already finished\n")
     if job["kind"] == "runner":
         return await _cancel_run(request, job)
-    if job["kind"] != "job":
+    if job["kind"] not in CANCELLED_BY_THE_COORDINATOR:
         raise web.HTTPConflict(text="this is not a job that can be cancelled here\n")
     try:
         reply = await request.app[keys.CANCELLER].cancel(job_id)
     except CoordinatorError as exc:
         if exc.code == "not_found":
             raise web.HTTPNotFound(text="no such job\n") from None
+        if exc.code == "conflict":  # such as an upgrade already installing
+            raise web.HTTPConflict(text=f"{exc}\n") from None
         _log.warning("cancel of %s failed: %s", job_id, exc)
         raise web.HTTPBadGateway(text=f"{exc}\n") from None
     _log.info("job %s cancelled from the dashboard by %s", job_id, request.remote)
