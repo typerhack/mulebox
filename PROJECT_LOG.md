@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.1 - 2026-12-10 - patch
+- Roadmap: M16.11, order modes for the line (arrival, smart: short jobs first), with the line order's UI redesigned beside M33.2's Order window; opinions of Fable and Sol first
+
 ## 1.101.0 - 2026-12-10 - minor
 - One boost per node among running jobs (M16.9, the user's decisions): boosting a running job or a GitHub run takes the boost from any other running on its node, as boosted jobs share a node equally; the CLI, the dashboard and `--json` (`boost_taken_from`, and `--json` now on all eight job controls) say which job is back to normal; waiting jobs may all still be boosted
 - design.md, install.md, interfaces, README and the skill say so; tests for the coordinator, the CLI, the dashboard API and the job page
