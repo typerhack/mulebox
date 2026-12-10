@@ -70,7 +70,10 @@ from mulebox.common.status import STAGES
 #     remote.setup_owner_step (its `owner_line` is for the user), remote.setup_unsigned
 # 36: compose jobs from away (M27.8): allowed per project by the user (`mulebox remote projects
 #     --compose-on`), then run walled; remote.compose_build, remote.registry_private
-SCHEMA = 36
+# 37: a GitHub run waiting for a slot has `github_clock` (`timeout_min`) in status and queue:
+#     GitHub's time limit counts the wait; the agent proposes step-level limits, never edits
+#     the workflow unasked (M16.12)
+SCHEMA = 37
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

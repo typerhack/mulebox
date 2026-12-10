@@ -2,6 +2,8 @@
 
 Reaches no machine. Writes that one file, only if it passes the same check as every other
 `.mulebox.yml`, and never replaces one without --force. Exit codes: 0 written, 2 nothing written.
+A GitHub workflow job on mulebox runners whose own time limit a wait for a slot would use is
+said as a warning (workflow_check.py); it never stops the file being written.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from mulebox.client import workflow_check
 from mulebox.client.commands import UsageError, guarded
 from mulebox.client.init_detect import Detected, detect
 from mulebox.client.init_langs import in_venv
@@ -80,12 +83,17 @@ def _init(args: argparse.Namespace) -> int:
                          "`mulebox init --check \"your test command\"`")
     text = render(found, gate)
     _validate(text, root)
+    warnings = workflow_check.warnings(root)
     if args.print_only:
         sys.stdout.write(text)
+        for warning in warnings:  # the file alone on stdout
+            print(f"warning: {warning}", file=sys.stderr)
         return 0
     target.write_text(text, encoding="utf-8")
     print(f"wrote {PROJECT_FILE}: `{gate}` is the check")
     for note in found.notes:
         print(f"  check: {note}")
+    for warning in warnings:
+        print(f"  warning: {warning}")
     print("next: mulebox doctor, then mulebox check")
     return 0

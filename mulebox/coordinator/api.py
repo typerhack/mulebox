@@ -18,7 +18,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  job_control,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
-                                 runner_api,
+                                 run_limits, runner_api,
                                  setting_asks, sizes, stats_api, steps, storage, taken, test_proof,
                                  upgrades, usage_api, usual, worker_api, workers)
 from mulebox.coordinator import store as st
@@ -173,7 +173,7 @@ def job_ok(req: Request) -> Message:
 
 def status(req: Request) -> Message:
     with req.store.read() as conn:
-        job = st.require_job(conn, v.job_id(req.body))
+        job = run_limits.attach(conn, st.require_job(conn, v.job_id(req.body)))
         order = line.read(conn, req.now)
         place, why = order.position(job), order.explain(job)
         reason = waiting_for(conn, job, req.now, order)
@@ -226,7 +226,8 @@ def queue_list(req: Request) -> Message:
         order = line.read(conn, req.now)
         # Only for a person's view of the queue: a feedback scrub wants every name it can get.
         since = fresh_day.since(req.now) if v.flag(req.body, "fresh_day") else None
-        rows = [{**job_dict(job, pos, waiting_for(conn, job, req.now, order)),
+        rows = [{**job_dict(run_limits.attach(conn, job), pos,
+                            waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job)}
                 for job, pos in queue.listing(conn, limit, order, since)]

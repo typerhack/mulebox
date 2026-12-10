@@ -31,11 +31,18 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TextIO
 
-from mulebox.common import error_report
+from mulebox.common import error_report, gh_clock
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.runners import diary, reservation_file, run_window, runner_size, workspace_repair
+from mulebox.runners import (
+    diary,
+    job_timeout,
+    reservation_file,
+    run_window,
+    runner_size,
+    workspace_repair,
+)
 from mulebox.runners.diary import JobResult
 from mulebox.worker.docker import Docker
 from mulebox.worker.link import CoordinatorLink, LinkError, request
@@ -177,11 +184,13 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
     except MuleboxError as exc:
         return _failed(out, f"cannot reserve a build slot: {exc}")
     before = _run_mark(run_window.begin, paths, gh.runner)  # the run before this one
+    limit = job_timeout.read(env, paths)  # GitHub's own limit, which counts the wait (M16.12)
     reserve = request(MessageType.RESERVE, worker=worker, repository=gh.repository,
                       job=gh.job, run_id=gh.run_id, run_attempt=gh.run_attempt,
                       runner=gh.runner, branch=gh.branch, run_url=gh.run_url,
                       **({"idempotency_key": gh.key} if gh.key else {}),
                       **({"workflow": gh.workflow} if gh.workflow else {}),
+                      **({"github_timeout_min": max(1, round(limit))} if limit else {}),
                       **({"size": size} if (size := runner_size.of(
                           reservation_file.runner_dir(paths, gh.runner))) else {}))
     # No idempotency_key: the coordinator derives it from the run, so a retried hook
@@ -215,6 +224,8 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
                 return _failed(out, f"reservation {job_id} ended ({reply.body.get('outcome')}) "
                                     "before it got a slot", "hook.ended")
             now = clock()
+            if noticed_at is None:
+                _say(out, gh_clock.hook_line(limit))
             if noticed_at is None or now - noticed_at >= NOTICE_S:
                 _say(out, f"waiting for a build slot (position {reply.body.get('position')})")
                 noticed_at = now

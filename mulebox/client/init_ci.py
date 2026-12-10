@@ -8,6 +8,8 @@ A first job should test what CI tests, so these come before any guess:
 - `ci_node_version`: `node-version:` of `actions/setup-node`, exact or not.
 - `services_by_folder`: which compose service is built from a folder (`build: ./api`), so that
   folder's tools run in its image with `docker compose exec`, not on the machine.
+- `workflow_files(root)`: the workflows themselves, also for workflow_check.py: regular files
+  only, never through a link, each at most MAX_WORKFLOW_BYTES.
 - `newest_node(major)`: the newest release of a Node major from nodejs.org, as only an exact
   version can be pinned. A network failure gives None; init then says what to pin.
 
@@ -16,7 +18,9 @@ Only files are read, and nodejs.org's release list asked for; nothing of the pro
 
 from __future__ import annotations
 
+import os
 import re
+import stat
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -27,6 +31,7 @@ from mulebox.common.download import DownloadError, fetch_json
 
 NODE_INDEX = "https://nodejs.org/dist/index.json"
 INDEX_TIMEOUT_S = 10
+MAX_WORKFLOW_BYTES = 256 * 1024
 _COMPOSE_FILE = re.compile(r"\bCOMPOSE_FILE:\s*['\"]?([^\s'\"#]+)")
 _COMPOSE_F = re.compile(r"docker[ -]compose((?:\s+(?:-f|--file)\s+\S+)+)")
 _FILE_ARG = re.compile(r"(?:-f|--file)\s+(\S+)")
@@ -34,19 +39,48 @@ _NODE = re.compile(r"\bnode-version:\s*['\"]?([0-9][0-9.x]*)")
 _PREFERRED = ("app", "api", "php", "backend", "web")  # several services from one folder
 
 
-def _workflows(root: Path) -> list[str]:
+def workflow_files(root: Path) -> list[tuple[str, str]]:
+    """[(path from the root, text)] of the project's GitHub workflows, by name."""
     folder = root / ".github" / "workflows"
+    if folder.parent.is_symlink() or folder.is_symlink():  # never a scan outside the project
+        return []
     try:
         files = sorted(p for p in folder.iterdir() if p.suffix in (".yml", ".yaml"))
     except OSError:
         return []
-    texts = []
+    found = []
     for path in files:
-        try:
-            texts.append(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError):
-            continue
-    return texts
+        text = _small_file(path)
+        if text is not None:
+            found.append((path.relative_to(root).as_posix(), text))
+    return found
+
+
+def _small_file(path: Path) -> str | None:
+    """A regular file's text, not through a link and at most MAX_WORKFLOW_BYTES; else None (a
+    link to /dev/zero must not hang `doctor`)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):  # before fdopen, which refuses a folder
+            return None
+        data = os.read(fd, MAX_WORKFLOW_BYTES + 1)
+    except OSError:
+        return None
+    finally:
+        os.close(fd)
+    if len(data) > MAX_WORKFLOW_BYTES:
+        return None
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def _workflows(root: Path) -> list[str]:
+    return [text for _, text in workflow_files(root)]
 
 
 def ci_compose_files(root: Path) -> list[str]:

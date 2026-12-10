@@ -38,7 +38,17 @@ def job_dict(job: dict[str, Any], position: int | None = None,
         data["on"] = job["pinned_worker"]  # sent with `--on`: that node only
     if job.get("group_id"):  # a shard of a sharded job (groups.py)
         data["group"] = job["group_id"]
+    data.update(github_clock(job))
     return data
+
+
+def github_clock(job: dict[str, Any]) -> dict[str, Any]:
+    """A GitHub run waiting for a slot waits in its runner's hook, after the runner took the job,
+    so GitHub's time limit counts the wait (M16.12): `github_clock`, with the run's own
+    `timeout_min` when its hook could read it, else null. Nothing for any other job."""
+    if job.get("kind") != "runner" or job.get("state") != JobState.QUEUED:
+        return {}
+    return {"github_clock": {"timeout_min": job.get("github_timeout_min")}}  # run_limits.attach
 
 
 def controls(job: dict[str, Any]) -> dict[str, Any]:
@@ -158,6 +168,7 @@ def status_body(job: dict[str, Any], position: int | None = None,
             body["tests"] = job["tests"]
     if job["state"] == JobState.QUEUED and position is not None:
         body["position"] = position
+    body.update(github_clock(job))
     if job["state"] in ACTIVE_STATES:
         body["worker"] = job["worker"]
     if waiting:

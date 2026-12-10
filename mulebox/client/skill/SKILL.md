@@ -70,9 +70,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 36. Keep it current, in every session, before
+This skill was written for contract schema 37. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 36, run `mulebox skill update`, then read the
+its first line gives a schema higher than 37, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -121,6 +121,13 @@ with.
   up (a node in dev mode takes only these). Use it only when the user asks for that node.
 - A project runs on the system it was set up for (`os:` in `.mulebox.yml`, `any` for none), so a
   Linux project's job never goes to a Mac node. Change it only with the user.
+- A GitHub run on a mulebox runner waits for its slot after GitHub's clock started: its `status`
+  and `queue` row has `github_clock` (`timeout_min`, the run's own limit, or null), said as
+  `github: GitHub's time limit counts this wait`. When a run was cancelled for its time limit, or
+  `doctor` or `init` warns of a workflow job's `timeout-minutes`, propose the fix to the user:
+  limits on the long steps (a step's `timeout-minutes` starts when it runs) and the job's left at
+  GitHub's 360-minute default, or the job's raised to cover the wait. Never change the workflow
+  unless they ask.
 
 ## Long jobs
 
