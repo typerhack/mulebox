@@ -2,10 +2,11 @@
 // docs/design-system/upgrade-row-mockup.html): each step that started as a bar from where it
 // started, as long as it took, on one scale; the steps still to come listed, grey, with no bar.
 // The bars and the axis are the job page's (lib/timeline.ts, Waterfall.tsx). No percentage and no
-// time left: the usual length of each step comes with M32.4.
+// time left; the tick is where the step usually ends on this node (M32.4).
 
 import { timeline, type StageRow } from "../../lib/timeline";
-import type { Job, JobDetail, Step } from "../../lib/types";
+import { duration } from "../../lib/format";
+import type { Job, JobDetail, Step, Usual } from "../../lib/types";
 import { useAge } from "../../state/live";
 import { Row } from "../job/Waterfall";
 
@@ -34,7 +35,8 @@ export function UpgradeSteps({ job }: { job: Job }) {
   useAge();  // the open step's bar grows with the clock
   const steps = withoutWait(job.upgrade_steps ?? []);
   const failed = steps.find((step) => step.exit_code)?.stage ?? null;
-  const made = timeline({ ...job, steps, usual: null, failed_stage: failed } as JobDetail, Date.now() / 1000);
+  const usual = job.upgrade_usual ?? null;
+  const made = timeline({ ...job, steps, usual, failed_stage: failed } as JobDetail, Date.now() / 1000);
   if (!made) return null;
   const seen = new Set(steps.map((step) => step.stage));
   const name = (stage: string) => STEP_NAMES[stage] ?? stage;
@@ -55,6 +57,22 @@ export function UpgradeSteps({ job }: { job: Job }) {
         <div className="num flex justify-between">{made.axis.map((text, index) => <span key={index}>{text}</span>)}</div>
         <span />
       </div>
+      <UsualLine usual={usual} />
     </div>
+  );
+}
+
+// What an upgrade usually takes on this node, and from how many; the tick on a step is where it
+// usually ends. Never a percentage or a time left.
+function UsualLine({ usual }: { usual: Usual | null }) {
+  if (!usual?.job_s || !usual.runs) {
+    return <p className="text-sm text-ink-2">No usual time yet: no earlier upgrade here reported its steps.</p>;
+  }
+  const from = usual.runs === 1 ? "from 1 upgrade" : `from ${usual.runs} upgrades`;
+  return (
+    <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-2">
+      <span>Usually about {duration(usual.job_s)} here, {from}</span>
+      <span className="inline-flex items-center gap-2"><i className="block h-3 w-hair bg-ink-1" />Where the step usually ends</span>
+    </p>
   );
 }

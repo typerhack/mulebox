@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.99.0 - 2026-12-10 - minor
+- An upgrade's usual time per node (M32.4): the median of each step and of the node's part as a whole over that node's last 10 passed upgrades that reported their steps (coordinator/upgrade_usual.py), the wait for the turn and the dev machine's prepare and send left out
+- `status` gives it as an upgrade's `usual`, and `setup --when-idle` says it once as the upgrade starts installing ("usually about 1m 28s here, from 3 upgrades", or that there is none yet); the card draws a tick where each step usually ends and says the same under its steps
+- design.md (An upgrade you can watch, Usual time) and tests for each part
+
 ## 1.98.3 - 2026-12-10 - patch
 - A waterfall's time axis says each time once (M33.7, the user's ask): it cut any length in quarters and rounded each label to whole minutes ("0, 45s, 2m, 2m, 3m"); now the scale rounds up to an even step (1s to 1d) and the five labels are exact ("0, 30s, 1m, 1m 30s, 2m"), on a job's Stages panel and an upgrade's card; M33.7 added to the roadmap
 
