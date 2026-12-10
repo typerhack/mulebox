@@ -211,6 +211,17 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       the slot goes to anything else) and a waiting row per queued GitHub job, read by polling.
       Open: the owner's answers (host runners as one-job runners, the poll), the trials the note
       lists, then the build.
+      Decided 2026-12-10 (the user, after Fable's and Sol's opinions on repositories the owner is
+      not admin of, such as a client's): first the workflow side, for every repository: while a
+      run waits its status says GitHub's clock is running; `init` and `doctor` flag a job on the
+      node's runner with a tight job-level `timeout-minutes`; the skill has the project's agent
+      propose step-level limits (a step's timer starts when it runs) and never change the
+      workflow unasked; a troubleshooting entry. Then a trial on the node, with a throwaway
+      repository, of Fable's no-admin way (the registered runner started with `--once` only when
+      the line has room; deprecated by GitHub, a runner offline 14 days is removed): that a job
+      offered to a busy or just stopped runner goes back to GitHub's queue quickly, and that a
+      short connection resets the 14 days. The design note's one-job runners and standby only
+      for repositories the owner is admin of, later and opt-in. Poll every 10 s.
 - [ ] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate

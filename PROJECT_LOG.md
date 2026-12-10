@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.8 - 2026-12-10 - patch
+- Roadmap: M16.12 decided for repositories the owner is not admin of: workflow advice first (status, init, doctor, the skill), then a trial of the runner started with `--once` only when there is room; one-job runners later, opt-in
+
 ## 1.101.7 - 2026-12-10 - patch
 - M16.12 design note: a GitHub run's clock starts only when the node has room: one-job runners made on demand, a standby while a slot is free (deleted from GitHub before the slot goes elsewhere), and a waiting row per queued GitHub job read by polling; the owner's questions and the real-node trials listed
 
