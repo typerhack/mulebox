@@ -46,8 +46,11 @@ Actions, grouped; its runs go to GitHub's machines, and a person merges them.
 
 The `macos` job runs on GitHub's own `macos-15` machines, never on a node: this repository is
 public, and a Mac node has no sealed container to keep a stranger's code from the owner's files.
-GitHub sometimes gives it no machine before its time limit, and the job is cancelled with no
-step run. That is not a failure of the code: re-run it (`gh run rerun <id> --failed`).
+GitHub sometimes gives it, or `rust` on `macos-15`, no machine ("not acquired by Runner of type
+hosted"), and the job is cancelled with no step run. That is not a failure of the code, and the
+`ci rerun` workflow (`ci-rerun.yml`) reruns the run's failed jobs by itself, at most twice: only
+when every job that did not pass was never started, only for this repository's own runs, and
+never a run a newer push replaced. Past that, re-run it by hand (`gh run rerun <id> --failed`).
 
 ## The dashboard's front end
 

@@ -42,6 +42,7 @@ OWNER_ROUTE = (
 
 GITHUB_MACHINE = re.compile(r"(ubuntu|macos)-[\d.]+(-arm|-intel)?")
 RELEASES = {"release.yml", "binaries.yml"}
+RERUN = "ci-rerun.yml"  # the one workflow_run, held to its own rules below
 
 
 def machines(job: dict) -> list[str]:
@@ -66,13 +67,36 @@ def test_self_hosted_only_for_the_owners_own_runs():
 
 def test_no_trigger_gives_a_fork_secrets_or_write_access():
     for path in WORKFLOWS:
-        assert not {"pull_request_target", "workflow_run"} & set(load(path)["on"]), path
+        if path.name != RERUN:
+            assert not {"pull_request_target", "workflow_run"} & set(load(path)["on"]), path
+
+
+def test_the_rerun_workflow_stays_narrow():
+    """It runs with a token that may rerun jobs, so it runs no code of the repository's, takes no
+    event value into its script except through env, never acts for a fork, and reruns only jobs
+    GitHub never started (ci-rerun.yml)."""
+    workflow = load(REPO / ".github" / "workflows" / RERUN)
+    assert workflow["on"] == {"workflow_run": {"workflows": ["ci"], "types": ["completed"]}}
+    assert workflow["permissions"] == {"contents": "read"}
+    (job,) = workflow["jobs"].values()
+    assert job["permissions"] == {"actions": "write"}
+    assert "head_repository.full_name == github.repository" in job["if"]
+    assert "run_attempt < 3" in job["if"]
+    for step in job["steps"]:
+        assert "uses" not in step
+        assert "${{" not in step["run"]
+    script = "\n".join(step["run"] for step in job["steps"])
+    assert "not acquired by Runner" in script and "--failed" in script
+    assert '"$stranded" -ne "$total"' in script  # a real failure is never retried
+    assert '"$latest" != "$RUN"' in script  # nor a run a newer one replaced
 
 
 def test_the_token_is_read_only_and_not_kept():
     for path in WORKFLOWS:
         workflow = load(path)
         assert workflow["permissions"] == {"contents": "read"}, path
+        if path.name == RERUN:
+            continue  # checks out nothing (test_the_rerun_workflow_stays_narrow)
         checkouts = [s for s in steps(workflow) if s.get("uses", "").startswith("actions/checkout")]
         assert checkouts and all(s["with"]["persist-credentials"] is False for s in checkouts)
 
