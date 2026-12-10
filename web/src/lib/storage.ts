@@ -163,15 +163,18 @@ export const TRIGGERS: Record<Trigger, string> = {
   start: "The node started", hourly: "Hourly", low: "Free space fell under the reserve", now: "Run now, by hand",
 };
 
-// What goes next on its own, soonest first: the list behind "Show".
-export function goingNext(report: Report): CouldGo[] {
+// What goes next on its own, soonest first: the list behind "Show". With `body`, less what the
+// viewer kept since the report was made (a project, or a branch), so a keep shows at once.
+export function goingNext(report: Report, body?: StorageBody | null): CouldGo[] {
   const all = report.projects.flatMap((p) => p.folders.map((f) => ({ ...f, project: p.project })));
   const due = (f: Folder) => (f.fate === "remove" ? -1 : f.removed_in ?? Infinity);
-  return all.filter((f) => f.fate === "remove" || f.fate === "stays").sort((a, b) => due(a) - due(b));
+  return all.filter((f) => (f.fate === "remove" || f.fate === "stays")
+    && !(body && (keptProject(body, f.project) || keptBranch(body, f.project, branchOf(body, f.project, f.folder)))))
+    .sort((a, b) => due(a) - due(b));
 }
 // What a cleanup removes now, and when the node does it by itself: Run now removes the same.
-export function nextLine(report: Report, now: number): string {
-  const next = goingNext(report);
+export function nextLine(report: Report, now: number, body?: StorageBody | null): string {
+  const next = goingNext(report, body);
   const soon = next.filter((f) => f.fate === "remove" || (f.removed_in ?? Infinity) < 1);
   const due = next.filter((f) => f.fate === "remove");
   const thin = next.filter((f) => f.fate === "stays" && f.slim === "due");
@@ -188,10 +191,12 @@ export function nextLine(report: Report, now: number): string {
   return `${plural(soon.length, "branch folder")} ${soon.length === 1 ? "goes" : "go"} within a day, ${bytes(sum(soon.map((f) => f.size)))}.`;
 }
 
-// Idle projects that wait for the owner's word (a kept one asks nothing), per project once.
-export const suggestions = (report: Report | null) => (report?.idle ?? []).filter((idle) => !idle.kept);
+// Idle projects that wait for the owner's word, per project once. A kept one asks nothing: as
+// the node's report says, or by a keep mark made since (`body`), so an answer shows at once.
+export const suggestions = (report: Report | null, body?: StorageBody | null) =>
+  (report?.idle ?? []).filter((idle) => !idle.kept && !(body && keptProject(body, idle.project)));
 export const suggestionCount = (body: StorageBody | null) =>
-  new Set((body?.nodes ?? []).flatMap((node) => suggestions(node.report).map((idle) => idle.project))).size;
+  new Set((body?.nodes ?? []).flatMap((node) => suggestions(node.report, body).map((idle) => idle.project))).size;
 // Nodes under their reserve with nothing left for the rules to remove: the owner decides.
 export const lowNodes = (body: StorageBody | null) =>
   (body?.nodes ?? []).filter((node) => node.online && node.report?.short);
@@ -271,42 +276,3 @@ export function previewText(found: Preview, report: Report): string {
 export const readStorage = () => getJson<StorageBody>("/api/storage");
 export const sendKeep = (project: string, branch: string | null, keep: boolean) =>
   post<{ keeps: Keep[] }>("/api/storage/keep", { project, ...(branch ? { branch } : {}), keep });
-
-export interface Answer { node: string; output: string | null; exit_code: number | null; answered: boolean; lost: boolean }
-interface Order { group: string; done: boolean; answers?: Answer[]; nodes?: string[]; offline?: string[] }
-const POLL_MS = 1000, POLLS = 320;  // a node answers within seconds; the coordinator gives up after 5 minutes
-type Wait = (ms: number) => Promise<void>;
-const pause: Wait = (ms) => new Promise<void>((done) => setTimeout(done, ms));
-
-// An order to the nodes, read until every node answered.
-async function follow(first: Order, wait: Wait): Promise<Order> {
-  let reply = first;
-  for (let turn = 0; !reply.done && turn < POLLS; turn += 1) {
-    await wait(POLL_MS);
-    reply = { ...reply, ...await getJson<Order>(`/api/storage/remove/${encodeURIComponent(reply.group)}`) };
-  }
-  return reply;
-}
-
-// Remove a project's folders, or one branch's, on every node, as `mulebox project reset --yes`.
-// Resolves with what went wrong on a node, in words, or nothing when every node did it.
-export async function sendRemove(project: string, branch: string | null, wait: Wait = pause): Promise<string[]> {
-  const reply = await follow(await post<Order>("/api/storage/remove", { project, ...(branch ? { branch } : {}) }), wait);
-  const answers = reply.answers ?? [];
-  return [
-    ...answers.filter((a) => a.lost).map((a) => `${a.node} did not answer.`),
-    ...answers.filter((a) => a.answered && a.exit_code).map((a) => `${a.node}: ${(a.output ?? "").trim().split("\n").pop() || "it failed"}`),
-    ...(reply.done ? [] : ["The nodes have not all answered yet."]),
-  ];
-}
-
-// The cleanup now on one node, Docker too, as `mulebox storage clean`: each node's own answer.
-export interface SweepAnswer { node: string; ok: boolean; text: string }
-export async function sendSweep(node: string, wait: Wait = pause): Promise<SweepAnswer[]> {
-  const reply = await follow(await post<Order>("/api/storage/sweep", { node, docker: true }), wait);
-  const answers: SweepAnswer[] = (reply.answers ?? []).map((a) => ({
-    node: a.node, ok: a.answered && !a.exit_code,
-    text: a.lost ? "did not answer" : !a.answered ? "has not answered yet" : (a.output ?? "").trim() || (a.exit_code ? "it failed" : "done"),
-  }));
-  return [...answers, ...(reply.offline ?? []).map((name) => ({ node: name, ok: false, text: "is offline" }))];
-}

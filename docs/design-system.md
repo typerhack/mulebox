@@ -353,6 +353,12 @@ Drawn in the specimen, in both themes:
   goes under the row, and only its danger button removes. Fates carry an icon and words: `flag`
   latest, `pin` kept, `clock` stays, `timer` goes soon, `loader-circle` in use, `lightbulb` in
   `--status-warning` for a suggestion. A count on a header entry is a filled pill in `--text-1`.
+  The page in parts (the user's pick, 2026-12-11, of [design-system/m33/storage.html](design-system/m33/storage.html):
+  A, tabs opening on the Overview, with C's legend as the index): the ruler and the cleanup block
+  stay on top of every tab; a kind mulebox holds is a link in the legend (its name underlined)
+  to the tab that lists it; a question that waits is a box in `--status-warning-soft` with a
+  `--status-warning` border and `lightbulb`, said in full, its answers `pin` Keep it and `trash-2`
+  Clean it, both secondary (the one danger button is in the list Clean it opens).
 - A line longer than its box, such as a GitHub step on a job card (the user's ask, 2026-11-12):
   cut with an ellipsis, the whole text in its tooltip, and a small quiet copy button beside it,
   in `--ink-3` until hovered (`web/src/ui/Copy.tsx`). Over plain HTTP, where browsers give a

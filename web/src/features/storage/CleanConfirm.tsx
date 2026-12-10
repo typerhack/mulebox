@@ -34,7 +34,7 @@ export function CleanConfirm({ body, project, folder, reset, busy, problem, onRe
   const nothing = !one && !reset && !goes.length;
   return (
     <div role="group" aria-label={`Clean ${one ? name(one.folder) : project.project}`}
-      className="my-2 grid gap-3 rounded-m border border-line-strong bg-surface-2 p-3">
+      className="my-2 grid min-w-0 gap-3 rounded-m border border-line-strong bg-surface-2 p-3 wrap-anywhere">
       {one ? (
         <p><strong className="font-semibold">Remove the folder of <code className="font-mono">{name(one.folder)}</code>:</strong>{" "}
           on every node that has it. That frees <strong className="num font-semibold">{bytes(one.size)}</strong> here.

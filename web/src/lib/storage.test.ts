@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "./api";
 import { reply } from "./heldServer.testing";
 import { fateText, goingNext, headroom, held, lowNodes, nextLine, parseKeepFree, parts, preview, previewText, reserveOf,
-         sendRemove, suggestionCount } from "./storage";
+         suggestionCount } from "./storage";
+import { sendRemove } from "./storageOrders";
 import { GB, NOW, body, low, report } from "./storage.testing";
 import { without } from "../state/storage";
 
@@ -66,6 +67,14 @@ describe("a node's storage report", () => {
     expect(left.idle).toEqual([]);
     expect(without(report({ at: NOW + 1 }), gone).projects).toHaveLength(2);  // a newer report says it itself
   });
+
+  it("keeps a cleaned project's package caches, and everything on a node the removal never reached", () => {
+    const gone = [{ project: "example-app", folder: null, at: NOW, except: ["build-2"] }];
+    const left = without(report(), gone, "build-1");
+    expect(left.projects.find((p) => p.project === "example-app")).toEqual({ project: "example-app", home: 0, caches: 2 * GB, folders: [] });
+    expect(parts(left).find((part) => part.key === "caches")?.size).toBe(2 * GB);
+    expect(without(report(), gone, "build-2").projects.find((p) => p.project === "example-app")?.folders).toHaveLength(4);
+  });
 });
 
 describe("the free space to keep", () => {
@@ -125,7 +134,8 @@ describe("a removal", () => {
       return reply({ group: "grp-1", done: reads > 1,
                      answers: [{ node: "build-1", output: "refused: a job runs\n", exit_code: reads > 1 ? 1 : null, answered: reads > 1, lost: false }] });
     }));
-    expect(await sendRemove("example-app", "fix/login", () => Promise.resolve())).toEqual(["build-1: refused: a job runs"]);
+    expect(await sendRemove("example-app", "fix/login", () => Promise.resolve())).toEqual(
+      { problems: ["build-1: refused: a job runs"], offline: [] });
     expect(asked.filter((line) => line.includes("storage"))).toEqual(
       ["POST /api/storage/remove", "GET /api/storage/remove/grp-1", "GET /api/storage/remove/grp-1"]);
   });

@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { problemText } from "../../lib/api";
 import { ago, bytes, plural } from "../../lib/format";
-import { TRIGGERS, nextLine, policyLines, sendSweep, sizeState, type Report, type SweepAnswer } from "../../lib/storage";
+import { TRIGGERS, nextLine, policyLines, sizeState, type Report, type StorageBody } from "../../lib/storage";
+import { sendSweep, type SweepAnswer } from "../../lib/storageOrders";
 import type { Machine } from "../../lib/types";
 import { refreshStorage } from "../../state/storage";
 import { Button } from "../../ui/Button";
@@ -59,10 +60,11 @@ interface Props {
   editable: boolean;
   machine: Machine | null;      // the node's row, for its settings window
   now: number;
+  body?: StorageBody | null;    // for the keep marks made since the report: what is kept is not said to go
   children?: ReactNode;         // more buttons beside these (what goes next)
 }
 
-export function CleanupLine({ node, online, report, editable, machine, now, children }: Props) {
+export function CleanupLine({ node, online, report, editable, machine, now, body, children }: Props) {
   const { on, rules } = policyLines(report.policy);
   const last = report.sweep ?? null;
   const [settings, setSettings] = useState(false);
@@ -121,11 +123,11 @@ export function CleanupLine({ node, online, report, editable, machine, now, chil
               {last.slimmed ? `, slimmed ${plural(last.slimmed, "branch folder")}, ${bytes(last.slimmed_bytes ?? 0)}` : ""}
               {last.docker ? ` and freed ${bytes(freedDocker)} in Docker` : ""}.
             </strong>{" "}
-            {last.errors.length > 0 && `${plural(last.errors.length, "error")}, in the history below. `}
+            {last.errors.length > 0 && `${plural(last.errors.length, "error")}, on the History tab. `}
           </>
         ) : report.removed.count ? `The last cleanup, ${ago(report.at, now)}, removed ${plural(report.removed.count, "branch folder")}, ${bytes(report.removed.bytes)}. `
           : `The last cleanup, ${ago(report.at, now)}, removed nothing. `}
-        {nextLine(report, now)}{!online && " The node is offline now."}
+        {nextLine(report, now, body)}{!online && " The node is offline now."}
       </p>
       <Size report={report} />
       {problem && (
