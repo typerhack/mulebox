@@ -2620,36 +2620,49 @@ restart), and the owner took it for stuck. Asked of Fable and Sol; both agreed: 
 one tracked row, whichever way it was sent. The page follows the owner's pick, option A of
 design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
 
-- **One row for both ways.** `--queued` stays as it is (coordinator/upgrades.py, its waiter on
-  the node installs). `--when-idle` puts the same row of kind `upgrade` in line, marked as driven
-  by the dev machine, which then waits for its turn as the waiter does and installs over ssh as
-  today, its output still live in the terminal. The row is the hold: no drain. The dev machine
-  renews it every 30 s, as a hold is renewed (M23.10), and a row not renewed for 2 minutes while
-  it waits is let go, so a closed lid holds nothing. Once installing, INSTALL_LEASE_S as today.
-  Both stand first in line by default, name the jobs they wait for, and can be cancelled until
-  their install starts.
-- **The same things installed.** Both install the wheel, the services and the node's Rust
-  programs (`mulebox-gateway`). The programs are fetched and checked against their SHA-256 on the
-  dev machine before the row takes the node (`setup_rust`, moved into the prepare step) and travel
-  in the bundle, so the node needs no network for them and the time held shrinks to install,
-  restart and trial. The dev machine's own `mulebox-link` and client config are written after the
-  row has ended: they hold no node.
-- **Steps.** prepare, send, install, restart, trial, programs, each with when it started and
-  ended and its result. Waiting is not a step: it is the row's time in line. The installer writes
-  each step on the node as it happens (`<staging>/upgrades/<id>/steps.jsonl`, each line synced),
-  and whoever drives the row (the waiter, or the dev machine reading the installer's step lines)
-  sends it to the coordinator as an `upgrade_step` message. A step is keyed by row and name, so
-  sending it again after a restart changes nothing; after the coordinator's own restart the
-  driver sends what the file holds that the coordinator lacks. The coordinator keeps steps in a
-  table of their own (`upgrade_steps`, a schema bump).
-- **The restart.** Before the installer stops the services, the driver sends the restart step as
-  started, with the usual length of a restart on this node. The dashboard then keeps the last
-  card, says "restarting, this page reconnects by itself", lets only the clock run, and draws no
-  bar or step it has not heard. A worker-only node's upgrade does not restart the coordinator, and
-  its card simply goes on.
+- **One row, one installer, on the node.** Both ways send the bundle and put it in line
+  through the node's waiter, as `--queued` does today (coordinator/upgrades.py,
+  worker/upgrade_wait.py): the installer always runs on the node, under a driver that outlives
+  the dev machine and the restart. `--queued` then goes; `--when-idle` stays and follows the row,
+  printing its steps and the installer's output as they come, and ends with its exit code. So a
+  dev machine that dies mid-way stops nothing, and the drain is used only against a node whose
+  mulebox predates queued upgrades. (Sol's review, 2026-12-10: an installer run over ssh from the
+  dev machine leaves no one on the node who knows how it ended.) Both stand first in line by
+  default, name the jobs they wait for, and can be cancelled until their install starts.
+- **Leases.** The waiter asks for its turn every few seconds; a waiting row not asked for in
+  TURN_LEASE_S is let go, and `turn` refuses a row past its lease rather than reviving it. Once
+  installing, the row is the waiter's until it reports, and recovery after a coordinator restart
+  keeps an installing upgrade for its INSTALL_LEASE_S rather than ending it.
+- **The ending is never lost.** The waiter writes the installer's result to the node before
+  reporting it, and retries `done` until the coordinator acknowledges it; `done` for a row
+  already ended the same way answers as before, so a reply lost in a restart is harmless.
+- **The same things installed.** The wheel and the services as today; the services' offers
+  found before the restart, so the trial covers them; then the gateway, as a step of the row,
+  through its own signed and privileged upgrader (client/gateway_upgrade.py). The gateway
+  comes after the trial, so its failure does not undo mulebox: the row ends upgraded, with the
+  gateway's failure and its fix said, and a node without the privileged upgrader says the step
+  was left out. The Rust programs are fetched and checked on the dev machine before the row
+  exists and travel in the bundle, so the time held shrinks to install, restart, trial and
+  gateway. The dev machine's own `mulebox-link`, client config and first job come after the row
+  has ended: they hold no node.
+- **Steps.** prepare and send happen on the dev machine before the row exists, so they show in
+  its terminal and reach the row as finished steps when it is made. On the node: install,
+  restart, trial, gateway, each with a start and an end event and its result. The waiter writes
+  each event to `<staging>/upgrades/<id>/steps.jsonl` (each line synced) and sends it as an
+  `upgrade_step`; an event is keyed by row, step and start or end, so sending it again after a
+  restart changes nothing and a late start never overwrites an end. The coordinator keeps them in
+  a table of their own (`upgrade_steps`, a schema bump). Only the node the row is pinned to may
+  send its steps, and only while the row is installing; never a remote device (principal.py
+  checks the row as it does for `upgrade`).
+- **The restart.** Before the installer stops the services, the waiter sends the restart step
+  as started. The queue's fingerprint includes each upgrade's last step, so the page hears it.
+  A page that loses the coordinator while an upgrade card is installing, whether or not it heard
+  the restart, keeps the last card, says "restarting, this page reconnects by itself", lets only
+  the clock run, and draws no bar or step it has not heard. A worker-only node's upgrade does not
+  restart the coordinator, and its card simply goes on.
 - **Endings.** Upgraded, undone, or lost contact, kept as the row's ending beside its state, so
   older readers still see passed or failed. Upgraded is said only once the node answers with the
-  new version and its health check passed, checked by the driver after the trial; until then the
+  new version and its health check passed, checked by the waiter after the trial; until then the
   card says "Upgrading". Undone comes from the trial's roll-back (M23.7) and keeps the step, the
   service that stopped and the version put back. Lost contact is a lease that ran out, and keeps
   the step last heard.
@@ -2660,13 +2673,12 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
 - **Strip and row.** The strip keeps what the upgrade does to the node, who sent it and why, and
   its safety limit as a clock time called a limit, never a countdown. The row and card carry the
   progress. No sentence is in both.
-- **Compatible.** The coordinator announces `upgrade_rows`; a dev machine that does not find it
-  drains as before (the drain stays for an older coordinator), and an older dev machine's drain
-  still works on a new one. An older waiter sends no steps: its row shows waiting and installing
-  as today, with no waterfall. `upgrade_step` is the owner's and the node's, never a remote
-  device's (principal.py).
+- **Compatible.** The waiter asks its own coordinator (the node's coordinator link, not the
+  install target, which may be a worker-only node) whether it announces `upgrade_steps`; without
+  it, the waiter sends no steps and ends the row with the plain `done` as today. An older waiter
+  sends no steps: its row shows waiting and installing as today, with no waterfall.
 - **Not covered.** A coordinator that does not come back: the page keeps its last card and says
-  how long it has heard nothing; the dev machine's terminal has the installer's output.
+  how long it has heard nothing; the node keeps the steps and the result for the next look.
 
 ## Pauses say who and why (the user's ask, 2026-12-06)
 

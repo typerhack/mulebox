@@ -1823,3 +1823,6 @@ Open tasks in [phases.md](phases.md).
       ways, the dev machine's row renewed like a hold in place of the drain, the Rust programs
       fetched before the node is held, steps kept on the node and sent again after a restart,
       three endings, the usual time per node, and the drain kept for an older coordinator.
+      Revised the same day (1.96.11) after Sol's review: the installer always runs on the node
+      under its waiter, `--when-idle` only follows the row; endings retried until acknowledged;
+      steps only from the row's own node; the gateway a step after the trial.
