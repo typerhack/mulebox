@@ -198,7 +198,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       mode the user picked, a short CI job waiting behind long ones starts ahead of them, the
       dashboard in Edge and `mulebox queue` say why, and a long job still starts within its
       bound.
-- [ ] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
+- [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
       2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
       wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30
       minutes). The node's runner takes a job from GitHub only once the line can start it, so the
@@ -206,6 +206,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       runners of M23.6, the reservation hook, several runners, what GitHub shows while it waits,
       GitHub's own limit on a queued job). Done when: on the real node, with the line full, a
       CI run of a 30-minute limit waits longer than that and then runs to the end.
+      Design note 2026-12-10 (design.md, A run's clock starts when there is room): one-job
+      runners made only with room, a standby while a slot is free (deleted from GitHub before
+      the slot goes to anything else) and a waiting row per queued GitHub job, read by polling.
+      Open: the owner's answers (host runners as one-job runners, the poll), the trials the note
+      lists, then the build.
 - [ ] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate

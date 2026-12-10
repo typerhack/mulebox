@@ -1703,6 +1703,131 @@ runner, the second for public repositories:
      what the firewall closes. A job that needs Docker itself cannot run in it. A job can write its
      own diary in `_diag`, so the result mulebox shows for it is the job's word.
 
+### A run's clock starts when there is room (M16.12, design note 2026-12-10)
+
+Sol's idea, the user's yes (2026-12-10). Seen on the real node: a run with `timeout-minutes: 30`
+waited 21 minutes in mulebox's line and was then cancelled by GitHub (M16.10). The aim: a run waits
+in GitHub's queue, where its time limit does not count, and its runner takes it only once the line
+can start it.
+
+**What GitHub does** (docs.github.com, Workflow syntax, Limits, Self-hosted runners reference;
+actions/runner's source):
+
+- `timeout-minutes` is "the maximum number of minutes to let a job run before GitHub automatically
+  cancels it" (default 360). GitHub's service keeps that clock, not the runner: the runner's code
+  has no job timeout of its own and only obeys the cancel message GitHub sends. The job runs from
+  the moment a runner acquires it, so everything after that counts: the job-started hook, and so
+  today's wait for a slot in it (`runners/hooks.py`, up to `MULEBOX_HOOK_TIMEOUT_MIN`, 120). The
+  21 minutes of M16.10 are that.
+- A queued job waits "until a runner comes online" whose labels and group match, at most 24 hours
+  ("a job can be in the queue for 24 hours before it is automatically cancelled"; no increase).
+  The whole run is limited to 35 days, waits included. A job's own run time on a self-hosted
+  runner is limited to 5 days.
+- A runner given a job that does not pick it up within 60 s has it queued again for another.
+- No setting lets an online runner decline a job: it takes whatever GitHub assigns it, and a
+  failed job-started hook does not even end the job (Runners for public repositories, above). The
+  only way to not take a job is to have no runner online for it.
+- "In certain cases, GitHub cannot guarantee that jobs are not assigned to persistent runners while
+  they are shut down"; GitHub's advice for runners that come and go is one-job runners (ephemeral,
+  or just-in-time from `generate-jitconfig`, which isolated runners already use, `runners/jit.py`).
+- A one-job runner GitHub agreed to delete can never get a job; once it has one, GitHub refuses
+  the delete (seen and relied on in `place_handover.py`). That refusal is the one atomic "did it
+  take a job or not" GitHub offers, and the design below is built on it.
+- Queued jobs can be read through the API (`actions/runs?status=queued|in_progress`, then each
+  run's `jobs`: status, `labels`, `created_at`, `workflow_name`, `head_branch`). Webhooks
+  (`workflow_job`) are GitHub's preferred way, but they need an address GitHub can reach, which a
+  home node is not. A conditional request answered 304 does not count against the rate limit.
+
+**Options weighed.**
+
+1. **Today's: wait in the hook.** Simple, the line orders GitHub runs with agent jobs, positions
+   show in GitHub's log. The wait counts against `timeout-minutes`. Kept as the fallback only.
+2. **Stop a persistent runner's service when the line is full, start it when there is room.**
+   Refused: GitHub says a shut-down persistent runner may still be assigned a job, and the service
+   stopped while a job was just handed to it ends that job. After a job, the runner listens again
+   at once, before mulebox could stop it, and takes the next one.
+3. **Labels taken off and put back** (`actions/runners/{id}/labels`) on a persistent runner. The
+   same race as 2 with an API call each time; no gain.
+4. **A runner only while there is room: one-job runners made on demand** (proposed, two parts):
+   - **Standby.** While a node has a free slot and nothing in the line waits for it, the node keeps
+     a one-job runner online for it (at most one per free slot, below), as an isolated place does today; a run then starts
+     as fast as now. When the slot is wanted by anything else (an agent job claimed, a row ahead),
+     the worker first deletes the standby runner from GitHub: deleted, the slot is free and the
+     claim goes on; refused, GitHub has just given it a job, which then holds the slot. So a job
+     is never taken without room, and the line's claim never races GitHub.
+   - **Waiting rows.** While no standby can take it, a queued GitHub job would be invisible to
+     mulebox and could wait behind a steady stream of agent jobs for good, with no level, aging,
+     position or estimate (M16.11, M16.13). So the worker polls the queued jobs of its runners'
+     repositories through the node's `gh` (every 10 s, conditional requests), and the coordinator
+     keeps one waiting row per queued GitHub job (keyed by GitHub's job id, deduplicated across
+     nodes, `queued_at` GitHub's `created_at`), ordered by the rules like every row: project,
+     `github` and workflow levels, aging, fair turns, the quick lane of M16.11 (its usual length
+     is known before it starts, which today's reservations lack), moves by hand. Only jobs whose
+     `runs-on` labels a runner on that node has get a row. When a row is granted on a node, the
+     worker makes a one-job runner for that repository and holds the slot for it; the runner's
+     hook then finds its grant already given (`reserve` with the runner's name binds it; `acquire`
+     answers at once). The runner may be handed another queued job of the same repository than
+     the row's; the hook reports the job it got, and the rows are swapped, as any job of one
+     repository and labels fits the same runner. A row whose job is no longer queued at the next
+     poll (cancelled on GitHub, taken by a runner elsewhere) leaves the line; a runner granted for
+     it and given nothing within 2 minutes is deleted and the room given back.
+   Costs: a run starts up to a poll interval plus a runner's start later when the node is busy
+   (about 10 to 20 s; none while a standby waits). API use: two list calls per repository each
+   10 s, mostly 304s, plus one per queued run. Host runners become one-job runners too, so
+   `mulebox runner add` needs the node's `gh` signed in as the repository's admin, as `--isolated`
+   does today; the registration token flow goes. A runner made per job adds a registration per
+   run (GitHub allows 1500 per 5 minutes per repository).
+5. **GitHub's runner scale sets** (the API behind Actions Runner Controller, and its standalone
+   Scale Set Client in Go): a listener told of available jobs that makes runners itself, with no
+   polling. Weighed and left: it is a Go module beside mulebox's code, workflows must name the
+   scale set in `runs-on`, and whether acquiring a job there starts its clock is not documented.
+   Worth a look if polling proves too slow or too costly.
+
+**What GitHub shows while a run waits.** The job stays "Queued", "Waiting for a runner to pick up
+this job...", with no place in mulebox's line (today the hook's log prints it). The place, the
+reason and the estimate are on the dashboard's row and in `mulebox queue`, which say "waiting in
+GitHub's queue" so a queued run on GitHub is not read as broken. A run that would pass 24 hours in
+the queue is cancelled by GitHub; its row says so as the 24 hours near (M16.13), and the owner can
+move it first. A node paused, upgrading or offline leaves its runs queued on GitHub, with no clock
+running, where today they would wait in a hook until it timed out.
+
+**Several runners and repositories.** One poll per repository per node, rows deduplicated by
+GitHub's job id at the coordinator, so a repository with runners on two nodes gets one row, which
+the first node with room takes. Standbys are never more than a node's free slots, as two standbys
+on one slot could each be given a job in the same second; a node with three repositories and one
+free slot keeps one, for the repository that ran most recently, and the others' runs come in
+through their rows, one poll later.
+
+**What stays.** The guard runs in the hook as now, so a fork's run is refused there (it gets a row
+and a runner like any other; leaving it queued for 24 hours would be worse). Supervision, release,
+the diary, pause and boost act on the runner as today. The hook's own wait stays for a race the
+design cannot close (a reservation granted, then a hold or upgrade put ahead of it before the job
+reached the hook) and for older workers. The coordinator announces the waiting rows as a feature;
+a worker older than it keeps today's runners and hook wait, and an older coordinator gets no polls.
+
+**Recommendation.** Option 4, both parts, built as one: standbys alone would starve GitHub runs on a
+busy node and lose the line's rules for them; waiting rows alone would add the poll's delay to
+every run on an idle node.
+
+**Questions for the owner.**
+- Host runners as one-job runners, needing the node's `gh` signed in as each repository's admin
+  (as isolated runners already do), or kept persistent with today's wait counting against the
+  clock.
+- A poll each 10 s per repository through the node's `gh` (mostly free 304s), against a longer
+  interval and a slower start on a busy node.
+
+**To try on the real node first.**
+- The clock: a run of `timeout-minutes: 2` queued 5 minutes with no runner online, then given a
+  one-job runner, runs to its end.
+- A one-job runner deleted while idle never gets a job; one given a job cannot be deleted (again
+  for a host runner, not only a container).
+- The poll: a queued job's labels, `workflow_name` and `created_at`; a second job of a running run
+  (`needs:`) seen queued; a 304 on an unchanged list; a run cancelled while queued gone at the next
+  poll.
+- With two jobs of one repository queued and one runner made, one runs and the other stays queued.
+- Time from queued to the first step on an idle node with a standby, and on a busy node once room
+  comes.
+
 ## Isolation per job (M23.1, decided by the user 2026-11-14)
 
 Today a job runs under systemd as the node's user. Code an agent wrote, or a package it pulled in,
