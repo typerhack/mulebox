@@ -4,13 +4,11 @@
 // tick. Nothing goes without the red button; each ticked folder is then removed on every node.
 
 import { HardDrive, Trash2 } from "lucide-react";
-import { useMemo, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 
 import { ago, bytes, plural } from "../../lib/format";
 import { branchOf, type CouldGo, type Report, type StorageBody } from "../../lib/storage";
-import { markGone, refreshStorage } from "../../state/storage";
-import { sendRemove } from "../../lib/storage";
-import { problemText } from "../../lib/api";
+import { removeFolders } from "../../state/storage";
 import { Button } from "../../ui/Button";
 import { Window } from "../../ui/Window";
 import { DiskRuler } from "./DiskRuler";
@@ -39,7 +37,9 @@ interface Props { node: string; body: StorageBody; report: Report; now: number; 
 
 export function ReviewWindow({ node, body, report, now, opener, onClose }: Props) {
   const short = report.short;
-  const folders = useMemo(() => short?.folders ?? [], [short]);
+  // The list as the window opened, less what was removed from it: a branch a node never got
+  // (offline) leaves this node's report but stays here, ticked, to be removed again.
+  const [folders, setFolders] = useState(() => short?.folders ?? []);
   const can = (folder: CouldGo) => folder.fate !== "kept" && branchOf(body, folder.project, folder.folder) !== null;
   const [ticked, setTicked] = useState(() => proposed(folders, short?.need ?? 0, can));
   const [busy, setBusy] = useState(false);
@@ -56,16 +56,15 @@ export function ReviewWindow({ node, body, report, now, opener, onClose }: Props
     setProblem(null);
     const failed: string[] = [];
     for (const folder of chosen) {
-      try {
-        const said = await sendRemove(folder.project, branchOf(body, folder.project, folder.folder));
-        if (said.length) failed.push(...said); else markGone(folder.project, folder.folder);
-      } catch (failure) {
-        failed.push(problemText(failure));
+      const said = await removeFolders(body, folder.project, [folder.folder]);
+      if (said) failed.push(said);
+      else {
+        setFolders((had) => had.filter((one) => keyOf(one) !== keyOf(folder)));
+        setTicked((had) => { const next = new Set(had); next.delete(keyOf(folder)); return next; });
       }
     }
-    await refreshStorage();
     setBusy(false);
-    if (failed.length) setProblem(failed.join(" ")); else onClose();
+    if (failed.length) setProblem([...new Set(failed)].join(" ")); else onClose();
   };
   return (
     <Window title={node} icon={<HardDrive aria-hidden className="size-icon" />} opener={opener} onClose={onClose}
@@ -97,7 +96,7 @@ export function ReviewWindow({ node, body, report, now, opener, onClose }: Props
                   onChange={() => flip(folder)} />
                 <span className="grid min-w-0">
                   <span className="min-w-0"><code className="font-mono font-medium wrap-anywhere">{branch ?? folder.folder}</code>{" "}
-                    <span className="text-ink-2">of {folder.project}, last job {ago(folder.last_used, now)}</span></span>
+                    <span className="text-ink-2 wrap-anywhere">of {folder.project}, last job {ago(folder.last_used, now)}</span></span>
                   <span className="text-sm text-ink-2">
                     {branch === null ? "mulebox does not know this folder's branch: clean its project on the Storage page." : WHY[folder.fate]}
                   </span>

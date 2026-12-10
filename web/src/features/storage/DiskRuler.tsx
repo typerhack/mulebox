@@ -1,6 +1,8 @@
 // The disk of a node as one ruler: what mulebox holds by kind, everything else on the disk,
 // the free space, and the reserve hatched at the far end, which the used part must not reach.
 // The numbers are said in words above it and in the legend, so no colour says anything alone.
+// On the Storage page the legend is also the index (M33.3): each kind mulebox holds leads to the
+// tab that lists it.
 
 import { TriangleAlert } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -18,9 +20,10 @@ interface Props {
   report: Report;
   would?: number;        // bytes a removal would free, drawn hatched in place of branch folders
   legend?: boolean;
+  hrefOf?: (part: PartKey) => string;  // the legend as the index: where each kind is listed
 }
 
-export function DiskRuler({ report, would = 0, legend }: Props) {
+export function DiskRuler({ report, would = 0, legend, hrefOf }: Props) {
   const { total, free, reserve } = report.disk;
   const mine = parts(report), all = held(report), rest = Math.max(0, total - free - all);
   const room = headroom(report), after = room + would;
@@ -48,8 +51,17 @@ export function DiskRuler({ report, would = 0, legend }: Props) {
       {legend && (
         <ul className="legend text-sm">
           {mine.map((part) => (
-            <li key={part.key}><i className={cx("swatch", COLOUR[part.key])} /><span className="text-ink-2">{part.label}</span>
-              <strong className="num font-semibold">{bytes(part.size)}</strong></li>
+            <li key={part.key}>
+              {hrefOf ? (
+                <a href={hrefOf(part.key)} className="legend-link">
+                  <i className={cx("swatch", COLOUR[part.key])} /><span>{part.label}</span>
+                  <strong className="num font-semibold">{bytes(part.size)}</strong>
+                </a>
+              ) : (
+                <><i className={cx("swatch", COLOUR[part.key])} /><span className="text-ink-2">{part.label}</span>
+                  <strong className="num font-semibold">{bytes(part.size)}</strong></>
+              )}
+            </li>
           ))}
           <li><i className="swatch bg-surface-3" /><span className="text-ink-2">Everything else on the disk</span>
             <strong className="num font-semibold">{bytes(rest)}</strong></li>

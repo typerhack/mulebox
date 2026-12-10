@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.107.0 - 2026-12-11 - minor
+- M33.3 built, the user's pick (A with C's legend): the Storage page in parts. The ruler, its legend as links to each part, and the cleanup line on top; tabs Overview, Projects, Caches and tools, Docker, History, each with its own address (`#/storage/<tab>`); the Overview opens with Storage's questions said in full (Keep it, Clean it), then the next folders to go and a line per part; histories show 10 and all on demand
+- `StorageQuestion` and `lib/storageQuestions.ts`, shared with the notification center (M33.6), one copy of each answer, kept across tabs (`state/storageAnswers.ts`)
+- Two rounds of Sol's review: a clean an offline node never got (or may still hold) is never said done, the question stays and names the node (the Projects action and the low-space review too); the tabs stand with no report; a keep leaves every forecast at once; package caches kept in the lists after a clean; focus after links, Cancel and dialogs; long names wrap
+
 ## 1.106.2 - 2026-12-11 - patch
 - M33 mockups (docs/design-system/m33/: usual time, the Order window with the order choice, Storage in parts, notices and the header mark) and the user's picks: M33.1 A; M33.2 B, a window with two sides; M33.3 A, tabs, with C's legend; M33.6 Fable's picks (a panel from a header mark, two marks, Storage's questions in both places as one)
 

@@ -1,6 +1,6 @@
 // A node's cleanups, newest first, for the owner to read back what mulebox removed and why:
 // when each ran, what set it off, the folders it removed (each with its reason), what it freed
-// in Docker, the free space before and after, and every error, word for word. The last 20, more
+// in Docker, the free space before and after, and every error, word for word. The last 10, all
 // on demand. Nothing is rounded away: a run that removed nothing is listed too.
 
 import { ChevronRight, History, OctagonAlert } from "lucide-react";
@@ -10,7 +10,7 @@ import { ago, bytes, clock, plural } from "../../lib/format";
 import { TRIGGERS, branchOf, whyText, type StorageBody, type Sweep } from "../../lib/storage";
 import { cx } from "../../ui/cx";
 
-const FIRST = 20;
+const FIRST = 10;
 const keyOf = (sweep: Sweep) => String(sweep.started);
 
 function Detail({ sweep, body, days }: { sweep: Sweep; body: StorageBody; days: number }) {
@@ -101,7 +101,7 @@ export function CleanupHistory({ sweeps, body, days, now }: Props) {
       {sweeps.length > FIRST && (
         <p className="py-2 text-sm">
           <button type="button" onClick={() => setAll(!all)} className="font-medium underline touch:min-h-ctl-touch">
-            {all ? "Show the last 20" : `${sweeps.length - FIRST} earlier cleanups`}
+            {all ? `Show the last ${FIRST}` : `Show all ${sweeps.length}`}
           </button>
         </p>
       )}

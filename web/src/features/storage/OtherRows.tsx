@@ -1,7 +1,7 @@
-// What a node holds beside its branch folders: package caches, toolchains and browsers,
-// GitHub runners, uploads and job folders, each with its size and its path to copy. Then
-// Docker's own totals: all of Docker on the node, not only mulebox's, with what mulebox cleans
-// of it and what its last cleanup freed.
+// What a node holds beside its branch folders (the Caches and tools tab): package caches,
+// toolchains and browsers, GitHub runners, uploads and job folders, each with its size and its
+// path to copy. And, on a tab of its own, Docker's totals: all of Docker on the node, not only
+// mulebox's, with what mulebox cleans of it and what its last cleanup freed.
 
 import { Layers, Package, Workflow, Wrench, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -46,7 +46,6 @@ const DOCKER: [string, string, string][] = [
 export function OtherRows({ report }: { report: Report }) {
   const at = report.paths, shared = (name: string) => report.shared[name] ?? 0;
   const caches = report.projects.filter((p) => p.caches > 0).sort((a, b) => b.caches - a.caches);
-  const freed = report.sweep?.docker ?? null;
   const cacheTotal = caches.reduce((a, p) => a + p.caches, 0) + shared("caches_other");
   return (
     <>
@@ -66,7 +65,20 @@ export function OtherRows({ report }: { report: Report }) {
       <Row name="GitHub runners" size={shared("runners")} says="Kept while a runner is registered" path={at?.runners} />
       <Row name="Uploads" note="what dev machines sent" size={shared("staging")} says="One snapshot per project stays" path={at?.staging} />
       <Row name="Job folders" size={shared("jobs")} says="Each goes when its job ends" path={at?.jobs} />
+    </>
+  );
+}
 
+// All of Docker on the node, in bytes; null when Docker did not answer.
+export const dockerSize = (report: Report) =>
+  (report.docker ? Object.values(report.docker).reduce((a, part) => a + (part.size ?? 0), 0) : null);
+export const dockerUnused = (report: Report) =>
+  Object.values(report.docker ?? {}).reduce((a, part) => a + (part.reclaimable ?? 0), 0);
+
+export function DockerRows({ report }: { report: Report }) {
+  const freed = report.sweep?.docker ?? null;
+  return (
+    <>
       <Head icon={Layers} title="Docker" note="all of Docker on this node, not only mulebox's" />
       <p className="py-2 text-sm text-ink-2">
         {report.policy.docker_clean === undefined

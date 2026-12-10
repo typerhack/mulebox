@@ -1,0 +1,31 @@
+/* The Storage page in parts (docs/design-system/m33/storage.html, option A with C's legend as
+   the index). Values are tokens or sizes named in theme.css. */
+
+@layer components {
+  /* A list alone on its tab starts at the tab line. */
+  .keep-list > .keep-head:first-child { padding-top: 0; }
+
+  /* The ruler's legend as the index: a kind mulebox holds is a link to the tab that lists it. */
+  .legend > li > .legend-link { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+    color: var(--text-1); text-decoration: none; }
+  .legend-link > span { text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: var(--space-1); }
+  .legend-link:hover > span { text-decoration-color: var(--text-1); }
+
+  /* The Overview: the next folders to go, and a line per part leading to its tab. */
+  .next-list { border: 1px solid var(--border); border-radius: var(--radius-m); }
+  .next-list > li { display: grid; gap: var(--space-1) var(--space-4); align-items: baseline; padding: var(--space-2) var(--space-3);
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) calc(var(--space-7) * 2) minmax(0, 1.6fr); }
+  .next-list > li + li { border-top: 1px solid var(--border); }
+  .part-list > a { display: grid; gap: var(--space-3); align-items: center; padding: var(--space-2) 0;
+    grid-template-columns: auto var(--spacing-col-m) calc(var(--space-7) * 2) minmax(0, 1fr) auto;
+    border-top: 1px solid var(--border); text-decoration: none; }
+  .part-list > a:last-child { border-bottom: 1px solid var(--border); }
+  .part-list > a:hover { background: var(--surface-2); }
+  @variant max-md {
+    .next-list > li { grid-template-columns: minmax(0, 1fr) auto; }
+    .next-list > li > :nth-child(2) { grid-row: 2; }
+    .next-list > li > :nth-child(4) { grid-column: 1 / -1; }
+    .part-list > a { grid-template-columns: auto minmax(0, 1fr) auto auto; min-height: var(--spacing-ctl-touch); }
+    .part-list > a > .says { grid-column: 2 / -1; grid-row: 2; }
+  }
+}

@@ -62,7 +62,7 @@ export function RowActs({ path, what, kept, locked, onKeep, onClean }: ActsProps
 }
 
 function projectFate(project: Project, report: Report, body: StorageBody, ctl: Controls) {
-  const idle = suggestions(report).find((found) => found.project === project.project);
+  const idle = suggestions(report, body).find((found) => found.project === project.project);
   if (idle) {
     return (
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

@@ -204,12 +204,46 @@ says how old.
   every minute while it is in view, and again after a change. The Storage page, the Disk panel's
   line ("Storage: mulebox holds 76.3 GB"), the count on the header's Storage entry and the
   low-space line of the strip all read it.
-- **The page** shows the node the top row shows (a picker when there is more than one): its disk
-  as one ruler (what mulebox holds by kind, everything else on the disk, free space, the reserve
-  hatched at the end), what the last sweep removed and what goes next ("Show what goes next" lists
-  the `stays` and `remove` folders of every project, soonest first), then a row per project that
-  opens to its branch folders, and rows for package caches, toolchains, browsers, runners, uploads
-  and job folders. Docker's totals come last, said as all of Docker on the node, never cleaned.
+- **The page** shows the node the top row shows (a picker when there is more than one). On top, on
+  every tab: its disk as one ruler (what mulebox holds by kind, everything else on the disk, free
+  space, the reserve hatched at the end), whose legend is also the index (each kind mulebox holds
+  is a link to the tab that lists it), and the automatic cleanup's block. Under them the page's
+  parts as tabs (M33.3; `lib/storageTabs.ts`), each with its own address: `#/storage` the
+  Overview, `#/storage/projects`, `#/storage/caches`, `#/storage/docker`, `#/storage/history`.
+  - **Overview**, where the page opens: "To decide" with Storage's questions (below) when one
+    waits, its count on the tab; "Going next", the three folders that go soonest ("Show all" and
+    the cleanup block's "Show what goes next" list the `stays` and `remove` folders of every
+    project, soonest first); and a line per part with its size and what stands out in it, leading
+    to its tab.
+  - **Projects**: a row per project that opens to its branch folders. **Caches and tools**:
+    package caches, toolchains, browsers, runners, uploads and job folders. **Docker**: its
+    totals, said as all of Docker on the node. **History**: the node's cleanups, then every
+    node's settings changes, the last 10 of each and all on demand.
+- **Storage's questions** (`lib/storageQuestions.ts`, `features/storage/StorageQuestion.tsx`): an
+  idle project (`idle` in a report, not `kept`, and with no keep mark made since) asks "Clean
+  it?", once per project whichever nodes it is idle on. `storageQuestions(body, first)` lists
+  them; their number is the count on the header's Storage entry. `<StorageQuestion>` says one in
+  full with its two answers: Keep it (`POST /api/storage/keep`), and Clean it, which lists what
+  goes first and removes the whole project only from its red button. `<StorageQuestions />` shows
+  every one that waits, for any other place (the notification center, M33.6): all read and change
+  the one copy in `state/storage.ts`, so a question answered in one place leaves every place. An
+  answer on its way (sending, failed, the list open) is in `state/storageAnswers.ts`, per project,
+  not in the card: it shows wherever the question is drawn again, and a failure is never lost
+  with a tab. The tabs stand also when the node in view sent no report, so another node's
+  question and the history are still reached.
+- **A removal and offline nodes.** `POST /api/storage/remove` answers `offline`: nodes never
+  asked (`lib/storageOrders.ts` sends the orders). `removeFolders` (`state/storage.ts`, used by
+  every removal of the page) compares it with the reports. An offline node whose report lists the
+  project or folder is named ("build-2 is offline, so nothing was removed there"); one with no
+  report, or a report older than the thing's last job known anywhere, "may still hold it"; only a
+  newer report without it counts as empty. In the first two cases those nodes' lists stay, an
+  idle project's question stays with what is left to do (also when its only idle entry was on a
+  node that did clean), and the low-space review window keeps the branch ticked to remove again.
+  What went elsewhere leaves the lists at once; a cleaned project keeps its package caches in
+  them, as on the node.
+- **Keeps show at once.** A keep mark made since the report takes its folders out of Going next,
+  the Overview's Projects line, the cleanup block's forecast and "Show what goes next"
+  (`goingNext(report, body)`); in that window a branch kept there stays listed, to be unkept.
 - **The automatic cleanup** (since 1.26) is one block under the ruler, from the report's `policy`,
   `sweep`, `held` and `over`: whether it is on and each rule in words (what is off is said as off),
   what the last cleanup removed and freed in Docker, what goes next, and what mulebox holds against
@@ -219,8 +253,8 @@ says how old.
   node's settings window on its Storage tab, and Run now sends `POST /api/storage/sweep {node,
   docker: true}`, reads `GET /api/storage/remove/<group>` until every node answered, shows each
   node's own answer, and reads `/api/storage` again after 3, 12 and 30 s for the node's new report.
-- **Cleanup history** is the last section: the shown node's records of `history`, newest first, 20
-  and more on demand. A row says when, what set it off (`trigger`), folders removed, what Docker
+- **Cleanup history** is on the History tab: the shown node's records of `history`, newest first, 10
+  and all on demand. A row says when, what set it off (`trigger`), folders removed, what Docker
   freed (or that it was not cleaned), free space before and after, and the count of errors; it
   opens to the run's length, each removed folder with its reason in words (`why`: `gone` "its
   branch is gone from your dev machines", `unused` "no job for N days", `size` "over the size
