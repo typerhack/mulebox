@@ -75,3 +75,13 @@ def test_fingerprint_sees_a_new_reason_for_a_place_and_a_move():
     assert status.fingerprint([waiting]) != status.fingerprint([aged])
     assert status.fingerprint([waiting]) != status.fingerprint([{**waiting, "moved": "front"}])
     assert status.fingerprint([waiting]) == status.fingerprint([{**waiting, "order": {"x": 1}}])
+
+
+def test_an_upgrades_step_ending_or_failing_redraws_its_card():
+    from mulebox.common.status import fingerprint
+    base = {"job_id": "u", "state": "running", "kind": "upgrade"}
+    open_ = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": None, "exit_code": None}]}
+    ended = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": 5.0, "exit_code": 0}]}
+    failed = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": 5.0, "exit_code": 1}]}
+    marks = {fingerprint([job]) for job in (base, open_, ended, failed)}
+    assert len(marks) == 4

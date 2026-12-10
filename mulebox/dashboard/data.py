@@ -77,6 +77,9 @@ class DashboardData:
                  **node_hold.row_fields(job, now), **files.row_hint(job),
                  **({"usual_s": typical[job["job_id"]]} if typical.get(job["job_id"]) else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
+                 # An upgrade's steps so far, drawn on its card (M32.3, upgrade-row-mockup A).
+                 **({"upgrade_steps": stages[job["job_id"]]}
+                    if job["kind"] == "upgrade" and job["job_id"] in stages else {}),
                  **({"looks": looks[job["job_id"]]} if job["job_id"] in looks else {}),
                  **({"waiting_for": why[job["job_id"]]} if job["job_id"] in why else {}),
                  **({"branch_busy": busy[job["job_id"]]} if job["job_id"] in busy else {}),

@@ -24,12 +24,14 @@ import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
 import { ProgressRow } from "./ProgressRow";
+import { UpgradeSteps } from "./UpgradeSteps";
 
 export function JobCard({ job, cores, total }: { job: Job; cores: number | null | undefined; total: number }) {
   const state = stateOf(job);
   const frozen = Boolean(job.paused);
   const pct = job.doing?.cpu_pct;
   const word = doingWord(job.doing);
+  const upgrade = job.kind === "upgrade";  // its steps say what it does; its cores are not a job's
   return (
     <article className="on-card job-card flex min-w-0 flex-wrap items-start gap-3 rounded-m border border-line bg-surface-2 p-3">
       <Status state={state} word={frozen ? `${stateText(state)}, frozen` : undefined} iconOnly still={frozen}
@@ -39,15 +41,16 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"><Branch name={job.branch} /><JobId job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
           <Source job={job} />
-          {job.doing && <CopyText text={word} title={job.kind === "runner" ? "GitHub step" : "Stage"} />}
+          {job.doing && !upgrade && <CopyText text={word} title={job.kind === "runner" ? "GitHub step" : "Stage"} />}
           <OfUsual job={job} />
         </span>
-        {job.doing && (typeof pct === "number" && cores ? (
+        {job.doing && !upgrade && (typeof pct === "number" && cores ? (
           <Meter name="Cores" value={(pct / cores)} text={coresText(pct)}
             label={`Cores this job uses: ${coresText(pct)} of ${cores}`} />
         ) : <p className="num text-sm text-ink-2">Cores: {coresText(pct)}</p>)}
         <ProgressRow doing={job.doing} />
         <DownloadMeter download={job.doing?.download} trails={job.kind === "runner"} />
+        {upgrade && <UpgradeSteps job={job} />}
         <QuestionMark job={job} />
       </div>
       <div className="flex flex-none items-center gap-2"><Marks job={job} /><JobMenu job={job} total={total} /></div>

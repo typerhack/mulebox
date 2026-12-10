@@ -10,7 +10,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from mulebox.common.status import ENDED_BADLY, MAX_FAILING_LINE, STAGES, failed_step
+from mulebox.common.status import (ENDED_BADLY, MAX_FAILING_LINE, STAGES, UPGRADE_STEPS,
+                                   failed_step)
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import BadRequest
 
@@ -23,7 +24,7 @@ def _row(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise BadRequest("every step must be an object")
     stage = v.text(raw, "stage")
-    if stage not in STAGES:
+    if stage not in STAGES and stage not in UPGRADE_STEPS:
         raise BadRequest(f"unknown stage {stage!r}")
     line = v.text(raw, "failing_line", None)
     return {

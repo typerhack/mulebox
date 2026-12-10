@@ -2648,14 +2648,20 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   gateway. The dev machine's own `mulebox-link`, client config and first job come after the row
   has ended: they hold no node.
 - **Steps.** prepare and send happen on the dev machine before the row exists, so they show in
-  its terminal and reach the row as finished steps when it is made. On the node: install,
-  restart, trial, gateway, each with a start and an end event and its result. The waiter writes
-  each event to `<staging>/upgrades/<id>/steps.jsonl` (each line synced) and sends it as an
-  `upgrade_step`; an event is keyed by row, step and start or end, so sending it again after a
-  restart changes nothing and a late start never overwrites an end. The coordinator keeps them in
-  a table of their own (`upgrade_steps`, a schema bump). Only the node the row is pinned to may
-  send its steps, and only while the row is installing; never a remote device (principal.py
-  checks the row as it does for `upgrade`).
+  its terminal and reach the row as finished steps once it is made. On the node: install,
+  restart services, the 60 s trial (only when there is a version to go back to) and programs
+  (what the new version offers, found while the row holds the node). The installer marks where
+  each starts and ends (`mulebox step: <name> start|end`, only when the waiter sets
+  `MULEBOX_STEPS`, so a plain `setup` prints none). The waiter writes each mark to
+  `steps.jsonl` beside the bundle (each line synced, worker/upgrade_steps.py) and sends the steps
+  so far as `upgrade` action `step`; a send that fails is not retried, as the new version's
+  `upgrade-report` sends the whole file again before `done`. The coordinator keeps them in
+  `job_steps`, the table of a job's stages (built 1.98.0, in place of a table of their own: no
+  schema bump), one row a step keyed by the step's place in `UPGRADE_STEPS`, so a step said again
+  replaces itself and never counts twice. Steps are refused once the row has ended. Only the
+  node the row is pinned to, or the dev machine that sent it, may send its steps; never a remote
+  device (principal.py checks the row as it does for `upgrade`). The gateway's own upgrade is not
+  a step yet: it still comes after the row has ended (M32.6).
 - **The restart.** Before the installer stops the services, the waiter sends the restart step
   as started. The queue's fingerprint includes each upgrade's last step, so the page hears it.
   A page that loses the coordinator while an upgrade card is installing, whether or not it heard
@@ -2675,10 +2681,11 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
 - **Strip and row.** The strip keeps what the upgrade does to the node, who sent it and why, and
   its safety limit as a clock time called a limit, never a countdown. The row and card carry the
   progress. No sentence is in both.
-- **Compatible.** The waiter asks its own coordinator (the node's coordinator link, not the
-  install target, which may be a worker-only node) whether it announces `upgrade_steps`; without
-  it, the waiter sends no steps and ends the row with the plain `done` as today. An older waiter
-  sends no steps: its row shows waiting and installing as today, with no waterfall.
+- **Compatible.** A coordinator before steps refuses the `step` action as unknown; the waiter
+  and the dev machine take that as no and go on, and the row ends with the plain `done` as
+  before. An older waiter sends no steps: its row shows waiting and installing as before, with
+  no waterfall. So the first upgrade to 1.98.0 runs the old waiter and shows only prepare and
+  send; the next one shows every step.
 - **Not covered.** A coordinator that does not come back: the page keeps its last card and says
   how long it has heard nothing; the node keeps the steps and the result for the next look.
 

@@ -513,6 +513,12 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 - [ ] M32.4 The usual time of an upgrade, per node, from past ones (waiting apart from
       installing), said with how many it comes from; none known, said so. Done when: the second
       upgrade shows "usually about N min".
+- [ ] M32.6 The gateway inside the row (from Sol's review of M32.2, 2026-12-10): its upgrade is a
+      step after the trial, so the row holds the node until all of mulebox is on the new version;
+      today the dev machine upgrades it after the row has ended. And a result the waiter could not
+      report (it died, or the coordinator did not come back within 10 minutes) kept on the node and
+      said at the waiter's next start. Done when: on the real node an upgrade's row shows the
+      gateway step, and a waiter killed after its install ends its row at its next start.
 - [ ] M32.5 The page across the restart: Done when: in Edge, a page left open through a real
       upgrade never shows an empty Jobs box and ends on "Upgraded to X", after the version and
       health are checked.
