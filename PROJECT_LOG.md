@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.106.1 - 2026-12-10 - patch
+- Roadmap: M16.10 run on the real node (a run cancelled by GitHub's limit left nothing behind and the next passed with no sudo); M32.5 seen ending on "Upgraded to 1.106.0" through a real upgrade
+
 ## 1.106.0 - 2026-12-10 - minor
 - M16.13, who may boost: a job is its sender's, known by the key that sent it (a device by its key's fingerprint, read from its own unchanged authorized_keys line); an agent may cancel, pause, resume and give up its own jobs' boosts; another's job, GitHub runs included, is the user's (`job.not_yours`)
 - Two lifts (boost or move first) in a row of one project go as asked; the third needs the owner's 2FA code (`boost.code_needed`, `--code`, one use, checked by the gateway with a lockout per key) and its answer suggests a project level; order rules and project levels are the owner's (`order.code_needed`); a lift made no-op while the code was checked says the code was used

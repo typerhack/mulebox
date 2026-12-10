@@ -191,7 +191,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       (one that cannot answer doubtful), no run dropped unproven, removal judged by the whole new
       listing, a helper's name recorded before it starts (only a named one not proven gone fails
       the started hook; Docker down with none named is a warning), the failed started hook releases
-      its slot, no docker call once the deadline passed. Open: the done-when.
+      its slot, no docker call once the deadline passed. Run 2026-12-10 (1.106.0) on the real node
+      with a private throwaway repository: a run whose compose container wrote root-owned files
+      into the checkout was cancelled by GitHub's limit; its containers were gone and its files
+      given back with no sudo, `status` said "cancelled on GitHub after 1m 57s", and the next run
+      checked out and passed. Open: the wait in `status`, seen with a run that waited in the line.
 - [~] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
       jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
       GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs
@@ -651,7 +655,8 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       health are checked. Built 2026-12-10, with tests (design.md, An upgrade you can watch, The
       page across the restart): the last queue kept and carried across the reload, the card as
       last heard, "Upgraded to X" after the page's own check. Seen in Edge against the dev
-      server's `upgrade` and `upgraded` scenes, the server stopped and started on a new version.
+      server's `upgrade` and `upgraded` scenes, and on the real node 2026-12-10 (1.106.0): a page
+      left open ended on "Upgraded to 1.106.0" after its own check (not watched throughout), the server stopped and started on a new version.
       Sol's second review fixed 2026-12-10, with tests: late answers (a build check, `/healthz`,
       a stream snapshot older than HTTP's) never undo newer ones; the machine list read while
       checking, plain words after 3 minutes; the followed upgrade carried across the reload.
