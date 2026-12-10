@@ -1643,6 +1643,44 @@ runner's size can also be set after it is registered (`mulebox runner size`).
   GitHub keeps the whole log. The result is GitHub's too, but GitHub does not hand it to the
   completed hook, so the hook reads it from the runner's own diary: passed, failed or
   cancelled, the first failed step and GitHub's message on it.
+- **The workspace is given back after every run** (M16.10, `runners/workspace_repair.py`). A
+  workflow's Compose containers bind-mount the checkout in the runner's `_work` and often write
+  there as root; the workflow's own last step usually removes those files, but a run cancelled
+  on GitHub never gets to it, and the runner's user cannot remove them, so every later checkout
+  of that runner failed with EACCES until someone used sudo. So the completed hook, before it
+  releases the slot and whatever the result, and the started hook, once the slot is granted and
+  before the checkout, within 60 s (GitHub's time limit is running; what it leaves, the completed
+  hook does):
+  1. remove the run's containers, running or stopped, with their anonymous volumes. A container
+     is the run's when Compose started it from that runner's `_work` (its working-folder label)
+     and it was created while the run went on: between the started hook's start and the
+     completed hook's, kept in `<runner>/.mulebox-run` (`runners/run_window.py`); the started
+     hook checks the run before it, for a completed hook that never ran. A container from there
+     created outside every run (the owner's own stack, or from before the record) is never
+     removed, only said. Then list again: if one of the run's containers is still there, or
+     Docker does not answer, nothing is given back (it would write as root again) and the next
+     hook tries again;
+  2. count the entries under `_work` the runner's user does not own;
+  3. if any, give them back through the pinned throwaway container a job folder gets
+     (worker/reclaim.py: no network, a read-only root, only the chown capabilities, the mount
+     proven a real folder inside the runners root), and count again. Only folders and entries
+     with one link are changed: a file with another name (a hard link) can be a file outside
+     the mount, so it keeps its owner, and its folder, given back, still lets it be removed.
+     The helper has a name; on a timeout it is removed by it and waited for until gone.
+
+  Each step is said in the run's log. Nothing is deleted, no sudo is used, a failure never
+  fails the run, and an isolated runner has no `_work` on the node.
+- **GitHub's clock includes mulebox's line.** A reservation is made as the runner accepts the
+  job, which is when a workflow's `timeout-minutes` starts counting, so a run that waited 21
+  minutes for a slot has 9 left of a 30-minute limit. A run whose diary says it was cancelled
+  shows in `mulebox status` as "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here"
+  (`cancelled_by: github` and `waited_s` in the reply and `--json`; common/cancel_lines.py).
+  The run's end is when its completed hook began, not the release after the repair: the release
+  carries `ended_s_ago`, and the coordinator ends the reservation that much earlier (never before
+  it began; an older coordinator ignores it). Cancelling a waiting job of any kind says it never
+  started (`was` and `kind` in the cancel reply). `mulebox cancel` on a GitHub run in a slot only
+  marks it: nothing stops its runner, so it says to cancel the run on GitHub, as the dashboard's
+  cancel does (runners/cancel_run.py).
 
 ### Runners for public repositories (M23.6, the user's ask, 2026-11-12)
 

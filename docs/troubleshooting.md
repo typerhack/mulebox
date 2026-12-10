@@ -181,6 +181,36 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Fix**: none; it comes after 3 passed runs.
 - **Who**: nobody.
 
+### A GitHub run fails at checkout with `EACCES: permission denied`, after a run was cancelled
+- **What you see**: on a self-hosted runner, `actions/checkout` fails with `EACCES: permission
+  denied, unlink '.../_work/<repo>/<repo>/...'` (or `rmdir`), and every later run of that runner
+  fails the same way. An earlier run was cancelled on GitHub (its log: "Job cancellation request
+  received"; `mulebox status <job-id>` says "cancelled on GitHub").
+- **Why**: the workflow's Compose containers wrote files as root into the checkout. Its own last
+  step would have removed them, but a cancelled run never gets to it, and its containers may
+  still be writing as it ends. The runner's user cannot remove files root owns. Often the cancel
+  was the workflow's own `timeout-minutes`: GitHub starts that clock when the runner accepts the
+  job, so the time it waited in mulebox's line for a build slot counts against it (`mulebox
+  status` says how much: "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here").
+- **Confirm**: on the node, `find <runners root>/<runner>/_work ! -user "$(id -un)" | head`
+  lists the files (the runners root is in `node.toml`, `[roots]`).
+- **Fix**: a node on 1.103 or later does it by itself: after every run, whatever its result, and
+  again before the next run's checkout, the runner's job hooks remove the containers that run
+  started from that runner's `_work` and give its files back through a throwaway container, no
+  sudo; the run's log says "gave N files back to the runner's user". On an older node, upgrade it
+  (`mulebox setup <node> --when-idle`); the next run's start then repairs it. If the log says
+  "left alone N containers started from this runner's workspace outside a run", those are not a
+  run's (yours, or from before the upgrade): remove them yourself if they should go. If it says
+  "not given back, as a container of the run that wrote them is still there" or "Docker does not
+  answer", the next run's hooks try again. Files with more than one name (hard links) keep their
+  owner, as another name can be outside the workspace; the checkout can still remove them. Set
+  `timeout-minutes` with the queue in mind: the job's own longest time plus how long it may wait
+  for a slot on a busy node, or leave it out and let mulebox's hook give up after its own wait
+  (`MULEBOX_HOOK_TIMEOUT_MIN`, 120 minutes by default).
+- **Who**: the user (upgrades the node, owns the workflow's `timeout-minutes`). If the run's log
+  says "there is no Docker here to give them back" or "giving them back failed", the user removes
+  the files on the node.
+
 ### Progress says "about" and seems to stand still
 - **Why**: an estimate (`source` `tests` or `stages`), not the runner's own count. A stage past its
   usual length holds there, and an estimate never says 100% while the job runs.

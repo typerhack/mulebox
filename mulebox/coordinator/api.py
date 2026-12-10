@@ -204,7 +204,8 @@ def cancel(req: Request) -> Message:
             job = leases.cancel(conn, before, req.now)
     if before["state"] != JobState.FINISHED and job["state"] == JobState.FINISHED:
         req.staging.remove_upload(job["job_id"])
-    return req.reply(MessageType.STATUS_OK, status_body(job, cancel_requested=job["cancel_requested"]))
+    return req.reply(MessageType.STATUS_OK, status_body(  # `was`: common/cancel_lines.py
+        job, cancel_requested=job["cancel_requested"], was=before["state"], kind=job["kind"]))
 
 
 def heartbeat(req: Request) -> Message:
