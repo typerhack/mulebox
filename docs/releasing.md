@@ -141,8 +141,8 @@ Only after the user has said to release.
    pulls exactly that digest (relay.md, In Docker). A tag pushed again keeps the image already
    there. Check it with `gh attestation verify
    oci://ghcr.io/typerhack/mulebox-relay@sha256:<digest> --repo typerhack/mulebox`. The package
-   on GitHub is made public once, by hand, after the first release that has it (the package's
-   settings), or a VPS cannot pull it. Its notes job writes the release's text
+   is public as the repository is: a VPS pulls it with no login (seen 2026-12-10 for 1.96.2).
+   Its notes job writes the release's text
    (tools/release_notes.py: which file is for which machine, how to check one, and every
    PROJECT_LOG.md entry since the release before), which the publish job puts on the release;
    building every program from source is [building.md](building.md). The workflow can also be

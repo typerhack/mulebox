@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.12 - 2026-12-10 - patch
+- The relay's image needs no step by hand: it is public with the repository, pulled with no login on 2026-12-10. releasing.md and M27.13 said it had to be made public once in the package's settings; that was wrong. Docs only
+
 ## 1.96.11 - 2026-12-10 - patch
 - M32 design note revised after Sol's review: both ways hand the bundle to the node's waiter, `--when-idle` follows the row (a dev machine that dies mid-install left no one knowing how it ended); `turn` refuses a lapsed row; the ending kept on the node and retried until acknowledged; step events keyed by start and end, sent only by the row's own node; the gateway a step after the trial; the queue's fingerprint holds the last step; features asked of the node's own coordinator. Docs only
 
