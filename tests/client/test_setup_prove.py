@@ -22,7 +22,7 @@ class Child:
         if not self.signals:
             raise KeyboardInterrupt  # setup stopped while the job waits
         self.returncode = 130
-        return "", "cancelled"
+        return "", "mulebox: job job-1 cancelled"
 
     def send_signal(self, sig):
         self.signals.append(sig)
@@ -32,12 +32,25 @@ class Child:
 
 
 def test_a_stopped_setup_tells_its_check_to_take_the_job_back(monkeypatch):
-    made = []
+    made, starts = [], []
     monkeypatch.setattr(setup_prove, "_git", lambda *a: None)
-    monkeypatch.setattr(setup_prove.subprocess, "Popen", lambda *a, **kw: made.append(Child()) or made[-1])
-    with pytest.raises(setup.SetupError, match="taken back"):
+    monkeypatch.setattr(setup_prove.subprocess, "Popen",
+                        lambda *a, **kw: starts.append(kw["preexec_fn"]) or made.append(Child()) or made[-1])
+    with pytest.raises(setup.SetupError, match="waited: mulebox: job job-1 cancelled"):
         setup_prove.prove("build-1", lambda line: None)
     assert made[0].signals == [signal.SIGINT]
+    assert starts == [setup_prove._hears_ctrl_c]  # a background setup's child still hears it
+
+
+def test_the_child_hears_ctrl_c_even_when_setup_ignores_it():
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)  # as `&` starts a setup
+    try:
+        script = "import signal; print(signal.getsignal(signal.SIGINT) is signal.SIG_IGN)"
+        done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                              preexec_fn=setup_prove._hears_ctrl_c, check=True)
+        assert done.stdout.strip() == "False"
+    finally:
+        signal.signal(signal.SIGINT, before)
 
 
 def test_a_kill_becomes_ctrl_c_and_the_handlers_come_back():

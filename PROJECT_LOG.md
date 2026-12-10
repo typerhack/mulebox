@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.99.4 - 2026-12-10 - patch
+- M32.7 fixed for real: seen in its drill on the real node, a `setup` started in the background (`&`, as agents run it) still left its first job in line when killed, as its child check inherited an ignored SIGINT and never heard the take-back; the child now starts with SIGINT as usual, and setup says the child's own last line ("... cancelled"); drilled again, the job ended cancelled
+
 ## 1.99.3 - 2026-12-10 - patch
 - A `mulebox setup` killed (a `timeout`, a closed terminal) while its first job waits takes that job back, as Ctrl-C did (M32.7, the user's ask): seen on the real node, the job stayed in line 20 minutes with nothing waiting for it; the kill-as-Ctrl-C helper moved from fetch to common/interrupts.py, setup's first job to client/setup_prove.py (setup.py was past 300 lines), troubleshooting entry
 

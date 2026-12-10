@@ -1860,7 +1860,10 @@ Open tasks in [phases.md](phases.md).
       left that job in line for 20 minutes with nothing waiting for it, as the kill reached setup
       and not the `mulebox check` it ran. Now a kill of setup (SIGTERM, SIGHUP) ends as Ctrl-C
       does (common/interrupts.py, shared with `fetch`), and the first job (client/setup_prove.py)
-      tells its check to cancel. Done 2026-12-10 (1.99.3), with tests.
+      tells its check to cancel. Done 2026-12-10 (1.99.3), with tests. Drilled on the real
+      node with the line busy: a setup started in the background and killed while its first job
+      waited still left the job, as the check inherited an ignored SIGINT; fixed 1.99.4, drilled
+      again, the job ended cancelled and setup said so.
 
 ## M33: A tidier dashboard
 - [x] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an

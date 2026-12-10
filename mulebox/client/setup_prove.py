@@ -31,15 +31,23 @@ def _git(folder: str, *args: str) -> None:
 TAKE_BACK_S = 60
 
 
-def _take_back(child: subprocess.Popen[str]) -> None:
+def _hears_ctrl_c() -> None:
+    """In the child, before it starts: a setup started in the background (`&`, as agents run
+    it) has SIGINT ignored, and a child that inherits that never hears `_take_back`."""
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+
+def _take_back(child: subprocess.Popen[str]) -> str:
     """A waiting `mulebox check` cancels its job on Ctrl-C; a kill of setup alone never reaches
-    it, so it is told here, and given the time to say so to the coordinator."""
+    it, so it is told here, and given the time to say so to the coordinator. Its last line."""
     child.send_signal(signal.SIGINT)
     try:
-        child.communicate(timeout=TAKE_BACK_S)
+        _, err = child.communicate(timeout=TAKE_BACK_S)
     except subprocess.TimeoutExpired:
         child.kill()
-        child.communicate()
+        _, err = child.communicate()
+    lines = (err or "").strip().splitlines()
+    return lines[-1] if lines else f"exit {child.returncode}"
 
 
 def prove(target: str, say: Any) -> None:
@@ -55,12 +63,13 @@ def prove(target: str, say: Any) -> None:
         _git(folder, "commit", "-q", "-m", "check")
         env = {**os.environ, "MULEBOX_CONFIG": str(Path(folder, "client.toml"))}
         child = subprocess.Popen([*_this_mulebox(), "check", "--again"], cwd=folder, env=env,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                 preexec_fn=_hears_ctrl_c)
         try:
             _, err = child.communicate()
         except KeyboardInterrupt:  # also a kill (setup_commands.py): the job leaves the line
-            _take_back(child)
-            raise setup.SetupError("stopped; its first job was taken back") from None
+            said = _take_back(child)
+            raise setup.SetupError(f"stopped while its first job waited: {said}") from None
     if child.returncode != 0:
         raise setup.SetupError(f"the first job did not pass (exit {child.returncode}):\n{err}")
     say("a first job passed")

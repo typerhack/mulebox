@@ -77,8 +77,10 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   waited left that job in line, as the kill reached `setup` and not the check it ran; nothing
   waited for its result. Ctrl-C always took it back.
 - **Confirm**: `mulebox queue` lists `mulebox-setup-check` queued while no `setup` runs.
-- **Fix**: `mulebox cancel <job-id>`; from 1.99.3 a killed `setup` takes it back itself and says
-  "stopped; its first job was taken back".
+- **Fix**: `mulebox cancel <job-id>`; from 1.99.4 a killed `setup` takes it back itself and says
+  "stopped while its first job waited: ... cancelled". (1.99.3 tried, but a `setup` started in
+  the background, as agents run it, passed on an ignored SIGINT to the check it ran, which then
+  never heard it.)
 - **Who**: the user, or the agent that ran `setup`.
 
 ### `mulebox doctor` warns that the dev machine and the node differ
