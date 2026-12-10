@@ -84,3 +84,18 @@ describe("small helpers", () => {
     expect(midnights(3, new Date(2026, 10, 10, 15)).map((t) => new Date(t * 1000).getDate())).toEqual([8, 9, 10]);
   });
 });
+
+describe("a waterfall's axis", () => {
+  it("says five different times at even steps, whatever the length", async () => {
+    const { axisStep, tickText } = await import("./timeline");
+    for (const seconds of [1, 7, 50, 59, 61, 150, 179, 226, 400, 1000, 3700, 20000, 100000]) {
+      const step = axisStep(seconds);
+      const labels = [0, 1, 2, 3, 4].map((n) => tickText(n * step));
+      expect(new Set(labels).size).toBe(5);
+      expect(step * 4).toBeGreaterThanOrEqual(seconds);
+    }
+    expect([0, 1, 2, 3, 4].map((n) => tickText(n * axisStep(226)))).toEqual(["0", "1m", "2m", "3m", "4m"]);
+    expect([0, 1, 2, 3, 4].map((n) => tickText(n * axisStep(150)))).toEqual(["0", "1m", "2m", "3m", "4m"]);
+    expect([0, 1, 2, 3, 4].map((n) => tickText(n * axisStep(100)))).toEqual(["0", "30s", "1m", "1m 30s", "2m"]);
+  });
+});
