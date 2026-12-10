@@ -53,7 +53,7 @@ gone for 60 s the worker releases it.
 | --- | --- | --- |
 | `reserve` | `worker`, `repository`, `job`, `run_id`, `run_attempt`, `runner`, + `branch`, `run_url`, `idempotency_key`, `workflow` (GITHUB_WORKFLOW, for the order rules' `workflows`; stored as `jobs.workflow`, schema 22), `size` (the runner's, runners/runner_size.py; 1.38) | `submit_ok` (job_id, state) |
 | `acquire` | `job_id` | `status_ok` (state `running` when granted, else `queued` + `position`) |
-| `release` | `job_id`, `outcome` (`passed`/`failed`/`cancelled`/`interrupted`), + `ci_result` | `status_ok` |
+| `release` | `job_id`, `outcome` (`passed`/`failed`/`cancelled`/`interrupted`), + `ci_result`, + `ended_s_ago` | `status_ok` |
 | `runner_jobs` | `worker` | `queue_ok` (active reservations pinned to that worker) |
 
 `idempotency_key` defaults to `gh-<repository>-<run_id>-<run_attempt>-<job>-<runner>`, so a
@@ -90,7 +90,8 @@ anything else dropped. Stored as `jobs.ci_result` (schema 17); empty means not k
   nothing; with no such process found it holds the job until GitHub ends it. `started.sh` kills
   its parent `Runner.Worker` when mulebox exits with any failure. Then it sends `reserve`, then `acquire` every 2 s until granted, printing
   `mulebox: waiting for a build slot (position N)` at most every 30 s. Writes the job id to
-  `<runners>/<runner>/.mulebox-reservation` (atomic). Exit 0 once granted. Gives up after
+  `<runners>/<runner>/.mulebox-reservation` (atomic). Once granted, it gives the runner's
+  workspace back (below), then exits 0. Gives up after
   `MULEBOX_HOOK_TIMEOUT_MIN` (default 120) with exit 1 and a clear message. Talks to the
   coordinator through the worker's `open_link` (local link in M1-style single node).
 - `mulebox runner-hook completed`: reads the reservation file, sends `release` with outcome
@@ -102,7 +103,19 @@ anything else dropped. Stored as `jobs.ci_result` (schema 17); empty means not k
   Failed` step and its telemetry's `errorMessages`. Checked on 124 real runs against the
   runner's final `Job result after all job steps finish`: all agreed. Nothing found: passed,
   with no `ci_result`. Removes the file (safepath, runners root). Always exits 0 (a failed release is
-  logged; supervision cleans up).
+  logged; supervision cleans up). Before the release, whatever the result and also with no
+  reservation, it gives the runner's workspace back.
+- The workspace given back (M16.10, `runners/workspace_repair.py`, `runners/run_window.py`): the
+  started hook records its start in `<runners>/<runner>/.mulebox-run` and the completed hook its
+  end. The containers whose Compose working folder is in `<runners>/<runner>/_work` and that were
+  created in that window (the run before, for the started hook) are removed (`docker rm --force
+  --volumes`) and listed again; others are only counted. If the run's are gone, the entries under
+  `_work` the hook's user does not own are counted, and if there are any the pinned helper of
+  worker/reclaim.py gives folders and single-link entries back, with no sudo. The started hook
+  does all this within 60 s. Each step prints a `mulebox:` line in the run's log. A failure is
+  printed, never fails the hook. Without `_work` (an isolated runner) nothing happens. The
+  completed hook's `release` carries `ended_s_ago`, the seconds since the hook began (0 to 900;
+  else ignored): the reservation ends then, not after the repair.
 - Hook scripts installed per runner: `<runners>/<runner>/mulebox-hooks/started.sh` and
   `completed.sh`, each `exec ~/.mulebox/bin/mulebox runner-hook <started|completed>`.
 

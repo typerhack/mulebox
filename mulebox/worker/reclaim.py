@@ -13,6 +13,16 @@ privileges, and only the capabilities `chown` and `chmod` use on files of anothe
 symlink inside the folder is changed as a link (`-h`), and could only lead into this
 disposable container anyway, since nothing else of the machine is mounted.
 
+A hard link is the one way out of the mount: a file in the folder can be another name of a file
+elsewhere on the same file system, and changing its owner would change that file. So only
+folders and entries with one link are given back (`find -links 1`); a file with more names keeps
+its owner, and the folder it is in, given back, still lets it be removed. `chmod` touches only
+folders and such files, never what a symlink points to.
+
+The helper has a name of its own. If the call times out, the docker client is killed but the
+container may still be running, so it is removed by that name and waited for until it is gone:
+nothing of it may still be changing files when the caller goes on.
+
 A project's package caches get the same treatment after a compose job (caches.py), with the
 cache root as the root passed: the mount is that project's folder under `packages/`, proven
 the same way. A job can have left anything in it, which is no worse here than in a job
@@ -24,27 +34,32 @@ The image is pinned by digest because it runs as root over job files.
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 from mulebox.common import compose
 from mulebox.common.ids import new_id
 from mulebox.common.safepath import Roots, UnsafePath, confirm_dir
-from mulebox.worker.docker import Docker
+from mulebox.worker.docker import Docker, DockerError
 from mulebox.worker.paths import NodePaths
 
 HELPER_IMAGE = ("alpine:3.22@sha256:"
                 "2e0b81d60597f449baa56dc25d355367869d2dca4cd57e866f1e2b52af3eb55f")
 MOUNT_AT = "/reclaim"
 TIMEOUT_S = 300.0
-_SCRIPT = f'chown -hR "$1" {MOUNT_AT} && chmod -R u+rwX {MOUNT_AT}'
+GONE_CHECKS = 10
+_SCRIPT = (f'find {MOUNT_AT} \\( -type d -o -links 1 \\) -exec chown -h "$1" {{}} + && '
+           f'find {MOUNT_AT} \\( -type d -o \\( -type f -links 1 \\) \\) '
+           '-exec chmod u+rwX {} +')
 
 
-def helper_args(source: str, job_id: str, worker: str, uid: int, gid: int) -> tuple[str, ...]:
+def helper_args(source: str, job_id: str, worker: str, uid: int, gid: int,
+                name: str | None = None) -> tuple[str, ...]:
     """The exact `docker run`; `source` must come from `confirm_dir`."""
     if "," in source:  # would end the path inside the --mount value
         raise UnsafePath(f"{source} contains a comma; refusing to mount it")
     return (
-        "run", "--rm",
+        "run", "--rm", *(("--name", name) if name else ()),
         "--label", f"{compose.LABEL_JOB}={job_id}",
         "--label", f"{compose.LABEL_WORKER}={worker}",
         "--mount", f"type=bind,source={source},target={MOUNT_AT}",
@@ -61,9 +76,32 @@ def helper_args(source: str, job_id: str, worker: str, uid: int, gid: int) -> tu
     )
 
 
-def _run(docker: Docker, source: Path, job_id: str, worker: str) -> None:
-    docker.run(*helper_args(str(source), job_id, worker, os.getuid(), os.getgid()),
-               timeout_s=TIMEOUT_S)
+def _run(docker: Docker, source: Path, job_id: str, worker: str,
+         timeout_s: float = TIMEOUT_S) -> None:
+    name = f"mulebox-reclaim-{new_id('job')}"
+    try:
+        docker.run(*helper_args(str(source), job_id, worker, os.getuid(), os.getgid(), name),
+                   timeout_s=timeout_s)
+    except DockerError:
+        _gone(docker, name)  # a killed client can leave the container changing files
+        raise
+
+
+def _gone(docker: Docker, name: str) -> None:
+    """Remove the helper by its name and wait until Docker no longer lists it; DockerError if it
+    stays, so the caller never goes on while it may still be changing files."""
+    for _ in range(GONE_CHECKS):
+        try:
+            docker.run("rm", "--force", name)
+        except DockerError:
+            pass  # not there (any more), or the daemon is slow: the listing decides
+        try:
+            if not docker.lines("ps", "--all", "--quiet", "--filter", f"name=^{name}$"):
+                return
+        except DockerError:
+            pass
+        time.sleep(1.0)
+    raise DockerError(f"the helper container {name} is still there after a timeout")
 
 
 def reclaim(docker: Docker, paths: NodePaths, project: str, job_id: str, worker: str) -> None:
@@ -83,7 +121,9 @@ def reclaim_cache(docker: Docker, paths: NodePaths, project: str, job_id: str,
     _run(docker, source, job_id, worker)
 
 
-def reclaim_runner_dir(docker: Docker, paths: NodePaths, folder: Path, worker: str) -> None:
+def reclaim_runner_dir(docker: Docker, paths: NodePaths, folder: Path, worker: str,
+                       timeout_s: float = TIMEOUT_S) -> None:
     """Make the worker's user own everything an isolated runner's container wrote in one of
-    its folders (`io-*`, `_diag`), as the container's user is not the node's."""
-    _run(docker, confirm_dir(folder, Roots((paths.runners,))), new_id("job"), worker)
+    its folders (`io-*`, `_diag`), as the container's user is not the node's, or a plain
+    runner's `_work` (runners/workspace_repair.py)."""
+    _run(docker, confirm_dir(folder, Roots((paths.runners,))), new_id("job"), worker, timeout_s)

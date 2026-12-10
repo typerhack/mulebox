@@ -71,7 +71,7 @@ def release(req: Request) -> Message:
         raise BadRequest("field 'outcome' is not a known outcome") from None
     with req.store.write() as conn:
         job = rs.release(conn, rs.require(conn, v.job_id(req.body)), outcome, req.now,
-                         v.ci_result(req.body))
+                         v.ci_result(req.body), req.body.get("ended_s_ago"))
     return req.reply(MessageType.STATUS_OK, status_body(job))
 
 

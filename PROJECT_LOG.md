@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.103.0 - 2026-12-10 - minor
+- M16.10 built: after every GitHub runner job, and before the next checkout, the runner's hooks remove the containers that run's Compose left in its `_work` (only those created inside the run's window, `.mulebox-run`) and give root-owned files back through a throwaway container (no sudo; hard-linked files never), saying so in the run's log; nothing is given back while a run's container remains; the started hook's repair is held to 60 s
+- `mulebox status` says a run was cancelled on GitHub and how long of it waited in mulebox's line (a release carries `ended_s_ago`); cancelling a waiting job says it never started; `mulebox cancel` on a GitHub run in a slot says to cancel it on GitHub; troubleshooting entry for checkout failing with EACCES after a cancelled run
+
 ## 1.102.0 - 2026-12-10 - minor
 - M32.5 built: a dashboard page left open through an upgrade keeps its last queue and says it is restarting, draws the upgrade card as last heard (a Try now after a long silence), reloads on a new version or build carrying its view, and says "Upgraded to X" only after reading the node's version and health itself; a page that carried nothing asks the queue over HTTP at once
 - Fixes from Sol's review before merging: the build check retried, a worker checked only against its own report, health answers stamped when asked, session storage refused safely, the banner kept past the last 20 jobs

@@ -30,6 +30,7 @@ from mulebox.client import (
 from mulebox.client.guard import Handler, UsageError, fail, guarded  # noqa: F401 - shared
 from mulebox.client.remote import CoordinatorError, Remote, request
 from mulebox.client.submit import run_job
+from mulebox.common import cancel_lines
 from mulebox.common.config import (
     ProjectConfig,
     ProjectNotFound,
@@ -283,6 +284,6 @@ def _cancel(args: argparse.Namespace) -> int:
         return shard_commands.cancel(connect(), args.job_id, sys.stderr)
     reply = connect().call(request(MessageType.CANCEL, job_id=args.job_id))
     state = reply.body.get("state", "unknown")
-    json_end.record(job_id=args.job_id, state=state)
-    report.status(sys.stderr, f"cancel requested for job {args.job_id} (state {state})")
+    json_end.record(job_id=args.job_id, state=state, was=reply.body.get("was"))
+    report.status(sys.stderr, cancel_lines.cancel_reply_line(args.job_id, reply.body))
     return 0

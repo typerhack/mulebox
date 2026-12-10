@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from mulebox.common import cancel_lines
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import files, groups, holds, needs, workers
 from mulebox.coordinator.store import ACTIVE_STATES
@@ -168,8 +169,12 @@ def status_body(job: dict[str, Any], position: int | None = None,
 
 
 def status_facts(job: dict[str, Any]) -> dict[str, Any]:
-    """What a `status` reply adds, for someone who only has a job id."""
-    return {name: job[name] for name in STATUS_FIELDS}
+    """What a `status` reply adds, for someone who only has a job id: for a GitHub run also how
+    it went on GitHub, and whether it was cancelled there (common/cancel_lines.py)."""
+    found = {name: job[name] for name in STATUS_FIELDS}
+    if job.get("ci_result"):
+        found["ci_result"] = job["ci_result"]
+    return {**found, **cancel_lines.github_fields(job)}
 
 
 def result_body(job: dict[str, Any], **extra: Any) -> dict[str, Any]:
