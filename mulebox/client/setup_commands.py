@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from mulebox.client import setup, setup_queued, setup_worker, skill_install
+from mulebox.client import setup, setup_follow, setup_queued, setup_worker, skill_install
 from mulebox.client.commands import fail, guarded
 
 
@@ -45,7 +45,9 @@ def _setup(args: argparse.Namespace) -> int:
             raise setup.SetupError("--dev goes with --worker-of; for a node already set up, "
                                    "`mulebox machine config <node> --dev on`")
         if args.queued:
-            setup_queued.run(args.host, _say, behind=args.behind)
+            queued = setup_queued.run(args.host, _say, behind=args.behind)
+            setup_follow.report_sent(setup_follow.coordinator_for(args.host, queued.job_id),
+                                     queued)
         elif args.worker_of:
             setup_worker.run(args.host, args.worker_of, _say, args.coordinator_address,
                              now=args.now, dev=args.dev)

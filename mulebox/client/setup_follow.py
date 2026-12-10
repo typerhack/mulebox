@@ -20,11 +20,14 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
 
 ASK_EVERY_S = 5.0
+STEP_WORDS = {"install": "the new version goes in", "restart": "the services restart, so the "
+              "node may not answer a while", "trial": "the 60 s trial of the services",
+              "programs": "what the node offers"}
 SILENT_FOR_S = 1800.0  # past the row's install lease (coordinator/upgrades.py INSTALL_LEASE_S)
 _ACTIVE = ("starting", "running", "cleaning")
 
 
-def _coordinator(target: str, job_id: str) -> Remote:
+def coordinator_for(target: str, job_id: str) -> Remote:
     """The coordinator that holds the row: this dev machine's own when it knows the row, as
     `target` may be a worker-only node; else `target` itself, a node of another cluster."""
     path = client_config_path()
@@ -55,6 +58,10 @@ def describe(body: dict[str, Any]) -> str:
         why = body.get("waiting_for")
         return f"the upgrade waits, {place}" + (f": {why}" if why else "")
     if state in _ACTIVE:
+        under_way = [row["stage"] for row in body.get("steps") or []
+                     if row.get("stage") in STEP_WORDS and row.get("finished_at") is None]
+        if under_way:
+            return f"installing: {STEP_WORDS[under_way[-1]]}"
         return "installing; the node's services restart during it, so it may not answer a while"
     return f"the upgrade is {state}"
 
@@ -106,13 +113,25 @@ def _stopped(remote: Remote, job_id: str, say: setup.Say) -> None:
     say(f"cancelled the upgrade {job_id}; the node takes jobs again")
 
 
+def report_sent(remote: Remote, queued: setup_queued.Queued) -> None:
+    """Prepare and send, done here before the row was made, onto its steps (M32.3). A
+    coordinator before steps says no, and the row simply shows none."""
+    try:
+        remote.call(request(MessageType.UPGRADE, action="step", job_id=queued.job_id,
+                            steps=queued.steps))
+    except (MuleboxError, OSError):
+        pass
+
+
 def upgrade_in_line(target: str, say: setup.Say) -> None:
     """Put the upgrade in line on `target` and follow it to its end. Raises setup_queued.TooOld
     for a machine whose mulebox has no queued upgrades, and SetupError if it did not pass."""
-    job_id = setup_queued.run(target, say, follow=True)
+    queued = setup_queued.run(target, say, follow=True)
+    job_id = queued.job_id
     remote: Remote | None = None
     try:
-        remote = _coordinator(target, job_id)
+        remote = coordinator_for(target, job_id)
+        report_sent(remote, queued)
         body = follow(remote, job_id, say)
     except KeyboardInterrupt:
         _stopped(remote or setup.remote_for(target), job_id, say)

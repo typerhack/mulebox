@@ -133,6 +133,7 @@ export interface Job {
   hold?: Hold | null;             // a person's hold on a node (lib/hold.ts)
   keep?: string[];                // the `keep:` entries it asked for (its page only)
   files?: FilesKept | null;       // what it kept (lib/files.ts); a row has the counts only
+  upgrade_steps?: Step[];         // an upgrade's steps so far, while it runs (UpgradeSteps.tsx)
   needs?: string[];
   can_run_on?: string[];
   waiting_for?: string | null;
@@ -193,6 +194,7 @@ export interface Step {
   stage: string;
   started_at: number;
   finished_at: number | null;
+  exit_code?: number | null;
   bytes_downloaded?: number | null;
   failing_line?: string | null;
 }

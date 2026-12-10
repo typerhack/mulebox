@@ -16,17 +16,18 @@ import { usedOf, type Used } from "./UsageLines";
 
 const share = (part: number, whole: number) => `${((100 * part) / whole).toFixed(2)}%`;
 
-function Row({ row, scale, under }: { row: StageRow; scale: number; under?: ReactNode }) {
+export function Row({ row, scale, under }: { row: StageRow; scale: number; under?: ReactNode }) {
   const bar = { "--from": share(row.from, scale), "--len": share(row.length, scale) } as CSSProperties;
   const tick = row.usualAt === null ? null : ({ "--at": share(row.usualAt, scale) } as CSSProperties);
   return (
     <li title={row.tip} className="grid gap-1">
       <div className="stage">
         <span className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap">
-          <Status state={row.state} iconOnly size="s" /><span className="truncate">{row.name}</span>
+          <Status state={row.state} iconOnly size="s" />
+          <span className={row.state === "queued" ? "truncate text-ink-2" : "truncate"}>{row.name}</span>
         </span>
         <div className="stage-track" role="img" aria-label={row.tip}>
-          <i className="stage-bar" data-tone={row.state === "failed" ? "failed" : undefined} style={bar} />
+          {row.state !== "queued" && <i className="stage-bar" data-tone={row.state === "failed" ? "failed" : undefined} style={bar} />}
           {tick && <i className="stage-usual" style={tick} />}
         </div>
         <span className="num text-right text-sm text-ink-2">{row.took}</span>

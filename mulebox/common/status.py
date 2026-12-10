@@ -43,6 +43,10 @@ TOOLCHAIN, PREPARE, ENVIRONMENT = "toolchain", "prepare", "environment"
 IMAGES, SERVICES = "images", "services"
 INSTALL, SETUP, COMMAND, CLEANUP = "install", "setup", "command", "cleanup"
 STAGES = (TOOLCHAIN, PREPARE, ENVIRONMENT, IMAGES, SERVICES, INSTALL, SETUP, COMMAND, CLEANUP)
+# An upgrade's steps (design.md, An upgrade you can watch), kept in job_steps like a job's stages:
+# prepare and send on the dev machine, the rest on the node, in this order (their seq).
+SEND, RESTART, TRIAL, PROGRAMS = "send", "restart", "trial", "programs"
+UPGRADE_STEPS = (PREPARE, SEND, INSTALL, RESTART, TRIAL, PROGRAMS)
 FETCHING = (IMAGES, INSTALL, SETUP)  # where a lost connection is the machine's, not the project's
 MAX_FAILING_LINE = 500
 STOPPED = "stopped"
@@ -221,7 +225,7 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     else changing; it is said in whole aging steps (coordinator/line_why.py), so this does not
     redraw every minute. A hold whose dev machine went quiet says since when (`hold.quiet_since`,
     coordinator/node_hold.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
-    only: its quiet time ticks in the viewer from `since`.
+    only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`).
 
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
     """
@@ -231,9 +235,15 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
          j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
-         (j.get("hold") or {}).get("quiet_since"))
+         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j))
         for j in jobs
     )
+
+
+def upgrade_mark(job: dict[str, Any]) -> tuple[Any, ...]:
+    """An upgrade's steps, each started, ended and its result, so its card hears each one (M32.3)."""
+    return tuple((row.get("stage"), row.get("finished_at") is not None, row.get("exit_code"))
+                 for row in job.get("upgrade_steps") or ())
 
 
 DOING_CPU_STEP = 10.0  # percent of one core; a finer change is not worth an event
