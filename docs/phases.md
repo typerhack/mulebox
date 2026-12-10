@@ -679,13 +679,28 @@ work); M33.4 also asks Sol.
       choice across the top, a sentence each; the switches always in sight on the left, levels on
       the right), with the queue side as mocked (a quick-lane row, a long row passed once, the
       quick place on the machine).
-- [ ] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
+- [~] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
       disk, cleanup, projects, caches, toolchains, runners, Docker, 50 cleanups and every setting
       change. Tabs or folds (such as overview, projects, caches and toolchains, Docker, history),
       the bar and the cleanup line kept on top. Fable's opinion and mockups first. Done when: the
       user picked one, and on the deployed dashboard each part is one click from the top.
       Picked 2026-12-11 from design-system/m33/storage.html: A, tabs opening on the Overview, with
       a small legend from C (the legend as the index: each part's size, leading to its tab).
+      Built 2026-12-11, with tests (interfaces-m2.md, Storage page): the ruler, its legend as
+      links to the tabs, and the cleanup line on top; tabs with their own addresses (`#/storage`
+      the Overview, `/projects`, `/caches`, `/docker`, `/history`); the Overview with Storage's
+      questions first (`StorageQuestion`, shared with M33.6's center, one copy of the answer),
+      the next folders to go and a line per part. Seen in Edge against the dev server at 1432
+      wide and at 390. Sol's review fixed 2026-12-11, with tests: a clean that an offline node
+      never got is not said done (the question stays and names the node; the Projects action
+      too), the tabs stand with no report from the node in view, a keep shows in Going next at
+      once, an answer on its way lives in the store across tabs, a cleaned project keeps its
+      caches in the lists, the focus follows links, Cancel and the dialog, shared caches said,
+      long names wrap. Sol's second review fixed the same day, with tests: an offline node with
+      no report or an older one "may still hold it", a partly cleaned project keeps its card,
+      the review window keeps a skipped branch to retry, answers in a Map, keeps out of every
+      forecast at once, the focus on the list's heading when its opener left. Open: the
+      done-when on the deployed dashboard.
 - [ ] M33.4 Retired projects: a project the owner no longer watches (examples, drills, finished
       work) keeps its record but leaves the everyday views: Usage, Storage's lists, Statistics,
       the Order window, the filters and pickers. Retired by the owner or an agent (`mulebox

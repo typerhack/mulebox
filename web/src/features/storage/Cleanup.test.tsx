@@ -4,12 +4,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "../../lib/api";
 import { reply } from "../../lib/heldServer.testing";
 import { fateText, policyLines, sizeState, type StorageBody } from "../../lib/storage";
+import { storageHref, type StorageTab } from "../../lib/storageTabs";
 import { GB, cleaned, modern, sweep, withHistory } from "../../lib/storage.testing";
 import { goneStore, storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
 import { StoragePage } from "./StoragePage";
 
-const show = (shown: StorageBody) => {
+const show = (shown: StorageBody, tab: StorageTab = "history") => {
+  window.location.hash = storageHref(tab);
   storageStore.set({ body: shown, problem: null });
   return render(<TipProvider><StoragePage /></TipProvider>);
 };
@@ -17,7 +19,7 @@ const line = () => screen.getByRole("region", { name: "Automatic cleanup" });
 const history = () => screen.getByRole("region", { name: "Cleanup history" });
 
 afterEach(() => {
-  cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined);
+  cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
   storageStore.set({ body: null, problem: null }); goneStore.set([]);
 });
 
@@ -113,12 +115,12 @@ describe("the cleanup history", () => {
     expect(history().textContent).toContain("Docker was not cleaned in this run.");
   });
 
-  it("says when a run only measured, shows the last 20 and more on demand", () => {
+  it("says when a run only measured, shows the last 10 and all on demand", () => {
     const many = [sweep(0.5, { auto: false, would_remove: 3, docker: null }), ...Array.from({ length: 24 }, (_, i) => sweep(1.5 + i))];
     show(withHistory(modern(), many));
-    expect(within(history()).getAllByRole("button", { expanded: false })).toHaveLength(20);
+    expect(within(history()).getAllByRole("button", { expanded: false })).toHaveLength(10);
     expect(history().textContent).toContain("none removed; 3 would go");
-    fireEvent.click(within(history()).getByRole("button", { name: "5 earlier cleanups" }));
+    fireEvent.click(within(history()).getByRole("button", { name: "Show all 25" }));
     expect(within(history()).getAllByRole("button", { expanded: false })).toHaveLength(25);
   });
 
@@ -130,7 +132,7 @@ describe("the cleanup history", () => {
 
 describe("what the page says of Docker and of a folder that goes", () => {
   it("says what mulebox cleans of Docker, what it never touches, and what the last cleanup freed", () => {
-    show(withHistory());
+    show(withHistory(), "docker");
     const page = screen.getByRole("region", { name: "Storage" }).textContent ?? "";
     expect(page).toContain("Cleaned with each cleanup: mulebox removes Docker's unused build cache and dangling images, and the images its own jobs pulled and no longer use. It never touches volumes, or images mulebox never used.");
     expect(page).toContain("The last cleanup freed 1.2 GB of build cache and 400.0 MB of images (node:20-bookworm).");

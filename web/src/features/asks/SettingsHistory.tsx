@@ -1,5 +1,5 @@
-// Every change of a node's setting, newest first, on the Storage page under the cleanup
-// history: what changed, old to new, how (by hand, approved, declined, allowed, undone), who
+// Every change of a node's setting, newest first, on the Storage page's History tab under the
+// cleanup history, the last 10 and all on demand: what changed, old to new, how (by hand, approved, declined, allowed, undone), who
 // asked and why, who confirmed, when it was in force, and Undo while the change is the node's
 // latest of that setting.
 
@@ -56,9 +56,13 @@ function Row({ change, now, editable }: { change: Change; now: number; editable:
   );
 }
 
+const FIRST = 10;
+
 export function SettingsHistory({ now }: { now: number }) {
   const { body, problem } = useAsksBody();
+  const [all, setAll] = useState(false);
   const changes = body?.changes ?? [];
+  const shown = all ? changes : changes.slice(0, FIRST);
   return (
     <section aria-label="Settings history" className="keep-list">
       <div className="keep-head flex flex-wrap items-center gap-x-3 text-sm">
@@ -67,7 +71,14 @@ export function SettingsHistory({ now }: { now: number }) {
       </div>
       {!body ? <p className="py-2 text-sm text-ink-2">{problem ? `The settings history could not be read. ${problem}` : "Reading the settings history"}</p>
         : !changes.length ? <p className="py-2 text-sm text-ink-2">No setting has changed yet.</p>
-          : <ul>{changes.map((change) => <Row key={change.id} change={change} now={now} editable={body.editable} />)}</ul>}
+          : <ul>{shown.map((change) => <Row key={change.id} change={change} now={now} editable={body.editable} />)}</ul>}
+      {changes.length > FIRST && (
+        <p className="py-2 text-sm">
+          <button type="button" onClick={() => setAll(!all)} className="font-medium underline touch:min-h-ctl-touch">
+            {all ? `Show the last ${FIRST}` : `Show all ${changes.length}`}
+          </button>
+        </p>
+      )}
     </section>
   );
 }

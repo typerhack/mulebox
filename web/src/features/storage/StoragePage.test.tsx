@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "../../lib/api";
 import { reply } from "../../lib/heldServer.testing";
 import type { StorageBody } from "../../lib/storage";
+import { storageHref, type StorageTab } from "../../lib/storageTabs";
 import { body, low, report } from "../../lib/storage.testing";
 import { goneStore, storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
@@ -22,7 +23,8 @@ function serve(keeps: StorageBody["keeps"] = []) {
   }));
   return posts;
 }
-const show = (shown: StorageBody) => {
+const show = (shown: StorageBody, tab: StorageTab = "projects") => {
+  window.location.hash = storageHref(tab);
   storageStore.set({ body: shown, problem: null });
   return render(<TipProvider><OutOfStepStrip /><StoragePage /></TipProvider>);
 };
@@ -30,13 +32,13 @@ const rowOf = (text: string) => screen.getAllByText(text)[0].closest(".keep-row"
 const openProject = (name: string) => fireEvent.click(within(rowOf(name)).getByRole("button", { expanded: false }));
 
 afterEach(() => {
-  cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined);
+  cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
   storageStore.set({ body: null, problem: null }); goneStore.set([]);
 });
 
 describe("the Storage page", () => {
-  it("shows the disk, the last sweep, each project, and Docker as all of Docker on the node", () => {
-    show(body());
+  it("shows the disk and the last sweep on top, each project on its tab, and Docker as all of Docker on the node", () => {
+    const { unmount } = show(body());
     const page = screen.getByRole("region", { name: "Storage" });
     expect(page.textContent).toContain("build-1 holds 13.0 GB, measured");
     expect(page.textContent).toContain("80.0 GB free of 490.0 GB");
@@ -45,9 +47,14 @@ describe("the Storage page", () => {
     expect(rowOf("example-app").textContent).toContain("2.7 GB");  // its folders and repository; caches have their own row
     expect(rowOf("example-app").textContent).toContain("1 folder goes within a day");
     expect(rowOf("example-docs").textContent).toContain("No job for 16 days. Clean it?");
-    expect(page.textContent).toContain("all of Docker on this node, not only mulebox's");
-    expect(page.textContent).toContain("Shown, not cleaned: this node runs a mulebox older than 1.26.");
+    expect(page.textContent).not.toContain("all of Docker on this node");  // each part on its own tab
+    unmount();
+    show(body(), "docker");
+    const docker = screen.getByRole("tabpanel", { name: "Docker" });
+    expect(docker.textContent).toContain("all of Docker on this node, not only mulebox's");
+    expect(docker.textContent).toContain("Shown, not cleaned: this node runs a mulebox older than 1.26.");
     expect(rowOf("Images").querySelector("button[aria-label^=Clean]")).toBeNull();
+    expect(screen.getByRole("region", { name: "Storage" }).textContent).toContain("80.0 GB free of 490.0 GB");  // the ruler stays on top
   });
 
   it("opens a project to its branch folders, by branch name, with what happens to each", () => {
