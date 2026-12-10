@@ -11,7 +11,13 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from mulebox.client.report import format_duration, place_lines, short_id, waiting_reason
+from mulebox.client.report import (
+    clock_lines,
+    format_duration,
+    place_lines,
+    short_id,
+    waiting_reason,
+)
 from mulebox.common import units
 from mulebox.common.status import elapsed_s, queue_position, sections, shown_state
 
@@ -112,6 +118,7 @@ def render_table(
             if reason:
                 out.append(f"  waiting: {_cell(reason, None)}"[:width])
             out += [f"  {_cell(text, None)}"[:width] for text in place_lines(job)]
+            out += [f"  {_cell(text, None)}"[:width] for text in clock_lines(job, now)]
             if job.get("question"):
                 out.append(_question_row(job)[:width])
         if not group:

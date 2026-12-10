@@ -7,12 +7,14 @@ this module validates request bodies and builds the replies.
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import line, line_rules, sizes
+from mulebox.coordinator import line, line_rules, run_limits, sizes
 from mulebox.coordinator import reservations as rs
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.views import reservation_dict, status_body
+
+MAX_GITHUB_MIN = 5 * 24 * 60  # GitHub's longest job on a self-hosted runner
 
 
 def _ident(body: dict[str, Any], name: str) -> str:
@@ -27,6 +29,14 @@ def _workflow(body: dict[str, Any]) -> str | None:
     """The run's workflow name (GITHUB_WORKFLOW) for the order rules, cut to what they keep."""
     found = v.text(body, "workflow", None)
     return found.strip()[:line_rules.MAX_PATTERN] or None if found else None
+
+
+def _github_timeout(body: dict[str, Any]) -> int | None:
+    """The run's own `timeout-minutes` as its hook read it (M16.12); one that does not fit is
+    left unknown, as it only shapes what is said, never whether the run gets a slot."""
+    value = body.get(run_limits.KEY)
+    ok = isinstance(value, int) and not isinstance(value, bool) and 0 < value <= MAX_GITHUB_MIN
+    return value if ok else None
 
 
 def reserve(req: Request) -> Message:
@@ -51,6 +61,7 @@ def reserve(req: Request) -> Message:
     }
     with req.store.write() as conn:
         found = rs.create(conn, fields, req.now)
+        run_limits.save(conn, found["job_id"], _github_timeout(body))
     return req.reply(MessageType.SUBMIT_OK, {"job_id": found["job_id"], "state": found["state"]})
 
 
@@ -61,6 +72,7 @@ def acquire(req: Request) -> Message:
         job = rs.try_grant(conn, job, req.now, req.cluster_slots, order)
         # Not granted: the line is as it was read.
         place = rs.ahead(conn, job, req.now, order) + 1 if job["state"] == JobState.QUEUED else None
+        job = run_limits.attach(conn, job)
     return req.reply(MessageType.STATUS_OK, status_body(job, place))
 
 

@@ -206,10 +206,32 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   owner, as another name can be outside the workspace; the checkout can still remove them. Set
   `timeout-minutes` with the queue in mind: the job's own longest time plus how long it may wait
   for a slot on a busy node, or leave it out and let mulebox's hook give up after its own wait
-  (`MULEBOX_HOOK_TIMEOUT_MIN`, 120 minutes by default).
+  (`MULEBOX_HOOK_TIMEOUT_MIN`, 120 minutes by default); the next entry has the details.
 - **Who**: the user (upgrades the node, owns the workflow's `timeout-minutes`). If the run's log
   says "there is no Docker here to give them back" or "giving them back failed", the user removes
   the files on the node.
+
+### A GitHub run is cancelled while it waited for a build slot, or `GitHub's time limit counts this wait`
+- **What you see**: on GitHub, "The job running on runner ... has exceeded the maximum execution
+  time of 30 minutes" on a run whose log shows `mulebox: waiting for a build slot (position N)`;
+  `mulebox status` or `mulebox queue` saying `github: GitHub's time limit counts this wait`;
+  `mulebox doctor` or `mulebox init` warning that a workflow job "runs on mulebox runners ... with
+  timeout-minutes N".
+- **Why**: GitHub's job-level `timeout-minutes` counts from when a runner takes the job. A mulebox
+  runner takes it and then waits for a slot in its job-started hook, so the wait counts too, and a
+  busy node can use up a tight limit before the first step. A step's own `timeout-minutes` starts
+  when that step runs, so the wait never counts there.
+- **Confirm**: the run's log on GitHub has the `waiting for a build slot` lines before its first
+  step; `grep -n timeout-minutes .github/workflows/*.yml` shows the limit on the job, beside
+  `runs-on` naming `self-hosted` or `mulebox`.
+- **Fix**: put the limit on the long steps (`timeout-minutes:` under each such step) and leave the
+  job's at GitHub's 360-minute default, or set the job's to cover the wait (as long as the
+  runner's `MULEBOX_HOOK_TIMEOUT_MIN`, 120 minutes unless the node sets it) plus the run. Then rerun the cancelled run.
+- **Who**: the user, as the workflow is theirs; an agent proposes the change and makes it only
+  when asked.
+- **Isolated runners** (`runner add --isolated`): the run's log on GitHub says `waiting for the
+  node's answer; GitHub's time limit counts this wait`, in general words, as do `mulebox status`
+  and `mulebox queue`: the node never reads an isolated run's files, so it cannot name the limit.
 
 ### Progress says "about" and seems to stand still
 - **Why**: an estimate (`source` `tests` or `stages`), not the runner's own count. A stage past its

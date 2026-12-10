@@ -75,7 +75,8 @@ def test_reserve_rejects_bad_fields(store, staging, field, value):
 def test_reservation_waits_behind_older_agent_job(store, staging):
     queued(store, staging, now=T0)
     res = reserve(store, staging, now=T0 + 1)
-    assert acquire(store, staging, res) == {"job_id": res, "state": "queued", "position": 2}
+    assert acquire(store, staging, res) == {"job_id": res, "state": "queued", "position": 2,
+                                            "github_clock": {"timeout_min": None}}
     agent_job = claim(store, staging, now=T0 + 2).body  # the older agent job goes first
     assert agent_job["job_id"] != res
     assert acquire(store, staging, res, now=T0 + 3)["state"] == "queued"  # slot busy
@@ -172,7 +173,7 @@ def test_two_reservations_one_slot_one_at_a_time(store, staging):
     assert acquire(store, staging, second)["position"] == 2  # the first is older
     assert acquire(store, staging, first)["state"] == "running"
     assert acquire(store, staging, second, now=T0 + 2) == {
-        "job_id": second, "state": "queued", "position": 1}
+        "job_id": second, "state": "queued", "position": 1, "github_clock": {"timeout_min": None}}
     call(store, staging, "release", now=T0 + 3, job_id=first, outcome="passed")
     assert acquire(store, staging, second, now=T0 + 4)["state"] == "running"
     assert acquire(store, staging, second, now=T0 + 5)["state"] == "running"  # idempotent

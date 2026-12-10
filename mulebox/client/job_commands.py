@@ -122,6 +122,7 @@ def _status(args: argparse.Namespace) -> int:
         print(json.dumps(status.row(body, time.time()), indent=2, sort_keys=True))
     else:
         print("\n".join([_status_line(args.job_id, body), *report.place_lines(body),
+                         *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
                          *attention.status_lines(body), *_usage_lines(body)]))
     report.dashboard_hint(sys.stderr, body, args.job_id)

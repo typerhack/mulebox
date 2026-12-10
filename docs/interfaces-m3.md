@@ -51,8 +51,8 @@ gone for 60 s the worker releases it.
 
 | Request | Body | Reply |
 | --- | --- | --- |
-| `reserve` | `worker`, `repository`, `job`, `run_id`, `run_attempt`, `runner`, + `branch`, `run_url`, `idempotency_key`, `workflow` (GITHUB_WORKFLOW, for the order rules' `workflows`; stored as `jobs.workflow`, schema 22), `size` (the runner's, runners/runner_size.py; 1.38) | `submit_ok` (job_id, state) |
-| `acquire` | `job_id` | `status_ok` (state `running` when granted, else `queued` + `position`) |
+| `reserve` | `worker`, `repository`, `job`, `run_id`, `run_attempt`, `runner`, + `branch`, `run_url`, `idempotency_key`, `workflow` (GITHUB_WORKFLOW, for the order rules' `workflows`; stored as `jobs.workflow`, schema 22), `size` (the runner's, runners/runner_size.py; 1.38), `github_timeout_min` (the run's own `timeout-minutes` when the hook could read it, runners/job_timeout.py; kept in its own table `run_limits` by job id (coordinator/run_limits.py), with no new schema version, so the version before an upgrade still opens the store; a value that is not a whole number of minutes from 1 to 7200 is stored as unknown, never refused; an older coordinator ignores it) | `submit_ok` (job_id, state) |
+| `acquire` | `job_id` | `status_ok` (state `running` when granted, else `queued` + `position` + `github_clock`) |
 | `release` | `job_id`, `outcome` (`passed`/`failed`/`cancelled`/`interrupted`), + `ci_result`, + `ended_s_ago` | `status_ok` |
 | `runner_jobs` | `worker` | `queue_ok` (active reservations pinned to that worker) |
 
@@ -63,6 +63,12 @@ lease. A release on a finished reservation is a no-op `status_ok`. `ci_result` i
 job went, as the completed hook read it: `outcome`, and for a failure `step` (the first step that
 failed) and `message` (what GitHub says on it), strings cut to 32, 200 and 500 characters,
 anything else dropped. Stored as `jobs.ci_result` (schema 17); empty means not known.
+
+A waiting reservation carries `github_clock: {"timeout_min": <minutes or null>}` in `status_ok`
+and in its `queue_ok` row (M16.12): the run waits in its runner's hook, after the runner took the
+job, so GitHub's job-level time limit counts the wait. `timeout_min` is the run's own limit as
+its hook read it, null when unknown. `mulebox status` and `mulebox queue` say it on a `github:`
+line (common/gh_clock.py). Absent for any other row, a granted reservation included.
 
 ## Runner recovery (measured)
 
@@ -92,7 +98,13 @@ anything else dropped. Stored as `jobs.ci_result` (schema 17); empty means not k
   `mulebox: waiting for a build slot (position N)` at most every 30 s. Writes the job id to
   `<runners>/<runner>/.mulebox-reservation` (atomic). Once granted, it gives the runner's
   workspace back (below), then exits 0. Gives up after
-  `MULEBOX_HOOK_TIMEOUT_MIN` (default 120) with exit 1 and a clear message. Talks to the
+  `MULEBOX_HOOK_TIMEOUT_MIN` (default 120) with exit 1 and a clear message. As the wait begins it
+  says once that GitHub's time limit counts it, with the run's own `timeout-minutes` when it
+  could read it (runners/job_timeout.py: from this runner's own earlier checkout,
+  `<runner>/_work/<repo>/<repo>`, never a folder the job names, holding `GITHUB_WORKFLOW_SHA`,
+  the file named by `GITHUB_WORKFLOW_REF`, through `git cat-file` with no system or global config
+  and no replace refs; never for an isolated runner; any failure there gives no limit and never
+  stops the reservation), sent with `reserve`. Talks to the
   coordinator through the worker's `open_link` (local link in M1-style single node).
 - `mulebox runner-hook completed`: reads the reservation file, sends `release` with outcome
   from `GITHUB_JOB_STATUS` if present (`success` -> passed, `cancelled` -> cancelled, else

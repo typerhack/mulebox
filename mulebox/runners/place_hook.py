@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from mulebox.common import gh_clock
 from mulebox.common.safepath import ensure_dir
 from mulebox.runners import layout
 from mulebox.worker.paths import NodePaths
@@ -25,6 +26,7 @@ IO_MOUNT = "/mulebox-io"
 REQUEST = "request.json"
 ANSWER = "answer.json"
 EVENT = "event.json"
+CLOCK = gh_clock.note(None)  # GitHub's time limit counts this wait (M16.12)
 WAIT_S = 6 * 3600  # the node's own slot wait gives up before this (hooks.DEFAULT_TIMEOUT_MIN)
 
 STARTED_SH = f"""#!/bin/sh
@@ -52,7 +54,7 @@ while answer is None and time.monotonic() < deadline:
             answer = json.load(fh)
     except (OSError, ValueError):
         if time.monotonic() - said > 60:
-            print("mulebox: waiting for the node's answer", flush=True)
+            print("mulebox: waiting for the node's answer; {CLOCK}", flush=True)
             said = time.monotonic()
         time.sleep(1)
 if not isinstance(answer, dict):
