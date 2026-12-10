@@ -246,6 +246,8 @@ tell the user what it says, do not run it. When your user does ask you to pause 
 project or a node, or to hold one, add `--reason "<what for, how long>"`: it is required for an
 agent, and the owner and every other agent see it beside your name and session, which mulebox
 finds by itself. A waiting reason names who paused what and why: pass that on.
+A node boosts one running job at a time: when asked to boost one, tell the user which job lost
+its boost (the command says it; `--json` has `boost_taken_from`).
 
 ## Package caches and services
 

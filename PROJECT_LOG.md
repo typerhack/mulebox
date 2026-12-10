@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.0 - 2026-12-10 - minor
+- One boost per node among running jobs (M16.9, the user's decisions): boosting a running job or a GitHub run takes the boost from any other running on its node, as boosted jobs share a node equally; the CLI, the dashboard and `--json` (`boost_taken_from`, and `--json` now on all eight job controls) say which job is back to normal; waiting jobs may all still be boosted
+- design.md, install.md, interfaces, README and the skill say so; tests for the coordinator, the CLI, the dashboard API and the job page
+
 ## 1.100.2 - 2026-12-10 - patch
 - Roadmap: M16.10 with what the project's agent found: GitHub's time limit counts the wait in mulebox's queue, and files are given back only after the run's containers are gone; status names the wait, troubleshooting says to set `timeout-minutes` with the queue in mind
 

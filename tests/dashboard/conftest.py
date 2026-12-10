@@ -129,7 +129,9 @@ class FakeCanceller:
     async def control(self, job_id, action, **said):
         self.said = said  # who paused, for pause_notes
         return self._answer((job_id, action), MessageType.STATUS_OK,
-                            {"job_id": job_id, "state": "queued", "paused": action == "pause"})
+                            {"job_id": job_id, "state": "queued", "paused": action == "pause",
+                             **({"boost": True, "boost_taken_from": ["job-0"]}
+                                if action == "boost" else {})})
 
     async def release(self, job_id):
         return self._answer((job_id, "release"), MessageType.STATUS_OK,
