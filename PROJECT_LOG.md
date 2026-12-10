@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.2 - 2026-12-11 - patch
+- Roadmap: M16.14 corrected, the owner boosted with both jobs running to finish the run sooner; whether its step asked little or was starved is not known, the drill settles it
+
 ## 1.109.1 - 2026-12-11 - patch
 - Roadmap: M33.8, two layout bugs seen on 1.109.0 (the Order window's GitHub row, the waiting row's columns); M16.14, a boost that seems to do nothing (a boosted run's step asked little CPU; the runner's user unit and Docker's system.slice to measure)
 
