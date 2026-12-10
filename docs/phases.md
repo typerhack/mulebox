@@ -292,6 +292,22 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
 mulebox up easily. Today that takes a clone, a venv, ssh config, a hand-edited node.toml and
 toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
+- [ ] M16.14 A boost that seems to do nothing (the user, 2026-12-11). A GitHub run of
+      clinic-manager-suite was boosted from the dashboard at 01:35 near its end, in its last step;
+      its card showed 0.4 cores while a miu agent job beside it used 5.8. Found: that step needed
+      little CPU (the run's peak, 6.1 cores, was in an earlier step), and a boost gives priority,
+      not demand, so the card is right but tells the owner nothing. Also found, to check: the
+      runner's service is a user unit (user@1000.service, app-mulebox-runner.slice, CPUWeight 50
+      as read after the run), while job and run containers sit in Docker's system.slice, and
+      cgroup v2 weighs only siblings: a boost raised inside the user's slice may not reach past
+      it, and an agent job's containers run at Docker's default shares beside its own unit's
+      weight of 50. Fix: measure on the node whether a boosted run's host processes and
+      containers win against another job's containers under load (a drill of two CPU-bound jobs,
+      2 minutes); if not, put boosted work where weights compete (the runner's service and
+      containers in one slice mulebox owns, or a job's containers in its unit's slice with
+      `--cgroup-parent`); and the card says "boosted, using what it asks" when a boosted job is
+      not short of CPU. Done when: on the real node, of two CPU-bound jobs the boosted one gets
+      most of the cores, a GitHub run included, and the card says why a boosted job uses little.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
@@ -777,6 +793,14 @@ work); M33.4 also asks Sol.
       anywhere, no sideways scroll at 320.
       Open: the done-when on the deployed dashboard.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
+- [ ] M33.8 Two layout bugs from the first look at 1.109.0 (the user, 2026-12-11). In the Order
+      window's levels, the GitHub row ("Every GitHub run against jobs from dev machines") is
+      squeezed by its High, Normal, Low marks so the name breaks inside a word ("ru" / "n"); the
+      name gets the room and wraps at words, the marks go under it when narrow. On a waiting row
+      the "Usually runs" and "Waited" columns do not line up with their headings, and the figure
+      repeats the heading ("usually under 1s" under "Usually runs"); the figures under their
+      headings, aligned, without the repeated word. Done when: on the deployed dashboard in Edge
+      at 1440 and phone width, both read cleanly.
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
