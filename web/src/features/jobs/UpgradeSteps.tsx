@@ -13,7 +13,7 @@ import { Row } from "../job/Waterfall";
 // In the order they run (common/status.py UPGRADE_STEPS), in the words the page uses.
 export const STEP_NAMES: Record<string, string> = {
   prepare: "Prepare", send: "Send", install: "Install", restart: "Restart services",
-  trial: "60 s trial", programs: "Programs",
+  trial: "60 s trial", gateway: "Gateway", programs: "Programs",
 };
 
 // The time the row waited for its turn, between send and install, taken out: waiting depends on
@@ -42,7 +42,8 @@ export function UpgradeSteps({ job }: { job: Job }) {
   const name = (stage: string) => STEP_NAMES[stage] ?? stage;
   const rows: StageRow[] = [
     ...made.rows.map((row) => ({ ...row, name: name(row.name), tip: `${name(row.name)}${row.tip.slice(row.name.length)}` })),
-    ...Object.keys(STEP_NAMES).filter((stage) => !seen.has(stage)).map((stage): StageRow => ({
+    // Still to come; the gateway only once heard, as an upgrade without its release has none.
+    ...Object.keys(STEP_NAMES).filter((stage) => !seen.has(stage) && stage !== "gateway").map((stage): StageRow => ({
       name: name(stage), state: "queued", from: 0, length: 0, usualAt: null, took: "",
       tip: `${name(stage)}: not started`, extra: null,
     })),

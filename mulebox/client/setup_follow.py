@@ -23,7 +23,7 @@ from mulebox.common.units import duration
 ASK_EVERY_S = 5.0
 STEP_WORDS = {"install": "the new version goes in", "restart": "the services restart, so the "
               "node may not answer a while", "trial": "the 60 s trial of the services",
-              "programs": "what the node offers"}
+              "gateway": "the gateway's service upgrades", "programs": "what the node offers"}
 SILENT_FOR_S = 1800.0  # past the row's install lease (coordinator/upgrades.py INSTALL_LEASE_S)
 _ACTIVE = ("starting", "running", "cleaning")
 

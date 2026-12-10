@@ -27,22 +27,22 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.common import safepath
-from mulebox.common.config import DEFAULT_REMOTE_BIN, load_node_config
+from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.redact import Redactor, secret_values
-from mulebox.common.status import PROGRAMS
+from mulebox.common.status import GATEWAY, PROGRAMS
 from mulebox.coordinator.validate import check_job_id
 from mulebox.worker.link import request
 from mulebox.services.manager import for_platform
-from mulebox.worker import upgrade_steps
+from mulebox.worker import upgrade_gateway, upgrade_left, upgrade_steps
 from mulebox.worker.paths import NodePaths
 
 ASK_EVERY_S = 5.0
 INSTALL_TIMEOUT_S = 1500.0
 REPORT_FOR_S = 600.0  # the coordinator may be restarting from this very upgrade
 OFFERS_TIMEOUT_S = 120.0
-_PROGRAM = str(Path(DEFAULT_REMOTE_BIN.replace("~", str(Path.home()), 1)))
+_PROGRAM = upgrade_left.installed_program()
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -144,44 +144,75 @@ def _wait(args: argparse.Namespace) -> int:
     job_id = check_job_id(args.job_id)
     _, link, paths = open_node()
     bundle = Path(args.bundle)
+    lock = upgrade_left.hold(bundle, job_id)  # let go as this process ends, however it ends
     if not wait_turn(link, job_id):
         safepath.remove_tree(bundle, paths.roots)
+        lock.close()
         return 0
+    upgrade_left.took_turn(bundle)
     log = bundle / "install.log"  # goes with the bundle
     book = upgrade_steps.StepLog(bundle)
-    passed = _install(bundle, log, lambda: _send_steps(link, job_id, book), book)
+    send = lambda: _send_steps(link, job_id, book)  # noqa: E731
+    held = (lock.fileno(),)  # the installer and the programs hold the lock too
+    passed = _install(bundle, log, send, book, held)
+    upgrade_left.keep_result(bundle, passed)  # the trial's verdict, should this process stop
     if passed:
-        book.mark(PROGRAMS, "start")
-        _send_steps(link, job_id, book)
-        book.mark(PROGRAMS, "end", passed=_find_offers(log))
-        _send_steps(link, job_id, book)
-    # The installed program reports: this process's own code was just replaced.
-    reported = subprocess.run([_PROGRAM, "upgrade-report", job_id, "--log", str(log),
-                               "--passed" if passed else "--failed"], check=False).returncode == 0
-    if reported:  # else the log stays on the node, for a person to read
-        safepath.remove_tree(bundle, paths.roots)
+        _step(book, send, GATEWAY, lambda: _gateway(bundle, log), upgrade_gateway.wanted(bundle))
+        _step(book, send, PROGRAMS, lambda: _find_offers(log, held))
+    if upgrade_left.report(_PROGRAM, job_id, bundle, passed) == 0:
+        safepath.remove_tree(bundle, paths.roots)  # before the lock goes, so none reports it
+    lock.close()
     return 0 if passed else 1
+
+
+def _step(book: upgrade_steps.StepLog, send: Any, name: str, work: Any, wanted: bool = True) -> None:
+    """A step after the trial: kept and sent as it starts and as it ends. One that fails is
+    said on its row; the upgrade itself has passed."""
+    if not wanted:
+        return
+    book.mark(name, "start")
+    send()
+    book.mark(name, "end", passed=work())
+    send()
+
+
+def _gateway(bundle: Path, log: Path) -> bool:
+    with log.open("ab") as out:
+        return upgrade_gateway.run(bundle, out)
 
 
 def _send_steps(link: Any, job_id: str, book: upgrade_steps.StepLog) -> None:
     """The steps so far, once: the coordinator may be restarting from this very upgrade, and
     `upgrade-report` sends them all again before `done`."""
     try:
-        call(link, action="step", job_id=job_id, steps=book.rows())
+        say_steps(link, job_id, book.rows())
     except (MuleboxError, OSError):
         pass
 
 
-def _find_offers(log: Path) -> bool:
+def say_steps(link: Any, job_id: str, rows: list[dict[str, Any]]) -> None:
+    """The steps, to the coordinator; to one before the gateway step (1.100.0), which refuses a
+    batch holding a step it does not know, again without it."""
+    try:
+        call(link, action="step", job_id=job_id, steps=rows)
+    except Refused:
+        known = [row for row in rows if row["stage"] != GATEWAY]
+        if len(known) == len(rows):
+            raise
+        call(link, action="step", job_id=job_id, steps=known)
+
+
+def _find_offers(log: Path, held: tuple[int, ...] = ()) -> bool:
     """What the new version offers (toolchains, Docker), found while the upgrade still holds the
     machine, so a worker restart for a new offer stops no job (client/setup.py find_offers)."""
     with log.open("ab") as out:
         try:
             found = subprocess.run([_PROGRAM, "node-offers", "--write"], capture_output=True,
-                                   timeout=OFFERS_TIMEOUT_S, check=True)
+                                   timeout=OFFERS_TIMEOUT_S, check=True, pass_fds=held)
             if json.loads(found.stdout).get("added"):
                 subprocess.run([_PROGRAM, "service", "restart", "worker"], stdout=out,
-                               stderr=subprocess.STDOUT, timeout=OFFERS_TIMEOUT_S, check=True)
+                               stderr=subprocess.STDOUT, timeout=OFFERS_TIMEOUT_S, check=True,
+                               pass_fds=held)
                 out.write(b"mulebox: new offers found; the worker restarted\n")
         except (subprocess.SubprocessError, OSError, ValueError) as exc:
             out.write(f"mulebox: finding offers failed: {exc}\n".encode())
@@ -189,17 +220,19 @@ def _find_offers(log: Path) -> bool:
     return True
 
 
-def _spawn(bundle: Path) -> subprocess.Popen[bytes]:
+def _spawn(bundle: Path, held: tuple[int, ...] = ()) -> subprocess.Popen[bytes]:
     return subprocess.Popen(["bash", str(bundle / "install.sh"), str(_wheel(bundle))],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, env={**os.environ, upgrade_steps.ENV: "1"})
+                            stdin=subprocess.DEVNULL, env={**os.environ, upgrade_steps.ENV: "1"},
+                            pass_fds=held)
 
 
-def _install(bundle: Path, log: Path, send: Any, book: upgrade_steps.StepLog) -> bool:
+def _install(bundle: Path, log: Path, send: Any, book: upgrade_steps.StepLog,
+             held: tuple[int, ...] = ()) -> bool:
     """Run the installer, its output into `log`; each step it marks kept in `book` and sent."""
     with log.open("wb") as out:
         try:
-            proc = _spawn(bundle)
+            proc = _spawn(bundle, held)
         except (MuleboxError, OSError) as exc:
             out.write(f"\nmulebox: the install stopped: {exc}\n".encode())
             return False
@@ -238,7 +271,7 @@ def _report(args: argparse.Namespace) -> int:
         try:
             if rows:
                 try:
-                    call(link, action="step", job_id=job_id, steps=rows)
+                    say_steps(link, job_id, rows)
                 except Refused:  # a coordinator before steps, or a row already ended
                     pass
                 rows = []
@@ -247,5 +280,5 @@ def _report(args: argparse.Namespace) -> int:
         except (MuleboxError, OSError) as exc:
             if isinstance(exc, Refused) or time.monotonic() > until:
                 print(f"mulebox: could not report the upgrade: {exc}", file=sys.stderr)
-                return 1
+                return upgrade_left.REFUSED_EXIT if isinstance(exc, Refused) else 1
             time.sleep(ASK_EVERY_S)

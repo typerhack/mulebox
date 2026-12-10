@@ -45,8 +45,8 @@ INSTALL, SETUP, COMMAND, CLEANUP = "install", "setup", "command", "cleanup"
 STAGES = (TOOLCHAIN, PREPARE, ENVIRONMENT, IMAGES, SERVICES, INSTALL, SETUP, COMMAND, CLEANUP)
 # An upgrade's steps (design.md, An upgrade you can watch), kept in job_steps like a job's stages:
 # prepare and send on the dev machine, the rest on the node, in this order (their seq).
-SEND, RESTART, TRIAL, PROGRAMS = "send", "restart", "trial", "programs"
-UPGRADE_STEPS = (PREPARE, SEND, INSTALL, RESTART, TRIAL, PROGRAMS)
+SEND, RESTART, TRIAL, GATEWAY, PROGRAMS = "send", "restart", "trial", "gateway", "programs"
+UPGRADE_STEPS = (PREPARE, SEND, INSTALL, RESTART, TRIAL, GATEWAY, PROGRAMS)
 FETCHING = (IMAGES, INSTALL, SETUP)  # where a lost connection is the machine's, not the project's
 MAX_FAILING_LINE = 500
 STOPPED = "stopped"
