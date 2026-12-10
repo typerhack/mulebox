@@ -507,9 +507,7 @@ Asked of Fable and Sol; both agreed: every upgrade one tracked job, whichever wa
 strip keeps the effect and who and why; the row shows the progress; no sentence in both.
 - [x] M32.1 Design note and mockups, the user's pick (2026-12-10, 1.96.10)
 - [x] M32.2 One tracked upgrade for `--when-idle` and `--queued` (2026-12-10, 1.97.3)
-- [ ] M32.3 Steps reported as they happen (prepare, send, install, restart, the 60 s trial, the
-      programs), kept on the node across its own restart. Done when: during a real upgrade the
-      row shows the step under way, and its result is right after the restart.
+- [x] M32.3 Steps reported as they happen (2026-12-10, 1.98.1)
 - [ ] M32.4 The usual time of an upgrade, per node, from past ones (waiting apart from
       installing), said with how many it comes from; none known, said so. Done when: the second
       upgrade shows "usually about N min".
