@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.7 - 2026-12-10 - patch
+- M16.12 design note: a GitHub run's clock starts only when the node has room: one-job runners made on demand, a standby while a slot is free (deleted from GitHub before the slot goes elsewhere), and a waiting row per queued GitHub job read by polling; the owner's questions and the real-node trials listed
+
 ## 1.101.6 - 2026-12-10 - patch
 - Roadmap: M16.13, a boost only on the user's confirmation of the agent's own question (yes, agree, go ahead), never on silence or an earlier yes
 
