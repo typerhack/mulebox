@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: usual time on a waiting row (M33.1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* A: two figures in columns of their own, so they line up down the line. */
+.fig { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.fig b { font-weight: 600; color: var(--text-1); }
+.cols .fig.usual { min-width: 17ch; }
+.cols .fig.waited { min-width: 15ch; }
+.col-heads { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-1) 0; font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+.col-heads span:nth-child(1) { min-width: 17ch; text-align: right; }
+.col-heads span:nth-child(2) { min-width: 15ch; text-align: right; }
+.col-heads span:nth-child(3) { width: calc(var(--ctl-s) * 5 + var(--space-2) + var(--hair)); }
+@container (max-width: 640px) { .col-heads { display: none; } .cols .fig.usual, .cols .fig.waited { min-width: 0; } }
+/* C: the usual time as a length, on the scale of the line's longest job. */
+.len { display: inline-grid; grid-template-columns: calc(var(--space-7) * 3) 9ch; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.len .track { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); }
+.len .track i { display: block; height: 100%; width: var(--v); min-width: var(--hair); border-radius: var(--meter-r); background: var(--meter-fill); }
+.len .track.open { background: none; border: 1px dashed var(--border-strong); }
+.len b { font-weight: 600; text-align: right; }
+@container (max-width: 640px) { .len { grid-template-columns: calc(var(--space-7) * 2) 9ch; } }
+.half { width: 50%; min-width: min(100%, var(--col-l)); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Usual time on a waiting row</h1>
+      <p class="doc-lead">M33.1. Beside "waiting 8m 51s", how long the job usually runs, so the line can be ordered by hand knowing what each job costs. The figure is the same <code>usual</code> as on a running card, from past passed runs. Three ways to say it; the rows, arrows and three dots are as today.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html" aria-current="page">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="notices.html">M33.6 Notices and the header mark</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a column of its own</a><span class="pick">Fable's pick</span><span class="what">Usual and waited as two figures that line up down the line.</span></li>
+    <li><a href="#b">B, on the reason's line</a><span class="what">Under the name, with how many runs it comes from.</span></li>
+    <li><a href="#c">C, as a length</a><span class="what">A bar per row on one scale, the longest job the full width.</span></li>
+  </ul>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A column of its own</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">The usual time stands left of the time waited, each in its own right-aligned column with tabular figures, so the eye runs down one column to compare costs. The figure that matters for ordering is in ink; "waiting" stays grey.</p></div>
+    <dl class="facts">
+      <dt>No history</dt><dd>A dashed circle and "no usual yet", the same mark the dashboard uses for a gap in measurements. Never a zero.</dd>
+      <dt>The line's total</dt><dd>The lane's note adds what the line usually takes in all, and says how many jobs it could not count.</dd>
+      <dt>Narrow</dt><dd>Under 640 px of its own list the row folds as today; both figures move under the name, usual first.</dd>
+      <dt>Why this one</dt><dd><b>Ordering is comparing numbers, and numbers compare best in a column.</b> It adds no line to a row and no new shape to learn.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>A lane with only waiting jobs</b><span>The full width of the Jobs box.</span></div><div class="shot bare" data-screen="a"></div></figure>
+      <figure><div class="shot-cap"><b>Beside running cards</b><span>The waiting half of a lane is about 570 px and folds, as today.</span></div><div class="shot bare"><div class="half" data-screen="a-half"></div></div></figure>
+      <div class="phones"><figure class="phone" data-phone="a" data-h="620"><figcaption><b>Phone.</b> Usual first, then waited; the arrows keep their line.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>On the reason's line</h3>
+      <p class="opt-idea">A waiting row already has a second line that says why it stands where it does. The usual time joins it, with how many passed runs it comes from. The right side of the row does not change at all.</p></div>
+    <dl class="facts">
+      <dt>No history</dt><dd>"No passed run yet, so no usual time", in the same place.</dd>
+      <dt>Gain</dt><dd>Room for the count of runs, which says how far to trust the figure.</dd>
+      <dt>Cost</dt><dd>The figures sit at the end of sentences of different lengths, so they do not line up; every row is two lines, also the ones with no rule on.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>A lane with only waiting jobs</b></div><div class="shot bare" data-screen="b"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="b" data-h="620"><figcaption><b>Phone.</b> The line wraps under the name.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>As a length</h3>
+      <p class="opt-idea">Each row draws its usual time as a bar on one scale: the longest job in the line is the full width. A long job behind three short ones is seen before it is read. The number is always written beside the bar.</p></div>
+    <dl class="facts">
+      <dt>No history</dt><dd>A dashed open track, as a download with no known total, and "not known".</dd>
+      <dt>Not load</dt><dd>One plain fill in both meter styles, like Progress and Down: it is a length of time, not how full a machine is.</dd>
+      <dt>Cost</dt><dd>The scale changes when the longest job leaves the line, so every bar jumps; and a fourth shape on a row the design system asks to keep small.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>A lane with only waiting jobs</b></div><div class="shot bare" data-screen="c"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="c" data-h="620"><figcaption><b>Phone.</b> The bar is shorter; the number stays.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <div class="verdict"><h2>Fable's pick <span class="pick">A</span></h2>
+    <p><b>A, the column.</b> The owner's question is "which of these is cheap enough to go first", and that is answered by reading one column of aligned figures. B hides the figure in a sentence; C is the prettiest and the least steady. The lane's total can be added to any of the three.</p></div>
+  <p class="foot">Example data. Static HTML; nothing here is wired.</p>
+</div>
+<script src="mock.js"></script>
+<script>
+const JOBS = [
+  ["example-app", "check", "main", ["hand", "moved by hand"], "8m 51s", 190, 14],
+  ["example-api", "test", "feature/login", ["flag", "example-api is High"], "6m 02s", 760, 31],
+  ["example-web", "build", "main", ["clock", "arrival"], "4m 37s", 48, 9],
+  ["example-docs", "lint", "fix/typos", ["clock", "arrival"], "2m 15s", null, 0],
+  ["example-app", "e2e", "release/2.4", ["arrow-down", "release/* is Low"], "41s", 1265, 6],
+];
+const t = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`);
+const LONGEST = Math.max(...JOBS.map((j) => j[5] ?? 0));
+const usualA = (s) => (s === null ? `<span class="fig usual" title="No passed run of this job yet">${ic("circle-dashed", "s")}no usual yet</span>`
+  : `<span class="fig usual" title="How long it usually runs, from its passed runs">${ic("timer", "s")}usually <b class="num">${t(s)}</b></span>`);
+function row(o, [project, job, br, [whyIcon, why], waited, usual, runs], i) {
+  const waitedHtml = `<span class="wait-time fig waited">waiting <span class="num">${waited}</span></span>`;
+  let line = `<span class="why">${ic(whyIcon, "s")}${why}</span>`, lead = waitedHtml;
+  if (o === "a") lead = `${usualA(usual)}${waitedHtml}`;
+  if (o === "b") line = `<span class="why">${ic(whyIcon, "s")}${why}<span class="bit" style="margin-left: var(--space-2)">${ic(usual === null ? "circle-dashed" : "timer", "s")}${
+    usual === null ? "No passed run yet, so no usual time" : `<span>usually <b class="b t1 num">${t(usual)}</b>, from ${runs} runs</span>`}</span></span>`;
+  if (o === "c") lead = `<span class="len" title="How long it usually runs">${usual === null ? `<span class="track open"></span><span class="t2">not known</span>`
+    : `<span class="track" style="--v:${(100 * usual / LONGEST).toFixed(1)}%"><i></i></span><b class="num">${t(usual)}</b>`}</span>${waitedHtml}`;
+  return `<li class="wait-row"><span class="pos num" aria-label="Position ${i + 1}">${i + 1}</span>
+    <div class="wait-main">${jobName(project, job)}${branch(br)}${line}</div>
+    <div class="wait-side ${o === "a" ? "cols" : ""}"><span class="row tight lead">${lead}</span>${moves(i === 0)}${dots(`${project} / ${job}`)}</div></li>`;
+}
+function lane(o, heads) {
+  const note = o === "b" ? "5 waiting" : "5 waiting, usually about 38 min in all; 1 not known";
+  return `<section class="panel"><div class="panel-b s3">
+    <div class="lane-top"><strong>build-1</strong><span class="bit">${ic("loader-circle", "s status c-running")}Running 2</span><span class="note">${note}</span>${btn("Order", { icon: "list-ordered", small: true })}</div>
+    <div class="wait-box">${o === "a" && heads ? `<div class="col-heads" aria-hidden="true"><span>Usually runs</span><span>Waited</span><span></span></div>` : ""}
+    <ol class="wait" aria-label="Waiting on build-1">${JOBS.map((j, i) => row(o, j, i)).join("")}</ol></div></div></section>`;
+}
+const phoneApp = (o) => app({ phone: true, body: lane(o), top: false });
+Mock.start({
+  "a": (phone) => (phone ? phoneApp("a") : lane("a", true)), "a-half": () => lane("a"),
+  "b": (phone) => (phone ? phoneApp("b") : lane("b")),
+  "c": (phone) => (phone ? phoneApp("c") : lane("c")),
+});
+</script>
+</body>
+</html>

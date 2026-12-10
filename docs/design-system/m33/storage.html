@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the Storage page in parts (M33.3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* The disk ruler and the keep-list of web/src/styles/components.css. */
+.ruler { display: flex; height: var(--space-5); overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-s); }
+.ruler i { display: block; height: 100%; width: var(--v); flex: none; }
+.ruler .gap { flex: 1; }
+.hatch { background-image: repeating-linear-gradient(135deg, var(--text-2) 0 1px, transparent 1px var(--space-1)); }
+.ruler .reserve { border-left: var(--hair) solid var(--text-1); }
+.k1 { background: var(--chart-1); } .k2 { background: var(--chart-2); } .k3 { background: var(--chart-3); } .k4 { background: var(--chart-4); } .k5 { background: var(--chart-5); }
+.k0 { background: var(--surface-3); }
+.swatch { display: inline-block; width: var(--space-3); height: var(--space-3); border-radius: var(--hair); border: 1px solid var(--border-strong); flex: none; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); }
+.legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.big { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.cleanup { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.keep-list { container-type: inline-size; min-width: 0; }
+.keep-head, .keep-row { display: grid; gap: var(--space-1) var(--space-4); align-items: center;
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-7) * 11) calc(var(--ctl-s) * 3 + var(--space-1) * 2); }
+.keep-head { padding: var(--space-4) 0 var(--space-2); border-bottom: 1px solid var(--border-strong); font-size: var(--text-sm); }
+.keep-head:first-child { padding-top: 0; }
+.keep-head h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.keep-head h3 span { font-weight: 400; color: var(--text-2); }
+.keep-row { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); min-width: 0; }
+.keep-row > :first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-width: 0; }
+.keep-meta { display: grid; gap: var(--space-1) var(--space-4); align-items: center; min-width: 0; font-size: var(--text-sm);
+  grid-template-columns: calc(var(--space-7) * 2) minmax(0, 0.7fr) minmax(0, 1.5fr); }
+.keep-head .keep-meta { font-weight: 600; color: var(--text-2); }
+.keep-meta > :first-child { text-align: right; }
+.keep-acts { display: inline-flex; gap: var(--space-1); justify-content: flex-end; }
+.fate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-2); }
+.fate.strong { color: var(--text-1); font-weight: 500; }
+@container (max-width: 760px) {
+  .keep-head, .keep-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .keep-head > .keep-meta { display: none; }
+  .keep-row > .keep-meta { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+  .keep-meta > :first-child { text-align: left; }
+}
+/* The question an idle project asks, said in full. */
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--status-warning);
+  border-radius: var(--radius-m); background: var(--status-warning-soft); }
+.ask > svg { align-self: flex-start; margin-top: var(--hair); }
+.ask p { flex: 1; min-width: 0; flex-basis: var(--col-m); }
+.ask p span { color: var(--text-2); }
+/* A: the overview's summary; B: folds; C: the index. */
+.sum > * { display: grid; grid-template-columns: var(--space-3) minmax(0, 24ch) 9ch minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-2) 0;
+  border-top: 1px solid var(--border); text-decoration: none; }
+.sum > :last-child { border-bottom: 1px solid var(--border); }
+.sum b { font-weight: 600; }
+.sum .size { text-align: right; font-weight: 600; }
+@media (max-width: 520px) { .sum > * { grid-template-columns: var(--space-3) minmax(0, 1fr) auto auto; min-height: var(--ctl-touch); } .sum .says { display: none; } }
+.fold { border-top: 1px solid var(--border-strong); }
+.fold:last-child { border-bottom: 1px solid var(--border-strong); }
+.fold-h { display: grid; grid-template-columns: auto auto minmax(0, 24ch) 9ch minmax(0, 1fr); gap: var(--space-3); align-items: center; width: 100%; min-height: var(--ctl-touch); }
+.fold-h b { font-weight: 600; font-size: var(--text-lg); }
+.fold-h .size { text-align: right; font-weight: 600; }
+.fold-h svg.chev { transition: transform var(--dur-base) var(--ease); }
+.fold[data-open] .fold-h svg.chev { transform: rotate(90deg); }
+.fold-b { padding: 0 0 var(--space-4) calc(var(--space-6) + var(--space-1)); }
+@media (max-width: 520px) { .fold-h { grid-template-columns: auto auto minmax(0, 1fr) auto; } .fold-h .says { grid-column: 3 / -1; padding-bottom: var(--space-2); } .fold-b { padding-left: 0; } }
+.split { display: grid; grid-template-columns: var(--col-m) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.idx { display: grid; gap: var(--hair); }
+.idx > * { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; min-height: var(--ctl); padding: 0 var(--space-2);
+  border-radius: var(--radius-m); font-weight: 500; color: var(--text-2); }
+.idx > .on { background: var(--surface-3); color: var(--text-1); font-weight: 600; }
+.idx > h4 { min-height: 0; padding-top: var(--space-3); font-size: var(--text-xs); font-weight: 600; }
+.idx .size { color: var(--text-1); font-size: var(--text-sm); }
+.jump { display: none; }
+@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } .idx { display: none; } .jump { display: flex; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The Storage page in parts</h1>
+      <p class="doc-lead">M33.3. Today Storage is one page about 4,000 px long: the disk, the cleanup, projects, package caches, toolchains, runners, Docker, the last 50 cleanups and every settings change. Nothing is redrawn here: the ruler, the cleanup line and every row are the ones in use. The three options differ only in how the parts are reached. In all three the ruler and the cleanup line stay on top, and the question an idle project asks is said in full where the page opens (see also the notices page).</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html" aria-current="page">M33.3 Storage in parts</a><a href="notices.html">M33.6 Notices and the header mark</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, tabs</a><span class="pick">Fable's pick</span><span class="what">Overview, Projects, Caches and tools, Docker, History. The overview is new: what to decide, what goes next, each part's size.</span></li>
+    <li><a href="#b">B, folds</a><span class="what">One page of closed parts, each a line with its size and a sentence; press to open in place.</span></li>
+    <li><a href="#c">C, the legend as the index</a><span class="what">The ruler's kinds become a list down the left; the chosen part fills the right.</span></li>
+  </ul>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>Tabs</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">A tabs line under the cleanup, like the Jobs box. The page opens on a new Overview: the questions that wait for a word, the next folders to go, and one line per part with its size, each leading to its tab. The other tabs hold today's lists unchanged.</p></div>
+    <dl class="facts">
+      <dt>One click</dt><dd>Every part is one press on the tabs line, which never scrolls away from under the cleanup line.</dd>
+      <dt>The tab's number</dt><dd>The count on Storage in the header and the count on Overview are the same number, and Overview's first block is what it counts.</dd>
+      <dt>History</dt><dd>Cleanups and settings changes share a tab, 10 rows each and "Show all 50".</dd>
+      <dt>Why this one</dt><dd><b>It is the pattern the dashboard already teaches</b> (Jobs, a node's settings), it gives each part an address a notice can link to, and the page is never longer than its longest list.</dd>
+      <dt>Cost</dt><dd>Two parts cannot be seen at once; the Overview's summary is there for that.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>Overview</b><span>Where Storage opens. The idle project's question is its first block.</span></div><div class="shot" data-screen="a"></div></figure>
+      <figure><div class="shot-cap"><b>Projects</b><span>Today's list, alone on its tab. The idle project keeps its mark in the row.</span></div><div class="shot bare" data-screen="a-projects"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="a" data-h="1560"><figcaption><b>Phone.</b> Five tabs on two lines; the summary drops its sentences.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>Folds</h3>
+      <p class="opt-idea">The page stays one page, but each part is closed to a single line: its name, its size and one sentence on what stands out. Pressing a line opens it in place; any number can be open, and the browser remembers which.</p></div>
+    <dl class="facts">
+      <dt>One click</dt><dd>Closed, all six lines fit on one screen under the cleanup. Open a long one and the ones below it are a scroll away again.</dd>
+      <dt>Gain</dt><dd>The closed page is itself the overview, with no extra tab; two parts can be open side by side in time, such as Projects and Package caches.</dd>
+      <dt>Cost</dt><dd>With Projects open (it usually would be) the page is long again, and "where is Docker" depends on what is open above it.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>All closed, the idle project's question on top</b></div><div class="shot" data-screen="b"></div></figure>
+      <figure><div class="shot-cap"><b>Projects open</b></div><div class="shot bare" data-screen="b-open"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="b" data-h="1560"><figcaption><b>Phone.</b> Each line's sentence wraps under its name.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The legend as the index</h3>
+      <p class="opt-idea">The ruler's legend already lists what mulebox holds, by kind, with sizes. Here it stands down the left as the way in: press a kind and the right side shows it. Docker and History follow under a second heading, as they are not parts of mulebox's own bar.</p></div>
+    <dl class="facts">
+      <dt>One click</dt><dd>Every part, always in sight beside the list it opens, with the colour it has in the bar.</dd>
+      <dt>Gain</dt><dd>The bar, its legend and the lists become one thing: the colour of a segment is the colour of its line in the index.</dd>
+      <dt>Cost</dt><dd>240 px of the page's width go to the index, so the lists' "What happens" column is tighter. On a phone the index cannot stand beside anything and becomes a menu, which hides the parts again.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>Projects chosen</b></div><div class="shot" data-screen="c"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="c" data-h="1560"><figcaption><b>Phone.</b> The index is one button that opens a menu of the parts.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <div class="verdict"><h2>Fable's pick <span class="pick">A</span></h2>
+    <p><b>A, tabs, opening on the Overview.</b> B is the least work and reads well closed, but it is long again the moment it is used. C is the most its own and the weakest on a phone. A also gives the notification center somewhere exact to send people: "Storage, Overview, To decide".</p>
+    <p>To decide if A is picked: whether Storage opens on Overview always, or on the tab last used (I would open on Overview while something waits there, else the last used).</p></div>
+  <p class="foot">Example data. Static HTML; nothing here is wired.</p>
+</div>
+<script src="mock.js"></script>
+<script>
+const KINDS = [["k1", "Branch folders", "35.4 GB", 7.4], ["k2", "Package caches", "18.6 GB", 3.9], ["k3", "Toolchains and browsers", "6.1 GB", 1.3], ["k4", "Runners and jobs", "2.3 GB", 0.5], ["k5", "Other", "5.8 GB", 1.2]];
+const ruler = () => `<div class="stack"><div class="row sm"><span><strong class="big num">182.4 GB</strong> free of 480.0 GB</span>
+    <span class="end num"><b class="b">134.4 GB</b> above the reserve of <b class="b">48.0 GB</b> (10%)</span></div>
+  <div class="ruler" role="img" aria-label="Disk: mulebox holds 68.2 GB, everything else 229.4 GB, 182.4 GB free, of which 48.0 GB is the reserve">
+    ${KINDS.map(([k, , , v]) => `<i class="${k}" style="--v:${v}%"></i>`).join("")}<i class="k0" style="--v:47.7%"></i><i class="gap"></i><i class="reserve hatch" style="--v:10%"></i></div></div>`;
+const legend = () => `<ul class="legend">${KINDS.map(([k, name, size]) => `<li><i class="swatch ${k}"></i><span class="t2">${name}</span><b class="b num">${size}</b></li>`).join("")}
+  <li><i class="swatch k0"></i><span class="t2">Everything else on the disk</span><b class="b num">229.4 GB</b></li><li><i class="swatch"></i><span class="t2">Free</span><b class="b num">182.4 GB</b></li>
+  <li><i class="swatch hatch"></i><span class="t2">Reserve</span><b class="b num">48.0 GB</b></li></ul>`;
+const cleanup = (phone) => `<section class="cleanup" aria-label="Automatic cleanup"><div class="row top">${ic("circle-check", "status c-passed up")}
+    <p class="grow" style="flex-basis: var(--col-m)"><b class="b">Automatic cleanup: on.</b> Every hour: a branch folder goes once no job used it for 14 days; each project's latest folder stays; Docker's unused build cache and dangling images go.</p>
+    <span class="row tight">${btn("Show what goes next")}${btn("Settings", { icon: "settings-2" })}${btn("Run now", { icon: "play" })}</span></div>
+  <p class="sm t2"><b class="t1" style="font-weight: 500">The last cleanup, 12 min ago (hourly), removed 2 branch folders, 3.1 GB and freed 1.4 GB in Docker.</b> The next one is in 48 min.</p>
+  <p class="sm t2">mulebox holds <b class="b t1 num">68.2 GB</b> on this node of the 120.0 GB it may use; agents are told from 100.0 GB.</p></section>`;
+const acts = (what, kept, clean = true) => `<span class="keep-acts">${ib("copy", `Copy the path of ${what}`)}${ib("pin", kept ? `Stop keeping ${what}` : `Keep ${what}`, `aria-pressed="${Boolean(kept)}"`)}${
+  clean ? ib("trash-2", `Clean ${what}`) : `<span class="ib"></span>`}</span>`;
+const fate = (icon, text, strong, tone = "") => `<span class="fate ${strong ? "strong" : ""}">${ic(icon, `s status ${tone}`)}${text}</span>`;
+const PROJECTS = [
+  ["example-app", 9, "14.2 GB", "12 min ago", fate("timer", "2 folders go at the next cleanup", true)],
+  ["example-api", 6, "9.8 GB", "1 hour ago", fate("clock", "Next goes in 3 days")],
+  ["example-web", 4, "6.1 GB", "yesterday", fate("flag", "Nothing goes on its own")],
+  ["example-old", 1, "3.2 GB", "16 days ago", `<span class="row tight">${fate("lightbulb", "No job for 16 days. Clean it?", true, "c-warning")}<button type="button" class="link">Answer</button></span>`],
+  ["example-docs", 2, "1.2 GB", "2 days ago", fate("pin", "Kept by you", false, "c-accent"), true],
+  ["drill-compose", 1, "0.9 GB", "44 days ago", fate("timer", "Goes in 2 days")],
+];
+const head = (icon, title, note, cols) => `<div class="keep-head"><h3>${ic(icon, "s")}${title}<span>${note}</span></h3>${cols ? `<div class="keep-meta"><span>Size</span><span>Last job</span><span>What happens</span></div>` : ""}</div>`;
+const row = (name, note, size, when, says, a) => `<div class="keep-row"><span>${name}${note ? `<span class="sm t2">${note}</span>` : ""}</span>
+  <span class="keep-meta"><b class="b num">${size}</b><span class="t2">${when}</span>${says}</span>${a}</div>`;
+const projects = (bare) => `<div class="keep-list">${bare ? "" : head("folder", "Projects", "23 branch folders", true)}${PROJECTS.map(([name, n, size, when, says, kept]) =>
+  row(`${ic("chevron-right", "s t2")}<b class="b">${name}</b>`, `${n} ${n === 1 ? "folder" : "folders"}`, size, when, says, acts(name, kept))).join("")}</div>`;
+const plain = (name, note, size, says) => row(`<b class="b">${name}</b>`, note, size, "", `<span class="t2">${says}</span>`, acts(name, false, false).replace(/<button[^>]*pin[\s\S]*?<\/button>/, '<span class="ib"></span>'));
+const caches = () => `<div class="keep-list">${head("package", "Package caches", "18.6 GB")}${plain("example-app", "", "9.1 GB", "Kept: a job's packages come from it")}${plain("example-api", "", "6.4 GB", "Kept: a job's packages come from it")}${
+  plain("example-web", "", "3.1 GB", "Kept: a job's packages come from it")}${head("wrench", "Toolchains and browsers", "6.1 GB")}${plain("Toolchains", "pinned Node.js, pnpm and the like", "3.9 GB", "Kept: installed once per version")}${
+  plain("Browsers", "Playwright's", "2.2 GB", "Kept: shared by every job")}${head("workflow", "Runners and jobs", "2.3 GB")}${plain("GitHub runners", "", "1.6 GB", "Kept while a runner is registered")}${
+  plain("Uploads", "what dev machines sent", "0.5 GB", "One snapshot per project stays")}${plain("Job folders", "", "0.2 GB", "Each goes when its job ends")}</div>`;
+const ask = () => `<div class="ask" role="group" aria-label="To decide">${ic("lightbulb", "status c-warning")}
+  <p><b class="b">example-old has run no job on build-1 for 16 days. Clean it?</b> <span>It holds 3.2 GB in 1 branch folder and 0.4 GB of caches. Cleaning removes them here; its job history stays, and its next job starts cold. Keeping it stops the question.</span></p>
+  <span class="row tight">${btn("See what goes")}${btn("Keep it", { icon: "pin" })}${btn("Clean it", { icon: "trash-2", tone: "danger" })}</span></div>`;
+const PARTS = [["folder", "k1", "Projects", "35.4 GB", "6 projects, 23 branch folders; 2 folders go at the next cleanup"], ["package", "k2", "Package caches", "18.6 GB", "3 projects; kept, a job's packages come from them"],
+  ["wrench", "k3", "Toolchains and browsers", "6.1 GB", "Kept: installed once per version"], ["workflow", "k4", "Runners and jobs", "2.3 GB", "2 runners registered"],
+  ["layers", "", "Docker", "38.0 GB", "All of Docker on this node; 6.2 GB unused, by Docker's count"], ["history", "", "History", "", "50 cleanups, the last 12 min ago; 3 settings changes"]];
+const topOf = (phone, withLegend = true) => `${ruler()}${withLegend ? legend() : ""}${cleanup(phone)}`;
+const shell = (phone, body) => panel("Storage", "hard-drive", "build-1 holds 68.2 GB, measured 12 min ago", body, { strong: true, cls: "s3", head: seg(["build-1", "build-2"], "build-1") });
+const page = (phone, body, top = true) => app({ phone, current: "Storage", storage: 1, body: shell(phone, body), top });
+
+const A_TABS = [["Overview", 1], ["Projects", 6], ["Caches and tools"], ["Docker"], ["History"]];
+const overview = () => `<div class="stack s4"><div class="stack"><h3 class="sub-h">To decide, 1</h3>${ask()}</div>
+  <div class="stack s1"><div class="row"><h3 class="sub-h grow">Going next</h3><button type="button" class="link sm">Show all 5</button></div>
+    <ul class="rows boxed sm"><li><code>fix/login-redirect</code><span class="t2">example-app</span><b class="b num end">1.8 GB</b><span class="t2">goes at the next cleanup, in 48 min</span></li>
+    <li><code>spike/cache</code><span class="t2">example-app</span><b class="b num end">1.1 GB</b><span class="t2">goes at the next cleanup, in 48 min</span></li>
+    <li><code>main</code><span class="t2">drill-compose</span><b class="b num end">0.9 GB</b><span class="t2">goes in 2 days</span></li></ul></div>
+  <div class="stack s1"><h3 class="sub-h">What mulebox holds on build-1</h3><div class="sum">${PARTS.map(([icon, k, name, size, says]) =>
+    `<a href="#">${k ? `<i class="swatch ${k}"></i>` : ic(icon, "s t2")}<b>${name}</b><span class="size num">${size}</span><span class="says sm t2">${says}</span>${ic("chevron-right", "s t2")}</a>`).join("")}</div></div></div>`;
+const folds = (open) => `<div>${PARTS.map(([icon, k, name, size, says], i) => `<section class="fold" ${open && i === 0 ? "data-open" : ""}>
+  <button type="button" class="fold-h" aria-expanded="${Boolean(open && i === 0)}">${ic("chevron-right", "s t2 chev")}${k ? `<i class="swatch ${k}"></i>` : ic(icon, "s t2")}<b>${name}</b><span class="size num">${size}</span><span class="says sm t2">${says}</span></button>
+  ${open && i === 0 ? `<div class="fold-b">${projects(true)}</div>` : ""}</section>`).join("")}</div>`;
+const index = () => `<nav class="idx" aria-label="Parts"><h4>What mulebox holds</h4>${PARTS.slice(0, 4).map(([, k, name, size], i) =>
+  `<a class="${i ? "" : "on"}"><i class="swatch ${k}"></i><span>${name}</span><span class="size num">${size}</span></a>`).join("")}
+  <a><i class="swatch k5"></i><span>Other</span><span class="size num">5.8 GB</span></a><h4>Also on this node</h4>
+  <a>${ic("layers", "s")}<span>Docker</span><span class="size num">38.0 GB</span></a><a>${ic("history", "s")}<span>History</span><span></span></a></nav>
+  <div class="jump"><button type="button" class="btn grow" style="justify-content: space-between"><span class="row tight"><i class="swatch k1"></i>Projects, 35.4 GB</span>${ic("chevron-down", "s")}</button></div>`;
+const askShort = () => ask();
+
+Mock.start({
+  "a": (phone) => page(phone, `${topOf(phone)}${tabs(A_TABS, "Overview")}${overview()}`),
+  "a-projects": () => shell(false, `${topOf(false)}${tabs(A_TABS, "Projects")}${projects()}`),
+  "b": (phone) => page(phone, `${topOf(phone)}${askShort()}${folds(false)}`),
+  "b-open": () => shell(false, `${topOf(false)}${askShort()}${folds(true)}`),
+  "c": (phone) => page(phone, `${ruler()}${cleanup(phone)}${askShort()}<div class="split"><div>${index()}</div>${projects()}</div>`),
+});
+</script>
+</body>
+</html>

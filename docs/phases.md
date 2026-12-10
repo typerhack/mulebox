@@ -668,16 +668,24 @@ work); M33.4 also asks Sol.
       (the same `usual` as its card, from past passed runs; none known said so), so the owner can
       order the line by hand knowing what each costs. Done when: on the deployed dashboard every
       waiting row with history shows its usual time, and one without says so.
+      Picked 2026-12-11 from design-system/m33/usual-time.html: A, Fable's pick (the waiting jobs
+      in a lane of their own, the usual time as a column).
 - [ ] M33.2 The Order window, redesigned (with M16.11's order modes, whose UI it holds): today one long window of every setting and every
       project and branch, examples and drills included. Tabs (such as rules, projects, branches),
       a search for a project or job, and what is set apart from what is not. Fable's opinion and
       mockups first. Done when: the user picked one, and on the deployed dashboard a project is
       found by search and given a level in a few clicks.
+      Picked 2026-12-11 from design-system/m33/order.html: B, a window with two sides (the order
+      choice across the top, a sentence each; the switches always in sight on the left, levels on
+      the right), with the queue side as mocked (a quick-lane row, a long row passed once, the
+      quick place on the machine).
 - [ ] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
       disk, cleanup, projects, caches, toolchains, runners, Docker, 50 cleanups and every setting
       change. Tabs or folds (such as overview, projects, caches and toolchains, Docker, history),
       the bar and the cleanup line kept on top. Fable's opinion and mockups first. Done when: the
       user picked one, and on the deployed dashboard each part is one click from the top.
+      Picked 2026-12-11 from design-system/m33/storage.html: A, tabs opening on the Overview, with
+      a small legend from C (the legend as the index: each part's size, leading to its tab).
 - [ ] M33.4 Retired projects: a project the owner no longer watches (examples, drills, finished
       work) keeps its record but leaves the everyday views: Usage, Storage's lists, Statistics,
       the Order window, the filters and pickers. Retired by the owner or an agent (`mulebox
@@ -716,6 +724,11 @@ work); M33.4 also asks Sol.
       in M33.3's overview, or both, and how the tab's number leads to them. Done when, also: on
       the deployed dashboard a person who sees the number reaches the question and answers it
       in one or two clicks, with no hunting.
+      Picked 2026-12-11 from design-system/m33/notices.html, all Fable's picks: 1, a panel from a
+      mark in the header, one line kept in sight for what stops work; 2, two marks in the header
+      (notices, and remote access's route mark of M27.10); 3, Storage's questions both in the
+      center under "To answer" and as the first block of Storage's Overview, one question that
+      leaves both once answered in either.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.

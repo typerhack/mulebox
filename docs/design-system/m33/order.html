@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the Order window and the order choice (M33.2, M16.11)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* The ladder of web/src/styles/components.css, and its one-line form for option C. */
+.ladder > li { display: grid; grid-template-columns: var(--space-3) auto minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center;
+  padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.ladder > li:last-child { border-bottom: 1px solid var(--border); }
+.ladder > li > svg, .ladder > li > .rank { align-self: start; margin-top: var(--hair); }
+.ladder .rank { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.ladder small { display: block; font-size: var(--text-sm); color: var(--text-2); }
+.ladder .under { grid-column: 3 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center;
+  padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.ladder.slim > li { padding: var(--space-1) 0; min-height: var(--ctl); }
+.ladder.slim > li > svg, .ladder.slim > li > .rank { align-self: center; margin: 0; }
+.lv { justify-content: flex-end; }
+.lv > .who { margin-right: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.lv small { font-size: var(--text-sm); font-weight: 400; color: var(--text-2); }
+.found { border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); padding: var(--space-1); }
+.found > * { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl); padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); }
+.found > .on { background: var(--surface-3); }
+.found > h5 { min-height: 0; padding-top: var(--space-2); font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+.found small { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: var(--hair); }
+/* B: the window's band and two panes. */
+.band { padding: 0 var(--space-3) var(--space-3); display: grid; gap: var(--space-3); }
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); border-top: 1px solid var(--border); }
+.panes > div { padding: var(--space-3); min-width: 0; display: grid; gap: var(--space-3); align-content: start; }
+.panes > div + div { border-left: 1px solid var(--border); }
+@media (max-width: 760px) { .panes { grid-template-columns: minmax(0, 1fr); } .panes > div + div { border-left: 0; border-top: 1px solid var(--border); } }
+html.frame .window { position: static; transform: none; width: auto; margin: 0 var(--gutter) var(--space-4); }
+/* The order choice (M16.11): radio marks with a sentence each, as rows or side by side. */
+.ring { width: var(--icon-s); height: var(--icon-s); padding: var(--hair); border: calc(var(--icon-stroke) * 1px) solid var(--border-strong);
+  border-radius: var(--radius-full); background-clip: content-box; flex: none; align-self: start; margin-top: calc(var(--hair) * 1.5); }
+.choice { display: grid; gap: var(--space-1); }
+.choice.cols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.choice > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-content: start; padding: var(--space-1) var(--space-2);
+  margin: 0 calc(var(--space-2) * -1); border-radius: var(--radius-m); color: var(--text-2); cursor: pointer; }
+.choice.cols > li { margin: 0; }
+.choice > li:hover { background: var(--surface-3); }
+.choice > li > span > b { display: block; font-weight: 500; }
+.choice > li > span > small { display: block; font-size: var(--text-sm); }
+.choice > li.on > span > b { color: var(--text-1); font-weight: 600; }
+.choice > li.on .ring { border-color: var(--accent); background-color: var(--accent); }
+.quick-set { display: grid; gap: var(--space-1); padding: var(--space-2) 0 var(--space-2) var(--space-3); border-left: var(--hair) solid var(--border); color: var(--text-1); cursor: default; }
+.choice > li > .quick-set { grid-column: 2; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); flex: none; }
+.stepper > span { min-width: calc(var(--space-7) + var(--space-2)); text-align: center; font-size: var(--text-sm); }
+.fold { display: flex; align-items: center; gap: var(--space-3); min-height: var(--ctl); padding: var(--space-1) 0; border-block: 1px solid var(--border); }
+.moved, .quick-set .bit { white-space: normal; align-items: flex-start; }
+.moved > svg, .quick-set .bit > svg { margin-top: var(--hair); }
+.switch.ro, .switch.ro.on { background: var(--surface-3); border-color: var(--border-strong); }
+.switch.ro::before { background: var(--text-3); }
+.switch.ro.on::before { background: var(--text-1); }
+.shot-cap .pick { color: var(--accent-ink); font-size: var(--text-xs); }
+@media (max-width: 640px) { .choice.cols { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+/* The queue side: the quick place on a machine and in its lane. */
+.slots i.qp { width: var(--meter-h); margin-left: var(--space-1); }
+.beside { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.beside .wait-main { flex: 1; flex-basis: var(--col-m); }
+.reason { display: inline-flex; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.reason > svg { margin-top: var(--hair); }
+.why .second { margin-left: var(--space-2); }
+.states.pair > figure { width: var(--col-l); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The Order window, with the order choice</h1>
+      <p class="doc-lead">M33.2, now holding M16.11's UI. Two things in one window. First, the choice decided on 2026-12-10: Arrival, Quick jobs first or Custom. Second, the trouble from before: one long panel of five rules and every project the node has ever seen, about 30 rows to find the two with a level. Options A, B and C sort the long list as in the first round; each now carries the choice in a form that suits it. Under them, the queue side: how the quick lane reads on a waiting row and on a machine.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html" aria-current="page">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="notices.html">M33.6 Notices and the header mark</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, tabs in the panel</a><span class="what">The choice is the first tab, as three radio marks on one line; levels on the other tabs.</span></li>
+    <li><a href="#b">B, a window with two sides</a><span class="what">The choice across the top, a sentence each; the switches always in sight on the left, levels on the right.</span></li>
+    <li><a href="#c">C, only what is set</a><span class="pick">Fable's pick</span><span class="what">The choice as three rows, a sentence each; the switches one folded line; then the levels that are set and one search.</span></li>
+    <li><a href="#q">The queue side</a><span class="what">A quick-lane row, a long row passed once, the quick place on the machine. The same under A, B and C.</span></li>
+  </ul>
+
+  <section class="part" id="shared">
+    <h2>What all three share</h2>
+    <p>Three choices over today's rules, not a second engine. Arrival is a new install's. Quick jobs first is Arrival with the quick lane on, and two things of its own: the limit ("quick means under", 60 s) and how many of the jobs waiting now count as quick, which moves as the limit is changed, so the owner sees what a number does before saving. Custom is the switches as today, with the quick lane as one more switch, so going to Custom never loses it. The switches stay folded or read only unless Custom is picked; changing one moves the choice to Custom and says so. Levels (a project at High, a branch at Low) are drawn as counting in every choice: aging, which stays under Quick jobs first, is a level.</p>
+  </section>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>Tabs in the panel</h3>
+      <p class="opt-idea">The same panel under the Order button, cut into four tabs. The first, Order, is the choice: three radio marks on one line and the sentence of the chosen one under them. Each other tab's count is how many levels are set there.</p></div>
+    <dl class="facts">
+      <dt>The choice</dt><dd>One line of marks. Short, but a choice's sentence is read only after picking it.</dd>
+      <dt>Find and set a level</dt><dd>Order, Projects, type, pick a level, Save: five steps, one of them typing.</dd>
+      <dt>Gain</dt><dd>The least new: the same panel, the same rows, a familiar tabs line. Browsing every project is still possible.</dd>
+      <dt>Cost</dt><dd>The answer to "what orders my line" is spread over four tabs, and the choice and the levels it works with are never on one screen.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>In place</b><span>Under the Order button, on its Order tab, Quick jobs first picked.</span></div><div class="shot" data-screen="a"></div></figure>
+      <figure><div class="shot-cap"><b>Its other states</b></div><div class="shot bare"><div class="states" data-screen="a-states"></div></div></figure>
+      <div class="phones"><figure class="phone" data-phone="a" data-h="730"><figcaption><b>Phone.</b> The Order tab at 390 px.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>A window with two sides</h3>
+      <p class="opt-idea">Order becomes a window, like a node's settings. The three choices stand side by side across its top, a sentence each, with Quick jobs first's two fields under them. Left, the switches, always in sight: read only and out of the accent while a choice sets them, live under Custom. Right, every level in one searchable list.</p></div>
+    <dl class="facts">
+      <dt>The choice</dt><dd>All three sentences at once, and what a choice turns on is seen in the ladder beside it.</dd>
+      <dt>Find and set a level</dt><dd>Order, type, pick a level, Save: four steps.</dd>
+      <dt>Gain</dt><dd>The whole picture on one screen: the choice, what it sets, the levels it works with.</dd>
+      <dt>Cost</dt><dd>A window dims the line it orders, so "2 of the 5 waiting are quick" cannot be checked against the rows behind it. A read-only ladder is six rows of things not to touch. On a phone it is the long page again.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>In place</b><span>Over the Queue page, Quick jobs first picked, the switches read only.</span></div><div class="shot" data-screen="b"></div></figure>
+      <figure><div class="shot-cap"><b>Custom, searching</b><span>The switches live; "All" with "dri" typed.</span></div><div class="shot" data-screen="b-search"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="b" data-h="1870"><figcaption><b>Phone.</b> The choices stack, then the switches, then the levels.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>Only what is set</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">The panel is the answer to "why is the line in this order", top to bottom: the choice, as three rows with a sentence each and Quick jobs first's fields under its row; the switches as one folded line saying what the choice sets; the levels that are set; one field to give a level to anything else. Normal is no rule, so nothing at Normal is listed.</p></div>
+    <dl class="facts">
+      <dt>The choice</dt><dd>Three rows, every sentence readable before picking. The fields sit under the row they belong to.</dd>
+      <dt>Find and set a level</dt><dd>Order, type, pick the result (it arrives at High), Save: four steps.</dd>
+      <dt>Switches</dt><dd>One line under Arrival and Quick jobs first; "Change" opens the ladder and, at the first switch moved, the choice goes to Custom with one press to undo.</dd>
+      <dt>Why this one</dt><dd><b>It stays a panel, so the line it orders is in view</b>: change the limit and the count beside it and the rows behind it answer at once.</dd>
+      <dt>Cost</dt><dd>With Quick jobs first picked the panel is about 880 px tall, over the 640 a panel may be, so its body scrolls from the third level on; under Arrival it fits. While the search field is in use the choice folds to one line to make room.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>In place</b><span>Under the Order button: the choice, one line of switches, five levels, one field.</span></div><div class="shot" data-screen="c"></div></figure>
+      <figure><div class="shot-cap"><b>Its other states</b></div><div class="shot bare"><div class="states" data-screen="c-states"></div></div></figure>
+      <div class="phones"><figure class="phone" data-phone="c" data-h="1210"><figcaption><b>Phone.</b> The whole panel, top to bottom.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="q">
+    <div class="opt-head"><span class="opt-letter">Q</span><h3>The queue side</h3>
+      <p class="opt-idea">What Quick jobs first looks like where the owner watches it. The reason line under a waiting row is today's, with words for the lane and no score. A quick job is led by a rabbit, the pair of the snail a slow download already has; a long job that was passed is led by the mark for "next".</p></div>
+    <dl class="facts">
+      <dt>Quick lane</dt><dd>"quick lane: usually 12s, runs beside others". It stands first in the line because it starts first, in the quick place, not in a slot.</dd>
+      <dt>Passed once</dt><dd>"a quick job took a slot ahead of it once; the next free slot is its". The row says both what happened and what it is owed.</dd>
+      <dt>Not quick</dt><dd>Said only where the owner would expect a job to be quick: one that is usually short but ran long once, and one with no history. A 12 minute job gets no such line.</dd>
+      <dt>Beside</dt><dd>The job in the quick place is one slim row above the line, not a fifth card: it is gone in seconds, and a card that comes and goes would shake the running half.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The Jobs box</b><span>build-1, four slots busy, one job in the quick place, five waiting.</span></div><div class="shot bare" data-screen="q"></div></figure>
+      <figure><div class="shot-cap"><b>The quick place on a machine</b><span>Two ways, in the Machines box.</span><span class="pick">Fable's pick: the narrow box</span></div><div class="shot bare"><div class="states pair" data-screen="q-machine"></div></div></figure>
+      <div class="phones"><figure class="phone" data-phone="q" data-h="990"><figcaption><b>Phone.</b> Each reason wraps under its job's name.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <div class="verdict"><h2>Fable's picks, by part</h2>
+    <ul>
+      <li><b>The window: C, only what is set.</b> The trouble is that the panel lists what has no rule; A sorts that list, B gives it room, C removes it. With the choice added, C is also the only one where the limit can be tried against the line in view.</li>
+      <li><b>The choice: three rows with a sentence each (C; B's is the same, side by side).</b> A choice of how the line works is made by reading, and A's one line hides two of the three sentences.</li>
+      <li><b>The switches: folded unless Custom (A and C).</b> B's read-only ladder teaches what a choice sets, but it is the longest thing in the window and nothing in it can be pressed.</li>
+      <li><b>The quick place on a machine: the narrow box.</b> A place is drawn as a place; the words are its tooltip and the line under it.</li>
+    </ul>
+    <p>For the owner to decide: whether levels count under Arrival and Quick jobs first, as drawn, or only under Custom; whether a quick job may still use the quick place while a long job is owed the next slot, as drawn; the rabbit as the quick lane's icon, which is a new entry in the design system.</p></div>
+  <p class="foot">Example data. Static HTML; nothing here is wired.</p>
+</div>
+<script src="mock.js"></script>
+<script src="order.js"></script>
+</body>
+</html>

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.106.2 - 2026-12-11 - patch
+- M33 mockups (docs/design-system/m33/: usual time, the Order window with the order choice, Storage in parts, notices and the header mark) and the user's picks: M33.1 A; M33.2 B, a window with two sides; M33.3 A, tabs, with C's legend; M33.6 Fable's picks (a panel from a header mark, two marks, Storage's questions in both places as one)
+
 ## 1.106.1 - 2026-12-10 - patch
 - Roadmap: M16.10 run on the real node (a run cancelled by GitHub's limit left nothing behind and the next passed with no sudo); M32.5 seen ending on "Upgraded to 1.106.0" through a real upgrade
 
