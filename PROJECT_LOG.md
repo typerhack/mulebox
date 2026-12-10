@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.103.2 - 2026-12-10 - patch
+- M32.5 fixes from Sol's second review: late build-check, health and stream answers never undo newer ones; the machine list read while an upgrade's ending is checked, plain words after 3 minutes ("unconfirmed"); the followed upgrade carried across the reload
+
 ## 1.103.1 - 2026-12-10 - patch
 - Roadmap: M23.13, a trial's rollback over a newer store: a schema bump leaves a rolled-back coordinator refusing the store
 

@@ -1,10 +1,10 @@
 // What a page carries across its own reload after an upgrade (M32.5): the last queue it heard,
-// how old that queue was, when it last heard anything, and how far it was scrolled. The new page
-// shows that queue until the coordinator sends a fresh one, so the Jobs box never starts empty, and
-// keeps its place. Kept in the tab's sessionStorage, read once and removed; a carried view older
+// how old that queue was, when it last heard anything, how far it was scrolled, and the ended
+// upgrade it follows. The new page shows that queue until the coordinator sends a fresh one, so the
+// Jobs box never starts empty, and keeps its place. Kept in the tab's sessionStorage, read once and removed; a carried view older
 // than CARRY_MS (a reload that never came, a tab restored days later) is dropped.
 
-import type { QueueSnapshot } from "./types";
+import type { Job, QueueSnapshot } from "./types";
 
 const KEY = "mulebox-carried-view";
 export const CARRY_MS = 120_000;
@@ -15,6 +15,7 @@ export interface Carried {
   heard: number;    // wall time in ms the page last heard from the coordinator
   scroll: number;
   saved: number;    // wall time in ms it was carried
+  followed?: Job[]; // the ended upgrade the page followed, which the queue may no longer send
 }
 
 // Every touch of the storage is guarded: a browser that refuses it (privacy settings, a sandboxed
@@ -42,7 +43,8 @@ export function takeCarried(store?: Storage, now: number = Date.now()): Carried 
     const fresh = typeof view.saved === "number" && now - view.saved >= 0 && now - view.saved < CARRY_MS;
     if (!fresh || !view.snapshot || !Array.isArray(view.snapshot.running)) return null;
     return { snapshot: view.snapshot, age_ms: Number(view.age_ms) || 0, heard: Number(view.heard) || view.saved!,
-             scroll: Number(view.scroll) || 0, saved: view.saved! };
+             scroll: Number(view.scroll) || 0, saved: view.saved!,
+             followed: Array.isArray(view.followed) ? view.followed : [] };
   } catch {
     return null;
   }

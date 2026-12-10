@@ -625,6 +625,9 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       page across the restart): the last queue kept and carried across the reload, the card as
       last heard, "Upgraded to X" after the page's own check. Seen in Edge against the dev
       server's `upgrade` and `upgraded` scenes, the server stopped and started on a new version.
+      Sol's second review fixed 2026-12-10, with tests: late answers (a build check, `/healthz`,
+      a stream snapshot older than HTTP's) never undo newer ones; the machine list read while
+      checking, plain words after 3 minutes; the followed upgrade carried across the reload.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
