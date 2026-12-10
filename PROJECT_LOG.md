@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.11 - 2026-12-10 - patch
+- M32 design note revised after Sol's review: both ways hand the bundle to the node's waiter, `--when-idle` follows the row (a dev machine that dies mid-install left no one knowing how it ended); `turn` refuses a lapsed row; the ending kept on the node and retried until acknowledged; step events keyed by start and end, sent only by the row's own node; the gateway a step after the trial; the queue's fingerprint holds the last step; features asked of the node's own coordinator. Docs only
+
 ## 1.96.10 - 2026-12-10 - patch
 - Design note for M32, an upgrade you can watch (design.md): `--when-idle` and `--queued` as one tracked row, the dev machine's row renewed like a hold in place of the drain, the Rust programs fetched before the node is held (the 2.5 min hold seen on 1.96.2), steps kept on the node across its own restart, endings upgraded, undone and lost contact, the usual time per node. M32.1 done (the user's pick, option A). Docs only
 
