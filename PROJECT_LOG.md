@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.97.3 - 2026-12-10 - patch
+- `setup --when-idle` whose upgrade is cancelled while it waits says so and that nothing was installed, in place of pointing to an installer's output there is none of. M32.2 done on the real node (phases-done.md)
+
 ## 1.97.2 - 2026-12-10 - patch
 - M32.2 hardened after Sol's review of the code: the waiter asks again on a passing fault of the coordinator and stops only on a real no; the coordinator keeps an upgrade's log before its ending, so a restart in between loses no log; after an upgrade in line a new offer's worker restart waits for running jobs (`service restart --when-idle`), as a waiter before 1.97 leaves offers to the dev machine; the row is followed where it is known (this dev machine's coordinator, else the node itself); any refusal to put it in line falls back to the drain; Ctrl-C asks the coordinator once to cancel, which says no to one installing. Left for M32.3: the gateway inside the row, and the result kept on the node across a waiter's death
 
