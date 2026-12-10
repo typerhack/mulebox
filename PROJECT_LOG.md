@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.1 - 2026-12-11 - patch
+- Roadmap: M33.8, two layout bugs seen on 1.109.0 (the Order window's GitHub row, the waiting row's columns); M16.14, a boost that seems to do nothing (a boosted run's step asked little CPU; the runner's user unit and Docker's system.slice to measure)
+
 ## 1.109.0 - 2026-12-11 - minor
 - M33.1 built, the user's pick (A): usual time on every waiting row, in its own column where the line has room, folded under the name on a phone; the lane sums the line ("5 waiting, usually about 14m in all")
 - M33.2 built, the user's pick (B), with M16.11's UI: the Order panel is a window with the order choice (Arrival, Quick jobs first, Custom) across the top, a sentence each and the quick limit with how many waiting jobs it counts as quick; the switches on the left (a change moves the choice to Custom, with Undo), searchable levels on the right; the queue shows the quick lane's reasons, the job in the quick place and the place on its machine
