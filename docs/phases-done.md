@@ -1808,3 +1808,18 @@ NAT where the network allows, no CDN in the path. Costs: an agent of the network
 a coordination server that knows the machines and their addresses (Tailscale's, or the owner's
 own Headscale), a route into the home network that the relay never opens (so ACLs limited to the
 gateway's port are a must), and a fallback through relays (DERP) the owner does not run.
+
+## M32: An upgrade you can watch (the user's ask, 2026-12-09)
+Open tasks in [phases.md](phases.md).
+- [x] M32.1 Design note and mockups to pick from: the row waiting (first in line, the jobs it
+      waits for by name, Cancel), installing (its steps, elapsed against the usual), the page while
+      the coordinator restarts (the last card kept, "restarting, this page reconnects by itself",
+      time still counting, nothing invented), and after ("Upgraded to X" in Recent; undone and lost
+      contact told apart); how holding the node changes (row leases in place of the drain, the
+      drain kept for an older coordinator). Done when: the user picked one. Picked 2026-12-09:
+      option A of design-system/upgrade-row-mockup.html (the steps as a waterfall on the card,
+      Fable's pick); the design note is still to write.
+      Written 2026-12-10 (1.96.10): design.md, An upgrade you can watch: one row for both
+      ways, the dev machine's row renewed like a hold in place of the drain, the Rust programs
+      fetched before the node is held, steps kept on the node and sent again after a restart,
+      three endings, the usual time per node, and the drain kept for an older coordinator.

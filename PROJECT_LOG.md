@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.10 - 2026-12-10 - patch
+- Design note for M32, an upgrade you can watch (design.md): `--when-idle` and `--queued` as one tracked row, the dev machine's row renewed like a hold in place of the drain, the Rust programs fetched before the node is held (the 2.5 min hold seen on 1.96.2), steps kept on the node across its own restart, endings upgraded, undone and lost contact, the usual time per node. M32.1 done (the user's pick, option A). Docs only
+
 ## 1.96.9 - 2026-12-10 - patch
 - CI: a `ci` run whose macOS arm64 jobs GitHub never started (no machine found, cancelled with no step run, four times on 2026-12-09) is rerun by itself, at most twice, by the new `ci rerun` workflow; the user's choice over moving the jobs to Intel, so CI keeps testing Apple Silicon. It runs no code of the repository's, acts only for this repository's runs, retries no real failure and no run a newer push replaced; tests/test_ci_workflow.py holds it to that. docs/releasing.md
 

@@ -2610,6 +2610,64 @@ container and could not reach the home network; a capture on the VPS shows only 
 revoked device is cut off in the middle of a log stream; the relay switched off and a wrong token
 both answer 404; away mode ends by itself; and an agent does it all from the skill alone.
 
+## An upgrade you can watch (M32, the user's ask, 2026-12-09)
+
+During `setup pc --when-idle` to 1.95.0 the strip said every node was stopped, the queue showed
+no upgrade (only `--queued` makes a row; `--when-idle` has been a bare drain since 0.63.0), and
+while it installed the page showed nothing. On 1.96.2 the node stayed held about 2.5 min after
+its worker restarted (the Rust programs, the gateway and the client config come after the
+restart), and the owner took it for stuck. Asked of Fable and Sol; both agreed: every upgrade is
+one tracked row, whichever way it was sent. The page follows the owner's pick, option A of
+design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
+
+- **One row for both ways.** `--queued` stays as it is (coordinator/upgrades.py, its waiter on
+  the node installs). `--when-idle` puts the same row of kind `upgrade` in line, marked as driven
+  by the dev machine, which then waits for its turn as the waiter does and installs over ssh as
+  today, its output still live in the terminal. The row is the hold: no drain. The dev machine
+  renews it every 30 s, as a hold is renewed (M23.10), and a row not renewed for 2 minutes while
+  it waits is let go, so a closed lid holds nothing. Once installing, INSTALL_LEASE_S as today.
+  Both stand first in line by default, name the jobs they wait for, and can be cancelled until
+  their install starts.
+- **The same things installed.** Both install the wheel, the services and the node's Rust
+  programs (`mulebox-gateway`). The programs are fetched and checked against their SHA-256 on the
+  dev machine before the row takes the node (`setup_rust`, moved into the prepare step) and travel
+  in the bundle, so the node needs no network for them and the time held shrinks to install,
+  restart and trial. The dev machine's own `mulebox-link` and client config are written after the
+  row has ended: they hold no node.
+- **Steps.** prepare, send, install, restart, trial, programs, each with when it started and
+  ended and its result. Waiting is not a step: it is the row's time in line. The installer writes
+  each step on the node as it happens (`<staging>/upgrades/<id>/steps.jsonl`, each line synced),
+  and whoever drives the row (the waiter, or the dev machine reading the installer's step lines)
+  sends it to the coordinator as an `upgrade_step` message. A step is keyed by row and name, so
+  sending it again after a restart changes nothing; after the coordinator's own restart the
+  driver sends what the file holds that the coordinator lacks. The coordinator keeps steps in a
+  table of their own (`upgrade_steps`, a schema bump).
+- **The restart.** Before the installer stops the services, the driver sends the restart step as
+  started, with the usual length of a restart on this node. The dashboard then keeps the last
+  card, says "restarting, this page reconnects by itself", lets only the clock run, and draws no
+  bar or step it has not heard. A worker-only node's upgrade does not restart the coordinator, and
+  its card simply goes on.
+- **Endings.** Upgraded, undone, or lost contact, kept as the row's ending beside its state, so
+  older readers still see passed or failed. Upgraded is said only once the node answers with the
+  new version and its health check passed, checked by the driver after the trial; until then the
+  card says "Upgrading". Undone comes from the trial's roll-back (M23.7) and keeps the step, the
+  service that stopped and the version put back. Lost contact is a lease that ran out, and keeps
+  the step last heard.
+- **Usual time.** Per node, from that node's past upgrades that ended upgraded: the median of
+  the last 10 for each step and for the whole install, said with how many it comes from. Waiting
+  is kept apart, as it depends on the jobs ahead. With none, the card says so and draws no tick.
+  Never a percentage or a time left.
+- **Strip and row.** The strip keeps what the upgrade does to the node, who sent it and why, and
+  its safety limit as a clock time called a limit, never a countdown. The row and card carry the
+  progress. No sentence is in both.
+- **Compatible.** The coordinator announces `upgrade_rows`; a dev machine that does not find it
+  drains as before (the drain stays for an older coordinator), and an older dev machine's drain
+  still works on a new one. An older waiter sends no steps: its row shows waiting and installing
+  as today, with no waterfall. `upgrade_step` is the owner's and the node's, never a remote
+  device's (principal.py).
+- **Not covered.** A coordinator that does not come back: the page keeps its last card and says
+  how long it has heard nothing; the dev machine's terminal has the installer's output.
+
 ## Pauses say who and why (the user's ask, 2026-12-06)
 
 An agent stopped the whole node to upgrade it (`setup --when-idle`) and the owner saw nothing: no
