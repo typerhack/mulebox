@@ -505,14 +505,7 @@ stopped for an upgrade, but the queue showed no upgrade row (only `setup --queue
 one; `--when-idle` is a bare drain since 0.63.0), and while it installed the page showed nothing.
 Asked of Fable and Sol; both agreed: every upgrade one tracked job, whichever way it was sent. The
 strip keeps the effect and who and why; the row shows the progress; no sentence in both.
-- [ ] M32.1 Design note and mockups to pick from: the row waiting (first in line, the jobs it
-      waits for by name, Cancel), installing (its steps, elapsed against the usual), the page while
-      the coordinator restarts (the last card kept, "restarting, this page reconnects by itself",
-      time still counting, nothing invented), and after ("Upgraded to X" in Recent; undone and lost
-      contact told apart); how holding the node changes (row leases in place of the drain, the
-      drain kept for an older coordinator). Done when: the user picked one. Picked 2026-12-09:
-      option A of design-system/upgrade-row-mockup.html (the steps as a waterfall on the card,
-      Fable's pick); the design note is still to write.
+- [x] M32.1 Design note and mockups, the user's pick (2026-12-10, 1.96.10)
 - [ ] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
       (a full setup also the Rust programs and the gateway). Done when: on the real node, `setup pc
       --when-idle` with a job running shows the row first in line and one strip line, and Cancel
