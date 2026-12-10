@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, cancelJob, controlJob, problemText, type JobAction } from "../../lib/api";
 import { RUNNING, WAITING, safeUrl } from "../../lib/format";
 import type { JobDetail } from "../../lib/types";
+import { sayBoost } from "../../state/boost";
 import { Button } from "../../ui/Button";
 
 const live = (job: JobDetail) => WAITING.has(job.state) || RUNNING.has(job.state);
@@ -64,7 +65,9 @@ export function SteerButtons({ job, onChange, onProblem }: SteerProps) {
     setBusy(true);
     onProblem(null);
     try {
-      onChange(await controlJob(job.job_id, action) as Partial<JobDetail>);
+      const reply = await controlJob(job.job_id, action);
+      if (action === "boost") sayBoost(job, reply);
+      onChange(reply as Partial<JobDetail>);
     } catch (failure) {
       onProblem(`Not changed. ${problemText(failure)}`);
     } finally {

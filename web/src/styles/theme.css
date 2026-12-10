@@ -86,6 +86,7 @@
   --spacing-menu: calc(var(--space-7) * 8);          /* 320px: a menu */
   --spacing-pop: var(--pop-width);                   /* a panel opened from a button, a token of its own */
   --spacing-pop-tall: var(--pop-height);             /* that panel before its body scrolls */
+  --spacing-pop-wide: calc(var(--pop-width) * 1.2);  /* the notices panel: a notice has words, who and buttons */
   --spacing-col-s: calc(var(--space-7) * 3.75);      /* 150px */
   --spacing-col-m: calc(var(--space-7) * 6);         /* 240px */
   --spacing-col-l: calc(var(--space-7) * 7);         /* 280px */
@@ -116,6 +117,7 @@
   --breakpoint-touch: 521px;
   --breakpoint-md: 761px;
   --breakpoint-lg: 1101px;
+  --breakpoint-xl: 1361px;                           /* the route mark says its whole sentence (M27.10) */
   --container-sm: 640px;
   --container-md: 760px;
   --container-lg: 900px;

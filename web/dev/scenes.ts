@@ -25,6 +25,10 @@
 //   upgrade, upgraded: build-1 upgrading at Restart services, then passed (dev/upgrade.ts).
 //   pauses: one pause of every kind in the strip, whole-node stop first; pause: one paused
 //          project with nothing waiting (dev/pauses.ts).
+//   notices: one notice of every group for the notices panel (M33.6): build-2 rests, so one line
+//          stays in sight; with the default data's two requests, idle project, dev machine out of
+//          step and allowed change; example-app is paused; build-1 runs two jobs, one boosted, so
+//          boosting the other moves the boost.
 
 import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";
@@ -32,7 +36,7 @@ import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
 import { upgradeScene, upgradedScene } from "./upgrade.ts";
-import { restingScene } from "./resting.ts";
+import { RESTING_MACHINES, restingScene } from "./resting.ts";
 import { testsScene } from "./tests.ts";
 
 const now = () => Date.now() / 1000;
@@ -112,6 +116,20 @@ function downloads() {
   return { running, queued: [] as MockJob[], machines: { "build-1": { slots: 4, state: "busy" }, "build-2": { slots: 2, state: "busy" } } };
 }
 
+function notices() {
+  const running = [
+    run("A41F9C", "build-1", 134, 320, { branch: "feature/login", boost: true }),
+    run("E93B21", "build-1", 62, 180, { project: "example-api", job: "test", branch: "fix/timeouts", client_os: "Linux" }),
+  ];
+  const queued = [only("W00001", "build-1", { project: "example-worker", branch: "chore/deps" }),
+                  only("W00002", "build-1", { waiting_for: "The project example-app is paused. Resume it with `mulebox project resume example-app`" })];
+  const rests = { ...RESTING_MACHINES["build-1"], more: { ...RESTING_MACHINES["build-1"].more, disk_free: 120e9,
+    health: { ...RESTING_MACHINES["build-1"].more.health, problems: [{ check: "docker", since: now() - 9 * 60,
+      message: "3 jobs in a row could not be set up: Docker did not answer",
+      fix: "start Docker: `sudo systemctl start docker` on build-2, then check" }] } } };
+  return { running, queued, pauses: pauseScene().pauses, machines: { "build-1": { slots: 2, state: "busy" }, "build-2": rests } };
+}
+
 // What each node's settings start as (dev/settings.ts fills in the rest).
 export const SETTINGS_SCENE: Record<string, More> = {
   "build-2": { disk: { max_size: "5GB", auto_clean: false }, pending: { slots: 3, priority: "fallback" }, error: "node.toml is a symlink, which is never written through" },
@@ -124,7 +142,7 @@ export function makeScene(name: string | undefined) {
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "looks" ? looksScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
-    : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : null;
+    : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : null;
   if (!made) return null;
   made.queued.forEach((row: MockJob, index) => { row.position = index + 1; row.elapsed_s ??= 25 * (index + 1); });
   const recent: MockJob[] = "recent" in made ? (made.recent as MockJob[]) : [];

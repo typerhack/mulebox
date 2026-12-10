@@ -1,8 +1,9 @@
-// The header: the name and version, the views (Storage with the count of what waits there), the out-of-step mark, Queue actions, whether
+// The header: the name and version, the views (Storage with the count of what waits there), the two marks (how the node is
+// reached from away, then the notices: docs/design-system/m33/notices.html, part 2), Queue actions, whether
 // the page is live, the Agents window, and the switches each viewer sets for themselves: meters, theme and logo.
 //
 // Under 760px it is two lines (docs/design-system/phone-header-mockup.html, option A): the name
-// with what is read and acted on (live, the out-of-step mark, Queue actions, three dots), then
+// with what is read and acted on (live, the two marks, Queue actions, three dots), then
 // the views, spread edge to edge. What is set once opens from the three dots (More.tsx).
 
 import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type LucideIcon } from "lucide-react";
@@ -21,7 +22,9 @@ import { QueueActions } from "../jobs/QueueActions";
 import { Logo } from "../../ui/Logo";
 import { More } from "./More";
 import { LogoSwitch, MeterSwitch, ThemeSwitch } from "./Switches";
-import { OutOfStepMark } from "./OutOfStep";
+import { NoticesMark } from "../notices/NoticesMark";
+import { routeStore } from "../../state/route";
+import { RouteMark } from "./RouteMark";
 
 const VIEWS: [Route["page"], string, string, LucideIcon][] = [
   ["queue", "#/", "Queue", List], ["machines", "#/machines", "Machines", Server],
@@ -80,7 +83,7 @@ function Views({ current, className }: { current: Route["page"]; className: stri
 }
 
 export function Header({ page }: { page: Route["page"] }) {
-  const health = useStore(healthStore);
+  const health = useStore(healthStore), route = useStore(routeStore);
   const phone = useMedia(PHONE, false);
   const current = page === "job" ? "queue" : page;
   if (phone) {
@@ -90,7 +93,8 @@ export function Header({ page }: { page: Route["page"] }) {
           <Brand />
           <div className="ml-auto flex items-center gap-2">
             <Live mark />
-            <OutOfStepMark />
+            <RouteMark route={route} phone />
+            <NoticesMark />
             <div className="-mr-3 flex">{/* the last icon ends on the gutter */}
               <QueueActions bare />
               <More />
@@ -109,7 +113,8 @@ export function Header({ page }: { page: Route["page"] }) {
         <Views current={current}
           className="ml-4 flex gap-x-5 self-stretch touch:gap-x-2 max-md:order-3 max-md:ml-0 max-md:basis-full max-md:flex-wrap max-md:border-t max-md:border-line" />
         <div className="ml-auto flex items-center gap-2">
-          <OutOfStepMark />
+          <RouteMark route={route} />
+          <NoticesMark />
           <QueueActions />
           <Live />
           <AgentsButton />
