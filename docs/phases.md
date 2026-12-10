@@ -177,6 +177,18 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Done when: on the real node, a run whose containers write root-owned files into the
       checkout is cancelled on GitHub, and the next run of that runner checks out and passes with
       no one using sudo; its status names the time it waited.
+- [ ] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
+      jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
+      GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs
+      cancelled (M16.10). The line is ordered by arrival by default; `shortest_first` only breaks
+      ties. Asked: modes to pick from, such as arrival (today's) and smart (smaller, faster jobs
+      first), maybe others; Fable's and Sol's opinions first, then the user's decision, then a
+      design note (starvation, jobs with no history, the reason line). With it a redesign of the
+      line order's UI, with M33.2 (the Order window): the mode, its settings and why each job
+      goes where it does, mockups to pick from first. Done when: on the real node, under the
+      mode the user picked, a short CI job waiting behind long ones starts ahead of them, the
+      dashboard in Edge and `mulebox queue` say why, and a long job still starts within its
+      bound.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
@@ -550,7 +562,7 @@ work); M33.4 also asks Sol.
       (the same `usual` as its card, from past passed runs; none known said so), so the owner can
       order the line by hand knowing what each costs. Done when: on the deployed dashboard every
       waiting row with history shows its usual time, and one without says so.
-- [ ] M33.2 The Order window, redesigned: today one long window of every setting and every
+- [ ] M33.2 The Order window, redesigned (with M16.11's order modes, whose UI it holds): today one long window of every setting and every
       project and branch, examples and drills included. Tabs (such as rules, projects, branches),
       a search for a project or job, and what is set apart from what is not. Fable's opinion and
       mockups first. Done when: the user picked one, and on the deployed dashboard a project is
