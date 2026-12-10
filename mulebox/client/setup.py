@@ -6,6 +6,7 @@ upgrade keeps `node.toml`, and the dev machine's config is written only if there
 
 import json
 import os
+import signal
 import shlex
 import subprocess
 import sys
@@ -17,7 +18,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import actor, device_key, setup_rust, sshio, wheel
+from mulebox.client import actor, device_key, setup_prove, setup_rust, sshio, wheel
 from mulebox.client.remote import Remote, request
 from mulebox.version import get_version
 from mulebox.common import pause_text, ssh
@@ -29,7 +30,6 @@ CONNECT_S = 10
 LOGIN_TIMEOUT_S = 30
 INSTALL_TIMEOUT_S = 1200
 PROGRAM = ".mulebox/bin/mulebox"
-CHECK_PROJECT = "mulebox-setup-check"
 HOLD_WHILE_WAITING_S = 120
 HOLD_WHILE_INSTALLING_S = 1500  # past INSTALL_TIMEOUT_S; ended as soon as the install is
 POLL_IDLE_S = 10.0
@@ -165,36 +165,6 @@ def use_device_key(say: Say) -> None:
             "tries again")
 
 
-def _this_mulebox() -> list[str]:
-    """How to run the mulebox that is running."""
-    return [sys.executable, "-m", "mulebox"]
-
-
-def _git(folder: str, *args: str) -> None:
-    subprocess.run(["git", "-c", "user.name=mulebox", "-c", "user.email=mulebox@example.com",
-                    *args], cwd=folder, capture_output=True, check=True)
-
-
-def prove(target: str, say: Say) -> None:
-    """A real job through the real queue, in a scratch project; nothing of it stays."""
-    with tempfile.TemporaryDirectory(prefix="mulebox-setup-") as folder:
-        Path(folder, ".mulebox.yml").write_text(
-            f"project: {CHECK_PROJECT}\njobs:\n  check: uname -sr\n", encoding="utf-8")
-        Path(folder, "client.toml").write_text(f'coordinator = "{target}"\n', encoding="utf-8")
-        Path(folder, ".gitignore").write_text("client.toml\n", encoding="utf-8")
-        _git(folder, "init", "-q")
-        _git(folder, "add", "-A")
-        _git(folder, "commit", "-q", "-m", "check")
-        env = {**os.environ, "MULEBOX_CONFIG": str(Path(folder, "client.toml"))}
-        done = subprocess.run([*_this_mulebox(), "check", "--again"], cwd=folder, env=env,
-                              capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        raise SetupError(f"the first job did not pass (exit {done.returncode}):\n{done.stderr}")
-    say("a first job passed")
-    ssh.run_remote(target, [PROGRAM, "project-home", "reset", CHECK_PROJECT, "--yes"],
-                   timeout_s=LOGIN_TIMEOUT_S, connect_timeout_s=CONNECT_S)
-
-
 def paused_nodes(target: str) -> list[str]:
     """The paused nodes, each with who paused it, when no online node takes jobs: a first job
     sent then would wait for a resume. Empty when one takes jobs, or the node cannot say."""
@@ -282,7 +252,7 @@ def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> No
                 "again; everything else is set up")
         else:
             say("running a first job")
-            prove(target, say)
+            setup_prove.prove(target, say)
     except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:
         if isinstance(exc, SetupError):
             raise

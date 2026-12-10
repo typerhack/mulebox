@@ -1855,6 +1855,12 @@ Open tasks in [phases.md](phases.md).
       1m 22s here, from 3 upgrades" in the terminal, and its card in Edge the same, with a tick
       where each step usually ends; the first, answered by the coordinator before it, said there
       was none yet.
+- [x] M32.7 A stopped setup takes its first job back (the user's ask, 2026-12-10). Seen on the real
+      node: a `setup --when-idle` ended by a `timeout` while its first job waited behind six jobs
+      left that job in line for 20 minutes with nothing waiting for it, as the kill reached setup
+      and not the `mulebox check` it ran. Now a kill of setup (SIGTERM, SIGHUP) ends as Ctrl-C
+      does (common/interrupts.py, shared with `fetch`), and the first job (client/setup_prove.py)
+      tells its check to cancel. Done 2026-12-10 (1.99.3), with tests.
 
 ## M33: A tidier dashboard
 - [x] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an
