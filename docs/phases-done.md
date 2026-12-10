@@ -1840,3 +1840,11 @@ Open tasks in [phases.md](phases.md).
       running, Cancel took the waiting upgrade out of line, the job behind it started at once,
       the strip line went, and setup ended saying it was cancelled. Sol's review of the code
       fixed in 1.97.2.
+- [x] M32.3 Steps reported as they happen (prepare, send, install, restart, the 60 s trial, the
+      programs), kept on the node across its own restart. Done when: during a real upgrade the
+      row shows the step under way, and its result is right after the restart.
+      Done 2026-12-10 (1.98.0, 1.98.1): on the real node, an upgrade queued behind two running
+      jobs showed prepare and send from the dev machine, then install passed and Restart services
+      under way on its card in Edge, growing through the restart; after it, every step with its
+      result (install 3 s, restart 22 s, trial 61 s, programs), and the terminal named each step.
+      Found there and fixed 1.98.1: the wait for the turn squeezed the node's steps on the scale.

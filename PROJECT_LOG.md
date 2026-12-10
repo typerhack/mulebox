@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.98.2 - 2026-12-10 - patch
+- M32.3 done: on the real node an upgrade's card showed the step under way through the restart and every step's result after it
+
 ## 1.98.1 - 2026-12-10 - patch
 - An upgrade's card leaves out the time the row waited for its turn: seen on the real node, 2.5 minutes of waiting between send and install squeezed the node's steps to the scale's right edge; waiting is kept apart, as design.md says
 
