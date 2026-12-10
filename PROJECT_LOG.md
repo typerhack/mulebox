@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.100.1 - 2026-12-10 - patch
+- Roadmap: M16.10, a runner's workspace given back after every run, from a project's agent: a run cancelled on GitHub left root-owned files in the checkout and broke every later checkout of that runner
+
 ## 1.100.0 - 2026-12-10 - minor
 - The gateway inside the upgrade's row (M32.6): from a signed release, the dev machine fetches and checks the gateway, its upgrader, the manifest and its signature before the row exists (client/upgrade_rust.py) and sends them in the bundle; the node's waiter upgrades the gateway as a step after the trial (worker/upgrade_gateway.py), so the row holds the node until all of mulebox is on the new version. With no signed release or no upgrader, no step, and setup upgrades it after the row as before
 - An upgrade whose waiter stops is still reported (M32.6): the waiter holds a lock on its bundle and keeps its result there, synced; once a minute the worker reports what a bundle with no waiter left (its result, or failed for an install that started), and marks a report the coordinator refuses (worker/upgrade_left.py)

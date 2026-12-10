@@ -154,6 +154,19 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       job). GitHub runs follow the same rule. Done when: on the real node, with two jobs running,
       boosting one then the other leaves only the second boosted, in `mulebox queue` and on the
       dashboard in Edge, and a run's runner the same.
+- [ ] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
+      Seen on the real node: a GitHub run cancelled on GitHub (the runner's log: "Job cancellation
+      request received") left files its compose containers wrote as root in the runner's
+      `_work` checkout, as the workflow's own last step, which removes them, never ran; every later
+      run of that runner then failed at checkout with EACCES until the owner deleted them with
+      sudo. Fix: after every runner job, whatever its result, and before one starts, mulebox finds
+      files under the runner's workspace the runner user does not own and gives them back through
+      a throwaway container (no sudo), saying what it repaired in the run's log; a cancelled run
+      says "cancelled on GitHub" in `mulebox status` (today `cancelled_by` is empty); cancelling a
+      waiting job says it never started, in place of "(state finished)"; a troubleshooting entry.
+      Done when: on the real node, a run whose containers write root-owned files into the
+      checkout is cancelled on GitHub, and the next run of that runner checks out and passes with
+      no one using sudo.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
