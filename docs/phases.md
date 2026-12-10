@@ -216,9 +216,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       that offers what the job needs ("pc-2 is free now"), for a GitHub job GitHub's own runners;
       the skill has the agent give them to the user when the wait is long, never choose one
       itself. A GitHub run whose start plus usual length passes its time limit is said likely to be
-      cancelled (with M16.10 and M16.12). Open, asked of Fable and Sol (the user, 2026-12-10): agents
-      must not keep boosting everything, so whether a boost needs the user's own confirmation
-      (and how: a code, the dashboard, a prompt at the terminal), and what an agent may do alone.
+      cancelled (with M16.10 and M16.12).
+      Who may boost, decided by the user 2026-12-10 after Fable's and Sol's opinions: an agent
+      boosts (or moves first) only after the user said yes to it in the conversation; the skill
+      says so. Two boosts in a row of one project's jobs go as asked; the third in a row needs
+      the user's 2FA code (`--code`, one use, as M27.14; a project job that ran with no boost
+      starts the count again), and its answer asks the agent to offer the user a higher level for
+      the project instead (the Order rules' project levels, -3 to 3), which the user sets. An
+      agent alone may cancel, pause and resume its own jobs and give up its own boost; another's
+      job, GitHub runs included, is the user's. Whose a job is comes from the key that sent it,
+      never from the message. The error code names what is needed (`boost.code_needed`).
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
