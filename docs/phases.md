@@ -309,9 +309,9 @@ from the skill alone.
       away mode's end through the image on the volume. Seen on a Mac's Docker with v1.95.0's
       released binary in the image and install's exact flags behind a throwaway nginx: the 404s,
       a home's real token answered 101, no shell, uid 65532, a read-only root, no capabilities,
-      the homes kept across a new container, away mode's end stopping it with exit 0. Open: the
-      first release with the image (its package made public once on GitHub), then the done-when
-      on a real VPS (with `uninstall --purge`, as plain uninstall keeps the homes' volume).
+      the homes kept across a new container, away mode's end stopping it with exit 0. Released
+      in 1.96.2, its image public with the repository (pulled with no login, 2026-12-10). Open: the
+      done-when on a real VPS (with `uninstall --purge`, as plain uninstall keeps the homes' volume).
 - [x] M27.6 The coordinator's gateway (2026-12-07, 1.71.2)
 - [~] M27.7 The client's route: SSH on the LAN when the node answers there, else the relay. A small
       background process holds the session so a warm command costs one round trip. Two
