@@ -28,6 +28,13 @@ describe("an upgrade's card", () => {
     ]);
   });
 
+  it("leaves out the time it waited for its turn", () => {
+    card([step("prepare", 400, 399), step("send", 399, 398), step("install", 60, 30), step("restart", 30, null)]);
+    const axis = screen.getByRole("list", { name: "Steps" }).nextElementSibling?.textContent ?? "";
+    expect(axis).not.toMatch(/[3-9]m/);  // about a minute, not the six it waited
+    expect(names()[3]).toMatch(/^Restart services: 30s so far/);
+  });
+
   it("shows no cores and no stage word: its steps say what it does", () => {
     card([step("install", 10, null)]);
     expect(screen.queryByRole("meter", { name: /^Cores/ })).toBeNull();
