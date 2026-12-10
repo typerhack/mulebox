@@ -12,7 +12,7 @@ from how it reached the node, never from what its message says:
 - `lan-device`: a dev machine at home on its key of mulebox's own, through the ssh gate, which
   names the device from its authorized_keys line (device_keys.py, M27.12). Everything an agent
   and the CLI do there day to day (jobs, the queue's controls, holds, project folders, reads,
-  asking for space), never the owner's (node settings, draining or removing a node, answering
+  asking for space; steering and cancelling only the jobs it sent, steer_rules.py), never the owner's (node settings, draining or removing a node, answering
   an ask, upgrades) or a worker's. Its jobs carry its name as their `client`, whatever the
   message says (`stamp`), and only its own jobs' files go up or come back through it.
 - `device`: a dev machine away from home, through the gateway and the remote entry (M27.6,
@@ -86,25 +86,67 @@ class Principal:
     projects: frozenset[str] | None = None  # a device from away: the projects it may use
     max_queued: int | None = None  # ... and how many of its jobs may wait in line
     compose: frozenset[str] = frozenset()  # ... and whose compose jobs it may send (M27.8)
+    key: str | None = None  # a device's key or certificate fingerprint, where it is known
 
     def __str__(self) -> str:
         return self.role if self.name is None else f"{self.role} {self.name}"
 
 
 OWNER = Principal(OWNER_ROLE)
+# The dashboard, which runs `mulebox rpc --from-dashboard` on the node: the owner, named so what
+# it does is recorded as the dashboard's (steer_log.py). A key's gate cannot say it.
+DASHBOARD = Principal(OWNER_ROLE, "dashboard")
 
 
 def worker(name: str) -> Principal:
     return Principal(WORKER_ROLE, name)
 
 
-def lan_device(name: str) -> Principal:
-    return Principal(LAN_DEVICE_ROLE, name)
+def lan_device(name: str, key: str | None = None) -> Principal:
+    return Principal(LAN_DEVICE_ROLE, name, key=key)
 
 
 def device(name: str, projects: frozenset[str], max_queued: int,
-           compose: frozenset[str] = frozenset()) -> Principal:
-    return Principal(DEVICE_ROLE, name, projects, max_queued, compose)
+           compose: frozenset[str] = frozenset(), key: str | None = None) -> Principal:
+    return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key)
+
+
+# Said in replies by a coordinator that holds dev machine keys to the owner's rules (M16.13).
+STEER_FEATURE = "steer-rules"
+
+
+def dev_key(caller: Principal) -> bool:
+    """Whether `caller` is a dev machine's key, at home or away: what an agent uses all day, held
+    to the owner's rules on steering (steer_rules.py) and the order rules (line_rules.py)."""
+    return caller.role in (LAN_DEVICE_ROLE, DEVICE_ROLE)
+
+
+def identity(caller: Principal) -> str | None:
+    """A dev machine's key as one name: its key's (or, from away, its certificate's) fingerprint,
+    so a new key given an old name is another, and a key given a new name is the same; the
+    device's name is for display only (`origin`). None when not a key or its fingerprint is not
+    known."""
+    if not dev_key(caller) or not caller.key:
+        return None
+    return f"key {caller.key}"
+
+
+def origin(caller: Principal) -> str:
+    """Where a request came from, for the records: `dashboard`, `owner` (the owner's ssh login
+    or the node itself), `device <name>`, or the role and name."""
+    if caller == DASHBOARD:
+        return "dashboard"
+    if caller.role == OWNER_ROLE:
+        return "owner"
+    if dev_key(caller):
+        return f"device {caller.name}"
+    return str(caller)
+
+
+def code_asker(caller: Principal) -> str:
+    """Whose wrong 2FA codes the gateway counts these as (code_check.py): the key, so one key's
+    guesses lock out only its own."""
+    return identity(caller) or str(caller)
 
 
 def refused(principal: Principal, what: str, code: str | None = None) -> BadRequest:

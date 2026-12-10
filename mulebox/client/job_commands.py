@@ -19,7 +19,7 @@ from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
 from mulebox.client.submit import Streams, Watcher, stale_check
-from mulebox.common import cancel_lines, status
+from mulebox.common import cancel_lines, status, steer_text
 from mulebox.common.config import ConfigError
 from mulebox.common.protocol import MessageType
 from mulebox.common.usage import average_cores
@@ -124,6 +124,7 @@ def _status(args: argparse.Namespace) -> int:
         print("\n".join([_status_line(args.job_id, body), *report.place_lines(body),
                          *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
-                         *attention.status_lines(body), *_usage_lines(body)]))
+                         *attention.status_lines(body), *_usage_lines(body),
+                         *steer_text.job_lines(body)]))
     report.dashboard_hint(sys.stderr, body, args.job_id)
     return 0

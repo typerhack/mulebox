@@ -247,7 +247,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       run's own limit when the hook can read it from an earlier checkout), `doctor` and `init`
       warnings, the skill, a troubleshooting entry. Open: seen on the real node with a run
       waiting behind a full line; then the `--once` trial.
-- [ ] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
+- [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate
       ("starts in about 18m, done in about 25m") in `status`, `queue`, `--json` and on the
@@ -269,6 +269,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       agent alone may cancel, pause and resume its own jobs and give up its own boost; another's
       job, GitHub runs included, is the user's. Whose a job is comes from the key that sent it,
       never from the message. The error code names what is needed (`boost.code_needed`).
+      Who may boost built 2026-12-10, with tests (design.md, Who may boost): coordinator/
+      steer_rules.py, job_marks.py (a job's sender and lift, no new schema version), the
+      gateway's `confirm` request with its own count of wrong codes (code_check.py), `--code -`
+      on `boost|first|up`, the order rules a change of which from a key needs the code (the
+      user's decision), `job.not_yours`, `boost.code_needed`, `order.code_needed`, the skill
+      (contract 38); Sol's three reviews fixed, a key's jobs stamped with its fingerprint. The
+      dashboard stays the owner's and unguarded (the owner's decision), every steering kept with
+      its origin (steer_log.py). Open: the start estimate (after M16.11), the done-when.
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.

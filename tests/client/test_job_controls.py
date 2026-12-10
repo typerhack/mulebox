@@ -3,7 +3,8 @@
 import json
 
 from mulebox.cli import build_parser
-from mulebox.client import attention, job_controls
+from mulebox.client import attention, job_controls, owner_code
+from mulebox.common.protocol import MessageType
 
 
 class Reply:
@@ -12,16 +13,22 @@ class Reply:
 
 
 class Remote:
-    def __init__(self, body):
-        self.body, self.sent = body, []
+    """The node: `job_control` answered with `body`, the features read (`queue_rules` get) with
+    `features`; `sent` keeps the job_control bodies, `reads` counts the reads."""
+
+    def __init__(self, body, features=("steer-rules",)):
+        self.body, self.sent, self.reads, self.features = body, [], 0, list(features)
 
     def call(self, msg):
+        if msg.type is MessageType.QUEUE_RULES:
+            self.reads += 1
+            return Reply({"rules": {}, "features": self.features})
         self.sent.append(msg.body)
         return Reply(self.body)
 
 
-def run(monkeypatch, argv, body):
-    remote = Remote(body)
+def run(monkeypatch, argv, body, features=("steer-rules",)):
+    remote = Remote(body, features)
     monkeypatch.setattr(job_controls, "connect", lambda: remote)
     monkeypatch.setattr(attention, "tell_here", lambda out: None)
     args = build_parser().parse_args(argv)
@@ -56,3 +63,86 @@ def test_json_without_a_moved_boost_has_no_such_key(monkeypatch, capsys):
         {"job_id": "job-2", "state": "queued", "position": 3, "paused": True})
     end = json.loads(capsys.readouterr().out)
     assert end["paused"] is True and end["position"] == 3 and "boost_taken_from" not in end
+
+
+def test_a_code_goes_with_a_lift_and_only_with_one(monkeypatch, capsys):
+    _, sent = run(monkeypatch, ["first", "job-2", "--code", " 123456 "],
+                  {"job_id": "job-2", "state": "queued", "position": 1})
+    assert sent == [{"job_id": "job-2", "action": "first", "code": "123456"}]
+    capsys.readouterr()
+    for action in ("pause", "normal", "down", "last"):
+        parser = build_parser()
+        try:
+            parser.parse_args([action, "job-2", "--code", "1"])
+        except SystemExit:
+            continue
+        raise AssertionError(f"{action} took --code")
+
+
+def test_a_code_is_asked_at_a_terminal_when_the_node_needs_one(monkeypatch, capsys):
+    from mulebox.client.remote import CoordinatorError
+
+    class Needs(Remote):
+        def call(self, msg):
+            if msg.type is MessageType.QUEUE_RULES:
+                return super().call(msg)
+            self.sent.append(msg.body)
+            if "code" not in msg.body:
+                raise CoordinatorError("2 jobs in a row", "bad_request",
+                                       error_code="boost.code_needed")
+            return Reply({"job_id": "job-2", "state": "queued", "boost": True})
+
+    remote = Needs({})
+    monkeypatch.setattr(job_controls, "connect", lambda: remote)
+    monkeypatch.setattr(attention, "tell_here", lambda out: None)
+    monkeypatch.setattr(owner_code.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(owner_code.getpass, "getpass", lambda prompt: "654321")
+    args = build_parser().parse_args(["boost", "job-2"])
+    assert args.func(args) == 0
+    assert remote.sent[-1] == {"job_id": "job-2", "action": "boost", "code": "654321"}
+
+
+def test_a_code_on_stdin_stays_out_of_the_command_line(monkeypatch, capsys):
+    import io
+
+    monkeypatch.setattr(owner_code.sys, "stdin", io.StringIO("246810\n"))
+    _, sent = run(monkeypatch, ["boost", "job-2", "--code", "-"],
+                  {"job_id": "job-2", "state": "queued", "features": ["steer-rules"]})
+    assert sent == [{"job_id": "job-2", "action": "boost", "code": "246810"}]
+    assert "older" not in capsys.readouterr().err
+
+
+def test_an_older_node_is_said_before_a_lift_and_gets_no_code(monkeypatch, capsys):
+    code, sent = run(monkeypatch, ["first", "job-2", "--code", "1", "--json"],
+                     {"job_id": "job-2", "state": "queued"}, features=())
+    out, err = capsys.readouterr()
+    assert code == 0 and "older than the rules on boosts" in err
+    assert sent == [{"job_id": "job-2", "action": "first"}]
+    assert json.loads(out)["node_rules"] is False
+
+
+def test_only_a_lift_reads_the_features_first(monkeypatch, capsys):
+    remote = Remote({"job_id": "job-2", "state": "queued", "paused": True}, features=())
+    monkeypatch.setattr(job_controls, "connect", lambda: remote)
+    monkeypatch.setattr(attention, "tell_here", lambda out: None)
+    args = build_parser().parse_args(["pause", "job-2"])
+    assert args.func(args) == 0 and remote.reads == 0
+    assert "older" not in capsys.readouterr().err
+
+
+def test_a_node_that_refuses_the_probe_is_an_older_one(monkeypatch, capsys):
+    from mulebox.client.remote import CoordinatorError
+
+    class Old(Remote):
+        def call(self, msg):
+            if msg.type is MessageType.QUEUE_RULES:
+                raise CoordinatorError("'queue_rules' is not a request", "bad_request")
+            return super().call(msg)
+
+    remote = Old({"job_id": "job-2", "state": "queued"})
+    monkeypatch.setattr(job_controls, "connect", lambda: remote)
+    monkeypatch.setattr(attention, "tell_here", lambda out: None)
+    args = build_parser().parse_args(["boost", "job-2", "--code", "1"])
+    assert args.func(args) == 0
+    assert remote.sent == [{"job_id": "job-2", "action": "boost"}]
+    assert "older than the rules" in capsys.readouterr().err

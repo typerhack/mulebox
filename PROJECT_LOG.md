@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.106.0 - 2026-12-10 - minor
+- M16.13, who may boost: a job is its sender's, known by the key that sent it (a device by its key's fingerprint, read from its own unchanged authorized_keys line); an agent may cancel, pause, resume and give up its own jobs' boosts; another's job, GitHub runs included, is the user's (`job.not_yours`)
+- Two lifts (boost or move first) in a row of one project go as asked; the third needs the owner's 2FA code (`boost.code_needed`, `--code`, one use, checked by the gateway with a lockout per key) and its answer suggests a project level; order rules and project levels are the owner's (`order.code_needed`); a lift made no-op while the code was checked says the code was used
+- The dashboard stays the owner's and unguarded (the owner's decision): every steering of a job and change of the order rules is kept with its origin (dashboard, owner or device), shown by `mulebox status` (`steered`) and `mulebox queue rules`; new data in tables of their own, so a rolled-back upgrade still opens the store
+- The skill: ask the user first, naming the job and what the lift would change, and act only on their confirmation; contract schema 38
+
 ## 1.105.1 - 2026-12-10 - patch
 - M16.10 fixes from Sol's second and third reviews: a run's containers known by their own environment first and by a window from the slot's grant, each asked on its own, one that cannot answer never removed; a crashed run closed at its diary's last write, later containers kept and named; runs kept until their containers are proven gone; removal judged by the whole new listing
 - The helper's name recorded before it starts and cleared once gone: only a named helper not proven gone fails the started hook (which releases its slot); Docker down with none named is a warning; one deadline for the started hook, no docker call once it has passed; the late log's minute counts from the real release

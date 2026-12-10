@@ -1547,13 +1547,107 @@ What a device key may send, by message (`principal.LAN_DEVICE_MESSAGES`, default
 | --- | --- | --- |
 | `submit`, `status`, `watch`, `logs`, `cancel`, `job_ok`, `take`, `group`, `heartbeat` (client lease only) | yes | an agent's jobs |
 | `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage`, `reach` | yes | reads; `reach` is `mulebox doctor` |
-| `job_control`, `hold`, `queue_rules`, `project_pause`, `project_order`, `storage_keep` | yes | the line's and the projects' controls the CLI offers; folders only inside mulebox's roots |
+| `job_control`, `hold`, `queue_rules`, `project_pause`, `project_order`, `storage_keep` | yes | the line's and the projects' controls the CLI offers; folders only inside mulebox's roots; `job_control`, `cancel` and letting go of a hold only on jobs it sent; `queue_rules` read, a change only with the user's code (Who may boost) |
 | `asks` | `read` and `ask` | never answer an ask or set `mulebox agents` |
 | `machine` | `check` | not `drain`, `resume`, `remove` |
 | `node_settings` | read only | no change of any setting |
 | `drain`, `upgrade` | no | setup and upgrades, the owner's |
 | `claim`, `job_update`, `log_chunk`, `steps`, `result`, `reserve`, `acquire`, `release`, `runner_jobs`, `taken`, `order_done` | no | a worker's or a runner hook's |
 | replies, `error`, `upload_done`, `claim_none` | no | not requests |
+
+## Who may boost (M16.13, the user's decisions, 2026-12-10)
+
+Boosting a job, or moving it first, puts it ahead of everyone else's; an agent that does it on
+its own judgment, again and again, takes the node from the owner. Decided by the user after
+Fable's and Sol's opinions; built in coordinator/steer_rules.py.
+
+- **An agent asks first.** The skill has the agent ask the user, naming the job and what the
+  boost would change, and run `boost`, `first` or `up` only on the user's confirmation of that
+  question (yes, agree, go ahead or the like); silence, an earlier yes to something else or the
+  agent's own judgment is no confirmation. This is a rule the agent follows: mulebox cannot see a
+  conversation.
+- **Its own jobs only.** A dev machine's key may cancel, pause, resume, move back and end the
+  boost of the jobs it sent, and let go of its own holds; another's job, a GitHub run included,
+  is the user's (`job.not_yours`). Boosting its running job is refused while another's job holds
+  the boost on that node, as the boost would be taken from that job. Whose a job is comes from
+  the key that sent it, kept at submit as the job's `sender` (job_marks.py): the key's
+  fingerprint, which the gate reads from the key's own authorized_keys line (the one line with
+  `ssh-gate --device <name>`, the command sshd ran for that key; device_keys.fingerprint_of), or
+  from away the certificate's fingerprint the gateway names. The line itself is as before, so an
+  upgrade that goes back by itself leaves every device key working. The name is for display: a
+  new key given an old name is another, and the same key given a new name is the same. Never
+  from the message and not from `client`: a job the owner sent through their own login is no
+  key's. Jobs with no sender (sent before this, or through a key whose fingerprint is not known,
+  such as two lines of one name) are the user's.
+- **Two in a row, then a code.** A lift (`boost`, `first`, `up`) is counted per project: the
+  coordinator marks a job lifted the first time a lift changes it (`job_marks.lifted_at`), and
+  counts the project's lifted jobs since one of its jobs (or GitHub runs) last ran to its end
+  with none: passed, or failed with any exit but 5 (it never started); a job cancelled,
+  interrupted or stopped at its time limit, even just after a node claimed it, resets nothing.
+  Two go as asked; the third is refused with `boost.code_needed` unless the user's 2FA code
+  comes with it (one use). The code is the user's to type: the skill has the agent ask the user
+  to run the command at their terminal, where the CLI asks for it unshown, never for the code in
+  the chat (`--code -` reads one from stdin for scripts), and its fix offers a higher level for the project (the Order rules' -3 to
+  3), which the user sets. Lifting a job already lifted counts nothing new; every lift counts,
+  the owner's too, but only a key's is held to it. The count and the write are checked again in
+  one transaction, so two lifts sent at once cannot both pass as the second. Everything else that
+  could refuse (whose the job is, its state, a move it cannot make, another's boost, a lift that
+  would change nothing) is checked before the gateway is asked, so a code is not spent on a
+  refusal. The gateway is too slow to ask inside the write, so a job that changes in that second
+  (a node claims it, or the job ahead goes so the lift would change nothing) is checked again
+  there and refused, saying the code was used up and the lift not done. A lift after a code is
+  stamped at its write (the request's time plus the gateway's), so a job of the project that
+  ended meanwhile does not hide it from the count.
+- **The order rules are the owner's** (the user's decision, 2026-12-10). A key reads them;
+  setting or resetting them (`queue_rules`, such as `mulebox project priority`) needs the same
+  code (`order.code_needed`, checked once the change is found valid), or is done on the
+  dashboard. So the higher level a refused lift offers is the user's to set.
+- **Announced.** A coordinator with these rules says `features: ["steer-rules"]` in its
+  `job_control` and `queue_rules` replies. Before a lift or a change of the order rules a newer
+  CLI reads them (`queue_rules` get); an older node, which counts no lift and takes no code (or
+  refuses the read, being older than the order rules), is said before the request goes, and
+  gets no code (`node_rules: false` in `--json`).
+- **No new schema version.** The two marks are a table of their own, `job_marks`, made with IF
+  NOT EXISTS beside the others, not columns of `jobs`: an older mulebox ignores the table, so the
+  version before an upgrade still opens the store when the upgrade goes back by itself (Upgrades
+  on trial); a new version would be refused by it (migrate.SchemaTooNew).
+- **Where the code is checked.** The 2FA secret lives only with the gateway (2FA, asked once).
+  The coordinator sends it a `confirm` request the way `mulebox remote-gateway` does (sudo to the
+  gateway's user, gateway_admin.py): the gateway takes the code once, whatever it was for (the
+  step used is the secret's), counts a wrong one per key (`steer key <fingerprint>`, the `asker` the
+  coordinator names), apart from pairing's `home`, so a key that guesses locks out only its own
+  confirmations (the 5th wrong one, for 15 minutes), never another device's, pairing or away
+  mode, and writes
+  `confirmed` with what it was for in its audit log. The coordinator never reads the secret.
+  Codes are taken only from the gateway's own store: in the store for trying remote access out,
+  under the node's user, a job could read the secret, so a code there proves nothing and is
+  refused (`remote.two_factor_unset`). A node without remote access set up has no 2FA: there a
+  third lift in a row from a key is done by the owner, on the dashboard. An older gateway does
+  not know `confirm` and is said too old (`node.too_old`).
+
+What mulebox cannot tell: the owner's own `mulebox boost` at a terminal and an agent's are the
+same command, through the same key, on the same dev machine. So the rules hold every request
+through a dev machine's key (`lan-device` at home; from away `job_control` is refused, and
+`cancel` keeps to the jobs the device sent), which is what the CLI uses
+all day, the owner typing included (at a terminal the CLI asks the code itself), and none from
+the owner's side: the dashboard, which reaches the coordinator on the node, and the owner's ssh
+login (`connect(owner=True)`, and every dev machine with no key of mulebox's own). That second
+path is the limit of the rule: an agent on a dev machine that holds the user's shell key can reach
+the coordinator as the owner, as A key of mulebox's own says, and a dev machine set up before
+1.65 with no device key goes as the owner for everything. A dev machine whose agents should be
+held to it gets a key (`mulebox device add`).
+
+The dashboard is the owner's and unguarded (the owner's decision, 2026-12-10, after Sol's
+review). It stays sign-in free and acts as the owner, and any program on a dev machine can reach
+it: through the device key's tunnel, and on the LAN address where it listens there. So these rules
+bind the agents that follow the skill and requests through a key; they do not stop a program that
+drives the page. What the page does is at least kept, with its origin: the dashboard runs
+`mulebox rpc --from-dashboard` (a key's gate cannot add the flag), and every `pause`, `resume`,
+`first`, `up`, `down`, `last`, `boost`, `normal`, `cancel` and hold release that changed something
+is a row of `steer_log` (job, action, origin `dashboard`, `owner`, or `device <name>`, when),
+shown by `mulebox status` and its `--json` (`steered`); a change of the order rules or a level is
+a row too, with what was asked, in the `history` of `queue_rules` replies and the last line of
+`mulebox queue rules`. Like `job_marks`, a table of its own with no new schema version.
 
 ## Node settings (M23.9, M23.4, the user's ask, 2026-11-13)
 
@@ -2316,7 +2410,8 @@ the relay: the code travels inside the inner TLS.
   home. Daily work never asks.
 - **Asked again only for what raises exposure**: away mode on from outside, pairing another
   device, giving a device more projects, raising a limit or a trust length, allowing away mode
-  from outside, changing 2FA itself.
+  from outside, changing 2FA itself. And for a third boost in a row of one project's jobs from
+  a dev machine's key at home (Who may boost; from away `job_control` is refused anyway).
 - **Wrong codes**: 5, then the device is locked out of codes for 15 minutes, recorded.
 - A code works once and for its 30 s window; an agent the user gives one to gets that one action.
 
@@ -2391,7 +2486,7 @@ role has a default-deny list:
 
 | Role | May | May not |
 | --- | --- | --- |
-| Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs`, `cancel` and `job_ok` of its projects' jobs, `take`, `group`, downloading the files kept by jobs it sent (not those of the owner's other devices, so a device stolen reads only its own; since 1.77.4), and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
+| Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs` and `job_ok` of its projects' jobs, `cancel` of the jobs it sent (since M16.13), `take`, `group`, downloading the files kept by jobs it sent (not those of the owner's other devices, so a device stolen reads only its own; since 1.77.4), and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
 | Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
 | LAN device key (M27.12) | the table in A key of mulebox's own: jobs, reads, the line's and the projects' controls, holds, asking for space | the owner's requests, a worker's, a shell, any port but the dashboard's |
 | LAN (the user's own SSH login) | everything | nothing: the owner |
