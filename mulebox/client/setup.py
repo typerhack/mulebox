@@ -232,18 +232,38 @@ def wait_until_idle(target: str, say: Say) -> bool:
         time.sleep(POLL_IDLE_S)
 
 
+def _in_line(target: str, say: Say) -> bool:
+    """`--when-idle`: the upgrade as a row in line, installed by the node and followed from here
+    (client/setup_follow.py); True once it passed. False for a node whose mulebox predates
+    queued upgrades, which is held back with a drain instead, as before 1.97."""
+    from mulebox.client import setup_follow, setup_queued  # both import this module
+
+    there = ssh.run_remote(target, ["test", "-x", PROGRAM], timeout_s=LOGIN_TIMEOUT_S,
+                           connect_timeout_s=CONNECT_S, check=False)
+    if there.exit_code != 0:  # nothing there yet: a first install has no line to wait in
+        return False
+    try:
+        setup_follow.upgrade_in_line(target, say)
+    except setup_queued.TooOld:
+        say(f"the mulebox on {target} predates queued upgrades; holding new jobs back instead")
+        return False
+    return True
+
+
 def run(target: str, say: Say, now: bool = False, when_idle: bool = False) -> None:
     say(f"checking the login to {target}")
     check_login(target)
-    holding = False
+    holding = installed = False
     if when_idle:
-        holding = wait_until_idle(target, say)
+        installed = _in_line(target, say)
+        holding = not installed and wait_until_idle(target, say)
     elif not now and (jobs := running_jobs(target)):
         raise SetupError(f"{len(jobs)} job(s) are running on {target}, and an upgrade would stop "
                          "them. Add --when-idle to wait for them, or --now.")
     try:
-        say(f"installing mulebox on {target}")
-        install(target)
+        if not installed:
+            say(f"installing mulebox on {target}")
+            install(target)
         find_offers(target, say)
         setup_rust.run(target, say)
         if write_client_config(target, say):

@@ -1,0 +1,113 @@
+"""`mulebox setup <machine> --when-idle`: the upgrade as a row in line, followed from here (M32.2).
+
+The bundle goes to the machine and into its line as `--queued` sends it (client/setup_queued.py):
+first in line, so nothing new starts there, and the machine's own waiter installs it once the
+running jobs end (worker/upgrade_wait.py). So the dev machine never holds the install: one that
+dies mid-way stops nothing, and the row ends the same (design.md, An upgrade you can watch).
+This side only follows the row, saying each change, and goes on with the rest of setup once it
+passed. Ctrl-C while it waits cancels it; once it installs, the install goes on without us.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+from mulebox.client import setup, setup_queued
+from mulebox.client.remote import Remote, refusal, request
+from mulebox.common.config import ClientConfig, client_config_path, load_client_config
+from mulebox.common.errors import MuleboxError
+from mulebox.common.protocol import MessageType
+
+ASK_EVERY_S = 5.0
+SILENT_FOR_S = 1800.0  # past the row's install lease (coordinator/upgrades.py INSTALL_LEASE_S)
+_ACTIVE = ("starting", "running", "cleaning")
+
+
+def _coordinator(target: str) -> Remote:
+    """The coordinator that holds the row: this dev machine's own when it has one, as `mulebox
+    status` asks it, since `target` may be a worker-only node; else `target` itself."""
+    path = client_config_path()
+    if not path.exists():
+        return setup.remote_for(target)
+    config = load_client_config(path)
+    return Remote(ClientConfig(coordinator=config.coordinator, remote_bin=config.remote_bin,
+                               connect_timeout_s=setup.CONNECT_S), owner=True)
+
+
+def _ask(remote: Remote, type_: MessageType, job_id: str) -> dict[str, Any]:
+    reply = remote.call(request(type_, job_id=job_id))
+    if reply.type == MessageType.ERROR:
+        raise refusal(reply.body)
+    return reply.body
+
+
+def describe(body: dict[str, Any]) -> str:
+    """One line for where the row stands now."""
+    state = body.get("state")
+    if state == "queued":
+        place = f"#{body['position']} in line" if body.get("position") else "in line"
+        why = body.get("waiting_for")
+        return f"the upgrade waits, {place}" + (f": {why}" if why else "")
+    if state in _ACTIVE:
+        return "installing; the node's services restart during it, so it may not answer a while"
+    return f"the upgrade is {state}"
+
+
+def follow(remote: Remote, job_id: str, say: setup.Say,
+           sleep: Any = time.sleep, clock: Any = time.monotonic) -> dict[str, Any]:
+    """Say each change of the row until it ends; its last status."""
+    told: str | None = None
+    silent_since: float | None = None
+    while True:
+        try:
+            body = _ask(remote, MessageType.STATUS, job_id)
+        except (MuleboxError, OSError) as exc:
+            silent_since = silent_since if silent_since is not None else clock()
+            if clock() - silent_since > SILENT_FOR_S:
+                raise setup.SetupError(
+                    f"the node has not answered for {int(SILENT_FOR_S // 60)} min: {exc}. "
+                    f"`mulebox status {job_id}` says how the upgrade ended once it answers") from exc
+            if told != "silent":
+                say("the node does not answer now; asking again")
+                told = "silent"
+            sleep(ASK_EVERY_S)
+            continue
+        silent_since = None
+        if body.get("outcome"):
+            return body
+        line = describe(body)
+        if line != told:
+            say(line)
+            told = line
+        sleep(ASK_EVERY_S)
+
+
+def _stopped(remote: Remote, job_id: str, say: setup.Say) -> None:
+    """Ctrl-C: a waiting upgrade is taken back; one installing goes on, as stopping it half way
+    would leave the node worse off."""
+    try:
+        if _ask(remote, MessageType.STATUS, job_id).get("state") == "queued":
+            _ask(remote, MessageType.CANCEL, job_id)
+            say(f"cancelled the upgrade {job_id}; the node takes jobs again")
+            return
+    except (MuleboxError, OSError) as exc:
+        say(f"could not cancel the upgrade: {exc}. `mulebox cancel {job_id}` takes it back")
+        return
+    say(f"the upgrade installs on the node and goes on; `mulebox status {job_id}` follows it")
+
+
+def upgrade_in_line(target: str, say: setup.Say) -> None:
+    """Put the upgrade in line on `target` and follow it to its end. Raises setup_queued.TooOld
+    for a machine whose mulebox has no queued upgrades, and SetupError if it did not pass."""
+    job_id = setup_queued.run(target, say, follow=True)
+    remote = _coordinator(target)
+    try:
+        body = follow(remote, job_id, say)
+    except KeyboardInterrupt:
+        _stopped(remote, job_id, say)
+        raise
+    if body["outcome"] != "passed":
+        raise setup.SetupError(f"the upgrade {job_id} ended {body['outcome']}; what the "
+                               f"installer printed: `mulebox logs {job_id}`")
+    say("the upgrade installed and its services passed their trial")

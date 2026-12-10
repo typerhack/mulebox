@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.97.0 - 2026-12-10 - minor
+- `mulebox setup <node> --when-idle` is now a tracked upgrade (M32.2): the bundle goes into the node's line as `--queued` sends it, first, and the node's waiter installs it; the dev machine follows the row, saying where it stands, and goes on with setup once it passed. No drain any more (kept only for a node older than 0.89), so the queue shows the upgrade, the strip one line, and Cancel lets the node go. Ctrl-C takes it back while it waits. client/setup_follow.py, setup.py, setup_queued.py
+- The waiter finds the node's offers while its row still holds the node (a worker restart for a new offer stops no job), and says its result again until the coordinator has it, as the coordinator may be restarting from that very upgrade; the log stays on the node if it never could. worker/upgrade_wait.py
+- The coordinator: a late ask never brings back an upgrade whose lease has run out, and `done` said again for an upgrade that ended the same way is answered as before (Sol's review). coordinator/upgrades.py
+- install.md, README and design.md (An upgrade you can watch) say so; tests for each
+
 ## 1.96.12 - 2026-12-10 - patch
 - The relay's image needs no step by hand: it is public with the repository, pulled with no login on 2026-12-10. releasing.md and M27.13 said it had to be made public once in the package's settings; that was wrong. Docs only
 

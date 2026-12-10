@@ -21,10 +21,16 @@ from mulebox.common.errors import MuleboxError
 _TOO_OLD = "invalid choice: 'upgrade-queue'"
 
 
-def run(target: str, say: setup.Say, behind: bool = False) -> str:
-    """Put the upgrade in line on `target`; its job id."""
-    say(f"checking the login to {target}")
-    setup.check_login(target)
+class TooOld(setup.SetupError):
+    """The machine's mulebox predates queued upgrades (0.89.0)."""
+
+
+def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False) -> str:
+    """Put the upgrade in line on `target`; its job id. `follow`: the caller follows it here
+    (`setup --when-idle`, client/setup_follow.py), so the hints to follow it are left out."""
+    if not follow:
+        say(f"checking the login to {target}")
+        setup.check_login(target)
     folder = f".mulebox/tmp/upgrade-{time.strftime('%Y%m%d-%H%M%S')}"
     with tempfile.TemporaryDirectory(prefix="mulebox-setup-") as local:
         bundle, _ = setup._pack(Path(local))
@@ -39,8 +45,8 @@ def run(target: str, say: setup.Say, behind: bool = False) -> str:
     out, err = done.stdout.decode(errors="replace"), done.stderr.decode(errors="replace")
     if done.exit_code != 0:
         if _TOO_OLD in err:
-            raise setup.SetupError(f"the mulebox on {target} is older than queued upgrades; "
-                                   "upgrade it once with --when-idle")
+            raise TooOld(f"the mulebox on {target} is older than queued upgrades; "
+                         "upgrade it once with --when-idle")
         raise setup.SetupError(f"{target} did not take the upgrade: {err.strip()}")
     try:
         job_id, version, *place = out.split()
@@ -50,5 +56,7 @@ def run(target: str, say: setup.Say, behind: bool = False) -> str:
     nothing = ("nothing new starts there until it is done" if not behind
                else "the jobs already waiting go first")
     say(f"upgrade to {version} is {where} on {target} as {job_id}; {nothing}")
-    say(f"follow it: mulebox status {job_id}; take it back while it waits: mulebox cancel {job_id}")
+    if not follow:
+        say(f"follow it: mulebox status {job_id}; take it back while it waits: "
+            f"mulebox cancel {job_id}")
     return job_id

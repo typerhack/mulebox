@@ -506,10 +506,12 @@ one; `--when-idle` is a bare drain since 0.63.0), and while it installed the pag
 Asked of Fable and Sol; both agreed: every upgrade one tracked job, whichever way it was sent. The
 strip keeps the effect and who and why; the row shows the progress; no sentence in both.
 - [x] M32.1 Design note and mockups, the user's pick (2026-12-10, 1.96.10)
-- [ ] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
+- [~] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
       (a full setup also the Rust programs and the gateway). Done when: on the real node, `setup pc
       --when-idle` with a job running shows the row first in line and one strip line, and Cancel
-      lets the node go.
+      lets the node go. Built 2026-12-10 (1.97.0), with tests: `--when-idle` sends the bundle into
+      the line and follows the row (client/setup_follow.py); the waiter finds offers under the row
+      and reports until acknowledged.
 - [ ] M32.3 Steps reported as they happen (prepare, send, install, restart, the 60 s trial, the
       programs), kept on the node across its own restart. Done when: during a real upgrade the
       row shows the step under way, and its result is right after the restart.
