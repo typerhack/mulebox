@@ -13,7 +13,9 @@ import { goneStore, removeFolders, storageStore } from "../../state/storage";
 import { answerStore } from "../../state/storageAnswers";
 import { TipProvider } from "../../ui/Tip";
 import { Header } from "../header/Header";
-import { OutOfStepStrip } from "../header/OutOfStep";
+import { LowReviewHost } from "../notices/LowReview";
+import { StopsLine } from "../notices/StopsLine";
+import { resetNotices } from "../notices/testing";
 import { GOING_NEXT_ID } from "./Overview";
 import { StoragePage } from "./StoragePage";
 
@@ -31,7 +33,7 @@ function serve(keeps: StorageBody["keeps"] = [], offline: string[] = []) {
 const show = (shown: StorageBody) => {
   window.location.hash = "#/storage";
   storageStore.set({ body: shown, problem: null });
-  return render(<TipProvider><Header page="storage" /><OutOfStepStrip /><StoragePage /></TipProvider>);
+  return render(<TipProvider><Header page="storage" /><StopsLine /><LowReviewHost /><StoragePage /></TipProvider>);
 };
 const question = (name = "example-docs") => screen.getByRole("group", { name: `To decide: ${name}` });
 const clean = async (name = "example-docs") => {
@@ -40,7 +42,7 @@ const clean = async (name = "example-docs") => {
 };
 
 afterEach(() => {
-  cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
+  cleanup(); resetNotices(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
   storageStore.set({ body: null, problem: null }); goneStore.set([]); answerStore.set(new Map());
 });
 
@@ -78,7 +80,7 @@ describe("an offline node that was never asked", () => {
     const made = body({}, low());
     made.nodes.push({ node: "build-2", online: false, report: report() });
     show(made);
-    fireEvent.click(within(screen.getByRole("status", { name: "Low disk space" })).getByRole("button", { name: "Review what goes" }));
+    fireEvent.click(within(screen.getByRole("status", { name: "Stops work" })).getByRole("button", { name: "Review what goes" }));
     const review = screen.getByRole("dialog", { name: "build-1" });
     const before = within(review).getAllByRole("checkbox").length;
     fireEvent.click(within(review).getAllByRole("checkbox")[2]);  // leave only fix/login ticked

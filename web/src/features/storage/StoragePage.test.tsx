@@ -8,7 +8,9 @@ import { storageHref, type StorageTab } from "../../lib/storageTabs";
 import { body, low, report } from "../../lib/storage.testing";
 import { goneStore, storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
-import { OutOfStepStrip } from "../header/OutOfStep";
+import { LowReviewHost } from "../notices/LowReview";
+import { StopsLine } from "../notices/StopsLine";
+import { resetNotices } from "../notices/testing";
 import { StoragePage } from "./StoragePage";
 
 // The server: every POST is kept; a removal is done at once; a keep answers the new marks.
@@ -26,14 +28,14 @@ function serve(keeps: StorageBody["keeps"] = []) {
 const show = (shown: StorageBody, tab: StorageTab = "projects") => {
   window.location.hash = storageHref(tab);
   storageStore.set({ body: shown, problem: null });
-  return render(<TipProvider><OutOfStepStrip /><StoragePage /></TipProvider>);
+  return render(<TipProvider><StopsLine /><LowReviewHost /><StoragePage /></TipProvider>);
 };
 const rowOf = (text: string) => screen.getAllByText(text)[0].closest(".keep-row") as HTMLElement;
 const openProject = (name: string) => fireEvent.click(within(rowOf(name)).getByRole("button", { expanded: false }));
 
 afterEach(() => {
   cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
-  storageStore.set({ body: null, problem: null }); goneStore.set([]);
+  storageStore.set({ body: null, problem: null }); goneStore.set([]); resetNotices();
 });
 
 describe("the Storage page", () => {
@@ -151,10 +153,10 @@ describe("the Storage page", () => {
 });
 
 describe("a node under its reserve", () => {
-  it("says so in the strip and lets the owner decide what goes", async () => {
+  it("says so in the line kept in sight and lets the owner decide what goes", async () => {
     const posts = serve();
     show(body({}, low()));
-    const strip = screen.getByRole("status", { name: "Low disk space" });
+    const strip = screen.getByRole("status", { name: "Stops work" });
     expect(strip.textContent).toContain("build-1 has 44.0 GB free, 5.0 GB under its reserve of 49.0 GB.");
     fireEvent.click(within(strip).getByRole("button", { name: "Review what goes" }));
     const review = screen.getByRole("dialog", { name: "build-1" });
@@ -172,6 +174,6 @@ describe("a node under its reserve", () => {
 
   it("says nothing while every node is above its reserve", () => {
     show(body({}, report()));
-    expect(screen.queryByRole("status", { name: "Low disk space" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "Stops work" })).toBeNull();
   });
 });

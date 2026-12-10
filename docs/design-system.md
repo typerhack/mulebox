@@ -227,6 +227,25 @@ Drawn in the specimen, in both themes:
   track stays as it is. It is not load: one solid fill in both meter styles, and no warning at
   80% (`web/src/features/jobs/DownloadMeter.tsx`).
 - Warning strip (amber) and danger strip (red), each with its fix.
+- Notices in one place (the user's picks, 2026-12-11, of
+  [design-system/m33/notices.html](design-system/m33/notices.html): a panel from a mark, two marks
+  in the header, Storage's questions in both places). The notices mark stands in the header on
+  every page: the worst level's icon and the count of what waits, `octagon-alert` in
+  `--status-danger`, `triangle-alert` in `--status-warning`, `bell` in ink with the count when
+  only someone's own choices wait (a pause, a hold), and a quiet `bell` with no box when nothing
+  does. It opens a panel (`--pop-width` times 1.2, the screen's width under 760px) listing every
+  notice under "Stops work", "To answer", "To know" and "Done lately", the last not counted. A
+  notice is its icon, what is the case in bold, what to do in `--text-2`, who asked where it
+  matters, and its buttons under the words; `x` hides one that may be hidden until the next
+  day, and it comes back at once if its level rises. Only what stops work stays on the page:
+  one line above the top row in its level's strip colours (a pause in `--surface-2`), with its
+  action, and a count of the others that opens the panel. What just happened is a toast at the
+  bottom right (`--surface-1`, a hairline, `--shadow-2`, `circle-check` in `--status-passed`),
+  with Undo where there is one; it goes by itself after 8 s, not under the pointer or the focus.
+  Left of the notices mark, the route mark of remote access (M27.10): `globe` and "Away until
+  21:30" in ink, `unplug` and "Relay unreachable" in the warning strip's colours; the whole
+  sentence from 1361px, one word under it, the icon alone on a phone; absent with no route
+  (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).
 - A running job's verdict (the user's pick of three, 2026-11-15;
   [design-system/stuck/](design-system/stuck/index.html), option B; design.md, A job that looks
   stuck): one line across the foot of its card, above a hairline, with the verdict's icon in its

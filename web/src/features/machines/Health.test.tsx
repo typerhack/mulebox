@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { tokenStore } from "../../lib/api";
 import { TipProvider } from "../../ui/Tip";
-import { CheckNow, HealthLines, HealthUnder } from "./Health";
+import { NoticeRow } from "../notices/NoticeRow";
+import { CheckNow, HealthUnder, healthNotices } from "./Health";
 import { shownState, slotsText } from "./parts";
 import { machine } from "./testing";
 
@@ -20,8 +21,10 @@ describe("a node that rests, on the page", () => {
     expect(slotsText(resting)).toBe("takes no job");
   });
 
-  it("says the problem once in the strip, with its fix and Storage, and no 10% line beside it", () => {
-    render(<TipProvider><ul><HealthLines machines={[resting]} /></ul></TipProvider>);
+  it("says the problem once in its notice, which stops work, with its fix and Storage, and no 10% line beside it", () => {
+    const notices = healthNotices([resting]);
+    expect(notices.map((n) => [n.group, n.level, n.hideable])).toEqual([["stops", "danger", false]]);
+    render(<TipProvider><ul>{notices.map((n) => <NoticeRow key={n.id} notice={n} />)}</ul></TipProvider>);
     expect(screen.getByText("build-2 is resting and takes no job.")).toBeTruthy();
     expect(screen.getByText(/^1.2 GB free on the disk/)).toBeTruthy();
     expect(screen.getByText(/^Free space on build-2:/)).toBeTruthy();  // a sentence: capitalised
@@ -31,7 +34,9 @@ describe("a node that rests, on the page", () => {
   });
 
   it("warns of a disk under 10% long before a rest", () => {
-    render(<ul><HealthLines machines={[machine({ disk_free: 21e9, disk_total: 250e9 })]} /></ul>);
+    const notices = healthNotices([machine({ disk_free: 21e9, disk_total: 250e9 })]);
+    expect(notices.map((n) => [n.group, n.level, n.hideable])).toEqual([["know", "warning", true]]);
+    render(<TipProvider><ul>{notices.map((n) => <NoticeRow key={n.id} notice={n} />)}</ul></TipProvider>);
     expect(screen.getByText("build-2 has 21.0 GB free of 250.0 GB, under 10%.")).toBeTruthy();
   });
 

@@ -1,5 +1,6 @@
-// The page: the header, the out-of-step strip, the strip of pauses and the grey strip of answered requests, the top row that every page keeps, and under
-// it the view the hash names.
+// The page: the header with its marks, the one line kept in sight for what stops work, the top
+// row that every page keeps, and under it the view the hash names. Every other notice is in the
+// panel the header's mark opens (features/notices/); what just happened is a toast.
 
 import { useEffect } from "react";
 
@@ -7,15 +8,16 @@ import { useRoute } from "./lib/router";
 import { startLive } from "./state/live";
 import { startStorage } from "./state/storage";
 import { startAsks } from "./state/asks";
+import { followHidden } from "./state/notices";
 import { AskWindowHost } from "./features/asks/AskWindow";
-import { CalmStrip } from "./features/asks/CalmStrip";
 import { Header } from "./features/header/Header";
-import { OutOfStepStrip } from "./features/header/OutOfStep";
-import { PauseStrip } from "./features/pauses/PauseStrip";
 import { HistoryPage } from "./features/history/HistoryPage";
 import { JobPage } from "./features/job/JobPage";
 import { JobsBox } from "./features/jobs/JobsBox";
 import { MachinesPage } from "./features/machines/MachinesPage";
+import { LowReviewHost } from "./features/notices/LowReview";
+import { StopsLine } from "./features/notices/StopsLine";
+import { Toasts } from "./features/notices/Toasts";
 import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
 import { UsagePage } from "./features/usage/UsagePage";
@@ -27,13 +29,12 @@ export function App() {
   useEffect(() => startLive(), []);
   useEffect(() => startStorage(), []);
   useEffect(() => startAsks(), []);
+  useEffect(() => followHidden(), []);
   return (
     <TipProvider>
       <Header page={route.page} />
       <main className="grid gap-gap px-gutter pt-gap pb-7">
-        <OutOfStepStrip />
-        <PauseStrip />
-        <CalmStrip />
+        <StopsLine />
         <TopRow />
         {route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />
           : route.page === "machines" ? <MachinesPage />
@@ -44,6 +45,8 @@ export function App() {
                   : <JobsBox />}
       </main>
       <AskWindowHost />
+      <LowReviewHost />
+      <Toasts />
     </TipProvider>
   );
 }

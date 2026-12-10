@@ -1,0 +1,38 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { clockTime } from "../../lib/format";
+import { routeWords } from "../../lib/route";
+import { routeStore } from "../../state/route";
+import { TipProvider } from "../../ui/Tip";
+import { Header } from "./Header";
+import { RouteMark } from "./RouteMark";
+
+afterEach(() => { cleanup(); routeStore.set(null); });
+
+describe("the remote-access route mark", () => {
+  it("is absent while the node reports no route, which is every node today", () => {
+    render(<TipProvider><Header page="queue" /></TipProvider>);
+    expect(screen.queryByRole("link", { name: /Open Remote access/ })).toBeNull();
+  });
+
+  it("says away mode and its end in words, before the notices mark, and leads to Remote access", () => {
+    const until = Date.now() / 1000 + 3600;
+    routeStore.set({ state: "away", until });
+    render(<TipProvider><Header page="queue" /></TipProvider>);
+    const mark = screen.getByRole("link", { name: `Away until ${clockTime(until)}. Open Remote access` });
+    expect(mark.getAttribute("href")).toBe("#/remote");
+    expect(mark.textContent).toContain(`Away until ${clockTime(until)}`);
+    const notices = screen.getByRole("button", { name: /^Notices: / });
+    expect(mark.compareDocumentPosition(notices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("turns amber when the relay cannot be reached, and is its icon alone on a phone", () => {
+    expect(routeWords({ state: "unreachable" })).toEqual({ long: "Relay unreachable", short: "Unreachable", look: "warning" });
+    expect(routeWords({ state: "unknown" }).long).toBe("Relay status unknown");
+    render(<TipProvider><RouteMark route={{ state: "unreachable" }} phone /></TipProvider>);
+    const mark = screen.getByRole("link", { name: "Relay unreachable. Open Remote access" });
+    expect(mark.textContent).toBe("");
+    expect(mark.className).toContain("bg-warning-soft");
+  });
+});

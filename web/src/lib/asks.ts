@@ -23,7 +23,7 @@ export type AgentsOption = "ask" | "allow";
 export interface AsksBody { asks: Ask[]; changes: Change[]; agents: AgentsOption; editable: boolean; change_id?: string }
 
 export const readAsks = (history = 50) => getJson<AsksBody>(`/api/asks?history=${history}`);
-export const sendAnswer = (node: string, approve: boolean, more: { value?: string; note?: string } = {}) =>
+export const sendAnswer = (node: string, approve: boolean, more: { value?: string; note?: string; setting?: string } = {}) =>
   post<AsksBody>("/api/asks", { action: "answer", approve, node, ...more });
 export const sendUndo = (change: string) => post<AsksBody>("/api/asks", { action: "undo", change });
 export const sendAgents = (option: AgentsOption) => post<AsksBody>("/api/asks", { action: "agents", option });

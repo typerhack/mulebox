@@ -1,0 +1,40 @@
+// Every notice on the page, in the panel's order: what stops work, what waits for an answer,
+// what is to know, what was done lately. One list, read by the header's mark (the count and
+// the worst level), the panel, and the line kept in sight for what stops work.
+
+import { GROUPS, rankOf, split, tally, type Tally } from "../../lib/notices";
+import { pausesOf } from "../../lib/pauses";
+import { lowNodes } from "../../lib/storage";
+import { useStore } from "../../lib/store";
+import { decidedStore, useAllowed, useWaiting } from "../../state/asks";
+import { tickStore, useMachines, useQueue } from "../../state/live";
+import { doneStore, hiddenStore } from "../../state/notices";
+import { useStorage } from "../../state/storage";
+import { askNotices } from "../asks/AskNotices";
+import { doneNotices } from "../asks/DoneNotices";
+import { healthNotices } from "../machines/Health";
+import { pauseNotices } from "../pauses/PauseNotices";
+import type { Notice } from "./NoticeRow";
+import { idleNotices, lowNotices, offlineNotices, stepNotices } from "./sources";
+
+export interface Notices { shown: Notice[]; put: Notice[]; tally: Tally }
+
+export function useNotices(): Notices {
+  const panel = useMachines(), machines = panel?.machines ?? [];
+  const snapshot = useQueue();
+  const { body } = useStorage();
+  const waiting = useWaiting(), allowed = useAllowed();
+  const decided = useStore(decidedStore), said = useStore(doneStore), hidden = useStore(hiddenStore);
+  useStore(tickStore);   // a hidden notice comes back when its day comes
+  const all = [
+    ...healthNotices(machines), ...offlineNotices(machines), ...lowNotices(lowNodes(body)),
+    ...askNotices(waiting), ...idleNotices(body),
+    ...stepNotices(panel?.notices ?? []), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
+    ...doneNotices(decided, allowed, said),
+  ];
+  const order = GROUPS.map((group) => group.id);
+  // Within a group the worse comes first; otherwise each source's own order holds.
+  const sorted = [...all].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || rankOf(b.level) - rankOf(a.level));
+  const { shown, put } = split(sorted, hidden, Date.now() / 1000);
+  return { shown, put, tally: tally(shown) };
+}

@@ -14,6 +14,7 @@ import { placeOf } from "../../lib/order";
 import { pausedBy, pausesOf } from "../../lib/pauses";
 import type { Job } from "../../lib/types";
 import { useHeard, useMachines, useQueue } from "../../state/live";
+import { openNotices } from "../../state/notices";
 import { WithCode } from "../../ui/Code";
 import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
@@ -89,19 +90,13 @@ function Place({ job }: { job: Job }) {
 
 // A waiting row: its real queue position, the job, why it waits, why it stands there, how long
 // it has waited, the four move arrows as one group, and the three dots.
-// A job a node's checks hold back says so in four words, leading to the strip that has the
+// A job a node's checks hold back says so in four words, leading to the notices, which have the
 // node's sentence and fix (the user's pick, option B of design-system/resting/).
 function Held({ job }: { job: Job }) {
   const words = heldWords(job, useMachines()?.machines ?? []);
   if (!words) return null;
-  const show = (event: React.MouseEvent) => {
-    event.preventDefault();
-    const strip = document.getElementById("out-of-step");
-    strip?.scrollIntoView({ block: "start" });
-    strip?.focus({ preventScroll: true });
-  };
   return (
-    <a href="#out-of-step" onClick={show} className="inline-flex basis-full items-center gap-1 text-sm font-medium">
+    <a href="#notices" onClick={openNotices} className="inline-flex basis-full items-center gap-1 text-sm font-medium">
       <Bed aria-hidden className="status-icon size-icon-s text-danger" /><span>{words}</span>
     </a>
   );

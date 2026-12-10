@@ -1,6 +1,6 @@
 // What the request tests share: requests and history rows as the coordinator sends them, a
-// node's storage report around them, a stand-in server that keeps every POST, and the strips
-// with their window on a page. Every name is an example.
+// node's storage report around them, a stand-in server that keeps every POST, and the notices
+// with their mark and window on a page. Every name is an example.
 
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
@@ -9,13 +9,14 @@ import { tokenStore } from "../../lib/api";
 import type { Ask, AsksBody, Change } from "../../lib/asks";
 import { reply } from "../../lib/heldServer.testing";
 import { GB, NOW, body, report } from "../../lib/storage.testing";
-import { asksStore, decidedStore, gotItStore, reviewStore, undoneStore } from "../../state/asks";
+import { answeringStore, asksStore, decidedStore, gotItStore, reviewStore, settlingStore, undoneStore } from "../../state/asks";
 import { machinesStore } from "../../state/live";
 import { storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
-import { OutOfStepMark, OutOfStepStrip } from "../header/OutOfStep";
+import { NoticesMark } from "../notices/NoticesMark";
+import { OpenNotices, resetNotices } from "../notices/testing";
+import { Toasts } from "../notices/Toasts";
 import { AskWindowHost } from "./AskWindow";
-import { CalmStrip } from "./CalmStrip";
 
 export const request = (more: Partial<Ask> = {}): Ask => ({
   id: "ask-1", node: "build-1", setting: "max_size", value: "30GB", project: "example-app", client: "alice-laptop",
@@ -33,7 +34,7 @@ export const asksBody = (more: Partial<AsksBody> = {}): AsksBody => ({ asks: [],
 // build-1 holds 16.4 GB of 20 GB, its disk 61 GB free of 490 GB with a floor of 49 GB.
 export function lay(asks: Ask[], allowed: Change[] = []) {
   machinesStore.set({ machines: [], total: 0, online: 0, free_slots: 0, notices: [], asks, allowed });
-  const made = report({ disk: { total: 490 * GB, free: 61 * GB, reserve: 49 * GB }, held: 16.4 * GB,
+  const made = report({ disk: { total: 490 * GB, free: 61 * GB, reserve: 49 * GB }, held: 16.4 * GB, idle: [],
                         policy: { ...report().policy, max_size: "20GB" } });
   storageStore.set({ body: body({}, made), problem: null });
 }
@@ -52,7 +53,7 @@ export function serve(after: AsksBody = asksBody({ change_id: "chg-9" }), first:
 }
 
 export const page = () => render(
-  <TipProvider><OutOfStepMark /><OutOfStepStrip /><CalmStrip /><AskWindowHost /></TipProvider>,
+  <TipProvider><NoticesMark /><OpenNotices /><Toasts /><AskWindowHost /></TipProvider>,
 );
 
 export function reset() {
@@ -66,4 +67,7 @@ export function reset() {
   undoneStore.set(new Set());
   gotItStore.set(new Set());
   reviewStore.set(null);
+  settlingStore.set(false);
+  answeringStore.set(new Set());
+  resetNotices();
 }

@@ -230,6 +230,21 @@
   }
   .pop > .pop-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
+  /* The notices panel hangs under its mark in the header, which is its host: wider than other
+     panels, inside the gutters, and the screen's width on a phone, where the mark is not the
+     bar's last thing. Toasts stand at the window's bottom right, over the page. */
+  .notices-mark { anchor-name: --notices-mark; }
+  .pop.notices-pop { top: calc(100% + var(--space-1)); right: var(--gutter);
+    width: min(var(--spacing-pop-wide), 100% - var(--gutter) * 2);
+    max-height: min(var(--spacing-pop-tall), 100vh - var(--spacing-head) - var(--space-4)); }
+  @supports (anchor-name: --notices-mark) {
+    .pop.notices-pop { position-anchor: --notices-mark;
+      top: calc(anchor(bottom, 100%) + var(--space-1)); right: max(var(--gutter), anchor(right, var(--gutter))); }
+  }
+  .pop.notices-pop { @variant max-md { right: var(--gutter); left: var(--gutter); width: auto; } }
+  .toasts { position: fixed; z-index: 15; right: var(--gutter); bottom: var(--space-4); display: grid; gap: var(--space-2);
+    width: min(var(--spacing-col-xl), 100% - var(--gutter) * 2); }
+
   /* The rules of the line as a ladder, strongest first: rank, icon, what it does, its control. */
   .ladder > li { display: grid; grid-template-columns: var(--space-3) auto minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-2) 0;

@@ -203,7 +203,7 @@ says how old.
 - **One copy for the whole page.** `state/storage.ts` reads `/api/storage` when the page opens and
   every minute while it is in view, and again after a change. The Storage page, the Disk panel's
   line ("Storage: mulebox holds 76.3 GB"), the count on the header's Storage entry and the
-  low-space line of the strip all read it.
+  low-space notice all read it.
 - **The page** shows the node the top row shows (a picker when there is more than one). On top, on
   every tab: its disk as one ruler (what mulebox holds by kind, everything else on the disk, free
   space, the reserve hatched at the end), whose legend is also the index (each kind mulebox holds
@@ -279,7 +279,8 @@ says how old.
   only shows.
 - **Notices.** An idle project (`idle`, not `kept`) asks on its own row, and the header's Storage
   entry counts such projects. A node with `short` set (under its reserve, nothing left for the
-  rules) gets a line in the out-of-step strip on every page, counted in the header's mark; its
+  rules) is a notice that stops work: the line kept in sight on every page, counted in the header's
+  notices mark (below, Notices in one place); its
   button opens the review window: `short.folders`, oldest first, the `stays` ones ticked until
   they cover `short.need`, a `latest` one offered unticked, a `kept` one not offered. Each ticked
   folder is removed with its own `POST /api/storage/remove`.
@@ -376,11 +377,25 @@ The panel feeds the Machines box, the lanes above and `/api/machines`.
   offers none. They are job slots, not spare CPU; per-machine load is M5.3.
 - A worker that is gone for good stays listed as offline until removing workers exists
   (M5.2).
-- **Out of step** (`dashboard/notices.py`, `web/src/features/header/OutOfStep.tsx`): `notices`, a list of `kind`
+- **Out of step** (`dashboard/notices.py`, `web/src/features/notices/sources.tsx`): `notices`, a list of `kind`
   (`worker`, `client`, `skill`), `level` (`danger` for a worker, as jobs can fail; `warning` for
-  a dev machine), `name`, `text` and `fix`, dangers first. Shown as a strip above the panels in its
-  worst level's colour, and as a mark with the count in the header that brings the strip into
-  view; both hidden while empty. A notice is an online worker on another mulebox than the coordinator,
+  a dev machine), `name`, `text` and `fix`, dangers first. Each is a notice under "To know" in the
+  notices panel, with a button that copies the fix's command; a dev machine's can be hidden.
+- **Notices in one place** (M33.6, `web/src/features/notices/`; no route of its own): the page
+  builds every notice from what it already reads, and the header's mark counts them. Stops work:
+  a machine whose `health.resting` is set, a storage node with `short`, a `node` pause, the pause
+  of the last node that takes jobs, every machine `offline`. To answer: `asks`, and Storage's
+  idle projects. To know: `notices`, a machine with health problems that does not rest, a disk
+  under 10% free, every other entry of the queue's `pauses`. Done lately, not counted: answers
+  given on this page until the node took them, `allowed`, and what this page did that no route
+  keeps (a boost's `boost_taken_from`). Only what stops work stays on the page, as one line
+  above the top row. Hiding a notice is kept in this browser (`mulebox.notices.hidden`, added to
+  what other tabs wrote, which each tab follows) until the next day, or until its level rises; a
+  pause is hidden by its start, so a new pause of the same thing shows. The mark counts requests,
+  not rows: three requests folded into one notice count three. An answer to a request names its
+  `setting`, and the page sends none while one for the same requests travels or once they are
+  answered. The remote-access route mark beside it reads nothing yet:
+  no route reports the relay's state (M27.10). A notice is an online worker on another mulebox than the coordinator,
   a dev machine seen in the last 14 days on another mulebox than the node, or a dev machine
   whose skill differs from its mulebox's. Dev machines say their `client_version`, `skill`
   (`current`, `out_of_date`, `none`) and `client_install` (`checkout`, `pipx`, `uv`, `other`) with
@@ -551,12 +566,12 @@ Bad numbers in `limit` or `before` give 400. An unusable offset or event id is i
 Rules: docs/design.md, Agents asking for more space. The machines panel of the live stream carries
 `asks` (requests that wait, each `{id, node, setting, value, reason, project, job_id, client,
 asked_at, state, answer, change_id}`) and `allowed` (settings history rows applied without asking
-in the last day), so the strip shows them within seconds. A waiting request is an amber line in
-the strip under the header, on every page, with Approve (at the largest value asked for that node),
-Review and Decline; from three, one line with the count and Review all. Review opens a window
+in the last day), so the notices show them within seconds. A waiting request is a notice under
+"To answer" in the panel of the header's notices mark, on every page, with Approve (at the largest value asked for that node),
+Review and Decline; from three, one notice with the count and Review all. Review opens a window
 with the reason, who asked, the space bar (held, the limit now, the part a yes adds, the 80% mark)
-and another value. An answered request stays in the strip, with Undo, until the node has taken
-it. An `allowed` row is a grey line with Undo and Got it, which hides it in this browser. The
+and another value. An answer is said in a toast, with Undo, and stays under "Done lately" until
+the node has taken it. An `allowed` row is a line there with Undo and Got it, which hides it in this browser. The
 header's Agents button opens the Agents window: Ask me first or Allow, and record it. The Storage
 page shows the settings history under the cleanup history, with Undo on a row that is `undoable`.
 

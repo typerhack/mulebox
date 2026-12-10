@@ -89,7 +89,9 @@ export function CleanConfirm({ body, project, folder, reset, busy, problem, onRe
             : reset ? "Refused while a job of the project runs." : "A folder is refused while a job runs in it."}
         </p>
         <Button tone="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
-        <Button tone="danger" disabled={busy || nothing} onClick={onRemove}>
+        {/* Its words wrap where the room is a narrow phone's (the question among the notices). */}
+        <Button tone="danger" disabled={busy || nothing} onClick={onRemove}
+          className="h-auto! min-h-ctl max-w-full py-1 text-left whitespace-normal! touch:min-h-ctl-touch">
           <Trash2 aria-hidden className="size-icon-s" />
           {busy ? "Removing" : one ? "Remove the folder" : reset ? "Remove the whole project" : `Remove ${plural(goes.length, "folder")}`}
         </Button>

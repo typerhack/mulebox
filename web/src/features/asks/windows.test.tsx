@@ -5,11 +5,12 @@ import { NOW } from "../../lib/storage.testing";
 import { TipProvider } from "../../ui/Tip";
 import { AgentsButton } from "./Agents";
 import { SettingsHistory } from "./SettingsHistory";
+import { group } from "../notices/testing";
 import { asksBody, change, lay, page, request, reset, serve } from "./testing";
 
 afterEach(() => { cleanup(); reset(); });
 const review = () => {
-  fireEvent.click(within(screen.getByRole("status", { name: "Requests from agents" })).getByRole("button", { name: "Review" }));
+  fireEvent.click(within(group("To answer")).getByRole("button", { name: "Review" }));
   return screen.getByRole("dialog", { name: "Request for more space" });
 };
 
@@ -29,7 +30,7 @@ describe("the review window", () => {
     expect(dialog.textContent).toContain("28 GB is the most that stays clear of it.");
   });
 
-  it("approves at another value: the stepper sets the number Approve sends, and the strip says so", async () => {
+  it("approves at another value: the stepper sets the number Approve sends, and Done lately says so", async () => {
     const posts = serve();
     lay([request()]);
     page();
@@ -39,8 +40,8 @@ describe("the review window", () => {
     expect(dialog.textContent).toContain("asked: 30.0 GB");
     expect(dialog.textContent).toContain("Even filled to the limit, the disk keeps 52.4 GB free, above its floor of 49.0 GB.");
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Approve 25.0 GB" })); });
-    expect(posts).toEqual([{ action: "answer", approve: true, node: "build-1", value: "25GB" }]);
-    expect(screen.getByRole("status", { name: "Answered and allowed" }).textContent).toContain(
+    expect(posts).toEqual([{ action: "answer", approve: true, node: "build-1", value: "25GB", setting: "max_size" }]);
+    expect(group("Done lately").textContent).toContain(
       "Approved at 25.0 GB, not the 30.0 GB asked. build-1 takes it with its next check-in; the agent reads the answer in its next command.");
     expect(within(dialog).getByRole("status").textContent).toContain("Approved at 25.0 GB");
   });
@@ -53,7 +54,7 @@ describe("the review window", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     fireEvent.change(within(dialog).getByRole("textbox", { name: "A note for the agent, optional" }), { target: { value: "Clean first" } });
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Decline with the note" })); });
-    expect(posts).toEqual([{ action: "answer", approve: false, node: "build-1", note: "Clean first" }]);
+    expect(posts).toEqual([{ action: "answer", approve: false, node: "build-1", note: "Clean first", setting: "max_size" }]);
     expect(within(dialog).getByRole("status").textContent).toContain("Declined: the limit stays 20.0 GB.");
   });
 });

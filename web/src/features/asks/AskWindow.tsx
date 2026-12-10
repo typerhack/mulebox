@@ -1,7 +1,7 @@
 // The review window for agents' requests: one node's requests with the reason, who asked and
 // the space bar; with several nodes, a list grouped by node, each answered with its own disk in
 // view. The groups are the ones the owner opened, so an answered card stays to say what was
-// decided while the strip drops its request.
+// decided while the notices drop its request.
 
 import { HardDrive } from "lucide-react";
 import { useMemo, type RefObject } from "react";

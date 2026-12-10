@@ -11,6 +11,7 @@ import { holdNode, holder } from "./hold";
 import { RUNNING, WAITING, jobHref, plural, safeUrl } from "./format";
 import { go } from "./router";
 import type { Job, MachinesPanel, QueueSnapshot } from "./types";
+import { sayBoost } from "../state/boost";
 import { copyText } from "../ui/Copy";
 import type { MenuGroups, MenuItem } from "../ui/Menu";
 
@@ -18,6 +19,8 @@ const item = (id: string, Icon: LucideIcon, label: string, hint: string, run: Me
               danger: { sure?: string } | null = null): MenuItem =>
   ({ id, Icon, label, hint, run, danger: Boolean(danger), sure: danger?.sure });
 const control = (job: Job, action: JobAction) => () => controlJob(job.job_id, action);
+// A boost that took another job's says so (state/boost.ts): the queue redrawn alone does not.
+const boostIt = (job: Job) => async () => sayBoost(job, await controlJob(job.job_id, "boost"));
 // One running job per machine is boosted (coordinator/job_control.py): boosting takes it over.
 const BOOST_RUNNING = "Gets the CPU and disk first and takes over any boost there; nothing new starts beside it";
 
@@ -45,7 +48,7 @@ function runnerGroups(job: Job, total: number, open: MenuItem): MenuGroups {
   const boost = job.boost
     ? item("calm", Minus, "End boost", "Shares the machine again", control(job, "normal"))
     : item("boost", Zap, "Boost", running ? BOOST_RUNNING : "Goes first, then gets its machine to itself",
-           control(job, "boost"));
+           boostIt(job));
   const github = run && item("github", ExternalLink, "Open on GitHub", "The run, its steps and its output there",
                              () => { window.open(run, "_blank", "noopener"); });
   const cancel = run && item("cancel", X, "Cancel on GitHub", "Asks GitHub to cancel the run; the slot frees",
@@ -93,7 +96,7 @@ export function jobGroups(job: Job, total: number): MenuGroups {
   const boost = job.boost
     ? item("calm", Minus, "End boost", "Shares the machine again", control(job, "normal"))
     : item("boost", Zap, "Boost", running ? BOOST_RUNNING : "Goes first, then gets its machine to itself",
-           control(job, "boost"));
+           boostIt(job));
   return [[hold], inLine(job, total), [boost, open],
           [item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {})]];
 }

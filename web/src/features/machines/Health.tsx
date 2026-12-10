@@ -1,8 +1,8 @@
-// A node's own checks on the page (docs/design.md, A node that rests; lib/health.ts). The
-// strip says each problem once, with the node's fix and Check now; a node with one part down
-// gets a small triangle beside its name; the Machines page a second row under the node.
+// A node's own checks on the page (docs/design.md, A node that rests; lib/health.ts). A notice
+// says each problem once, with the node's fix and Check now (features/notices/); a node with one
+// part down gets a small triangle beside its name; the Machines page a second row under the node.
 
-import { HardDrive, OctagonAlert, Stethoscope, TriangleAlert } from "lucide-react";
+import { Bed, HardDrive, OctagonAlert, Stethoscope, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { controlMachine, problemText, tokenStore } from "../../lib/api";
@@ -15,6 +15,7 @@ import { Button, LinkButton } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 import { cx } from "../../ui/cx";
 import { Tip } from "../../ui/Tip";
+import { NoticeBody, type Notice } from "../notices/NoticeRow";
 
 const ANSWER_WAIT_MS = 60_000;  // the node answers at its next claim or heartbeat, then checks
 
@@ -63,10 +64,10 @@ export function CheckNow({ machine, children }: { machine: Machine; children?: R
   );
 }
 
-// Option B's mark: a node that holds back Docker or Xcode, with the strip above saying why.
+// Option B's mark: a node that holds back Docker or Xcode; its notice says why.
 export function HealthMark({ machine }: { machine: Machine }) {
   if (!isSick(machine) || isResting(machine)) return null;
-  const text = `${headline(machine)}: see the strip above`;
+  const text = `${headline(machine)}: its notice in the header says why`;
   return (
     <Tip text={text}>
       <span role="img" aria-label={headline(machine)} className="inline-grid place-items-center">
@@ -97,45 +98,32 @@ const OpenStorage = () => (
   <LinkButton href="#/storage"><HardDrive aria-hidden className="size-icon-s" />Open Storage</LinkButton>
 );
 
-// The strip's lines: a node that rests or holds something back, then a disk under 10% free.
-export function healthCount(machines: Machine[]): number {
-  return machines.filter((m) => isSick(m) || lowDisk(m)).length;
-}
-export const anyResting = (machines: Machine[]) => machines.some(isResting);
-
-export function HealthLines({ machines }: { machines: Machine[] }) {
-  return (
-    <>
-      {machines.filter(isSick).map((m) => {
-        const resting = isResting(m), Icon = resting ? OctagonAlert : TriangleAlert;
-        return (
-          <li key={`health-${m.name}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Icon aria-hidden className={cx("status-icon size-icon flex-none self-start mt-px", resting ? "text-danger" : "text-warning")} />
-            <p className="min-w-0 flex-1 basis-col-l">
-              <strong className="font-semibold">{headline(m)}.</strong>{" "}
-              <Problems machine={m} />
-              <span className="text-ink-2"> Since {clockTime(since(m))}.</span>
-            </p>
-            <CheckNow machine={m}>{hasDisk(m) && <OpenStorage />}</CheckNow>
-          </li>
-        );
-      })}
-      {machines.map((m) => ({ m, low: lowDisk(m) })).filter(({ low }) => low).map(({ m, low }) => (
-        <li key={`disk-${m.name}`} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <TriangleAlert aria-hidden className="status-icon size-icon flex-none self-start mt-px text-warning" />
-          <p className="min-w-0 flex-1 basis-col-l">
-            <strong className="font-semibold">
-              {m.name} has {bytes(low!.free)} free{low!.total ? ` of ${bytes(low!.total)}` : ""}, under {low!.total && low!.total * 0.1 > 10e9 ? "10%" : "10 GB"}.
-            </strong>{" "}
-            <span className="text-ink-2">
-              Its cleanup runs first. Under {bytes(healthOf(m)?.min_free ?? 5e9)} it rests and takes no job.
-            </span>
-          </p>
-          <OpenStorage />
-        </li>
-      ))}
-    </>
-  );
+// The notices of nodes' own checks: a node that rests stops work; one that holds a part back,
+// and a disk under 10% free long before a node rests, are to know.
+export function healthNotices(machines: Machine[]): Notice[] {
+  const sick = machines.filter(isSick).map((m): Notice => {
+    const resting = isResting(m);
+    return {
+      id: `health:${m.name}`, group: resting ? "stops" : "know", level: resting ? "danger" : "warning", hideable: !resting,
+      Icon: resting ? Bed : TriangleAlert,
+      content: (
+        <NoticeBody head={`${headline(m)}.`} rest={<><Problems machine={m} /> Since {clockTime(since(m))}.</>}>
+          <CheckNow machine={m}>{hasDisk(m) && <OpenStorage />}</CheckNow>
+        </NoticeBody>
+      ),
+    };
+  });
+  const low = machines.map((m) => ({ m, low: lowDisk(m) })).filter(({ low }) => low).map(({ m, low }): Notice => ({
+    id: `disk:${m.name}`, group: "know", level: "warning", hideable: true, Icon: TriangleAlert,
+    content: (
+      <NoticeBody
+        head={`${m.name} has ${bytes(low!.free)} free${low!.total ? ` of ${bytes(low!.total)}` : ""}, under ${low!.total && low!.total * 0.1 > 10e9 ? "10%" : "10 GB"}.`}
+        rest={`Its cleanup runs first. Under ${bytes(healthOf(m)?.min_free ?? 5e9)} it rests and takes no job.`}>
+        <OpenStorage />
+      </NoticeBody>
+    ),
+  }));
+  return [...sick, ...low];
 }
 
 // The Machines page's second row (option A's): always open, the problem, the fix, Check now.

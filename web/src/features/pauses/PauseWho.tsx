@@ -24,7 +24,8 @@ export function PauseWho({ pause }: { pause: Pause }) {
       </span>
       {by.machine && <span className={PART}><Laptop aria-hidden className="size-icon-s flex-none" />{by.machine}</span>}
       {by.from && <span className={PART}><Folder aria-hidden className="size-icon-s flex-none" />run from {by.from}</span>}
-      {time && <span className={`${PART} num`}><Timer aria-hidden className="size-icon-s flex-none" />{time}</span>}
+      {/* The times may wrap: a row on a narrow phone is shorter than "since ..., ends by itself at ...". */}
+      {time && <span className={`${PART} num whitespace-normal!`}><Timer aria-hidden className="size-icon-s flex-none" />{time}</span>}
     </div>
   );
 }

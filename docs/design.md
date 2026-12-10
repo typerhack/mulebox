@@ -1065,8 +1065,9 @@ setting: the agent asks for them, and every change is recorded.
   Agents window): "Ask me first", as installed, keeps a request waiting for the owner's answer;
   "Allow, and record it" applies it at once (many owners trust their agents). Either way it is in
   the settings history.
-- **The answer**, on the dashboard's strip under the header (option A of the mockups in
-  design-system/approvals/, the user's pick): Approve, Decline with an optional note, or another
+- **The answer**, among the dashboard's notices, under "To answer" (first a strip under the
+  header, option A of the mockups in design-system/approvals/, the user's pick; in the notices
+  panel since M33.6): Approve, Decline with an optional note, or another
   value; or `mulebox storage approve|decline`. Several requests for one setting of one node get
   one answer, offered at the largest value asked. A yes goes to the node as the owner's own
   change would (node_settings.change), on its next check-in.
@@ -1485,10 +1486,11 @@ never only a refusal: it says what is wrong and what the agent can do about it.
   a waiting job's reason in `status`, `queue` and `events`. The coordinator's own node may rest:
   it still coordinates, it only runs no job.
 - **On the dashboard** (the user's pick of design-system/resting/, 2026-11-25: Fable's mix). The
-  strip above the panels says each problem once, on every page, in the node's own words with its
-  fix, since when, Check now and, for disk, Open Storage; red while a node rests, amber while one
-  only holds back Docker or Xcode, and an amber line for a disk under 10% free (or 10 GB) long
-  before. The Machines box shows the state's icon (a bed for resting) and a triangle beside a node
+  notices say each problem once, on every page, in the node's own words with its
+  fix, since when, Check now and, for disk, Open Storage: a node that rests stops work, so it is
+  the one red line kept above the panels; one that only holds back Docker or Xcode, and a disk
+  under 10% free (or 10 GB) long before, are amber notices behind the header's mark (M33.6;
+  first all lines of a strip above the panels). The Machines box shows the state's icon (a bed for resting) and a triangle beside a node
   that holds something back; the Machines page a second row under such a node, always open, and
   its withheld tags struck out; a waiting job says in a few words which node holds it, leading to
   the strip, and "back in line once" when its node could not set it up. The node's settings
@@ -3205,8 +3207,10 @@ sign of the stop, of who made it, or why work did not start. A pause now always 
   change; the note goes with its pause. A repeated drain (`machine drain --wait`, setup renewing
   its drain while it waits) keeps the first note. An older client's pause reads "by someone".
 - **Shown**: a waiting job's reason, `mulebox project paused` (`--json`), `machine list`, and
-  on the dashboard a strip above the panels on every page and the full sentence on a waiting
-  row (docs/design-system/pauses/, the owner's pick of Fable's option A with B's rows).
+  on the dashboard a notice per pause on every page (in the notices panel since M33.6; a
+  whole-node stop, or the pause of the last node that takes jobs, is the line kept in sight) and
+  the full sentence on a waiting row (docs/design-system/pauses/, the owner's pick of Fable's
+  option A with B's rows).
 - **Compatible**: the queued upgrade carries who in its `client` field, which every node already
   takes; the other notes are extra request fields an older coordinator ignores.
 

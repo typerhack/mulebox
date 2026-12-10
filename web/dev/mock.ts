@@ -60,12 +60,19 @@ function renumber() {
   queue.queued.forEach((row, index) => { row.position = index + 1; });
 }
 
+let taken: MockJob[] = [];  // the jobs the last boost took it from
 function controlJob(row: MockJob, action: string): string | null {
+  taken = [];
   const at = queue.queued.indexOf(row);
   const to = { first: 0, up: at - 1, down: at + 1, last: queue.queued.length - 1 }[action];
   if (action === "pause") row.paused = true;
   else if (action === "resume") row.paused = false;
-  else if (action === "boost") row.boost = true;
+  else if (action === "boost") {
+    // One running job per machine is boosted: the others there go back to normal (M16.9).
+    taken = row.state === "running" ? queue.running.filter((other) => other !== row && other.boost && other.worker === row.worker) : [];
+    taken.forEach((other) => { other.boost = false; });
+    row.boost = true;
+  }
   else if (action === "normal") row.boost = false;
   else if (to !== undefined && at >= 0 && to >= 0 && to < queue.queued.length) {
     queue.queued.splice(at, 1);
@@ -225,7 +232,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       if (refusal) return text(res, refusal, 409);
       if (action === "resume") dropPause(queue.pauses, "job", row.job_id);
       publish();
-      return json(res, { job_id: row.job_id, action, state: row.state, position: row.position, paused: row.paused, boost: row.boost });
+      return json(res, { job_id: row.job_id, action, state: row.state, position: row.position, paused: row.paused, boost: row.boost,
+                         ...(taken.length ? { boost_taken_from: taken.map((other) => other.job_id) } : {}) });
     }
   }
   return next();

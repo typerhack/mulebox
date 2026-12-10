@@ -18,7 +18,7 @@ npm run dev          # http://localhost:5173/app/ with made-up data
 kind of row, and controls that change it, so menus, arrows, Pause and Cancel can be tried without
 touching a real queue, and a history of 120 jobs to search, filter and page (`dev/history.ts`).
 `MULEBOX_MOCK_MACHINES=20 npm run dev` gives twenty machines.
-`MULEBOX_MOCK_SCENE=split|wide|downloads|settings|order|looks|tests|pauses|pause|upgrade|upgraded` picks another queue (`dev/scenes.ts`; `pauses` has one pause of every kind in the strip, `pause` a paused project with nothing waiting;
+`MULEBOX_MOCK_SCENE=split|wide|downloads|settings|order|looks|tests|pauses|pause|upgrade|upgraded|notices` picks another queue (`dev/scenes.ts`; `notices` has a notice of every group for the notices panel, a resting node for the line kept in sight, and two running jobs on one node to move a boost between; `pauses` has one pause of every kind in the strip, `pause` a paused project with nothing waiting;
 `upgrade` and `upgraded` an upgrade of build-1 at its restart, then passed: stop the server on
 `upgrade` and start it on `upgraded` with `MULEBOX_MOCK_VERSION` and `MULEBOX_MOCK_TO` set to one
 new version, and an open page goes through an upgrade's restart, `dev/upgrade.ts`);

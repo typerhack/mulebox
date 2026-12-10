@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.108.0 - 2026-12-11 - minor
+- M33.6 built, the user's picks (all Fable's): notices in one place. The strips under the header are gone: a notices mark in the header (count of what waits, worst level) opens a panel with every notice and its action under Stops work, To answer, To know and Done lately; only what stops work stays on the page as one line; toasts for an answer, a lifted pause and a boost that moved to another job (M16.9); a hidden notice returns the next day or when it gets worse
+- Storage's questions in the panel from the Storage page's own component, one answer for both; the remote-access route mark of M27.10 built, absent until the node reports a route
+- Sol's review fixed: confirmations and hiding keyed per pause, one answer per request, a resting node not counted as able, an undone answer's toast gone, the mark counting requests, hidden notices merged across tabs, Escape from anywhere, no sideways scroll at 320 px
+
 ## 1.107.0 - 2026-12-11 - minor
 - M33.3 built, the user's pick (A with C's legend): the Storage page in parts. The ruler, its legend as links to each part, and the cleanup line on top; tabs Overview, Projects, Caches and tools, Docker, History, each with its own address (`#/storage/<tab>`); the Overview opens with Storage's questions said in full (Keep it, Clean it), then the next folders to go and a line per part; histories show 10 and all on demand
 - `StorageQuestion` and `lib/storageQuestions.ts`, shared with the notification center (M33.6), one copy of each answer, kept across tabs (`state/storageAnswers.ts`)
