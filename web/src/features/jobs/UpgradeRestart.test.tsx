@@ -5,14 +5,15 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Job, Machine, QueueSnapshot, Step } from "../../lib/types";
-import { connStore, healthStore, machinesStore, queueStore } from "../../state/live";
+import { connStore, healthStore, machinesStore, queueStore, tickStore } from "../../state/live";
+import { follow } from "../../state/followed";
 import { TipProvider } from "../../ui/Tip";
 import { JobsBox } from "./JobsBox";
 
 afterEach(() => {
   cleanup(); vi.unstubAllGlobals(); sessionStorage.clear(); localStorage.clear();
   queueStore.set({ snapshot: null, at: 0 }); machinesStore.set(null); healthStore.set({});
-  connStore.set({ state: "connecting", text: "Connecting" });
+  connStore.set({ state: "connecting", text: "Connecting" }); follow([]);
 });
 
 const now = Date.now() / 1000;
@@ -81,5 +82,31 @@ describe("the Jobs box after the upgrade", () => {
     healthStore.set({ version: "1.1.0", ok: true, at: Date.now() / 1000 + 1 });
     show({ recent: [{ ...passed, outcome: "failed", shown_state: "failed" }] });
     expect(screen.getByText("Not upgraded to 1.2.0.").parentElement?.textContent).toContain("build-1 answers as 1.1.0");
+  });
+
+  it("reads the machine list while checking another node, as a heartbeat sends no event", async () => {
+    const worker = machine("build-2", { host: false, version: "1.1.0", last_seen: now - 30, state: "available" });
+    const report = { machines: [machine("build-1"), { ...worker, version: "1.2.0", last_seen: now + 5 }], total: 2, online: 2, free_slots: 1 };
+    const fetches = vi.fn(async (url: string) => new Response(JSON.stringify(url === "/api/machines" ? report : { ok: true, version: "1.1.0" })));
+    vi.stubGlobal("fetch", fetches);
+    connStore.set({ state: "live", text: "Live" });
+    show({ recent: [{ ...passed, worker: "build-2" }] });
+    machinesStore.set({ machines: [machine("build-1"), worker], total: 2, online: 2, free_slots: 1 });
+    expect(await screen.findByText("Upgrading build-2 to 1.2.0.")).toBeTruthy();
+    expect(fetches).toHaveBeenCalledWith("/api/machines", expect.anything());
+    expect(await screen.findByText("Upgraded to 1.2.0.")).toBeTruthy();
+  });
+
+  it("says plainly after three minutes that the node has not answered as the new version", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+    connStore.set({ state: "live", text: "Live" });
+    const job = { ...passed, job_id: "job-quiet", finished_at: now - 5 };
+    show({ recent: [job] });
+    expect(screen.getByText("Upgrading build-1 to 1.2.0.")).toBeTruthy();
+    const later = Date.now() + 181_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    act(() => tickStore.set((n) => n + 1));
+    expect(screen.getByText("The upgrade to 1.2.0 passed, but build-1 has not answered as 1.2.0 in 3 minutes.")).toBeTruthy();
+    vi.restoreAllMocks();
   });
 });

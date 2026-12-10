@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { QueueSnapshot } from "../lib/types";
+import type { Job, QueueSnapshot } from "../lib/types";
 
 const reloads = vi.fn();
 vi.mock("../lib/upgraded", async (real) => ({
@@ -189,5 +189,93 @@ describe("a page across a restart of the coordinator", () => {
     } finally {
       Object.defineProperty(window, "sessionStorage", { configurable: true, value: storage });
     }
+  });
+
+  // Answers held back until released, in the order asked, to replay a slow network.
+  function holding(urls: string[]) {
+    const held: { url: string; release: (page?: string) => void }[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string) => (urls.includes(url)
+      ? new Promise<Response>((done) => { held.push({ url, release: () => done(answer(url)) }); })
+      : Promise.resolve(answer(url)))));
+    return held;
+  }
+
+  it("keeps a reconnect's build check when an older check's `/` answers late", async () => {
+    const { live, stop } = await opened();
+    const held = holding(["/"]);
+    Source.last.onerror?.();
+    Source.last.onopen?.();  // first reopening: still build A, its `/` slow
+    await vi.advanceTimersByTimeAsync(0);
+    const first = held.shift()!;
+    let releaseHealth: () => void = () => undefined;
+    vi.stubGlobal("fetch", vi.fn((url: string) => (url === "/healthz"
+      ? new Promise<Response>((done) => { releaseHealth = () => done(answer(url)); }) : Promise.resolve(answer(url)))));
+    served.page = '<script type="module" src="/app/assets/index-B.js"></script>';
+    Source.last.onerror?.();
+    Source.last.onopen?.();  // second reopening, now build B, its `/healthz` slow
+    await vi.advanceTimersByTimeAsync(0);
+    served.page = '<script type="module" src="/app/assets/index-A.js"></script>';
+    first.release();  // build A's page, from before the second reconnect
+    await vi.advanceTimersByTimeAsync(0);
+    served.page = '<script type="module" src="/app/assets/index-B.js"></script>';
+    releaseHealth();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloads).toHaveBeenCalledTimes(1);
+    expect(live.connStore.get().state).toBe("live");
+    stop();
+  });
+
+  it("never lets a late health answer replace a later one", async () => {
+    const live = await import("./live");
+    const held = holding(["/healthz"]);
+    const stop = live.startLive();
+    Source.last.onopen?.();  // asked first, from before the upgrade ended
+    await vi.advanceTimersByTimeAsync(1000);
+    const early = held.shift()!;
+    void live.checkHealth();  // asked later
+    await vi.advanceTimersByTimeAsync(0);
+    const later = held.shift()!;
+    later.release();
+    await vi.advanceTimersByTimeAsync(0);
+    const kept = live.healthStore.get();
+    early.release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(live.healthStore.get()).toBe(kept);
+    expect(live.healthStore.get().at).toBe(Date.now() / 1000);  // the later question's
+    stop();
+  });
+
+  it("never moves the queue back to an older stream snapshot after a newer one over HTTP", async () => {
+    const live = await import("./live");
+    const stop = live.startLive();
+    await vi.advanceTimersByTimeAsync(0);  // the HTTP queue, at 1000
+    expect(live.queueStore.get().snapshot?.now).toBe(1000);
+    Source.last.onopen?.();
+    Source.last.send("queue", { ...queue, now: 990, running: [] });  // the stream's first, delayed
+    expect(live.queueStore.get().snapshot?.now).toBe(1000);
+    Source.last.send("queue", { ...queue, now: 1005, running: [] });
+    expect(live.queueStore.get().snapshot?.now).toBe(1005);
+    Source.last.send("queue", { ...queue, now: 1001 });  // past the HTTP one, the stream is in order
+    expect(live.queueStore.get().snapshot?.now).toBe(1001);
+    stop();
+  });
+
+  it("carries the upgrade it follows across its reload, so its ending is still said", async () => {
+    const { stop } = await opened();
+    const followed = await import("./followed");
+    const ended: Job = { job_id: "u-0", kind: "upgrade", state: "finished", branch: "1.2.0" };
+    followed.follow([ended]);
+    Source.last.onerror?.();
+    served.version = "1.2.0";
+    Source.last.onopen?.();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.stubGlobal("location", { reload: vi.fn() });
+    reloads.mock.calls[0][0]();
+    stop();
+    vi.resetModules();
+    const reopened = await import("./live");
+    const stopAgain = reopened.startLive();
+    expect((await import("./followed")).followedJobs()).toEqual([ended]);
+    stopAgain();
   });
 });
