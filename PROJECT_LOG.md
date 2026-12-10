@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.98.3 - 2026-12-10 - patch
+- A waterfall's time axis says each time once (M33.7, the user's ask): it cut any length in quarters and rounded each label to whole minutes ("0, 45s, 2m, 2m, 3m"); now the scale rounds up to an even step (1s to 1d) and the five labels are exact ("0, 30s, 1m, 1m 30s, 2m"), on a job's Stages panel and an upgrade's card; M33.7 added to the roadmap
+
 ## 1.98.2 - 2026-12-10 - patch
 - M32.3 done: on the real node an upgrade's card showed the step under way through the restart and every step's result after it
 

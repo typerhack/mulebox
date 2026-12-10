@@ -566,6 +566,11 @@ work); M33.4 also asks Sol.
       Fable's opinion and mockups first; the M27.10 header mark is designed with it. Done when:
       the user picked one, and on the deployed dashboard every notice of today's strip is in the
       new place with its action.
+- [ ] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an
+      upgrade's card, "0, 45s, 2m, 2m, 3m", as the axis cut any scale in quarters and rounded each
+      label to whole minutes; the job page's Stages panel has the same. Done when: on the deployed
+      dashboard in Edge, a job's Stages panel and an upgrade's card each show five different
+      labels at even steps.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
