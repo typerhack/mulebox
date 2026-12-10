@@ -192,11 +192,11 @@ def _done(req: Request) -> dict[str, Any]:
             return status_body(job)  # said again after a reply lost in a restart
         if job["state"] not in ACTIVE_STATES:
             raise Conflict(f"upgrade {job['job_id']} is {job['state']}, not installing")
+        if text:  # before the ending, so a log is never lost to a restart in between; once
+            req.staging.append_log(job["job_id"], 0, text.encode())  # (offset 0: said again, kept)
         duration = round(max(0.0, req.now - (job["started_at"] or req.now)), 3)
         job = st.finish(conn, job, outcome, req.now, duration_s=duration,
                         exit_code=0 if outcome == Outcome.PASSED else 1)
-    if text:
-        req.staging.append_log(job["job_id"], 0, text.encode())
     return status_body(job)
 
 
