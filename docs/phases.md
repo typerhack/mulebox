@@ -206,6 +206,22 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       runners of M23.6, the reservation hook, several runners, what GitHub shows while it waits,
       GitHub's own limit on a queued job). Done when: on the real node, with the line full, a
       CI run of a 30-minute limit waits longer than that and then runs to the end.
+- [ ] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
+      Today a waiting job says its place, the jobs ahead and how long it usually runs
+      (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate
+      ("starts in about 18m, done in about 25m") in `status`, `queue`, `--json` and on the
+      dashboard, from what is left of the running jobs and the usual times of those ahead, slot by
+      slot, under the order mode of M16.11; a job ahead with no history said so, never guessed.
+      With it the choices and what each would change: a boost ("starts in about 6m"), another node
+      that offers what the job needs ("pc-2 is free now"), for a GitHub job GitHub's own runners;
+      the skill has the agent give them to the user when the wait is long, never choose one
+      itself. A GitHub run whose start plus usual length passes its time limit is said likely to be
+      cancelled (with M16.10 and M16.12). Open, asked of Fable and Sol (the user, 2026-12-10): agents
+      must not keep boosting everything, so whether a boost needs the user's own confirmation
+      (and how: a code, the dashboard, a prompt at the terminal), and what an agent may do alone.
+      Done when: on the real node, with the line full, a waiting job's estimate is within a fair
+      margin of when it really started, an agent following the skill offers the choices, and a
+      boost asked by an agent needs what was decided.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
