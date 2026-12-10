@@ -1865,6 +1865,17 @@ Open tasks in [phases.md](phases.md).
       waited still left the job, as the check inherited an ignored SIGINT; fixed 1.99.4, drilled
       again, the job ended cancelled and setup said so.
 
+- [x] M32.6 The gateway inside the row (from Sol's review of M32.2, 2026-12-10): its upgrade is a
+      step after the trial, so the row holds the node until all of mulebox is on the new version;
+      today the dev machine upgrades it after the row has ended. And a result the waiter could not
+      report (it died, or the coordinator did not come back within 10 minutes) kept on the node and
+      said at the waiter's next start. Done when: on the real node an upgrade's row shows the
+      gateway step, and a waiter killed after its install ends its row at its next start.
+      Done 2026-12-10 (1.100.0 released, 1.101.3): on the real node, upgraded twice with the
+      release from PyPI, the second row showed prepare, send, install, restart, trial, gateway
+      and programs, and passed; a third upgrade's waiter killed during its trial was reported
+      by the worker ("its waiter stopped; reporting what it left") and its row ended failed, the
+      setup on the dev machine saying so, the services active on 1.100.0, the bundle removed.
 ## M33: A tidier dashboard
 - [x] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an
       upgrade's card, "0, 45s, 2m, 2m, 3m", as the axis cut any scale in quarters and rounded each
