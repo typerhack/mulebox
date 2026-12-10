@@ -55,7 +55,8 @@ def test_now_goes_ahead_and_every_step_runs_in_order(monkeypatch):
     monkeypatch.setattr(setup, "check_login", lambda target: done.append("login"))
     monkeypatch.setattr(setup, "running_jobs", lambda target: ["job-1"])
     monkeypatch.setattr(setup, "install", lambda target: done.append("install"))
-    monkeypatch.setattr(setup, "find_offers", lambda target, say: done.append("offers"))
+    monkeypatch.setattr(setup, "find_offers",
+                        lambda target, say, in_line=False: done.append("offers"))
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: done.append("rust"))
     monkeypatch.setattr(setup, "write_client_config", lambda t, say: done.append("config"))
     monkeypatch.setattr(setup, "prove", lambda target, say: done.append("prove"))
@@ -78,7 +79,7 @@ def test_a_paused_node_leaves_the_first_job_out_and_says_who_paused_it(monkeypat
     for name in ("check_login", "install"):
         monkeypatch.setattr(setup, name, lambda target: None)
     monkeypatch.setattr(setup, "running_jobs", lambda target: [])
-    monkeypatch.setattr(setup, "find_offers", lambda target, say: None)
+    monkeypatch.setattr(setup, "find_offers", lambda target, say, in_line=False: None)
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: None)
     monkeypatch.setattr(setup, "write_client_config", lambda t, say: False)
     monkeypatch.setattr(setup, "prove", lambda target, say: done.append("prove"))
@@ -140,7 +141,7 @@ def test_a_later_step_failing_is_still_advice(monkeypatch):
 def _steps(monkeypatch, drains, order):
     monkeypatch.setattr(setup, "check_login", lambda target: None)
     monkeypatch.setattr(setup, "install", lambda target: order.append("install"))
-    monkeypatch.setattr(setup, "find_offers", lambda target, say: None)
+    monkeypatch.setattr(setup, "find_offers", lambda target, say, in_line=False: None)
     monkeypatch.setattr(setup.setup_rust, "run", lambda target, say: None)
     monkeypatch.setattr(setup, "write_client_config", lambda target, say: None)
     monkeypatch.setattr(setup, "prove", lambda target, say: order.append("prove"))
@@ -186,9 +187,25 @@ def test_when_idle_upgrades_through_the_line_with_no_drain(monkeypatch):
     order = []
     _steps(monkeypatch, [], order)
     monkeypatch.setattr(setup, "_in_line", lambda target, say: order.append("in line") or True)
-    monkeypatch.setattr(setup, "find_offers", lambda target, say: order.append("offers"))
+    monkeypatch.setattr(setup, "find_offers",
+                        lambda target, say, in_line: order.append(("offers", in_line)))
     setup.run("build-1", lambda line: None, when_idle=True)
-    assert order == ["in line", "offers", "prove"]  # the node installed it; no hold of our own
+    assert order == ["in line", ("offers", True), "prove"]  # the node installed it; no hold
+
+
+@pytest.mark.parametrize("in_line, restart", [(False, setup._RESTART),
+                                              (True, setup._RESTART_IN_LINE)])
+def test_a_new_offer_restarts_the_worker_and_waits_for_jobs_once_they_run(monkeypatch, in_line,
+                                                                         restart):
+    ran = []
+
+    def run_remote(target, argv, **kw):
+        ran.append(argv)
+        out = b'{"added": ["docker"], "capabilities": ["docker"], "docker": "ok"}'
+        return setup.ssh.RemoteResult(0, out, b"")
+    monkeypatch.setattr(setup.ssh, "run_remote", run_remote)
+    setup.find_offers("build-1", lambda line: None, in_line=in_line)
+    assert ran[1] == ["sh", "-c", restart]
 
 
 def _node(monkeypatch, there, queued):

@@ -22,7 +22,8 @@ _TOO_OLD = "invalid choice: 'upgrade-queue'"
 
 
 class TooOld(setup.SetupError):
-    """The machine's mulebox predates queued upgrades (0.89.0)."""
+    """The machine could not put the upgrade in line: its mulebox, or its coordinator's,
+    predates queued upgrades (0.89.0). Nothing was left in line."""
 
 
 def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False) -> str:
@@ -47,7 +48,7 @@ def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False)
         if _TOO_OLD in err:
             raise TooOld(f"the mulebox on {target} is older than queued upgrades; "
                          "upgrade it once with --when-idle")
-        raise setup.SetupError(f"{target} did not take the upgrade: {err.strip()}")
+        raise TooOld(f"{target} did not take the upgrade: {err.strip()}")
     try:
         job_id, version, *place = out.split()
     except ValueError:

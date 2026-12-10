@@ -150,3 +150,19 @@ def test_done_said_again_after_a_lost_reply_is_answered_the_same(store, staging)
     assert staging.log_path(upgrade["job_id"]).read_text() == "ok\n"  # the log once
     with pytest.raises(Conflict):
         ask(store, staging, action="done", job_id=upgrade["job_id"], passed=False)
+
+
+def test_the_log_is_kept_before_the_ending_and_once(store, staging, monkeypatch):
+    upgrade = line_up(store, staging, now=999.0)
+    ask(store, staging, action="turn", job_id=upgrade["job_id"])
+
+    def lost(*args, **kw):  # the coordinator stops between the log and the ending
+        raise OSError("killed")
+    real = st.finish
+    monkeypatch.setattr(st, "finish", lost)
+    with pytest.raises(Exception):
+        ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True, log="ok\n")
+    monkeypatch.setattr(st, "finish", real)
+    assert ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True,
+               log="ok\n")["outcome"] == "passed"
+    assert staging.log_path(upgrade["job_id"]).read_text() == "ok\n"

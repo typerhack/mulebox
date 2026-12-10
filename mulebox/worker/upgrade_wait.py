@@ -72,10 +72,16 @@ class Refused(MuleboxError):
     """The coordinator answered no; asking again would get the same answer."""
 
 
+FINAL_CODES = ("conflict", "not_found", "bad_request", "forbidden")  # a no; else a passing fault
+
+
 def call(link: Any, **body: Any) -> dict[str, Any]:
     reply: Message = link.call(request(MessageType.UPGRADE, **body))
     if reply.type == MessageType.ERROR:
-        raise Refused(reply.body.get("message", "the coordinator refused"))
+        message = reply.body.get("message", "the coordinator refused")
+        if reply.body.get("code") in FINAL_CODES:
+            raise Refused(message)
+        raise MuleboxError(message)
     return reply.body
 
 
