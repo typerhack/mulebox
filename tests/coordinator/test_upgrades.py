@@ -33,7 +33,7 @@ def end(store, job_id, now=1002.0):
 def test_first_in_line_nothing_new_starts_until_it_is_done(store, staging):
     running = claimed(store, staging, now=1.0)["job_id"]
     waiting = queued(store, staging, now=2.0)
-    upgrade = line_up(store, staging, now=3.0)
+    upgrade = line_up(store, staging, now=999.0)
     assert upgrade["position"] == 1 and upgrade["state"] == "queued"
     assert claim(store) is None  # this machine waits for the upgrade
     assert ask(store, staging, action="turn", job_id=upgrade["job_id"])["go"] is False
@@ -59,11 +59,11 @@ def test_behind_lets_the_jobs_already_waiting_go_first(store, staging):
     waiting = queued(store, staging, now=1.0)
     upgrade = line_up(store, staging, now=2.0, first=False)
     later = queued(store, staging, now=3.0)
-    assert ask(store, staging, action="turn", job_id=upgrade["job_id"])["go"] is False
+    assert ask(store, staging, 4.0, action="turn", job_id=upgrade["job_id"])["go"] is False
     assert claim(store)["job_id"] == waiting
     assert claim(store) is None  # `later` is behind the upgrade
     end(store, waiting)
-    assert ask(store, staging, action="turn", job_id=upgrade["job_id"])["go"] is True
+    assert ask(store, staging, 4.0, action="turn", job_id=upgrade["job_id"])["go"] is True
     ask(store, staging, action="done", job_id=upgrade["job_id"], passed=False)
     assert claim(store)["job_id"] == later
 
@@ -131,3 +131,22 @@ def test_a_job_behind_it_says_why_it_waits(store, staging):
     assert upgrade in body["waiting_for"] and "upgrade of wrk-a" in body["waiting_for"]
     own = api.handle(store, staging, request("status", job_id=upgrade), 3.0).body
     assert "installs once the jobs running on wrk-a end" in own["waiting_for"]
+
+
+def test_a_late_ask_never_brings_a_lapsed_upgrade_back(store, staging):
+    upgrade = line_up(store, staging, now=1000.0)
+    turn = ask(store, staging, now=1000.0 + 120.0, action="turn", job_id=upgrade["job_id"])
+    assert turn["outcome"] == "interrupted" and turn["go"] is False
+    with store.read() as conn:
+        assert st.require_job(conn, upgrade["job_id"])["state"] == JobState.FINISHED
+
+
+def test_done_said_again_after_a_lost_reply_is_answered_the_same(store, staging):
+    upgrade = line_up(store, staging, now=999.0)
+    ask(store, staging, action="turn", job_id=upgrade["job_id"])
+    first = ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True, log="ok\n")
+    again = ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True, log="ok\n")
+    assert first["outcome"] == again["outcome"] == "passed"
+    assert staging.log_path(upgrade["job_id"]).read_text() == "ok\n"  # the log once
+    with pytest.raises(Conflict):
+        ask(store, staging, action="done", job_id=upgrade["job_id"], passed=False)

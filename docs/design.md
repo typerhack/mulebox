@@ -2636,13 +2636,15 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
 - **The ending is never lost.** The waiter writes the installer's result to the node before
   reporting it, and retries `done` until the coordinator acknowledges it; `done` for a row
   already ended the same way answers as before, so a reply lost in a restart is harmless.
-- **The same things installed.** The wheel and the services as today; the services' offers
-  found before the restart, so the trial covers them; then the gateway, as a step of the row,
+- **The same things installed.** The wheel and the services as today; the node's offers found
+  by the waiter after the trial while the row still holds the node, so a worker restart for a new
+  offer stops no job (built 1.97.0); then the gateway, as a step of the row,
   through its own signed and privileged upgrader (client/gateway_upgrade.py). The gateway
   comes after the trial, so its failure does not undo mulebox: the row ends upgraded, with the
   gateway's failure and its fix said, and a node without the privileged upgrader says the step
-  was left out. The Rust programs are fetched and checked on the dev machine before the row
-  exists and travel in the bundle, so the time held shrinks to install, restart, trial and
+  was left out. The Rust programs are to be fetched and checked on the dev machine before the row
+  exists and travel in the bundle (with M32.3; until then the dev machine installs them after the
+  row has ended, as before), so the time held shrinks to install, restart, trial and
   gateway. The dev machine's own `mulebox-link`, client config and first job come after the row
   has ended: they hold no node.
 - **Steps.** prepare and send happen on the dev machine before the row exists, so they show in
