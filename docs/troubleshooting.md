@@ -202,7 +202,20 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   "left alone N containers started from this runner's workspace outside a run", those are not a
   run's (yours, or from before the upgrade): remove them yourself if they should go. If it says
   "not given back, as a container of the run that wrote them is still there" or "Docker does not
-  answer", the next run's hooks try again. Files with more than one name (hard links) keep their
+  answer", the next run's hooks try again. If it names a container "started from this runner's
+  workspace after a run of it that never ended cleanly" (the runner or the node crashed in a
+  run), mulebox cannot tell whether that run or you started it, so it neither removes it nor
+  gives files back while it is there: remove it (`docker rm --force --volumes <name>`) if it is
+  not yours. Do not start a stack of your own from a runner's checkout (`_work`): one started
+  while a run of that runner goes on cannot be told from the run's and is removed with its
+  anonymous volumes. If a run fails at "Set up job" with "WARNING: the helper container ... is
+  still there" and "the runner's workspace is not ready for the checkout", a helper an earlier
+  hook started to give files back is not proven gone (the node's Docker did not answer): the
+  job failed on purpose rather than check out beside it, and its slot was released; check
+  Docker on the node (`docker ps --filter label=mulebox.runner`) and rerun. A line "WARNING:
+  Docker does not answer ... the run goes on" with no failure means no helper was running: the
+  run went on, and its files are given back once Docker answers again. Files with
+  more than one name (hard links) keep their
   owner, as another name can be outside the workspace; the checkout can still remove them. Set
   `timeout-minutes` with the queue in mind: the job's own longest time plus how long it may wait
   for a slot on a busy node, or leave it out and let mulebox's hook give up after its own wait

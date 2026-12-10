@@ -149,7 +149,9 @@ def release(conn: sqlite3.Connection, job: dict[str, Any], outcome: Outcome,
     `ended_s_ago`: how long before this release the GitHub job ended, as the hook measured it
     (its repair of the workspace came after, runners/workspace_repair.py); its end is then the
     reservation's, never before it began. Anything else than a number from 0 to
-    MAX_ENDED_AGO_S is ignored."""
+    MAX_ENDED_AGO_S is ignored. The late log's grace (takes_late_log) counts from this release,
+    not from the earlier end, so a long repair never eats it."""
+    released = now
     if isinstance(ended_s_ago, (int, float)) and not isinstance(ended_s_ago, bool) \
             and 0 < ended_s_ago <= MAX_ENDED_AGO_S:
         began = job["started_at"] if job["started_at"] is not None else job["created_at"]
@@ -161,7 +163,10 @@ def release(conn: sqlite3.Connection, job: dict[str, Any], outcome: Outcome,
         return job
     started = job["started_at"]
     duration = round(max(0.0, now - started), 3) if started is not None else None
-    return st.finish(conn, job, outcome, now, duration_s=duration, ci_result=ci_result or {})
+    job = st.finish(conn, job, outcome, now, duration_s=duration, ci_result=ci_result or {})
+    # A finished job holds no lease; a released one keeps here until when its late log is taken.
+    st.update_job(conn, job["job_id"], worker_lease_until=released + LATE_LOG_S)
+    return st.require_job(conn, job["job_id"])
 
 
 LATE_LOG_S = 60.0  # a released slot still takes its runner log's last lines this long
@@ -169,10 +174,16 @@ LATE_LOG_S = 60.0  # a released slot still takes its runner log's last lines thi
 
 def takes_late_log(job: dict[str, Any], now: float) -> bool:
     """True for a reservation released less than LATE_LOG_S ago: the runner's last step is
-    read after its completed hook released the slot (runners/live_log.py)."""
+    read after its completed hook released the slot (runners/live_log.py). From the release
+    itself (`worker_lease_until`, set by `release`), else, for one released before it was kept,
+    or ended otherwise, from its end."""
+    if job.get("kind") != RUNNER_KIND or job["state"] != JobState.FINISHED:
+        return False
+    until = job.get("worker_lease_until")
+    if isinstance(until, (int, float)):
+        return now < until
     finished = job.get("finished_at")
-    return (job.get("kind") == RUNNER_KIND and job["state"] == JobState.FINISHED
-            and isinstance(finished, (int, float)) and now - finished < LATE_LOG_S)
+    return isinstance(finished, (int, float)) and now - finished < LATE_LOG_S
 
 
 def unfinished(conn: sqlite3.Connection, worker: str) -> list[dict[str, Any]]:
