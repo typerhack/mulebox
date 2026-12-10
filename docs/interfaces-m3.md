@@ -117,17 +117,33 @@ line (common/gh_clock.py). Absent for any other row, a granted reservation inclu
   with no `ci_result`. Removes the file (safepath, runners root). Always exits 0 (a failed release is
   logged; supervision cleans up). Before the release, whatever the result and also with no
   reservation, it gives the runner's workspace back.
-- The workspace given back (M16.10, `runners/workspace_repair.py`, `runners/run_window.py`): the
-  started hook records its start in `<runners>/<runner>/.mulebox-run` and the completed hook its
-  end. The containers whose Compose working folder is in `<runners>/<runner>/_work` and that were
-  created in that window (the run before, for the started hook) are removed (`docker rm --force
-  --volumes`) and listed again; others are only counted. If the run's are gone, the entries under
-  `_work` the hook's user does not own are counted, and if there are any the pinned helper of
-  worker/reclaim.py gives folders and single-link entries back, with no sudo. The started hook
-  does all this within 60 s. Each step prints a `mulebox:` line in the run's log. A failure is
-  printed, never fails the hook. Without `_work` (an isolated runner) nothing happens. The
-  completed hook's `release` carries `ended_s_ago`, the seconds since the hook began (0 to 900;
-  else ignored): the reservation ends then, not after the repair.
+- The workspace given back (M16.10, `runners/workspace_repair.py`, `runners/run_window.py`,
+  `runners/run_containers.py`): `<runners>/<runner>/.mulebox-run` is JSON `{"current": run or
+  null, "pending": [run, ...], "helper"?: name}`, a run being `{"started_at", "ended_at"?, "run_id"?, "until"?}`
+  (Unix times; the format before, one run's `started_at` and `ended_at`, is still read). The
+  started hook closes a `current` left open (no completed hook: `ended_at` its diary's last
+  write, else its start, `until` the hook's start) at its own start, and writes the new
+  `current` with GITHUB_RUN_ID once its slot is granted and its repair done; the completed hook
+  moves `current` to `pending` at its start. A repair first proves gone the helper named in `helper` (one an
+  earlier hook could not prove gone, kept until it is) and any helper labelled
+  `mulebox.runner=<runner>` (written before the helper starts, cleared once it ended or is
+  proven gone; with none named, Docker not answering is a WARNING line and the run goes on), then lists the containers whose Compose working
+  folder is in `<runners>/<runner>/_work` and reads `GITHUB_RUN_ID` and `RUNNER_NAME` (only
+  those) from the environment of each one a run reaches (`docker inspect`, one at a time; one
+  that cannot answer is doubtful): a run's are removed (`docker rm --force
+  --volumes`, each named in the log) and listed again; a doubtful one (created between a crashed
+  run's last write and the next hook) is named and kept; others are only counted. Once none of
+  the runs' containers and no doubtful one is left, `pending` is emptied; else it is kept. Then
+  the entries under `_work` the hook's user does not own are counted, and if there are any the
+  pinned helper of worker/reclaim.py gives folders and single-link entries back, with no sudo.
+  The started hook does all this within 60 s, one deadline for every call. Each step prints a
+  `mulebox:` line in the run's log. A failure is printed, never fails the hook, but for a
+  helper that cannot be proven gone: the started hook then releases its reservation (failed) and
+  exits 1 (`hook.failed`, a WARNING line first), the completed hook prints the WARNING and releases as usual. Without `_work` (an
+  isolated runner) nothing happens. The completed hook's `release` carries `ended_s_ago`, the
+  seconds since the hook began (0 to 900; else ignored): the reservation ends then, not after
+  the repair; its runner log is still taken for 60 s from the release itself (the finished
+  reservation's `worker_lease_until`).
 - Hook scripts installed per runner: `<runners>/<runner>/mulebox-hooks/started.sh` and
   `completed.sh`, each `exec ~/.mulebox/bin/mulebox runner-hook <started|completed>`.
 

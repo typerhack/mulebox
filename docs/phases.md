@@ -182,7 +182,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       remove the containers the run started from the runner's `_work` (run_window.py), then
       give its foreign files back through reclaim.py's helper, saying so in the run's log; `mulebox status` says
       "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here" (`cancelled_by`,
-      `waited_s`); `mulebox cancel` on a waiting job says it never started. Open: the done-when.
+      `waited_s`); `mulebox cancel` on a waiting job says it never started. Sol's second review
+      fixed 2026-12-10, with tests: a run's containers by their own environment first, the run's
+      window from its slot's grant, a crashed run closed at its diary's last write (later ones
+      doubtful, kept and named), runs kept until their containers are proven gone, one deadline
+      for the started hook, a helper not proven gone fails the started hook, the late log's
+      minute from the release. Sol's third review fixed the same day: each container asked alone
+      (one that cannot answer doubtful), no run dropped unproven, removal judged by the whole new
+      listing, a helper's name recorded before it starts (only a named one not proven gone fails
+      the started hook; Docker down with none named is a warning), the failed started hook releases
+      its slot, no docker call once the deadline passed. Open: the done-when.
 - [~] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
       jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
       GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs

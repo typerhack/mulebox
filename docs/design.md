@@ -1752,23 +1752,54 @@ runner's size can also be set after it is registered (`mulebox runner size`).
   releases the slot and whatever the result, and the started hook, once the slot is granted and
   before the checkout, within 60 s (GitHub's time limit is running; what it leaves, the completed
   hook does):
-  1. remove the run's containers, running or stopped, with their anonymous volumes. A container
-     is the run's when Compose started it from that runner's `_work` (its working-folder label)
-     and it was created while the run went on: between the started hook's start and the
-     completed hook's, kept in `<runner>/.mulebox-run` (`runners/run_window.py`); the started
-     hook checks the run before it, for a completed hook that never ran. A container from there
-     created outside every run (the owner's own stack, or from before the record) is never
-     removed, only said. Then list again: if one of the run's containers is still there, or
-     Docker does not answer, nothing is given back (it would write as root again) and the next
-     hook tries again;
+  1. remove the runs' containers, running or stopped, with their anonymous volumes, each named
+     in the log. A container is a run's when Compose started it from that runner's `_work`
+     (its working-folder label) and either its own environment says so (a workflow that passes
+     `GITHUB_RUN_ID` into it: that run's, recorded; another run's, or `RUNNER_NAME` of another
+     runner, never) or, with no such word, it was created while the run went on: from the
+     moment its slot was granted (the wait in mulebox's line and the started hook's own repair
+     left out, so the owner's stack started while a run waits is not taken for the run's) to
+     the completed hook's start (`runners/run_containers.py`). The runs are kept in
+     `<runner>/.mulebox-run` (`runners/run_window.py`) until a repair proved none of their
+     containers left, so a removal that failed twice is never forgotten. A run whose completed
+     hook never ran (a crash) is closed at the next started hook's start, ending at the last
+     write to its runner diary; a container created after that and before the next run is
+     doubtful: never removed, named, and it holds back the files until the owner removes it or
+     it goes. A container from there outside every run (the owner's own stack, or from before
+     the record) is never removed, only said. Each container a run's window reaches is asked
+     for its environment on its own; one that cannot answer (gone in between, Docker failing)
+     is doubtful, never removed. No run is ever forgotten while its containers are not proven
+     gone, however many there are. Then list again, and judge by that whole listing: if a
+     run's container is there (one that stayed, or a new one), or a doubtful one, or Docker does
+     not answer, nothing is given back (it would write as root again) and the next hook tries
+     again. A limit no evidence lifts: a stack the owner starts from a runner's checkout while
+     a run of it goes on, from a Compose file that passes neither variable, is taken for the
+     run's and removed with its anonymous volumes; owners should not start stacks from a
+     runner's `_work`;
   2. count the entries under `_work` the runner's user does not own;
   3. if any, give them back through the pinned throwaway container a job folder gets
      (worker/reclaim.py: no network, a read-only root, only the chown capabilities, the mount
      proven a real folder inside the runners root), and count again. Only folders and entries
      with one link are changed: a file with another name (a hard link) can be a file outside
      the mount, so it keeps its owner, and its folder, given back, still lets it be removed.
-     The helper has a name; on a timeout it is removed by it and waited for until gone.
+     The helper has a name and a label with its runner; on a timeout it is removed by its name
+     and waited for until gone, and a later hook first removes any helper of its runner an
+     earlier one left. The helper's name is written into `.mulebox-run` before it is started
+     (a failed write starts nothing) and cleared once it ended or was proven gone, so the record
+     is the proof: a hook killed anywhere in between leaves the name, and the next hook must see
+     that helper gone (or never there) before anything else. A named helper not proven gone may
+     still be changing owners: the started hook then waits for it until its 60 s are used, and
+     if it is still not proven gone releases its slot and fails the job (exit 1, said loudly;
+     the hook script then kills Runner.Worker, so no completed hook comes) rather than let the
+     checkout run beside it; the completed hook says so and the next hook waits again. With no
+     helper named, none can be running, as none is started unrecorded: Docker not answering is
+     then a WARNING line and the run goes on (its files are not given back this time). The
+     label lookup stays as extra evidence when Docker answers.
 
+  The started hook's 60 s, never more than its own time limit has left, are one deadline for
+  every docker call, retry and count (common/deadline.py): no docker call starts once it has
+  passed, and the file counts check it before each entry; the helper gets what is left less
+  10 s, kept to remove it on a timeout.
   Each step is said in the run's log. Nothing is deleted, no sudo is used, a failure never
   fails the run, and an isolated runner has no `_work` on the node.
 - **GitHub's clock includes mulebox's line.** A reservation is made as the runner accepts the
@@ -1778,8 +1809,10 @@ runner's size can also be set after it is registered (`mulebox runner size`).
   (`cancelled_by: github` and `waited_s` in the reply and `--json`; common/cancel_lines.py).
   The run's end is when its completed hook began, not the release after the repair: the release
   carries `ended_s_ago`, and the coordinator ends the reservation that much earlier (never before
-  it began; an older coordinator ignores it). Cancelling a waiting job of any kind says it never
-  started (`was` and `kind` in the cancel reply). `mulebox cancel` on a GitHub run in a slot only
+  it began; an older coordinator ignores it). The minute in which the runner log's last lines
+  are still taken counts from the release itself, kept in the finished reservation's
+  `worker_lease_until`, so a long repair never eats it. Cancelling a waiting job of any kind
+  says it never started (`was` and `kind` in the cancel reply). `mulebox cancel` on a GitHub run in a slot only
   marks it: nothing stops its runner, so it says to cancel the run on GitHub, as the dashboard's
   cancel does (runners/cancel_run.py).
 

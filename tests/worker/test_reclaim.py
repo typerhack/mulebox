@@ -103,6 +103,29 @@ def test_a_helper_that_stays_after_a_timeout_is_an_error(daemon, docker, paths, 
     assert len([c for c in daemon.calls if c[0] == "rm"]) == reclaim.GONE_CHECKS
 
 
+def test_a_helper_that_stays_is_waited_for_until_the_deadline_then_said(
+        daemon, docker, paths, job, monkeypatch):
+    from mulebox.common.deadline import Deadline
+    ticks = iter(range(1000))
+    deadline = Deadline(5, clock=lambda: next(ticks))  # each look at the clock: a second on
+    monkeypatch.setattr(reclaim.time, "sleep", lambda s: None)
+    daemon.responses[("ps",)] = subprocess.CompletedProcess([], 0, "abc123\n", "")
+    with pytest.raises(reclaim.HelperStayed) as raised:
+        reclaim.gone(docker, "mulebox-reclaim-x", deadline)
+    assert raised.value.name == "mulebox-reclaim-x" and isinstance(raised.value, DockerError)
+    assert 1 <= len([c for c in daemon.calls if c[0] == "rm"]) < reclaim.GONE_CHECKS
+
+
+def test_a_runners_helper_carries_its_name_and_is_found_by_a_later_hook(daemon, docker, paths):
+    folder = paths.runners / "build-1-example-app" / "_work"
+    folder.mkdir(parents=True)
+    reclaim.reclaim_runner_dir(docker, paths, folder, "build-1", runner="build-1-example-app")
+    assert f"{reclaim.LABEL_RUNNER}=build-1-example-app" in run_call(daemon)
+    daemon.calls.clear()
+    reclaim.leftover(docker, "build-1-example-app")
+    assert daemon.calls[0][-1] == f"label={reclaim.LABEL_RUNNER}=build-1-example-app"
+
+
 def test_helper_carries_the_job_labels(daemon, docker, paths, job):
     job_id, _ = job
     reclaim.reclaim(docker, paths, "example-app", job_id, "build-1")
@@ -285,3 +308,12 @@ def test_recover_survives_a_dead_daemon(daemon, docker, paths):
 
 def test_docker_missing_is_a_docker_error():
     assert issubclass(DockerMissing, DockerError)
+
+
+def test_no_docker_call_starts_once_the_deadline_has_passed(daemon, docker):
+    from mulebox.common.deadline import Deadline
+    with pytest.raises(reclaim.HelperStayed):
+        reclaim.gone(docker, "mulebox-reclaim-x", Deadline(0))
+    with pytest.raises(DockerError):
+        reclaim.leftover(docker, "build-1-example-app", Deadline(0))
+    assert daemon.calls == []
