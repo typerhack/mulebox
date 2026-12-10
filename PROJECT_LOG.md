@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.96.9 - 2026-12-10 - patch
+- CI: a `ci` run whose macOS arm64 jobs GitHub never started (no machine found, cancelled with no step run, four times on 2026-12-09) is rerun by itself, at most twice, by the new `ci rerun` workflow; the user's choice over moving the jobs to Intel, so CI keeps testing Apple Silicon. It runs no code of the repository's, acts only for this repository's runs, retries no real failure and no run a newer push replaced; tests/test_ci_workflow.py holds it to that. docs/releasing.md
+
 ## 1.96.8 - 2026-12-09 - patch
 - Roadmap: M16.9 decided by the user: one boosted job per node among running jobs, a new boost taking over from the old one (which goes back to normal, said in the answer); waiting jobs may still be boosted freely and run one by one; GitHub runs the same. Docs only
 
