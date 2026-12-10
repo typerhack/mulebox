@@ -7,6 +7,8 @@ The rules' order, each step breaking the ties of the one before:
 2. Levels from the rules (line_rules.py): the project's, the branch's, a GitHub run's and its
    workflow's, plus one for every `aging_min` minutes in line. Higher first. An upgrade takes
    only aging.
+2b. The quick lane, when in force (quick_lane.py): a long row passed once, then quick rows,
+   then the other long rows.
 3. Fair turns, when on: a project's waiting rows count from what it already runs, so one
    project's burst does not hold back another project's single job. Of rows on the same turn,
    the project that last started a job longer ago goes first (one never started, first of
@@ -22,9 +24,9 @@ job's place by the rules, whether that job is still in line, moved itself, or ha
 (then the pinned row takes its place). Every other row stays ordered by the rules, so a later
 rule change still applies to them. Rows pinned to one place keep their `pin_order` there.
 
-With no rule on and no row pinned this is `ARRIVAL_ORDER` in SQL, as the line was before the
-rules. Read once per transaction (`read`), in a fixed number of queries however long the line
-is: `queue.claim` takes the first row it may start in this order, in the same `BEGIN IMMEDIATE`
+The order mode (line_rules.Rules.effective) says which rules are in force. With no rule in
+force and no row pinned this is `ARRIVAL_ORDER` in SQL, as the line was before the rules.
+Read once per transaction (`read`), in a fixed number of queries however long the line is: `queue.claim` takes the first row it may start in this order, in the same `BEGIN IMMEDIATE`
 that starts it. Each placed row also says why it is where it is (line_why.py).
 """
 
@@ -38,7 +40,7 @@ from statistics import median_low
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import line_rules, line_why, usual
+from mulebox.coordinator import line_rules, line_why, quick_lane, usual
 from mulebox.coordinator import store as st
 from mulebox.coordinator.line_rules import Rules
 from mulebox.coordinator.store import ACTIVE_STATES
@@ -56,11 +58,34 @@ class Line:
     """The queued rows in order, why each is where it is, and the pins in force."""
 
     def __init__(self, rows: list[dict[str, Any]], why: dict[str, dict[str, Any]],
-                 pins: dict[str, Pin] | None = None) -> None:
+                 pins: dict[str, Pin] | None = None, rules: Rules | None = None,
+                 lane: quick_lane.Lane | None = None, keys: dict[str, tuple] | None = None) -> None:
         self.rows = rows
         self.why = why
         self.pins = pins or {}
+        self.rules = rules or Rules()  # the rules in force
+        self.lane = lane  # None: the quick lane is not in force
+        self.keys = keys or {}
         self.rank = {row["job_id"]: index for index, row in enumerate(rows)}
+
+    def quick(self, row: dict[str, Any]) -> bool:
+        """Whether a row is in the quick lane (never with the lane off)."""
+        return self.lane is not None and self.lane.quick(row)
+
+    def passed_by(self, job: dict[str, Any]) -> list[dict[str, Any]]:
+        """The long rows a quick `job` goes ahead of only through the lane: by the rest of the
+        order they come first. Nobody else's: a pinned job passes no one by the lane."""
+        if not self.quick(job) or job["job_id"] in self.pins or job["job_id"] not in self.keys:
+            return []
+        lane = self.lane
+        assert lane is not None
+
+        def rest(key: tuple) -> tuple:
+            return key[:2] + key[3:]  # without the lane
+        mine = rest(self.keys[job["job_id"]])
+        return [row for row in self.rows if row["job_id"] in self.keys
+                and row["job_id"] not in self.pins and lane.rank(row) == quick_lane.LONG
+                and rest(self.keys[row["job_id"]]) < mine]
 
     def before(self, a: dict[str, Any], b: dict[str, Any]) -> bool:
         """Whether queued row `a` comes before queued row `b`."""
@@ -79,12 +104,21 @@ class Line:
         return dict(self.why.get(job["job_id"], {}))
 
 
+def runnable_on(row: dict[str, Any], worker: str, have: set[str], on_hold: set[str]) -> bool:
+    """Whether a queued row counts as one `worker` could start but for room: an agent job whose
+    needs it meets, not paused nor of a paused or held project, or a reservation pinned to it.
+    (A job sent `--on` another node counts too, as GitHub runs' grants always counted it.)"""
+    if row["kind"] == "job":
+        return set(row["needs"]) <= have and not row["paused"] and row["project"] not in on_hold
+    return row["kind"] in (RUNNER_KIND, HOLD_KIND) and row["pinned_worker"] == worker
+
+
 def read(conn: sqlite3.Connection, now: float | None = None) -> Line:
     """The line as it stands at `now` (aging depends on it)."""
     rows = st.select_jobs(conn, "state = ?", (JobState.QUEUED.value,), ARRIVAL_ORDER)
-    rules = line_rules.read(conn)
+    rules = line_rules.read(conn).effective()
     if not rules.ordering() and not any(row["pin_side"] for row in rows):
-        return Line(rows, {})
+        return Line(rows, {}, rules=rules)
     return _ordered(conn, rows, rules, time.time() if now is None else now)
 
 
@@ -156,8 +190,8 @@ def _pins(conn: sqlite3.Connection, rows: list[dict[str, Any]]
 
 
 def _keys(conn: sqlite3.Connection, slots: list[dict[str, Any]], counted_ids: set[str],
-          rules: Rules, now: float, length: dict[str, float | None], fill: float | None
-          ) -> tuple[dict[str, tuple], dict[str, int]]:
+          rules: Rules, now: float, length: dict[str, float | None], fill: float | None,
+          lane: quick_lane.Lane | None) -> tuple[dict[str, tuple], dict[str, int]]:
     """Each slot's sort key by the rules, and the fair turn of each. Only `counted_ids` (rows
     in line at their own place) take a turn; a place held for a pinned row is given the turn
     its project would have there, without taking it."""
@@ -177,7 +211,8 @@ def _keys(conn: sqlite3.Connection, slots: list[dict[str, Any]], counted_ids: se
     for row in slots:
         took = length.get(row["job_id"])
         took = fill if took is None else took
-        keys[row["job_id"]] = (-row["priority"], -level[row["job_id"]], turn.get(row["job_id"], 0),
+        keys[row["job_id"]] = (-row["priority"], -level[row["job_id"]],
+                               0 if lane is None else lane.rank(row), turn.get(row["job_id"], 0),
                                served.get(row["project"], float("-inf")),
                                (1, 0.0) if took is None else (0, took),
                                row["queued_at"] or 0.0, row["seq"])
@@ -194,7 +229,9 @@ def _ordered(conn: sqlite3.Connection, rows: list[dict[str, Any]], rules: Rules,
     length = usual.lengths(conn, rows + list(gone.values())) if rules.shortest_first else {}
     known = [length[row["job_id"]] for row in rows if length.get(row["job_id"]) is not None]
     fill = median_low(known) if known else None
-    keys, turn = _keys(conn, slots, {row["job_id"] for row in free}, rules, now, length, fill)
+    lane = quick_lane.read(conn, slots, rules) if rules.quick_lane else None
+    keys, turn = _keys(conn, slots, {row["job_id"] for row in free}, rules, now, length, fill,
+                       lane)
     groups: dict[tuple[str, str | None], list[str]] = {}
     for job_id, (side, anchor, _) in sorted(pins.items(), key=lambda item: item[1][2]):
         groups.setdefault((side, None if side == FRONT else anchor), []).append(job_id)
@@ -206,6 +243,6 @@ def _ordered(conn: sqlite3.Connection, rows: list[dict[str, Any]], rules: Rules,
             ids.append(slot["job_id"])
         ids += groups.get((AFTER, slot["job_id"]), [])
     out = [by_id[job_id] for job_id in ids]
-    texts = line_why.Context(rules, now, length, fill, turn, pins, by_id)
+    texts = line_why.Context(rules, now, length, fill, turn, pins, by_id, lane)
     why = {row["job_id"]: found for row in out if (found := texts.why(row))}
-    return Line(out, why, pins)
+    return Line(out, why, pins, rules, lane, keys)

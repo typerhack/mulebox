@@ -43,3 +43,38 @@ def test_project_priority_and_the_reason_in_queue_and_status(local, in_project, 
     assert "place: project example-app +1; then by arrival" in capsys.readouterr().out
     assert cli.main(["queue"]) == 0
     assert "  place: project example-app +1; then by arrival" in capsys.readouterr().out
+
+
+def test_the_order_mode_and_the_quick_lane(local, capsys):
+    assert cli.main(["queue", "rules"]) == 0
+    assert "Order mode: Arrival: first come, first served" in capsys.readouterr().out
+    assert cli.main(["queue", "rules", "--mode", "quick", "--quick-limit", "45"]) == 0
+    out = capsys.readouterr().out
+    assert "Order mode: Quick jobs first" in out
+    assert "2b. quick lane: on" in out and "under 45s" in out
+    assert "quick place beside full slots: on" in out
+    assert cli.main(["queue", "rules", "--quick-place", "off", "--json"]) == 0
+    body = json.loads(capsys.readouterr().out)
+    assert body["rules"]["mode"] == "quick" and body["rules"]["quick_place"] is False
+    assert body["in_force"]["quick_lane"] is True
+    assert cli.main(["queue", "rules", "--mode", "custom", "--quick-lane", "on",
+                     "--shortest-first", "on"]) == 0
+    out = capsys.readouterr().out
+    assert "Order mode: Custom" in out and "shortest first: on" in out
+    assert cli.main(["queue", "rules", "--mode", "arrival"]) == 0
+    out = capsys.readouterr().out
+    assert "shortest first: off" in out and "2b. quick lane: off" in out
+
+
+def test_a_mode_is_not_sent_to_a_coordinator_that_does_not_announce_it(local, capsys,
+                                                                     monkeypatch):
+    from mulebox.client import order_commands
+    sent = []
+
+    def older(body):
+        sent.append(body)
+        return {"rules": {}}  # no `modes`: an older coordinator
+    monkeypatch.setattr(order_commands, "_send", older)
+    assert cli.main(["queue", "rules", "--mode", "quick"]) == 2
+    assert "older than the order modes" in capsys.readouterr().err
+    assert sent == [{"action": "get"}]

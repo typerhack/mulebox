@@ -20,7 +20,7 @@ from typing import Any
 
 from mulebox.common import job_size, units
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import kept, needs, workers
+from mulebox.coordinator import kept, needs, quick_lane, workers
 from mulebox.coordinator.errors import BadRequest
 
 HOW_TO_FIT = ("lower `size:` in .mulebox.yml (`mulebox usage` shows what the job really used), "
@@ -39,12 +39,17 @@ def budget_of(worker: dict[str, Any]) -> Budget | None:
     return job_size.budget(worker.get("load"), worker.get("settings"), worker.get("slots"))
 
 
-def running(conn: sqlite3.Connection, worker: str) -> list[Size | None]:
-    """The sizes of what holds a slot on `worker`, agent jobs and GitHub runs (runner_size.py);
-    None for one with no size. Upgrades hold no slot."""
-    rows = conn.execute("SELECT size FROM jobs WHERE worker = ? AND kind IN ('job', 'runner') "
+def running(conn: sqlite3.Connection, worker: str, beside: bool = True) -> list[Size | None]:
+    """The sizes of what runs on `worker`, agent jobs and GitHub runs (runner_size.py); None
+    for one with no size. Upgrades take none. The job in the quick place (quick_place.py) holds
+    no slot but uses the node: it counts for every later start while it runs, unless `beside`
+    is off (what holds a slot only)."""
+    left_out = set() if beside else quick_lane.placed(conn)
+    rows = conn.execute("SELECT job_id, size FROM jobs WHERE worker = ? "
+                        "AND kind IN ('job', 'runner') "
                         "AND state IN ('starting', 'running', 'cleaning')", (worker,)).fetchall()
-    return [json.loads(row["size"] or "{}") or None for row in rows]
+    return [json.loads(row["size"] or "{}") or None for row in rows
+            if row["job_id"] not in left_out]
 
 
 def with_kept(conn: sqlite3.Connection, worker: str, on_it: list[Size | None],
@@ -54,6 +59,24 @@ def with_kept(conn: sqlite3.Connection, worker: str, on_it: list[Size | None],
     share, is not held back by them."""
     memory = kept.memory(conn, worker) if size else 0
     return [*on_it, {"cores": 0.0, "memory": float(memory)}] if memory else on_it
+
+
+def memory_left(conn: sqlite3.Connection, worker: dict[str, Any]) -> float | None:
+    """The memory the node really has free for jobs: what its last report found available,
+    less what it keeps for its owner and what the jobs started there since that report may
+    take (their size, or a slot's share); None while not known, or from a report with no time
+    (workers.py stamps `reported_at`)."""
+    budget = budget_of(worker)
+    load = worker.get("load") or {}
+    memory, at = load.get("memory") or {}, load.get("reported_at")
+    if (budget is None or not memory.get("total") or memory.get("available") is None
+            or not isinstance(at, (int, float))):
+        return None
+    since = conn.execute("SELECT size FROM jobs WHERE worker = ? AND kind IN ('job', 'runner') "
+                         "AND state IN ('starting', 'running', 'cleaning') AND started_at >= ?",
+                         (worker["worker"], at)).fetchall()
+    taken = sum(budget.of(json.loads(row["size"] or "{}") or None)["memory"] for row in since)
+    return float(memory["available"]) - (memory["total"] - budget.memory) - taken
 
 
 def room_for(conn: sqlite3.Connection, worker: str, size: Size | None) -> bool:
@@ -104,7 +127,7 @@ def waiting(conn: sqlite3.Connection, job: dict[str, Any], fleet: list[dict[str,
         if budget is None:
             return None
         on_it = running(conn, worker["worker"])
-        if len(on_it) >= budget.slots:
+        if len(running(conn, worker["worker"], beside=False)) >= budget.slots:
             return None  # simply busy: the queue working
         if job_size.fits(budget, on_it, job.get("size") or None):
             ahead = _kept_for(conn, job, worker, budget, on_it, order) if order else None

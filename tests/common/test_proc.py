@@ -14,9 +14,10 @@ def test_host_load_between_samples(tmp_path):
     assert load.sample() == {"cpu_pct": None, "cores": 2, "mem_pct": 75.0,
                              "net_in_kib_s": None, "net_out_kib_s": None, "cpu": None,
                              "memory": {"total": 1024000, "available": 256000, "used": 768000},
-                             "disk": None}  # no roots given
+                             "disk": None, "age_s": 0.0}  # no roots given
     _proc(tmp_path, 50, 200)
-    assert load.sample()["cpu_pct"] is None  # 1 s later: the last answer again
+    again = load.sample()  # 1 s later: the last answer again, saying it is 1 s old
+    assert again["cpu_pct"] is None and again["age_s"] == 1.0
     got = load.sample()
     assert got["cpu_pct"] == 50.0 and got["cpu"] == [50.0, 50.0]
 
@@ -25,7 +26,7 @@ def test_host_load_without_proc(tmp_path):
     from mulebox.common.proc import HostLoad
     assert HostLoad(tmp_path / "none", net=tmp_path / "none").sample() == {
         "cpu_pct": None, "cores": None, "mem_pct": None, "net_in_kib_s": None,
-        "net_out_kib_s": None, "cpu": None, "memory": None, "disk": None}
+        "net_out_kib_s": None, "cpu": None, "memory": None, "disk": None, "age_s": 0.0}
 
 
 def test_host_load_reports_the_fullest_disk_of_its_roots(tmp_path):

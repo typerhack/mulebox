@@ -17,11 +17,12 @@ from mulebox.common import systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import holds, line, project_pause, queue, sizes, upgrades, workers
+from mulebox.coordinator import (holds, line, project_pause, queue, quick_place, sizes, upgrades,
+                                 workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.leases import WORKER_LEASE_S
-from mulebox.coordinator.queue import JOB_KIND, RUNNER_KIND
+from mulebox.coordinator.queue import RUNNER_KIND
 
 GITHUB_CLIENT = "github"
 RELEASE_OUTCOMES = frozenset(
@@ -71,20 +72,16 @@ def ahead(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     """Queued rows ahead of `job` in line (line.py: moves and order rules) that its worker could
     run: agent jobs whose needs the worker meets and that are not paused, nor of a paused or
     held project, and reservations pinned to it. A job that may not start keeps its place
-    without holding a GitHub run back."""
+    without holding a GitHub run back, and so does one too big for this node ever."""
     worker = job["pinned_worker"]
     known = workers.get(conn, worker)
     have = set(known["capabilities"] if known else systems.inferred(()))  # unseen: as an old node
     on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
     order = order or line.read(conn, now)
-    return sum(
-        1 for row in order.rows
-        if order.before(row, job)
-        and ((row["kind"] == JOB_KIND and set(row["needs"]) <= have and not row["paused"]
-              and row["project"] not in on_hold)
-             or (row["kind"] in (RUNNER_KIND, queue.HOLD_KIND)
-                 and row["pinned_worker"] == worker))
-    )
+    budget = sizes.budget_of(known or {})  # a job too big for this node ever is another's
+    return sum(1 for row in order.rows
+               if order.before(row, job) and line.runnable_on(row, worker, have, on_hold)
+               and (budget is None or budget.holds(row.get("size") or None)))
 
 
 def worker_slots(conn: sqlite3.Connection, worker: str, cluster_slots: int) -> int:
@@ -104,19 +101,39 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     caller read it in this transaction.
     """
     order = order or line.read(conn, now)
-    if (job["state"] != JobState.QUEUED or ahead(conn, job, now, order) > 0
-            or holds.draining(conn, now)):
+    if job["state"] != JobState.QUEUED or holds.draining(conn, now):
         return job
     worker = job["pinned_worker"]
     if upgrades.blocks(conn, worker, job, order) or job["project"] in project_pause.paused(conn, now):
         return job
+    known = workers.get(conn, worker)
+    here = quick_place.spot(conn, worker,
+                            set(known["capabilities"] if known else systems.inferred(())),
+                            holds.held(conn, now) | set(project_pause.paused(conn, now)),
+                            dev=bool(known and workers.is_dev(known))
+                            or workers.dev_asked(conn, worker))
+    if queue.active_on(conn, worker) >= worker_slots(conn, worker, cluster_slots):
+        # Only the quick place, beside the full slots: never on a node with a hold, beside a
+        # boosted job, or on one paused (quick_place.py).
+        if (queue.held_slots(conn, worker) or queue.boosted_on(conn, worker)
+                or workers.is_draining(conn, worker)
+                or not quick_place.for_grant(conn, job, order, here)):
+            return job
+        job = _start(conn, job, now)
+        quick_place.take(conn, job)
+        return job
     if queue.active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
         return job
-    if queue.active_on(conn, worker) >= worker_slots(conn, worker, cluster_slots):
+    if ahead(conn, job, now, order) > 0:
         return job
     if not sizes.room_for(conn, worker, job.get("size") or None):
         return job  # sized jobs hold the node's cores or memory (sizes.py)
-    job = st.transition(conn, job, JobState.STARTING, worker=worker, started_at=now,
+    quick_place.passing(conn, order, job, here)
+    return _start(conn, job, now)
+
+
+def _start(conn: sqlite3.Connection, job: dict[str, Any], now: float) -> dict[str, Any]:
+    job = st.transition(conn, job, JobState.STARTING, worker=job["pinned_worker"], started_at=now,
                         worker_lease_until=now + WORKER_LEASE_S)
     return st.transition(conn, job, JobState.RUNNING)
 
