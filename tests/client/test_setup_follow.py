@@ -81,3 +81,11 @@ def test_an_upgrade_that_did_not_pass_stops_setup_with_its_log(monkeypatch):
     monkeypatch.setattr(setup_follow.time, "sleep", lambda s: None)
     with pytest.raises(setup.SetupError, match=f"mulebox logs {JOB}"):
         setup_follow.upgrade_in_line("build-1", lambda line: None)
+
+
+def test_a_cancelled_upgrade_says_nothing_was_installed(monkeypatch):
+    monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: JOB)
+    monkeypatch.setattr(setup_follow, "_coordinator", lambda target, job_id: Coordinator(
+        [{"state": "finished", "outcome": "cancelled"}]))
+    with pytest.raises(setup.SetupError, match="nothing was installed"):
+        setup_follow.upgrade_in_line("build-1", lambda line: None)
