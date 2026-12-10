@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.0 - 2026-12-11 - minor
+- M33.1 built, the user's pick (A): usual time on every waiting row, in its own column where the line has room, folded under the name on a phone; the lane sums the line ("5 waiting, usually about 14m in all")
+- M33.2 built, the user's pick (B), with M16.11's UI: the Order panel is a window with the order choice (Arrival, Quick jobs first, Custom) across the top, a sentence each and the quick limit with how many waiting jobs it counts as quick; the switches on the left (a change moves the choice to Custom, with Undo), searchable levels on the right; the queue shows the quick lane's reasons, the job in the quick place and the place on its machine
+- The dashboard's API adds `quick_now` to `/api/queue/rules`, `place` on a running row and `quick_place` on a machine
+- Sol's review fixed: a job in a quick place never counts against a slot; no place shown for a node whose free memory cannot be told; switches copied into Custom saved as shown; Undo takes back only its own switch after later edits; focus goes to an added level; long search text wraps; Set counts levels as edited; a usual of 0 s reads "under 1s"
+
 ## 1.108.0 - 2026-12-11 - minor
 - M33.6 built, the user's picks (all Fable's): notices in one place. The strips under the header are gone: a notices mark in the header (count of what waits, worst level) opens a panel with every notice and its action under Stops work, To answer, To know and Done lately; only what stops work stays on the page as one line; toasts for an answer, a lifted pause and a boost that moved to another job (M16.9); a hidden notice returns the next day or when it gets worse
 - Storage's questions in the panel from the Storage page's own component, one answer for both; the remote-access route mark of M27.10 built, absent until the node reports a route

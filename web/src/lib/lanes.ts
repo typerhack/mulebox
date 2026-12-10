@@ -7,13 +7,14 @@
 // capabilities cover its `needs`). A job several machines could take waits in one shared
 // list, and a job no machine fits is shown as stuck with the coordinator's reason.
 
-import { shortId } from "./format";
+import { roughly, shortId } from "./format";
 import type { Job, Machine, MachinesPanel, QueueSnapshot } from "./types";
 
 export interface Lane {
   name: string;
   machine: Machine | null;
   running: Job[];
+  beside: Job[];   // in its quick place, beside the slots: no slot and no card (M16.11)
   waiting: Job[];
 }
 
@@ -29,14 +30,17 @@ export interface Lanes {
 // gets a lane, with what is known about it.
 export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPanel | null): Lanes {
   const all = new Map<string, Lane>((machines?.machines ?? []).map((m) =>
-    [m.name, { name: m.name, machine: m, running: [], waiting: [] }]));
+    [m.name, { name: m.name, machine: m, running: [], beside: [], waiting: [] }]));
   const get = (name: string) => {
     let lane = all.get(name);
-    if (!lane) { lane = { name, machine: null, running: [], waiting: [] }; all.set(name, lane); }
+    if (!lane) { lane = { name, machine: null, running: [], beside: [], waiting: [] }; all.set(name, lane); }
     return lane;
   };
   const shared: Job[] = [], stuck: Job[] = [];
-  for (const job of snapshot?.running ?? []) get(job.worker ?? "?").running.push(job);
+  for (const job of snapshot?.running ?? []) {
+    const lane = get(job.worker ?? "?");
+    (job.place === "quick" ? lane.beside : lane.running).push(job);
+  }
   for (const job of snapshot?.queued ?? []) {
     const places = job.pinned_worker ? [job.pinned_worker] : job.can_run_on;
     if (!Array.isArray(places)) shared.push(job);  // an older server: no placement given
@@ -45,7 +49,7 @@ export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPan
     else stuck.push(job);
   }
   const rows = [...all.values()];
-  const busy = (lane: Lane) => lane.running.length > 0 || lane.waiting.length > 0;
+  const busy = (lane: Lane) => lane.running.length > 0 || lane.beside.length > 0 || lane.waiting.length > 0;
   return { lanes: rows.filter(busy), quiet: rows.filter((lane) => !busy(lane)), shared, stuck,
            total: (snapshot?.queued ?? []).filter((job) => job.position).length };
 }
@@ -71,4 +75,15 @@ export const WAIT_SHOWN = 5;
 export function shownWaiting(jobs: Job[], all: boolean): { rows: Job[]; long: boolean } {
   const long = jobs.length > WAIT_SHOWN + 1;
   return { rows: long && !all ? jobs.slice(0, WAIT_SHOWN) : jobs, long };
+}
+
+// What a line usually takes in all, from the usual time of each job in it (M33.1): the sum of
+// those that have one, and how many it could not count. Nothing when no job has one. Holds and
+// upgrades are not jobs with a usual time.
+export function usualNote(jobs: Job[]): string | null {
+  const counted = jobs.filter((job) => job.kind === "job" || job.kind === "runner");
+  const known = counted.filter((job) => typeof job.usual_s === "number");  // 0 is known: under a second
+  if (!known.length) return null;
+  const total = known.reduce((sum, job) => sum + (job.usual_s ?? 0), 0), rest = counted.length - known.length;
+  return `usually ${total < 1 ? "under 1s" : `about ${roughly(total)}`} in all${rest ? `; ${rest} not known` : ""}`;
 }

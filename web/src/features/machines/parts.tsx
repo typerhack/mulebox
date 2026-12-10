@@ -74,18 +74,26 @@ export function slotsText(m: Machine): string {
   return `${m.free_slots} of ${m.slots} ${m.slots === 1 ? "slot" : "slots"} free${m.held_slots ? `, ${m.held_slots} held` : ""}`;
 }
 
+// The quick place, while the order of the line has one (docs/design.md, Order modes and the
+// quick lane): said in the row only while a job runs in it, always in the boxes' name.
+const placeText = (m: Machine) => (isLive(m) && m.quick_place ? `quick place ${m.quick_place}` : null);
+
 export function Slots({ machine, words = true }: { machine: Machine; words?: boolean }) {
   // Held slots come first and are hatched in ink: told from a busy one (solid) and a free one
   // (empty) by shape, never by colour (design-system/holds/, option B's slot boxes).
-  const used = usedSlots(machine), text = slotsText(machine), by = heldText(machine);
+  const used = usedSlots(machine), place = placeText(machine), by = heldText(machine);
+  const busy = machine.quick_place === "busy";
+  const text = [slotsText(machine), busy && place].filter(Boolean).join(", ");
+  const name = [slotsText(machine), place].filter(Boolean).join(", ");
   const held = isLive(machine) ? Math.min(machine.held_slots ?? 0, used) : 0;
   return (
-    <span className="inline-flex items-center gap-2" title={[words ? null : text, by].filter(Boolean).join(". ") || undefined}>
-      <span role="img" aria-label={by ? `${text}. ${by}` : text} className="inline-flex gap-1">
+    <span className="inline-flex items-center gap-2" title={[words ? (busy ? null : place && `The ${place}`) : name, by].filter(Boolean).join(". ") || undefined}>
+      <span role="img" aria-label={by ? `${name}. ${by}` : name} className="inline-flex gap-1">
         {Array.from({ length: machine.slots }, (_, index) => (
           <i key={index} className={cx("block size-slot rounded-hair border",
                                        index < held ? "slot-held border-ink-1" : index < used ? "border-ink-1 bg-ink-1" : "border-ink-2")} />
         ))}
+        {place && <i className={cx("slot-quick block h-slot rounded-hair border", busy ? "border-ink-1 bg-ink-1" : "border-ink-2")} />}
       </span>
       {words && <span className="num">{text}</span>}
     </span>

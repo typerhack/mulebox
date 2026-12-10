@@ -1,6 +1,9 @@
 // A line of waiting jobs. A long one shows its first few rows and a control that opens the
 // rest in place; the rows keep their real positions either way. The list is a container, so
-// a row folds by the width it really has (styles/components.css, `.wait-row`).
+// a row folds by the width it really has (styles/components.css, `.wait-row`). With room, the
+// rows share one grid: how long each job usually runs and how long it has waited stand in
+// columns of their own, under headings, so the costs compare down the line (M33.1, option A of
+// design-system/m33/usual-time.html; styles/order.css, `.wait-list`).
 
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState } from "react";
@@ -20,9 +23,12 @@ export function WaitList({ jobs, total, machineCount, label }: Props) {
   const Icon = all ? ChevronUp : ChevronDown;
   return (
     <div className="@container grid min-w-0 justify-items-start gap-2">
-      <ol id={id} aria-label={label} className="w-full border-t border-line">
-        {rows.map((job) => <WaitRow key={job.job_id} job={job} total={total} machineCount={machineCount} />)}
-      </ol>
+      <div className="wait-list w-full border-t border-line">
+        <div aria-hidden className="wait-heads"><span>Usually runs</span><span>Waited</span><span /></div>
+        <ol id={id} aria-label={label}>
+          {rows.map((job) => <WaitRow key={job.job_id} job={job} total={total} machineCount={machineCount} />)}
+        </ol>
+      </div>
       {long && (
         <Button aria-expanded={all} aria-controls={id} onClick={() => setAll(!all)}>
           <Icon aria-hidden className="size-icon" />

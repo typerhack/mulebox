@@ -1,4 +1,4 @@
-// The Order panel's project levels: every project stays, the ones in use first.
+// The Order window's project levels: under "All" every project stays, the ones in use first.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,10 +36,11 @@ async function openPanel() {
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
   const panel = await screen.findByRole("dialog", { name: "Order of the line" });
   await within(panel).findByRole("switch", { name: "Fair turns" });
+  fireEvent.click(within(panel).getByRole("radio", { name: "All" }));
   return panel;
 }
 // The rows under one heading of the project list: both groups are one list.
-const projectList = (panel: HTMLElement) => within(panel).getByRole("list", { name: "Project levels" });
+const projectList = (panel: HTMLElement) => within(panel).getByRole("list", { name: "Levels, in every choice" });
 function rowsOf(panel: HTMLElement, name: string) {
   const rows: (string | null | undefined)[] = [];
   let under = "";
@@ -59,7 +60,7 @@ afterEach(() => {
   orderStore.set(EMPTY_ORDER);
 });
 
-describe("the Order panel's project levels", () => {
+describe("the Order window's project levels", () => {
   it("lists the projects of the last 7 days first, then every other by its latest run", async () => {
     serve(rules({ projects: { "never-ran": 1 } }), [
       used("old-drill", 0, 41 * DAY), used("example-app", 12, 2 * HOUR), used("set-aside", 0, 400 * DAY),
@@ -99,7 +100,8 @@ describe("the Order panel's project levels", () => {
   it("counts a project with a job waiting as active, and says so when none is", async () => {
     serve(rules(), [used("old-drill", 0, 41 * DAY)]);
     const panel = await openPanel();
-    expect(within(panel).getByText("No project has run a job in the last 7 days.")).toBeTruthy();
+    expect(within(panel).queryByText("Active in the last 7 days")).toBeNull();
+    expect(rowsOf(panel, "Other projects")).toHaveLength(1);
     const waiting: Job = { job_id: "job-1", state: "queued", kind: "job", project: "old-drill", position: 1 };
     queueStore.set({ snapshot: { now: NOW, running: [], queued: [waiting], recent: [] }, at: 0 });
     await waitFor(() => expect(rowsOf(panel, "Active in the last 7 days")).toEqual(["old-drill1 waiting"]));

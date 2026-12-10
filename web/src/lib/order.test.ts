@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { changeOf, isDirty, levelChoices, levelName, levelsSet, nameProblem, ordering, placeOf } from "./order";
+import { changeOf, isDirty, levelChoices, levelName, levelsSet, nameProblem } from "./order";
+import { placeBits } from "./orderPlace";
 import type { Job, Rules } from "./types";
 
 const rules = (more: Partial<Rules> = {}): Rules =>
@@ -24,10 +25,14 @@ describe("the order rules", () => {
     expect(isDirty(rules(), rules({ workflows: { CI: 0 } }))).toBe(false);
   });
 
-  it("counts the levels that are set, and knows aging alone orders nothing", () => {
+  it("counts the levels that are set", () => {
     expect(levelsSet(rules({ projects: { a: 1, b: 0 }, github: -1 }))).toBe(2);
-    expect(ordering(rules({ aging_min: 10 }))).toBe(false);
-    expect(ordering(rules({ shortest_first: true }))).toBe(true);
+  });
+
+  it("sends the mode and the quick lane's fields when they differ, and never for an older coordinator", () => {
+    const saved = rules({ mode: "arrival", quick_lane: false, quick_limit_s: 60, quick_place: true });
+    expect(changeOf(saved, { ...saved, mode: "quick", quick_limit_s: 90 })).toEqual({ mode: "quick", quick_limit_s: 90 });
+    expect(changeOf(rules(), rules({ fair_turns: true }))).toEqual({ fair_turns: true });
   });
 
   it("refuses an empty, long or repeated name", () => {
@@ -45,29 +50,49 @@ describe("the order rules", () => {
   });
 });
 
-describe("the reason on a waiting row", () => {
-  it("is absent with the defaults and nothing moved", () => {
-    expect(placeOf(job({}))).toBeNull();
+const text = (more: Partial<Job>, beside = false) => placeBits(job(more), undefined, beside).map((bit) => bit.text).join("; ");
+
+describe("the reasons on a waiting row", () => {
+  it("are absent with the defaults and nothing moved", () => {
+    expect(placeBits(job({}))).toEqual([]);
   });
 
-  it("puts a move by hand first, naming the job it stands beside", () => {
-    expect(placeOf(job({ moved: "front", order: { by_hand: true, moved: { side: "front" } } }))?.text).toBe("moved to the front by hand");
-    expect(placeOf(job({ order: { by_hand: true, moved: { side: "before", job_id: "job-01abcxfzpmd", in_line: true } } }))?.text)
+  it("put a move by hand first, naming the job it stands beside", () => {
+    expect(text({ moved: "front", order: { by_hand: true, moved: { side: "front" } } })).toBe("moved to the front by hand");
+    expect(text({ order: { by_hand: true, moved: { side: "before", job_id: "job-01abcxfzpmd", in_line: true } } }))
       .toBe("moved by hand, just ahead of xfzpmd");
-    expect(placeOf(job({ order: { by_hand: true, moved: { side: "after", job_id: "job-01abcxfzpmd", in_line: false } } }))?.text)
+    expect(text({ order: { by_hand: true, moved: { side: "after", job_id: "job-01abcxfzpmd", in_line: false } } }))
       .toContain("which has left the line");
-    expect(placeOf(job({ kind: "upgrade", order: { by_hand: true, moved: { side: "front" } } }))?.text).toBe("an upgrade, sent to go first");
+    expect(text({ kind: "upgrade", order: { by_hand: true, moved: { side: "front" } } })).toBe("an upgrade, sent to go first");
   });
 
-  it("says the levels in words, then the turn and the usual length", () => {
+  it("say the levels in words, then the turn and the usual length", () => {
     const order = { level: 1, levels: [{ rule: "project", name: "example-app", level: 1 }], turn: 2, usual_s: 240 };
-    expect(placeOf(job({ order }))?.text).toBe("ahead: project high; fair turn 2; usually 4m");
-    expect(placeOf(job({ order: { level: -2, levels: [{ rule: "workflow", name: "Nightly build", level: -2 }] } }))?.text)
+    expect(text({ order })).toBe("ahead: project high; fair turn 2; usually 4m");
+    expect(text({ order: { level: -2, levels: [{ rule: "workflow", name: "Nightly build", level: -2 }] } }))
       .toBe("behind: workflow Nightly build -2");
-    expect(placeOf(job({ order: { level: 0, levels: [{ rule: "project", name: "a", level: -1 }, { rule: "waited", over: 90, level: 1 }] } }))?.text)
+    expect(text({ order: { level: 0, levels: [{ rule: "project", name: "a", level: -1 }, { rule: "waited", over: 90, level: 1 }] } }))
       .toBe("level 0: project low, waited 1h 30m or more");
-    expect(placeOf(job({ order: { level: 0, levels: [], usual_s: null, counted_as_s: 180 } }))?.text)
+    expect(text({ order: { level: 0, levels: [], usual_s: null, counted_as_s: 180 } }))
       .toBe("no usual length yet, counted as 3m");
-    expect(placeOf(job({ order: { level: 0, levels: [] } }))?.text).toBe("in order of arrival");
+    expect(text({ order: { level: 0, levels: [] } })).toBe("in order of arrival");
+  });
+
+  it("say the quick lane in the coordinator's words, and not quick only where it would be expected", () => {
+    const lane = { level: 0, levels: [], limit_s: 60 };
+    expect(text({ order: { ...lane, quick: true, passed: false, runs: 5, usual_s: 12, longest_s: 14 } })).toBe("quick lane: usually 12s");
+    expect(text({ order: { ...lane, quick: true, passed: false, runs: 5, usual_s: 12, longest_s: 14 } }, true))
+      .toBe("quick lane: usually 12s, runs beside others");
+    expect(text({ order: { ...lane, quick: false, passed: true, runs: 9, usual_s: 720, longest_s: 800 } }))
+      .toBe("a quick job took a slot ahead of it once; the next free slot is its");
+    expect(text({ order: { ...lane, quick: false, passed: false, runs: 20, usual_s: 40, longest_s: 540 } }))
+      .toBe("in order of arrival; not quick: took 9m once in its last 20 runs");
+    expect(text({ order: { ...lane, quick: false, passed: false, runs: 0, usual_s: null } })).toBe("in order of arrival; no usual length yet");
+    expect(text({ order: { ...lane, quick: false, passed: false, runs: 2, usual_s: 5, longest_s: 6 } }))
+      .toBe("in order of arrival; not quick yet: 2 past runs, the lane needs 3");
+    // A job that is simply long gets no line about the lane.
+    expect(text({ order: { ...lane, quick: false, passed: false, runs: 20, usual_s: 720, longest_s: 800 } })).toBe("in order of arrival");
+    expect(text({ kind: "runner", order: { ...lane, quick: false, passed: false, runs: 0, workflow_unknown: true } }))
+      .toBe("in order of arrival; not quick: its runner names no workflow");
   });
 });

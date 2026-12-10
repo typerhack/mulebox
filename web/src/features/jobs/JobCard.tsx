@@ -3,14 +3,14 @@
 // (ProgressRow.tsx), what it downloads while it does, and, across its foot, what it looks like
 // when it is not working.
 
-import { Bed, Pause, Repeat } from "lucide-react";
+import { Bed, CircleDashed, Pause, Repeat, Timer } from "lucide-react";
 
-import { stateOf, stateText } from "../../lib/format";
+import { duration, stateOf, stateText } from "../../lib/format";
 import { heldWords } from "../../lib/health";
 import { isHold } from "../../lib/hold";
 import { coresText, doingWord } from "../../lib/doing";
 import { waitReason } from "../../lib/lanes";
-import { placeOf } from "../../lib/order";
+import { placeBits } from "../../lib/orderPlace";
 import { pausedBy, pausesOf } from "../../lib/pauses";
 import type { Job } from "../../lib/types";
 import { useHeard, useMachines, useQueue } from "../../state/live";
@@ -75,21 +75,41 @@ const Reason = ({ text, paused }: { text: string; paused?: boolean }) => (
   </span>
 );
 
-// Why a row stands where it does under the order rules, with the rule's icon; the server's own
-// full sentence is its tooltip and is on the job's page. It wraps inside the job's column, so
-// the arrows keep their place.
+// Why a row stands where it does under the order rules, each reason with its rule's icon; the
+// server's own full sentence is its tooltip and is on the job's page. It wraps inside the job's
+// column, so the arrows keep their place.
 function Place({ job }: { job: Job }) {
-  const place = placeOf(job);
-  if (!place) return null;
+  // "runs beside others" only where it can: a machine the job may run on has a quick place.
+  const on = job.can_run_on;
+  const beside = (useMachines()?.machines ?? []).some((machine) => machine.quick_place != null && (!on || on.includes(machine.name)));
+  const bits = placeBits(job, undefined, beside);
+  if (!bits.length) return null;
   return (
-    <span title={job.place_reason ?? undefined} className="place flex basis-full items-start gap-1 text-sm text-ink-2">
-      <place.Icon aria-hidden className="mt-hair size-icon-s" /><span className="min-w-0 break-words">{place.text}</span>
+    <span title={job.place_reason ?? undefined} className="place flex basis-full flex-wrap gap-x-3 text-sm text-ink-2">
+      {bits.map(({ Icon, text }) => (
+        <span key={text} className="flex min-w-0 items-start gap-1">
+          <Icon aria-hidden className="mt-hair size-icon-s flex-none" /><span className="min-w-0 break-words">{text}</span>
+        </span>
+      ))}
     </span>
   );
 }
 
+// How long a waiting job usually runs, from its past passed runs: the figure the line is ordered
+// by hand with, so it is in ink; a job with no such run says so, never a zero. A usual of no
+// seconds is history too: "under 1s".
+const Usual = ({ job }: { job: Job }) => (typeof job.usual_s === "number" ? (
+  <span title="How long it usually runs, from its passed runs" className="inline-flex items-center gap-1">
+    <Timer aria-hidden className="size-icon-s" />usually <b className="num font-semibold text-ink-1">{job.usual_s < 1 ? "under 1s" : duration(job.usual_s)}</b>
+  </span>
+) : (
+  <span title="No passed run of this job yet" className="inline-flex items-center gap-1">
+    <CircleDashed aria-hidden className="size-icon-s" />no usual yet
+  </span>
+));
+
 // A waiting row: its real queue position, the job, why it waits, why it stands there, how long
-// it has waited, the four move arrows as one group, and the three dots.
+// it usually runs and how long it has waited, the four move arrows as one group, and the three dots.
 // A job a node's checks hold back says so in four words, leading to the notices, which have the
 // node's sentence and fix (the user's pick, option B of design-system/resting/).
 function Held({ job }: { job: Job }) {
@@ -127,10 +147,10 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <Place job={job} />
         <QuestionMark job={job} />
       </div>
-      <div className="wait-side flex items-center gap-2">
-        <Marks job={job} />
-        <span className="wait-time text-sm whitespace-nowrap text-ink-2">waiting <Elapsed job={job} /></span>
-        <MoveButtons job={job} total={total} /><JobMenu job={job} total={total} />
+      <div className="wait-side">
+        <span className="wait-fig gap-2 text-sm text-ink-2"><Marks job={job} />{job.kind !== "upgrade" && <Usual job={job} />}</span>
+        <span className="wait-time wait-fig text-sm text-ink-2">waiting <Elapsed job={job} /></span>
+        <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>
     </li>
   );
