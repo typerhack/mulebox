@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.98.1 - 2026-12-10 - patch
+- An upgrade's card leaves out the time the row waited for its turn: seen on the real node, 2.5 minutes of waiting between send and install squeezed the node's steps to the scale's right edge; waiting is kept apart, as design.md says
+
 ## 1.98.0 - 2026-12-10 - minor
 - An upgrade's steps are reported as they happen (M32.3): prepare and send from the dev machine, then install, restart services, the 60 s trial and programs from the node's waiter, which reads the installer's marks (`mulebox step:`, only when it asks) and keeps them in a synced `steps.jsonl` beside the bundle, so the new version's report says them all again after the restart
 - The coordinator keeps them in `job_steps`, one row a step, refused once the row has ended (`upgrade` action `step`); `mulebox status` gives them, and `setup --when-idle` says the step under way
