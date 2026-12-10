@@ -1,0 +1,66 @@
+name: ci rerun
+
+# GitHub sometimes finds no macOS arm64 machine for a `ci` job before giving up ("not acquired by
+# Runner of type hosted"), and cancels it with no step run: main shows a failure the code never
+# had. This reruns such a run's failed jobs, at most twice, the user's choice of 2026-12-10 over
+# moving the jobs to Intel machines, so CI keeps testing Apple Silicon (docs/releasing.md).
+#
+# `workflow_run` runs with this repository's token, so this file stays narrow, held to it by
+# tests/test_ci_workflow.py: no checkout and no action, only `gh` calls; values from the event
+# reach the script through `env`, never written into it; runs of this repository only, never a
+# fork's; a run is rerun only when every job that did not pass was never started by GitHub, so
+# a real failure is never retried away; and never a run a newer one replaced, as its rerun would
+# cancel the newer one through ci.yml's concurrency group.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  rerun:
+    if: >-
+      github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.run_attempt < 3
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Rerun jobs GitHub never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100")
+          unpassed=$(jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]' <<<"$jobs")
+          stranded=0
+          for id in $(jq -r '.[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .id' <<<"$unpassed"); do
+            notes=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            if grep -q 'not acquired by Runner' <<<"$notes"; then
+              stranded=$((stranded + 1))
+            fi
+          done
+          total=$(jq length <<<"$unpassed")
+          echo "jobs that did not pass: $total, never started by GitHub: $stranded"
+          if [ "$stranded" -eq 0 ] || [ "$stranded" -ne "$total" ]; then
+            echo "nothing to rerun: no job was stranded, or a job really failed"
+            exit 0
+          fi
+          latest=$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f event="$EVENT" -f per_page=1 --jq '.workflow_runs[0].id')
+          if [ "$latest" != "$RUN" ]; then
+            echo "run $latest replaced run $RUN; not rerun"
+            exit 0
+          fi
+          gh run rerun "$RUN" --failed --repo "$REPO"
+          echo "rerun $RUN, attempt $((ATTEMPT + 1))"
