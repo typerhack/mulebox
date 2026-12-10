@@ -1826,3 +1826,17 @@ Open tasks in [phases.md](phases.md).
       Revised the same day (1.96.11) after Sol's review: the installer always runs on the node
       under its waiter, `--when-idle` only follows the row; endings retried until acknowledged;
       steps only from the row's own node; the gateway a step after the trial.
+- [x] M32.2 One tracked upgrade for `--when-idle` and `--queued`, each keeping what it installs
+      (a full setup also the Rust programs and the gateway). Done when: on the real node, `setup pc
+      --when-idle` with a job running shows the row first in line and one strip line, and Cancel
+      lets the node go. Built 2026-12-10 (1.97.0), with tests: `--when-idle` sends the bundle into
+      the line and follows the row (client/setup_follow.py); the waiter finds offers under the row
+      and reports until acknowledged.
+      Done 2026-12-10 (1.97.3) on the real node: `setup pc --when-idle` with a job running put
+      "mulebox upgrade to 1.97.0" first in line in `mulebox queue` and on the dashboard in Edge,
+      with one strip line (who and why); the node's waiter installed it and the dev machine
+      followed it through the restart to a first job that passed. Cancel on the dashboard first
+      said "not a job that can be cancelled here" (fixed 1.97.1); on 1.97.2, with a job
+      running, Cancel took the waiting upgrade out of line, the job behind it started at once,
+      the strip line went, and setup ended saying it was cancelled. Sol's review of the code
+      fixed in 1.97.2.

@@ -117,6 +117,9 @@ def upgrade_in_line(target: str, say: setup.Say) -> None:
     except KeyboardInterrupt:
         _stopped(remote or setup.remote_for(target), job_id, say)
         raise
+    if body["outcome"] == "cancelled":
+        raise setup.SetupError(f"the upgrade {job_id} was cancelled while it waited (from the "
+                               "dashboard or `mulebox cancel`); nothing was installed")
     if body["outcome"] != "passed":
         raise setup.SetupError(f"the upgrade {job_id} ended {body['outcome']}; what the "
                                f"installer printed: `mulebox logs {job_id}`")
