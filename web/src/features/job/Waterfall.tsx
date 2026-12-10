@@ -16,14 +16,15 @@ import { usedOf, type Used } from "./UsageLines";
 
 const share = (part: number, whole: number) => `${((100 * part) / whole).toFixed(2)}%`;
 
-export function Row({ row, scale, under }: { row: StageRow; scale: number; under?: ReactNode }) {
+// `still`: drawn as last heard, while the page is not connected; a running mark does not turn.
+export function Row({ row, scale, under, still }: { row: StageRow; scale: number; under?: ReactNode; still?: boolean }) {
   const bar = { "--from": share(row.from, scale), "--len": share(row.length, scale) } as CSSProperties;
   const tick = row.usualAt === null ? null : ({ "--at": share(row.usualAt, scale) } as CSSProperties);
   return (
     <li title={row.tip} className="grid gap-1">
       <div className="stage">
         <span className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap">
-          <Status state={row.state} iconOnly size="s" />
+          <Status state={row.state} iconOnly size="s" still={still} />
           <span className={row.state === "queued" ? "truncate text-ink-2" : "truncate"}>{row.name}</span>
         </span>
         <div className="stage-track" role="img" aria-label={row.tip}>

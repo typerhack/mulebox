@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.102.0 - 2026-12-10 - minor
+- M32.5 built: a dashboard page left open through an upgrade keeps its last queue and says it is restarting, draws the upgrade card as last heard (a Try now after a long silence), reloads on a new version or build carrying its view, and says "Upgraded to X" only after reading the node's version and health itself; a page that carried nothing asks the queue over HTTP at once
+- Fixes from Sol's review before merging: the build check retried, a worker checked only against its own report, health answers stamped when asked, session storage refused safely, the banner kept past the last 20 jobs
+
 ## 1.101.8 - 2026-12-10 - patch
 - Roadmap: M16.12 decided for repositories the owner is not admin of: workflow advice first (status, init, doctor, the skill), then a trial of the runner started with `--once` only when there is room; one-job runners later, opt-in
 

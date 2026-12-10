@@ -7,8 +7,9 @@
 import { timeline, type StageRow } from "../../lib/timeline";
 import { duration } from "../../lib/format";
 import type { Job, JobDetail, Step, Usual } from "../../lib/types";
-import { useAge } from "../../state/live";
+import { useAge, useHeard } from "../../state/live";
 import { Row } from "../job/Waterfall";
+import { UpgradeGap } from "./UpgradeGap";
 
 // In the order they run (common/status.py UPGRADE_STEPS), in the words the page uses.
 export const STEP_NAMES: Record<string, string> = {
@@ -31,13 +32,16 @@ export function withoutWait(steps: Step[]): Step[] {
     : step));
 }
 
+// While the page cannot hear the coordinator (M32.5) the steps are drawn as last heard: the open
+// step's bar stops where it was, its mark stops turning, and only the card's clock runs.
 export function UpgradeSteps({ job }: { job: Job }) {
   useAge();  // the open step's bar grows with the clock
+  const heard = useHeard();
   const steps = withoutWait(job.upgrade_steps ?? []);
   const failed = steps.find((step) => step.exit_code)?.stage ?? null;
   const usual = job.upgrade_usual ?? null;
-  const made = timeline({ ...job, steps, usual, failed_stage: failed } as JobDetail, Date.now() / 1000);
-  if (!made) return null;
+  const made = timeline({ ...job, steps, usual, failed_stage: failed } as JobDetail, heard ?? Date.now() / 1000);
+  if (!made) return <UpgradeGap job={job} />;
   const seen = new Set(steps.map((step) => step.stage));
   const name = (stage: string) => STEP_NAMES[stage] ?? stage;
   const rows: StageRow[] = [
@@ -51,7 +55,7 @@ export function UpgradeSteps({ job }: { job: Job }) {
   return (
     <div className="grid basis-full gap-2">
       <ol className="grid gap-1" aria-label="Steps">
-        {rows.map((row) => <Row key={row.name} row={row} scale={made.scale} />)}
+        {rows.map((row) => <Row key={row.name} row={row} scale={made.scale} still={heard !== null} />)}
       </ol>
       <div className="stage text-xs text-ink-3" aria-hidden>
         <span />
@@ -59,6 +63,7 @@ export function UpgradeSteps({ job }: { job: Job }) {
         <span />
       </div>
       <UsualLine usual={usual} />
+      <UpgradeGap job={job} />
     </div>
   );
 }

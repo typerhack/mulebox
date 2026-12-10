@@ -2803,6 +2803,36 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   the restart, keeps the last card, says "restarting, this page reconnects by itself", lets only
   the clock run, and draws no bar or step it has not heard. A worker-only node's upgrade does not
   restart the coordinator, and its card simply goes on.
+- **The page across the restart** (M32.5, built 2026-12-10). While the page hears nothing, the
+  Jobs box keeps the queue it last heard and says "Not connected", with the time it last heard
+  (any event, the server's beats included). An upgrade card of the dashboard's own node says
+  "Restarting mulebox, this page reconnects by itself": its bars and steps are drawn at that time,
+  its marks stop turning, and only its clock runs (lib/restart.ts). Past four usual restarts of the
+  node, and never sooner than two minutes, it says how long there has been no word, with Try now,
+  which opens the stream again at once. On a reopening the page reads `/healthz`; a new version, or
+  a new build under the same version (the module `/` names, read only after a loss), reloads the
+  page, as before not under an open window. The reload carries the queue, its age, the time last
+  heard and the scroll position in the tab's sessionStorage (lib/carry.ts, two minutes at most), so
+  the new page starts on the last queue rather than an empty box, at the same place and route. A
+  page started with nothing carried asks `/api/queue` and `/api/machines` over HTTP at once rather
+  than waiting for the stream, and says it is loading the queue meanwhile. So the first upgrade
+  into this version may still show that for a moment: the page open before it reloads the old
+  way and carries nothing. A page just reloaded skips its first build check, so it never reloads
+  twice in a row; later checks are made as usual, and one whose `/healthz` or `/` fails is tried
+  again 5 s later. A browser that refuses sessionStorage only loses the carry.
+- **Said by the page.** Once the row has ended, a line at the top of the Jobs box, whichever tab
+  is open, says how: "Upgraded to X" only after the page itself read the node's answer after the
+  row ended, and once the machine list has come, so no node is checked against another's answer.
+  The dashboard's own node from `/healthz`, asked after the row ended (stamped when asked, not
+  when answered) with `ok` true, read again every 5 s until then. Another node from the version it
+  reported, online: the new version counts from the start of its install, as it may be reported
+  just before the row ends and a heartbeat sends no new event; any other answer only once
+  reported after the end. Until then it says it is checking; a node that answers as another version, a failed row ("Not upgraded") and one let go
+  at its limit ("Lost contact") each said apart (lib/upgradeEnd.ts). Shown for 15 minutes,
+  dismissed per tab; the upgrade it follows is kept by the page, as the queue sends only the
+  last 20 finished jobs. In the finished lists an upgrade's word is Upgraded, Not upgraded or Lost
+  contact in place of passed, failed or interrupted. Undone is not told from failed yet: the
+  coordinator keeps no ending beside the state.
 - **Endings.** Upgraded, undone, or lost contact, kept as the row's ending beside its state, so
   older readers still see passed or failed. Upgraded is said only once the node answers with the
   new version and its health check passed, checked by the waiter after the trial; until then the

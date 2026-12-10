@@ -14,8 +14,10 @@ interface Hooks {
   lost?: (closed: boolean) => void;
 }
 
-// Returns a function that ends the stream.
-export function liveStream(url: () => string, handlers: Handlers, { opened, lost }: Hooks = {}): () => void {
+// A function that ends the stream, with `reconnect` to open it again at once (a person's "Try now").
+export type Stream = (() => void) & { reconnect: () => void };
+
+export function liveStream(url: () => string, handlers: Handlers, { opened, lost }: Hooks = {}): Stream {
   let source: EventSource | null = null;
   let heard = 0;
   const hear = () => { heard = performance.now(); };
@@ -37,5 +39,5 @@ export function liveStream(url: () => string, handlers: Handlers, { opened, lost
     lost?.(false);
     connect();
   }, CHECK_EVERY_MS);
-  return () => { clearInterval(watch); source?.close(); };
+  return Object.assign(() => { clearInterval(watch); source?.close(); }, { reconnect: connect });
 }
