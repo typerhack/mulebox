@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.99.2 - 2026-12-10 - patch
+- Roadmap: M33.6 takes Storage's questions (an idle project's "Clean it?", counted on the Storage tab with nothing on the page saying what the number is), to settle with Fable whether they move to the notification center, the user's ask
+
 ## 1.99.1 - 2026-12-10 - patch
 - M32.4 and M33.7 done: on the real node an upgrade said its usual time in the terminal and on its card, and both waterfalls' axes read five different, even times in Edge
 
