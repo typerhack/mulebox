@@ -164,9 +164,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a throwaway container (no sudo), saying what it repaired in the run's log; a cancelled run
       says "cancelled on GitHub" in `mulebox status` (today `cancelled_by` is empty); cancelling a
       waiting job says it never started, in place of "(state finished)"; a troubleshooting entry.
+      Found by the project's agent: the cancel was GitHub's `timeout-minutes`, whose clock starts
+      when the runner accepts the job, so the 21 minutes it waited in mulebox's queue counted; and
+      its own clean-up step ran while the cancelled tests still wrote in their containers. So the
+      files are given back only after the run's containers are gone, and again before the next
+      run; a run cancelled on GitHub says in `mulebox status` how long of it waited in mulebox's
+      queue ("cancelled on GitHub after 30m, 21m of it waiting here"); the troubleshooting entry
+      says to set `timeout-minutes` with the queue in mind.
       Done when: on the real node, a run whose containers write root-owned files into the
       checkout is cancelled on GitHub, and the next run of that runner checks out and passes with
-      no one using sudo.
+      no one using sudo; its status names the time it waited.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.100.2 - 2026-12-10 - patch
+- Roadmap: M16.10 with what the project's agent found: GitHub's time limit counts the wait in mulebox's queue, and files are given back only after the run's containers are gone; status names the wait, troubleshooting says to set `timeout-minutes` with the queue in mind
+
 ## 1.100.1 - 2026-12-10 - patch
 - Roadmap: M16.10, a runner's workspace given back after every run, from a project's agent: a run cancelled on GitHub left root-owned files in the checkout and broke every later checkout of that runner
 
