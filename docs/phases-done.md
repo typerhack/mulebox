@@ -1848,3 +1848,34 @@ Open tasks in [phases.md](phases.md).
       under way on its card in Edge, growing through the restart; after it, every step with its
       result (install 3 s, restart 22 s, trial 61 s, programs), and the terminal named each step.
       Found there and fixed 1.98.1: the wait for the turn squeezed the node's steps on the scale.
+- [x] M32.4 The usual time of an upgrade, per node, from past ones (waiting apart from
+      installing), said with how many it comes from; none known, said so. Done when: the second
+      upgrade shows "usually about N min".
+      Done 2026-12-10 (1.99.0): on the real node the second upgrade on 1.99.0 said "usually about
+      1m 22s here, from 3 upgrades" in the terminal, and its card in Edge the same, with a tick
+      where each step usually ends; the first, answered by the coordinator before it, said there
+      was none yet.
+
+## M33: A tidier dashboard
+- [x] M33.7 A waterfall's time axis says each time once (the user's ask, 2026-12-10): seen on an
+      upgrade's card, "0, 45s, 2m, 2m, 3m", as the axis cut any scale in quarters and rounded each
+      label to whole minutes; the job page's Stages panel has the same. Done when: on the deployed
+      dashboard in Edge, a job's Stages panel and an upgrade's card each show five different
+      labels at even steps.
+
+## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
+Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
+optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
+GNOME top bar, KDE's or Xfce's tray, a Waybar or Omarchy module, the macOS menu bar. One command
+gives the data, over the route mulebox already has (SSH at home, the relay away), and each desktop
+gets the thinnest piece that shows it: no new port, no secret outside the CLI, no GNOME Shell
+extension of mulebox's own (its API breaks each release; the AppIndicator extension instead).
+It shows idle, running, needs you (a failure since last seen, an agent's ask, a pause) and
+unreachable, with counts, the last results of this device's jobs, the nodes, and the route (LAN or
+relay, away mode until when); old facts shown as old, never as a failure, and connectivity kept
+apart from a job's result. It acts only to open the dashboard or the latest failure, refresh, and
+pause or resume; logs, graphs, cancel, queue order, pairing, settings and away mode stay in the
+dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
+through the relay).
+      Done 2026-12-10 (1.98.3): in Edge on the deployed dashboard, an upgrade's card read 0, 30s,
+      1m, 1m 30s, 2m and a job's Stages panel 0, 1m, 2m, 3m, 4m.
