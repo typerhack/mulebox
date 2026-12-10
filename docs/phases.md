@@ -144,7 +144,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
 - [x] M16.7 Jobs find every tool the owner has (2026-12-09, 1.88.1)
 - [x] M16.8 More managed toolchains: Go, Python with uv, bun (2026-12-09, 1.91.1)
-- [ ] M16.9 One boost per node among running jobs (the user's decisions, 2026-12-09). Today any
+- [~] M16.9 One boost per node among running jobs (the user's decisions, 2026-12-09). Today any
       number of running jobs on a node can be boosted (coordinator/job_control.py), but boosted jobs
       on one node share it equally, so two boosts are none. Decided: on a node, only one running job
       is boosted; boosting another running job there takes the boost over, the first going back to
@@ -154,6 +154,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       job). GitHub runs follow the same rule. Done when: on the real node, with two jobs running,
       boosting one then the other leaves only the second boosted, in `mulebox queue` and on the
       dashboard in Edge, and a run's runner the same.
+      Built 2026-12-10, with tests: coordinator/job_control.py takes the boost from the other
+      running jobs on the node (`boost_taken_from` in the reply), the CLI says so and the job
+      controls take `--json`, the dashboard's API and job page pass it on. Open: the done-when.
 - [ ] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
       Seen on the real node: a GitHub run cancelled on GitHub (the runner's log: "Job cancellation
       request received") left files its compose containers wrote as root in the runner's
@@ -585,6 +588,8 @@ work); M33.4 also asks Sol.
       Fable's opinion and mockups first; the M27.10 header mark is designed with it. Done when:
       the user picked one, and on the deployed dashboard every notice of today's strip is in the
       new place with its action.
+      A boost that moved (M16.9) said there too: today only the job page names the job that lost
+      it, and a boost from the three dots shows nothing but the queue redrawn.
       Storage's questions too (the user's ask, 2026-12-10): today a number on the Storage tab
       (such as 1, an idle project with no job for 14 days, "Clean it?") leads to a page that
       never says what it counts; the question sits in the middle of the Projects list, said only

@@ -32,6 +32,10 @@ export function said(job: JobDetail): string {
   if (job.boost) {
     parts.push(running ? "Boosted: it gets the machine's CPU and disk first, and the machine takes no new job until it ends."
                        : "Boosted: first in line, and it gets its machine to itself once it starts.");
+  }
+  const taken = job.boost ? job.boost_taken_from ?? [] : [];
+  if (taken.length) {
+    parts.push(`${taken.length === 1 ? "Job" : "Jobs"} ${taken.join(", ")} on its machine ${taken.length === 1 ? "is" : "are"} back to normal: one running job per machine is boosted.`);
   } else if (job.position && WAITING.has(job.state)) {
     parts.push(`#${job.position} in line.`);
   }

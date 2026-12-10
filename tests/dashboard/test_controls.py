@@ -30,6 +30,14 @@ def test_a_job_is_paused_from_the_page(lan, run_job):
     assert asked == [(job_id, "pause")]
 
 
+def test_a_boost_from_the_page_says_which_job_lost_it(lan, run_job):
+    job_id, _ = run_job()
+    status, answer, _ = ask(lan, f"/api/jobs/{job_id}/control", {"action": "boost"})
+    assert status == 200 and answer["boost"] is True and answer["boost_taken_from"] == ["job-0"]
+    _, paused, _ = ask(lan, f"/api/jobs/{job_id}/control", {"action": "pause"})
+    assert paused["boost_taken_from"] == []
+
+
 def test_a_machine_is_paused_as_a_drain(lan):
     status, answer, asked = ask(lan, "/api/machines/build-1/control", {"action": "pause"})
     assert status == 200 and answer == {"machine": "build-1", "action": "pause", "running": []}

@@ -123,6 +123,7 @@ export interface Job {
   finished_at?: number | null;
   paused?: boolean;
   boost?: boolean;
+  boost_taken_from?: string[];    // a boost's reply only: running jobs there that lost theirs (M16.9)
   cancel_requested?: boolean;
   run_url?: string | null;
   ci_result?: CiResult | null;

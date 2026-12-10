@@ -1169,7 +1169,9 @@ mulebox first <job-id>      # a waiting job goes to the front of the line
 mulebox up <job-id>         # one place ahead (down: one back)
 mulebox last <job-id>       # to the end of the line
 mulebox boost <job-id>      # the job gets the machine's CPU and disk first, and the
-                            # machine takes no new job until it ends
+                            # machine takes no new job until it ends; one running job
+                            # per machine is boosted, so this takes the boost from
+                            # another running there, and says which
 mulebox normal <job-id>     # ends the boost; the job keeps its place in line
 mulebox machine pause <name>    # the same as `machine drain`: no new jobs there
 mulebox project pause <name>... [--minutes 60]  # none of these projects' jobs or CI runs
@@ -1212,7 +1214,9 @@ mulebox 1.16.1 or later on the node, which sends the workflow's name.
 
 A paused job is not asked whether it is stuck, and resuming it answers what was asked meanwhile.
 A paused job still holds its slot and its memory. A boost does not stop GitHub runners on that
-machine from taking CI jobs; it only weighs the job above them.
+machine from taking CI jobs; it only weighs the job above them. Each of these commands takes
+`--json`: one object at the end with the job's `state`, `position`, `paused` and `boost`, and
+`boost_taken_from` when a boost moved from another running job.
 
 ## Skill for coding agents
 

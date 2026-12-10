@@ -11,7 +11,11 @@ mulebox runs on its owner's own network, so whoever reaches the queue may steer 
   just ahead of or behind another job's place; the others stay where the order rules put them
   (line.py), so a later rule change still applies to them.
 - `boost`: the job gets the machine's CPU and disk before anything else there, and its machine
-  takes no new job until it ends (queue.boosted_on). A queued job is also moved first.
+  takes no new job until it ends (queue.boosted_on). A queued job is also moved first. Only one
+  running job on a machine is boosted, as boosted jobs share it equally (M16.9): boosting a
+  running job takes the boost from any other running there, and the reply names them in
+  `boost_taken_from`. Waiting jobs may all be boosted; they run one by one, as a machine running
+  a boosted job takes no new one.
 - `normal`: ends the boost; the job keeps its place in line.
 
 A GitHub run's slot moves in line while it waits, and may be boosted then as a job may: it goes
@@ -33,6 +37,7 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, Conflict
+from mulebox.coordinator.store import ACTIVE_STATES
 from mulebox.coordinator.views import status_body
 
 ACTIONS = ("pause", "resume", "first", "up", "down", "last", "boost", "normal")
@@ -65,6 +70,21 @@ def changes(conn: sqlite3.Connection, job: dict[str, Any], action: str,
     return {"boost": 0} if job["boost"] else {}  # normal
 
 
+def take_boost(conn: sqlite3.Connection, job: dict[str, Any]) -> list[str]:
+    """End the boost of every other job running on `job`'s machine; their ids, oldest first."""
+    if job["state"] not in ACTIVE_STATES or not job.get("worker"):
+        return []
+    marks = ", ".join("?" for _ in ACTIVE_STATES)
+    rows = conn.execute(
+        f"SELECT job_id FROM jobs WHERE state IN ({marks}) AND worker = ? AND boost = 1 "
+        "AND job_id != ? ORDER BY seq",
+        [*(state.value for state in ACTIVE_STATES), job["worker"], job["job_id"]]).fetchall()
+    ids = [row[0] for row in rows]
+    for other in ids:
+        st.update_job(conn, other, boost=0)
+    return ids
+
+
 def _allowed(job: dict[str, Any], action: str) -> bool:
     """Whether `action` applies to a job of this kind in this state (the docstring's rules)."""
     if job["kind"] == queue.JOB_KIND:
@@ -94,6 +114,7 @@ def control(req: Request) -> Message:
                            f"{'being cancelled' if job['cancel_requested'] else job['state']}; "
                            "there is nothing to " + action)
         fields = changes(conn, job, action, req.now)
+        taken = take_boost(conn, job) if action == "boost" else []
         if fields:
             line_moves.write(conn, job["job_id"], fields)
             if action == "pause":
@@ -104,4 +125,6 @@ def control(req: Request) -> Message:
             job = st.require_job(conn, job["job_id"])
         order = line.read(conn, req.now)
         place, why = order.position(job), order.explain(job)
-    return req.reply(MessageType.STATUS_OK, status_body(job, place, action=action, **why))
+    extra = {"boost_taken_from": taken} if taken else {}
+    return req.reply(MessageType.STATUS_OK,
+                     status_body(job, place, action=action, **why, **extra))

@@ -515,7 +515,7 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 
 - **A job**: pause a waiting one (it keeps its place), freeze a running one with its containers and
   resume it where it stopped, boost it (the machine's CPU and disk first, nothing new starts beside
-  it), move it to the front, up, down or to the end, cancel it.
+  it; one running job per machine), move it to the front, up, down or to the end, cancel it.
 - **The order of the line**: rules you set once, in the dashboard's Order panel or with
   `mulebox queue rules`. Levels for a project, a branch (such as `main`), GitHub runs or one
   workflow; aging, so a job that waited long moves up; shortest first; and fair turns, so one

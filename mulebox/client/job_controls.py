@@ -8,9 +8,13 @@
     mulebox down <job-id>      one place back in line
     mulebox last <job-id>      to the end of the line
     mulebox boost <job-id>     the job gets the machine's CPU and disk first, and its machine
-                               takes no new job until it ends
+                               takes no new job until it ends; one running job per machine is
+                               boosted, so boosting a running job takes the boost from another
+                               running there, and the command names it
     mulebox normal <job-id>    end the boost; the job keeps its place in line
 
+Each takes `--json`: one object on stdout at the end, with `job_id`, `action`, `state`,
+`position`, `paused`, `boost` and, when a boost moved, `boost_taken_from` (the jobs that lost it).
 The rules are the coordinator's (coordinator/job_control.py). Pausing a whole machine is `mulebox machine pause <name>` (machine_commands.py).
 """
 
@@ -19,7 +23,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from mulebox.client import actor
+from mulebox.client import actor, json_end
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import request
 from mulebox.common.protocol import MessageType
@@ -47,6 +51,7 @@ def register(sub: argparse._SubParsersAction) -> None:
         parser.add_argument("job_id")
         if action == "pause":
             actor.add_arguments(parser)
+        json_end.add(parser)
         parser.set_defaults(func=guarded(_control, notices=True), action=action)
 
 
@@ -63,12 +68,25 @@ def line(job_id: str, action: str, body: dict) -> str:
         note = f"now #{body['position']} in line"
     else:
         note = f"state {state}"
+    taken = body.get("boost_taken_from") or []
+    if taken:
+        note += (f"; {_jobs(taken)} on its machine {'is' if len(taken) == 1 else 'are'} back to "
+                 "normal, as one running job per machine is boosted")
     return f"mulebox: job {job_id} {DONE[action]}: {note}"
+
+
+def _jobs(ids: list[str]) -> str:
+    return ("job " if len(ids) == 1 else "jobs ") + ", ".join(ids)
 
 
 def _control(args: argparse.Namespace) -> int:
     said = actor.fields(args, f"job {args.job_id}") if args.action == "pause" else {}
     reply = connect().call(request(MessageType.JOB_CONTROL, job_id=args.job_id,
                                    action=args.action, **said))
-    print(line(args.job_id, args.action, reply.body), file=sys.stderr)
+    body = reply.body
+    json_end.record(job_id=args.job_id, action=args.action, state=body.get("state"),
+                    position=body.get("position"), paused=bool(body.get("paused")),
+                    boost=bool(body.get("boost")),
+                    boost_taken_from=body.get("boost_taken_from") or None)
+    print(line(args.job_id, args.action, body), file=sys.stderr)
     return 0

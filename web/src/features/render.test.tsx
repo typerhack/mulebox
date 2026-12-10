@@ -155,6 +155,9 @@ describe("a job's controls", () => {
     expect(names({ ...running, kind: "runner", state: "queued", position: 1 })).toEqual(["To front", "Up", "Down", "To end"]);
     expect(said({ ...running, state: "queued", position: 2 })).toBe("#2 in line.");
     expect(said({ ...running, paused: true })).toContain("frozen on its machine");
+    expect(said({ ...running, boost: true, boost_taken_from: ["job-y"] })).toContain(
+      "Job job-y on its machine is back to normal: one running job per machine is boosted.");
+    expect(said({ ...running, boost: true, boost_taken_from: [] })).not.toContain("back to normal");
   });
 });
 

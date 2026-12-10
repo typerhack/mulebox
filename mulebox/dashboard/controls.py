@@ -71,7 +71,8 @@ async def job_control(request: web.Request) -> web.Response:
     return web.json_response({"job_id": job_id, "action": action, "state": body.get("state"),
                               "position": body.get("position"),
                               **{key: body.get(key, False if key != "priority" else 0)
-                                 for key in ("paused", "boost", "priority")}})
+                                 for key in ("paused", "boost", "priority")},
+                              "boost_taken_from": body.get("boost_taken_from") or []})
 
 
 async def release_hold(request: web.Request) -> web.Response:
