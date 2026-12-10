@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, TextIO
 
+from mulebox.common import gh_clock
 from mulebox.common.config import DEFAULT_LOG_DAYS
 from mulebox.common.dashboard_address import hint
 from mulebox.common.protocol import Outcome
@@ -119,6 +120,16 @@ def place_lines(body: dict[str, Any]) -> list[str]:
     nothing when arrival alone placed it."""
     reason = body.get("place_reason")
     return [f"place: {reason}"] if body.get("state") == "queued" and reason else []
+
+
+def clock_lines(body: dict[str, Any], now: float) -> list[str]:
+    """A GitHub run waiting for a slot: GitHub's time limit counts the wait (M16.12)."""
+    clock = body.get("github_clock")
+    if body.get("state") != "queued" or not isinstance(clock, dict):
+        return []
+    since = number(body.get("created_at"))
+    waited = None if since is None else now - since
+    return [f"github: {gh_clock.note(number(clock.get('timeout_min')), waited)}"]
 
 
 def state_line(body: dict[str, Any]) -> str | None:

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.105.0 - 2026-12-10 - minor
+- M16.12, the workflow side: a GitHub run waiting for a slot says GitHub's time limit counts the wait, in its log, `status` and `queue` (`github_clock`, its own timeout-minutes when the hook can read it from the runner's own checkout, kept in a table of its own so the store keeps its version); an isolated run's waiting line says so too
+- `doctor` and `init` warn of a tight job-level `timeout-minutes` on mulebox runners, with the step-level fix; the skill has the agent propose it and never edit a workflow unasked; troubleshooting entry
+- Hardened after Sol's reviews: git run only on the runner's own `.git`, with no GIT_* of the caller, no replace objects, killed with its process group at 5 s; workflow YAML read with no aliases and bounded; nothing in a workflow can stop a reservation; linked folders and non-files skipped
+
 ## 1.104.0 - 2026-12-10 - minor
 - M16.11 built: order modes for the line, Arrival (the default, today's line), Quick jobs first and Custom, as presets over the rules (stored apart and stamped, so an older coordinator's write is noticed); `mulebox queue rules --mode`
 - The quick lane: a job with at least 3 passed runs whose longest recent run is under the limit (60 s) passes a long job once, then the long job has the next turn; never a job with no history or a GitHub run with no workflow name; reasons in words ("quick lane: usually 5s")

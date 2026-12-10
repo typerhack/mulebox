@@ -233,6 +233,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       offered to a busy or just stopped runner goes back to GitHub's queue quickly, and that a
       short connection resets the 14 days. The design note's one-job runners and standby only
       for repositories the owner is admin of, later and opt-in. Poll every 10 s.
+      The workflow side built 2026-12-10, with tests (design.md, First, the workflow side): the
+      hook's line in the run's log and `github:` in `status` and `queue` (`github_clock`, the
+      run's own limit when the hook can read it from an earlier checkout), `doctor` and `init`
+      warnings, the skill, a troubleshooting entry. Open: seen on the real node with a run
+      waiting behind a full line; then the `--once` trial.
 - [ ] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate

@@ -1967,6 +1967,43 @@ every run on an idle node.
 - Time from queued to the first step on an idle node with a standby, and on a busy node once room
   comes.
 
+**First, the workflow side (decided 2026-12-10, built the same day).** For every repository, admin or
+not, before any runner changes: mulebox says that the clock runs and helps the owner set limits
+the wait cannot use up.
+
+- While a run waits in the hook, the run's log on GitHub says once that GitHub's time limit counts
+  the wait, and `mulebox status` and `mulebox queue` say it on a `github:` line (`github_clock` in
+  `--json`, with how long it has waited). One wording, `common/gh_clock.py`.
+- The limit is named when the hook can read it reliably (`runners/job_timeout.py`): the run's
+  workflow file (`GITHUB_WORKFLOW_REF`) at the commit GitHub took it from (`GITHUB_WORKFLOW_SHA`),
+  found in this runner's own earlier checkout (`<runner>/_work/<repo>/<repo>`; a second job of
+  the run, a rerun, a matrix leg), never in a folder the job names. Its `.git` must be a folder
+  of its own with no alternates; `git cat-file` runs with no system or global config, no replace
+  refs, no lazy fetch and every GIT_* of the caller dropped, its size asked first and read up to
+  256 KB, killed after 5 s; a `.git` with `commondir` or a link among its objects or refs is
+  refused. An isolated runner's run is
+  not read at all: its container's own waiting line on GitHub, and `status` and `queue`, say the
+  clock in general words. The hook runs before the run's own checkout, so the
+  first run of a commit is said in general words ("360 unless its workflow sets one"). Whatever
+  goes wrong in the lookup or the YAML gives no limit, never a failed reservation. Sent with
+  `reserve` as `github_timeout_min`, never a reason to refuse one, and kept in a table of its own
+  (`run_limits`), not a new column, so the store keeps its schema version and a version an
+  upgrade goes back to still opens it.
+- `mulebox doctor` and `mulebox init` read `.github/workflows/` (regular files of at most 256 KB,
+  no links; a SafeLoader that refuses aliases, whose expansion is unbounded) and warn of a
+  job whose `runs-on` names `self-hosted` or `mulebox` with a job-level `timeout-minutes` under
+  GitHub's 360: put limits on the steps (a step's clock starts when it runs) and leave the job's
+  at the default, or set it to cover the wait (the runner's `MULEBOX_HOOK_TIMEOUT_MIN`, 120
+  minutes unless set) plus the run. A runner's own
+  extra labels are not known from the project's files, so `self-hosted` stands for them. Always
+  a warning: the run may never wait, and the workflow is the user's.
+- The skill has the project's agent propose that change to the user when a run was cancelled by
+  its limit or the warning shows, and never change the workflow unasked.
+
+Next, a trial on the node with a throwaway repository of the no-admin way (the runner started
+with `--once` only when the line has room); the one-job runners and standby above only for
+repositories the owner is admin of, later and opt-in.
+
 ## Isolation per job (M23.1, decided by the user 2026-11-14)
 
 Today a job runs under systemd as the node's user. Code an agent wrote, or a package it pulled in,
