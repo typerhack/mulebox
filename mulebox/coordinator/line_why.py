@@ -9,12 +9,16 @@ or more +1"), not in minutes, so a view that redraws on a changed reason (common
 from __future__ import annotations
 
 from dataclasses import dataclass
+from statistics import median_low
 from typing import Any
 
+from mulebox.coordinator import usual
 from mulebox.coordinator.line_rules import Rules
+from mulebox.coordinator.quick_lane import Lane
 
 UPGRADE_KIND = "upgrade"
 LEGACY_TEXT = "in the order last set by hand"
+PASSED_TEXT = "a quick job took a slot ahead of it once; the next free slot is its"
 
 
 def minutes(seconds: float) -> str:
@@ -44,6 +48,28 @@ def pin_text(row: dict[str, Any], side: str, anchor: str | None, in_line: bool) 
     return f"moved by hand {where} {anchor}, which has left the line, so in its place"
 
 
+def seconds(value: float) -> str:
+    """A short length to the second (`minutes` rounds 50 s to 1m)."""
+    return f"{int(round(value))}s" if value < 100 else minutes(value)
+
+
+def lane_text(facts: dict[str, Any], length: float | None) -> str:
+    """Where the quick lane puts a row, in words (design.md, Order modes and the quick lane)."""
+    if facts["passed"]:
+        return PASSED_TEXT
+    if facts["quick"]:
+        return f"quick lane: usually {seconds(length)}" if length is not None else "quick lane"
+    runs = facts["runs"]
+    if facts.get("workflow_unknown"):
+        return "not quick: its runner names no workflow (a hook older than 1.17.1)"
+    if not runs:
+        return "no usual length yet"
+    if runs < usual.MIN_RUNS:
+        return (f"not quick yet: {runs} past run{'s' if runs > 1 else ''}, "
+                f"the lane needs {usual.MIN_RUNS}")
+    return f"not quick: took {seconds(facts['longest_s'])} once in its last {runs} runs"
+
+
 @dataclass
 class Context:
     """What one reading of the line knows, to explain any of its rows."""
@@ -55,6 +81,7 @@ class Context:
     turn: dict[str, int]
     pins: dict[str, tuple[str, str | None, float]]
     in_line: dict[str, dict[str, Any]]
+    lane: Lane | None = None  # the quick lane, when in force
 
     def why(self, row: dict[str, Any]) -> dict[str, Any]:
         """`order` and `place_reason`; nothing for a row in arrival order with no rule on."""
@@ -74,6 +101,9 @@ class Context:
             order["usual_s"] = length
             if length is None and self.fill is not None:
                 order["counted_as_s"] = self.fill
+        if self.lane is not None and row["kind"] in ("job", "runner"):
+            order.update(self.lane.facts(row))
+            order["usual_s"] = self._median(row) if length is None else length
         if pin is not None:
             side, anchor, _ = pin
             in_line = anchor in self.in_line
@@ -86,6 +116,8 @@ class Context:
     def _rules_text(self, row: dict[str, Any], parts: list[dict[str, Any]],
                     length: float | None) -> str:
         said = [part_text(part) for part in parts]
+        if self.lane is not None and row["kind"] in ("job", "runner"):
+            said.append(lane_text(self.lane.facts(row), self._median(row)))
         if self.rules.fair_turns and (turn := self.turn.get(row["job_id"])) is not None:
             said.append(f"turn {turn + 1} of {row['project']}")
         if self.rules.shortest_first:
@@ -97,3 +129,8 @@ class Context:
                 said.append("no usual length in line yet")
         said.append("then by arrival")
         return "; ".join(said)
+
+    def _median(self, row: dict[str, Any]) -> float | None:
+        """The usual length of a row, from the runs the lane read (usual.py's median)."""
+        known = self.lane.runs.get(row["job_id"]) if self.lane is not None else None
+        return median_low(known) if known else None

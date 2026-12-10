@@ -325,6 +325,107 @@ not minutes, so a reason changes only when the order behind it can: the dashboar
 changed reason, not every minute. With every rule at its default and nothing moved there is nothing
 to say beyond arrival, and the fields are absent.
 
+### Order modes and the quick lane (M16.11, decided 2026-12-10)
+
+Seen on the node: a GitHub scan of 5 s waited minutes to hours behind long jobs, and as GitHub's
+`timeout-minutes` counts that wait, runs were cancelled. Decided after Fable's and Sol's opinions:
+no second ordering engine. The owner picks one of three **order modes**, presets over the rules
+above, read by the same `line.read` in the same precedence:
+
+| Mode (`mode`) | What is in force |
+| --- | --- |
+| `arrival` (default) | moves by hand and the levels (project, branch, GitHub, workflow, aging); fair turns, shortest first and the quick lane off whatever is stored. With no level set this is today's line exactly, and the test that holds it stays. |
+| `quick` (Quick jobs first) | the same, plus the quick lane and the quick place; fair turns and shortest first off. |
+| `custom` | every switch as the owner set it (`fair_turns`, `shortest_first`, `quick_lane`). |
+
+Levels apply in every mode: they say whose work matters, a mode only how equals are ordered. The
+stored switches are kept whatever the mode, so going back to Custom finds them as they were
+(`Rules.effective()` gives what is in force; the reply's `rules` gives what is stored).
+
+**Older parts.** The mode and the lane's settings (`mode`, `quick_lane`, `quick_limit_s`,
+`quick_place`) are stored apart from the rules (`meta` key `line_mode`), so a coordinator put back
+by a failed upgrade trial still reads `line_rules` as it did, and its line is the one it had. A
+store with no `line_mode` reads as `custom` when fair turns or shortest first is on, else
+`arrival`: nothing changes at the upgrade. A change from an older client or today's Order window
+that turns on a switch without naming a mode moves `arrival` to `custom` (the owner asked for that
+switch to work), and `quick` to `custom` with the lane kept on. A new client asks the coordinator
+first and sends a mode only when the reply lists `modes`, else says the node is older. The mode's
+record carries a stamp of the `line_rules` text it was written beside (`rules_stamp`), which this
+coordinator writes with its fields in name order (the branch patterns inside kept in the order
+they were set, as a tie between two of one length goes to the first) and an older one in field
+order: an older coordinator
+that resets the rules, or writes them at all, even back as they were, leaves the stamp stale, and
+the mode is then not read, so the next upgrade does not bring back a Quick mode the owner reset
+(from Sol's reviews).
+
+**The quick lane** (precedence step 2b, after the levels and before fair turns, so a high project's
+long job still goes first and aging still lifts a long job that waited):
+
+- A GitHub run whose runner's hook names no workflow (older than 1.17.1) is never quick: the runs
+  of every workflow of its repository and job would count as one.
+- A row is **quick** when it has at least 3 past passed runs (`usual.MIN_RUNS`) and the longest
+  of its recent ones (the last 20, as `usual` counts them; an agent job's whole run with the same
+  command, a GitHub run's held slot of the same repository, job and workflow) is under `quick_limit_s`, 60 s by default (10 to 600). Never a row with no history,
+  nor one with fewer runs, nor an upgrade or a hold. The longest, not the median, so a scan that
+  once took 9 minutes is not let ahead as if it were quick.
+- Quick rows go ahead of the long rows of their level. **A long row is passed once:** when a quick
+  row starts in a slot that a long row ahead of it by the rest of the precedence could have taken
+  on that node (its needs met, not paused, not pinned elsewhere, not too big for it ever; or an
+  upgrade of that node sent `--behind`, or a hold there), that long row is marked passed
+  (`meta` key `quick_lane`, `passed`), and from then on it goes ahead of the quick rows of its
+  level: the next free slot is its. The mark goes when the row leaves the line. So a long job is
+  delayed by the lane at most once, by a job that usually takes under a minute; aging stays.
+- Reasons in words, no scores: `quick lane: usually 5s`; on a long row `not quick: took 9m once in
+  its last 20 runs`, `no usual length yet` (with fewer than 3 runs, `not quick yet: 2 past runs,
+  the lane needs 3`; for a run with no workflow name `not quick: its runner names no workflow (a
+  hook older than 1.17.1)`, with `workflow_unknown` in `order`), and once passed `a quick job took a slot ahead of it once; the next free
+  slot is its`. `order` gains `quick`, `passed`, `runs` and `limit_s`, with `usual_s` and
+  `longest_s` when known. A length under 100 s is said to the second.
+
+**The quick place** (the user's pick: beside, not only ahead). While the lane is in force and
+`quick_place` is on (the default), each node has one extra place, beside its slots, for one quick
+job at a time, so a 5 s scan does not wait behind full slots:
+
+- It opens only when the node's own slots are all taken, a hold's among them; a free slot held
+  back by the cluster's limit opens nothing. Never on a node with a hold (the owner's machine
+  stays theirs, and a hold waits for the place's job as for any other), nor beside a boosted job.
+- It never takes room kept for a big job: while the first row in line the node could run (one
+  it could ever hold; a job too big for it is left to another node) is one beyond a slot's share,
+  its room is kept and the place stays shut; with a free slot, the claim stops at that job as
+  before (Job sizes). A job in the place holds no slot, but once it runs its size counts for every
+  later start on the node (`sizes.running`), so a job started after it never commits memory it
+  uses.
+- It takes a quick row with no size or one within a slot's share (a small job) that the node's
+  really free memory holds: `available` in its last report, dated when the worker took it
+(`reported_at`: the coordinator's time less the reading's `age_s`, as a worker repeats a reading
+for up to 2 s; a worker that gives no age gets no place),
+  less what it keeps for its owner and what each job started since that report may take (its
+  size, or a slot's share). A node that reports no memory, or a report with no time, opens no
+  place. A job with no size counts as a slot's share, so a node of one slot rarely opens it. A
+  paused GitHub run, or one of a paused or held project, is passed over. The first
+  such quick row in line that the node may run takes it: a GitHub run's slot through its grant,
+  an agent job through the worker's claim; a row the place cannot hold does not block the next.
+  A run's grant does not wait for an agent job ahead in the lane, as a worker older than the place
+  never asks for it. Draining, a pause, an upgrade waiting and the node's own choice (leave it to a
+  free node) hold as for a slot. The cost is a node running one small job more than its slots,
+  for under a minute.
+- Who holds it is kept in `meta` key `quick_lane` (`places`, node to job and the time that
+  attempt started), so no schema change: a job there that ended, or was put back in line and
+  started again (health.py's retry), no longer holds it. Slot counts (`queue.active_count`,
+  `active_on`, `sizes.running`) leave it out; an upgrade and a hold still wait for it.
+- Agent jobs need the worker's part: the coordinator announces the place in its claim replies
+  (`quick_place: true`), and only then does a worker of this version claim with no free slot,
+  with `quick_place: true`; the job comes with `place: "quick"`, and the worker counts it apart
+  from its slots. An older worker never asks, so its node gets the place for GitHub runs only; an
+  older coordinator never announces, so a newer worker claims as before. A worker resting or on
+  trial does not ask.
+
+**Checked against real use before it is any default.** Arrival stays the default for a new
+install; Quick jobs first is the owner's choice, set with `mulebox queue rules --mode quick` or
+the dashboard (its Order window shows the mode with M33.2; until then it keeps working with the
+switches it knows). The bound a long job keeps: passed at most once per quick job's start in a
+slot ahead of it, then first among its level; plus aging, as before.
+
 ## Time limits
 
 No job has a time limit, and a job never stops because nobody is watching it. mulebox asks, and

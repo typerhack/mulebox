@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.104.0 - 2026-12-10 - minor
+- M16.11 built: order modes for the line, Arrival (the default, today's line), Quick jobs first and Custom, as presets over the rules (stored apart and stamped, so an older coordinator's write is noticed); `mulebox queue rules --mode`
+- The quick lane: a job with at least 3 passed runs whose longest recent run is under the limit (60 s) passes a long job once, then the long job has the next turn; never a job with no history or a GitHub run with no workflow name; reasons in words ("quick lane: usually 5s")
+- One extra quick place per node beside full slots, for one quick job at a time: never on a held node, beside a boosted job or over a big job's kept room, only within really free memory dated by the worker's own reading, its job counted in later size checks; upgrades and holds sent behind are passed once, then go first
+- Four rounds of Sol's review fixed before merging; the Order window's UI waits for M33.2
+
 ## 1.103.2 - 2026-12-10 - patch
 - M32.5 fixes from Sol's second review: late build-check, health and stream answers never undo newer ones; the machine list read while an upgrade's ending is checked, plain words after 3 minutes ("unconfirmed"); the followed upgrade carried across the reload
 

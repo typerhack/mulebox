@@ -36,8 +36,19 @@ def upsert(conn: sqlite3.Connection, worker: str, capabilities: list[str],
         "commands = COALESCE(excluded.commands, workers.commands)",
         (worker, json.dumps(sorted(capabilities)), free_slots, now, slots,
          None if toolchains is None else json.dumps(toolchains, sort_keys=True), version,
-         disk_free, _json(load), _json(commands)),
+         disk_free, _json(stamped(load, now)), _json(commands)),
     )
+
+
+def stamped(load: dict[str, Any] | None, now: float) -> dict[str, Any] | None:
+    """A node's load with when it was taken (`reported_at`, this machine's time less the age
+    the worker gave), so what started since is told apart (sizes.memory_left). A worker that
+    gives no age gets no time: its node then offers no quick place."""
+    if load is None:
+        return None
+    out = {key: value for key, value in load.items() if key != "age_s"}
+    age = load.get("age_s")
+    return out if age is None else {**out, "reported_at": round(now - age, 3)}
 
 
 def _json(value: dict[str, Any] | None) -> str | None:
@@ -49,7 +60,7 @@ def touch(conn: sqlite3.Connection, worker: str | None, now: float,
     """Note that `worker` is alive, with its `load`; a name the store does not know changes
     nothing."""
     conn.execute("UPDATE workers SET last_seen = ?, load = COALESCE(?, load) WHERE worker = ?",
-                 (now, _json(load), worker))
+                 (now, _json(stamped(load, now)), worker))
 
 
 def is_online(worker: dict[str, Any], now: float) -> bool:
