@@ -1067,8 +1067,12 @@ mulebox setup build-1
 
 The installer puts the wheel into a new venv beside the one in use, swaps it in with one rename
 (docs/design.md, Sudden power loss), updates the unit files and restarts the services. A running job is interrupted by the restart (state `interrupted`,
-never replayed), so `mulebox setup` stops if a job is running. `--when-idle` waits instead: new jobs and CI runs wait in line, the running ones finish, the upgrade runs and the line moves on, and a killed dev machine holds nothing for more than 2 minutes while waiting. `--now` upgrades at once. `node.toml`
-is kept.
+never replayed), so `mulebox setup` stops if a job is running. `--when-idle` waits instead: the upgrade becomes a row in the machine's line, first, exactly as
+with `--queued` below, and the dev machine follows it, saying where it stands, until it has
+installed; then setup goes on as usual. The machine installs it itself, so a dev machine that
+dies or is closed mid-way stops nothing, and Ctrl-C takes the upgrade back while it waits (once
+installing, it goes on). A machine whose mulebox is older than 0.89 has no line for upgrades: it
+is held back with a drain instead, as before. `--now` upgrades at once. `node.toml` is kept.
 
 `mulebox setup <machine> --queued` does what `--when-idle` does without keeping the dev machine: the
 new version goes to the machine and becomes a row in its line, "mulebox upgrade to X", and the
@@ -1180,8 +1184,8 @@ it out. mulebox finds the agent and its session itself (`AI_AGENT`, `CLAUDE_CODE
 `CODEX_THREAD_ID`, or `MULEBOX_AGENT` for an agent that sets none of these), with the dev
 machine and the project the command was run from; `--by` names someone it cannot find. A waiting
 job's reason, `mulebox project paused`, `mulebox machine list` and the dashboard's strip show
-them, whole-node stops first: an upgrade waiting for its turn (`setup --queued`), one waiting
-for the node to go idle (`setup --when-idle`), and a hold. A pause from the dashboard is
+them, whole-node stops first: an upgrade waiting for its turn (`setup --queued` or
+`--when-idle`), and a hold. A pause from the dashboard is
 recorded as the dashboard, with the viewer's address.
 
 The order of the line has rules of its own, first come first served until you set one

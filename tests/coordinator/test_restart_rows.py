@@ -22,9 +22,9 @@ def test_it_waits_for_the_running_job_holds_the_line_and_then_restarts(store, st
     assert seen["state"] == "queued" and seen["running"] == [
         {"job_id": running, "project": "example-app", "job": "check"}]
     assert "restarts coordinator, worker once the jobs running on wrk-a end" in seen["waiting_for"]
-    assert ask(store, staging, action="turn", job_id=made["job_id"])["go"] is False
+    assert ask(store, staging, 5.0, action="turn", job_id=made["job_id"])["go"] is False
     end(store, running)
-    assert ask(store, staging, action="turn", job_id=made["job_id"])["go"] is True
+    assert ask(store, staging, 5.0, action="turn", job_id=made["job_id"])["go"] is True
     assert claim(store) is None  # restarting: still nothing new
     done = ask(store, staging, action="done", job_id=made["job_id"], passed=True,
                log="restarted worker: running\n")

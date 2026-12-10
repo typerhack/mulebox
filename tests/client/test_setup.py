@@ -151,6 +151,7 @@ def _steps(monkeypatch, drains, order):
         return drains.pop(0) if drains else []
     monkeypatch.setattr(setup, "_drain", drain)
     monkeypatch.setattr(setup.time, "sleep", lambda seconds: order.append("slept"))
+    monkeypatch.setattr(setup, "_in_line", lambda target, say: False)  # a node before 0.89
 
 
 def test_when_idle_waits_then_upgrades_then_lets_jobs_go_before_the_first_job(monkeypatch):
@@ -179,3 +180,31 @@ def test_when_idle_falls_back_to_watching_a_machine_that_cannot_hold(monkeypatch
     jobs = [["job-1"], []]
     monkeypatch.setattr(setup, "running_jobs", lambda target: jobs.pop(0))
     assert setup.wait_until_idle("build-1", lambda line: None) is False
+
+
+def test_when_idle_upgrades_through_the_line_with_no_drain(monkeypatch):
+    order = []
+    _steps(monkeypatch, [], order)
+    monkeypatch.setattr(setup, "_in_line", lambda target, say: order.append("in line") or True)
+    monkeypatch.setattr(setup, "find_offers", lambda target, say: order.append("offers"))
+    setup.run("build-1", lambda line: None, when_idle=True)
+    assert order == ["in line", "offers", "prove"]  # the node installed it; no hold of our own
+
+
+def _node(monkeypatch, there, queued):
+    from mulebox.client import setup_follow, setup_queued
+
+    monkeypatch.setattr(setup.ssh, "run_remote",
+                        lambda *a, **k: setup.ssh.RemoteResult(0 if there else 1, b"", b""))
+
+    def in_line(target, say):
+        if not queued:
+            raise setup_queued.TooOld("too old")
+    monkeypatch.setattr(setup_follow, "upgrade_in_line", in_line)
+
+
+@pytest.mark.parametrize("there, queued, expected", [
+    (True, True, True), (True, False, False), (False, True, False)])
+def test_the_line_is_used_when_the_node_has_one(monkeypatch, there, queued, expected):
+    _node(monkeypatch, there, queued)
+    assert setup._in_line("build-1", lambda line: None) is expected

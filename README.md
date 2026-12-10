@@ -540,8 +540,9 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
 - **Everything at once**: the dashboard's Queue actions pause or resume every machine, and freeze or
   resume every running job.
 - **Upgrades in line**: `mulebox setup <node> --queued` waits its turn like a job, next by default or
-  `--behind` the jobs already waiting, then installs and the line goes on. `--when-idle` waits for
-  running jobs; a running job is never cut short unless you say `--now`.
+  `--behind` the jobs already waiting, then installs and the line goes on. `--when-idle` is the same
+  row, followed from the terminal until it has installed; a running job is never cut short unless
+  you say `--now`.
 - **Clean up**: `mulebox projects` shows each project's folder and size; `project clean` removes old
   branch folders, `project reset` a whole project, on every node. Each node also cleans up on
   its own: the folder of a branch your dev machines no longer have goes at once, one unused for

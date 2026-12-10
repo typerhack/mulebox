@@ -157,6 +157,9 @@ def _create(req: Request) -> dict[str, Any]:
 def _turn(req: Request) -> dict[str, Any]:
     with req.store.write() as conn:
         job = _require(conn, req)
+        if job["state"] == JobState.QUEUED and (job["client_lease_until"] or 0) < req.now:
+            # Let go already in effect: a late ask never brings a row back (Sol, 2026-12-10).
+            job = st.finish(conn, job, Outcome.INTERRUPTED, req.now)
         if job["state"] == JobState.QUEUED:
             if not job["paused"] and _due(conn, job, req.now):
                 job = st.transition(conn, job, JobState.STARTING, worker=job["pinned_worker"],
@@ -185,6 +188,8 @@ def _done(req: Request) -> dict[str, Any]:
     text = str(req.body.get("log", ""))[-MAX_LOG:]
     with req.store.write() as conn:
         job = _require(conn, req)
+        if job["state"] == JobState.FINISHED and job["outcome"] == outcome:
+            return status_body(job)  # said again after a reply lost in a restart
         if job["state"] not in ACTIVE_STATES:
             raise Conflict(f"upgrade {job['job_id']} is {job['state']}, not installing")
         duration = round(max(0.0, req.now - (job["started_at"] or req.now)), 3)

@@ -16,6 +16,7 @@ replaced) reports the result with the installer's output, and the bundle goes th
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -35,6 +36,8 @@ from mulebox.worker.paths import NodePaths
 
 ASK_EVERY_S = 5.0
 INSTALL_TIMEOUT_S = 1500.0
+REPORT_FOR_S = 600.0  # the coordinator may be restarting from this very upgrade
+OFFERS_TIMEOUT_S = 120.0
 _PROGRAM = str(Path(DEFAULT_REMOTE_BIN.replace("~", str(Path.home()), 1)))
 
 
@@ -65,10 +68,14 @@ def open_node() -> tuple[Any, Any, NodePaths]:
     return node, open_link(node, paths), paths
 
 
+class Refused(MuleboxError):
+    """The coordinator answered no; asking again would get the same answer."""
+
+
 def call(link: Any, **body: Any) -> dict[str, Any]:
     reply: Message = link.call(request(MessageType.UPGRADE, **body))
     if reply.type == MessageType.ERROR:
-        raise MuleboxError(reply.body.get("message", "the coordinator refused"))
+        raise Refused(reply.body.get("message", "the coordinator refused"))
     return reply.body
 
 
@@ -132,11 +139,29 @@ def _wait(args: argparse.Namespace) -> int:
         return 0
     log = bundle / "install.log"  # goes with the bundle
     passed = _install(bundle, log)
+    if passed:
+        _find_offers(log)
     # The installed program reports: this process's own code was just replaced.
-    subprocess.run([_PROGRAM, "upgrade-report", job_id, "--log", str(log),
-                    "--passed" if passed else "--failed"], check=False)
-    safepath.remove_tree(bundle, paths.roots)
+    reported = subprocess.run([_PROGRAM, "upgrade-report", job_id, "--log", str(log),
+                               "--passed" if passed else "--failed"], check=False).returncode == 0
+    if reported:  # else the log stays on the node, for a person to read
+        safepath.remove_tree(bundle, paths.roots)
     return 0 if passed else 1
+
+
+def _find_offers(log: Path) -> None:
+    """What the new version offers (toolchains, Docker), found while the upgrade still holds the
+    machine, so a worker restart for a new offer stops no job (client/setup.py find_offers)."""
+    with log.open("ab") as out:
+        try:
+            found = subprocess.run([_PROGRAM, "node-offers", "--write"], capture_output=True,
+                                   timeout=OFFERS_TIMEOUT_S, check=True)
+            if json.loads(found.stdout).get("added"):
+                subprocess.run([_PROGRAM, "service", "restart", "worker"], stdout=out,
+                               stderr=subprocess.STDOUT, timeout=OFFERS_TIMEOUT_S, check=True)
+                out.write(b"mulebox: new offers found; the worker restarted\n")
+        except (subprocess.SubprocessError, OSError, ValueError) as exc:
+            out.write(f"mulebox: finding offers failed: {exc}\n".encode())
 
 
 def _install(bundle: Path, log: Path) -> bool:
@@ -152,9 +177,21 @@ def _install(bundle: Path, log: Path) -> bool:
 
 
 def _report(args: argparse.Namespace) -> int:
+    """Say how it went, again until the coordinator has it: it may be restarting from this
+    very upgrade, and the row would otherwise wait for its lease to end."""
     node, link, _ = open_node()
     log = Path(args.log)
     text = log.read_text(errors="replace") if log.is_file() else ""
-    call(link, action="done", job_id=check_job_id(args.job_id), passed=args.passed and not args.failed,
-          log=Redactor(secret_values(node.job_env)).redact(text))
-    return 0
+    body = {"action": "done", "job_id": check_job_id(args.job_id),
+            "passed": args.passed and not args.failed,
+            "log": Redactor(secret_values(node.job_env)).redact(text)}
+    until = time.monotonic() + REPORT_FOR_S
+    while True:
+        try:
+            call(link, **body)
+            return 0
+        except (MuleboxError, OSError) as exc:
+            if isinstance(exc, Refused) or time.monotonic() > until:
+                print(f"mulebox: could not report the upgrade: {exc}", file=sys.stderr)
+                return 1
+            time.sleep(ASK_EVERY_S)
