@@ -2642,10 +2642,15 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   through its own signed and privileged upgrader (client/gateway_upgrade.py). The gateway
   comes after the trial, so its failure does not undo mulebox: the row ends upgraded, with the
   gateway's failure and its fix said, and a node without the privileged upgrader says the step
-  was left out. The Rust programs are to be fetched and checked on the dev machine before the row
-  exists and travel in the bundle (with M32.3; until then the dev machine installs them after the
-  row has ended, as before), so the time held shrinks to install, restart, trial and
-  gateway. The dev machine's own `mulebox-link`, client config and first job come after the row
+  was left out. The gateway's release files are fetched and checked on the dev machine before
+  the row exists (client/upgrade_rust.py, built 1.100.0: the signed manifest checked by
+  `mulebox-link verify-release`, the gateway and the upgrader against its SHA-256) and travel in
+  the bundle's `rust/` folder; the waiter puts the gateway in `~/.mulebox/bin/`, stages the rest
+  as setup does and runs the upgrader with `sudo -n`, which checks every byte again
+  (worker/upgrade_gateway.py). With no signed release, no gateway service or no upgrader yet,
+  the row has no gateway step and setup upgrades the gateway after the row, as before, saying
+  the owner's one-time line where it is missing; setup's own run of the upgrader after a row
+  that did it only answers "already". So the time held is install, restart, trial and gateway. The dev machine's own `mulebox-link`, client config and first job come after the row
   has ended: they hold no node.
 - **Steps.** prepare and send happen on the dev machine before the row exists, so they show in
   its terminal and reach the row as finished steps once it is made. On the node: install,
@@ -2660,8 +2665,9 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   schema bump), one row a step keyed by the step's place in `UPGRADE_STEPS`, so a step said again
   replaces itself and never counts twice. Steps are refused once the row has ended. Only the
   node the row is pinned to, or the dev machine that sent it, may send its steps; never a remote
-  device (principal.py checks the row as it does for `upgrade`). The gateway's own upgrade is not
-  a step yet: it still comes after the row has ended (M32.6).
+  device (principal.py checks the row as it does for `upgrade`). The gateway is a step after
+  the trial when the bundle carries it (built 1.100.0); a gateway step that fails is said on its
+  row, and the upgrade itself has passed.
 - **The restart.** Before the installer stops the services, the waiter sends the restart step
   as started. The queue's fingerprint includes each upgrade's last step, so the page hears it.
   A page that loses the coordinator while an upgrade card is installing, whether or not it heard
@@ -2689,6 +2695,25 @@ design-system/upgrade-row-mockup.html (the steps as a waterfall on the card).
   before. An older waiter sends no steps: its row shows waiting and installing as before, with
   no waterfall. So the first upgrade to 1.98.0 runs the old waiter and shows only prepare and
   send; the next one shows every step.
+- **A waiter that stops.** The waiter holds a lock on its bundle's `waiter.lock` while it runs
+  and hands it to the installer and the programs it starts, so the lock is free only once all of
+  them have ended (the kernel lets go of it however a process ends). It names its row in
+  `waiter.json`, marks its turn in `turn`, and keeps the trial's verdict in `result.json`
+  (synced) as soon as it is known, so a waiter stopping in the gateway or programs step after a
+  passed trial is still reported passed (worker/upgrade_left.py, built 1.100.0). Once a minute
+  the worker takes each bundle's lock and, holding it, settles it: before its turn the bundle
+  goes (the row's lease ends the row); a step still open that started less than 4 minutes ago
+  waits, as the gateway's upgrader runs under sudo, which closes the lock it was handed;
+  otherwise the node's own `upgrade-report` says the result kept, or failed for an install with
+  none, and the bundle goes once the coordinator has it, while the lock is still held. A report
+  the coordinator refuses (the row's lease has run out) is marked and the bundle kept for a
+  person to read. Bundles of waiters before 1.100.0 have no `waiter.json` and are left alone.
+- **Staging the gateway.** Each file is written under a name made with `mkstemp` (never
+  opened, so no planted link is followed) and renamed into place, and a link at any folder
+  under the home on the way is refused. The root upgrader checks every byte against the signed
+  manifest again, so the waiter's writes are never trusted on their own.
+- **Older coordinators.** One before 1.100.0 refuses a batch of steps holding `gateway`; the
+  waiter then says the batch again without it.
 - **Not covered.** A coordinator that does not come back: the page keeps its last card and says
   how long it has heard nothing; the node keeps the steps and the result for the next look.
 

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.100.0 - 2026-12-10 - minor
+- The gateway inside the upgrade's row (M32.6): from a signed release, the dev machine fetches and checks the gateway, its upgrader, the manifest and its signature before the row exists (client/upgrade_rust.py) and sends them in the bundle; the node's waiter upgrades the gateway as a step after the trial (worker/upgrade_gateway.py), so the row holds the node until all of mulebox is on the new version. With no signed release or no upgrader, no step, and setup upgrades it after the row as before
+- An upgrade whose waiter stops is still reported (M32.6): the waiter holds a lock on its bundle and keeps its result there, synced; once a minute the worker reports what a bundle with no waiter left (its result, or failed for an install that started), and marks a report the coordinator refuses (worker/upgrade_left.py)
+- Hardened after Sol's review: the gateway staged with no link followed; the lock handed to the installer and programs, an open step given time, the trial's verdict kept as soon as known, each bundle settled under its lock; steps said again without `gateway` to an older coordinator; a hung signature check falls back
+- The card shows the Gateway step once heard; the gateway's paths in common/gateway_paths.py for the dev machine and the node; design.md (An upgrade you can watch) and tests for each part
+
 ## 1.99.4 - 2026-12-10 - patch
 - M32.7 fixed for real: seen in its drill on the real node, a `setup` started in the background (`&`, as agents run it) still left its first job in line when killed, as its child check inherited an ignored SIGINT and never heard the take-back; the child now starts with SIGINT as usual, and setup says the child's own last line ("... cancelled"); drilled again, the job ended cancelled
 

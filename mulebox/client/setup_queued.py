@@ -15,9 +15,10 @@ import time
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from mulebox.client import actor, setup, sshio
+from mulebox.client import actor, setup, setup_rust, sshio, upgrade_rust
 from mulebox.common import ssh
 from mulebox.common.errors import MuleboxError
+from mulebox.version import get_version
 from mulebox.common.status import PREPARE, SEND, UPGRADE_STEPS
 
 _TOO_OLD = "invalid choice: 'upgrade-queue'"
@@ -47,7 +48,9 @@ def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False)
     folder = f".mulebox/tmp/upgrade-{time.strftime('%Y%m%d-%H%M%S')}"
     with tempfile.TemporaryDirectory(prefix="mulebox-setup-") as local:
         began = time.time()
-        bundle, _ = setup._pack(Path(local))
+        rust = upgrade_rust.gather(target, get_version(), say,
+                                   Path.home() / setup_rust.BIN / "mulebox-link")
+        bundle, _ = setup._pack(Path(local), rust)
         packed = time.time()
         unpack = f'mkdir -p "$HOME/{folder}" && tar xzf - -C "$HOME/{folder}"'
         sent = sshio.run_with_file(target, ["sh", "-c", unpack], bundle,

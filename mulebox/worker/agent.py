@@ -26,7 +26,7 @@ from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.common.status import PREPARE, TOOLCHAIN
 from mulebox.worker import activity, advert, background, job_meter, live_config, runspec
 from mulebox.worker import kept as kept_jobs
-from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, xcode
+from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, upgrade_left, xcode
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -60,6 +60,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self.live = live  # node.toml followed while running (live_config.py), or None
         self.clock = clock
         self.supervisor = supervisor  # runners.supervise.Supervisor, or None
+        self.upgrades_left = upgrade_left.Watcher(  # an upgrade whose waiter stopped (M32.6)
+            paths.staging / "upgrades", paths.roots, upgrade_left.installed_program())
         self.docker = docker or Docker()
         self.cleaner = Cleaner(paths, node.name, docker, xcode.simulators())
         self.ports = PortPool()
@@ -127,6 +129,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         for job in list(self.finishing):
             self._deliver(job, now)
         self._kept_tick(now)
+        self.upgrades_left.tick(now)
         if self.supervisor is not None and self._online(now):
             try:
                 self.supervisor.tick(now, self._sender(now))
