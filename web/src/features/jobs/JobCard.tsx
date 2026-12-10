@@ -13,7 +13,7 @@ import { waitReason } from "../../lib/lanes";
 import { placeOf } from "../../lib/order";
 import { pausedBy, pausesOf } from "../../lib/pauses";
 import type { Job } from "../../lib/types";
-import { useMachines, useQueue } from "../../state/live";
+import { useHeard, useMachines, useQueue } from "../../state/live";
 import { WithCode } from "../../ui/Code";
 import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
@@ -32,9 +32,11 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
   const pct = job.doing?.cpu_pct;
   const word = doingWord(job.doing);
   const upgrade = job.kind === "upgrade";  // its steps say what it does; its cores are not a job's
+  const unheard = useHeard() !== null && upgrade;  // as last heard while not connected (M32.5)
   return (
     <article className="on-card job-card flex min-w-0 flex-wrap items-start gap-3 rounded-m border border-line bg-surface-2 p-3">
-      <Status state={state} word={frozen ? `${stateText(state)}, frozen` : undefined} iconOnly still={frozen}
+      <Status state={state} word={frozen ? `${stateText(state)}, frozen` : unheard ? `${stateText(state)}, when last heard` : undefined}
+        iconOnly still={frozen || unheard}
         size="l" className="mt-px" />
       <div className="grid min-w-0 flex-1 gap-1">
         <JobName job={job} />

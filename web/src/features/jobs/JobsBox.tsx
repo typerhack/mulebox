@@ -4,17 +4,18 @@
 // job is neither a pass nor a failure, so only Recent and History list it). The first time the
 // node starts in a day, those are today's alone (`fresh_since`, docs/design.md, A fresh start each day).
 
-import { TriangleAlert } from "lucide-react";
+import { Radio, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
-import { FAILED, stateOf } from "../../lib/format";
+import { FAILED, clockSeconds, stateOf } from "../../lib/format";
 import { remembered } from "../../lib/prefs";
 import type { Job, QueueSnapshot } from "../../lib/types";
-import { useMachines, useQueue } from "../../state/live";
+import { useHeard, useMachines, useQueue } from "../../state/live";
 import { Empty, Panel } from "../../ui/Panel";
 import { Tabs, type TabItem } from "../../ui/Tabs";
 import { DoneList } from "./DoneList";
 import { Lanes } from "./Lanes";
+import { UpgradeEnd } from "./UpgradeEnd";
 
 type TabId = "queue" | "failed" | "passed" | "recent";
 const TABS: { id: TabId; label: string; pick: (s: QueueSnapshot) => Job[] }[] = [
@@ -48,8 +49,19 @@ function Finished({ tab, jobs, kept, today }: { tab: TabId; jobs: Job[]; kept: n
   );
 }
 
+// While the page cannot hear the coordinator, the box keeps what it last heard and says so
+// (M32.5): never emptied by a restart or a reload after an upgrade (lib/carry.ts).
+function Unheard({ at }: { at: number }) {
+  return (
+    <span role="status" className="inline-flex items-center gap-2 text-sm font-medium text-ink-1">
+      <Radio aria-hidden className="status-icon size-icon text-warning" />
+      <span>Not connected. Showing what the page last heard, at <span className="num">{clockSeconds(at)}</span>.</span>
+    </span>
+  );
+}
+
 export function JobsBox() {
-  const snapshot = useQueue(), machines = useMachines();
+  const snapshot = useQueue(), machines = useMachines(), heard = useHeard();
   const [tab, setTab] = useState<TabId>(saved.read);
   const choose = (id: TabId) => { saved.write(id); setTab(id); };
   const current = TABS.find((item) => item.id === tab) ?? TABS[0];
@@ -64,10 +76,11 @@ export function JobsBox() {
     ) : null,
   }));
   return (
-    <Panel title="Jobs" label="Jobs" strong>
+    <Panel title="Jobs" label="Jobs" strong head={snapshot && heard !== null ? <Unheard at={heard} /> : null}>
       <Tabs items={items} value={tab} onChange={choose} label="Job views" panelId={PANEL_ID} className="mb-3" />
+      {snapshot && <UpgradeEnd snapshot={snapshot} />}
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`}>
-        {!snapshot ? <Empty title="Waiting for data" hint="If this stays, a browser extension may be blocking the page's scripts; `mulebox queue` shows the same in a terminal." />
+        {!snapshot ? <Empty title="Loading the queue" hint="It shows as soon as the dashboard answers. If this stays, a browser extension may be blocking the page's scripts; `mulebox queue` shows the same in a terminal." />
           : tab === "queue" ? <Lanes snapshot={snapshot} machines={machines} />
             : <Finished tab={tab} jobs={current.pick(snapshot)} kept={snapshot.recent.length}
                 today={snapshot.fresh_since != null} />}

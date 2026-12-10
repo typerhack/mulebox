@@ -2,8 +2,9 @@
 // stores; nothing else asks for the queue, the machines or the host's samples.
 
 import { actionToken, getJson } from "../lib/api";
-import { liveStream } from "../lib/live";
-import { isNewer, reloadWhenFree } from "../lib/upgraded";
+import { carry, takeCarried } from "../lib/carry";
+import { liveStream, type Stream } from "../lib/live";
+import { isNewer, otherBuild, reloadWhenFree } from "../lib/upgraded";
 import { createStore, useStore } from "../lib/store";
 import type { MachinesPanel, QueueSnapshot, Sample } from "../lib/types";
 
@@ -14,13 +15,16 @@ export interface QueueState {
   snapshot: QueueSnapshot | null;
   at: number;  // performance.now() when it came, so times tick from it
 }
-export type Conn = { state: "connecting" | "live" | "lost"; text: string };
+// `heard`: wall time in ms the page last heard from the coordinator, kept while not connected.
+export type Conn = { state: "connecting" | "live" | "lost"; text: string; heard?: number };
+export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number };
 
 export const queueStore = createStore<QueueState>({ snapshot: null, at: 0 });
 export const machinesStore = createStore<MachinesPanel | null>(null);
 export const samplesStore = createStore<Sample[]>([]);
 export const connStore = createStore<Conn>({ state: "connecting", text: "Connecting" });
-export const healthStore = createStore<{ version?: string; sign_in?: boolean }>({});
+// `at`: wall seconds this browser read it.
+export const healthStore = createStore<Health>({});
 // Whole seconds since the page opened; the one clock every ticking time reads.
 export const tickStore = createStore(0);
 
@@ -29,7 +33,7 @@ const parse = <T,>(event: MessageEvent<string>) => JSON.parse(event.data) as T;
 async function sessionEnded() {
   const reply = await fetch("/healthz").catch(() => null);
   if (reply?.status === 401) window.location.assign("/login");
-  else connStore.set({ state: "lost", text: "Closed; reload the page" });
+  else connStore.set({ ...connStore.get(), state: "lost", text: "Closed; reload the page" });
 }
 
 // The version the page loaded with, from its first `/healthz`; a later one that differs means
@@ -40,27 +44,108 @@ async function sessionEnded() {
 const HEALTH_EVERY_MS = 60_000;
 let loaded: string | undefined;
 let waiting: (() => void) | undefined;
-async function readHealth() {
-  const health = await getJson<{ version?: string; sign_in?: boolean }>("/healthz").catch(() => null);
-  if (!health) return;
-  healthStore.set(health);
-  loaded ??= health.version;
-  if (isNewer(loaded, health.version) && !waiting) waiting = reloadWhenFree();
+let heard = 0;  // wall ms of the last event
+let stream: Stream | undefined;
+
+// Before a reload for a new version or build: the queue last heard and the place on the page go
+// with it (lib/carry.ts), so the new page starts where this one was.
+function reloadKeepingView() {
+  const { snapshot, at } = queueStore.get();
+  if (snapshot) carry({ snapshot, age_ms: performance.now() - at, heard: heard || Date.now(), scroll: window.scrollY, saved: Date.now() });
+  window.location.reload();
 }
 
+// A build check is due after a reopening that followed a loss, and stays due until it is done:
+// a `/healthz` or `/` that fails is tried again RETRY_MS later and at every later read.
+const RETRY_MS = 5000;
+let buildDue = false;
+// A page just reloaded with a carried view runs the newest build already: its first check is
+// skipped, so it never reloads twice in a row, and the ones after it are made as usual.
+let reloaded = false;
+let retry: ReturnType<typeof setTimeout> | undefined;
+
+async function readHealth() {
+  const asked = Date.now() / 1000;  // when asked: an answer to an earlier question never counts as later
+  const health = await getJson<Health>("/healthz").catch(() => null);
+  if (!health) return retryBuildCheck();
+  healthStore.set({ ...health, at: asked });
+  loaded ??= health.version;
+  if (waiting) return;
+  if (isNewer(loaded, health.version)) {
+    waiting = reloadWhenFree(reloadKeepingView);
+    return;
+  }
+  if (!buildDue) return;
+  if (reloaded) {
+    reloaded = false; buildDue = false;
+    return;
+  }
+  const html = await pageHtml();
+  if (html === null) return retryBuildCheck();
+  buildDue = false;
+  if (otherBuild(html) && !waiting) waiting = reloadWhenFree(reloadKeepingView);
+}
+function retryBuildCheck() {
+  if (!buildDue || retry) return;
+  retry = setTimeout(() => { retry = undefined; void readHealth(); }, RETRY_MS);
+}
+// The page `/` serves now, or null: a redirect (a sign-in page) is not the page.
+const pageHtml = () => fetch("/", { cache: "no-store", redirect: "manual" })
+  .then((reply) => (reply.ok && !reply.redirected ? reply.text() : null)).catch(() => null);
+
+// Read `/healthz` now, as when an upgrade's row has ended and the page checks what its node runs.
+export const checkHealth = () => readHealth();
+// Open the stream again now, rather than at the browser's next retry.
+export const reconnectNow = () => stream?.reconnect();
+
+// A view carried across the reload: its queue shown, its age kept, until a fresh one comes.
+// Without one (a first load, or a reload by a page from before 1.102, which carries nothing), the
+// queue and the machines are asked over HTTP at once, rather than waiting for the stream's first
+// events; whichever comes first is shown, and the stream's always wins.
+function restoreCarried(): boolean {
+  const view = takeCarried();
+  if (!view) return false;
+  reloaded = true;
+  queueStore.set({ snapshot: view.snapshot, at: performance.now() - view.age_ms - (Date.now() - view.saved) });
+  connStore.set({ state: "connecting", text: "Reconnecting", heard: view.heard });
+  heard = view.heard;
+  requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, view.scroll)));
+  return true;
+}
+function askFirst() {
+  const asked = performance.now();
+  void getJson<QueueSnapshot>("/api/queue").then((snapshot) => {
+    if (Array.isArray(snapshot?.running) && !queueStore.get().snapshot) queueStore.set({ snapshot, at: asked });
+  }).catch(() => undefined);
+  void getJson<MachinesPanel>("/api/machines").then((panel) => {
+    if (Array.isArray(panel?.machines) && !machinesStore.get()) machinesStore.set(panel);
+  }).catch(() => undefined);
+}
+
+// Every event counts as hearing from the coordinator, the server's beats too.
+const hearing = (handle: (event: MessageEvent<string>) => void) => (event: MessageEvent<string>) => {
+  heard = Date.now();
+  handle(event);
+};
+
 export function startLive(): () => void {
-  const stop = liveStream(() => "/api/events", {
-    queue: (event) => queueStore.set({ snapshot: parse<QueueSnapshot>(event), at: performance.now() }),
-    machines: (event) => machinesStore.set(parse<MachinesPanel>(event)),
-    metrics: (event) => samplesStore.set((samples) => [...samples, parse<Sample>(event)].slice(-MAX_SAMPLES)),
-    metrics_history: (event) => samplesStore.set(parse<{ history: Sample[] }>(event).history.slice(-MAX_SAMPLES)),
-  }, {
+  if (!restoreCarried()) askFirst();
+  const stop = stream = liveStream(() => "/api/events", Object.fromEntries(Object.entries({
+    queue: (event: MessageEvent<string>) => queueStore.set({ snapshot: parse<QueueSnapshot>(event), at: performance.now() }),
+    machines: (event: MessageEvent<string>) => machinesStore.set(parse<MachinesPanel>(event)),
+    metrics: (event: MessageEvent<string>) => samplesStore.set((samples) => [...samples, parse<Sample>(event)].slice(-MAX_SAMPLES)),
+    metrics_history: (event: MessageEvent<string>) => samplesStore.set(parse<{ history: Sample[] }>(event).history.slice(-MAX_SAMPLES)),
+    beat: () => undefined,
+  }).map(([name, handle]) => [name, hearing(handle)])), {
     opened: () => {
+      if (connStore.get().state !== "live" && connStore.get().heard) buildDue = true;  // reopened after a loss
+      heard = Date.now();
       connStore.set({ state: "live", text: "Live" });
       void readHealth();
     },
     lost: (closed) => {
-      connStore.set({ state: "lost", text: "Reconnecting" });
+      // The time last heard stays the one from before the loss, however often it is retried.
+      connStore.set({ state: "lost", text: "Reconnecting", heard: connStore.get().heard ?? (heard || Date.now()) });
       // The browser retries a dropped connection by itself, but gives up on a refused one.
       if (closed) void sessionEnded();
     },
@@ -72,7 +157,7 @@ export function startLive(): () => void {
   window.addEventListener("pageshow", seen);  // back from the browser's page cache
   void actionToken();
   return () => {
-    stop(); clearInterval(clock); clearInterval(health); waiting?.();
+    stop(); clearInterval(clock); clearInterval(health); clearTimeout(retry); waiting?.();
     document.removeEventListener("visibilitychange", seen);
     window.removeEventListener("pageshow", seen);
   };
@@ -92,3 +177,8 @@ export async function signOut() {
   await fetch("/logout", { method: "POST" }).catch(() => undefined);
   window.location.assign("/login");
 }
+
+// Wall seconds the page last heard from the coordinator, while it is not connected; null while live
+// or before it ever heard anything.
+export const useHeard = () =>
+  useStore(connStore, (conn) => (conn.state === "live" || !conn.heard ? null : conn.heard / 1000));
