@@ -121,10 +121,22 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     return st.transition(conn, job, JobState.RUNNING)
 
 
+MAX_ENDED_AGO_S = 900.0  # a hook's repair is cut at 5 minutes (worker/reclaim.py)
+
+
 def release(conn: sqlite3.Connection, job: dict[str, Any], outcome: Outcome,
-            now: float, ci_result: dict[str, str] | None = None) -> dict[str, Any]:
+            now: float, ci_result: dict[str, str] | None = None,
+            ended_s_ago: Any = None) -> dict[str, Any]:
     """End a reservation with `outcome`; a finished one is returned unchanged. `ci_result` is
-    the GitHub job's own result when the hook could read it; empty means not known."""
+    the GitHub job's own result when the hook could read it; empty means not known.
+    `ended_s_ago`: how long before this release the GitHub job ended, as the hook measured it
+    (its repair of the workspace came after, runners/workspace_repair.py); its end is then the
+    reservation's, never before it began. Anything else than a number from 0 to
+    MAX_ENDED_AGO_S is ignored."""
+    if isinstance(ended_s_ago, (int, float)) and not isinstance(ended_s_ago, bool) \
+            and 0 < ended_s_ago <= MAX_ENDED_AGO_S:
+        began = job["started_at"] if job["started_at"] is not None else job["created_at"]
+        now = max(began, now - float(ended_s_ago))
     if outcome not in RELEASE_OUTCOMES:
         allowed = ", ".join(sorted(o.value for o in RELEASE_OUTCOMES))
         raise BadRequest(f"field 'outcome' must be one of {allowed}")

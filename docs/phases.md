@@ -157,7 +157,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Built 2026-12-10, with tests: coordinator/job_control.py takes the boost from the other
       running jobs on the node (`boost_taken_from` in the reply), the CLI says so and the job
       controls take `--json`, the dashboard's API and job page pass it on. Open: the done-when.
-- [ ] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
+- [~] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
       Seen on the real node: a GitHub run cancelled on GitHub (the runner's log: "Job cancellation
       request received") left files its compose containers wrote as root in the runner's
       `_work` checkout, as the workflow's own last step, which removes them, never ran; every later
@@ -177,6 +177,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Done when: on the real node, a run whose containers write root-owned files into the
       checkout is cancelled on GitHub, and the next run of that runner checks out and passes with
       no one using sudo; its status names the time it waited.
+      Built 2026-12-10, with tests (design.md, GitHub Actions; runners/workspace_repair.py): both
+      job hooks, the completed one before it releases the slot, the started one once granted,
+      remove the containers the run started from the runner's `_work` (run_window.py), then
+      give its foreign files back through reclaim.py's helper, saying so in the run's log; `mulebox status` says
+      "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here" (`cancelled_by`,
+      `waited_s`); `mulebox cancel` on a waiting job says it never started. Open: the done-when.
 - [ ] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
       jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
       GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs

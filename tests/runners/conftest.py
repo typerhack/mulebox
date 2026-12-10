@@ -140,3 +140,16 @@ def machine(paths, home, fakes):
                    services=SystemdServices(home=home, run=fakes.systemctl), arch="x64",
                    system="linux", fetch_json=fakes.fetch_json, fetch_file=fakes.fetch_file,
                    say=fakes.said.append)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_docker_for_the_workspace(monkeypatch):
+    """A hook that finds a `_work` folder never reaches this machine's Docker: a test passes its
+    own (`docker=`), else Docker reads as not installed (runners/workspace_repair.py)."""
+    from mulebox.runners import workspace_repair
+    from mulebox.worker.docker import Docker, DockerMissing
+
+    def missing(argv, env, cwd, timeout_s):
+        raise DockerMissing("no Docker in tests")
+
+    monkeypatch.setattr(workspace_repair, "Docker", lambda: Docker(missing))

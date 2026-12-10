@@ -6,6 +6,13 @@ runner folder, then sends `acquire` every 2 s until the slot is granted, printin
 queue position at most every 30 s. It gives up after MULEBOX_HOOK_TIMEOUT_MIN minutes
 (default 120): it cancels the reservation and exits 1, which fails the GitHub job.
 
+Both give the runner's workspace back to its user (workspace_repair.py): `started` once the slot
+is granted, before the checkout, and `completed` before it releases the slot, whatever the job's
+result, so a run cancelled on GitHub leaves no root-owned files for the next checkout. The
+started hook records when the run began and the completed hook when it ended (run_window.py), so
+only containers of a run are ever removed. The release says how long ago the run ended
+(`ended_s_ago`), so the time the repair took is not counted as the run's.
+
 `completed` (ACTIONS_RUNNER_HOOK_JOB_COMPLETED) sends `release` with the job's result and removes
 the file. GitHub does not give the hook that result, so it is read from the runner's diary
 (diary.py), with the step that failed and GitHub's message on it as `ci_result`. It
@@ -28,8 +35,9 @@ from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.runners import diary, reservation_file, runner_size
+from mulebox.runners import diary, reservation_file, run_window, runner_size, workspace_repair
 from mulebox.runners.diary import JobResult
+from mulebox.worker.docker import Docker
 from mulebox.worker.link import CoordinatorLink, LinkError, request
 from mulebox.worker.paths import NodePaths
 
@@ -135,9 +143,30 @@ def _refusal(out: TextIO, what: str, reply: Message) -> int:
                    said if isinstance(said, str) else "hook.refused", reply.body.get("fix"))
 
 
+def _repair(paths: NodePaths, runner: str, worker: str, out: TextIO, docker: Docker | None,
+            window: run_window.Window | None, budget_s: float | None = None) -> None:
+    """The runner's workspace given back to its user; a failure is said, never raised."""
+    try:
+        workspace_repair.repair(paths, runner, worker, lambda text: _say(out, text),
+                                window=window, docker=docker, budget_s=budget_s)
+    except (MuleboxError, OSError) as exc:
+        LOG.warning("cannot check the workspace of runner %s: %s", runner, exc)
+
+
+def _run_mark(mark: Callable[..., run_window.Window | None], paths: NodePaths,
+              runner: str) -> run_window.Window | None:
+    """run_window.begin or .end, never failing the hook."""
+    try:
+        return mark(paths, runner, time.time())
+    except (MuleboxError, OSError) as exc:
+        LOG.warning("cannot record the run of runner %s: %s", runner, exc)
+        return None
+
+
 def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: NodePaths, *,
             clock: Callable[[], float] = time.monotonic,
-            sleep: Callable[[float], None] = time.sleep, out: TextIO | None = None) -> int:
+            sleep: Callable[[float], None] = time.sleep, out: TextIO | None = None,
+            docker: Docker | None = None) -> int:
     """Reserve a slot on `worker` and wait until it is granted; return the exit code."""
     out = out or sys.stdout
     try:
@@ -147,6 +176,7 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
         reservation_file.runner_dir(paths, gh.runner)
     except MuleboxError as exc:
         return _failed(out, f"cannot reserve a build slot: {exc}")
+    before = _run_mark(run_window.begin, paths, gh.runner)  # the run before this one
     reserve = request(MessageType.RESERVE, worker=worker, repository=gh.repository,
                       job=gh.job, run_id=gh.run_id, run_attempt=gh.run_attempt,
                       runner=gh.runner, branch=gh.branch, run_url=gh.run_url,
@@ -178,6 +208,8 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
             state = reply.body.get("state")
             if state == JobState.RUNNING:
                 _say(out, f"build slot granted ({job_id})")
+                _repair(paths, gh.runner, worker, out, docker, before,  # before the checkout
+                        workspace_repair.START_BUDGET_S)
                 return 0
             if state == JobState.FINISHED:
                 return _failed(out, f"reservation {job_id} ended ({reply.body.get('outcome')}) "
@@ -206,10 +238,15 @@ def _give_up(link: CoordinatorLink, paths: NodePaths, runner: str, job_id: str |
 
 
 def completed(env: Mapping[str, str], link: CoordinatorLink, paths: NodePaths, *,
-              out: TextIO | None = None) -> int:
-    """Release the runner's reservation and remove its file. Always returns 0."""
+              out: TextIO | None = None, worker: str = "",
+              docker: Docker | None = None) -> int:
+    """Give the workspace back, release the runner's reservation and remove its file. Always
+    returns 0."""
     out = out or sys.stdout
+    began = time.monotonic()  # the run ended here: what follows is mulebox's, not the run's
     runner = env.get("RUNNER_NAME")
+    if runner:  # while the slot is still held, so mulebox's log of the run says it too
+        _repair(paths, runner, worker, out, docker, _run_mark(run_window.end, paths, runner))
     try:
         job_id = reservation_file.read(paths, runner) if runner else None
     except (MuleboxError, OSError) as exc:
@@ -223,7 +260,7 @@ def completed(env: Mapping[str, str], link: CoordinatorLink, paths: NodePaths, *
     known = {"ci_result": result.fields()} if result else {}
     try:
         reply = link.call(request(MessageType.RELEASE, job_id=job_id, outcome=outcome.value,
-                                  **known))
+                                  ended_s_ago=round(time.monotonic() - began, 3), **known))
         if _refused(reply):
             LOG.warning("release of %s refused: %s", job_id, reply.body.get("message"))
         else:

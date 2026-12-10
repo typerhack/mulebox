@@ -46,4 +46,4 @@ def _run(args: argparse.Namespace) -> int:
         return failed
     if args.event == "started":
         return hooks.started(os.environ, node.name, link, paths)
-    return hooks.completed(os.environ, link, paths)
+    return hooks.completed(os.environ, link, paths, worker=node.name)

@@ -64,7 +64,43 @@ def test_helper_image_is_pinned_and_chown_does_not_follow_links(daemon, docker, 
     call = run_call(daemon)
     assert "@sha256:" in reclaim.HELPER_IMAGE and reclaim.HELPER_IMAGE in call
     script = call[call.index("-c") + 1]
-    assert "chown -hR" in script and "rm" not in script.split()
+    assert "chown -h " in script and "rm" not in script.split()
+    assert "-R" not in script.split()  # find decides what is changed, not a recursive chown
+
+
+def test_a_file_with_another_name_is_never_given_back(daemon, docker, paths, job):
+    """A hard link can be a name of a file outside the mount: only folders and entries with one
+    link are changed, and chmod never touches what a symlink points to."""
+    reclaim.reclaim(docker, paths, "example-app", job[0], "build-1")
+    script = run_call(daemon)[run_call(daemon).index("-c") + 1]
+    chown, chmod = script.split(" && ")
+    assert chown.startswith(f"find {reclaim.MOUNT_AT} ") and "-o -links 1" in chown
+    assert "-type d" in chown and chown.endswith('-exec chown -h "$1" {} +')
+    assert "-type f -links 1" in chmod and "-type l" not in chmod
+    assert chmod.endswith("-exec chmod u+rwX {} +")
+
+
+def test_the_helper_is_named_and_removed_by_that_name_after_a_timeout(
+        daemon, docker, paths, job, monkeypatch):
+    monkeypatch.setattr(reclaim.time, "sleep", lambda s: None)
+    daemon.responses[("run",)] = subprocess.CompletedProcess([], 1, "", "timed out")
+    with pytest.raises(DockerError):
+        reclaim.reclaim(docker, paths, "example-app", job[0], "build-1")
+    call = run_call(daemon)
+    name = call[call.index("--name") + 1]
+    assert name.startswith("mulebox-reclaim-job-")
+    assert ("rm", "--force", name) in daemon.calls
+    assert ("ps", "--all", "--quiet", "--filter", f"name=^{name}$") in daemon.calls
+
+
+def test_a_helper_that_stays_after_a_timeout_is_an_error(daemon, docker, paths, job,
+                                                         monkeypatch):
+    monkeypatch.setattr(reclaim.time, "sleep", lambda s: None)
+    daemon.responses[("run",)] = subprocess.CompletedProcess([], 1, "", "timed out")
+    daemon.responses[("ps",)] = subprocess.CompletedProcess([], 0, "abc123\n", "")
+    with pytest.raises(DockerError, match="still there after a timeout"):
+        reclaim.reclaim(docker, paths, "example-app", job[0], "build-1")
+    assert len([c for c in daemon.calls if c[0] == "rm"]) == reclaim.GONE_CHECKS
 
 
 def test_helper_carries_the_job_labels(daemon, docker, paths, job):

@@ -128,6 +128,11 @@ def test_a_detached_job_is_still_interrupted_when_its_worker_dies(local, in_proj
 def test_a_detached_job_can_be_cancelled(local, in_project, capsys):
     job_id, _ = detach(capsys)
     assert cli.main(["cancel", job_id]) == 0
+    said = capsys.readouterr().err
+    assert f"cancelled job {job_id} while it waited; it never started" in said
+    assert "state finished" not in said  # M16.10: what it said before
+    assert cli.main(["cancel", job_id]) == 0
+    assert "had already ended (cancelled); nothing to cancel" in capsys.readouterr().err
     assert cli.main(["wait", job_id]) == 130
 
 

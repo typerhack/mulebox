@@ -19,7 +19,7 @@ from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
 from mulebox.client.submit import Streams, Watcher, stale_check
-from mulebox.common import status
+from mulebox.common import cancel_lines, status
 from mulebox.common.config import ConfigError
 from mulebox.common.protocol import MessageType
 from mulebox.common.usage import average_cores
@@ -98,6 +98,8 @@ def _events(args: argparse.Namespace) -> int:
 
 
 def _status_line(job_id: str, body: dict[str, Any]) -> str:
+    if body.get("cancelled_by") == cancel_lines.GITHUB or cancel_lines.cancelled_on_github(body):
+        return cancel_lines.github_cancel_line(job_id, body)
     if body.get("state") == status.FINISHED:
         return report.outcome_line(job_id, body)
     return f"job {job_id}: {report.state_line(body) or body.get('state')}"
