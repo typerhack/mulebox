@@ -294,9 +294,10 @@ mulebox up easily. Today that takes a clone, a venv, ssh config, a hand-edited n
 toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
 - [ ] M16.14 A boost that seems to do nothing (the user, 2026-12-11). A GitHub run of
       clinic-manager-suite was boosted from the dashboard at 01:35 near its end, in its last step;
-      its card showed 0.4 cores while a miu agent job beside it used 5.8. Found: that step needed
-      little CPU (the run's peak, 6.1 cores, was in an earlier step), and a boost gives priority,
-      not demand, so the card is right but tells the owner nothing. Also found, to check: the
+      its card showed 0.4 cores while a miu agent job beside it used 5.8. Both were running and
+      the owner boosted to have the run finish sooner. Not known: whether that step asked little
+      (the run's peak, 6.1 cores, was in an earlier step) or was starved; nothing kept tells them
+      apart, so the drill below settles it. Found, to check: the
       runner's service is a user unit (user@1000.service, app-mulebox-runner.slice, CPUWeight 50
       as read after the run), while job and run containers sit in Docker's system.slice, and
       cgroup v2 weighs only siblings: a boost raised inside the user's slice may not reach past
