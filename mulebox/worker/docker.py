@@ -17,6 +17,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from mulebox.common.deadline import Deadline
 from mulebox.common.errors import MuleboxError
 from mulebox.common.redact import Redactor
 
@@ -57,6 +58,14 @@ def default_runner(argv: Sequence[str], env: Mapping[str, str] | None, cwd: Path
         raise DockerMissing("the docker command is not installed on this machine") from exc
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DockerError(f"`{' '.join(argv[:3])}` failed: {exc}") from exc
+
+
+def call_timeout(deadline: Deadline) -> float:
+    """A docker call's time limit within `deadline`: at least a second, and no call at all
+    once it has passed (DockerError)."""
+    if deadline.passed():
+        raise DockerError("no time left in the budget for another docker call")
+    return max(1.0, deadline.left(CALL_TIMEOUT_S))
 
 
 class Docker:

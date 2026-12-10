@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.105.1 - 2026-12-10 - patch
+- M16.10 fixes from Sol's second and third reviews: a run's containers known by their own environment first and by a window from the slot's grant, each asked on its own, one that cannot answer never removed; a crashed run closed at its diary's last write, later containers kept and named; runs kept until their containers are proven gone; removal judged by the whole new listing
+- The helper's name recorded before it starts and cleared once gone: only a named helper not proven gone fails the started hook (which releases its slot); Docker down with none named is a warning; one deadline for the started hook, no docker call once it has passed; the late log's minute counts from the real release
+- Owners should not start Compose stacks from a runner's checkout: one started during a run is taken for the run's (design.md, troubleshooting)
+
 ## 1.105.0 - 2026-12-10 - minor
 - M16.12, the workflow side: a GitHub run waiting for a slot says GitHub's time limit counts the wait, in its log, `status` and `queue` (`github_clock`, its own timeout-minutes when the hook can read it from the runner's own checkout, kept in a table of its own so the store keeps its version); an isolated run's waiting line says so too
 - `doctor` and `init` warn of a tight job-level `timeout-minutes` on mulebox runners, with the step-level fix; the skill has the agent propose it and never edit a workflow unasked; troubleshooting entry

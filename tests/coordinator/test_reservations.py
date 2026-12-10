@@ -313,3 +313,20 @@ def test_a_granted_slot_takes_its_runner_log_until_a_minute_after_its_release(st
                 data="late\n")
     assert late.type is MessageType.ERROR
     assert store.get_job(res)["state"] == JobState.FINISHED
+
+
+def test_the_late_logs_grace_counts_from_the_release_not_the_backdated_end(store, staging):
+    """A repair of 60 s backdates the end (ended_s_ago) but leaves the late log its minute."""
+    from mulebox.coordinator.reservations import LATE_LOG_S
+    res = reserve(store, staging)
+    acquire(store, staging, res, now=T0 + 1)
+    call(store, staging, "release", now=T0 + 100, job_id=res, outcome="cancelled",
+         ended_s_ago=60)
+    job = store.get_job(res)
+    assert job["finished_at"] == T0 + 40 and job["duration_s"] == 39
+    last = call(store, staging, "log_chunk", now=T0 + 100 + LATE_LOG_S - 1, job_id=res,
+                offset=0, data="last\n")
+    assert last.type is MessageType.STATUS_OK, last.body
+    late = call(store, staging, "log_chunk", now=T0 + 100 + LATE_LOG_S, job_id=res, offset=5,
+                data="late\n")
+    assert late.type is MessageType.ERROR
