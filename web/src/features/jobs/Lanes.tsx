@@ -8,12 +8,14 @@ import { useRef, type ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
 import { holdWhat, isHold } from "../../lib/hold";
-import { groupLanes, type Lane } from "../../lib/lanes";
-import type { MachinesPanel, QueueSnapshot } from "../../lib/types";
+import { groupLanes, usualNote, type Lane } from "../../lib/lanes";
+import type { Job, MachinesPanel, QueueSnapshot } from "../../lib/types";
 import { Empty } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { MachineState } from "../machines/parts";
-import { OrderButton, OrderPanel } from "../order/OrderButton";
+import { OrderButton } from "../order/OrderButton";
+import { OrderWindow } from "../order/OrderWindow";
+import { BesideRow } from "./BesideRow";
 import { HoldCard } from "./HoldBits";
 import { JobCard } from "./JobCard";
 import { WaitList } from "./WaitList";
@@ -31,7 +33,7 @@ const LaneBox = ({ title, state, note, sub, order, children }: LaneBoxProps) => 
   <section aria-label={title} className="grid min-w-0 gap-2 border-t border-line pt-4 first:border-t-0 first:pt-0">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <strong className="text-lg font-semibold">{title}</strong>{state}
-      <span className="num ml-auto text-sm text-ink-2 max-md:order-last max-md:ml-0 max-md:basis-full">{note}</span>
+      <span className="num ml-auto min-w-0 text-right text-sm whitespace-normal text-ink-2 max-md:order-last max-md:ml-0 max-md:basis-full max-md:text-left">{note}</span>
       {order && <OrderButton className="max-md:ml-auto" />}
     </div>
     {sub && <p className="text-sm text-ink-2">{sub}</p>}
@@ -44,8 +46,11 @@ const COLUMN = "text-sm font-semibold text-ink-2";
 function laneNote(lane: Lane): string {
   const holds = lane.running.filter(isHold), running = lane.running.length - holds.length;
   return [holds.length && `${holds.map(holdWhat).join(", ")} held`, running && `${running} running`,
-          lane.waiting.length && `${lane.waiting.length} waiting for it`].filter(Boolean).join(", ");
+          lane.beside.length && `${lane.beside.length} in the quick place`,
+          lane.waiting.length && `${lane.waiting.length} waiting for it`, usualNote(lane.waiting)].filter(Boolean).join(", ");
 }
+
+const lineNote = (jobs: Job[]) => [`${jobs.length} waiting`, usualNote(jobs)].filter(Boolean).join(", ");
 
 function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: number }) {
   const m = lane.machine;
@@ -59,6 +64,7 @@ function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: num
     <LaneBox title={lane.name} note={laneNote(lane)} order={lane.waiting.length > 0}
       state={m ? <MachineState machine={m} /> : <Status state="unknown" word="Not listed yet" />}
       sub={offline ? `Offline, last seen ${ago(m.last_seen, now)}. What waits for it starts when it is back.` : null}>
+      {lane.beside.map((job) => <BesideRow key={job.job_id} job={job} machine={m} total={total} />)}
       {both ? (
         <div className="lane-split">
           <div><h3 className={COLUMN}>{onlyHeld ? "Held" : "Running"}</h3><div className="run-cards">{cards}</div></div>
@@ -83,16 +89,16 @@ export function Lanes({ snapshot, machines }: Props) {
   }
   const nothing = !lanes.length && !shared.length && !stuck.length;
   return (
-    <div ref={home} tabIndex={-1} className="pop-host @container grid gap-5 focus:outline-none">
+    <div ref={home} tabIndex={-1} className="@container grid gap-5 focus:outline-none">
       {stuck.length > 0 && (
-        <LaneBox title="No machine fits" note={`${stuck.length} waiting`} order
+        <LaneBox title="No machine fits" note={lineNote(stuck)} order
           state={<Status state="stuck" word="Stuck" />} sub="Nothing offers what these need.">
           <WaitList jobs={stuck} total={total} machineCount={null} label="Waiting, no machine fits" />
         </LaneBox>
       )}
       {lanes.map((lane) => <MachineLane key={lane.name} lane={lane} total={total} now={now} />)}
       {shared.length > 0 && (
-        <LaneBox title="Next free machine" note={`${shared.length} waiting`} order
+        <LaneBox title="Next free machine" note={lineNote(shared)} order
           sub="Whichever machine is free first takes these, in this order.">
           <WaitList jobs={shared} total={total} machineCount={count} label="Waiting for the next free machine" />
         </LaneBox>
@@ -118,7 +124,7 @@ export function Lanes({ snapshot, machines }: Props) {
           )}
         </LaneBox>
       )}
-      <OrderPanel home={home} />
+      <OrderWindow home={home} />
     </div>
   );
 }

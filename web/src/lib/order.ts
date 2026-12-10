@@ -1,18 +1,20 @@
-// The order rules of the line, without React: what a level is called, what changed between the
-// stored rules and the ones being edited, and the short line a waiting row shows for its place
-// (docs/design.md, Order of the line; coordinator/line_rules.py, line_why.py).
-
-import { ArrowDown, Clock, Flag, GitBranch, Hand, Hourglass, Repeat, Timer, Workflow, type LucideIcon } from "lucide-react";
+// The order rules of the line, without React: what a level is called and what changed between
+// the stored rules and the ones being edited (docs/design.md, Order of the line;
+// coordinator/line_rules.py). The mode and its switches: orderMode.ts; the line a waiting row
+// shows for its place: orderPlace.ts; the levels as the Order window lists them: orderFind.ts.
 
 import type { Choice } from "../ui/Segmented";
-import { ago, day, roughly, shortId } from "./format";
-import type { Job, OrderPart, Rules, RulesBody } from "./types";
+import { ago, day } from "./format";
+import type { Rules, RulesBody } from "./types";
 
 export type LevelMap = "projects" | "branches" | "workflows";
 export const LEVEL_MAPS: LevelMap[] = ["projects", "branches", "workflows"];
 export const WORDS: Record<string, number> = { low: -1, normal: 0, high: 1 };
 export const MAX_AGING_MIN = 24 * 60;
 export const MAX_NAME = 100;
+// What is not a map of levels: sent whole when it differs. The mode and the quick lane's fields
+// are absent from a coordinator before M16.11, on both sides, so they never differ there.
+const PLAIN = ["github", "aging_min", "shortest_first", "fair_turns", "mode", "quick_lane", "quick_limit_s", "quick_place"] as const;
 
 // A level by its name, 0 when the name has none. Never the plain `map[name]`: a project may be
 // called "constructor" or "toString", and an object answers those with a function of its own.
@@ -44,10 +46,7 @@ export function changeOf(saved: Rules, draft: Rules): Partial<Rules> {
     }
     if (entries.size) change[map] = Object.fromEntries(entries);
   }
-  if (saved.github !== draft.github) change.github = draft.github;
-  if (saved.aging_min !== draft.aging_min) change.aging_min = draft.aging_min;
-  if (saved.shortest_first !== draft.shortest_first) change.shortest_first = draft.shortest_first;
-  if (saved.fair_turns !== draft.fair_turns) change.fair_turns = draft.fair_turns;
+  for (const name of PLAIN) if (saved[name] !== draft[name]) Object.assign(change, { [name]: draft[name] });
   return change;
 }
 
@@ -99,69 +98,10 @@ export function levelsSet(rules: Rules): number {
     + (rules.github ? 1 : 0);
 }
 
-// Whether a rule can change the order of arrival. Aging alone cannot: an older job has waited
-// at least as long as a younger one.
-export const ordering = (rules: Rules) => levelsSet(rules) > 0 || rules.shortest_first || rules.fair_turns;
-
 // A new branch pattern or workflow name, or why it cannot be added.
 export function nameProblem(name: string, taken: Record<string, number>): string | null {
   if (!name) return "Type a name first.";
   if (name.length > MAX_NAME) return `At most ${MAX_NAME} characters.`;
   if (Object.hasOwn(taken, name)) return "It is already in the list.";
   return null;
-}
-
-const waited = (minutes: number) =>
-  (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}` : `${minutes}m`);
-
-function partText(part: OrderPart, words: Record<string, number>): string {
-  const word = levelName(part.level, words);
-  if (part.rule === "project") return `project ${word}`;
-  if (part.rule === "github") return `GitHub runs ${word}`;
-  if (part.rule === "waited") return `waited ${waited(part.over ?? part.minutes ?? 0)} or more`;
-  return `${part.rule} ${part.name ?? ""} ${word}`.replace(/\s+/g, " ");
-}
-
-function partIcon(part: OrderPart): LucideIcon {
-  if (part.rule === "project") return part.level < 0 ? ArrowDown : Flag;
-  if (part.rule === "branch") return GitBranch;
-  if (part.rule === "waited") return Hourglass;
-  return Workflow;
-}
-
-export interface Place { Icon: LucideIcon; text: string }
-
-function movedPlace(job: Job): Place {
-  const moved = job.order?.moved, side = moved?.side ?? job.moved;
-  if (side === "front") return { Icon: Hand, text: job.kind === "upgrade" ? "an upgrade, sent to go first" : "moved to the front by hand" };
-  const other = moved?.job_id ? shortId({ job_id: moved.job_id }) : null;
-  if (!other || (side !== "before" && side !== "after")) return { Icon: Hand, text: "placed by hand" };
-  const where = side === "before" ? "ahead of" : "behind";
-  return { Icon: Hand, text: moved?.in_line === false ? `moved by hand, in the place ${where} ${other}, which has left the line`
-                                                       : `moved by hand, just ${where} ${other}` };
-}
-
-// The short reason on a waiting row: the rule that put it there first, with that rule's icon.
-// Nothing with the defaults and nothing moved, when the server sends no reason.
-export function placeOf(job: Job, words: Record<string, number> = WORDS): Place | null {
-  const order = job.order;
-  if (!order) return job.place_reason ? { Icon: Clock, text: job.place_reason } : null;
-  if (order.moved || order.by_hand || job.moved) return movedPlace(job);
-  const bits: Place[] = [];
-  const parts = (order.levels ?? []).filter((part) => part.level);
-  if (parts.length) {
-    const level = order.level ?? parts.reduce((sum, part) => sum + part.level, 0);
-    const lead = [...parts].sort((a, b) => Math.abs(b.level) - Math.abs(a.level))
-      .find((part) => !level || Math.sign(part.level) === Math.sign(level)) ?? parts[0];
-    const side = level > 0 ? "ahead" : level < 0 ? "behind" : "level 0";
-    bits.push({ Icon: partIcon(lead), text: `${side}: ${parts.map((part) => partText(part, words)).join(", ")}` });
-  }
-  if (typeof order.turn === "number") bits.push({ Icon: Repeat, text: `fair turn ${order.turn}` });
-  if ("usual_s" in order) {
-    bits.push({ Icon: Timer, text: typeof order.usual_s === "number" ? `usually ${roughly(order.usual_s)}`
-      : typeof order.counted_as_s === "number" ? `no usual length yet, counted as ${roughly(order.counted_as_s)}`
-        : "no usual length yet" });
-  }
-  if (!bits.length) return { Icon: Clock, text: "in order of arrival" };
-  return { Icon: bits[0].Icon, text: bits.map((bit) => bit.text).join("; ") };
 }

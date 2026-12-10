@@ -19,8 +19,8 @@ from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, line, line_rules, node_hold,
-                                 node_settings, progress, queue, setting_asks, stats, stats_api, steps,
-                                 storage, upgrade_usual, usual, workers)
+                                 node_settings, progress, queue, quick_lane, quick_place, setting_asks,
+                                 stats, stats_api, steps, storage, upgrade_usual, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -75,10 +75,14 @@ class DashboardData:
             # The job holding a queued job's branch, which it waits for even with a slot free.
             busy = {job["job_id"]: holder for job, _ in rows
                     if (holder := running_ahead(conn, job).get("branch_busy"))}
+            beside = quick_lane.placed(conn)  # the jobs in a quick place (M16.11)
         return [{**reservation_dict(job, pos), **placement(fleet, job, now),
                  **attendance.fields(job, now, limits), **order.explain(job),
                  **node_hold.row_fields(job, now), **files.row_hint(job),
-                 **({"usual_s": typical[job["job_id"]]} if typical.get(job["job_id"]) else {}),
+                 # 0 is a usual length too: a run of under a second (M33.1)
+                 **({"usual_s": typical[job["job_id"]]}
+                    if typical.get(job["job_id"]) is not None else {}),
+                 **({"place": quick_place.PLACE} if job["job_id"] in beside else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
                  # An upgrade's steps so far, drawn on its card (M32.3, upgrade-row-mockup A).
                  **({"upgrade_steps": stages[job["job_id"]],
@@ -103,7 +107,11 @@ class DashboardData:
     def queue_rules(self, now: float) -> dict[str, Any]:
         """The order rules and the projects to set them for (line_rules.body)."""
         with self.store.read() as conn:
-            return line_rules.body(conn, now)
+            # For the Order window: what each waiting job would be judged on, so it can say
+            # how many are quick under a limit before the limit is saved (quick_lane.preview).
+            waiting = quick_lane.preview(conn, line.read(conn, now).rows)
+            return {**line_rules.body(conn, now),
+                    "quick_now": {"min_runs": usual.MIN_RUNS, "waiting": waiting}}
 
     def machines(self, now: float) -> dict[str, Any]:
         return self.fleet(now)[0]
@@ -115,7 +123,9 @@ class DashboardData:
             active = [{**job, **attendance.fields(job, now, limits)}
                       for job in queue.active_jobs(conn)]
             found = workers.listing(conn)
-            panel = machines.snapshot(found, active, now, self.local_name)
+            # Who runs in a quick place holds no slot, whatever the order is now (M16.11).
+            panel = machines.snapshot(found, active, now, self.local_name,
+                                      quick_lane.places(conn), line_rules.read(conn).place())
             panel["notices"] = notices.notices(get_version(), found, clients.recent(conn, now), now)
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)
             return panel, found

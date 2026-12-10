@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from mulebox.common.status import left_mark
-from mulebox.coordinator import health, node_hold
+from mulebox.coordinator import health, node_hold, sizes
 from mulebox.coordinator.workers import OFFLINE_AFTER_S, disk_total, is_dev, is_online
 
 __all__ = ["AVAILABLE", "BUSY", "DRAINING", "OFFLINE", "OFFLINE_AFTER_S", "RESTING", "fingerprint",
@@ -33,12 +33,19 @@ def _job(job: dict[str, Any]) -> dict[str, Any]:
 
 
 def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
-            host: str | None = None) -> dict[str, Any]:
+            host: str | None = None, places: dict[str, str] | None = None,
+            place_on: bool = False) -> dict[str, Any]:
     """A row. `host` is true on the row of the dashboard's own machine (the worker called `host`)
     and `version` is the mulebox the worker last reported, null before it did. `cpu_pct`, `mem_pct`, `cores` and the network in and out (`net_in_kib_s`,
     `net_out_kib_s`, M14.2) are what the worker last reported with a claim or heartbeat
     (`workers.load`, M5.3), null while it is offline or has not said; the
-    dashboard's own machine gets its finer live sample on top (`with_readings`)."""
+    dashboard's own machine gets its finer live sample on top (`with_readings`).
+    `places`: node -> the job in its quick place (quick_lane.places). That job holds no slot,
+    whatever the order of the line is now, as the coordinator counts it. `place_on`: the place
+    is in force; `quick_place` then says `free` for a node that could start a job in it (one
+    whose free memory can be told, sizes.memory_known), `busy` while a job runs there."""
+    beside = (places or {}).get(worker["worker"])
+    in_slots = [job for job in jobs if job["job_id"] != beside]
     slots = worker["slots"] if worker["slots"] is not None else max(len(jobs), 1)
     online = is_online(worker, now)
     draining = bool(worker.get("draining"))  # absent in a store not yet upgraded
@@ -46,13 +53,16 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
     report = health.of(worker) if online else None
     resting = bool(report and report.get("resting"))
     held = _held(jobs, slots)
-    free = max(0, slots - sum(job["kind"] != HOLD_KIND for job in jobs) - held["slots"]) if online and not draining and not dev and not resting else 0
+    free = max(0, slots - sum(job["kind"] != HOLD_KIND for job in in_slots) - held["slots"]) if online and not draining and not dev and not resting else 0
     state = (OFFLINE if not online else DRAINING if draining else RESTING if resting
              else DEV if dev else AVAILABLE if free else BUSY)
     return {"name": worker["worker"], "state": state, "slots": slots, "free_slots": free,
             "capabilities": worker["capabilities"], "last_seen": worker["last_seen"],
             # slots a person holds (design.md, Holding a node): drawn apart from busy ones
             "held_slots": held["slots"], "held": held["by"],
+            # one extra place for one quick job (M16.11): null while not in force or offline
+            "quick_place": (None if not online else "busy" if beside
+                            else "free" if place_on and sizes.memory_known(worker) else None),
             "host": host is not None and worker["worker"] == host, "version": worker.get("version"),
             # node settings (coordinator/node_settings.py): null priority before a worker reports
             "priority": (worker.get("settings") or {}).get("priority"),
@@ -101,9 +111,12 @@ def with_readings(panel: dict[str, Any], name: str | None,
 
 
 def snapshot(workers: list[dict[str, Any]], active: list[dict[str, Any]],
-             now: float, host: str | None = None) -> dict[str, Any]:
-    """The whole panel. `active` is every job holding a slot; `host` the dashboard's machine."""
-    rows = [machine(w, [j for j in active if j["worker"] == w["worker"]], now, host)
+             now: float, host: str | None = None,
+             places: dict[str, str] | None = None, place_on: bool = False) -> dict[str, Any]:
+    """The whole panel. `active` is every job running on a machine; `host` the dashboard's
+    machine; `places` and `place_on` as `machine` takes them."""
+    rows = [machine(w, [j for j in active if j["worker"] == w["worker"]], now, host, places,
+                    place_on)
             for w in workers]
     return {"machines": rows, "total": len(rows),
             "online": sum(row["state"] != OFFLINE for row in rows),
@@ -131,7 +144,7 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
     a waiting question's time left to the whole minute: browsers tick it."""
     whole = (lambda v: None if v is None else round(v))
     return tuple((row["name"], row["state"], row["slots"], row["free_slots"], row.get("held_slots"),
-                  row.get("version"),
+                  row.get("quick_place"), row.get("version"),
                   row.get("priority"), row.get("settings_pending"), _health_mark(row),
                   _disk_mark(row),
                   tuple(row["capabilities"]), tuple((j["job_id"], left_mark(j)) for j in row["jobs"]),

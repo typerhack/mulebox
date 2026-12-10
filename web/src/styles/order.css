@@ -1,0 +1,64 @@
+/* The Order window (features/order/; docs/design-system/m33/order.html, option B) and what the
+   order shows in the queue: the usual time as a column of a waiting line
+   (docs/design-system/m33/usual-time.html, option A), the quick place on a machine and in its
+   lane. */
+@layer components {
+  /* The order choice: three radio marks side by side, a sentence each; one under the other
+     when the window is narrow. The ring is the segmented choice's (`.seg-ring`). */
+  .choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
+  .choice > button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-content: start;
+    padding: var(--space-2); border-radius: var(--radius-m); text-align: left; color: var(--text-2);
+    transition: background var(--dur-fast) var(--ease); }
+  .choice > button > .seg-ring { margin-top: var(--spacing-hair); }
+  .choice > button b { display: block; font-weight: var(--font-weight-medium); }
+  .choice > button small { display: block; font-size: var(--text-sm); }
+  .choice > button[aria-checked="true"] b { color: var(--text-1); font-weight: var(--font-weight-semibold); }
+  .choice > button:enabled[aria-checked="false"]:hover { background: var(--surface-3); color: var(--text-1); }
+  .choice > button:enabled[aria-checked="false"]:hover > .seg-ring { border-color: var(--text-1); }
+  .choice > button:disabled > .seg-ring { border-color: var(--border); }
+  .choice > button:disabled > .seg-ring[data-on] { border-color: var(--text-3); background-color: var(--text-3); }
+  /* What Quick jobs first adds: its limit and what it does to the line now, set off by a line. */
+  .quick-set { display: grid; gap: var(--space-1); padding-left: var(--space-3);
+    border-left: var(--spacing-hair) solid var(--border); }
+
+  /* The window's two sides: the switches left, the levels right; one column when narrow. */
+  .order-panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); border-top: 1px solid var(--border); }
+  .order-panes > * { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding: var(--space-4); }
+  .order-panes > * + * { border-left: 1px solid var(--border); }
+  @variant max-md {
+    .choice { grid-template-columns: minmax(0, 1fr); }
+    .order-panes { grid-template-columns: minmax(0, 1fr); }
+    .order-panes > * + * { border-left: 0; border-top: 1px solid var(--border); }
+  }
+
+  /* A switch whose state the order choice sets: out of the accent, in ink. */
+  [data-quiet] > .switch, [data-quiet][aria-checked="true"] > .switch { background: var(--surface-3); border-color: var(--border-strong); }
+  [data-quiet] > .switch::after { background: var(--text-3); }
+  [data-quiet][aria-checked="true"] > .switch::after { background: var(--text-1); }
+
+  /* What was typed, marked in a found name: heavier, with the accent under it. */
+  .hit { background: none; color: inherit; font-weight: var(--font-weight-semibold); text-decoration: underline;
+    text-decoration-color: var(--accent); text-decoration-thickness: var(--spacing-hair); }
+
+  /* A waiting line with room (the md container width): one grid for all its rows, so the usual time
+     and the time waited stand in columns of their own under their headings (M33.1). In a
+     narrower list, half a lane too, the row folds (components.css, `.wait-row`): both figures
+     under the name, usual first, the arrows at the right or on a line of their own. */
+  .wait-heads { display: none; }
+  .wait-fig { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); white-space: nowrap; }
+  .wait-ctl { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-left: auto; }
+  .wait-side > :empty { display: none; }
+  @variant @md {
+    .wait-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; column-gap: var(--space-3); }
+    .wait-list > *, .wait-list > ol > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+    .wait-list .wait-row > .wait-side { display: contents; }
+    .wait-list .wait-row > .wait-side > * { margin: 0; justify-self: end; }
+    .wait-list .wait-row > .wait-side > :empty { display: block; }
+    .wait-list > .wait-heads { padding: var(--space-1) 0; border-bottom: 1px solid var(--border);
+      font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--text-2); text-align: right; }
+    .wait-list > .wait-heads > :first-child { grid-column: 3; }
+  }
+
+  /* The quick place: one more place on a machine, drawn narrower than a slot. */
+  .slot-quick { width: var(--spacing-meter); margin-left: var(--space-1); }
+}

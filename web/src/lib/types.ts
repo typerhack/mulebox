@@ -8,6 +8,10 @@ import type { FilesKept, FilesPack } from "./files";
 import type { HeldBy, Hold } from "./hold";
 import type { Pause } from "./pauses";
 
+import type { Order } from "./orderTypes";
+
+export type * from "./orderTypes";
+
 export type JobKind = "job" | "runner" | "upgrade" | "hold";
 
 export interface Question {
@@ -147,49 +151,8 @@ export interface Job {
   // (docs/design.md, Order of the line).
   place_reason?: string | null;
   order?: Order | null;
+  place?: "quick" | null;         // running in its node's quick place, beside the slots (M16.11)
   moved?: "front" | "before" | "after" | null;
-}
-
-export interface OrderPart {
-  rule: "project" | "branch" | "github" | "workflow" | "waited" | string;
-  name?: string;
-  minutes?: number;
-  over?: number;
-  level: number;
-}
-
-export interface Order {
-  by_hand?: boolean;
-  moved?: { side: string; job_id?: string | null; in_line?: boolean } | null;
-  level?: number;
-  levels?: OrderPart[];
-  turn?: number | null;
-  usual_s?: number | null;
-  counted_as_s?: number | null;
-}
-
-// The order rules of the line (`GET|POST /api/queue/rules`).
-export interface Rules {
-  projects: Record<string, number>;
-  branches: Record<string, number>;
-  workflows: Record<string, number>;
-  github: number;
-  aging_min: number;
-  shortest_first: boolean;
-  fair_turns: boolean;
-}
-
-// A known project's use: when its latest job or GitHub run started, and how many it had in the
-// last seven days.
-export interface ProjectActivity { name: string; last_run: number | null; runs_7d: number }
-
-export interface RulesBody {
-  rules: Rules;
-  defaults: Rules;
-  levels: { min: number; max: number; words: Record<string, number> };
-  projects: string[];
-  project_activity?: ProjectActivity[];  // absent from a coordinator before 1.17.7
-  now?: number;
 }
 
 export interface Step {
@@ -248,6 +211,7 @@ export interface Machine {
   free_slots: number;
   held_slots?: number;            // slots a person holds, not free and not running a job
   held?: HeldBy | null;
+  quick_place?: "free" | "busy" | null;  // one more place for a quick job; null while not in force
   capabilities: string[];
   last_seen?: number | null;
   cpu_pct?: number | null;

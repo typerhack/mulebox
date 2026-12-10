@@ -16,6 +16,8 @@
 //          controls off, so the window is read only.
 //   order: the order rules on (dev/order.ts): seven jobs for the next free machine, each with
 //          the reason for its place, one moved by hand.
+//   quick: Quick jobs first on (dev/quick.ts): build-1 full with a job in its quick place, two
+//          rows in the quick lane, a long one passed once, and two that say why they are not quick.
 //   looks: a running job in each verdict of "A job that looks stuck" (dev/looks.ts).
 //   resting: a node that rests, one that holds back Docker, one low on disk (dev/resting.ts).
 //   tests: nothing running; a finished job in each situation of "Proof that tests ran"
@@ -35,6 +37,7 @@ import { holdsScene } from "./holds.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
+import { quickScene } from "./quick.ts";
 import { upgradeScene, upgradedScene } from "./upgrade.ts";
 import { RESTING_MACHINES, restingScene } from "./resting.ts";
 import { testsScene } from "./tests.ts";
@@ -139,7 +142,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
-    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "looks" ? looksScene()
+    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "looks" ? looksScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
     : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : null;
