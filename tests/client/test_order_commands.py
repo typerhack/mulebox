@@ -78,3 +78,29 @@ def test_a_mode_is_not_sent_to_a_coordinator_that_does_not_announce_it(local, ca
     assert cli.main(["queue", "rules", "--mode", "quick"]) == 2
     assert "older than the order modes" in capsys.readouterr().err
     assert sent == [{"action": "get"}]
+
+
+def test_a_change_takes_the_users_code_from_stdin(monkeypatch, capsys):
+    import io
+
+    from mulebox.client import order_commands, owner_code
+
+    sent = []
+
+    class Remote:
+        def call(self, msg):
+            if msg.body.get("action") != "get":
+                sent.append(msg.body)
+            return type("Reply", (), {"body": {"rules": {"projects": {"example-app": 1}},
+                                               "features": features}})()
+
+    features = ["steer-rules"]
+
+    monkeypatch.setattr(order_commands, "connect", lambda: Remote())
+    monkeypatch.setattr(owner_code.sys, "stdin", io.StringIO("135790\n"))
+    assert cli.main(["project", "priority", "example-app", "1", "--code", "-"]) == 0
+    assert sent[-1]["code"] == "135790" and sent[-1]["action"] == "set"
+    features.clear()  # an older node: said before the change, which goes with no code
+    monkeypatch.setattr(owner_code.sys, "stdin", io.StringIO("135790\n"))
+    assert cli.main(["project", "priority", "example-app", "2", "--code", "-"]) == 0
+    assert "code" not in sent[-1] and "older than the rules" in capsys.readouterr().err

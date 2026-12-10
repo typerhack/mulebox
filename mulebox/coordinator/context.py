@@ -6,6 +6,7 @@ from typing import Any
 from mulebox.common import error_codes
 from mulebox.common.protocol import Message, MessageType
 from mulebox.coordinator.errors import CoordinatorError
+from mulebox.coordinator.principal import OWNER, Principal
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 
@@ -18,6 +19,7 @@ class Request:
     now: float
     cluster_slots: int = 1
     dashboard: dict[str, Any] | None = None  # common/dashboard_address.py, for replies
+    caller: Principal = OWNER  # who sent it, from how it came (principal.py), never its body
 
     @property
     def body(self) -> dict[str, Any]:

@@ -70,9 +70,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 37. Keep it current, in every session, before
+This skill was written for contract schema 38. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 37, run `mulebox skill update`, then read the
+its first line gives a schema higher than 38, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -245,16 +245,37 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
 
 ## The owner's controls
 
-The queue and the nodes belong to the user. `mulebox pause`, `resume`, `first`, `up`, `down`,
-`last`, `boost` and `normal`, `mulebox machine drain|resume|config` and `mulebox project
-pause|resume` are theirs: use them only when asked. A waiting reason or a fix that says "for the
-owner:" names one (a paused job, a drained node, a node in dev mode, `mulebox storage clean`):
-tell the user what it says, do not run it. When your user does ask you to pause a job, a
+The queue and the nodes belong to the user. `mulebox machine drain|resume|config` and `mulebox
+project pause|resume` are theirs: use them only when asked. A waiting reason or a fix that says
+"for the owner:" names one (a paused job, a drained node, a node in dev mode, `mulebox storage
+clean`): tell the user what it says, do not run it. When your user does ask you to pause a job, a
 project or a node, or to hold one, add `--reason "<what for, how long>"`: it is required for an
 agent, and the owner and every other agent see it beside your name and session, which mulebox
 finds by itself. A waiting reason names who paused what and why: pass that on.
-A node boosts one running job at a time: when asked to boost one, tell the user which job lost
-its boost (the command says it; `--json` has `boost_taken_from`).
+
+Steering jobs:
+- Your own jobs (sent from this dev machine): you may `cancel`, `pause`, `resume`, `down`,
+  `last` and end their boost (`normal`) yourself. Another's job, a GitHub run included, is the
+  user's: the node refuses it with `job.not_yours`; tell the user which job and what you would
+  change.
+- `boost`, `first` and `up` put your job ahead of others. First ask the user, naming the job and
+  what it would change (such as "boost job-12 of example-app: it goes first and gets the node to
+  itself; job-9 waits"), and run it only when they confirm that question (yes, agree, go ahead or
+  the like). Silence, a yes to something else earlier or your own judgment is no confirmation.
+- Two such jobs of one project in a row go as asked; the third is refused with
+  `boost.code_needed` until a job of the project runs to its end with none. The 2FA code is
+  the user's to type, never yours: do not ask for it in the chat. Tell the user which job and
+  what it would change, and ask them to run the command themselves at their terminal
+  (`mulebox boost <job>`), where mulebox asks for the code without showing it; a code works
+  once. Or offer them the higher level for the project that the fix names.
+- The order rules and project levels (`mulebox queue rules`, `mulebox project priority`) are
+  the user's: you may read them. Propose a change; the user makes it on the dashboard or runs
+  the command at their terminal, which asks their code (`order.code_needed`).
+- A node boosts one running job at a time: when you boost one, tell the user which job lost its
+  boost (the command says it; `--json` has `boost_taken_from`).
+- These rules bind you because you follow this skill. The dashboard is the user's and has no
+  sign-in: never steer jobs or change the order rules through it, by browser or by its API.
+  Every steering is kept with where it came from (`steered` in `mulebox status`).
 
 ## Package caches and services
 

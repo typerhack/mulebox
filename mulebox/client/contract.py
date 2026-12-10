@@ -73,7 +73,11 @@ from mulebox.common.status import STAGES
 # 37: a GitHub run waiting for a slot has `github_clock` (`timeout_min`) in status and queue:
 #     GitHub's time limit counts the wait; the agent proposes step-level limits, never edits
 #     the workflow unasked (M16.12)
-SCHEMA = 37
+# 38: who may boost (M16.13): a dev machine's key steers only the jobs it sent (job.not_yours);
+#     boost, first and up only on the user's confirmation, and a third in a row of one project
+#     needs the user's 2FA code (boost.code_needed, `--code -` on stdin); the order rules are the
+#     user's: a change needs their code (order.code_needed)
+SCHEMA = 38
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

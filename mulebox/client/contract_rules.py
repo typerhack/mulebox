@@ -91,8 +91,16 @@ RULES = (
     "waiting in the queue is normal; do not cancel and resubmit to speed it up; if the wait "
     "may be long, run the job detached",
     "do not cancel other people's jobs",
-    "pause, resume, first, up, down, last, boost and normal steer the line for the owner: use "
-    "them only when your user asks",
+    "steer only your own jobs (cancel, pause, resume, down, last, normal); another's job, a "
+    "GitHub run included, is your user's (job.not_yours)",
+    "boost, first and up only after your user confirms your question naming the job and what it "
+    "would change; a third in a row of one project needs their 2FA code (boost.code_needed): "
+    "ask them to run the command at their terminal, which asks the code unshown, or offer the "
+    "higher project level the fix names, which they set; never ask for a code in the chat",
+    "the order rules and project levels are your user's: propose a change, they make it on the "
+    "dashboard or at their terminal (order.code_needed)",
+    "the dashboard is your user's and has no sign-in: never steer jobs or change the order rules "
+    "through it; every steering is kept with its origin",
     "when your user asks you to pause a job, a project or a node, or to hold one, give "
     "--reason \"<what for, how long>\": it is required for an agent, and the owner sees it "
     "beside your agent name and session, which mulebox finds by itself; a waiting reason that "

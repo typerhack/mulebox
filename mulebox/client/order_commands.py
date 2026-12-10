@@ -11,7 +11,9 @@
 A level is low, normal, high or a whole number from -3 to 3; normal (0) removes the entry. The
 rules live on the coordinator, never in `.mulebox.yml`, so a project cannot raise itself. The
 order mode (arrival, quick: quick jobs first, custom: the switches as set) and the quick lane's
-settings go only to a coordinator that lists `modes` in its answer.
+settings go only to a coordinator that lists `modes` in its answer. A
+change is the owner's: from a dev machine's key it needs the user's 2FA code (`--code -`,
+owner_code.py; `order.code_needed`), or it is made on the dashboard.
 """
 
 from __future__ import annotations
@@ -20,8 +22,10 @@ import argparse
 import json
 from typing import Any
 
+from mulebox.client import owner_code
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
+from mulebox.common import steer_text
 from mulebox.common.protocol import MessageType
 
 SWITCH = {"on": True, "off": False}
@@ -57,6 +61,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                        help="one extra place per node for one quick job beside full slots")
     rules.add_argument("--reset", action="store_true", help="every rule back to its default")
     rules.add_argument("--json", action="store_true", help="stable keys for tools")
+    owner_code.add(rules, "a change from this dev machine's key")
     rules.set_defaults(func=guarded(_rules))
 
 
@@ -65,6 +70,7 @@ def add_priority(actions: argparse._SubParsersAction) -> None:
     priority = actions.add_parser("priority", help="show or set a project's level in the line")
     priority.add_argument("project", help="the name as `mulebox projects` shows it")
     priority.add_argument("level", nargs="?", help="low, normal, high or -3..3")
+    owner_code.add(priority, "a change from this dev machine's key")
     priority.set_defaults(func=guarded(_priority))
 
 
@@ -141,11 +147,18 @@ def render(body: dict[str, Any]) -> list[str]:
         "  5. arrival",
         "Every rule is at its default: first come, first served." if not on else
         "`mulebox queue` and `mulebox status` say why each waiting job is where it is.",
+        *steer_text.rules_line(body),
     ]
 
 
-def _send(body: dict[str, Any]) -> dict[str, Any]:
-    return connect().call(request(MessageType.QUEUE_RULES, **body)).body
+def _send(body: dict[str, Any], args: argparse.Namespace | None = None) -> dict[str, Any]:
+    """A read as it is; a change with the user's code when the node asks for one (owner_code)."""
+    if args is None:
+        return connect().call(request(MessageType.QUEUE_RULES, **body)).body
+    remote = connect()
+    return owner_code.send(
+        args, lambda code: remote.call(request(MessageType.QUEUE_RULES, **body, **code)).body,
+        lambda: remote.call(request(MessageType.QUEUE_RULES, action="get")).body)
 
 
 def _rules(args: argparse.Namespace) -> int:
@@ -156,8 +169,9 @@ def _rules(args: argparse.Namespace) -> int:
         if "modes" not in _send({"action": "get"}):  # announced by the coordinator, never assumed
             raise UsageError("the node's mulebox is older than the order modes: upgrade it "
                              "(`mulebox setup <node>`), or set the other rules alone")
-    body = (_send({"action": "reset"}) if args.reset else
-            _send({"action": "set", "rules": change}) if change else _send({"action": "get"}))
+    body = (_send({"action": "reset"}, args) if args.reset else
+            _send({"action": "set", "rules": change}, args) if change else
+            _send({"action": "get"}))
     print(json.dumps(body, indent=2, sort_keys=True) if args.json else "\n".join(render(body)))
     return 0
 
@@ -166,7 +180,7 @@ def _priority(args: argparse.Namespace) -> int:
     if args.level is None:
         body = _send({"action": "get"})
     else:
-        body = _send({"action": "set", "rules": {"projects": {args.project: args.level}}})
+        body = _send({"action": "set", "rules": {"projects": {args.project: args.level}}}, args)
     level = body["rules"]["projects"].get(args.project, 0)
     print(f"{args.project}\tlevel " + (f"{level:+d}" if level else "0 (normal)"))
     return 0

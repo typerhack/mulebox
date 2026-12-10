@@ -18,6 +18,10 @@ mulebox runs on its owner's own network, so whoever reaches the queue may steer 
   a boosted job takes no new one.
 - `normal`: ends the boost; the job keeps its place in line.
 
+A dev machine's key (an agent's, day to day) steers only the jobs it sent, and a third boost,
+`first` or `up` in a row of one project's jobs needs the user's 2FA code (`code`); the owner's
+dashboard and ssh login are not held to it (steer_rules.py, M16.13).
+
 A GitHub run's slot moves in line while it waits, and may be boosted then as a job may: it goes
 first, and its runner is boosted once it runs (the owner's ask, 2026-12-09). Once its run holds
 the slot, it can be paused (frozen) and boosted like a job: the worker applies both to the runner's service and the
@@ -28,16 +32,20 @@ and a finished or cancelled job has nothing to steer.
 
 from __future__ import annotations
 
+import contextlib
 import sqlite3
+import time
+from collections.abc import Iterator
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType
-from mulebox.coordinator import attendance, line, line_moves, pause_notes, queue
+from mulebox.coordinator import (attendance, line, line_moves, pause_notes, queue, steer_log,
+                                 steer_rules)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
-from mulebox.coordinator.errors import BadRequest, Conflict
-from mulebox.coordinator.store import ACTIVE_STATES
+from mulebox.coordinator.errors import BadRequest, Conflict, CoordinatorError
+from mulebox.coordinator.principal import Principal, origin
 from mulebox.coordinator.views import status_body
 
 ACTIONS = ("pause", "resume", "first", "up", "down", "last", "boost", "normal")
@@ -72,14 +80,7 @@ def changes(conn: sqlite3.Connection, job: dict[str, Any], action: str,
 
 def take_boost(conn: sqlite3.Connection, job: dict[str, Any]) -> list[str]:
     """End the boost of every other job running on `job`'s machine; their ids, oldest first."""
-    if job["state"] not in ACTIVE_STATES or not job.get("worker"):
-        return []
-    marks = ", ".join("?" for _ in ACTIVE_STATES)
-    rows = conn.execute(
-        f"SELECT job_id FROM jobs WHERE state IN ({marks}) AND worker = ? AND boost = 1 "
-        "AND job_id != ? ORDER BY seq",
-        [*(state.value for state in ACTIVE_STATES), job["worker"], job["job_id"]]).fetchall()
-    ids = [row[0] for row in rows]
+    ids = [row["job_id"] for row in steer_rules.boost_holders(conn, job)]
     for other in ids:
         st.update_job(conn, other, boost=0)
     return ids
@@ -98,23 +99,84 @@ def _allowed(job: dict[str, Any], action: str) -> bool:
     return job["state"] in (JobState.STARTING, JobState.RUNNING)
 
 
+def _steerable(job: dict[str, Any], action: str) -> None:
+    if not _allowed(job, action):
+        what = ("holds a slot for a GitHub run; while it waits it can move in line or be "
+                "boosted, and once it runs also paused" if job["kind"] == queue.RUNNER_KIND
+                else "is an upgrade; it can only move in line while it waits, or be cancelled")
+        raise Conflict(f"job {job['job_id']} {what}")
+    if job["state"] not in _STEERABLE or job["cancel_requested"]:
+        raise Conflict(f"job {job['job_id']} is "
+                       f"{'being cancelled' if job['cancel_requested'] else job['state']}; "
+                       "there is nothing to " + action)
+
+
+def _checked(conn: sqlite3.Connection, caller: Principal, job: dict[str, Any], action: str,
+             now: float) -> dict[str, Any]:
+    """Everything but the code that may refuse `action`; the columns it would set."""
+    steer_rules.own(conn, caller, job, action)
+    _steerable(job, action)
+    if action == "boost":
+        steer_rules.may_take_boost(conn, caller, job)
+    return changes(conn, job, action, now)
+
+
+def _confirmed(req: Request, job_id: str, action: str) -> tuple[bool, float]:
+    """Whether the user's code came with a lift that needs one, and was taken (steer_rules.py);
+    raise when one is needed and none came. Checked before the write, as the gateway is slow,
+    and only after everything else that could refuse, a lift that would change nothing included,
+    with the seconds the gateway took, so the lift is stamped at its write and not before a job
+    of its project that ended meanwhile,
+    so a code is not spent on a refusal. A job that changes state while the gateway answers is
+    refused after it, saying the code was used (`_after_code`)."""
+    if not steer_rules.held(req.caller):
+        return False, 0.0
+    with req.store.read() as conn:
+        job = st.require_job(conn, job_id)
+        fields = _checked(conn, req.caller, job, action, req.now)
+        if not steer_rules.needs_code(conn, req.caller, job, action):
+            return False, 0.0
+        if not fields:
+            raise Conflict(f"job {job_id} is already where `{action}` would put it; nothing to "
+                           "change, so no code is asked")
+        if not str(req.body.get("code") or "").strip():
+            raise steer_rules.code_needed(conn, job, action)
+    began = time.monotonic()
+    steer_rules.check_code(req.caller, job, action, req.body["code"])
+    return True, time.monotonic() - began
+
+
+@contextlib.contextmanager
+def _after_code(confirmed: bool, action: str) -> Iterator[None]:
+    """A refusal once the gateway took the user's code says so: the code is used, the job
+    changed meanwhile (such as a node claiming it), and nothing was done."""
+    try:
+        yield
+    except CoordinatorError as exc:
+        if not confirmed:
+            raise
+        exc.args = (f"{exc}; the code given was used up when it was checked, and the job "
+                    f"changed while it was: the {action} was not done",)
+        raise
+
+
 def control(req: Request) -> Message:
     action = v.text(req.body, "action")
     if action not in ACTIONS:
         raise BadRequest(f"field 'action' must be one of {', '.join(ACTIONS)}")
-    with req.store.write() as conn:
+    confirmed, spent = _confirmed(req, v.job_id(req.body), action)
+    with req.store.write() as conn, _after_code(confirmed, action):
         job = st.require_job(conn, v.job_id(req.body))
-        if not _allowed(job, action):
-            what = ("holds a slot for a GitHub run; while it waits it can move in line or be "
-                    "boosted, and once it runs also paused" if job["kind"] == queue.RUNNER_KIND
-                    else "is an upgrade; it can only move in line while it waits, or be cancelled")
-            raise Conflict(f"job {job['job_id']} {what}")
-        if job["state"] not in _STEERABLE or job["cancel_requested"]:
-            raise Conflict(f"job {job['job_id']} is "
-                           f"{'being cancelled' if job['cancel_requested'] else job['state']}; "
-                           "there is nothing to " + action)
-        fields = changes(conn, job, action, req.now)
+        fields = _checked(conn, req.caller, job, action, req.now)
+        if not confirmed and steer_rules.needs_code(conn, req.caller, job, action):
+            raise steer_rules.code_needed(conn, job, action)  # another lift came in between
+        if confirmed and not fields:
+            raise Conflict(f"job {job['job_id']} is now where `{action}` would put it")
+        if fields:
+            steer_rules.lift(conn, job, action, req.now + spent)
         taken = take_boost(conn, job) if action == "boost" else []
+        if fields or taken:
+            steer_log.record(conn, job["job_id"], action, origin(req.caller), req.now)
         if fields:
             line_moves.write(conn, job["job_id"], fields)
             if action == "pause":
@@ -126,5 +188,6 @@ def control(req: Request) -> Message:
         order = line.read(conn, req.now)
         place, why = order.position(job), order.explain(job)
     extra = {"boost_taken_from": taken} if taken else {}
+    extra["features"] = [steer_rules.FEATURE]
     return req.reply(MessageType.STATUS_OK,
                      status_body(job, place, action=action, **why, **extra))

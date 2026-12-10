@@ -66,9 +66,22 @@ it does not help. An error with no code:
 | `job.no_files` | 4 | the job has no kept files to fetch | name them with `keep:` in .mulebox.yml or `--keep <path>`, then run the job again; kept files stay 7 days (`files_days`) | you |
 | `job.no_node` | 4 | no node offers what the job needs, so it would wait forever | `mulebox doctor` shows what each node offers; change `needs:`, or ask your user to set a node up for it | you, then the user |
 | `job.too_big` | 4 | no node has room for the job's `size:` | lower `size:` in .mulebox.yml; `mulebox machine list` shows each node's cores | you |
+| `job.not_yours` | 4 | the job was sent by another dev machine or is a GitHub run, so steering it is your user's call | tell your user which job and what you would change; they steer it from the dashboard or their own terminal | you, then the user |
 | `job.spec` | 5 | the node could not use the job's settings | `mulebox doctor` checks .mulebox.yml against the node | you |
 | `job.workspace` | 5 | the node could not set up the job's folder | run it again; if it repeats, `mulebox machine check <node>` | you |
 | `job.executor` | 5 | the node could not start the job's process | `mulebox machine check <node>`; ask your user for `mulebox service logs worker` there | you, then the user |
+
+## Boost
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `boost.code_needed` | 4 | a third boost in a row of one project's jobs needs your user's 2FA code | tell your user which job and what the boost would change, and ask them to run the command themselves at their terminal, where it asks the code unshown; or offer them a higher level for the project instead, which they set (`mulebox project priority <project> <level>`) | you, then the user |
+
+## Order
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `order.code_needed` | 4 | the order rules and project levels are your user's: a change from a dev machine's key needs their 2FA code | propose the change to your user; they make it on the dashboard, or run the command at their terminal, where it asks the code unshown | you, then the user |
 
 ## Setting up a node
 

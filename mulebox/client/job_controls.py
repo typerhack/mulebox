@@ -13,8 +13,16 @@
                                running there, and the command names it
     mulebox normal <job-id>    end the boost; the job keeps its place in line
 
+From a dev machine's key (what an agent uses) only the jobs this dev machine sent can be
+steered (`job.not_yours`), and a third `boost`, `first` or `up` in a row of one project's jobs
+needs the user's 2FA code: `--code -` with the code on stdin, asked at a terminal when left out
+(`boost.code_needed`; coordinator/steer_rules.py, client/owner_code.py). The dashboard is not
+held to either. Before a lift the command reads the node's features, and says so first when
+the node is older than these rules (owner_code.py).
+
 Each takes `--json`: one object on stdout at the end, with `job_id`, `action`, `state`,
-`position`, `paused`, `boost` and, when a boost moved, `boost_taken_from` (the jobs that lost it).
+`position`, `paused`, `boost`, `node_rules` (false: the node is older than the rules on boosts)
+and, when a boost moved, `boost_taken_from` (the jobs that lost it).
 The rules are the coordinator's (coordinator/job_control.py). Pausing a whole machine is `mulebox machine pause <name>` (machine_commands.py).
 """
 
@@ -23,7 +31,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from mulebox.client import actor, json_end
+from mulebox.client import actor, json_end, owner_code
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import request
 from mulebox.common.protocol import MessageType
@@ -38,6 +46,7 @@ HELP = {
     "boost": "give a job the machine's CPU and disk first; the machine takes no new job",
     "normal": "end a job's boost; it keeps its place in line",
 }
+LIFTS = ("boost", "first", "up")  # counted in a row per project (coordinator/steer_rules.py)
 DONE = {
     "pause": "paused", "resume": "resumed", "first": "moved to the front of the line",
     "up": "moved one place ahead", "down": "moved one place back", "last": "moved to the end of the line",
@@ -51,6 +60,8 @@ def register(sub: argparse._SubParsersAction) -> None:
         parser.add_argument("job_id")
         if action == "pause":
             actor.add_arguments(parser)
+        if action in LIFTS:
+            owner_code.add(parser, "a third job of one project in a row moved ahead")
         json_end.add(parser)
         parser.set_defaults(func=guarded(_control, notices=True), action=action)
 
@@ -81,12 +92,21 @@ def _jobs(ids: list[str]) -> str:
 
 def _control(args: argparse.Namespace) -> int:
     said = actor.fields(args, f"job {args.job_id}") if args.action == "pause" else {}
-    reply = connect().call(request(MessageType.JOB_CONTROL, job_id=args.job_id,
-                                   action=args.action, **said))
-    body = reply.body
+    remote = connect()
+
+    def call(code: dict) -> dict:
+        return remote.call(request(MessageType.JOB_CONTROL, job_id=args.job_id,
+                                   action=args.action, **said, **code)).body
+
+    if args.action in LIFTS:
+        body = owner_code.send(args, call, lambda: remote.call(
+            request(MessageType.QUEUE_RULES, action="get")).body)
+    else:
+        body = call({})
     json_end.record(job_id=args.job_id, action=args.action, state=body.get("state"),
                     position=body.get("position"), paused=bool(body.get("paused")),
                     boost=bool(body.get("boost")),
-                    boost_taken_from=body.get("boost_taken_from") or None)
+                    boost_taken_from=body.get("boost_taken_from") or None,
+                    node_rules=not owner_code.older_node(body))
     print(line(args.job_id, args.action, body), file=sys.stderr)
     return 0

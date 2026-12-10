@@ -117,7 +117,9 @@ def header(body: bytes) -> tuple[str, list[str], principal.Principal]:
     compose = said.get("compose_projects") or []  # a gateway before 1.94.0 sends none
     if not (isinstance(compose, list) and all(isinstance(p, str) for p in compose)):
         raise Refused("remote.request_invalid", "the gateway's header is not one this node reads")
-    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose))
+    key = said.get("fingerprint")
+    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose),
+                                      key if isinstance(key, str) and key else None)
 
 
 def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig,

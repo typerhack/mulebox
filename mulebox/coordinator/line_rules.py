@@ -35,9 +35,12 @@ from typing import Any
 
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.protocol import Message, MessageType
+from mulebox.coordinator import code_check, steer_log
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
+from mulebox.coordinator.principal import STEER_FEATURE as FEATURE
+from mulebox.coordinator.principal import code_asker, dev_key, origin
 
 KEY = "line_rules"
 MODE_KEY = "line_mode"
@@ -269,14 +272,32 @@ def body(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
 
 
 def control(req: Request) -> Message:
-    """`queue_rules`: action `get`, `set` (with `rules`, a partial change) or `reset`."""
+    """`queue_rules`: action `get`, `set` (with `rules`, a partial change) or `reset`. A change
+    is the owner's: from a dev machine's key it needs the user's 2FA code (`code`), checked once
+    the change itself is found valid (design.md, Who may boost)."""
     action = v.text(req.body, "action", "get")
     if action not in ("get", "set", "reset"):
         raise BadRequest("field 'action' must be one of get, set, reset")
+    if action != "get" and dev_key(req.caller):
+        with req.store.read() as conn:
+            if action == "set":
+                merge(read(conn), req.body.get("rules"))  # a change not valid takes no code
+        code = str(req.body.get("code") or "").strip()
+        what = "resetting the order rules" if action == "reset" else \
+            f"changing the order rules ({json.dumps(req.body.get('rules'), sort_keys=True)})"
+        if not code:
+            raise BadRequest(f"{what} is the user's; from a dev machine's key it needs their "
+                             "2FA code", error_code="order.code_needed")
+        code_check.confirm(code, what[:200], str(req.caller),
+                           asker=code_asker(req.caller))
     with req.store.write() as conn:
+        before = read(conn)
         if action == "set":
-            write(conn, merge(read(conn), req.body.get("rules")))
+            write(conn, merge(before, req.body.get("rules")))
         elif action == "reset":
             write(conn, Rules())
-        reply = body(conn, req.now)
-    return req.reply(MessageType.QUEUE_RULES_OK, reply)
+        if action != "get" and read(conn) != before:  # kept, with where it came from
+            steer_log.record(conn, steer_log.ORDER_RULES, action, origin(req.caller), req.now,
+                             req.body.get("rules") if action == "set" else None)
+        reply = {**body(conn, req.now), "history": steer_log.of(conn, steer_log.ORDER_RULES)}
+    return req.reply(MessageType.QUEUE_RULES_OK, {**reply, "features": [FEATURE]})

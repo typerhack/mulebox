@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from mulebox.common.protocol import MessageType, encode
+from mulebox.coordinator import authorized_keys as keys
 from mulebox.coordinator import device_gate, device_keys, principal, rpc
 from mulebox.coordinator.device_keys import DeviceRefused, gate_command, key_line
 from mulebox.coordinator.errors import BadRequest
@@ -204,3 +205,30 @@ def test_the_gate_answers_version(monkeypatch, capsys):
     args = type("Args", (), {"device": "alice-laptop"})()
     assert device_gate.gate(args, lambda a, action: 1) == 0
     assert capsys.readouterr().out.strip()
+
+
+def test_the_gate_knows_the_keys_fingerprint_from_its_own_line(tmp_path):
+    path = keys.path_in(tmp_path)
+    path.parent.mkdir(parents=True)
+    assert device_keys.fingerprint_of("alice-laptop", tmp_path) is None
+    line = key_line("alice-laptop", KEY, GATE, 8090)
+    path.write_text(line + "\nssh-ed25519 AAAAother someone\n")
+    assert device_keys.fingerprint_of("alice-laptop", tmp_path) == keys.fingerprint(KEY.split()[1])
+    assert device_keys.fingerprint_of("bob-desktop", tmp_path) is None
+    path.write_text(line + "\n" + line + "\n")  # not alone: no one's
+    assert device_keys.fingerprint_of("alice-laptop", tmp_path) is None
+
+
+def test_the_gate_names_the_caller_by_its_lines_key(monkeypatch, tmp_path):
+    path = keys.path_in(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_text(key_line("alice-laptop", KEY, GATE, 8090) + "\n")
+    monkeypatch.setattr(device_gate.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("SSH_ORIGINAL_COMMAND", ".mulebox/bin/mulebox rpc")
+    seen = {}
+    monkeypatch.setattr(device_gate.rpc, "run_rpc",
+                        lambda *a, caller, **k: seen.setdefault("caller", caller) and 0)
+    args = SimpleNamespace(device="alice-laptop", cluster_slots=1, dashboard=None)
+    device_gate.gate(args, lambda a, action: action(None, None))
+    assert seen["caller"].key == keys.fingerprint(KEY.split()[1])
+    assert seen["caller"].name == "alice-laptop"

@@ -6,7 +6,7 @@ older mulebox stay readable. A database from a newer mulebox is refused.
 
 A table an older mulebox can ignore goes in store._SCHEMA alone (IF NOT EXISTS) with no new
 version, so the version before an upgrade still opens the store if the upgrade goes back by
-itself (design.md, Upgrades on trial): run_limits.py is one.
+itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log.py are such.
 
 - 1 -> 2 (reservations for GitHub runners, docs/interfaces-m3.md): `jobs.kind` (default
   'job'), `jobs.pinned_worker`, `jobs.runner`, `jobs.run_url`, `workers.slots`.

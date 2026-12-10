@@ -15,16 +15,18 @@ from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api, pause_notes,
                                  holds, progress,
-                                 job_control,
+                                 job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
                                  run_limits, runner_api,
-                                 setting_asks, sizes, stats_api, steps, storage, taken, test_proof,
+                                 setting_asks, sizes, stats_api, steer_log, steer_rules, steps,
+                                 storage, taken, test_proof,
                                  upgrades, usage_api, usual, worker_api, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request, error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, Conflict, CoordinatorError, NoWorker
+from mulebox.coordinator.principal import OWNER, Principal, origin
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.reach import reach
@@ -44,14 +46,15 @@ MAX_TIMEOUT_MIN = 240
 
 
 def handle(store: Store, staging: Staging, msg: Message, now: float, *,
-           cluster_slots: int = 1, dashboard: dict[str, Any] | None = None) -> Message:
+           cluster_slots: int = 1, dashboard: dict[str, Any] | None = None,
+           caller: Principal = OWNER) -> Message:
     """Answer one request message. Never raises for a bad request; replies `error`."""
     try:
         handler = _HANDLERS.get(msg.type)
         if handler is None:
             raise BadRequest(f"'{msg.type}' is not a request the coordinator answers here")
         clients.heard(store, msg.body, now)  # every request from a dev machine says its mulebox
-        return handler(Request(store, staging, msg, now, cluster_slots, dashboard))
+        return handler(Request(store, staging, msg, now, cluster_slots, dashboard, caller))
     except CoordinatorError as exc:
         return error_reply(msg.request_id, exc)
     except (ProtocolError, ValueError) as exc:
@@ -125,6 +128,7 @@ def submit(req: Request) -> Message:
                 **fields, "job_id": new_id("job"), "state": JobState.UPLOADING,
                 "created_at": req.now, "client_lease_until": req.now + leases.CLIENT_LEASE_S,
             })
+            job_marks.set_sender(conn, job["job_id"], steer_rules.sender(req.caller))
         news = _news(conn, fields["project"], req.now)
     # `detached` is echoed: a client must not leave a job behind that a coordinator too old to
     # know the flag would cancel 5 minutes later.
@@ -184,16 +188,18 @@ def status(req: Request) -> Message:
         ahead = running_ahead(conn, job)
         kept = rerun.status_fields(conn, job, req.now)
         moved = progress.for_job(conn, job, rows, req.now, typical)
+        steered = steer_log.of(conn, job["job_id"])
     return req.reply(MessageType.STATUS_OK, {
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved), **kept,
-        "dashboard": req.dashboard})
+        **({"steered": steered} if steered else {}), "dashboard": req.dashboard})
 
 
 def cancel(req: Request) -> Message:
     with req.store.write() as conn:
         before = st.require_job(conn, v.job_id(req.body))
+        steer_rules.own(conn, req.caller, before, "cancel")
         if before["kind"] == upgrades.UPGRADE_KIND and before["state"] in st.ACTIVE_STATES:
             raise Conflict(f"{upgrades.what(before)} ({before['job_id']}) is under way; "
                            "stopping it halfway could leave the machine without mulebox. It "
@@ -202,6 +208,8 @@ def cancel(req: Request) -> Message:
             job = node_hold.release(conn, before, req.now, "cancelled")
         else:
             job = leases.cancel(conn, before, req.now)
+        if before["state"] != JobState.FINISHED:
+            steer_log.record(conn, before["job_id"], "cancel", origin(req.caller), req.now)
     if before["state"] != JobState.FINISHED and job["state"] == JobState.FINISHED:
         req.staging.remove_upload(job["job_id"])
     return req.reply(MessageType.STATUS_OK, status_body(  # `was`: common/cancel_lines.py
