@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.6 - 2026-12-10 - patch
+- Roadmap: M16.13, a boost only on the user's confirmation of the agent's own question (yes, agree, go ahead), never on silence or an earlier yes
+
 ## 1.101.5 - 2026-12-10 - patch
 - Roadmap: M16.13, who may boost, the user's decision: after the user's yes in the conversation, the third boost in a row of one project needs the 2FA code and suggests a higher project level; an agent alone steers only its own jobs
 

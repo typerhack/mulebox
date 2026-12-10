@@ -218,8 +218,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       itself. A GitHub run whose start plus usual length passes its time limit is said likely to be
       cancelled (with M16.10 and M16.12).
       Who may boost, decided by the user 2026-12-10 after Fable's and Sol's opinions: an agent
-      boosts (or moves first) only after the user said yes to it in the conversation; the skill
-      says so. Two boosts in a row of one project's jobs go as asked; the third in a row needs
+      asks the user first, naming the job and what the boost would change, and boosts (or moves
+      first) only on the user's confirmation of that question (yes, agree, go ahead, or the
+      like); silence, an earlier yes to something else or its own judgment is no confirmation.
+      The skill says so. Two boosts in a row of one project's jobs go as asked; the third in a row needs
       the user's 2FA code (`--code`, one use, as M27.14; a project job that ran with no boost
       starts the count again), and its answer asks the agent to offer the user a higher level for
       the project instead (the Order rules' project levels, -3 to 3), which the user sets. An
