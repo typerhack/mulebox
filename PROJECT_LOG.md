@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.103.1 - 2026-12-10 - patch
+- Roadmap: M23.13, a trial's rollback over a newer store: a schema bump leaves a rolled-back coordinator refusing the store
+
 ## 1.103.0 - 2026-12-10 - minor
 - M16.10 built: after every GitHub runner job, and before the next checkout, the runner's hooks remove the containers that run's Compose left in its `_work` (only those created inside the run's window, `.mulebox-run`) and give root-owned files back through a throwaway container (no sudo; hard-linked files never), saying so in the run's log; nothing is given back while a run's container remains; the started hook's repair is held to 60 s
 - `mulebox status` says a run was cancelled on GitHub and how long of it waited in mulebox's line (a release carries `ended_s_ago`); cancelling a waiting job says it never started; `mulebox cancel` on a GitHub run in a slot says to cancel it on GitHub; troubleshooting entry for checkout failing with EACCES after a cancelled run
