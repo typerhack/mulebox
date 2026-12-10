@@ -72,6 +72,15 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Fix**: `ssh-copy-id <node>`, then `ssh <node> true` once.
 - **Who**: the user.
 
+### A `mulebox-setup-check` job waits in line after `mulebox setup` was stopped
+- **Why**: before 1.99.3, a `setup` killed (a `timeout`, a closed terminal) while its first job
+  waited left that job in line, as the kill reached `setup` and not the check it ran; nothing
+  waited for its result. Ctrl-C always took it back.
+- **Confirm**: `mulebox queue` lists `mulebox-setup-check` queued while no `setup` runs.
+- **Fix**: `mulebox cancel <job-id>`; from 1.99.3 a killed `setup` takes it back itself and says
+  "stopped; its first job was taken back".
+- **Who**: the user, or the agent that ran `setup`.
+
 ### `mulebox doctor` warns that the dev machine and the node differ
 - **Why**: one side was upgraded and the other not.
 - **Confirm**: `mulebox doctor` names both versions.

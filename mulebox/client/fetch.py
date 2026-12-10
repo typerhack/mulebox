@@ -12,16 +12,12 @@ from __future__ import annotations
 
 import dataclasses
 import os
-import signal
 import tempfile
-import threading
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TextIO
 
 from mulebox.client import report
-from mulebox.common import keep_files
+from mulebox.common import interrupts, keep_files
 from mulebox.common.archive import extract_tar
 from mulebox.common.config import ProjectConfig
 from mulebox.common.errors import MuleboxError
@@ -82,7 +78,7 @@ def fetch(remote: Any, job_id: str, status: dict[str, Any], target: Path, err: T
         raise FetchError(f"cannot make {parent}: {exc.strerror}",
                          fix="pass -o a folder you can write to") from None
     roots = Roots((parent,))
-    with _killed_as_interrupted(), \
+    with interrupts.killed_as(_exit_code), \
             tempfile.TemporaryDirectory(prefix=f".{target.name}.", dir=parent) as scratch:
         pack = Path(scratch) / "files.tar.gz"
         remote.download_files(job_id, pack)
@@ -97,22 +93,9 @@ def fetch(remote: Any, job_id: str, status: dict[str, Any], target: Path, err: T
     return 0
 
 
-@contextmanager
-def _killed_as_interrupted() -> Iterator[None]:
-    """A fetch killed (SIGTERM, or SIGHUP as its terminal closes) ends as Ctrl-C ends it: the
-    half-made folder and the link it ran go, rather than staying beside the files."""
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
-
-    def stop(signum: int, _frame: object) -> None:
-        raise SystemExit(128 + signum)
-    before = {sig: signal.signal(sig, stop) for sig in (signal.SIGTERM, signal.SIGHUP)}
-    try:
-        yield
-    finally:
-        for sig, handler in before.items():
-            signal.signal(sig, handler)
+def _exit_code(signum: int) -> BaseException:
+    """A fetch killed ends as Ctrl-C ends it: the half-made folder and the link it ran go."""
+    return SystemExit(128 + signum)
 
 
 LISTED = 10  # file names printed after a fetch; the rest are counted
