@@ -237,6 +237,16 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Fix**: turn on automatic login for that user, or log in once.
 - **Who**: the user.
 
+### Cancel on a waiting upgrade says `this is not a job that can be cancelled here`
+- **What you see**: on the dashboard, Cancel upgrade on a row "mulebox upgrade to X" that waits
+  in line answers "Not changed" with that sentence, and the upgrade stays first.
+- **Why**: before 1.97.1 the dashboard passed only jobs to the coordinator, which does cancel a
+  waiting upgrade; found on the real node on 2026-12-10.
+- **Confirm**: `mulebox status <id>` says the row is `queued`.
+- **Fix**: `mulebox cancel <id>` from the dev machine; upgrade the node to 1.97.1 or later. Once
+  an upgrade installs it cannot be cancelled, and the dashboard says so.
+- **Who**: the user, or an agent with the id.
+
 ### A generated or edited `node.toml` does not validate
 - **Why**: a field has a wrong value; the error names the file and the field.
 - **Fix**: correct that field, then run the installer again.
