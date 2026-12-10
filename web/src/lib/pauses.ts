@@ -2,7 +2,7 @@
 // Pauses say who and why): a whole-node stop for an upgrade, an upgrade or a restart of the
 // services waiting or under way,
 // a hold on a node, a draining machine, a paused project and a paused job. Each says who asked
-// (`by`, or the ready sentence `who`), why, since when and until when. Here: the words the strip
+// (`by`, or the ready sentence `who`), why, since when and until when. Here: the words its notice
 // says for each, and what Resume does for it (docs/design-system/pauses/, option A).
 
 import { clockTime, jobName, plural, shortId } from "./format";

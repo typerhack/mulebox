@@ -1,4 +1,4 @@
-// Resume on a pause's line, asked twice (option A of docs/design-system/pauses/): the first
+// Resume on a pause's notice, asked twice (option A of docs/design-system/pauses/): the first
 // press puts "Keep paused" where the pointer is and says whose pause it ends; the second, the
 // accent button, sends it. Resuming restarts work and destroys nothing, so it is not the danger
 // one. A machine and a job resume through their control routes, a hold is released; a paused
@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { controlJob, controlMachine, problemText, releaseHold, resumeProject, tokenStore } from "../../lib/api";
 import { askText, doneText, liftOf, type Pause } from "../../lib/pauses";
 import { useStore } from "../../lib/store";
+import { say } from "../../state/notices";
 import { Button } from "../../ui/Button";
 import { CopyButton } from "../../ui/Copy";
 
@@ -49,6 +50,7 @@ export function PauseLift({ pause, title }: { pause: Pause; title: string }) {
     try {
       await send(pause, action);
       setStep("done");
+      say({ head: doneText(pause) });  // the pause's notice goes with the pause
     } catch (failure) {
       setStep("idle");
       setProblem(`Not ${lift.word === "Release" ? "released" : "resumed"}. ${problemText(failure)}`);

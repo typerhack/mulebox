@@ -721,7 +721,7 @@ work); M33.4 also asks Sol.
       handle in place of the whole row. Fable's opinion and mockups first. Done when: on the
       deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
       shows the same order.
-- [ ] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
+- [~] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
       (out of step, pauses, storage asks, holds) is a strip under the header, stacking as they grow.
       In their place something like a notification center: a mark in the header with a count and
       the worst level, a panel listing each notice with its action, toasts for what just happened,
@@ -744,6 +744,22 @@ work); M33.4 also asks Sol.
       (notices, and remote access's route mark of M27.10); 3, Storage's questions both in the
       center under "To answer" and as the first block of Storage's Overview, one question that
       leaves both once answered in either.
+      Built 2026-12-11, with tests (design-system.md, Notices in one place; web/src/features/notices/):
+      the three strips are gone; the header has the notices mark (count, worst level, a quiet
+      bell when nothing waits) and its panel with every notice and its action under Stops work,
+      To answer, To know and Done lately; one line above the top row only for what stops work (a
+      resting node, a node under its reserve, a whole-node stop, the last node paused, every node
+      offline); toasts for an answer, a lifted pause and a boost that moved (`boost_taken_from`,
+      from the three dots and the job page); a hidden notice back the next day or when it gets
+      worse. Storage's questions are M33.3's `StorageQuestion`, from the same list, under To
+      answer. The route mark of M27.10 is built and placed, absent until the node reports a
+      route. Seen in Edge against the dev server's `notices` scene at 1432 wide and at 390.
+      Sol's review fixed 2026-12-11, with tests: a confirmation never carried from one pause to
+      the next, one answer per request however the panel is closed, a resting node not counted
+      as able, an undone answer's toast gone, the badge counting requests, a new pause not
+      hidden by an old one, tabs not overwriting each other's hidden notices, Escape from
+      anywhere, no sideways scroll at 320.
+      Open: the done-when on the deployed dashboard.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
