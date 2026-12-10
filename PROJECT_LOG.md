@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.101.2 - 2026-12-10 - patch
+- Roadmap: M16.11 decided after Fable's and Sol's opinions (Arrival, Quick jobs first, Custom; a quick lane ahead and beside, one extra place per node); M16.12, a GitHub run's clock starts only when the line has room
+
 ## 1.101.1 - 2026-12-10 - patch
 - Roadmap: M16.11, order modes for the line (arrival, smart: short jobs first), with the line order's UI redesigned beside M33.2's Order window; opinions of Fable and Sol first
 
