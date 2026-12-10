@@ -564,6 +564,14 @@ work); M33.4 also asks Sol.
       Fable's opinion and mockups first; the M27.10 header mark is designed with it. Done when:
       the user picked one, and on the deployed dashboard every notice of today's strip is in the
       new place with its action.
+      Storage's questions too (the user's ask, 2026-12-10): today a number on the Storage tab
+      (such as 1, an idle project with no job for 14 days, "Clean it?") leads to a page that
+      never says what it counts; the question sits in the middle of the Projects list, said only
+      as "1 suggestion" in small grey text. Seen as bad UI. Ask Fable whether these questions
+      move into the notification center (with their action: clean it, keep it), stay on Storage
+      in M33.3's overview, or both, and how the tab's number leads to them. Done when, also: on
+      the deployed dashboard a person who sees the number reaches the question and answers it
+      in one or two clicks, with no hunting.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
