@@ -78,3 +78,15 @@ def test_without_controls_a_change_is_not_offered(call):
         return reply.status
 
     assert call(go) == 405
+
+
+def test_the_order_mode_reads_and_goes_through_like_any_rule(call, lan):
+    async def go(client):
+        return await (await client.get("/api/queue/rules")).json()
+
+    body = call(go)
+    assert body["rules"]["mode"] == "arrival" and body["modes"] == ["arrival", "quick", "custom"]
+    assert body["in_force"]["quick_lane"] is False and body["quick_limit"] == {"min": 10, "max": 600}
+    change = {"rules": {"mode": "quick", "quick_limit_s": 45}}
+    status, _, asked = ask(lan, "/api/queue/rules", change)
+    assert status == 200 and asked == [{"action": "set", "rules": change["rules"]}]

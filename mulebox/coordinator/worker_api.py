@@ -12,9 +12,9 @@ from typing import Any
 from mulebox.common import progress_lines, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ci_steps, files, health, leases, node_settings, project_orders, queue,
-                                 recovery,
-                                 reservations, steps, storage, test_proof, workers)
+from mulebox.coordinator import (ci_steps, files, health, leases, line_rules, node_settings,
+                                 project_orders, queue, recovery, reservations, steps, storage,
+                                 test_proof, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -36,13 +36,16 @@ def claim(req: Request) -> Message:
                       disk_free=v.integer(req.body, "disk_free", None, low=0),
                       load=v.load(req.body), commands=v.commands(req.body), priority=(settings or {}).get("priority"),
                       dev=bool((settings or {}).get("dev")),
-                      slots=v.integer(req.body, "slots", None, low=0), health=req.body)
+                      slots=v.integer(req.body, "slots", None, low=0), health=req.body,
+                      place=req.body.get("quick_place") is True)
     with req.store.write() as conn:  # after the claim, which records a new worker
         storage.keep_report(conn, worker, req.body)
         held.save(conn, worker, req.body, req.now)
         waiting = {**node_settings.settle(conn, worker, settings, req.now),
                    **health.hand_out(conn, worker, req.now),
-                   **project_orders.hand_out(conn, worker, req.now), **storage.reply_fields(conn, req.now)}
+                   **project_orders.hand_out(conn, worker, req.now),
+                   **storage.reply_fields(conn, req.now),
+                   **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
     if job is None:
         return req.reply(MessageType.CLAIM_NONE, waiting)
     return req.reply(MessageType.CLAIM_OK, {**queue.claim_body(job), **waiting})

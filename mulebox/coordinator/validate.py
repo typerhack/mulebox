@@ -161,10 +161,14 @@ def load(body: dict[str, Any], name: str = "load") -> dict[str, Any] | None:
     graphs = {"cpu": _per_core(value.get("cpu")),
               "memory": _bytes(value.get("memory"), MEMORY_FIELDS),
               "disk": _disk(value.get("disk"))}
+    age = value.get("age_s")  # how old the reading is (M16.11); a worker before it: none
+    if not isinstance(age, bool) and isinstance(age, (int, float)) and 0 <= age <= MAX_AGE_S:
+        graphs["age_s"] = float(age)
     return {**out, **{key: item for key, item in graphs.items() if item is not None}}
 
 
 MEMORY_FIELDS = ("total", "available", "used")
+MAX_AGE_S = 600.0
 DISK_FIELDS = ("total", "used", "free")
 MAX_ROOTS, MAX_ROOT_NAME = 16, 32
 

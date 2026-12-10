@@ -7,16 +7,27 @@
     aging_min       every so many minutes in line add one level, so nothing waits for ever
     shortest_first  among equals, the job that usually takes least goes first
     fair_turns      among equals, projects take turns, counting what each already runs
+    mode            arrival (default), quick or custom: which switches are in force (M16.11)
+    quick_lane      custom's switch for the quick lane (quick_lane.py); quick mode has it on
+    quick_limit_s   a quick job's longest recent run is under this, 60 s by default
+    quick_place     with the lane, one extra place per node for one quick job (on by default)
 
 Kept in the coordinator's `meta` table as one JSON value, like the project pauses and holds,
 so `queue.claim` reads them in the transaction that starts a job. Never in `.mulebox.yml`: a
 project must not be able to raise itself. Set from the CLI (`mulebox queue rules`) and the
 dashboard, which both send `queue_rules`. With every rule at its default (and aging alone,
 which keeps the order of arrival) the line is exactly what it was before them.
+
+The mode and the lane's settings are stored apart (`MODE_KEY`), so an older coordinator, put back
+by an upgrade's trial, reads the rules it knows as it did; their record carries a stamp of the
+rules it was written beside, so a change or reset made by that older coordinator is noticed and
+the mode is not brought back. A store with no mode, or a stale one, reads as `custom` when a
+switch is on, else `arrival` (design.md, Order modes and the quick lane).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from dataclasses import asdict, dataclass, field, replace
@@ -29,14 +40,20 @@ from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
 
 KEY = "line_rules"
+MODE_KEY = "line_mode"
+MODES = ("arrival", "quick", "custom")
+SWITCHES = ("shortest_first", "fair_turns", "quick_lane")
+DEFAULT_QUICK_S, MIN_QUICK_S, MAX_QUICK_S = 60, 10, 600
 LEVEL_MIN, LEVEL_MAX = -3, 3
 LEVEL_WORDS = {"low": -1, "normal": 0, "high": 1}
 DEFAULT_AGING_MIN = 30
 MAX_AGING_MIN = 24 * 60
 MAX_ENTRIES = 50
 MAX_PATTERN = 100
-FIELDS = ("projects", "branches", "github", "workflows", "aging_min", "shortest_first",
-          "fair_turns")
+BASE_FIELDS = ("projects", "branches", "github", "workflows", "aging_min", "shortest_first",
+               "fair_turns")
+MODE_FIELDS = ("mode", "quick_lane", "quick_limit_s", "quick_place")
+FIELDS = BASE_FIELDS + MODE_FIELDS
 
 
 @dataclass(frozen=True)
@@ -48,12 +65,30 @@ class Rules:
     aging_min: int = DEFAULT_AGING_MIN
     shortest_first: bool = False
     fair_turns: bool = False
+    mode: str = "arrival"
+    quick_lane: bool = False
+    quick_limit_s: int = DEFAULT_QUICK_S
+    quick_place: bool = True
+
+    def effective(self) -> "Rules":
+        """The rules in force under the mode: arrival turns every switch off, quick has the
+        lane alone on, custom keeps them as set. Levels and aging hold in every mode."""
+        if self.mode == "custom":
+            return self
+        return replace(self, shortest_first=False, fair_turns=False,
+                       quick_lane=self.mode == "quick")
 
     def ordering(self) -> bool:
-        """Whether any rule can change the order of arrival. Aging alone cannot: an older job
-        has waited at least as long as a younger one."""
-        return bool(self.projects or self.branches or self.github or self.workflows
-                    or self.shortest_first or self.fair_turns)
+        """Whether any rule in force can change the order of arrival. Aging alone cannot: an
+        older job has waited at least as long as a younger one."""
+        on = self.effective()
+        return bool(on.projects or on.branches or on.github or on.workflows
+                    or on.shortest_first or on.fair_turns or on.quick_lane)
+
+    def place(self) -> bool:
+        """Whether the quick place is open on every node (quick_place.py)."""
+        on = self.effective()
+        return on.quick_lane and on.quick_place
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -120,31 +155,87 @@ def merge(rules: Rules, change: Any) -> Rules:
         out = replace(out, github=level(change["github"], "github"))
     if "aging_min" in change:
         out = replace(out, aging_min=v.integer(change, "aging_min", low=0, high=MAX_AGING_MIN))
-    for name in ("shortest_first", "fair_turns"):
+    for name in (*SWITCHES, "quick_place"):
         if name in change:
             if not isinstance(change[name], bool):
                 raise BadRequest(f"field '{name}' must be true or false")
             out = replace(out, **{name: change[name]})
-    return out
+    if "quick_limit_s" in change:
+        out = replace(out, quick_limit_s=v.integer(change, "quick_limit_s", low=MIN_QUICK_S,
+                                                   high=MAX_QUICK_S))
+    return _mode(out, rules, change)
+
+
+def _mode(out: Rules, before: Rules, change: dict[str, Any]) -> Rules:
+    """The mode a change asks for; a switch turned on with none named means custom, as an
+    older client or the Order window means it to work (the lane kept on, from quick)."""
+    if "mode" in change:
+        if change["mode"] not in MODES:
+            raise BadRequest(f"field 'mode' must be one of {', '.join(MODES)}")
+        return replace(out, mode=change["mode"])
+    turned_on = [name for name in SWITCHES if change.get(name) is True]
+    if before.mode == "custom" or not turned_on:
+        return out
+    if before.mode == "quick" and turned_on == ["quick_lane"]:
+        return out  # on already
+    return replace(out, mode="custom", quick_lane=out.quick_lane or before.mode == "quick")
+
+
+def _raw(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+    return None if row is None else row["value"]
+
+
+def _fields(text: str | None, fields: tuple[str, ...]) -> dict[str, Any] | None:
+    if text is None:
+        return None
+    found = json.loads(text)
+    if not isinstance(found, dict):
+        raise ValueError("not an object")
+    return {name: value for name, value in found.items() if name in fields}
+
+
+def stamp(rules_text: str | None) -> str:
+    """What the mode's record says it was written with: the stored rules, exactly, as only this
+    coordinator writes them (fields in name order). An older coordinator (put back by an upgrade's
+    trial) that resets the rules, or writes them at all, even back as they were, leaves the
+    mode's record behind; its stamp then no longer matches, and the mode is not read."""
+    return hashlib.sha256((rules_text or "").encode()).hexdigest()[:16]
 
 
 def read(conn: sqlite3.Connection) -> Rules:
-    """The stored rules; the defaults when none were set or the value is unreadable."""
-    row = conn.execute("SELECT value FROM meta WHERE key = ?", (KEY,)).fetchone()
-    if row is None:
-        return Rules()
+    """The stored rules; the defaults when none were set or the value is unreadable. With no
+    mode stored, or one written beside other rules than these, the rules read as an older
+    coordinator wrote them: a switch on means custom."""
+    rules_text = _raw(conn, KEY)
     try:
-        return merge(Rules(), json.loads(row["value"]))
+        base = merge(Rules(), _fields(rules_text, BASE_FIELDS) or {})
     except (ValueError, BadRequest):
         return Rules()
+    try:
+        mode_text = _raw(conn, MODE_KEY)
+        written = json.loads(mode_text) if mode_text is not None else None
+        if not isinstance(written, dict) or written.get("rules_stamp") != stamp(rules_text):
+            return base
+        return merge(base, {"mode": base.mode, **(_fields(mode_text, MODE_FIELDS) or {})})
+    except (ValueError, BadRequest):
+        return base
 
 
 def write(conn: sqlite3.Connection, rules: Rules) -> None:
     if rules == Rules():
-        conn.execute("DELETE FROM meta WHERE key = ?", (KEY,))
+        conn.execute("DELETE FROM meta WHERE key IN (?, ?)", (KEY, MODE_KEY))
         return
-    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
-                 (KEY, json.dumps(rules.as_dict())))
+    whole = rules.as_dict()
+    # The fields in name order: an older coordinator writes them in field order, so any write
+    # of its own, even of the same rules, gives another text and leaves the mode's stamp stale.
+    # Only the fields: the order of the branch patterns inside is kept, as a tie between two
+    # patterns of one length goes to the one set first (line._branch).
+    rules_text = json.dumps({name: whole[name] for name in sorted(BASE_FIELDS)})
+    mode = {name: whole[name] for name in MODE_FIELDS}
+    for key, text in ((KEY, rules_text),
+                      (MODE_KEY, json.dumps({**mode, "rules_stamp": stamp(rules_text)}))):
+        conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", (key, text))
 
 
 ACTIVE_S = 7 * 24 * 3600
@@ -168,7 +259,10 @@ def body(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     """The `queue_rules_ok` body, and the dashboard's `GET /api/queue/rules`. `projects` stays
     the plain list of names it was; `project_activity` says the same projects with their use."""
     activity = project_activity(conn, now)
-    return {"rules": read(conn).as_dict(), "defaults": Rules().as_dict(),
+    rules = read(conn)
+    return {"rules": rules.as_dict(), "defaults": Rules().as_dict(),
+            "in_force": rules.effective().as_dict(), "modes": list(MODES),
+            "quick_limit": {"min": MIN_QUICK_S, "max": MAX_QUICK_S},
             "levels": {"min": LEVEL_MIN, "max": LEVEL_MAX, "words": LEVEL_WORDS},
             "projects": [entry["name"] for entry in activity],
             "project_activity": activity, "now": now}

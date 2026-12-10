@@ -183,7 +183,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       give its foreign files back through reclaim.py's helper, saying so in the run's log; `mulebox status` says
       "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here" (`cancelled_by`,
       `waited_s`); `mulebox cancel` on a waiting job says it never started. Open: the done-when.
-- [ ] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
+- [~] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
       jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
       GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs
       cancelled (M16.10). The line is ordered by arrival by default; `shortest_first` only breaks
@@ -204,6 +204,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       mode the user picked, a short CI job waiting behind long ones starts ahead of them, the
       dashboard in Edge and `mulebox queue` say why, and a long job still starts within its
       bound.
+      Built 2026-12-10, with tests (backend and CLI; design.md, Order modes and the quick lane):
+      `mode` arrival, quick or custom over the rules (line_rules.py, stored apart for older
+      coordinators), the quick lane (quick_lane.py, a long job passed once), the quick place
+      (quick_place.py, for GitHub runs by their grant and agent jobs by a worker that knows it),
+      reasons in words, `mulebox queue rules --mode`. The Order window's UI waits for M33.2.
 - [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
       2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
       wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30

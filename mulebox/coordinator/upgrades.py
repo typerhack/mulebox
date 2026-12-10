@@ -114,7 +114,7 @@ def _services(body: dict[str, Any]) -> list[str]:
 def _due(conn: sqlite3.Connection, upgrade: dict[str, Any], now: float) -> bool:
     """The machine runs nothing, and nothing ahead in line could start there first."""
     worker = upgrade["pinned_worker"]
-    if queue.active_on(conn, worker) > 0:
+    if queue.active_on(conn, worker, beside=True) > 0:  # a quick place's job too
         return False
     if workers.is_draining(conn, worker):
         return True  # paused: nothing ahead will start there anyway

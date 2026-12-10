@@ -31,6 +31,7 @@ from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
 from mulebox.worker.agent_kept import Keeping
+from mulebox.worker.agent_place import Placing
 from mulebox.worker.agent_skip import Skipping
 from mulebox.worker.orders import Ordering
 from mulebox.worker.storage_sweep import Storing
@@ -51,7 +52,7 @@ RETRY_S = 5.0  # pause between calls after the coordinator failed to answer
 SHUTDOWN_WAIT_S = 60.0  # for cleanups in progress; systemd allows the stop 90 s
 
 
-class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles):
+class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing):
     def __init__(self, node: NodeConfig, link: CoordinatorLink, executor: Executor,
                  paths: NodePaths, clock: Callable[[], float] = time.time,
                  supervisor: Any = None, docker: Docker | None = None,
@@ -135,7 +136,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                 self.supervisor.tick(now, self._sender(now))
             except LinkError:
                 pass
-        if self._online(now) and not self._housekeeping(now) and self._free_slots() > 0:
+        if self._online(now) and not self._housekeeping(now) and (
+                self._free_slots() > 0 or self._place_free()):
             self._claim(now)
 
     def _settings(self, reply: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -151,16 +153,18 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         return live_config.report(self.node, self.live.error if self.live else None)
 
     def _free_slots(self) -> int:
-        """A slot is free only after its job's cleanup and result."""
-        return self.node.slots - len(self.active) - len(self.finishing)
+        """A slot is free only after its job's cleanup and result; the quick place's job holds
+        none (agent_place.py)."""
+        return self.node.slots - len(self.active) - len(self.finishing) + self._in_place()
 
     def wait_s(self) -> float:
         """How long `serve` waits before the next step."""
         return FINISHING_POLL_S if self.finishing else POLL_S
 
     def _claim(self, now: float) -> None:
-        msg = request(MessageType.CLAIM, **self._claim_body(
-                          advert.fields(self.node, self.paths, self.host, self.tools.commands), self._free_slots(), now),
+        fields = advert.fields(self.node, self.paths, self.host, self.tools.commands)
+        msg = request(MessageType.CLAIM,
+                      **self._with_place(self._claim_body(fields, self._free_slots(), now)),
                       restarted=self.fresh,
                       settings=self._settings(), **self._storage_fields(),
                       **self._kept_fields(now))
@@ -171,6 +175,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self._settings(reply.body)
         if reply.type is not MessageType.ERROR:
             self.fresh = False  # the coordinator has released our old jobs
+            self._placed(reply.body)
         if reply.type is MessageType.CLAIM_OK:
             self._start(reply.body, now)
 

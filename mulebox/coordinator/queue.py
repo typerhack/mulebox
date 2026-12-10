@@ -7,6 +7,10 @@ take (ranked above, holding its branch, or with more room) is left to it for a w
 (node_choice.py). A job starts only where its size fits in what is left of the node's budget,
 and the first job a node could take but has no room for yet keeps that room (sizes.py).
 
+With the quick lane in force (quick_lane.py), a quick job that starts in a slot ahead of long
+jobs marks them passed; with no free slot, a node may still take one quick job into its quick
+place, beside its slots, which no slot count includes (quick_place.py).
+
 A claim runs in one `BEGIN IMMEDIATE` transaction, so two workers (threads or processes)
 claiming at once can never get the same job, and the cluster-wide slot limit holds.
 
@@ -24,8 +28,8 @@ from mulebox.common import job_size, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (groups, holds, line, node_choice, project_pause, rerun, sizes,
-                                 upgrades, workers)
+from mulebox.coordinator import (groups, holds, line, node_choice, project_pause, quick_lane,
+                                 quick_place, rerun, sizes, upgrades, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.attendance import LIMITS_BY_COORDINATOR
 from mulebox.coordinator.leases import WORKER_LEASE_S
@@ -46,7 +50,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
           disk_free: int | None = None,
           load: dict[str, Any] | None = None, commands: dict[str, str] | None = None,
           priority: str | None = None, dev: bool = False, slots: int | None = None,
-          health: dict[str, Any] | None = None) -> dict[str, Any] | None:
+          health: dict[str, Any] | None = None, place: bool = False) -> dict[str, Any] | None:
     """Give `worker` the first queued job in line (line.py) whose needs it meets, or None.
 
     None when the worker has no free slot, when the cluster's slots (workers.cluster_limit, at
@@ -57,6 +61,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
     its runners' slots and upgrades are claimed elsewhere, pinned to it already. A resting
     node claims with no free slot and its real `slots`; `health`, the claim's body, carries its
     report, whose withheld capabilities still count as offered at submit (coordinator/health.py).
+    `place`: the worker can run one job in its quick place, beside its slots (quick_place.py);
+    the job it gets there says so (`place`).
     """
     now = time.time() if now is None else now
     capabilities = systems.inferred(capabilities)  # a worker older than 1.23 names none
@@ -70,10 +76,14 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
                        commands=commands)
         node_health.save(conn, worker, health or {})
         free = free_slots - active_on(conn, worker, RUNNER_KIND) - held_slots(conn, worker)
-        if (free < 1 or workers.is_draining(conn, worker)
-                or active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots)
-                or holds.draining(conn, now) or boosted_on(conn, worker)):
+        if (workers.is_draining(conn, worker) or holds.draining(conn, now)
+                or boosted_on(conn, worker)):
             return None
+        full = free < 1  # this node's own slots; a hold's count among them
+        if full and (not place or held_slots(conn, worker)):
+            return None  # the quick place only when asked, never on a node with a hold
+        if not full and active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
+            return None  # a slot here, held back by the cluster: no place either
         order = line.read(conn, now)
         blocker = oldest_reservation(conn, worker, order)
         on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
@@ -84,34 +94,55 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         dev = dev or workers.dev_asked(conn, worker)
         budget = sizes.budget_of(workers.get(conn, worker) or {})  # None: count slots only
         on_it = sizes.running(conn, worker) if budget is not None else []
+
+        def may_take(job: dict[str, Any]) -> bool:
+            return (set(job["needs"]) <= have and groups.folder_key(job) not in busy
+                    and job["project"] not in on_hold and not job["paused"]
+                    and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
+                    and node_health.may_take(job, version)  # back in line: a newer worker
+                    and groups.may_take(job, version)  # a shard's own folder: a newer worker
+                    and node_choice.leave_to(conn, choice, job, now) is None)
+
+        def start(job: dict[str, Any]) -> dict[str, Any]:
+            return st.transition(
+                conn, job, JobState.STARTING, worker=worker, attempt_id=new_id("att"),
+                worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version)
+
+        here = quick_place.spot(conn, worker, have, on_hold, dev=dev)
+        if full:  # only the quick place, beside the slots
+            job = quick_place.for_claim(conn, order, here, may_take, lambda row:
+                                        upgrades.blocks(conn, worker, row, order, upgrading))
+            return None if job is None else quick_place.take(conn, start(job))
         for job in (row for row in order.rows if row["kind"] == JOB_KIND):
             if blocker is not None and order.before(blocker, job):
                 return None  # the reservation ahead in line goes first
             if upgrades.blocks(conn, worker, job, order, upgrading):
                 return None  # an upgrade of this machine is ahead in line (upgrades.py)
-            if (set(job["needs"]) <= have and groups.folder_key(job) not in busy
-                    and job["project"] not in on_hold and not job["paused"]
-                    and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
-                    and node_health.may_take(job, version)  # back in line: a newer worker
-                    and groups.may_take(job, version)  # a shard's own folder: a newer worker
-                    and node_choice.leave_to(conn, choice, job, now) is None):
+            if may_take(job):
                 size = job["size"] or None
                 if budget is not None and not job_size.fits(
                         budget, sizes.with_kept(conn, worker, on_it, size), size):
                     if budget.holds(size):
                         return None  # its room is kept for it: nothing behind it starts here
                     continue  # never fits here; another node takes it
-                return st.transition(
-                    conn, job, JobState.STARTING, worker=worker, attempt_id=new_id("att"),
-                    worker_lease_until=now + WORKER_LEASE_S, started_at=now,
-                    worker_version=version,
-                )
+                quick_place.passing(conn, order, job, here)
+                return start(job)
     return None
+
+
+def _not_beside(conn: sqlite3.Connection) -> tuple[str, tuple]:
+    """SQL and its values leaving out the jobs in a quick place, which hold no slot."""
+    placed = sorted(quick_lane.placed(conn))
+    if not placed:
+        return "", ()
+    return f" AND job_id NOT IN ({', '.join('?' * len(placed))})", tuple(placed)
 
 
 def active_count(conn: sqlite3.Connection) -> int:
     """Rows of both kinds holding a slot anywhere in the cluster."""
-    return conn.execute(f"SELECT COUNT(*) FROM jobs WHERE {_ACTIVE_SQL}").fetchone()[0]
+    beside, values = _not_beside(conn)
+    return conn.execute(f"SELECT COUNT(*) FROM jobs WHERE {_ACTIVE_SQL}{beside}",
+                        values).fetchone()[0]
 
 
 def active_jobs(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -119,13 +150,16 @@ def active_jobs(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return st.select_jobs(conn, _ACTIVE_SQL)
 
 
-def active_on(conn: sqlite3.Connection, worker: str, kind: str | None = None) -> int:
+def active_on(conn: sqlite3.Connection, worker: str, kind: str | None = None, *,
+              beside: bool = False) -> int:
     """Slots held on `worker` by rows of `kind`, or by every kind: one a row, and a hold's
-    own count (`held_slots`)."""
+    own count (`held_slots`). A job in the quick place holds none, unless `beside` asks to
+    count every job that runs there."""
     if kind == HOLD_KIND:
         return held_slots(conn, worker)
-    sql = f"SELECT COUNT(*) FROM jobs WHERE {_ACTIVE_SQL} AND worker = ? AND kind != ?"
-    params: tuple = (worker, HOLD_KIND)
+    left_out, values = ("", ()) if beside else _not_beside(conn)
+    sql = f"SELECT COUNT(*) FROM jobs WHERE {_ACTIVE_SQL} AND worker = ? AND kind != ?{left_out}"
+    params: tuple = (worker, HOLD_KIND, *values)
     if kind is not None:
         sql += " AND kind = ?"
         params += (kind,)
@@ -192,4 +226,5 @@ def claim_body(job: dict[str, Any]) -> dict[str, Any]:
              "timeout_min", "setup", "install", "toolchain", "needs", "env", "env_order", "take",
              "keep_files")
     return {**{name: job[name] for name in names}, "limits": LIMITS_BY_COORDINATOR,
+            **({"place": job["place"]} if job.get("place") else {}),
             **node_health.claim_fields(job), **rerun.claim_fields(job), **groups.claim_fields(job)}

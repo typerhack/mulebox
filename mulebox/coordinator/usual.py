@@ -92,7 +92,8 @@ def for_job(conn: sqlite3.Connection, job: dict[str, Any]) -> dict[str, Any] | N
 # the jobs_project index back from its seq and stops at RUNS runs, however long the history.
 _LOOKUPS = ("WITH want AS (SELECT key AS n, json_extract(value, '$[0]') AS project, "
             "json_extract(value, '$[1]') AS job, json_extract(value, '$[2]') AS argv, "
-            "json_extract(value, '$[3]') AS seq FROM json_each(?)) ")
+            "json_extract(value, '$[3]') AS seq, json_extract(value, '$[4]') AS workflow "
+            "FROM json_each(?)) ")
 _JOB_RUNS = (_LOOKUPS + "SELECT w.n, (SELECT MAX(s.finished_at) - MIN(s.started_at) "
              "FROM job_steps s WHERE s.job_id = j.job_id AND s.finished_at IS NOT NULL) AS length "
              "FROM want w JOIN jobs j ON j.job_id IN (SELECT r.job_id FROM jobs r "
@@ -103,15 +104,38 @@ _JOB_RUNS = (_LOOKUPS + "SELECT w.n, (SELECT MAX(s.finished_at) - MIN(s.started_
              "AND s.network_lost = 1) ORDER BY r.seq DESC LIMIT ?)")
 _RUNNER_RUNS = (_LOOKUPS + "SELECT w.n, j.duration_s AS length FROM want w JOIN jobs j "
                 "ON j.job_id IN (SELECT r.job_id FROM jobs r WHERE r.project = w.project "
-                "AND r.job = w.job AND r.seq < w.seq AND r.kind = 'runner' "
+                "AND r.job = w.job AND r.workflow IS w.workflow AND r.seq < w.seq "
+                "AND r.kind = 'runner' "
                 "AND r.outcome = 'passed' AND r.duration_s IS NOT NULL "
                 "ORDER BY r.seq DESC LIMIT ?)")
 
 
 def _lookup(row: dict[str, Any]) -> tuple:
-    """What a row's usual length depends on: its project, job, command and place in time."""
-    argv = json.dumps(row["argv"], sort_keys=True) if row["kind"] == "job" else None
-    return row["project"], row["job"], argv, row["seq"]
+    """What a row's usual length depends on: its project, job, command and place in time; for
+    a GitHub run its workflow too, so a fast `test` of one workflow says nothing of another's."""
+    job = row["kind"] == "job"
+    argv = json.dumps(row["argv"], sort_keys=True) if job else None
+    return row["project"], row["job"], argv, row["seq"], None if job else row.get("workflow")
+
+
+def recent(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, list[float]]:
+    """The lengths of the last RUNS passed runs before each agent job or GitHub run in `rows`,
+    in no set order, in one query per kind whatever their number. An upgrade or a
+    hold has none here. The quick lane (quick_lane.py) reads the longest of them."""
+    out: dict[str, list[float]] = {}
+    for kind, sql, digits in (("job", _JOB_RUNS, 3), ("runner", _RUNNER_RUNS, 1)):
+        mine = [row for row in rows if row["kind"] == kind]
+        if not mine:
+            continue
+        wanted = sorted({_lookup(row) for row in mine}, key=repr)  # a None beside a name
+        found: dict[int, list[float]] = defaultdict(list)
+        for run in conn.execute(sql, (json.dumps(wanted), RUNS)):
+            if run["length"] is not None:
+                found[run["n"]].append(round(run["length"], digits))
+        index = {lookup: n for n, lookup in enumerate(wanted)}
+        for row in mine:
+            out[row["job_id"]] = found.get(index[_lookup(row)], [])
+    return out
 
 
 def lengths(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, float | None]:
@@ -121,19 +145,8 @@ def lengths(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, f
     for row in rows:  # an upgrade: its node's part only, one lookup each (few are in line)
         if row["kind"] == "upgrade" and (known := upgrade_usual.for_upgrade(conn, row)):
             out[row["job_id"]] = known["job_s"]
-    for kind, sql, digits in (("job", _JOB_RUNS, 3), ("runner", _RUNNER_RUNS, 1)):
-        mine = [row for row in rows if row["kind"] == kind]
-        if not mine:
-            continue
-        wanted = sorted({_lookup(row) for row in mine})
-        found: dict[int, list[float]] = defaultdict(list)
-        for run in conn.execute(sql, (json.dumps(wanted), RUNS)):
-            if run["length"] is not None:
-                found[run["n"]].append(run["length"])
-        index = {lookup: n for n, lookup in enumerate(wanted)}
-        for row in mine:
-            known = found.get(index[_lookup(row)])
-            out[row["job_id"]] = round(median_low(known), digits) if known else None
+    for job_id, known in recent(conn, rows).items():
+        out[job_id] = median_low(known) if known else None
     return out
 
 

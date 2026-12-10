@@ -520,7 +520,9 @@ From the CLI or the dashboard, with no sign-in needed through the tunnel:
   `mulebox queue rules`. Levels for a project, a branch (such as `main`), GitHub runs or one
   workflow; aging, so a job that waited long moves up; shortest first; and fair turns, so one
   project's burst does not hold back another's single job. Every waiting job says why it stands
-  where it does. All off by default, which keeps the order of arrival.
+  where it does. All off by default, which keeps the order of arrival. Or pick a mode: Quick jobs
+  first lets a job that always finishes in under a minute (a CI scan) go ahead of long ones, each
+  long one passed once only, with one extra place per machine beside its full slots.
 - **A machine**: pause (drain) it so it finishes what runs and takes nothing new, resume it, or remove
   it. Set its slots and priority from the dashboard or `mulebox machine config`, beside a
   suggestion from its cores and memory; the change reaches its `node.toml` and counts from the

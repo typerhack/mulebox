@@ -117,9 +117,11 @@ class HostLoad:
                                       "cpu": None, "memory": None, "disk": None}
 
     def sample(self) -> dict[str, Any]:
+        """The reading, with `age_s`: how long ago it was taken (a repeat is up to
+        `min_span_s` old), so the coordinator knows which jobs it already shows."""
         now = self.clock()
         if self._at is not None and now - self._at < self.min_span_s:
-            return self._last
+            return {**self._last, "age_s": round(now - self._at, 3)}
         span, self._at = (now - self._at if self._at is not None else 0.0), now
         cores = self.host.cores()
         shares = cpu_percent(self._cpu, cores)
@@ -138,4 +140,4 @@ class HostLoad:
             "cpu": shares, "memory": memory,
             "disk": disk.fullest(self.roots) if self.roots else None,
         }
-        return self._last
+        return {**self._last, "age_s": 0.0}

@@ -85,7 +85,7 @@ def due(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return False
     total = reservations.worker_slots(conn, worker, 1)
     need = int(job["hold_slots"] or 0) or total
-    return queue.active_on(conn, worker) + need <= total
+    return queue.active_on(conn, worker, beside=True) + need <= total  # a quick place's job too
 
 
 def _turn(req: Request) -> dict[str, Any]:
