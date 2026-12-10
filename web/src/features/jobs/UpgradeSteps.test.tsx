@@ -62,4 +62,11 @@ describe("an upgrade's card", () => {
     card([step("install", 10, null)]);
     expect(screen.getByText(/^No usual time yet/)).toBeTruthy();
   });
+
+  it("shows the gateway step once it is heard, between the trial and the programs", () => {
+    card([step("prepare", 95, 94), step("send", 94, 92), step("install", 90, 80), step("restart", 80, 70),
+          step("trial", 70, 10), step("gateway", 10, null)]);
+    expect(names().map((tip) => tip?.split(":")[0])).toEqual(
+      ["Prepare", "Send", "Install", "Restart services", "60 s trial", "Gateway", "Programs"]);
+  });
 });

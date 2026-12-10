@@ -96,8 +96,9 @@ def running_jobs(target: str) -> list[str]:
             if row.get("state") in ("starting", "running", "cleaning")]
 
 
-def _pack(folder: Path) -> tuple[Path, str]:
-    """A tar.gz of the wheel and the installer's files in `folder`; the wheel's name."""
+def _pack(folder: Path, rust: dict[str, bytes] | None = None) -> tuple[Path, str]:
+    """A tar.gz of the wheel and the installer's files in `folder`, and `rust` (the gateway's
+    release files, client/upgrade_rust.py) in its `rust/` folder; the wheel's name."""
     built = wheel.build(folder)
     machine = resources.files("mulebox.machine")
     bundle = folder / "bundle.tar.gz"
@@ -105,6 +106,10 @@ def _pack(folder: Path) -> tuple[Path, str]:
         tar.add(built, built.name)
         for name in ("install.sh", "venv.sh", "node.toml.example"):
             tar.add(str(machine / name), name)
+        for name, body in (rust or {}).items():
+            file = folder / f"rust-{name}"
+            file.write_bytes(body)
+            tar.add(str(file), f"rust/{name}")
     return bundle, built.name
 
 

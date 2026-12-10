@@ -59,7 +59,7 @@ def run_wait(monkeypatch, tmp_path, turns, install_code=0, report_code=0, added=
         def kill(self):
             pass
 
-    def spawn(folder):
+    def spawn(folder, held=()):
         ran.append(["bash", str(folder / "install.sh")])
         return Installer()
 
@@ -129,7 +129,7 @@ def test_the_report_is_said_again_until_the_coordinator_has_it(monkeypatch, tmp_
 
 def test_a_refused_report_is_not_said_again(monkeypatch, tmp_path):
     link = Restarting(silent=0, reply=MessageType.ERROR)
-    assert run_report(monkeypatch, tmp_path, link) == 1 and link.sent == 1
+    assert run_report(monkeypatch, tmp_path, link) == upgrade_wait.upgrade_left.REFUSED_EXIT and link.sent == 1
 
 
 def test_a_cancelled_upgrade_leaves_nothing(monkeypatch, tmp_path):
@@ -183,3 +183,26 @@ def test_the_report_says_every_step_again_before_done(monkeypatch, tmp_path):
     (tmp_path / "install.log").write_text("ok\n")
     assert run_report(monkeypatch, tmp_path, link, log="install.log") == 0
     assert sent == ["step", "step", "done"]  # the first lost in the restart, then said again
+
+
+def test_the_gateway_is_a_step_after_the_trial_and_the_result_is_kept(monkeypatch, tmp_path):
+    monkeypatch.setattr(upgrade_wait.upgrade_gateway, "wanted", lambda bundle: True)
+    monkeypatch.setattr(upgrade_wait.upgrade_gateway, "run", lambda bundle, out: False)
+    _, link, _, _, folder = run_wait(monkeypatch, tmp_path, [{"go": True}],
+                                     report_code=1)  # not reported: the bundle stays
+    assert steps_sent(link)[-1] == [("install", True, 0), ("restart", True, 0),
+                                    ("gateway", True, 1), ("programs", True, 0)]
+    assert (folder / "result.json").exists() and (folder / "turn").exists()  # for the worker
+
+
+def test_steps_go_again_without_the_gateway_to_a_coordinator_before_it(monkeypatch):
+    sent = []
+
+    def call(link, **body):
+        sent.append([row["stage"] for row in body["steps"]])
+        if "gateway" in sent[-1]:
+            raise upgrade_wait.Refused("an upgrade's steps are prepare, send, install, ...")
+    monkeypatch.setattr(upgrade_wait, "call", call)
+    rows = [{"stage": "trial"}, {"stage": "gateway"}, {"stage": "programs"}]
+    upgrade_wait.say_steps(None, "job-1", rows)
+    assert sent == [["trial", "gateway", "programs"], ["trial", "programs"]]

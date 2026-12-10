@@ -23,17 +23,14 @@ from typing import Any
 
 from mulebox.client import setup_rust, sshio
 from mulebox.common import rust_release, ssh
+from mulebox.common.gateway_paths import (RUN_TIMEOUT_S, STAGING, SYSTEM_GATEWAY, SYSTEM_UPGRADER,
+                                          UPGRADER, UPGRADER_CONF)
 from mulebox.common.rust_release import NoRelease, ReleaseError
 
-UPGRADER = "mulebox-gateway-upgrade"
-SYSTEM_UPGRADER = f"/usr/local/sbin/{UPGRADER}"
-SYSTEM_GATEWAY = "/usr/local/bin/mulebox-gateway"
-STAGING = ".mulebox/upgrade"
-RUN_TIMEOUT_S = 180  # the upgrader watches the service for 30 s after a restart
 Say = Callable[[str], None]
 
 _STATE = (f'test -e /etc/systemd/system/mulebox-gateway.service && echo service=yes; '
-          f'test -x {SYSTEM_UPGRADER} && test -r /etc/mulebox/gateway-upgrade.conf '
+          f'test -x {SYSTEM_UPGRADER} && test -r {UPGRADER_CONF} '
           f'&& echo upgrader=yes; echo "running=$({SYSTEM_GATEWAY} --version 2>/dev/null)"; '
           f'echo "user=$(id -un)"; echo "home=$HOME"')
 
