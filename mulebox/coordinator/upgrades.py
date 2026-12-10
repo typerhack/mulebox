@@ -30,7 +30,8 @@ from typing import Any
 from mulebox.common import systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import line, line_moves, queue, workers
+from mulebox.common.status import UPGRADE_STEPS
+from mulebox.coordinator import line, line_moves, queue, steps, workers
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -200,6 +201,22 @@ def _done(req: Request) -> dict[str, Any]:
     return status_body(job)
 
 
+def _step(req: Request) -> dict[str, Any]:
+    """The steps of an upgrade as they happen (M32.3), from the node's waiter or, for prepare and
+    send, the dev machine. Kept in job_steps by step, so a step said again after a restart, as
+    the waiter says them all again before `done`, changes nothing."""
+    rows = steps.rows_from(req.body)
+    if any(row["stage"] not in UPGRADE_STEPS for row in rows):
+        raise BadRequest(f"an upgrade's steps are {', '.join(UPGRADE_STEPS)}")
+    rows = [{**row, "seq": UPGRADE_STEPS.index(row["stage"])} for row in rows]  # one row a step
+    with req.store.write() as conn:
+        job = _require(conn, req)
+        if job["state"] == JobState.FINISHED:
+            raise Conflict(f"upgrade {job['job_id']} has ended")
+        steps.save(conn, job["job_id"], rows)
+        return status_body(job, steps=steps.for_job(conn, job["job_id"]))
+
+
 def _require(conn: sqlite3.Connection, req: Request) -> dict[str, Any]:
     job = st.require_job(conn, v.job_id(req.body))
     if job["kind"] != UPGRADE_KIND:
@@ -217,7 +234,7 @@ def expire(conn: sqlite3.Connection, now: float) -> list[str]:
     return [job["job_id"] for job in gone]
 
 
-_ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done}
+_ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done, "step": _step}
 
 
 def upgrade(req: Request) -> Message:

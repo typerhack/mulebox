@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.98.0 - 2026-12-10 - minor
+- An upgrade's steps are reported as they happen (M32.3): prepare and send from the dev machine, then install, restart services, the 60 s trial and programs from the node's waiter, which reads the installer's marks (`mulebox step:`, only when it asks) and keeps them in a synced `steps.jsonl` beside the bundle, so the new version's report says them all again after the restart
+- The coordinator keeps them in `job_steps`, one row a step, refused once the row has ended (`upgrade` action `step`); `mulebox status` gives them, and `setup --when-idle` says the step under way
+- The dashboard draws them on the upgrade's card as a waterfall (option A of upgrade-row-mockup.html), the steps to come grey with no bar; the queue's fingerprint hears each step's end and result
+- design.md (An upgrade you can watch: job_steps in place of a table of their own, the gateway not yet a step) and tests for each part
+
 ## 1.97.3 - 2026-12-10 - patch
 - `setup --when-idle` whose upgrade is cancelled while it waits says so and that nothing was installed, in place of pointing to an installer's output there is none of. M32.2 done on the real node (phases-done.md)
 

@@ -1,0 +1,46 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { Job, Step } from "../../lib/types";
+import { TipProvider } from "../../ui/Tip";
+import { JobCard } from "./JobCard";
+
+afterEach(cleanup);
+
+const now = Date.now() / 1000;
+const step = (stage: string, from: number, to: number | null, exit_code: number | null = 0): Step =>
+  ({ stage, started_at: now - from, finished_at: to === null ? null : now - to, exit_code });
+
+const card = (steps: Step[]) => {
+  const job: Job = { job_id: "job-1", project: "mulebox", job: "upgrade", branch: "9.9.9", state: "running",
+                     kind: "upgrade", doing: { stage: "restart", cpu_pct: 3, download: null }, upgrade_steps: steps };
+  return render(<TipProvider><JobCard job={job} cores={8} total={1} /></TipProvider>);
+};
+const names = () => within(screen.getByRole("list", { name: "Steps" })).getAllByRole("listitem")
+  .map((item) => item.getAttribute("title"));
+
+describe("an upgrade's card", () => {
+  it("draws the steps so far, the open one growing, and the rest not started", () => {
+    card([step("prepare", 120, 110), step("send", 110, 90), step("install", 90, 30), step("restart", 30, null)]);
+    expect(names()).toEqual([
+      "Prepare: 10s", "Send: 20s", "Install: 1m 00s", expect.stringMatching(/^Restart services: 30s so far/),
+      "60 s trial: not started", "Programs: not started",
+    ]);
+  });
+
+  it("shows no cores and no stage word: its steps say what it does", () => {
+    card([step("install", 10, null)]);
+    expect(screen.queryByRole("meter", { name: /^Cores/ })).toBeNull();
+    expect(screen.queryByText(/^Cores/)).toBeNull();
+  });
+
+  it("marks the step that failed", () => {
+    card([step("install", 90, 30), step("restart", 30, 20), step("trial", 20, 5, 1)]);
+    expect(names()[2]).toMatch(/^60 s trial: 15s, failed/);
+  });
+
+  it("is a plain card until a step is heard", () => {
+    card([]);
+    expect(screen.queryByRole("list", { name: "Steps" })).toBeNull();
+  });
+});

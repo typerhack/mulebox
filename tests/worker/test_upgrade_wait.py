@@ -15,7 +15,8 @@ class FakeLink:
 
     def call(self, msg):
         self.sent.append(msg.body)
-        return Message(MessageType.STATUS_OK, "r", {"job_id": "j", "state": "queued", **self.turns.pop(0)})
+        said = self.turns.pop(0) if self.turns else {}  # past the script: a step taken
+        return Message(MessageType.STATUS_OK, "r", {"job_id": "j", "state": "queued", **said})
 
 
 def bundle_in(tmp_path):
@@ -26,7 +27,12 @@ def bundle_in(tmp_path):
     return folder
 
 
-def run_wait(monkeypatch, tmp_path, turns, install_code=0, report_code=0, added=()):
+MARKS = ["mulebox step: install start\n", "installing\n", "mulebox step: install end\n",
+         "mulebox step: restart start\n", "mulebox step: restart end\n"]
+
+
+def run_wait(monkeypatch, tmp_path, turns, install_code=0, report_code=0, added=(),
+             installer_lines=MARKS):
     folder = bundle_in(tmp_path)
     link = FakeLink(turns)
     removed, ran = [], []
@@ -40,13 +46,25 @@ def run_wait(monkeypatch, tmp_path, turns, install_code=0, report_code=0, added=
 
     def fake_run(argv, **kw):
         ran.append(argv)
-        if argv[0] == "bash":
-            return subprocess.CompletedProcess(argv, install_code)
         if "upgrade-report" in argv:
             return subprocess.CompletedProcess(argv, report_code)
         return subprocess.CompletedProcess(argv, 0, stdout=json.dumps({"added": list(added)}))
 
+    class Installer:  # install.sh, its marks as a real one prints them
+        stdout = [line.encode() for line in installer_lines]
+
+        def wait(self):
+            return install_code
+
+        def kill(self):
+            pass
+
+    def spawn(folder):
+        ran.append(["bash", str(folder / "install.sh")])
+        return Installer()
+
     monkeypatch.setattr(upgrade_wait.subprocess, "run", fake_run)
+    monkeypatch.setattr(upgrade_wait, "_spawn", spawn)
     args = argparse.Namespace(job_id="job-01M70000000000000000000000", bundle=str(folder))
     return upgrade_wait._wait(args), link, ran, removed, folder
 
@@ -54,7 +72,7 @@ def run_wait(monkeypatch, tmp_path, turns, install_code=0, report_code=0, added=
 def test_it_waits_for_its_turn_installs_and_reports(monkeypatch, tmp_path):
     code, link, ran, removed, folder = run_wait(
         monkeypatch, tmp_path, [{"go": False}, {"go": False}, {"go": True}])
-    assert code == 0 and len(link.sent) == 3
+    assert code == 0 and [body["action"] for body in link.sent].count("turn") == 3
     assert ran[0][:2] == ["bash", str(folder / "install.sh")]
     assert ran[1][1:] == ["node-offers", "--write"]  # while the upgrade still holds the machine
     assert ran[2][1:3] == ["upgrade-report", "job-01M70000000000000000000000"]
@@ -93,14 +111,14 @@ class Restarting:
         return Message(self.reply, "r", body)
 
 
-def run_report(monkeypatch, tmp_path, link):
+def run_report(monkeypatch, tmp_path, link, log="none.log"):
     class Node:
         job_env = {}
 
     monkeypatch.setattr(upgrade_wait, "open_node", lambda: (Node, link, None))
     monkeypatch.setattr(upgrade_wait.time, "sleep", lambda s: None)
     args = argparse.Namespace(job_id="job-01M70000000000000000000000",
-                              log=str(tmp_path / "none.log"), passed=True, failed=False)
+                              log=str(tmp_path / log), passed=True, failed=False)
     return upgrade_wait._report(args)
 
 
@@ -125,3 +143,43 @@ def test_a_passing_fault_of_the_coordinator_is_not_taken_for_a_no(monkeypatch, t
     monkeypatch.setattr(upgrade_wait.time, "monotonic", lambda: float(next(clock)))
     link = Restarting(silent=0, reply=MessageType.ERROR, code="internal")
     assert run_report(monkeypatch, tmp_path, link) == 1 and link.sent > 1  # asked until the end
+
+
+def steps_sent(link):
+    return [[(row["stage"], row["finished_at"] is not None, row["exit_code"]) for row in body["steps"]]
+            for body in link.sent if body.get("action") == "step"]
+
+
+def test_each_step_is_kept_on_the_node_and_sent_as_it_happens(monkeypatch, tmp_path):
+    _, link, _, _, folder = run_wait(monkeypatch, tmp_path, [{"go": True}])
+    sent = steps_sent(link)
+    assert sent[0] == [("install", False, None)]  # started: the card shows it under way
+    assert sent[-1] == [("install", True, 0), ("restart", True, 0), ("programs", True, 0)]
+    kept = upgrade_wait.upgrade_steps.StepLog(folder).rows()
+    assert [row["stage"] for row in kept] == ["install", "restart", "programs"]
+    assert (folder / "install.log").read_text().count("installing") == 1
+
+
+def test_a_failed_install_ends_its_open_step_failed(monkeypatch, tmp_path):
+    lines = MARKS[:4]  # it stops in the restart
+    _, link, _, _, folder = run_wait(monkeypatch, tmp_path, [{"go": True}],
+                                     install_code=1, installer_lines=lines)
+    kept = upgrade_wait.upgrade_steps.StepLog(folder).rows()
+    assert [(row["stage"], row["exit_code"]) for row in kept] == [("install", 0), ("restart", 1)]
+
+
+def test_the_report_says_every_step_again_before_done(monkeypatch, tmp_path):
+    book = upgrade_wait.upgrade_steps.StepLog(tmp_path)
+    book.mark("install", "start")
+    book.mark("install", "end")
+    link = Restarting(silent=1)
+    sent = []
+    real = link.call
+
+    def call(msg):
+        sent.append(msg.body.get("action"))
+        return real(msg)
+    link.call = call
+    (tmp_path / "install.log").write_text("ok\n")
+    assert run_report(monkeypatch, tmp_path, link, log="install.log") == 0
+    assert sent == ["step", "step", "done"]  # the first lost in the restart, then said again

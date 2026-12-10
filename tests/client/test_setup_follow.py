@@ -70,13 +70,13 @@ def test_the_row_is_followed_where_it_is_known(monkeypatch, tmp_path):
         asked.append(remote.target)
         return Message(MessageType.ERROR, "r", {"code": "not_found", "message": "no such job"})
     monkeypatch.setattr(setup_follow.Remote, "call", call)
-    assert setup_follow._coordinator("other-1", JOB) is target  # a node of another cluster
+    assert setup_follow.coordinator_for("other-1", JOB) is target  # a node of another cluster
     assert asked == ["build-1"]
 
 
 def test_an_upgrade_that_did_not_pass_stops_setup_with_its_log(monkeypatch):
-    monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: JOB)
-    monkeypatch.setattr(setup_follow, "_coordinator", lambda target, job_id: Coordinator(
+    monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: setup_follow.setup_queued.Queued(JOB, []))
+    monkeypatch.setattr(setup_follow, "coordinator_for", lambda target, job_id: Coordinator(
         [{"state": "finished", "outcome": "failed"}]))
     monkeypatch.setattr(setup_follow.time, "sleep", lambda s: None)
     with pytest.raises(setup.SetupError, match=f"mulebox logs {JOB}"):
@@ -84,8 +84,27 @@ def test_an_upgrade_that_did_not_pass_stops_setup_with_its_log(monkeypatch):
 
 
 def test_a_cancelled_upgrade_says_nothing_was_installed(monkeypatch):
-    monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: JOB)
-    monkeypatch.setattr(setup_follow, "_coordinator", lambda target, job_id: Coordinator(
+    monkeypatch.setattr(setup_follow.setup_queued, "run", lambda target, say, follow: setup_follow.setup_queued.Queued(JOB, []))
+    monkeypatch.setattr(setup_follow, "coordinator_for", lambda target, job_id: Coordinator(
         [{"state": "finished", "outcome": "cancelled"}]))
     with pytest.raises(setup.SetupError, match="nothing was installed"):
         setup_follow.upgrade_in_line("build-1", lambda line: None)
+
+
+def test_the_step_under_way_is_said_in_words():
+    body = {"state": "running", "steps": [{"stage": "install", "finished_at": 5.0},
+                                          {"stage": "restart", "finished_at": None}]}
+    assert setup_follow.describe(body) == f"installing: {setup_follow.STEP_WORDS['restart']}"
+    assert setup_follow.describe({"state": "running", "steps": []}).startswith("installing; ")
+
+
+def test_prepare_and_send_go_onto_the_row_and_an_older_coordinator_is_no_matter():
+    queued = setup_follow.setup_queued.Queued(JOB, [{"stage": "prepare"}])
+    sent = []
+
+    class Old:
+        def call(self, msg):
+            sent.append(msg.body)
+            raise setup_follow.refusal({"code": "bad_request", "message": "unknown action"})
+    setup_follow.report_sent(Old(), queued)  # says nothing, stops nothing
+    assert sent[0]["action"] == "step" and sent[0]["steps"] == [{"stage": "prepare"}]

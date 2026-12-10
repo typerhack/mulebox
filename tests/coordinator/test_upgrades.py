@@ -166,3 +166,33 @@ def test_the_log_is_kept_before_the_ending_and_once(store, staging, monkeypatch)
     assert ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True,
                log="ok\n")["outcome"] == "passed"
     assert staging.log_path(upgrade["job_id"]).read_text() == "ok\n"
+
+
+def row(stage, started, finished=None, code=None, seq=0):
+    return {"seq": seq, "stage": stage, "started_at": started, "finished_at": finished,
+            "exit_code": code}
+
+
+def test_steps_are_kept_one_row_a_step_and_said_in_status(store, staging):
+    upgrade = line_up(store, staging, now=999.0)
+    job_id = upgrade["job_id"]
+    ask(store, staging, action="step", job_id=job_id,
+        steps=[row("prepare", 990.0, 995.0, 0), row("send", 995.0, 999.0, 0)])
+    ask(store, staging, action="turn", job_id=job_id)
+    ask(store, staging, action="step", job_id=job_id, steps=[row("install", 1000.0)])
+    said = ask(store, staging, action="step", job_id=job_id,  # all again, as after a restart
+               steps=[row("install", 1000.0, 1030.0, 0), row("restart", 1030.0)])
+    assert [(r["stage"], r["seq"], r["finished_at"]) for r in said["steps"]] == [
+        ("prepare", 0, 995.0), ("send", 1, 999.0), ("install", 2, 1030.0), ("restart", 3, None)]
+    seen = api.handle(store, staging, request("status", job_id=job_id), 1031.0).body
+    assert seen["steps"][-1]["stage"] == "restart"
+
+
+def test_steps_are_refused_for_an_ended_upgrade_or_an_unknown_step(store, staging):
+    upgrade = line_up(store, staging, now=999.0)
+    with pytest.raises(Conflict, match="steps are"):
+        ask(store, staging, action="step", job_id=upgrade["job_id"], steps=[row("command", 1.0)])
+    ask(store, staging, action="turn", job_id=upgrade["job_id"])
+    ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True)
+    with pytest.raises(Conflict, match="has ended"):
+        ask(store, staging, action="step", job_id=upgrade["job_id"], steps=[row("trial", 1.0)])

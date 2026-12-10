@@ -210,6 +210,13 @@ make_roots() {
 
 # --- services --------------------------------------------------------------------------
 
+# Where each step of an upgrade starts and ends, for the node's waiter (worker/upgrade_steps.py);
+# only when it asks, so a plain `mulebox setup` prints none of these.
+step() {  # name, start|end
+    [ -n "${MULEBOX_STEPS:-}" ] && say "mulebox step: $1 $2"
+    return 0
+}
+
 install_services() {  # systemd units or launchd agents, by mulebox itself (mulebox/services/)
     "$BIN" service install --config "$NODE_TOML" || die "the services did not start (see above)"
 }
@@ -249,6 +256,7 @@ main() {
     check_platform
     check_python
     trap undo_on_failure EXIT
+    step install start
     [ -d "$MB_HOME" ] || mkdir -m 750 "$MB_HOME"
     mkdir -p "$MB_TMP"
     new_venv
@@ -259,10 +267,17 @@ main() {
     read_node_config
     make_roots
     summary
+    step install end
     local since
     since="$(date +%s)"
+    step restart start
     install_services
-    trial_services "$since"
+    step restart end
+    if [ -n "$PREVIOUS_VENV" ]; then
+        step trial start
+        trial_services "$since"
+        step trial end
+    fi
     SWAPPED=""
 }
 

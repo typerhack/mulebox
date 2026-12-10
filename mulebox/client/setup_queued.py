@@ -13,10 +13,12 @@ import shlex
 import tempfile
 import time
 from pathlib import Path
+from typing import Any, NamedTuple
 
 from mulebox.client import actor, setup, sshio
 from mulebox.common import ssh
 from mulebox.common.errors import MuleboxError
+from mulebox.common.status import PREPARE, SEND, UPGRADE_STEPS
 
 _TOO_OLD = "invalid choice: 'upgrade-queue'"
 
@@ -26,15 +28,27 @@ class TooOld(setup.SetupError):
     predates queued upgrades (0.89.0). Nothing was left in line."""
 
 
-def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False) -> str:
-    """Put the upgrade in line on `target`; its job id. `follow`: the caller follows it here
-    (`setup --when-idle`, client/setup_follow.py), so the hints to follow it are left out."""
+class Queued(NamedTuple):
+    job_id: str
+    steps: list[dict[str, Any]]  # prepare and send, done here before the row was made (M32.3)
+
+
+def _step(name: str, started: float, ended: float) -> dict[str, Any]:
+    return {"seq": UPGRADE_STEPS.index(name), "stage": name, "started_at": started,
+            "finished_at": ended, "exit_code": 0}
+
+
+def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False) -> Queued:
+    """Put the upgrade in line on `target`. `follow`: the caller follows it here (`setup
+    --when-idle`, client/setup_follow.py), so the hints to follow it are left out."""
     if not follow:
         say(f"checking the login to {target}")
         setup.check_login(target)
     folder = f".mulebox/tmp/upgrade-{time.strftime('%Y%m%d-%H%M%S')}"
     with tempfile.TemporaryDirectory(prefix="mulebox-setup-") as local:
+        began = time.time()
         bundle, _ = setup._pack(Path(local))
+        packed = time.time()
         unpack = f'mkdir -p "$HOME/{folder}" && tar xzf - -C "$HOME/{folder}"'
         sent = sshio.run_with_file(target, ["sh", "-c", unpack], bundle,
                                    connect_timeout_s=setup.CONNECT_S)
@@ -43,6 +57,7 @@ def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False)
               f'{" --behind" if behind else ""} --client {shlex.quote("setup by " + actor.who_text())}')
     done = ssh.run_remote(target, ["sh", "-c", script], timeout_s=setup.LOGIN_TIMEOUT_S,
                           connect_timeout_s=setup.CONNECT_S, check=False)
+    ended = time.time()
     out, err = done.stdout.decode(errors="replace"), done.stderr.decode(errors="replace")
     if done.exit_code != 0:
         if _TOO_OLD in err:
@@ -60,4 +75,4 @@ def run(target: str, say: setup.Say, behind: bool = False, follow: bool = False)
     if not follow:
         say(f"follow it: mulebox status {job_id}; take it back while it waits: "
             f"mulebox cancel {job_id}")
-    return job_id
+    return Queued(job_id, [_step(PREPARE, began, packed), _step(SEND, packed, ended)])
