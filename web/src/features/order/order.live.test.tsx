@@ -56,12 +56,13 @@ describe("the Order panel while things move", () => {
     tokenStore.set("token");
     await openPanel();
     fireEvent.click(toggle("Fair turns"));
+    fireEvent.change(within(dialog()).getByRole("searchbox"), { target: { value: "a" } });  // finds example-app, offers "a" as new
     api.hold();
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.posts()).toHaveLength(1));
     expect((toggle("Shortest first") as HTMLButtonElement).disabled).toBe(true);
     expect((within(dialog()).getAllByRole("radio", { name: "High" })[0] as HTMLButtonElement).disabled).toBe(true);
-    expect((within(dialog()).getAllByRole("button", { name: "Add" })[0] as HTMLButtonElement).disabled).toBe(true);
+    expect((within(dialog()).getByRole("button", { name: "Add as a branch pattern" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(toggle("Shortest first"));  // a click meanwhile changes nothing
     expect(on("Shortest first")).toBe(false);
     await api.posts()[0].answer(body(rules({ fair_turns: true })));
@@ -132,12 +133,12 @@ describe("the Order panel over live lanes", () => {
     render(<TipProvider><JobsBox /></TipProvider>);
     const lane = screen.getByRole("region", { name: "Next free machine" });
     fireEvent.click(within(lane).getByRole("button", { name: "Order" }));
-    const box = await within(dialog()).findByRole("textbox", { name: "Branch name or pattern" });
+    const box = await within(dialog()).findByRole("searchbox", { name: /^Find a project/ });
     box.focus();
     fireEvent.change(box, { target: { value: "release/*" } });
     act(() => { queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [] } }); });
     expect(screen.queryByRole("region", { name: "Next free machine" })).toBeNull();
-    const still = within(dialog()).getByRole("textbox", { name: "Branch name or pattern" });
+    const still = within(dialog()).getByRole("searchbox", { name: /^Find a project/ });
     expect(still).toBe(box);
     expect((still as HTMLInputElement).value).toBe("release/*");
     expect(document.activeElement).toBe(still);

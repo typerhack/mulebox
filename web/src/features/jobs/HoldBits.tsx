@@ -81,9 +81,10 @@ export function HoldRow({ job, total }: { job: Job; total: number }) {
         {job.waiting_for && <span className="basis-full text-sm text-ink-2"><WithCode text={job.waiting_for} codeClassName="text-xs text-ink-1" /></span>}
         {quiet && <span className="basis-full"><Quiet text={quiet} /></span>}
       </div>
-      <div className="wait-side flex items-center gap-2">
-        <span className="wait-time text-sm whitespace-nowrap text-ink-2">waiting <Elapsed job={job} /></span>
-        <MoveButtons job={job} total={total} /><JobMenu job={job} total={total} />
+      <div className="wait-side">
+        <span />
+        <span className="wait-time wait-fig text-sm text-ink-2">waiting <Elapsed job={job} /></span>
+        <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>
     </li>
   );

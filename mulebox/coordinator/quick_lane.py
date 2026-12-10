@@ -75,6 +75,17 @@ def read(conn: sqlite3.Connection, rows: list[dict[str, Any]], rules: Rules) -> 
     return Lane(rules.quick_limit_s, usual.recent(conn, rows), frozenset(passed))
 
 
+def preview(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What each waiting agent job or GitHub run would be judged on, whatever the limit and
+    whether the lane is on: `runs`, `longest_s` (None with no history) and `can` (false for a
+    run whose runner names no workflow, never quick). The dashboard's Order window counts from
+    it how many are quick under a limit before it is saved."""
+    kinds = [row for row in rows if row["kind"] in KINDS]
+    known = usual.recent(conn, kinds)
+    return [{"runs": len(runs := known.get(row["job_id"]) or []),
+             "longest_s": max(runs) if runs else None, "can": named(row)} for row in kinds]
+
+
 def _state(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     row = conn.execute("SELECT value FROM meta WHERE key = ?", (STATE_KEY,)).fetchone()
     try:

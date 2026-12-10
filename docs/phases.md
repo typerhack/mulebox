@@ -222,6 +222,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       coordinators), the quick lane (quick_lane.py, a long job passed once), the quick place
       (quick_place.py, for GitHub runs by their grant and agent jobs by a worker that knows it),
       reasons in words, `mulebox queue rules --mode`. The Order window's UI waits for M33.2.
+      The UI built 2026-12-11 with M33.2, with tests: the choice in the Order window, the
+      reasons on a waiting row, the job in the quick place and the place on its machine. Open:
+      the done-when.
 - [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
       2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
       wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30
@@ -664,13 +667,18 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
 work); M33.4 also asks Sol.
-- [ ] M33.1 Usual time on a waiting row: beside "waiting 8m 51s", how long the job usually runs
+- [~] M33.1 Usual time on a waiting row: beside "waiting 8m 51s", how long the job usually runs
       (the same `usual` as its card, from past passed runs; none known said so), so the owner can
       order the line by hand knowing what each costs. Done when: on the deployed dashboard every
       waiting row with history shows its usual time, and one without says so.
+      Built 2026-12-11, with tests (option A of design-system/m33/usual-time.html, the user's
+      pick; design-system.md, More than one machine): "usually 3m 10s" or "no usual yet" on every
+      waiting row, in columns of their own under "Usually runs" and "Waited" where the list has
+      760px, under the name in half a lane and on a phone; the lane's note sums the line. Seen
+      in Edge against the dev server's scenes at 1440 and 390 wide. Open: the done-when.
       Picked 2026-12-11 from design-system/m33/usual-time.html: A, Fable's pick (the waiting jobs
       in a lane of their own, the usual time as a column).
-- [ ] M33.2 The Order window, redesigned (with M16.11's order modes, whose UI it holds): today one long window of every setting and every
+- [~] M33.2 The Order window, redesigned (with M16.11's order modes, whose UI it holds): today one long window of every setting and every
       project and branch, examples and drills included. Tabs (such as rules, projects, branches),
       a search for a project or job, and what is set apart from what is not. Fable's opinion and
       mockups first. Done when: the user picked one, and on the deployed dashboard a project is
@@ -679,6 +687,14 @@ work); M33.4 also asks Sol.
       choice across the top, a sentence each; the switches always in sight on the left, levels on
       the right), with the queue side as mocked (a quick-lane row, a long row passed once, the
       quick place on the machine).
+      Built 2026-12-11, with tests (option B of design-system/m33/order.html, the user's pick;
+      design-system.md, Queue order; design.md, Order modes, On the dashboard): a window with the
+      order choice across the top, the switches on the left and the levels on the right with one
+      search over projects, branches and workflows, "Set" or "All"; the queue side as mocked
+      (quick-lane and passed-once reasons, the job in the quick place, the place on its machine).
+      New from the dashboard's server: `quick_now` in `/api/queue/rules`, `place` on a running
+      row, `quick_place` on a machine. Seen in Edge against the dev server's scenes at 1440 and
+      390 wide. Open: the done-when.
 - [~] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
       disk, cleanup, projects, caches, toolchains, runners, Docker, 50 cleanups and every setting
       change. Tabs or folds (such as overview, projects, caches and toolchains, Docker, history),

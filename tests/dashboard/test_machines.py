@@ -25,6 +25,45 @@ def test_free_slots_come_from_jobs_not_the_stale_stored_value():
     assert row["state"] == AVAILABLE and row["free_slots"] == 1
 
 
+def sized(**more):
+    """A worker whose free memory can be told: a size and a dated report of its memory."""
+    load = {"cores": 8, "memory": {"total": 16e9, "available": 12e9}, "reported_at": NOW - 1}
+    return {**worker(**more), "load": load}
+
+
+def test_the_quick_place_is_said_and_its_job_holds_no_slot():
+    """M16.11: the job in a node's quick place runs beside its slots (dashboard/machines.py)."""
+    jobs = [job(), job(job_id="job-2")]
+    assert machines.machine(sized(), jobs, NOW)["quick_place"] is None  # not in force
+    free = machines.machine(sized(), [job()], NOW, places={}, place_on=True)
+    assert free["quick_place"] == "free" and free["free_slots"] == 1
+    busy = machines.machine(sized(), jobs, NOW, places={"wrk-a": "job-2"}, place_on=True)
+    assert busy["quick_place"] == "busy" and busy["free_slots"] == 1 and len(busy["jobs"]) == 2
+    away = machines.machine(sized(seen=NOW - OFFLINE_AFTER_S - 1), [], NOW, places={}, place_on=True)
+    assert away["quick_place"] is None
+    panel = machines.snapshot([sized()], jobs, NOW, places={"wrk-a": "job-2"}, place_on=True)
+    other = machines.snapshot([sized()], jobs, NOW, places={}, place_on=True)
+    assert machines.fingerprint(panel) != machines.fingerprint(other)
+
+
+def test_a_job_still_in_the_quick_place_holds_no_slot_once_the_order_has_none():
+    """Sol's review: back under Arrival, the job that started in the place still runs beside the
+    slots, so the slot the regular job left is free, as the coordinator counts it."""
+    row = machines.machine(sized(slots=1), [job(job_id="job-2")], NOW, places={"wrk-a": "job-2"})
+    assert row["free_slots"] == 1 and row["state"] == AVAILABLE and row["quick_place"] == "busy"
+    gone = machines.machine(sized(slots=1), [], NOW, places={})
+    assert gone["quick_place"] is None
+
+
+def test_a_node_whose_free_memory_cannot_be_told_shows_no_quick_place():
+    """Sol's review: the coordinator starts nothing in the place of a worker that gives no time
+    with its memory reading (an older one), so the page draws none for it."""
+    undated = sized()
+    del undated["load"]["reported_at"]
+    for known in (worker(), undated):
+        assert machines.machine(known, [job()], NOW, places={}, place_on=True)["quick_place"] is None
+
+
 def test_full_machine_is_busy_with_nothing_free():
     row = machines.machine(worker(slots=1, free=1), [job()], NOW)
     assert row["state"] == BUSY and row["free_slots"] == 0

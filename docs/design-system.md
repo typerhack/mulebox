@@ -83,8 +83,25 @@ machine names were the others, the strip rejected):
   cards sit side by side in the running half when each can be 280px wide (4 slots on a wide
   screen), else they stack. A lane with only one of the two has no headings and takes the whole
   width, as do the shared "Next free machine" list and the stuck jobs. Under 760px of Jobs box
-  the halves stack, headings kept. A waiting row folds by the width of its own list: time,
-  arrows and three dots drop under the name when the list is under 640px.
+  the halves stack, headings kept.
+- A waiting row carries how long its job usually runs beside how long it has waited (M33.1, the
+  user's pick 2026-12-10, option A of [design-system/m33/usual-time.html](design-system/m33/usual-time.html)):
+  `timer` "usually **3m 10s**", the figure in `--text-1`, from the same past runs as the card's
+  "of usually"; a job with none says `circle-dashed` "no usual yet", never a guess. A list 760px
+  wide or more (a lane with no running half, "Next free machine") is one grid for all its rows
+  (`subgrid`, `.wait-list`), so the two figures stand in columns of their own under the small
+  headings "Usually runs" and "Waited", then the arrows and the three dots. A narrower list
+  (half a lane, a phone) folds each row: both figures under the name, usual first, the arrows
+  and three dots at the right, or on a line of their own when there is no room. The lane's note
+  sums the line: "5 waiting for it, usually about 14m in all; 1 not known".
+- The quick place (design.md, Order modes and the quick lane; Fable's pick of
+  [design-system/m33/order.html](design-system/m33/order.html)): on a machine, one box half a
+  slot wide after its slot boxes, empty when free and filled while a job runs in it, there only
+  while the order of the line has a quick place; the words beside add "quick place busy" only
+  while it is, the boxes' name and tooltip always say it. Its job is one slim row above the
+  lane's cards (`rabbit`, "in the quick place, beside 4 full slots", its time, the three dots),
+  not a card, as it is gone in seconds; the lane's note counts it apart ("4 running, 1 in the
+  quick place").
 - A line of more than 6 shows its first 5 and "Show all waiting (N)", which opens the rest in
   place ("Show the first 5" closes it). Rows keep their real positions either way, and the
   lane's note counts them all.
@@ -350,16 +367,37 @@ Drawn in the specimen, in both themes:
   button that opened it (CSS anchor positioning), and at its host's top right where that button
   has gone or the browser cannot anchor; the panel itself stays open, so what is typed in it is
   kept. In code:
-  `web/src/ui/Float.tsx` (the panel), `Switch.tsx`, and the same `Segmented.tsx` (`small`, 28px
+  `web/src/ui/Float.tsx` (the panel, the notices' since the Order window below became a
+  window), `Switch.tsx`, and the same `Segmented.tsx` (`small`, 28px
   and inline, for dense rows) and `Stepper.tsx` (`step`) as the window.
-- Queue order (the user's pick, 2026-11-13, option A of
-  [design-system/queue-order-mockup.html](design-system/queue-order-mockup.html)): an Order button
-  on a waiting line's heading opens the rules in a panel. The rules are a numbered ladder,
-  strongest first, because their order is the fact to show; a rule that is always on carries a
-  lock. A waiting row says why it stands where it does on a second line, in `--text-2`, led by the
-  rule's icon: by hand `hand`, a project's level `flag` (a low one `arrow-down`), a branch
-  `git-branch`, a workflow or GitHub runs `workflow`, time waited `hourglass`, fair turns `repeat`,
-  shortest first `timer`, arrival `clock`. The Order button itself is `list-ordered`.
+- Queue order (the user's pick, 2026-12-10, option B of
+  [design-system/m33/order.html](design-system/m33/order.html), in place of the panel of
+  2026-11-13): an Order button on a waiting line's heading opens a window with two sides. Across
+  its top the order choice, three radio cards side by side with a sentence each (Arrival, Quick
+  jobs first, Custom; one column on a phone), so each is read before one is picked; under Quick
+  jobs first, set in a little, "Quick means under N seconds" with how many of the jobs waiting
+  now that makes quick, counted again as the limit moves. Left, the switches as a numbered
+  ladder, strongest first, in the order the coordinator really applies them (by hand, levels with
+  aging, quick lane, fair turns, shortest first, arrival), because their order is the fact to
+  show; a rule that is always on carries a lock. Under Arrival and Quick jobs first the
+  switches show what the choice sets, drawn quiet (outlined, `[data-quiet]`); changing one moves
+  the choice to Custom with what was in force kept, and a line says so with Undo (once another
+  switch was changed after it, "Turn Fair turns off again": only that switch, never the later
+  edits). Right, the
+  levels, which hold in every choice: one search over projects, branches and workflows (the hit
+  marked with `.hit`, a weight and an underline, never a colour), "Set N" or "All" beside it (N counts levels as edited, so one put back to Normal is not set,
+  though its row stays until the view is picked again),
+  and what is typed and not found offered as a new branch pattern or workflow, the focus then
+  going to the new row's level; what was typed is echoed with `wrap-anywhere`. The sides stack
+  under 760px, switches first. A node older than the order choice gets the window with the
+  switches alone. A waiting row says why it stands where it does on a second line, in
+  `--text-2`, each reason led by its rule's icon: by hand `hand`, a project's level `flag` (a
+  low one `arrow-down`), a branch `git-branch`, a workflow or GitHub runs `workflow`, time
+  waited `hourglass`, the quick lane `rabbit` ("quick lane: usually 12s, runs beside others"), a
+  long job passed once `step-forward`, fair turns `repeat`, shortest first `timer`, arrival
+  `clock`; a job the owner would expect to be quick and is not says why after it ("not quick:
+  took 9m once in its last 20 runs", "not quick yet: 1 past run, the lane needs 3"). The Order
+  button itself is `list-ordered`. In code: `web/src/features/order/`, `styles/order.css`.
 - Storage (the user's picks, 2026-11-14, of [design-system/storage/](design-system/storage/index.html):
   view A with C's line in the Disk panel and B's list behind a button, settings A with C's one
   line, notices A for the warning and B for the suggestion). The disk ruler: one bar 20px high for

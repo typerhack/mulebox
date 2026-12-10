@@ -42,6 +42,10 @@ async function openPanel() {
   await within(panel).findByRole("switch", { name: "Fair turns" });
   return panel;
 }
+// The levels list shows what is set when anything is; "All" lists every project.
+const showAll = (panel: HTMLElement) => fireEvent.click(within(panel).getByRole("radio", { name: "All" }));
+const find = (panel: HTMLElement, text: string) =>
+  fireEvent.change(within(panel).getByRole("searchbox", { name: /^Find a project/ }), { target: { value: text } });
 
 afterEach(() => {
   cleanup();
@@ -52,12 +56,12 @@ afterEach(() => {
   orderStore.set(EMPTY_ORDER);
 });
 
-describe("the Order panel", () => {
+describe("the Order window", () => {
   it("shows which rule wins: by hand, levels, fair turns, shortest first, arrival", async () => {
     serve(rules());
     tokenStore.set("tok");
     const panel = await openPanel();
-    const steps = within(within(panel).getByRole("list", { name: "Rules, strongest first" })).getAllByRole("listitem");
+    const steps = within(within(panel).getByRole("list", { name: "Switches, strongest first" })).getAllByRole("listitem");
     expect(steps.map((step) => step.querySelector("b")?.textContent)).toEqual(["By hand", "Levels", "Fair turns", "Shortest first", "Arrival"]);
     expect(steps[1].textContent).toContain("project, branch, workflow, GitHub runs, then time waited");
     expect(within(steps[1]).getByRole("switch", { name: "Aging" }).getAttribute("aria-checked")).toBe("true");
@@ -71,6 +75,8 @@ describe("the Order panel", () => {
     tokenStore.set("tok");
     const panel = await openPanel();
     fireEvent.click(within(panel).getByRole("switch", { name: "Fair turns" }));
+    expect(within(panel).queryByRole("radiogroup", { name: /example-app/ })).toBeNull();  // Normal: not under "Set"
+    showAll(panel);
     fireEvent.click(within(within(panel).getByRole("radiogroup", { name: /example-app/ })).getByRole("radio", { name: "High" }));
     fireEvent.click(within(within(panel).getByRole("radiogroup", { name: /docs-site/ })).getByRole("radio", { name: "Normal" }));
     expect(within(panel).getByText("Unsaved changes")).toBeTruthy();
@@ -106,14 +112,31 @@ describe("the Order panel", () => {
     expect(within(panel).getByRole("switch", { name: "Shortest first" }).getAttribute("aria-checked")).toBe("false");
   });
 
+  it("counts a level put back to Normal as not set, its row staying until the view is picked again", async () => {
+    serve(rules({ projects: { "example-app": 1 } }));
+    tokenStore.set("tok");
+    const panel = await openPanel();
+    expect(within(panel).getByRole("radio", { name: "Set 1" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(within(within(panel).getByRole("radiogroup", { name: /example-app/ })).getByRole("radio", { name: "Normal" }));
+    expect(within(panel).getByRole("radio", { name: "Set 0" })).toBeTruthy();
+    expect(within(panel).getByRole("radiogroup", { name: /example-app/ })).toBeTruthy();  // not gone from under the pointer
+    showAll(panel);
+    fireEvent.click(within(panel).getByRole("radio", { name: "Set 0" }));
+    expect(within(panel).queryByRole("radiogroup", { name: /example-app/ })).toBeNull();
+    expect(panel.textContent).toContain("No level is set.");
+  });
+
   it("is read-only where the dashboard's controls are off", async () => {
     serve(rules({ fair_turns: true, workflows: { "Nightly build": -2 } }));
     tokenStore.set(null);
     const panel = await openPanel();
     expect(within(panel).getAllByRole("switch").every((one) => one.hasAttribute("disabled"))).toBe(true);
-    expect(within(panel).getAllByRole("radio").every((one) => one.hasAttribute("disabled"))).toBe(true);
+    const levels = within(panel).getAllByRole("radio").filter((one) => !one.closest("[aria-label='Which levels to list']"));
+    expect(levels.length > 0 && levels.every((one) => one.hasAttribute("disabled"))).toBe(true);
     expect(within(panel).queryByRole("button", { name: "Save" })).toBeNull();
-    expect(within(panel).queryByRole("textbox", { name: "Branch name or pattern" })).toBeNull();
+    find(panel, "release/*");  // what is typed can be looked for, never added
+    expect(within(panel).queryByRole("button", { name: "Add as a branch pattern" })).toBeNull();
+    find(panel, "");
     expect(panel.textContent).toContain("controls are off");
     // A level the CLI set outside low, normal and high shows as its number.
     expect(within(within(panel).getByRole("radiogroup", { name: "Nightly build" })).getByRole("radio", { name: "-2" }).getAttribute("aria-checked")).toBe("true");
@@ -123,13 +146,17 @@ describe("the Order panel", () => {
     const fetched = serve(rules());
     tokenStore.set("tok");
     const panel = await openPanel();
-    const box = within(panel).getByRole("textbox", { name: "Branch name or pattern" });
-    fireEvent.change(box, { target: { value: "release/*" } });
-    fireEvent.keyDown(box, { key: "Enter" });
+    find(panel, "release/*");
+    expect(panel.textContent).toContain('No branch or workflow is named "release/*".');
+    // What was typed is echoed where it may break anywhere: a long name never widens a phone's window.
+    expect(within(panel).getByText(/No branch or workflow is named/).className).toContain("wrap-anywhere");
+    expect(within(panel).getByText(/No project or waiting job has/).className).toContain("wrap-anywhere");
+    fireEvent.click(within(panel).getByRole("button", { name: "Add as a branch pattern" }));
+    expect(within(panel).queryByRole("button", { name: "Add as a branch pattern" })).toBeNull();  // it is in the list now
     const group = within(panel).getByRole("radiogroup", { name: "release/*" });
     const high = within(group).getByRole("radio", { name: "High" });
     expect(high.getAttribute("aria-checked")).toBe("true");
-    high.focus();
+    await waitFor(() => expect(document.activeElement).toBe(high));  // the button left: the focus is on the new level
     fireEvent.keyDown(high, { key: "ArrowRight" });
     fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
     expect(document.activeElement?.textContent).toBe("Low");
@@ -142,7 +169,7 @@ describe("the Order panel", () => {
     await waitFor(() => expect(sent(fetched)?.body).toEqual({ rules: { branches: { "release/*": -1 }, aging_min: 35 } }));
   });
 
-  it("keeps the focus in the panel once Save turns disabled, so Escape still closes it", async () => {
+  it("still closes on Escape once Save turns disabled and the focus drops to the page", async () => {
     serve(rules(), rules({ fair_turns: true }));
     tokenStore.set("tok");
     const panel = await openPanel();
@@ -152,8 +179,7 @@ describe("the Order panel", () => {
     fireEvent.click(save);
     save.blur();  // a browser drops the focus to the page as Save turns disabled; jsdom keeps it
     await within(panel).findByText("Saved. The line follows these rules now.");
-    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
-    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -161,7 +187,8 @@ describe("the Order panel", () => {
     serve(rules());
     tokenStore.set("tok");
     const panel = await openPanel();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close");
+    expect(document.activeElement).toBe(panel);  // the window itself, a modal one
+    expect(panel.getAttribute("aria-modal")).toBe("true");
     fireEvent.keyDown(panel, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     const opener = screen.getByRole("button", { name: "Order" });
@@ -189,8 +216,9 @@ describe("a waiting row under the order rules", () => {
     render(<TipProvider><JobsBox /></TipProvider>);
     const line = screen.getByRole("region", { name: "Next free machine" });
     const rows = within(line).getAllByRole("listitem");
-    expect(rows[0].querySelector(".place")?.textContent).toBe("moved to the front by hand");
-    expect(rows[1].querySelector(".place")?.textContent).toBe("ahead: project high; usually 4m");
+    const reasons = (row: HTMLElement) => [...(row.querySelector(".place")?.children ?? [])].map((bit) => bit.textContent);
+    expect(reasons(rows[0])).toEqual(["moved to the front by hand"]);
+    expect(reasons(rows[1])).toEqual(["ahead: project high", "usually 4m"]);
     expect(rows[1].querySelector(".place")?.getAttribute("title")).toContain("then by arrival");
     expect(within(rows[1]).getByRole("group", { name: /Move example-app/ })).toBeTruthy();
     expect(rows[2].querySelector(".place")).toBeNull();

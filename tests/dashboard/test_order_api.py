@@ -4,6 +4,9 @@ from mulebox.client.remote import CoordinatorError
 from mulebox.coordinator import api
 from mulebox.dashboard.cancel import TOKEN_HEADER
 from tests.coordinator.helpers import queued, request
+from tests.coordinator.test_line import rules
+from tests.coordinator.test_quick_lane import T, full_node, history
+from tests.coordinator.test_quick_place import place_claim
 
 from .conftest import NOW, FakeCanceller
 from .test_controls import ask
@@ -90,3 +93,55 @@ def test_the_order_mode_reads_and_goes_through_like_any_rule(call, lan):
     change = {"rules": {"mode": "quick", "quick_limit_s": 45}}
     status, _, asked = ask(lan, "/api/queue/rules", change)
     assert status == 200 and asked == [{"action": "set", "rules": change["rules"]}]
+
+
+def test_the_order_window_gets_what_each_waiting_job_is_judged_on(data, store, staging):
+    """M33.2: enough to count the quick jobs under any limit, with the lane off too."""
+    history(store, staging, "scan", [5, 5, 6])
+    history(store, staging, "build", [300, 540, 400])
+    for n, name in enumerate(("build", "new", "scan")):
+        queued(store, staging, now=T + n, job=name)
+    body = data.queue_rules(T + 5)
+    assert body["rules"]["mode"] == "arrival" and body["modes"] == ["arrival", "quick", "custom"]
+    assert body["quick_now"] == {"min_runs": 3, "waiting": [
+        {"runs": 3, "longest_s": 540.0, "can": True}, {"runs": 0, "longest_s": None, "can": True},
+        {"runs": 3, "longest_s": 6.0, "can": True}]}
+
+
+def test_the_job_in_a_quick_place_and_its_machine_say_so(data, store, staging):
+    """M33.2: the queue's row has `place`, the machine `quick_place`, and its slot stays counted
+    as the long job's alone."""
+    running, _, scan = full_node(store, staging)
+    assert data.machines(T + 2)["machines"][0]["quick_place"] is None  # arrival: no place
+    rules(store, staging, now=T, mode="quick")
+    assert data.machines(T + 2)["machines"][0]["quick_place"] == "free"
+    assert place_claim(store, T + 3)["job_id"] == scan
+    rows = {row["job_id"]: row for row in data.queue_jobs(T + 4)}
+    assert rows[scan]["place"] == "quick" and "place" not in rows[running]
+    machine = data.machines(T + 4)["machines"][0]
+    assert machine["quick_place"] == "busy" and machine["free_slots"] == 1
+    assert {job["job_id"] for job in machine["jobs"]} == {running, scan}
+
+
+def test_a_usual_of_no_seconds_is_a_usual_too(data, store, staging):
+    """Sol's review: runs of under a second give a usual of 0, which is history, not none."""
+    history(store, staging, "blink", [0, 0, 0])
+    history(store, staging, "scan", [5, 5, 5])
+    full_node(store, staging)
+    blink = queued(store, staging, now=T + 3, job="blink")
+    fresh = queued(store, staging, now=T + 4, job="never-ran")
+    rows = {row["job_id"]: row for row in data.queue_jobs(T + 5)}
+    assert rows[blink]["usual_s"] == 0
+    assert "usual_s" not in rows[fresh]
+
+
+def test_a_job_left_in_the_quick_place_keeps_its_node_s_slot_free(data, store, staging):
+    """Sol's review: the order back to Arrival with a job still in the place: that job holds
+    no slot on the page either, and the page still says where it runs."""
+    running, _, scan = full_node(store, staging)
+    rules(store, staging, now=T, mode="quick")
+    assert place_claim(store, T + 3)["job_id"] == scan
+    rules(store, staging, now=T + 4, mode="arrival")
+    machine = data.machines(T + 5)["machines"][0]
+    assert machine["quick_place"] == "busy" and machine["free_slots"] == 1
+    assert {row["job_id"]: row.get("place") for row in data.queue_jobs(T + 5)}[scan] == "quick"

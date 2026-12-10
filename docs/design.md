@@ -346,8 +346,8 @@ stored switches are kept whatever the mode, so going back to Custom finds them a
 `quick_place`) are stored apart from the rules (`meta` key `line_mode`), so a coordinator put back
 by a failed upgrade trial still reads `line_rules` as it did, and its line is the one it had. A
 store with no `line_mode` reads as `custom` when fair turns or shortest first is on, else
-`arrival`: nothing changes at the upgrade. A change from an older client or today's Order window
-that turns on a switch without naming a mode moves `arrival` to `custom` (the owner asked for that
+`arrival`: nothing changes at the upgrade. A change from an older client or a page from before the Order window
+of M33.2 that turns on a switch without naming a mode moves `arrival` to `custom` (the owner asked for that
 switch to work), and `quick` to `custom` with the lane kept on. A new client asks the coordinator
 first and sends a mode only when the reply lists `modes`, else says the node is older. The mode's
 record carries a stamp of the `line_rules` text it was written beside (`rules_stamp`), which this
@@ -357,6 +357,28 @@ order: an older coordinator
 that resets the rules, or writes them at all, even back as they were, leaves the stamp stale, and
 the mode is then not read, so the next upgrade does not bring back a Quick mode the owner reset
 (from Sol's reviews).
+
+**On the dashboard** (M33.1, M33.2; the user's picks of 2026-12-10, design-system.md, Queue
+order). The Order window has the choice across its top and saves it as `mode`; a switch changed
+under Arrival or Quick jobs first goes out as `mode: custom` with the switches that were in force,
+so the line the owner saw is the line that is saved: a switch the viewer set, those copied from
+the choice included, is theirs by name, sent whole with the save and never replaced by what
+another viewer stores meanwhile (state/order.ts, `touched`). Undo of that move takes back all of
+it while no other switch was changed since, else only the switch that caused it. The window's count of quick jobs ("2 of the
+5 jobs waiting now are quick") is made on the page from `quick_now` in the dashboard's
+`/api/queue/rules` (quick_lane.py, `preview`: each waiting job's runs and the longest of its
+recent ones), under the limit as typed, so it moves before a save; the coordinator's own reply
+(`queue_rules_ok`) is unchanged. A running row says `place: "quick"` and its machine
+`quick_place`, read from the same record the coordinator keeps (`quick_lane.places`): `busy`
+while a job runs there, whatever the order is by then, and that job is left out of the machine's
+free slots, as the coordinator's own counts do; `free` only with the place in force on a node
+whose free memory can be told (`sizes.memory_known`), as the coordinator starts nothing in the
+place of a worker that gives no dated memory reading; else null, and a waiting row says "runs
+beside others" only when a machine it may run on has a place. The ladder in the window follows the order the coordinator applies
+(by hand, levels and aging, the quick lane, fair turns, shortest first, arrival), and aging stays
+a switch in every choice, as levels and aging hold in every mode. The quick place's own switch
+(`quick_place`) has no control on the page: with it off the window says so and names
+`mulebox queue rules --quick-place on`.
 
 **The quick lane** (precedence step 2b, after the levels and before fair turns, so a high project's
 long job still goes first and aging still lifts a long job that waited):

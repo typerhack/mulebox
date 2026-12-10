@@ -1,6 +1,6 @@
 // The order rules as the page holds them: what the coordinator stores, and the copy being
 // edited until Save. One store, so every Order button on the page opens the same rules, and the
-// one panel (features/order/OrderButton.tsx) stays open while lanes come and go.
+// one window (features/order/OrderWindow.tsx) stays open while lanes come and go.
 //
 // The edits are a change to the rules they were made on (lib/order.ts, changeOf): when the
 // rules are read again, only that change is laid over what was read, so a rule another viewer
@@ -11,9 +11,10 @@
 import { ApiError, getJson, post, problemText } from "../lib/api";
 import { unsent } from "../lib/edits";
 import { applyChange, changeOf } from "../lib/order";
+import { flip, undoKind, undone, type Moved, type SwitchName } from "../lib/orderMode";
 import { createStore } from "../lib/store";
 import { createTurns } from "../lib/turns";
-import type { Rules, RulesBody } from "../lib/types";
+import type { Mode, Rules, RulesBody } from "../lib/types";
 
 const URL = "/api/queue/rules";
 
@@ -24,21 +25,32 @@ export interface OrderState {
   said: string | null;         // what the last change did
   problem: string | null;      // why the last request failed, in the server's words
   closed: boolean;             // the server refused changes: its controls are off (405)
-  openedBy: string | null;     // the Order button the panel was opened from, while it is open
+  openedBy: string | null;     // the Order button the window was opened from, while it is open
+  moved: Moved | null;         // a switch just moved the choice to Custom: what undoes it
+  touched: SwitchName[];       // the switches the viewer set, by name: theirs whatever is stored
 }
 
 export const EMPTY_ORDER: OrderState =
-  { body: null, draft: null, busy: null, said: null, problem: null, closed: false, openedBy: null };
+  { body: null, draft: null, busy: null, said: null, problem: null, closed: false, openedBy: null, moved: null, touched: [] };
 export const orderStore = createStore<OrderState>(EMPTY_ORDER);
 const patch = (part: Partial<OrderState>) => orderStore.set((state) => ({ ...state, ...part }));
 const turns = createTurns();
 
-// The viewer's edits, as a change to the rules they were made on.
-const edits = (state: OrderState): Partial<Rules> =>
-  (state.body && state.draft ? changeOf(state.body.rules, state.draft) : {});
+// The viewer's edits, as a change to the rules they were made on. A switch they set is in it
+// by its name, not by differing from what is stored: one copied from a choice into Custom may
+// equal the stored value today, and must not follow it when another viewer changes that.
+function edits(state: OrderState): Partial<Rules> {
+  if (!state.body || !state.draft) return {};
+  const change = changeOf(state.body.rules, state.draft);
+  for (const name of state.touched) change[name] = state.draft[name];
+  return change;
+}
 
-// Fresh rules from the server, with `change` (the edits still to save) laid over them.
-const rebased = (body: RulesBody, change: Partial<Rules>) => ({ body, draft: applyChange(body.rules, change) });
+// Fresh rules from the server, with `change` (the edits still to save) laid over them. A
+// change's answer comes from the coordinator and lacks what the dashboard adds to a read
+// (`quick_now`): what was last read stays until the read that follows.
+const rebased = (body: RulesBody, change: Partial<Rules>, was: RulesBody | null = null) =>
+  ({ body: { ...body, quick_now: body.quick_now ?? was?.quick_now }, draft: applyChange(body.rules, change) });
 
 let reading = false;
 export const isReading = () => reading;
@@ -65,20 +77,42 @@ export const editRules = (change: (rules: Rules) => Rules) =>
   orderStore.set((state) => (state.draft && state.busy !== "saving"
     ? { ...state, draft: change(state.draft), said: null, problem: null } : state));
 
+// One of the three choices picked: the stored switches stay as they are (lib/orderMode.ts).
+export const pickMode = (mode: Mode) => { editRules((rules) => ({ ...rules, mode })); patch({ moved: null }); };
+// (The switches set before stay the viewer's: `touched` is kept.)
+
+// A switch moved; under Arrival or Quick jobs first the choice goes to Custom with it.
+export const flipSwitch = (name: SwitchName, on: boolean) =>
+  orderStore.set((state) => {
+    if (!state.draft || state.busy === "saving") return state;
+    const { rules, moved, touched } = flip(state.draft, name, on);
+    return { ...state, draft: rules, moved: moved ?? state.moved, touched: [...new Set([...state.touched, ...touched])],
+             said: null, problem: null };
+  });
+
+// Undo of the move to Custom: all of it while nothing else was switched since, else that one
+// switch, so a later edit is never taken back with it (lib/orderMode.ts, undoKind).
+export const undoMove = () =>
+  orderStore.set((state) => {
+    if (!state.draft || !state.moved || state.busy === "saving") return state;
+    const all = undoKind(state.draft, state.moved) === "all";
+    return { ...state, draft: undone(state.draft, state.moved), moved: null, touched: all ? [] : state.touched };
+  });
+
 export const discardRules = () =>
-  orderStore.set((state) => ({ ...state, draft: state.body?.rules ?? null, said: null, problem: null }));
+  orderStore.set((state) => ({ ...state, draft: state.body?.rules ?? null, said: null, problem: null, moved: null, touched: [] }));
 
 async function send(payload: { rules: Partial<Rules> } | { reset: true }, said: string, failed: string) {
   if (orderStore.get().busy === "saving") return;
   turns.take();  // a read on its way is older than this change
   reading = false;
-  patch({ busy: "saving", said: null, problem: null });
+  patch({ busy: "saving", said: null, problem: null, moved: null });
   try {
     const body = await post<RulesBody>(URL, payload);
     turns.take();
     orderStore.set((state) => {
       const left = "rules" in payload ? unsent(edits(state), payload.rules) : {};
-      return { ...state, ...rebased(body, left), busy: null, said };
+      return { ...state, ...rebased(body, left, state.body), busy: null, said, touched: [] };
     });
   } catch (failure) {
     const off = failure instanceof ApiError && failure.status === 405;

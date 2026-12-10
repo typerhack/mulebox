@@ -20,12 +20,13 @@ interface Props {
   note?: ReactNode;       // one line under the title
   foot?: ReactNode;
   ground?: boolean;       // the body holds panels: it takes the page's colour, as under the top row
+  bare?: boolean;         // the body lays itself out to the window's edges (the Order window's two sides)
   opener?: RefObject<HTMLElement | null>;  // what gets the focus back; else what had it (a click does not focus a button in every browser)
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Window({ title, icon, note, foot, ground, opener, onClose, children }: Props) {
+export function Window({ title, icon, note, foot, ground, bare, opener, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -58,7 +59,8 @@ export function Window({ title, icon, note, foot, ground, opener, onClose, child
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = scroll;
       page?.removeAttribute("inert");
-      if (back?.isConnected) back.focus();
+      // What opened it may be gone (a lane that emptied): then what `opener` names now.
+      (back?.isConnected ? back : opener?.current)?.focus();  // eslint-disable-line react-hooks/exhaustive-deps
     };
   }, [opener]);
 
@@ -73,7 +75,7 @@ export function Window({ title, icon, note, foot, ground, opener, onClose, child
           </div>
           <IconButton label="Close" onClick={onClose} className="border-transparent"><X aria-hidden className="size-icon" /></IconButton>
         </header>
-        <div className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain", ground ? "bg-surface-0 p-3" : "p-4")}>{children}</div>
+        <div className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain", ground ? "bg-surface-0 p-3" : !bare && "p-4")}>{children}</div>
         {foot && <footer className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-line px-4 py-3">{foot}</footer>}
       </div>
     </div>,

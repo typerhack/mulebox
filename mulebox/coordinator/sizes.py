@@ -61,17 +61,28 @@ def with_kept(conn: sqlite3.Connection, worker: str, on_it: list[Size | None],
     return [*on_it, {"cores": 0.0, "memory": float(memory)}] if memory else on_it
 
 
+def memory_known(worker: dict[str, Any]) -> bool:
+    """Whether the node's free memory can be told at all: a size, and a report of its memory
+    with the time it was taken. Without it the node starts nothing in a quick place
+    (quick_place.Spot.fits), so none is shown for it (dashboard/machines.py)."""
+    load = worker.get("load") or {}
+    memory = load.get("memory") or {}
+    return (budget_of(worker) is not None and bool(memory.get("total"))
+            and memory.get("available") is not None
+            and isinstance(load.get("reported_at"), (int, float)))
+
+
 def memory_left(conn: sqlite3.Connection, worker: dict[str, Any]) -> float | None:
     """The memory the node really has free for jobs: what its last report found available,
     less what it keeps for its owner and what the jobs started there since that report may
     take (their size, or a slot's share); None while not known, or from a report with no time
     (workers.py stamps `reported_at`)."""
-    budget = budget_of(worker)
-    load = worker.get("load") or {}
-    memory, at = load.get("memory") or {}, load.get("reported_at")
-    if (budget is None or not memory.get("total") or memory.get("available") is None
-            or not isinstance(at, (int, float))):
+    if not memory_known(worker):
         return None
+    budget = budget_of(worker)
+    assert budget is not None
+    load = worker["load"]
+    memory, at = load["memory"], load["reported_at"]
     since = conn.execute("SELECT size FROM jobs WHERE worker = ? AND kind IN ('job', 'runner') "
                          "AND state IN ('starting', 'running', 'cleaning') AND started_at >= ?",
                          (worker["worker"], at)).fetchall()

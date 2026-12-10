@@ -1,15 +1,16 @@
-// What the tests of the order panel share: an Order button and the panel, as the lanes hold them.
+// What the tests of the Order window share: an Order button and the window, as the lanes hold them.
 
 import { useRef } from "react";
 
 import { TipProvider } from "../../ui/Tip";
-import { OrderButton, OrderPanel } from "./OrderButton";
+import { OrderButton } from "./OrderButton";
+import { OrderWindow } from "./OrderWindow";
 
 export function OrderHarness() {
   const home = useRef<HTMLDivElement>(null);
   return (
     <TipProvider>
-      <div ref={home} tabIndex={-1} className="pop-host"><OrderButton /><OrderPanel home={home} /></div>
+      <div ref={home} tabIndex={-1}><OrderButton /><OrderWindow home={home} /></div>
     </TipProvider>
   );
 }

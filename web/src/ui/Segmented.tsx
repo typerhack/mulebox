@@ -24,12 +24,17 @@ interface Props<T extends Id> {
 
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
+// Where a key takes the choice of a radio group of `count` parts, from part `from`: the arrows
+// go round, Home and End take the ends; -1 for any other key.
+export function radioMove(key: string, from: number, count: number): number {
+  return key === "Home" ? 0 : key === "End" ? count - 1 : key in MOVES ? (from + MOVES[key] + count) % count : -1;
+}
+
 export function Segmented<T extends Id>({ choices, value, label, labelledBy, describedBy, disabled, small, onChange }: Props<T>) {
   const group = useRef<HTMLDivElement>(null);
   const chosen = choices.findIndex((choice) => choice.value === value);
   const move = (event: React.KeyboardEvent, from: number) => {
-    const to = event.key === "Home" ? 0 : event.key === "End" ? choices.length - 1
-      : event.key in MOVES ? (from + MOVES[event.key] + choices.length) % choices.length : -1;
+    const to = radioMove(event.key, from, choices.length);
     if (to < 0 || disabled) return;
     event.preventDefault();
     onChange(choices[to].value);

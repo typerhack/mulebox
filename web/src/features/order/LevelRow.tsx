@@ -1,0 +1,38 @@
+// One row of the Order window's levels: what it is by its icon, its name with what was typed
+// marked in it, one fact, and High, Normal or Low as a segmented choice; a level stored as
+// another number (the CLI takes -3 to 3) shows as that number and stays choosable. The choice
+// keeps to the row's right edge, also when it wraps under a long name.
+
+import { Folder, GitBranch, Workflow, type LucideIcon } from "lucide-react";
+import { useId } from "react";
+
+import { levelChoices } from "../../lib/order";
+import { foundBy, hitParts, type LevelEntry, type LevelKind } from "../../lib/orderFind";
+import { Segmented } from "../../ui/Segmented";
+
+const ICONS: Record<LevelKind, LucideIcon> = { project: Folder, branch: GitBranch, workflow: Workflow, github: Workflow };
+const KIND_WORDS: Record<LevelKind, string> = { project: "Project", branch: "Branch", workflow: "GitHub workflow", github: "GitHub" };
+
+function Name({ label, typed }: { label: string; typed: string }) {
+  const parts = hitParts(label, typed);
+  return parts ? <>{parts[0]}<mark className="hit">{parts[1]}</mark>{parts[2]}</> : <>{label}</>;
+}
+
+interface Props { entry: LevelEntry; typed: string; words: Record<string, number>; disabled: boolean; onChange: (level: number) => void }
+
+export function LevelRow({ entry, typed, words, disabled, onChange }: Props) {
+  const id = useId();
+  const Icon = ICONS[entry.kind];
+  const job = foundBy(entry, typed);
+  const note = job ? `${job} is waiting` : entry.note;
+  return (
+    <li data-level={entry.key} className="flex flex-wrap items-center justify-end gap-x-2 border-b border-line py-1">
+      <i role="img" aria-label={KIND_WORDS[entry.kind]} title={KIND_WORDS[entry.kind]} className="inline-grid text-ink-2"><Icon aria-hidden className="size-icon-s" /></i>
+      <span id={id} className="mr-auto min-w-0 flex-1 basis-col-s font-medium break-words">
+        <span className={entry.kind === "branch" ? "font-mono text-sm" : undefined}><Name label={entry.label} typed={typed} /></span>
+        {note && <small className="num ml-2 text-sm font-normal text-ink-2">{note}</small>}
+      </span>
+      <Segmented small choices={levelChoices(entry.saved, words)} value={entry.value} labelledBy={id} disabled={disabled} onChange={onChange} />
+    </li>
+  );
+}
