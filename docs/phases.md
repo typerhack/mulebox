@@ -785,6 +785,20 @@ work); M33.4 also asks Sol.
       while it writes reads as working, not stalled (with M16.14's "boosted, using what it
       asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
       running job with no progress estimate and little CPU shows its stage and recent output.
+- [ ] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
+      vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
+      no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466
+      tests so far of the 7997 its last pass ran)". Why: vitest prints no counter of its own, so
+      a percentage needs the last pass of the same job and the same argv (coordinator/progress.py
+      `last_counts`) or 3 passed runs of it for stages (usual.py, also by argv); every `run` is a
+      new command, so neither exists, and common/progress.py gives None. The worker still counts
+      the vitest lines, but with no total nothing is shown, so the card reads as no signal at all.
+      Fix: with tests counted and no total, say the count ("466 tests so far, nothing earlier to
+      measure against") on the card, the job page, `status` and `--json`, never as a percentage;
+      to decide in the design whether a `run` may borrow a total (the same runner and the same test
+      paths in an earlier run of the project). Done when: on the real node a `mulebox run` of a
+      vitest command shows its count moving in the CLI and on the dashboard in Edge, with no
+      percentage, and a `run` repeated after a pass shows one.
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the

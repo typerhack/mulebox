@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.111.4 - 2026-12-12 - patch
+- Roadmap: a `mulebox run` command shows no progress, as vitest has no counter and an ad-hoc command has no earlier pass to measure against (M33.10, the user's report)
+
 ## 1.111.3 - 2026-12-12 - patch
 - Design and roadmap: agents read and use the smart CI switch (M34.7): `mulebox gate status` and the contract say smart or standard and why, the skill explains it, an agent switches to standard on its own and to smart only on the user's yes, every switch kept with who made it
 
