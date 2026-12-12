@@ -260,6 +260,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       alone sent a job into that line, gave the user the start (not known, the job ahead named)
       and the boost with what it would change, and asked before boosting. It found the skill
       silent on an unknown start (fixed 1.110.1). Open: the dashboard.
+      Seen 2026-12-12: a waiting run's estimate said "starts now" while job sizes kept it out
+      (a 5-core job left 3 cores, a default job needs a slot's share of 4): the estimate plays
+      slots, not sizes. To fix with the done-when.
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
@@ -658,6 +661,37 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       gap: the page's own reload took about 50 s (08:43:23 to 08:44:16), unsampled as the probe
       went with the old page; nothing empty was seen on either side.
 
+## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
+Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI
+on the same node); CI was about half the node's running time. The owner's workflow: agents test
+only what they changed while coding; ready branches go on a train with one full gate; GitHub CI
+asks the node whether exactly those files passed and skips what that gate covers. Asked of Fable,
+Astra and Sol. Design: design.md, One full gate per change set.
+- [ ] M34.1 A pass that can be trusted: bound to the files that ran (git blob ids beside the
+      snapshot's hashes, compared with the commit's tree; `commit` and `tree` on the job) and to
+      its recipe; a `--fewer-tests` pass no longer reused by an ordinary submit; a failure for the
+      same files answers no. Done when: tests for each case, and on the real node a commit made
+      while a check uploads gets no status.
+- [ ] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
+      `full_when`), the changed files from the dev machine, the full job when in doubt, `scope:
+      related` kept apart from passes, the feature announced; the skill. Done when: on the real
+      node a project's related run picks its tests, a config change runs the full job, and the
+      run posts no status and is never reused.
+- [ ] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
+      the code as it will land, finding the branch to fix (halving when unclear). Done when: an
+      agent following the skill alone runs a train of two real branches to a pass.
+- [ ] M34.4 CI asks the node: `mulebox passed <job>` (the checkout fingerprinted the git way,
+      answered from the coordinator's records), the quick place from a CI question's first run,
+      `mulebox gate on` proposing the workflow change, watch-only first. Done when: on a real
+      project's PR, the question answers in seconds with every slot busy, and records what it
+      would have skipped while CI still runs.
+- [ ] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
+      jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
+      heavy job is skipped and the PR is green; with main moved, it runs.
+- [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
+      the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
+      week of real use.
+
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
 work); M33.4 also asks Sol.
@@ -759,6 +793,9 @@ work); M33.4 also asks Sol.
       failed job gives one notification whose click opens its page.
 
 ## Parking lot
+- Sized and unsized jobs together (seen 2026-12-12): a job naming no size counts as one slot's
+  share (8 cores / 2 slots = 4), so beside a job sized 5 cores nothing unsized fits and the second
+  slot sits idle. Perhaps an unsized job takes what is left; the owner's call.
 - Packages, left from M28.2 (whose done-when covered what remote access needs): an APT
   repository signed with a key of mulebox's own (`.deb` by cargo-deb), PyPI wheels holding the
   binary (maturin), a shell installer. Homebrew only after 2.0 (the user's decision).
