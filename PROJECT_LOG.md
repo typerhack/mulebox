@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.6 - 2026-12-12 - patch
+- M33.8 follow-up: a level's name in the Order window is never broken, not even inside one long word; it keeps one line, its High, Normal, Low go under it, and a name longer than the whole row ends in an ellipsis with the full name on hover. Seen on the deployed dashboard, where repository names such as `example-org/example-app` broke in two
+
 ## 1.109.5 - 2026-12-12 - patch
 - M16.15 fixed: a GitHub run cancelled while it waits for a slot leaves the line within seconds. GitHub never tells the started hook, so the hook reads the cancel in its job's own runner diary (runners/cancel_watch.py) and releases as cancelled, also when a slot was just granted (`hook.cancelled`); a runner's next job ends a reservation the last one left (runners/hook_leave.py). Found in a drill, where a dead row first in line held real jobs of two projects for about 8 minutes
 - Sol's two reviews fixed: the earlier reservation's release retried on a lost link before its file is replaced and kept when the hook gives up; a cancel before the hook began counts; the whole diary read before a grant is taken
