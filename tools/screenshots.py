@@ -46,9 +46,11 @@ class Shot:
 
 CLEAN = {"MULEBOX_MOCK_CLEAN": "1", "MULEBOX_MOCK_ASKS": "none"}  # no agent request but where shown
 ASKS = {**CLEAN, "MULEBOX_MOCK_ASKS": "two"}
+JOBS = ("[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
+        "?.scrollIntoView(); window.scrollBy(0, -60)")  # the Jobs box at the top
 SHOTS = [
-    Shot("queue-dark", "#/", env=CLEAN),
-    Shot("queue-light", "#/", "light", env=CLEAN),
+    Shot("queue-dark", "#/", height=1500, env=CLEAN),
+    Shot("queue-light", "#/", "light", height=1500, env=CLEAN),
     Shot("job-dark", "job:running-agent", height=1120, env=CLEAN),
     Shot("ci-run-light", "job:running-runner", "light", env=CLEAN),
     Shot("history-light", "#/history", "light", env=CLEAN),
@@ -91,12 +93,12 @@ SHOTS = [
     Shot("stuck-dark", "#/", height=760, env={**CLEAN, "MULEBOX_MOCK_SCENE": "looks"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -60)"),
-    Shot("storage-dark", "#/storage", height=1180, env=CLEAN,
+    Shot("storage-dark", "#/storage/projects", height=1180, env=CLEAN,
          script="(async () => { [...document.querySelectorAll('button[aria-expanded]')]"
                 ".find(b => b.textContent.includes('example-app')).click();"
                 " await new Promise(r => setTimeout(r, 300));"
                 " document.querySelector('section[aria-label=Storage]').scrollIntoView(); window.scrollBy(0, -60); })()"),
-    Shot("storage-history-light", "#/storage", "light", height=760, env=CLEAN,
+    Shot("storage-history-light", "#/storage/history", "light", height=760, env=CLEAN,
          script="(async () => { const h = document.querySelector('section[aria-label=\"Cleanup history\"]');"
                 " const rows = h.querySelectorAll('button[aria-expanded]'); rows[0].click(); rows[5].click();"
                 " await new Promise(r => setTimeout(r, 300)); h.scrollIntoView(); window.scrollBy(0, -60); })()"),
@@ -110,12 +112,19 @@ SHOTS = [
     Shot("low-space-light", "#/", "light", height=560, env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"}),
     Shot("storage-review-dark", "#/", env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"},
          script="[...document.querySelectorAll('button')].find(b => b.textContent === 'Review what goes').click()"),
-    Shot("ask-strip-light", "#/", "light", height=560, env=ASKS),
+    Shot("notices-light", "#/", "light", height=1100, env={**CLEAN, "MULEBOX_MOCK_SCENE": "notices"},
+         script="document.querySelector('button[aria-label^=\"Notices\"]').click()"),
+    Shot("quick-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_SCENE": "quick"},
+         script=JOBS),
+    Shot("upgrade-light", "#/", "light", height=820, env={**CLEAN, "MULEBOX_MOCK_SCENE": "upgrade"},
+         script=JOBS),
     Shot("ask-review-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_ASKS": "one"},
-         script="[...document.querySelectorAll('button')].find(b => b.textContent === 'Review').click()"),
+         script="(async () => { document.querySelector('button[aria-label^=\"Notices\"]').click();"
+                " await new Promise(r => setTimeout(r, 600));"
+                " [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Review').click(); })()"),
     Shot("agents-light", "#/", "light", height=640, env=CLEAN,
          script="document.querySelector('[aria-label=\"Agents: what agents may do\"]').click()"),
-    Shot("settings-history-light", "#/storage", "light", height=760, env=ASKS,
+    Shot("settings-history-light", "#/storage/history", "light", height=760, env=ASKS,
          script="(async () => { await new Promise(r => setTimeout(r, 800));"
                 " const h = document.querySelector('section[aria-label=\"Settings history\"]');"
                 " h.scrollIntoView(); window.scrollBy(0, -60); })()"),

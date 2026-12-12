@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.110.3 - 2026-12-12 - patch
+- The skill, README, agents.md and install.md brought in line with mulebox as it is, after three reviews by Astra 6.3: the start estimate, who may steer, one boost per node, order modes and the `place:` line, GitHub's clock, the upgrade row, the notices panel; three contradictions in the skill settled (an existing `.mulebox.yml` changed only with the user, except a key `[config.invalid]` names; a branch reset only with the user's yes; `--on` another node only if they agree); exit 3 read as unreachable only with a mulebox error line, also in the contract; claims made exact (reuse within 24 hours, Compose containers kept 15 minutes after a failure, a hold up to 24 hours, a Mac's services start at login)
+- `mulebox setup`'s first job runs on any system (`os: any`), so a Mac-only install passes it
+- The README's pictures retaken from the stand-in data, with three new ones (the notices panel, the quick lane, the upgrade row), captions matched to them; the README's first steps name the git commit, `python3-venv`, `doctor`, `init --check` and `os: macos` for Mac-only nodes; the clone install is editable
+
 ## 1.110.2 - 2026-12-12 - patch
 - M16.13: the queued event of `mulebox events` and the watch stream carry a waiting job's start estimate, as the contract says; it had only the job's usual length (found by Astra's review)
 - From away, a waiting job keeps its estimate's `choices`: the filter that leaves out the history's `choices` and the dashboard's address now does so only at the top of a reply

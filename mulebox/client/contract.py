@@ -125,7 +125,8 @@ THROUGH_MULEBOX = ("builds", "type checks", "lint", "tests")
 KEEP_LOCAL = ("git", "search", "reading files", "diffs")
 EXIT_CODES = (
     (report.EXIT_USAGE, "config or usage error", "fix .mulebox.yml or the command"),
-    (report.EXIT_UNREACHABLE, "node unreachable, or the live view lost it",
+    (report.EXIT_UNREACHABLE, "node unreachable, or the live view lost it (with a mulebox error "
+     "line; a project's own command can exit 3 too)",
      "tell the user; if a job id was printed, get its result with mulebox wait later"),
     (report.EXIT_REMOTE, "the node refused the request",
      "read the message and tell the user"),
