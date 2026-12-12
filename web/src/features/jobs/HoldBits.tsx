@@ -83,7 +83,7 @@ export function HoldRow({ job, total }: { job: Job; total: number }) {
       </div>
       <div className="wait-side">
         <span />
-        <span className="wait-time wait-fig text-sm text-ink-2">waiting <Elapsed job={job} /></span>
+        <span className="wait-time wait-fig text-sm text-ink-2"><span className="wait-fold">waiting</span> <Elapsed job={job} /></span>
         <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>
     </li>
