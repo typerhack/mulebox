@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.14 - 2026-12-12 - patch
+- Roadmap: M23.13 done, a failed upgrade trial over a migrated store drilled on the real node; M19.2 done, an agent's `init` in a worktree; M16.12's `--once` trial recorded, a job waiting in GitHub's queue taken by a runner started only then, and lost by none stopped or killed
+
 ## 1.109.13 - 2026-12-12 - patch
 - M23.13: a version put back by a failed upgrade trial opens the store the newer one migrated, with every job sent during the trial. The store keeps `readable_from`, the lowest schema version that may still use it (migrate.READABLE_FROM, 40); a mulebox at or above it opens a newer store as it is, and the newer one finds nothing to redo when it comes back. Until now every schema bump left a put-back coordinator refusing the store (`SchemaTooNew`), so the trial meant to keep the node up left it down
 
