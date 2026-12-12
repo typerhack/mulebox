@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.111.3 - 2026-12-12 - patch
+- Design and roadmap: agents read and use the smart CI switch (M34.7): `mulebox gate status` and the contract say smart or standard and why, the skill explains it, an agent switches to standard on its own and to smart only on the user's yes, every switch kept with who made it
+
 ## 1.111.2 - 2026-12-12 - patch
 - Design and roadmap: smart CI is the default with a switch to standard CI (M34.7, the owner's decision): a default in node settings and per project, on the node rather than in the workflow, taking effect at once
 
