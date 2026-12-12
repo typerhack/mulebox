@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.10 - 2026-12-12 - patch
+- Roadmap: M33.8 done, both layouts seen on the deployed dashboard in Edge at desktop and phone width
+
 ## 1.109.9 - 2026-12-12 - patch
 - Roadmap: M16.15 done, checked on the real node on 1.109.8 with the line full: a run cancelled on GitHub while it waited left the line in 11 s, GitHub finished it in 26 s and the runner took the next run at once
 
