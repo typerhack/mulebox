@@ -709,6 +709,92 @@ protection can require it. Opt-in per project, `github_status: true` in `.mulebo
 - A commit status, not a check run: check runs can only be made by a GitHub App, which mulebox
   does not have. Who set the status is the account `gh` is signed in as.
 
+## One full gate per change set (M34, the owner's decision 2026-12-12)
+
+Why. On the real node, every change ran its full suite two or three times: the agent's `mulebox
+check` (sometimes several), a pre-commit job, then GitHub CI on the same node through mulebox's
+runners. In the week to 2026-12-12, CI took about 3,000 of the node's 5,900 running minutes, and
+at least 300 minutes of it repeated a check an agent had already passed on the same commit (a
+floor: an agent usually checks before committing, so most repeats do not match by commit).
+mulebox itself became the bottleneck, with 30-50 minute waits for 7 agents on one node.
+
+The owner's workflow, for every project that turns it on (asked of Fable, Astra and Sol; all
+agreed it is safe on the conditions below):
+1. While coding, an agent runs only the tests its change touches. It never reports that as a
+   pass.
+2. Ready branches (two or three to start with, as one bad branch costs a whole gate) are merged
+   into one train branch, committed, and get one full `mulebox check`, on the code as it will land
+   on main. A failure points at the branch to fix or drop; when it does not (two branches that
+   pass alone can fail together), the train is split in half until it does.
+3. The train is pushed. GitHub CI's first job asks mulebox, on the node, whether exactly these
+   files already passed the full gate. Yes: the CI jobs equal to that gate are skipped. No, or any
+   doubt or error: CI runs as before.
+
+### A pass that can be trusted
+- Bound to the files that ran: while the archive is written (client/snapshot.py), each file's git
+  blob id is computed beside its sha256, and the entries (path, executable bit or link, blob id,
+  `ignore_changes` paths included) are compared with the commit's tree through the same excludes.
+  The job keeps `commit`, `tree` and the count of tracked files left out. Today the commit is read
+  before the snapshot and never compared (github_status.around), and the fingerprint hashes full
+  permission bits, so a CI checkout with another umask never matches.
+- Bound to the recipe: command, install, setup, toolchain, env and test policy, from the committed
+  `.mulebox.yml`.
+- Never from a partial run: a `--fewer-tests` pass is no longer given back to an ordinary submit
+  (today `reuse.earlier` does), a `--from-stage` rerun or a lone shard never counts, and a failure
+  recorded for the same files answers "no". At most 24 hours old.
+- Any doubt (a tracked file left out, an unreadable entry, a filter such as LFS) means "not a
+  pass", never a guess.
+
+### Testing only what changed
+The dev machine works out the change: the files that differ from the merge base with the default
+branch, uncommitted and untracked files included, through the same excludes. The node cannot: its
+git history holds only mulebox's own job commits. The project names the command that selects
+tests; mulebox never reads an import graph:
+
+```yaml
+jobs:
+  check: pnpm check
+  related:
+    narrows: check
+    run: pnpm -s exec vitest related --run {files}
+    full_when: [vitest.config.*, tests/setup/**, migrations/**]
+```
+
+`mulebox check related` fills `{files}` with the changed paths. It runs the full `narrows` job
+instead, saying why, when a path matches `full_when` or mulebox's own list (lockfiles, package
+manifests, `.mulebox.yml`, compose files, tsconfig), when a file was deleted, when the list is
+longer than about 300 files, or when there is no merge base. An empty selection runs nothing and
+says so. The run is marked `scope: related`: it posts no GitHub status, is never reused, never
+sets the test-count baseline, and has its own line in Statistics. Against a node that does not
+announce the feature, the client runs the full job, never a narrowed one under its name.
+
+### CI asks the node
+A small first job in the project's workflow runs on the node's runner and runs `mulebox passed
+<job>`: it fingerprints the checkout the git way (content and executable bit, as above), asks the
+coordinator, and answers yes only for a full, verified pass of the same files and recipe. It never
+waits for a slot: the coordinator gives it the quick place from its first run (today the quick
+lane needs three past runs under a minute, the quick order mode, and no boost, hold or pause on
+the node). The heavy jobs that equal the gate are skipped by a job-level condition; a final job
+confirms that either a verified pass or the full run succeeded, as GitHub counts a skipped job as
+passed. Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
+deploy) always run. A pull request checks out the train merged with today's main, so a moved main
+gives other files and the answer "no". With the node off nothing runs, as today, since the
+runners are the node's.
+
+`mulebox gate on` checks the project (gh access, the workflow's jobs and what each runs) and
+proposes the exact workflow change; mulebox never edits a workflow. First in watch-only mode: CI
+asks and records what it would have skipped, and still runs. Skipping is turned on per project
+once those records agree.
+
+### Time saved
+Statistics gain a line apart from job minutes: "CI runs not run: N, about X at their usual
+length", counted only from runs GitHub reports skipped after a "yes", at that job's usual length
+on the node. Waits avoided are not counted. Related runs show their own minutes beside an
+estimate of the full runs they replaced, marked as an estimate.
+
+Not built: a merge queue in mulebox (trains are the project's branch), any import-graph logic,
+caching results per file, skipping lint or types, small jobs slipping in beside a big one.
+
 ## Projects
 
 There is no project registry. What a project needs lives in its `.mulebox.yml`, and which
