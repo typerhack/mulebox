@@ -276,10 +276,11 @@ Steering jobs:
   boost (the command says it; `--json` has `boost_taken_from`).
 - A waiting job says when it should start and end (`estimate:` in `status` and `queue`;
   `estimate` in `--json`, seconds from now): about, never a promise, and "not known" when a job
-  ahead has no usual length yet. When the start is 15 minutes or more away, tell the user and give
-  them its `choices` (`faster:` lines): boosted, it would start sooner (ask first, as above);
-  another node free now (`--on <node>`, only if they agree); for a GitHub run, GitHub's own
-  runners by the workflow's `runs-on`. Never pick one yourself. `likely_cancelled` on a GitHub
+  ahead has no usual length yet. When the start is 15 minutes or more away, or not known, tell
+  the user and give them its `choices` (`faster:` lines), with the start each would give as the
+  latest `status` says (the line moves: a start read a minute ago may be stale): boosted, it
+  would start sooner (ask first, as above); another node free now (`--on <node>`, only if they
+  agree); for a GitHub run, GitHub's own runners by the workflow's `runs-on`. Never pick one yourself. `likely_cancelled` on a GitHub
   run means GitHub's time limit ends before the run would: say so and propose the fix above.
 - These rules bind you because you follow this skill. The dashboard is the user's and has no
   sign-in: never steer jobs or change the order rules through it, by browser or by its API.
