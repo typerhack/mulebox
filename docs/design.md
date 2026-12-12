@@ -797,6 +797,15 @@ an agent offers it once for a project already set up; the switch decides from th
 only what changed has the same switch: on by default for agents while coding, off per project for
 one that wants its full suite every time.
 
+Agents read and use the switch too. `mulebox gate status` (and `--json`, and a line in `mulebox
+contract`) says whether the project is smart or standard, why (its own setting or the node's
+default), whether the workflow has the question step, and what smart CI skips there. The skill
+explains it in a few lines: what smart CI does, that a related run is never a pass, that the train's
+full gate is what CI trusts. An agent may switch its project to standard on its own (more is
+checked, never less) and says so to the user; switching to smart, or adding the question step,
+it does only on the user's yes, as with a boost. Every switch is kept with who made it (agent,
+dashboard, terminal), as steering is.
+
 ### Time saved
 Statistics gain a line apart from job minutes: "CI runs not run: N, about X at their usual
 length", counted only from runs GitHub reports skipped after a "yes", at that job's usual length
