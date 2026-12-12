@@ -201,7 +201,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       "github: GitHub's time limit counts this wait: timeout-minutes 2 for this job" in `queue`
       and `status`. Found there: the figure starts when the hook reserves, about 20 s after
       GitHub started the clock; and a run of timeout-minutes 2 that waited in the started hook
-      was cancelled by GitHub only 7m 13s after it was sent. Open: the `--once` trial.
+      was cancelled by GitHub only 7m 13s after it was sent.
+      The `--once` trial run 2026-12-12 (1.109.11 to 1.109.13) on the real node with the drill
+      repository's registered runner, its service stopped: a run sent with no runner up waited `queued` in
+      GitHub's own queue (12 minutes once); `run.sh --once` listened within 20 s, took the waiting
+      job 14 s later, ran it through mulebox's hooks and exited 0, the service not restarting it.
+      Stopped while listening (SIGTERM) it exited 143 and lost nothing; killed with -9 while
+      listening, GitHub still showed it online for about a minute but never gave it the job sent
+      then, marked it offline, and the job waited in its queue until the next `--once` took it.
+      Not seen: GitHub's 14-day removal of an offline runner and whether a short connection
+      resets it (GitHub's documentation says it does; 14 days is no drill). Open: the build.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
@@ -288,8 +297,7 @@ browser download blocked for the machine's network location.
 - [x] M19.1 The failure summary keeps every failed part of a gate (2026-11-06, 0.66.1)
 - [x] M19.13 A container's own user can read what a project mounts (2026-11-06, 0.66.3)
 - [x] M19.14 `check` does not give back a failure from an older mulebox (2026-11-07, 0.67.1)
-- [~] M19.2 `mulebox init` in a git worktree names the project after the repository. Built (0.66.5), with a
-      real git worktree in a test. Open: an agent using it.
+- [x] M19.2 `mulebox init` in a git worktree names the project after the repository (2026-12-12, 1.109.13)
 - [x] M19.3 A repeat answered from an earlier result does not print "submitted" and a dashboard link (2026-11-07, 0.66.8)
 - [x] M19.4 `doctor` does not say a machine offers a toolchain it has yet to install (2026-11-07, 0.66.8)
 - [x] M19.5 Installing a pinned toolchain retries a lost network, and its error says network, not "switch versions" (2026-11-07, 0.67.1)
@@ -316,19 +324,7 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
 - [x] M23.9 Config reload: an edited `node.toml` applies to the next job with no service restart (2026-11-13, 1.16.3)
 - [x] M23.10 Reserve a slot for yourself (`mulebox hold`) (2026-11-26, 1.50.2)
 - [x] M23.11 CI package caches without the slow download (2026-11-25, 1.40.0)
-- [~] M23.13 A trial's rollback over a newer store (found 2026-12-10 building M16.13): every
-      schema bump since M23.7 leaves a coordinator put back by a failed upgrade trial refusing the
-      store (`SchemaTooNew`), so the trial meant to keep the node up leaves its coordinator down.
-      Fix: keep a copy of the store from before the migration with the version kept for the
-      trial, or make a bump an older version can still read (new tables only, an older version
-      reading the version it knows), and say which in migrate.py; a test that rolls a migrated
-      store back. Until then new data goes in tables an older version ignores (M16.13's
-      job_marks). Done when: on the real node, an upgrade that bumps the schema and fails its
-      trial leaves the previous version running with the queue intact.
-      Built 2026-12-12 (1.109.13), with tests: the store keeps `readable_from`, the lowest schema
-      version that may still use it (migrate.READABLE_FROM, a test asks each new version to
-      decide it), and a mulebox at or above it opens a newer store as it is (design.md, Upgrades
-      on trial, The store). Open: the done-when.
+- [x] M23.13 A trial's rollback over a newer store (2026-12-12, 1.109.13)
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the
