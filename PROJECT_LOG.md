@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.9 - 2026-12-12 - patch
+- Roadmap: M16.15 done, checked on the real node on 1.109.8 with the line full: a run cancelled on GitHub while it waited left the line in 11 s, GitHub finished it in 26 s and the runner took the next run at once
+
 ## 1.109.8 - 2026-12-12 - patch
 - M16.9 fixed: a waiting GitHub run no longer starts beside a running boosted job. Seen on the real node: the owner boosted a waiting CI run, and a second boosted run started 3 s after it, so two boosts shared the node. An agent job's claim already kept off a node running a boosted job; a GitHub run's slot grant checked it only for the quick place (coordinator/reservations.py)
 

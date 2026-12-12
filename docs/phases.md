@@ -234,28 +234,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       and `status`. Found there: the figure starts when the hook reserves, about 20 s after
       GitHub started the clock; and a run of timeout-minutes 2 that waited in the started hook
       was cancelled by GitHub only 7m 13s after it was sent. Open: the `--once` trial.
-- [~] M16.15 A run cancelled on GitHub while it waits stays first in line (found in a drill,
-      2026-12-12, 1.109.3). A drill run cancelled by GitHub at 07:59:39 kept its waiting row;
-      the same runner took the next run of its repository at once, and supervision
-      (runners/supervise.py) holds a reservation alive while the runner's `Runner.Worker` lives,
-      not while that job does. With both slots free, nothing behind the dead row started: real
-      jobs of two projects waited about 8 minutes, until the runner went idle and the row was
-      released as `interrupted`. Fix: a reservation is that job's, not the runner's: the
-      started hook gives up a waiting reservation the runner's folder still names from an
-      earlier job, supervision drops a reservation its runner's folder no longer names, and a
-      waiting GitHub row whose hook has stopped asking never holds back the jobs behind it; a
-      troubleshooting entry. Done when: on the real node, a drill run cancelled on GitHub while
-      it waits leaves the line within a minute, also when the runner takes the next run at once,
-      and jobs behind it start.
-      Built 2026-12-12 (1.109.5), with tests and two reviews by Sol (interfaces-m3.md;
-      runners/cancel_watch.py, hook_leave.py; troubleshooting.md): the waiting hook reads GitHub's
-      cancel in its job's own diary and releases as cancelled (`hook.cancelled`), the next job's
-      hook ends a reservation the last one left. Seen on the real node 2026-12-12 (1.109.5): a
-      drill run cancelled on GitHub while it waited left the line 6 s later as cancelled. Found
-      there: the hook's script then killed the job's process, so GitHub finished the run and gave
-      the runner its next run only after its 5-minute cancel timeout; fixed 1.109.7 (the job let
-      end, the hook scripts rewritten at the worker's start). Open: the done-when on 1.109.7,
-      with the runner taking the next run at once and a job behind it.
+- [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate
