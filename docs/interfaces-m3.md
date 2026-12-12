@@ -245,6 +245,14 @@ Slots:
   is released after 60 s instead of blocking the queue. Heartbeats go to granted ones only.
 - The started hook writes the reservation file right after `reserve` and, when it gives
   up, releases the reservation as cancelled.
+- GitHub never tells a waiting started hook that its run was cancelled; it writes
+  `Cancellation/Shutdown message received` in the runner's diary and kills the job process five
+  minutes later. So the hook reads its job's own diary as it waits (runners/cancel_watch.py: the newest when
+  it starts, never an older job's) and, on that line, releases its reservation as cancelled and
+  exits 1 (`hook.cancelled`), also when a slot was just granted. And before it writes the reservation file, it releases a reservation the
+  file still names from an earlier job as interrupted, retrying a lost link first (runners/hook_leave.py): a runner runs one
+  job at a time, and supervision alone would keep that row alive while the runner's next job
+  runs, holding back every job behind it (M16.15).
 - `GITHUB_JOB_STATUS` unset -> the runner's diary; with nothing there either, `passed` and no
   `ci_result`, which the views show as `released`. The GitHub run stays the authority.
 - `mulebox cancel` on a running reservation only marks it; mulebox cannot stop a GitHub job.

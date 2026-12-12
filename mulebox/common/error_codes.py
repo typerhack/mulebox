@@ -300,6 +300,9 @@ _ALL = (
     Code("hook.timeout", FAILED, "the runner waited too long for a build slot",
          "`mulebox queue` shows what holds the slots; raise MULEBOX_HOOK_TIMEOUT_MIN if it "
          "should wait longer"),
+    Code("hook.cancelled", FAILED, "GitHub cancelled the run while it waited for a build slot",
+         "nothing to do: its place in line was given up; GitHub's `timeout-minutes` counts the "
+         "wait, so set it with the queue in mind"),
     Code("mulebox.internal", FAILED, "mulebox failed in a way it did not expect",
          "run it again with MULEBOX_DEBUG=1 for the trace, then `mulebox feedback guide`"),
 )
