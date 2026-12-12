@@ -176,7 +176,9 @@ def control(req: Request) -> Message:
             steer_rules.lift(conn, job, action, req.now + spent)
         taken = take_boost(conn, job) if action == "boost" else []
         if fields or taken:
-            steer_log.record(conn, job["job_id"], action, origin(req.caller), req.now)
+            by = pause_notes.clean_by(req.body.get("by"))
+            steer_log.record(conn, job["job_id"], action, origin(req.caller), req.now,
+                             {"by": by} if by else None)
         if fields:
             line_moves.write(conn, job["job_id"], fields)
             if action == "pause":

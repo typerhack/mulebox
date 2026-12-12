@@ -92,7 +92,7 @@ export function orderScene() {
               order: { by_hand: false, level: 0, levels: [], ...order },
               ...(typeof order.usual_s === "number" ? { usual_s: order.usual_s } : {}), ...more });
   const queued: MockJob[] = [
-    wait("W00001", 130, "moved to the front by hand", { by_hand: true, moved: { side: "front", job_id: null, in_line: true } },
+    wait("W00001", 130, "moved to the front by Claude Code", { by_hand: true, moved: { side: "front", job_id: null, in_line: true, by: "agent", agent: "Claude Code" } },
          { project: "example-worker", job: "test", branch: "fix/retry", client_os: "Linux", moved: "front" }),
     wait("W00002", 20, "branch main +1; turn 1 of example-org__example-api; usually 3m; then by arrival",
          { level: 1, levels: [{ rule: "branch", name: "main", level: 1 }], turn: 1, usual_s: 180 },

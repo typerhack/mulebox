@@ -150,8 +150,17 @@ def _view(conn: sqlite3.Connection, job: dict[str, Any], now: float) -> dict[str
                if job["state"] == JobState.FINISHED else {})}
 
 
-def row_fields(job: dict[str, Any], now: float) -> dict[str, Any]:
-    """`hold` on a hold's row, for the dashboard: `slots` (0: the whole node), `for_s`, once it
+def agent(conn: Any, job: dict[str, Any]) -> str | None:
+    """The agent that asked for a hold, by name, from its note (pause_notes); None for a person."""
+    if job["kind"] != HOLD_KIND:
+        return None
+    note = pause_notes.read(conn, "hold", job["job_id"]) or {}
+    return (note.get("by") or {}).get("agent") or None
+
+
+def row_fields(job: dict[str, Any], now: float, by_agent: str | None = None) -> dict[str, Any]:
+    """`hold` on a hold's row, for the dashboard: `slots` (0: the whole node), `for_s`, `agent`
+    when an agent asked for it (its icon is the agent's, not a person's hand), once it
     has the node `until`, and, when its dev machine has not asked for QUIET_AFTER_S, since
     when (`quiet_since`, `quiet_s` ago) and when the hold then ends by itself (`ends_at`)."""
     if job["kind"] != HOLD_KIND:
@@ -159,6 +168,8 @@ def row_fields(job: dict[str, Any], now: float) -> dict[str, Any]:
     held = job["state"] in ACTIVE_STATES
     found: dict[str, Any] = {"slots": int(job.get("hold_slots") or 0),
                              "for_s": 60.0 * float(job.get("timeout_min") or 0)}
+    if by_agent:
+        found["agent"] = by_agent
     if held:
         found["until"] = until(job)
     lease = job.get("worker_lease_until") if held else job.get("client_lease_until")

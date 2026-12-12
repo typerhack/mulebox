@@ -6,7 +6,7 @@
 // Whole-node stops come first, as the snapshot lists them, and stop work: they are the line kept
 // in sight, as is every other pause once no node is left that takes a job.
 
-import { Hand, Pause as PauseIcon } from "lucide-react";
+import { Bot, Hand, Pause as PauseIcon } from "lucide-react";
 
 import { keyOf, pauseEffect, pauseTitle, whyQuoted, whyShown, type Pause } from "../../lib/pauses";
 import type { Machine, QueueSnapshot } from "../../lib/types";
@@ -40,7 +40,7 @@ export function pauseNotices(pauses: Pause[], snapshot: QueueSnapshot | null, ma
     return {
       // With its start: a new pause of the same thing is a new notice, not one hidden earlier.
       id: `pause:${keyOf(pause)}@${pause.at ?? ""}`, group: stops ? "stops" : "know", level: "calm", hideable: !stops,
-      Icon: pause.kind === "hold" ? Hand : PauseIcon,
+      Icon: pause.kind === "hold" ? (pause.by?.agent ? Bot : Hand) : PauseIcon,
       content: <PauseBody pause={pause} snapshot={snapshot} machines={machines} />,
     };
   });

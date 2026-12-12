@@ -76,9 +76,11 @@ class DashboardData:
             busy = {job["job_id"]: holder for job, _ in rows
                     if (holder := running_ahead(conn, job).get("branch_busy"))}
             beside = quick_lane.placed(conn)  # the jobs in a quick place (M16.11)
+            agents = {job["job_id"]: name for job, _ in rows
+                      if (name := node_hold.agent(conn, job))}  # holds an agent asked for
         return [{**reservation_dict(job, pos), **placement(fleet, job, now),
                  **attendance.fields(job, now, limits), **order.explain(job),
-                 **node_hold.row_fields(job, now), **files.row_hint(job),
+                 **node_hold.row_fields(job, now, agents.get(job["job_id"])), **files.row_hint(job),
                  # 0 is a usual length too: a run of under a second (M33.1)
                  **({"usual_s": typical[job["job_id"]]}
                     if typical.get(job["job_id"]) is not None else {}),

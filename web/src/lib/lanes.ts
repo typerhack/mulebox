@@ -78,10 +78,10 @@ export function shownWaiting(jobs: Job[], all: boolean): { rows: Job[]; long: bo
 }
 
 // What a line usually takes in all, from the usual time of each job in it (M33.1): the sum of
-// those that have one, and how many it could not count. Nothing when no job has one. Holds and
-// upgrades are not jobs with a usual time.
+// those that have one, and how many it could not count. Nothing when no job has one. An upgrade
+// counts with its node's usual (coordinator/upgrade_usual.py); a hold has no usual time.
 export function usualNote(jobs: Job[]): string | null {
-  const counted = jobs.filter((job) => job.kind === "job" || job.kind === "runner");
+  const counted = jobs.filter((job) => job.kind === "job" || job.kind === "runner" || job.kind === "upgrade");
   const known = counted.filter((job) => typeof job.usual_s === "number");  // 0 is known: under a second
   if (!known.length) return null;
   const total = known.reduce((sum, job) => sum + (job.usual_s ?? 0), 0), rest = counted.length - known.length;

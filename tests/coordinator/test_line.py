@@ -169,7 +169,8 @@ def test_a_move_pins_only_the_moved_job_and_the_rules_still_order_the_rest(store
     assert order(store) == [c, b, a]  # c keeps its place just ahead of b
     reply = api.handle(store, staging, request("status", job_id=c), 4.0)
     assert reply.body["place_reason"] == f"moved by hand, just ahead of {b}"
-    assert reply.body["order"]["moved"] == {"side": "before", "job_id": b, "in_line": True}
+    assert reply.body["order"]["moved"] == {"side": "before", "job_id": b, "in_line": True,
+                                            "by": "hand"}
     reply = api.handle(store, staging, request("status", job_id=a), 4.0)
     assert reply.body["place_reason"] == "then by arrival"
 
