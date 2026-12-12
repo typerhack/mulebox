@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from mulebox.common import safefile
+from mulebox.common.errors import MuleboxError
 from mulebox.common.safepath import ensure_dir
 from mulebox.runners.names import check_name
 from mulebox.worker.paths import NodePaths
@@ -33,21 +34,32 @@ HOOK_SCRIPT = """#!/bin/sh
 # Installed by `mulebox runner add`: GitHub job-{kind} hook (reserves the build slot).
 exec "$HOME/.mulebox/bin/mulebox" runner-hook {kind}
 """
+# The started hook's exit code when GitHub cancelled its job (hooks.started): the runner is
+# ending the job already, so the hook's script lets it end rather than kill it. Killed, the job
+# never reports its end, and GitHub gives the runner no other job until its own cancel timeout,
+# 5 minutes, has passed.
+CANCELLED_EXIT = 3
 # The started hook fails closed: a failed hook alone lets the job's `if: always()` steps run.
 # The guard (guard.py) kills the job's runner process itself when it refuses; this covers mulebox
 # failing in any other way, even failing to start: the job's runner process, this script's
 # parent, is killed. A parent it cannot tell is the runner's is waited out instead: the job
-# stays in the hook until GitHub ends it, and the script ends with it.
+# stays in the hook until GitHub ends it, and the script ends with it. One failure is let through:
+# GitHub cancelled the job (CANCELLED_EXIT), so the runner is ending it already, and a kill
+# would keep the runner from its next job for GitHub's 5 minutes. The runner runs this under
+# `bash -e`, so the code is taken with `||`.
 STARTED_SCRIPT = """#!/bin/sh
 # Installed by `mulebox runner add`: GitHub job-started hook (the guard, then the build slot).
-"$HOME/.mulebox/bin/mulebox" runner-hook started && exit 0
+code=0
+"$HOME/.mulebox/bin/mulebox" runner-hook started || code=$?
+[ "$code" = 0 ] && exit 0
+[ "$code" = {cancelled} ] && exit 1
 parent=$(tr '\\000' ' ' 2>/dev/null < "/proc/$PPID/cmdline" || ps -o command= -p "$PPID" 2>/dev/null)
 case "$parent" in
   *Runner.Worker*) kill -9 "$PPID"; exit 1 ;;
 esac
 while kill -0 "$PPID" 2>/dev/null; do sleep 2; done
 exit 1
-"""
+""".replace("{cancelled}", str(CANCELLED_EXIT))
 
 
 def runner_dir(paths: NodePaths, name: str) -> Path:
@@ -65,10 +77,42 @@ def write_hooks(paths: NodePaths, folder: Path) -> dict[str, Path]:
     scripts = {}
     for kind, variable in HOOKS.items():
         script = hooks / f"{kind}.sh"
-        text = STARTED_SCRIPT if kind == "started" else HOOK_SCRIPT.format(kind=kind)
-        write_file(paths, script, text, 0o750)
+        write_file(paths, script, hook_text(kind), 0o750)
         scripts[variable] = script
     return scripts
+
+
+def hook_text(kind: str) -> str:
+    return STARTED_SCRIPT if kind == "started" else HOOK_SCRIPT.format(kind=kind)
+
+
+def refresh_hooks(paths: NodePaths,
+                  failed: Callable[[str, BaseException], None] = lambda name, exc: None
+                  ) -> list[str]:
+    """Rewrite the hook scripts of every runner whose scripts differ from this version's, so an
+    upgrade reaches the next job (only `runner add` writes them otherwise); return the runners
+    rewritten. Each is replaced whole, so a hook running now keeps the file it started with. A
+    runner that cannot be read or written is told to `failed` and the others still done."""
+    done = []
+    for folder in runner_folders(paths):
+        hooks = folder / HOOKS_DIR
+        try:
+            if hooks.is_symlink() or not (hooks / "started.sh").is_file():
+                continue  # an isolated runner (place_hook.py writes its own) or one not set up
+            changed = False
+            for kind in HOOKS:
+                script = hooks / f"{kind}.sh"
+                text = hook_text(kind)
+                if script.is_symlink() or not script.is_file() or script.read_text(
+                        encoding="utf-8", errors="replace") != text:
+                    write_file(paths, script, text, 0o750)
+                    changed = True
+        except (MuleboxError, OSError) as exc:
+            failed(folder.name, exc)
+            continue
+        if changed:
+            done.append(folder.name)
+    return done
 
 
 def set_env_hooks(paths: NodePaths, folder: Path, scripts: dict[str, Path]) -> None:

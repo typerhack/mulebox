@@ -5,7 +5,8 @@ job's GitHub values and a copy of its event file to the mounted `io` folder, and
 node's answer there (place_bridge.py: the guard, then the build slot). Allowed: it exits 0 and
 the job goes on. Refused, or no answer: it writes the reason to the job process's stderr, so
 GitHub shows it, and kills that process (`Runner.Worker`), as a failed hook alone would let
-`if: always()` steps run (guard.py). Even then the job never leaves its container.
+`if: always()` steps run (guard.py). Even then the job never leaves its container. A job GitHub
+cancelled while it waited is let end, as on the host (layout.CANCELLED_EXIT).
 
 The scripts are written into the place's `hooks` folder, mounted read-only, each time a
 container starts, so an upgrade of mulebox reaches the next job.
@@ -64,6 +65,8 @@ if message:
     print(message, flush=True)
 if answer.get("ok") is True:
     sys.exit(0)
+if answer.get("cancelled") is True:
+    sys.exit(1)  # GitHub cancelled the job: its runner process is ending it, let it report so
 
 
 def worker(pid):

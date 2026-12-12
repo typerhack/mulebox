@@ -5,7 +5,7 @@ import io
 
 from mulebox.common.protocol import JobState, MessageType, Outcome
 from mulebox.coordinator import store as st
-from mulebox.runners import cancel_watch, hooks, reservation_file
+from mulebox.runners import cancel_watch, hooks, layout, reservation_file
 from mulebox.worker.link import request
 
 from .conftest import RUNNER
@@ -46,7 +46,7 @@ def test_a_run_cancelled_on_github_while_it_waits_leaves_the_line(gh_env, link, 
             _append(diary, CANCEL)
 
     code, out = _started(gh_env, link, paths, Clock(on_sleep=cancel))
-    assert code == 1 and "mulebox: error [hook.cancelled]: GitHub cancelled the run" in out
+    assert code == layout.CANCELLED_EXIT and "mulebox: error [hook.cancelled]: GitHub cancelled the run" in out
     assert reservation_file.read(paths, RUNNER) is None
     with store.read() as conn:
         (job,) = st.select_jobs(conn, "kind = 'runner'")
@@ -57,7 +57,7 @@ def test_a_cancel_written_before_the_hook_began_counts(gh_env, link, paths, stor
     agent_job(link, *local)
     _diary(paths, CANCEL)  # cancelled during the job's setup, before its hook ran
     code, out = _started(gh_env, link, paths, Clock())
-    assert code == 1 and "[hook.cancelled]" in out
+    assert code == layout.CANCELLED_EXIT and "[hook.cancelled]" in out
 
 
 def test_an_earlier_jobs_diary_is_never_read(gh_env, link, paths, local):
@@ -119,7 +119,7 @@ def test_the_watch_never_follows_a_link(paths, tmp_path):
 def test_a_slot_granted_to_a_cancelled_run_goes_back(gh_env, link, paths, store):
     _diary(paths, CANCEL)  # the slot is free, but GitHub has already cancelled the run
     code, out = _started(gh_env, link, paths, Clock())
-    assert code == 1 and "[hook.cancelled]" in out and "build slot granted" not in out
+    assert code == layout.CANCELLED_EXIT and "[hook.cancelled]" in out and "build slot granted" not in out
     with store.read() as conn:
         (job,) = st.select_jobs(conn, "kind = 'runner'")
     assert job["state"] == JobState.FINISHED and job["outcome"] == Outcome.CANCELLED
@@ -164,3 +164,28 @@ def test_giving_up_keeps_a_file_that_still_names_an_earlier_job(gh_env, paths, s
         run_id="4343", run_attempt="1", runner=RUNNER, branch="main")).body["job_id"]
     hook_leave.let_go(link, paths, RUNNER, mine, Outcome.CANCELLED)
     assert reservation_file.read(paths, RUNNER) == "job-01AAAAAAAAAAAAAAAAAAAAAAAA"
+
+
+def test_the_job_s_own_text_never_passes_for_a_cancel(paths):
+    """The diary holds the job's message and scripts: a cancel there must not let it end."""
+    runner = paths.runners / RUNNER
+    _diary(paths, "".join([
+        f'{STAMP} Job message:\n  "displayName": "Cancellation/Shutdown message received.",\n',
+        'echo "Cancellation/Shutdown message received."\n',
+        "Cancellation/Shutdown message received.\n",
+        f"{STAMP} Cancellation/Shutdown message received. Not quite\n",
+        f'  "script": "{STAMP} Cancellation/Shutdown message received."\n',
+        "x" * (cancel_watch.LINE_MAX + 5) + CANCEL,  # inside one overlong line of the job's
+    ]))
+    assert not cancel_watch.CancelWatch(runner).cancelled()
+
+
+def test_an_overlong_line_cut_between_looks_is_skipped_to_its_end(paths):
+    runner = paths.runners / RUNNER
+    diary = _diary(paths, "x" * (cancel_watch.LINE_MAX + 5))
+    watch = cancel_watch.CancelWatch(runner)
+    assert not watch.cancelled()
+    _append(diary, CANCEL.rstrip("\n"))
+    assert not watch.cancelled()
+    _append(diary, "\n" + CANCEL)
+    assert watch.cancelled()

@@ -246,7 +246,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Built 2026-12-12 (1.109.5), with tests and two reviews by Sol (interfaces-m3.md;
       runners/cancel_watch.py, hook_leave.py; troubleshooting.md): the waiting hook reads GitHub's
       cancel in its job's own diary and releases as cancelled (`hook.cancelled`), the next job's
-      hook ends a reservation the last one left. Open: the done-when.
+      hook ends a reservation the last one left. Seen on the real node 2026-12-12 (1.109.5): a
+      drill run cancelled on GitHub while it waited left the line 6 s later as cancelled. Found
+      there: the hook's script then killed the job's process, so GitHub finished the run and gave
+      the runner its next run only after its 5-minute cancel timeout; fixed 1.109.7 (the job let
+      end, the hook scripts rewritten at the worker's start). Open: the done-when on 1.109.7,
+      with the runner taking the next run at once and a job behind it.
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate
@@ -678,6 +683,11 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       "Upgraded to 1.109.3. Checked after the upgrade: daniel-ubuntu answers as 1.109.3 and is
       up." Open: about 25 s before the reload were not sampled (the probe's samples went with the
       page); next time the samples are kept in localStorage.
+      Run 2026-12-12 (1.109.5), samples kept in localStorage every 300 ms: the Jobs box held its
+      rows up to the server's stop, said "Not connected. Showing what the page last heard" while
+      it was down, came back on 1.109.5 with the queue, and ended on "Upgraded to 1.109.5". The
+      gap: the page's own reload took about 50 s (08:43:23 to 08:44:16), unsampled as the probe
+      went with the old page; nothing empty was seen on either side.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
@@ -747,7 +757,9 @@ work); M33.4 also asks Sol.
       "Copy the command"; a drill job's pause arriving live with who, why and since when, its
       Resume asking first (an agent paused it), then the toast "Resumed. The job starts when a
       slot is free." Found: the panel says "2 need you" over notices under "To know". Open: a
-      Storage question, a hold and the line kept in sight, on the deployed dashboard.
+      Storage question, a hold and the line kept in sight, on the deployed dashboard. A hold seen
+      2026-12-12 (1.109.5) under To know, with its reason, who (Claude Code, the session, the
+      dev machine), since when and Release. Open: a Storage question and the line kept in sight.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [~] M33.8 Two layout bugs from the first look at 1.109.0 (the user, 2026-12-11). In the Order
       window's levels, the GitHub row ("Every GitHub run against jobs from dev machines") is
@@ -761,8 +773,10 @@ work); M33.4 also asks Sol.
       marks going under it, its fact to the next line before the name breaks; under the
       headings a waiting row's figure stands alone ("3m 10s", "none yet"). Seen in Edge on the
       deployed dashboard at desktop width (the waiting list 878px wide, the Order window), and at
-      1440 and 390 against the dev server. Open: phone width on the deployed dashboard (the
-      browser's window could not be made narrower).
+      1440 and 390 against the dev server. Seen at 390 on the deployed dashboard in a popup
+      window: no sideways scroll, every level's marks under its name; there, and at desktop
+      width, long repository names still broke inside the word, fixed 1.109.6 (the name kept
+      whole, an ellipsis past the row's width). Open: 1.109.6 seen on the deployed dashboard.
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the

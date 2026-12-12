@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+import sys
 import time
 
 import pytest
@@ -23,6 +24,10 @@ def script(tmp_path):
     return make
 
 
+# macOS kills a copied system shell as it starts, so a fake Runner.Worker runs only on Linux.
+linux_only = pytest.mark.skipif(sys.platform != "linux", reason="a copied /bin/sh runs on Linux")
+
+
 def test_an_admitted_job_goes_on(script):
     path, env = script(0)
     assert subprocess.run(["/bin/sh", str(path)], env=env, timeout=10).returncode == 0
@@ -35,6 +40,30 @@ def test_a_failure_kills_a_parent_that_is_the_runner_s_worker(script, tmp_path):
     shutil.copy("/bin/sh", worker)
     parent = subprocess.Popen([str(worker), "-c", f"/bin/sh {path}; sleep 30"], env=env)
     assert parent.wait(timeout=10) == -9  # killed before its next step
+
+
+@linux_only
+def test_a_job_github_cancelled_is_let_end(script, tmp_path):
+    """GitHub cancelled the job while it waited: its runner process is ending it, and a kill
+    would keep the runner from its next job for GitHub's 5 minutes."""
+    path, env = script(layout.CANCELLED_EXIT)
+    worker = tmp_path / "bin" / "Runner.Worker"
+    worker.parent.mkdir()
+    shutil.copy("/bin/sh", worker)
+    parent = subprocess.Popen([str(worker), "-c", f"/bin/sh -e {path}; exit $(( $? + 6 ))"],
+                              env=env)
+    assert parent.wait(timeout=10) == 7  # the script failed (1), and its parent lived on
+
+
+@linux_only
+def test_under_bash_e_a_failure_still_kills(script, tmp_path):
+    """The runner runs the hook as `bash -e`: a failure must not end the script early."""
+    path, env = script(1)
+    worker = tmp_path / "bin" / "Runner.Worker"
+    worker.parent.mkdir()
+    shutil.copy("/bin/sh", worker)
+    parent = subprocess.Popen([str(worker), "-c", f"/bin/sh -e {path}; sleep 30"], env=env)
+    assert parent.wait(timeout=10) == -9
 
 
 def test_a_failure_under_an_unknown_parent_waits_it_out(script):

@@ -260,17 +260,18 @@ class Place:
             return hooks.started(env, worker, link, paths, sleep=sleep, out=out)
 
         try:
-            ok, message = place_bridge.handle(request, folder=self.folder, io_dir=io_dir,
-                                              worker=self.worker, link=self.link,
-                                              paths=self.paths, reserve=reserve)
+            ok, message, cancelled = place_bridge.handle(
+                request, folder=self.folder, io_dir=io_dir, worker=self.worker, link=self.link,
+                paths=self.paths, reserve=reserve)
         except Exception as exc:  # noqa: BLE001 - the job must get an answer, a refusal
-            ok, message = False, f"mulebox: the node could not decide on this job: {exc}"
+            ok, cancelled = False, False
+            message = f"mulebox: the node could not decide on this job: {exc}"
         if self.handed_over:
             return  # the next worker decides on it again, with the same reservation key
         if gone.is_set():
             ok = False  # its container is gone: nothing may be allowed after it
         try:
-            place_bridge.answer(self.paths, io_dir, ok, message)
+            place_bridge.answer(self.paths, io_dir, ok, message, cancelled)
         except (MuleboxError, OSError) as exc:
             LOG.warning("isolated runner %s: could not answer its job: %s", self.name, exc)
 

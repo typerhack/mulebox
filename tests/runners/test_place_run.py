@@ -128,7 +128,7 @@ def test_a_round_answers_the_job_and_releases(machine, paths, monkeypatch):
 
     def handle(request, **kw):
         granted.append(request)
-        return True, "mulebox: slot granted"
+        return True, "mulebox: slot granted", False
 
     monkeypatch.setattr(place.place_bridge, "handle", handle)
     gh = FakeGh()

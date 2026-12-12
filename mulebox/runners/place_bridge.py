@@ -47,10 +47,11 @@ def read_request(io_dir: Path) -> dict[str, str] | None:
             if isinstance(k, str) and _NAME.fullmatch(k) and isinstance(v, str)}
 
 
-def answer(paths: NodePaths, io_dir: Path, ok: bool, message: str) -> None:
+def answer(paths: NodePaths, io_dir: Path, ok: bool, message: str,
+           cancelled: bool = False) -> None:
     """Write the answer the container waits for (0o644: its user is not the node's)."""
-    layout.write_file(paths, io_dir / ANSWER, json.dumps({"ok": ok, "message": message}),
-                      0o644)
+    body = {"ok": ok, "message": message} | ({"cancelled": True} if cancelled and not ok else {})
+    layout.write_file(paths, io_dir / ANSWER, json.dumps(body), 0o644)
 
 
 def job_env(request: dict[str, str], io_dir: Path, place: str) -> dict[str, str]:
@@ -66,15 +67,16 @@ def job_env(request: dict[str, str], io_dir: Path, place: str) -> dict[str, str]
 
 def handle(request: dict[str, str], *, folder: Path, io_dir: Path, worker: str,
            link: CoordinatorLink, paths: NodePaths,
-           reserve: Callable[..., int] = hooks.started) -> tuple[bool, str]:
-    """Decide on one job: the guard, then the slot. Returns (allowed, message for the job)."""
+           reserve: Callable[..., int] = hooks.started) -> tuple[bool, str, bool]:
+    """Decide on one job: the guard, then the slot. Returns (allowed, message for the job,
+    whether GitHub cancelled it while it waited, so its runner process is let end)."""
     meta: Any = guard.runner_meta(folder)
     env = job_env(request, io_dir, folder.name)
     reason = guard.refusal(env, meta) if request else "a job whose request cannot be read"
     if reason:
         return False, (f"mulebox: this runner refuses {reason}: it runs only its own "
-                       "repository's jobs, started by the accounts it was registered for")
+                       "repository's jobs, started by the accounts it was registered for"), False
     out = _io.StringIO()
     code = reserve(env, worker, link, paths, out=out)
     lines = [line for line in out.getvalue().splitlines() if line.strip()]
-    return code == 0, lines[-1] if lines else ""
+    return code == 0, lines[-1] if lines else "", code == layout.CANCELLED_EXIT

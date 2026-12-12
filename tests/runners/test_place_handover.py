@@ -150,7 +150,7 @@ def test_the_next_worker_answers_a_job_and_ends_its_round(machine, paths, monkey
     def handle(request, **kw):
         decided.append(request)
         docker.live.discard(container)  # granted, the job runs and ends
-        return True, "mulebox: slot granted"
+        return True, "mulebox: slot granted", False
 
     monkeypatch.setattr(place.place_bridge, "handle", handle)
     runner.round()

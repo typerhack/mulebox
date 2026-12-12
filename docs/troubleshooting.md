@@ -255,10 +255,14 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   runner took the repository's next run at once, supervision took that run's process for the
   old one, and the dead row held the line until the runner was idle for a minute. Fixed in
   1.109.5: the waiting hook reads GitHub's cancel in the runner's diary and leaves the line within
-  seconds, and a runner's next job ends any reservation the last one left.
+  seconds, and a runner's next job ends any reservation the last one left. In 1.109.5 the hook's
+  script still killed the cancelled job's process, so GitHub only finished the run, and gave the
+  runner its next job, five minutes later; since 1.109.7 the job ends at once.
 - **Confirm**: `grep -n "Cancellation/Shutdown" <runners>/<runner>/_diag/Worker_*.log` on the node
-  shows the cancel; `mulebox machine list` shows the node older than 1.109.5.
-- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`). Until then the owner cancels the
+  shows the cancel; `mulebox machine list` shows the node older than 1.109.5 (older than 1.109.7
+  when the row leaves but the runner takes its next run only five minutes later).
+- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`); since 1.109.7 the worker's start
+  also rewrites its runners' hook scripts. Until then the owner cancels the
   row from the dashboard (its three dots, "Cancel on GitHub"); an agent's key may not cancel a
   GitHub run.
 - **Who**: the owner.

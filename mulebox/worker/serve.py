@@ -8,6 +8,7 @@ from mulebox.common.config import NodeConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.redact import StreamRedactor, secret_values
+from mulebox.runners import layout
 from mulebox.runners.place_keeper import PlaceKeeper
 from mulebox.runners.runner_controls import RunnerControls, RunnerUnit
 from mulebox.runners.runner_meter import CiContainers, PlaceGroups, RunnerMeter
@@ -45,6 +46,12 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
                                             places=PlaceGroups(paths.runners, docker)),
                                         controls=steer), live=live)
     power_cut.after_start(paths, power_cut.current_boot())  # before recovery cleans up
+    try:  # an upgrade reaches the runners' next job
+        for runner in layout.refresh_hooks(paths, lambda name, exc: LOG.warning(
+                "runner %s: could not bring its hook scripts up to this version: %s", name, exc)):
+            LOG.info("runner %s: hook scripts brought up to this version", runner)
+    except (MuleboxError, OSError) as exc:  # the runners' folder itself
+        LOG.warning("could not bring the runners' hook scripts up to this version: %s", exc)
     agent.recover()
     agent.check_now(agent.clock())  # its own health, before it claims (agent_health.py)
     places = PlaceKeeper(node.name, link, paths)  # isolated runners: a container per CI job
