@@ -124,6 +124,8 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return job
     if queue.active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
         return job
+    if queue.boosted_on(conn, worker):  # its owner gave the node to that job, as claim does
+        return job
     if ahead(conn, job, now, order) > 0:
         return job
     if not sizes.room_for(conn, worker, job.get("size") or None):

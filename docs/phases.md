@@ -161,7 +161,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       the first boosted rose from 3.6 to 4.8 cores; boosting the second answered that the first
       was "back to normal", `mulebox queue` showed only the second boosted, the dashboard marked
       only its card, and the shares followed. Open: a GitHub run, which only the owner may boost
-      (an agent's key is refused, `job.not_yours`, as M16.13 decided).
+      (an agent's key is refused, `job.not_yours`, as M16.13 decided). Seen 2026-12-12 (1.109.5):
+      the owner boosted a waiting clinic CI run, and mulebox's own boosted CI run started 3 s
+      after it, two boosts running on the node: a GitHub run's grant never asked whether a
+      boosted job ran there. Fixed 1.109.8. Open: a running GitHub run boosted by the owner while
+      another job runs.
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [~] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
       jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as

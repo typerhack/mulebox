@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.8 - 2026-12-12 - patch
+- M16.9 fixed: a waiting GitHub run no longer starts beside a running boosted job. Seen on the real node: the owner boosted a waiting CI run, and a second boosted run started 3 s after it, so two boosts shared the node. An agent job's claim already kept off a node running a boosted job; a GitHub run's slot grant checked it only for the quick place (coordinator/reservations.py)
+
 ## 1.109.7 - 2026-12-12 - patch
 - M16.15 follow-up: a run GitHub cancelled while it waited ends at once and its runner takes the next run. Seen on the real node with 1.109.5: the row left the line in 6 s, but the hook's script then killed the job's process, so the job never reported its end and GitHub gave the runner nothing for its 5-minute cancel timeout. The hook now exits 3 on a cancel (`layout.CANCELLED_EXIT`), and both scripts, the host's and an isolated runner's, let that job end; every other failure is still killed
 - The owner's choice: a cancelled run's `if: always()` and `cancelled()` steps run without a slot, as on any GitHub runner, rather than a runner held 5 minutes after every cancel
