@@ -167,6 +167,13 @@ working mulebox. It builds on the venv swap above: the venv before the upgrade s
   version's own `mulebox service install`, so its services and unit files come back too. The
   installer then exits 1, saying why and that the version before runs again; `mulebox setup`
   fails with that output, and a queued upgrade is reported failed with it in its log.
+- **The store.** The new version may have migrated the store before its trial failed. The
+  store says the lowest schema version that may still use it (`readable_from`, migrate.py), so
+  the version put back opens it as the newer one left it, with every job sent during the trial,
+  and the newer one finds nothing to redo when it comes back (M23.13). A schema step that only
+  adds a column with a default, or a table, keeps that floor; one an older mulebox would misread
+  raises it, and a version under it refuses the store as before. Versions before 1.109.13 know no
+  floor and refuse any newer store.
 - **Only upgrades.** A first install has nothing to go back to, and a new worker's coordinator may
   not know it yet, so it has no trial.
 - **Jobs.** A queued upgrade holds the line through its trial, so no job starts under a version

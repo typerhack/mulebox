@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.13 - 2026-12-12 - patch
+- M23.13: a version put back by a failed upgrade trial opens the store the newer one migrated, with every job sent during the trial. The store keeps `readable_from`, the lowest schema version that may still use it (migrate.READABLE_FROM, 40); a mulebox at or above it opens a newer store as it is, and the newer one finds nothing to redo when it comes back. Until now every schema bump left a put-back coordinator refusing the store (`SchemaTooNew`), so the trial meant to keep the node up left it down
+
 ## 1.109.12 - 2026-12-12 - patch
 - Roadmap: M33.9, a running card that looks dead: a job with no progress estimate and little CPU shows only "Cores 0.0", while `status` has its stage, recent output and last line
 

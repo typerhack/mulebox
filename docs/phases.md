@@ -316,7 +316,7 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
 - [x] M23.9 Config reload: an edited `node.toml` applies to the next job with no service restart (2026-11-13, 1.16.3)
 - [x] M23.10 Reserve a slot for yourself (`mulebox hold`) (2026-11-26, 1.50.2)
 - [x] M23.11 CI package caches without the slow download (2026-11-25, 1.40.0)
-- [ ] M23.13 A trial's rollback over a newer store (found 2026-12-10 building M16.13): every
+- [~] M23.13 A trial's rollback over a newer store (found 2026-12-10 building M16.13): every
       schema bump since M23.7 leaves a coordinator put back by a failed upgrade trial refusing the
       store (`SchemaTooNew`), so the trial meant to keep the node up leaves its coordinator down.
       Fix: keep a copy of the store from before the migration with the version kept for the
@@ -325,6 +325,10 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       store back. Until then new data goes in tables an older version ignores (M16.13's
       job_marks). Done when: on the real node, an upgrade that bumps the schema and fails its
       trial leaves the previous version running with the queue intact.
+      Built 2026-12-12 (1.109.13), with tests: the store keeps `readable_from`, the lowest schema
+      version that may still use it (migrate.READABLE_FROM, a test asks each new version to
+      decide it), and a mulebox at or above it opens a newer store as it is (design.md, Upgrades
+      on trial, The store). Open: the done-when.
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the

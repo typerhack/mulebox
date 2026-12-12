@@ -208,3 +208,54 @@ def test_usage_from_the_meter_that_counted_a_new_containers_past_is_dropped(stag
     with Store(staging.db_path).open() as store:
         usage = store.get_job("job-01JC3X0000000000000000000")["usage"]
     assert bool(usage) is kept
+
+
+def test_a_rollback_keeps_the_store_a_newer_version_migrated(staging, monkeypatch):
+    """M23.13: a failed upgrade trial puts the version before back; it must open the store the
+    newer one migrated, with the jobs sent during the trial, and the newer one later too."""
+    newer = st.SCHEMA_VERSION + 1
+    monkeypatch.setitem(migrate._STEPS, st.SCHEMA_VERSION,
+                        ("ALTER TABLE jobs ADD COLUMN extra TEXT NOT NULL DEFAULT ''",))
+    with Store(staging.db_path) as store:  # the newer version, which only adds a column
+        store_open_at(store, newer)
+        during = submit(store, staging)
+    monkeypatch.delitem(migrate._STEPS, st.SCHEMA_VERSION)
+    with Store(staging.db_path).open() as store:  # the version put back
+        assert store.schema_version() == newer  # left as it is, nothing undone
+        after = submit(store, staging, now=1001.0)
+        assert store.get_job(during)["project"] == "example-app"  # sent during the trial
+        assert store.get_job(after)["extra"] == ""  # the newer column filled by its default
+
+
+def store_open_at(store, version):
+    """Open `store` as a mulebox of schema `version` would."""
+    store.close()
+    real = st.SCHEMA_VERSION
+    try:
+        st.SCHEMA_VERSION = version
+        store.open()
+    finally:
+        st.SCHEMA_VERSION = real
+
+
+def test_a_newer_store_an_older_version_may_not_use_is_refused(staging):
+    conn = sqlite3.connect(staging.db_path)
+    conn.executescript("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+                       "INSERT INTO meta VALUES ('schema_version', '42');"
+                       "INSERT INTO meta VALUES ('readable_from', '41');")
+    conn.close()
+    with pytest.raises(SchemaTooNew, match="upgrade mulebox"):
+        Store(staging.db_path).open()
+
+
+def test_readable_from_is_decided_with_each_new_version():
+    """A new schema version decides whether the version before may still use the store: keep
+    READABLE_FROM for a step that only adds (a column with a default, a table), else raise it
+    to the new version, then add the pair here."""
+    decided = {40: 40}
+    assert decided.get(st.SCHEMA_VERSION) == migrate.READABLE_FROM
+
+
+def test_a_store_says_which_versions_may_use_it(store):
+    with store.read() as conn:
+        assert migrate.readable_from(conn) == migrate.READABLE_FROM

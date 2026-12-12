@@ -2,7 +2,15 @@
 
 A new database is created at the current version by store._SCHEMA. An older one is
 brought forward one version at a time; each step only adds columns, so jobs written by an
-older mulebox stay readable. A database from a newer mulebox is refused.
+older mulebox stay readable. A database from a newer mulebox is refused, unless it says an
+older one may still use it (M23.13): the store keeps `readable_from` in meta, the lowest schema
+version whose mulebox reads and writes it correctly, and a mulebox whose own version is at least
+that opens it as it is, changing nothing. So a version put back by a failed upgrade trial
+(design.md, Upgrades on trial) keeps its node up over the store the newer one migrated, with
+every job sent during the trial. A step that only adds columns with a default, or tables,
+leaves `READABLE_FROM` as it is; a step an older mulebox would misread (a column it must fill,
+a meaning changed) raises it to its own new version. Only a mulebox that knows `readable_from`
+(1.109.13 and later) can open a newer store; an older one refuses it as before.
 
 A table an older mulebox can ignore goes in store._SCHEMA alone (IF NOT EXISTS) with no new
 version, so the version before an upgrade still opens the store if the upgrade goes back by
@@ -247,6 +255,12 @@ _INDEXES = (
 )
 
 
+# The lowest schema version whose mulebox can read and write a store at this version's schema
+# (store.SCHEMA_VERSION): raise it to the new version with any step an older mulebox would
+# misread, keep it with a step that only adds (tests/coordinator/test_migration.py checks it).
+READABLE_FROM = 40
+
+
 class SchemaTooNew(MuleboxError):
     """The store was written by a newer mulebox."""
 
@@ -258,20 +272,31 @@ def current_version(conn: sqlite3.Connection) -> int:
     return int(row[0])
 
 
-def upgrade(conn: sqlite3.Connection, target: int) -> int:
-    """Bring the schema to `target` inside the caller's transaction; return the old version."""
+def readable_from(conn: sqlite3.Connection) -> int:
+    """The lowest schema version that may use this store; its own version when it says none."""
+    row = conn.execute("SELECT value FROM meta WHERE key = 'readable_from'").fetchone()
+    return int(row[0]) if row is not None else current_version(conn)
+
+
+def upgrade(conn: sqlite3.Connection, target: int, floor: int = READABLE_FROM) -> int:
+    """Bring the schema to `target` inside the caller's transaction; return the old version.
+    A store from a newer mulebox that this one may still use is left as it is."""
     found = current_version(conn)
     if found > target:
-        raise SchemaTooNew(
-            f"the mulebox store has schema version {found}, this mulebox knows up to "
-            f"{target}; upgrade mulebox on this machine: `mulebox setup <host>` from a dev machine "
-            "on the newer mulebox"
-        )
+        if readable_from(conn) > target:
+            raise SchemaTooNew(
+                f"the mulebox store has schema version {found}, this mulebox knows up to "
+                f"{target}; upgrade mulebox on this machine: `mulebox setup <host>` from a dev "
+                "machine on the newer mulebox"
+            )
+        return found  # a newer store this version may use (a failed upgrade went back)
     for version in range(found, target):
         for statement in _STEPS[version]:
             conn.execute(statement)
         conn.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'",
                      (str(version + 1),))
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('readable_from', ?)",
+                 (str(floor),))
     for statement in _INDEXES:
         conn.execute(statement)
     return found
