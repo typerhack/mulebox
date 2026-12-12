@@ -388,9 +388,9 @@ Drawn in the specimen, in both themes:
   edits). Right, the
   levels, which hold in every choice: one search over projects, branches and workflows (the hit
   marked with `.hit`, a weight and an underline, never a colour), "Set N" or "All" beside it (N counts levels as edited, so one put back to Normal is not set,
-  though its row stays until the view is picked again); a level's name keeps at least 150px
-  (`--spacing-col-s`) and breaks only between words, its High, Normal, Low going under it when
-  there is less room, its fact to the next line before the name breaks (M33.8),
+  though its row stays until the view is picked again); a level's name is never broken: it keeps
+  one line, its High, Normal, Low going under it when it needs the room and its fact to the next
+  line; one longer than the whole row ends in an ellipsis and shows whole on hover (M33.8),
   and what is typed and not found offered as a new branch pattern or workflow, the focus then
   going to the new row's level; what was typed is echoed with `wrap-anywhere`. The sides stack
   under 760px, switches first. A node older than the order choice gets the window with the
