@@ -246,6 +246,23 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   node's answer; GitHub's time limit counts this wait`, in general words, as do `mulebox status`
   and `mulebox queue`: the node never reads an isolated run's files, so it cannot name the limit.
 
+### A GitHub run first in line holds back jobs behind it on a free node, after it was cancelled on GitHub
+- **What you see**: `mulebox queue` with nothing running and a GitHub run first in line, waiting
+  minutes, while the jobs behind it, of any project, do not start; on GitHub that run already
+  shows as cancelled.
+- **Why**: GitHub's runner never tells a job-started hook that the job was cancelled: it kills
+  the job process five minutes later, and until then the hook kept the run's place. When the same
+  runner took the repository's next run at once, supervision took that run's process for the
+  old one, and the dead row held the line until the runner was idle for a minute. Fixed in
+  1.109.5: the waiting hook reads GitHub's cancel in the runner's diary and leaves the line within
+  seconds, and a runner's next job ends any reservation the last one left.
+- **Confirm**: `grep -n "Cancellation/Shutdown" <runners>/<runner>/_diag/Worker_*.log` on the node
+  shows the cancel; `mulebox machine list` shows the node older than 1.109.5.
+- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`). Until then the owner cancels the
+  row from the dashboard (its three dots, "Cancel on GitHub"); an agent's key may not cancel a
+  GitHub run.
+- **Who**: the owner.
+
 ### Progress says "about" and seems to stand still
 - **Why**: an estimate (`source` `tests` or `stages`), not the runner's own count. A stage past its
   usual length holds there, and an estimate never says 100% while the job runs.
