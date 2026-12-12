@@ -786,6 +786,17 @@ proposes the exact workflow change; mulebox never edits a workflow. First in wat
 asks and records what it would have skipped, and still runs. Skipping is turned on per project
 once those records agree.
 
+### Smart or standard, the owner's switch (the owner's decision, 2026-12-12)
+Smart CI is the default, and standard CI (today's behaviour) is one switch away: a default for
+every project in node settings on the dashboard, and per project on the dashboard or with
+`mulebox gate on|off` (a project's own setting wins). The switch lives on the node, not in the
+workflow: a project set to standard gets "no" to every question, so every CI job runs and nothing
+is recorded, at once, with no workflow edit, commit or push. As mulebox never edits a workflow,
+"default smart" means `init` and the skill offer the question step when a project is set up, and
+an agent offers it once for a project already set up; the switch decides from then on. Testing
+only what changed has the same switch: on by default for agents while coding, off per project for
+one that wants its full suite every time.
+
 ### Time saved
 Statistics gain a line apart from job minutes: "CI runs not run: N, about X at their usual
 length", counted only from runs GitHub reports skipped after a "yes", at that job's usual length
