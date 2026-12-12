@@ -691,8 +691,12 @@ Astra and Sol. Design: design.md, One full gate per change set.
 - [ ] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
       the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to
-      switch. Done when: on the deployed dashboard a project switched to standard runs its whole
-      CI on its next PR, and switched back skips again.
+      switch. Agents too: `mulebox gate status` (`--json`, and in `contract`) says smart or
+      standard and why, the skill explains it; an agent switches to standard on its own and to
+      smart only on the user's yes; every switch kept with who made it. Done when: an agent
+      following the skill alone reports a project's setting and switches it as allowed, and on
+      the deployed dashboard a project switched to standard runs its whole CI on its next PR,
+      and switched back skips again.
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
