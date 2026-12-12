@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from mulebox.client import (attention, events, gitinfo, json_end, report, shard_commands,
-                            usage_commands)
+                            start_lines, usage_commands)
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
@@ -122,7 +122,7 @@ def _status(args: argparse.Namespace) -> int:
         print(json.dumps(status.row(body, time.time()), indent=2, sort_keys=True))
     else:
         print("\n".join([_status_line(args.job_id, body), *report.place_lines(body),
-                         *report.clock_lines(body, time.time()),
+                         *start_lines.estimate_lines(body), *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
                          *attention.status_lines(body), *_usage_lines(body),
                          *steer_text.job_lines(body)]))
