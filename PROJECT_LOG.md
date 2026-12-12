@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.12 - 2026-12-12 - patch
+- Roadmap: M33.9, a running card that looks dead: a job with no progress estimate and little CPU shows only "Cores 0.0", while `status` has its stage, recent output and last line
+
 ## 1.109.11 - 2026-12-12 - patch
 - Roadmap: M16.11 done, a short CI run going ahead of a full line in the quick place on the real node, with its reason in `mulebox queue` and on the dashboard
 
