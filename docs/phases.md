@@ -744,22 +744,7 @@ work); M33.4 also asks Sol.
       2026-12-12 (1.109.5) under To know, with its reason, who (Claude Code, the session, the
       dev machine), since when and Release. Open: a Storage question and the line kept in sight.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
-- [~] M33.8 Two layout bugs from the first look at 1.109.0 (the user, 2026-12-11). In the Order
-      window's levels, the GitHub row ("Every GitHub run against jobs from dev machines") is
-      squeezed by its High, Normal, Low marks so the name breaks inside a word ("ru" / "n"); the
-      name gets the room and wraps at words, the marks go under it when narrow. On a waiting row
-      the "Usually runs" and "Waited" columns do not line up with their headings, and the figure
-      repeats the heading ("usually under 1s" under "Usually runs"); the figures under their
-      headings, aligned, without the repeated word. Done when: on the deployed dashboard in Edge
-      at 1440 and phone width, both read cleanly.
-      Fixed 2026-12-12 (1.109.3): a level's name keeps 150px and breaks only between words, its
-      marks going under it, its fact to the next line before the name breaks; under the
-      headings a waiting row's figure stands alone ("3m 10s", "none yet"). Seen in Edge on the
-      deployed dashboard at desktop width (the waiting list 878px wide, the Order window), and at
-      1440 and 390 against the dev server. Seen at 390 on the deployed dashboard in a popup
-      window: no sideways scroll, every level's marks under its name; there, and at desktop
-      width, long repository names still broke inside the word, fixed 1.109.6 (the name kept
-      whole, an ellipsis past the row's width). Open: 1.109.6 seen on the deployed dashboard.
+- [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
