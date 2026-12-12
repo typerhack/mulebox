@@ -52,11 +52,12 @@ again at any time, also to upgrade: `node.toml` is kept, and it stops if jobs ar
 you add `--queued` (below), `--when-idle`, which waits for them while new jobs wait in line, or
 `--now`.
 
-To install by hand instead, copy `install.sh` and `node.toml.example` from
+To install by hand instead, copy `install.sh`, `venv.sh` and `node.toml.example` from
 `mulebox/machine/` and a wheel into one folder on the node, and run
 `bash install.sh mulebox-<version>-py3-none-any.whl`.
 
-What the installer does (it never uses sudo and never deletes a folder):
+What the installer does (it never uses sudo, and deletes only its own older venvs, keeping the
+one before for the trial):
 
 | Step | Result |
 | --- | --- |
@@ -82,8 +83,8 @@ sudo loginctl enable-linger alice
 
 ### A Mac as a node
 
-Being built ([roadmap](phases.md), M21): the services install and run, and so do jobs, with
-their readings; GitHub runners follow. `mulebox setup` installs a Mac the same way, with these differences:
+A Mac runs the services, jobs and GitHub runners like a Linux node ([roadmap](phases-done.md),
+M21 and M22). `mulebox setup` installs it the same way, with these differences:
 
 - Python 3.12 or newer, such as `brew install python@3.13` (the Mac's own `python3` is older), and
   git (`xcode-select --install`). The installer looks in Homebrew's folders, which an ssh login
@@ -303,8 +304,9 @@ from a process of its own, so a closed terminal or ssh session does not stop it,
 line goes on. `mulebox cancel <id>` takes it back while it waits. It needs the coordinator at
 1.85.0 or later.
 
-The dashboard (`mulebox-dashboard`) is installed and started with the coordinator. It
-reads the queue's database read-only and never changes anything.
+The dashboard (`mulebox-dashboard`) is installed and started with the coordinator. It reads
+the queue's database read-only; what it changes (steering a job, a node's settings, an answer
+to an agent's request) it asks the coordinator to do, as the CLI does.
 
 ## 2. Install on the dev machine
 
@@ -336,7 +338,7 @@ most current Python installs, Homebrew's and Ubuntu's among them
 
 ```sh
 python3 -m venv ~/.mulebox-client
-~/.mulebox-client/bin/python -m pip install .
+~/.mulebox-client/bin/python -m pip install -e .   # editable: setup builds web/ from the clone
 mkdir -p ~/.local/bin
 ln -s ~/.mulebox-client/bin/mulebox ~/.local/bin/mulebox    # needs ~/.local/bin on your PATH
 ```
@@ -447,7 +449,8 @@ give that node's runner a label of its own and name it:
 ```sh
 # on build-2 itself (`register` reaches the coordinator's node only)
 gh api -X POST repos/example-org/example-app/actions/runners/registration-token --jq .token \
-  | ~/.mulebox/bin/mulebox runner add --repo example-org/example-app --labels mulebox,build-2
+  | ~/.mulebox/bin/mulebox runner add --repo example-org/example-app --actors alice \
+      --labels mulebox,build-2
 ```
 
 ```yaml
@@ -680,10 +683,10 @@ mulebox storage clean                             # the cleanup now; --node buil
 ```
 
 From 80% of the space, an agent asks you, and with your yes sends `mulebox storage ask`. Its
-request shows on the dashboard in the strip under the header, on every page, with Approve,
-Review and Decline; the answer reaches the agent in its next command. With `mulebox agents
-allow` (or the Agents window in the header) a request is applied at once, and the strip tells
-you in grey, with Undo. Every change, asked or made by hand, is in the settings history on the
+request shows on the dashboard in the notices panel (the mark in the header, under To answer),
+on every page, with Approve, Review and Decline; the answer reaches the agent in its next
+command. With `mulebox agents allow` (or the Agents window in the header) a request is applied
+at once, and the notices panel tells you, with Undo. Every change, asked or made by hand, is in the settings history on the
 Storage page and in `mulebox storage changes`.
 
 When a node is still short of space after its sweep, or a project had no job for `idle_days`,
@@ -1158,8 +1161,10 @@ Nothing but the SSH connection is exposed: the page is reached only through the 
 
 ### Steering jobs and machines
 
-mulebox is meant for your own network, so whoever reaches the queue may steer it, from the
-dev machine or from the dashboard:
+The dashboard is the owner's, on your own network, and steers any job. From a dev machine its
+key steers only the jobs it sent (`job.not_yours` for another's, GitHub runs included); an agent
+boosts or moves a job first only on the user's yes, and a third such lift in a row of one
+project needs the owner's 2FA code (`boost.code_needed`), typed at their terminal:
 
 ```sh
 mulebox pause <job-id>      # a waiting job keeps its place and does not start;
@@ -1185,8 +1190,8 @@ required when an agent pauses a job, a project or a machine, or holds a node; a 
 it out. mulebox finds the agent and its session itself (`AI_AGENT`, `CLAUDE_CODE_SESSION_ID`,
 `CODEX_THREAD_ID`, or `MULEBOX_AGENT` for an agent that sets none of these), with the dev
 machine and the project the command was run from; `--by` names someone it cannot find. A waiting
-job's reason, `mulebox project paused`, `mulebox machine list` and the dashboard's strip show
-them, whole-node stops first: an upgrade waiting for its turn (`setup --queued` or
+job's reason, `mulebox project paused`, `mulebox machine list` and the dashboard's notices
+panel show them, whole-node stops first: an upgrade waiting for its turn (`setup --queued` or
 `--when-idle`), and a hold. A pause from the dashboard is
 recorded as the dashboard, with the viewer's address.
 
@@ -1225,8 +1230,9 @@ the mode is `arrival` (or `quick`) moves it to `custom`, so it works. The quick 
 jobs only on a node whose worker knows it (as new as the coordinator); GitHub runs use it on any.
 
 A paused job is not asked whether it is stuck, and resuming it answers what was asked meanwhile.
-A paused job still holds its slot and its memory. A boost does not stop GitHub runners on that
-machine from taking CI jobs; it only weighs the job above them. Each of these commands takes
+A paused job still holds its slot and its memory. While a boosted job runs, its node takes no
+new job, a GitHub run's included; a node boosts one running job at a time, and boosting another
+there takes the boost over (the answer names the job that lost it). Each of these commands takes
 `--json`: one object at the end with the job's `state`, `position`, `paused` and `boost`, and
 `boost_taken_from` when a boost moved from another running job.
 
@@ -1274,8 +1280,8 @@ from this mulebox's; the agent then runs `mulebox skill update`, reads the skill
 you. `mulebox doctor` reports it too. Copies from before 0.82.0 lack that last step, but still
 run the contract first, so the agent sees the notice.
 
-The dashboard shows the same, for every dev machine that sent a job in the last two weeks: a strip
-above the panels names a dev machine on another mulebox than the node, a dev machine whose skill
+The dashboard shows the same, for every dev machine that sent a job in the last two weeks: its
+notices panel names a dev machine on another mulebox than the node, a dev machine whose skill
 is out of date, and a worker on another mulebox than the coordinator, each with its fix.
 
 Agents without skills can read [agents.md](agents.md) instead.

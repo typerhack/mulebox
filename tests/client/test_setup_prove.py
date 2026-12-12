@@ -42,6 +42,23 @@ def test_a_stopped_setup_tells_its_check_to_take_the_job_back(monkeypatch):
     assert starts == [setup_prove._hears_ctrl_c]  # a background setup's child still hears it
 
 
+def test_the_first_job_runs_on_any_system(monkeypatch):
+    """A Mac node passes setup's first job too: it asks for no system (os: any)."""
+    from pathlib import Path
+
+    from mulebox.common.config import load_project_config
+    seen = []
+
+    def popen(argv, cwd, **kw):
+        seen.append(load_project_config(Path(cwd, ".mulebox.yml")))
+        raise KeyboardInterrupt
+    monkeypatch.setattr(setup_prove, "_git", lambda *a: None)
+    monkeypatch.setattr(setup_prove.subprocess, "Popen", popen)
+    with pytest.raises(BaseException):
+        setup_prove.prove("build-1", lambda line: None)
+    assert seen and seen[0].system == "any"
+
+
 def test_the_child_hears_ctrl_c_even_when_setup_ignores_it():
     before = signal.signal(signal.SIGINT, signal.SIG_IGN)  # as `&` starts a setup
     try:

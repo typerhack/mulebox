@@ -55,7 +55,8 @@ def prove(target: str, say: Any) -> None:
     from mulebox.client import setup  # which imports this module
     with tempfile.TemporaryDirectory(prefix="mulebox-setup-") as folder:
         Path(folder, ".mulebox.yml").write_text(
-            f"project: {CHECK_PROJECT}\njobs:\n  check: uname -sr\n", encoding="utf-8")
+            f"project: {CHECK_PROJECT}\nos: any\njobs:\n  check: uname -sr\n",  # a Mac node too
+            encoding="utf-8")
         Path(folder, "client.toml").write_text(f'coordinator = "{target}"\n', encoding="utf-8")
         Path(folder, ".gitignore").write_text("client.toml\n", encoding="utf-8")
         _git(folder, "init", "-q")
