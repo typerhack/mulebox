@@ -750,6 +750,52 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       with no bun, passed, its log saying "installing bun 1.4.5" and its test printing bun 1.4.5.
       The toolchains stay in the node's cache for later jobs (go 253 MB, uv 44 MB, python 83 MB,
       bun 103 MB): mulebox has no command to remove one yet. Done 2026-12-09 (1.91.1).
+- [x] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
+      Seen on the real node: a GitHub run cancelled on GitHub (the runner's log: "Job cancellation
+      request received") left files its compose containers wrote as root in the runner's
+      `_work` checkout, as the workflow's own last step, which removes them, never ran; every later
+      run of that runner then failed at checkout with EACCES until the owner deleted them with
+      sudo. Fix: after every runner job, whatever its result, and before one starts, mulebox finds
+      files under the runner's workspace the runner user does not own and gives them back through
+      a throwaway container (no sudo), saying what it repaired in the run's log; a cancelled run
+      says "cancelled on GitHub" in `mulebox status` (today `cancelled_by` is empty); cancelling a
+      waiting job says it never started, in place of "(state finished)"; a troubleshooting entry.
+      Found by the project's agent: the cancel was GitHub's `timeout-minutes`, whose clock starts
+      when the runner accepts the job, so the 21 minutes it waited in mulebox's queue counted; and
+      its own clean-up step ran while the cancelled tests still wrote in their containers. So the
+      files are given back only after the run's containers are gone, and again before the next
+      run; a run cancelled on GitHub says in `mulebox status` how long of it waited in mulebox's
+      queue ("cancelled on GitHub after 30m, 21m of it waiting here"); the troubleshooting entry
+      says to set `timeout-minutes` with the queue in mind.
+      Done when: on the real node, a run whose containers write root-owned files into the
+      checkout is cancelled on GitHub, and the next run of that runner checks out and passes with
+      no one using sudo; its status names the time it waited.
+      Built 2026-12-10, with tests (design.md, GitHub Actions; runners/workspace_repair.py): both
+      job hooks, the completed one before it releases the slot, the started one once granted,
+      remove the containers the run started from the runner's `_work` (run_window.py), then
+      give its foreign files back through reclaim.py's helper, saying so in the run's log; `mulebox
+      status` says
+      "cancelled on GitHub after 30m 00s, 21m 00s of it waiting here" (`cancelled_by`,
+      `waited_s`); `mulebox cancel` on a waiting job says it never started. Sol's second review
+      fixed 2026-12-10, with tests: a run's containers by their own environment first, the run's
+      window from its slot's grant, a crashed run closed at its diary's last write (later ones
+      doubtful, kept and named), runs kept until their containers are proven gone, one deadline
+      for the started hook, a helper not proven gone fails the started hook, the late log's
+      minute from the release. Sol's third review fixed the same day: each container asked alone
+      (one that cannot answer doubtful), no run dropped unproven, removal judged by the whole new
+      listing, a helper's name recorded before it starts (only a named one not proven gone fails
+      the started hook; Docker down with none named is a warning), the failed started hook releases
+      its slot, no docker call once the deadline passed. Run 2026-12-10 (1.106.0) on the real node
+      with a private throwaway repository: a run whose compose container wrote root-owned files
+      into the checkout was cancelled by GitHub's limit; its containers were gone and its files
+      given back with no sudo, `status` said "cancelled on GitHub after 1m 57s", and the next run
+      checked out and passed. Open: the wait in `status`, seen with a run that waited in the line.
+      Done 2026-12-12 (1.109.3): on the real node with the drill repository, a run that waited 24 s
+      in a full line was cancelled by its 2-minute limit; `mulebox status` said "cancelled on GitHub
+      after 1m 40s, 24s of it waiting here for a build slot", the next run checked out and passed
+      with no sudo, and cancelling a waiting job said "it never started". The roughly 20 s between
+      GitHub starting a run's clock and the hook reserving its place are not counted in either
+      figure.
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
 Measured by that comparison on real jobs.
@@ -1882,6 +1928,66 @@ Open tasks in [phases.md](phases.md).
       label to whole minutes; the job page's Stages panel has the same. Done when: on the deployed
       dashboard in Edge, a job's Stages panel and an upgrade's card each show five different
       labels at even steps.
+- [x] M33.1 Usual time on a waiting row: beside "waiting 8m 51s", how long the job usually runs
+      (the same `usual` as its card, from past passed runs; none known said so), so the owner can
+      order the line by hand knowing what each costs. Done when: on the deployed dashboard every
+      waiting row with history shows its usual time, and one without says so.
+      Built 2026-12-11, with tests (option A of design-system/m33/usual-time.html, the user's
+      pick; design-system.md, More than one machine): "usually 3m 10s" or "no usual yet" on every
+      waiting row, in columns of their own under "Usually runs" and "Waited" where the list has
+      760px, under the name in half a lane and on a phone; the lane's note sums the line. Seen
+      in Edge against the dev server's scenes at 1440 and 390 wide. Open: the done-when.
+      Picked 2026-12-11 from design-system/m33/usual-time.html: A, Fable's pick (the waiting jobs
+      in a lane of their own, the usual time as a column).
+      Done 2026-12-12 (1.109.3): on the deployed dashboard in Edge, the waiting rows of a full line
+      showed "3s" for a job with history and "none yet" for one without, under "Usually runs" (M33.8
+      had dropped the repeated word).
+- [x] M33.2 The Order window, redesigned (with M16.11's order modes, whose UI it holds): today one
+      long window of every setting and every
+      project and branch, examples and drills included. Tabs (such as rules, projects, branches),
+      a search for a project or job, and what is set apart from what is not. Fable's opinion and
+      mockups first. Done when: the user picked one, and on the deployed dashboard a project is
+      found by search and given a level in a few clicks.
+      Picked 2026-12-11 from design-system/m33/order.html: B, a window with two sides (the order
+      choice across the top, a sentence each; the switches always in sight on the left, levels on
+      the right), with the queue side as mocked (a quick-lane row, a long row passed once, the
+      quick place on the machine).
+      Built 2026-12-11, with tests (option B of design-system/m33/order.html, the user's pick;
+      design-system.md, Queue order; design.md, Order modes, On the dashboard): a window with the
+      order choice across the top, the switches on the left and the levels on the right with one
+      search over projects, branches and workflows, "Set" or "All"; the queue side as mocked
+      (quick-lane and passed-once reasons, the job in the quick place, the place on its machine).
+      New from the dashboard's server: `quick_now` in `/api/queue/rules`, `place` on a running
+      row, `quick_place` on a machine. Seen in Edge against the dev server's scenes at 1440 and
+      390 wide. Open: the done-when.
+      Done 2026-12-12 (1.109.3): on the deployed dashboard in Edge, a drill project found by typing
+      its name, set High with one click and saved; `mulebox queue rules` then listed it at +1. Put
+      back to Normal after.
+- [x] M33.3 The Storage page sorted into parts rather than redrawn: today one long page of the
+      disk, cleanup, projects, caches, toolchains, runners, Docker, 50 cleanups and every setting
+      change. Tabs or folds (such as overview, projects, caches and toolchains, Docker, history),
+      the bar and the cleanup line kept on top. Fable's opinion and mockups first. Done when: the
+      user picked one, and on the deployed dashboard each part is one click from the top.
+      Picked 2026-12-11 from design-system/m33/storage.html: A, tabs opening on the Overview, with
+      a small legend from C (the legend as the index: each part's size, leading to its tab).
+      Built 2026-12-11, with tests (interfaces-m2.md, Storage page): the ruler, its legend as
+      links to the tabs, and the cleanup line on top; tabs with their own addresses (`#/storage`
+      the Overview, `/projects`, `/caches`, `/docker`, `/history`); the Overview with Storage's
+      questions first (`StorageQuestion`, shared with M33.6's center, one copy of the answer),
+      the next folders to go and a line per part. Seen in Edge against the dev server at 1432
+      wide and at 390. Sol's review fixed 2026-12-11, with tests: a clean that an offline node
+      never got is not said done (the question stays and names the node; the Projects action
+      too), the tabs stand with no report from the node in view, a keep shows in Going next at
+      once, an answer on its way lives in the store across tabs, a cleaned project keeps its
+      caches in the lists, the focus follows links, Cancel and the dialog, shared caches said,
+      long names wrap. Sol's second review fixed the same day, with tests: an offline node with
+      no report or an older one "may still hold it", a partly cleaned project keeps its card,
+      the review window keeps a skipped branch to retry, answers in a Map, keeps out of every
+      forecast at once, the focus on the list's heading when its opener left. Open: the
+      done-when on the deployed dashboard.
+      Done 2026-12-12 (1.109.3): on the deployed dashboard in Edge, each tab (Overview, Projects,
+      Caches and tools, Docker, History) opened in one click with its own address, and each part of
+      the legend led to its tab.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
