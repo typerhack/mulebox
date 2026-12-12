@@ -100,11 +100,11 @@ function Place({ job }: { job: Job }) {
 // seconds is history too: "under 1s".
 const Usual = ({ job }: { job: Job }) => (typeof job.usual_s === "number" ? (
   <span title="How long it usually runs, from its passed runs" className="inline-flex items-center gap-1">
-    <Timer aria-hidden className="size-icon-s" />usually <b className="num font-semibold text-ink-1">{job.usual_s < 1 ? "under 1s" : duration(job.usual_s)}</b>
+    <Timer aria-hidden className="wait-fold size-icon-s" /><span className="wait-fold">usually </span><b className="num font-semibold text-ink-1">{job.usual_s < 1 ? "under 1s" : duration(job.usual_s)}</b>
   </span>
 ) : (
   <span title="No passed run of this job yet" className="inline-flex items-center gap-1">
-    <CircleDashed aria-hidden className="size-icon-s" />no usual yet
+    <CircleDashed aria-hidden className="wait-fold size-icon-s" /><span className="wait-fold">no usual yet</span><span aria-hidden className="wait-col">none yet</span>
   </span>
 ));
 
@@ -149,7 +149,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
       </div>
       <div className="wait-side">
         <span className="wait-fig gap-2 text-sm text-ink-2"><Marks job={job} />{job.kind !== "upgrade" && <Usual job={job} />}</span>
-        <span className="wait-time wait-fig text-sm text-ink-2">waiting <Elapsed job={job} /></span>
+        <span className="wait-time wait-fig text-sm text-ink-2"><span className="wait-fold">waiting</span> <Elapsed job={job} /></span>
         <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>
     </li>

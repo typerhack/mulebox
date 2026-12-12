@@ -90,7 +90,9 @@ machine names were the others, the strip rejected):
   "of usually"; a job with none says `circle-dashed` "no usual yet", never a guess. A list 760px
   wide or more (a lane with no running half, "Next free machine") is one grid for all its rows
   (`subgrid`, `.wait-list`), so the two figures stand in columns of their own under the small
-  headings "Usually runs" and "Waited", then the arrows and the three dots. A narrower list
+  headings "Usually runs" and "Waited", then the arrows and the three dots; under a heading the
+  figure stands alone, right-aligned, with no icon and no word that repeats the heading ("3m 10s",
+  "none yet", "9m 14s"), the words kept for a screen reader (M33.8). A narrower list
   (half a lane, a phone) folds each row: both figures under the name, usual first, the arrows
   and three dots at the right, or on a line of their own when there is no room. The lane's note
   sums the line: "5 waiting for it, usually about 14m in all; 1 not known".
@@ -386,7 +388,9 @@ Drawn in the specimen, in both themes:
   edits). Right, the
   levels, which hold in every choice: one search over projects, branches and workflows (the hit
   marked with `.hit`, a weight and an underline, never a colour), "Set N" or "All" beside it (N counts levels as edited, so one put back to Normal is not set,
-  though its row stays until the view is picked again),
+  though its row stays until the view is picked again); a level's name keeps at least 150px
+  (`--spacing-col-s`) and breaks only between words, its High, Normal, Low going under it when
+  there is less room, its fact to the next line before the name breaks (M33.8),
   and what is typed and not found offered as a new branch pattern or workflow, the focus then
   going to the new row's level; what was typed is echoed with `wrap-anywhere`. The sides stack
   under 760px, switches first. A node older than the order choice gets the window with the

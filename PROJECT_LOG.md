@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.3 - 2026-12-12 - patch
+- M33.8 fixed: in the Order window a level's name keeps at least 150px and breaks only between words (the GitHub row read "Every GitHub ru / n"; "drill-compose- / 08"); its High, Normal, Low go under it when narrow
+- M33.8 fixed: under "Usually runs" and "Waited" a waiting row shows the figure alone ("3m 10s", "none yet", "9m 14s"), with no icon and no repeated word, the words kept for a screen reader; a folded row keeps "usually" and "waiting"
+
 ## 1.109.2 - 2026-12-11 - patch
 - Roadmap: M16.14 corrected, the owner boosted with both jobs running to finish the run sooner; whether its step asked little or was starved is not known, the drill settles it
 
