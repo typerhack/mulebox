@@ -86,6 +86,14 @@ def test_replies_lose_what_belongs_to_other_projects():
     assert remote_views.shape(principal.OWNER, reply) is reply
 
 
+def test_a_waiting_job_keeps_its_choices_from_away():
+    """Only the history's `choices` at the top of a reply go, not a waiting job's estimate's."""
+    estimate = {"start_s": 1800, "choices": [{"kind": "boost", "start_s": 60}]}
+    body = {"job_id": "a", "state": "queued", "project": "example-app", "estimate": estimate}
+    reply = Message(MessageType.STATUS_OK, "req-1", body)
+    assert remote_views.shape(AWAY, reply).body["estimate"] == estimate
+
+
 def test_the_gateways_messages_are_the_principals(tmp_path):
     """The gateway (allow.rs) and the coordinator keep one list of what is open from away."""
     allow = (Path(__file__).resolve().parents[2] / "crates" / "mulebox-gateway" / "src"

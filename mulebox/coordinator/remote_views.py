@@ -4,7 +4,8 @@ do; principal.py, `device`).
 Every list in a reply loses the entries of other projects (an object with a `project` field not
 among the device's), wherever it is: the queue, the history, the projects, a machine's jobs, a
 group's shards, the asks. Fields that name every project or dev machine at once (the history's
-filter `choices`) and the dashboard's LAN address are left out. Reads whose replies count by
+filter `choices`) and the dashboard's LAN address, both at the top of a reply, are left out; a
+waiting job's `estimate.choices` stays, as it names only nodes and what a boost would give. Reads whose replies count by
 project in other shapes (`stats`, `usage`, `storage`) are not open from away until they have a
 filter of their own.
 """
@@ -20,13 +21,13 @@ from mulebox.coordinator.principal import DEVICE_ROLE, Principal
 _LEFT_OUT = frozenset({"choices", "dashboard"})
 
 
-def scrub(projects: frozenset[str], value: Any) -> Any:
+def scrub(projects: frozenset[str], value: Any, top: bool = True) -> Any:
     """`value` with what belongs to other projects taken out."""
     if isinstance(value, dict):
-        return {key: scrub(projects, item) for key, item in value.items()
-                if key not in _LEFT_OUT}
+        return {key: scrub(projects, item, False) for key, item in value.items()
+                if not (top and key in _LEFT_OUT)}
     if isinstance(value, list):
-        return [scrub(projects, item) for item in value if not _other(projects, item)]
+        return [scrub(projects, item, False) for item in value if not _other(projects, item)]
     return value
 
 

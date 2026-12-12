@@ -120,3 +120,24 @@ def test_status_and_queue_say_when_a_waiting_job_starts(store, staging):
     assert rows[second]["estimate"] == {"start_s": 90, "end_s": 190}
     assert rows[third]["estimate"]["start_s"] == 190 and "end_s" not in rows[third]["estimate"]
     assert "estimate" not in rows[running]
+
+
+def test_the_watch_stream_says_when_it_starts(store, staging):
+    """M16.13: the queued event carries the start estimate, as `status` does."""
+    for _ in range(3):
+        past_run(store, staging, 100.0)
+    job_id = queued(store, staging)
+
+    class Stop(Exception):
+        pass
+
+    def stop(_):
+        raise Stop
+
+    out = io.BytesIO()
+    try:
+        watch(store, staging, request("watch", job_id=job_id, offset=0), io.BytesIO(), out,
+              sleep=stop, clock=lambda: 1001.0, cluster_slots=1)
+    except Stop:
+        pass
+    assert b'"estimate":{"end_s":100,"start_s":0}' in out.getvalue()
