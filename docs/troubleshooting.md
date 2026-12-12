@@ -246,6 +246,18 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   node's answer; GitHub's time limit counts this wait`, in general words, as do `mulebox status`
   and `mulebox queue`: the node never reads an isolated run's files, so it cannot name the limit.
 
+### Two boosted jobs run at once on one node
+- **What you see**: `mulebox queue` shows two jobs `running, boosted` on the same node, at least
+  one a GitHub run, though a node running a boosted job should take no new job.
+- **Why**: a waiting GitHub run's slot was granted without asking whether a boosted job ran on the
+  node; only an agent job's claim and the quick place asked. Two boosts then share the node, so
+  neither gets more. Fixed in 1.109.8.
+- **Confirm**: `mulebox machine list` shows the node older than 1.109.8.
+- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`). Until then, give one of the two
+  its boost back (its three dots, Normal); boosting a running job also takes the boost from the
+  others there.
+- **Who**: the owner.
+
 ### A GitHub run first in line holds back jobs behind it on a free node, after it was cancelled on GitHub
 - **What you see**: `mulebox queue` with nothing running and a GitHub run first in line, waiting
   minutes, while the jobs behind it, of any project, do not start; on GitHub that run already

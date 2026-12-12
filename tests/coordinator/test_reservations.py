@@ -161,6 +161,27 @@ def test_a_boosted_run_keeps_new_jobs_off_its_machine(store, staging):
     assert claim(store, staging, now=T0 + 3, slots=2).type is not MessageType.CLAIM_OK
 
 
+def test_a_boosted_job_keeps_a_waiting_run_from_starting_beside_it(store, staging):
+    """Seen on the real node (2026-12-12): a boosted run waiting started beside a boosted run
+    running, so two boosts shared the node; a node running a boosted job takes no new one."""
+    first = reserve(store, staging, now=T0)
+    acquire(store, staging, first, now=T0 + 1, slots=2)
+    control(store, staging, first, "boost")
+    second = reserve(store, staging, now=T0 + 2, run_id="101")
+    control(store, staging, second, "boost")
+    assert acquire(store, staging, second, now=T0 + 3, slots=2)["state"] == "queued"
+    call(store, staging, "release", now=T0 + 4, job_id=first, outcome="passed")
+    assert acquire(store, staging, second, now=T0 + 5, slots=2)["state"] == "running"
+
+
+def test_a_boosted_agent_job_keeps_a_waiting_run_off_its_machine(store, staging):
+    queued_id = queued(store, staging, now=T0)
+    body = claim(store, staging, now=T0 + 1, slots=2, free_slots=2).body
+    control(store, staging, body["job_id"], "boost")
+    res = reserve(store, staging, now=T0 + 2)
+    assert queued_id and acquire(store, staging, res, now=T0 + 3, slots=2)["state"] == "queued"
+
+
 def test_other_workers_are_not_blocked_by_a_pinned_reservation(store, staging):
     reserve(store, staging, now=T0, worker="build-2")
     queued(store, staging, now=T0 + 1)
