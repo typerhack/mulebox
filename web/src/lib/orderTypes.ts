@@ -12,7 +12,10 @@ export interface OrderPart {
 
 export interface Order {
   by_hand?: boolean;
-  moved?: { side: string; job_id?: string | null; in_line?: boolean } | null;
+  // Who put it there (coordinator/line_why.py, moved_by): an agent by name, the dashboard, a
+  // person by hand, or mulebox itself for an upgrade; `boost` when the row is boosted.
+  moved?: { side: string; job_id?: string | null; in_line?: boolean;
+            by?: "agent" | "dashboard" | "hand" | "system"; agent?: string; boost?: boolean } | null;
   level?: number;
   levels?: OrderPart[];
   turn?: number | null;

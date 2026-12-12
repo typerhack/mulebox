@@ -66,6 +66,18 @@ describe("the reasons on a waiting row", () => {
     expect(text({ kind: "upgrade", order: { by_hand: true, moved: { side: "front" } } })).toBe("an upgrade, sent to go first");
   });
 
+  it("name who moved or boosted a row, with the agent's icon for an agent and none for an upgrade", () => {
+    const icon = (more: Partial<Job>) => placeBits(job(more))[0].Icon.displayName;
+    const agent = { side: "front", by: "agent" as const, agent: "Claude Code", boost: true };
+    expect(text({ boost: true, order: { by_hand: true, moved: agent } })).toBe("boosted by Claude Code, goes first");
+    expect(icon({ boost: true, order: { by_hand: true, moved: agent } })).toBe("Bot");
+    expect(text({ boost: true, order: { by_hand: true, moved: { side: "front", by: "hand", boost: true } } }))
+      .toBe("boosted by hand, goes first");
+    expect(icon({ boost: true, order: { by_hand: true, moved: { side: "front", by: "hand", boost: true } } })).toBe("Zap");
+    expect(text({ order: { by_hand: true, moved: { side: "front", by: "dashboard" } } })).toBe("moved to the front on the dashboard");
+    expect(icon({ kind: "upgrade", order: { by_hand: true, moved: { side: "front", by: "system" } } })).toBe("Cog");
+  });
+
   it("say the levels in words, then the turn and the usual length", () => {
     const order = { level: 1, levels: [{ rule: "project", name: "example-app", level: 1 }], turn: 2, usual_s: 240 };
     expect(text({ order })).toBe("ahead: project high; fair turn 2; usually 4m");

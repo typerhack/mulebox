@@ -148,7 +148,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <QuestionMark job={job} />
       </div>
       <div className="wait-side">
-        <span className="wait-fig gap-2 text-sm text-ink-2"><Marks job={job} />{job.kind !== "upgrade" && <Usual job={job} />}</span>
+        <span className="wait-fig gap-2 text-sm text-ink-2"><Marks job={job} /><Usual job={job} /></span>
         <span className="wait-time wait-fig text-sm text-ink-2"><span className="wait-fold">waiting</span> <Elapsed job={job} /></span>
         <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>

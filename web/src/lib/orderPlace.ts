@@ -2,8 +2,8 @@
 // icon, in the coordinator's words (coordinator/line_why.py; docs/design.md, Order of the line,
 // Order modes and the quick lane). The server's full sentence is the row's tooltip.
 
-import { ArrowDown, CircleDashed, Clock, Flag, GitBranch, Hand, Hourglass, Rabbit, Repeat, StepForward, Timer, Workflow,
-         type LucideIcon } from "lucide-react";
+import { ArrowDown, Bot, CircleDashed, Clock, Cog, Flag, GitBranch, Hand, Hourglass, Rabbit, Repeat, StepForward, Timer,
+         Workflow, Zap, type LucideIcon } from "lucide-react";
 
 import { roughly, shortId } from "./format";
 import { WORDS, levelName } from "./order";
@@ -34,14 +34,28 @@ function partIcon(part: OrderPart): LucideIcon {
   return Workflow;
 }
 
+// Who moved or boosted a row, in the coordinator's words (line_why.py, who_text): an agent by
+// name with the agent's icon, the dashboard or a person with the hand; a node older than 1.110.3
+// says no who, so by hand.
+function whoOf(moved: Order["moved"]): { Icon: LucideIcon; who: string } {
+  if (moved?.by === "agent") return { Icon: Bot, who: `by ${moved.agent ?? "an agent"}` };
+  return { Icon: Hand, who: moved?.by === "dashboard" ? "on the dashboard" : "by hand" };
+}
+
 function movedPlace(job: Job): Place {
   const moved = job.order?.moved, side = moved?.side ?? job.moved;
-  if (side === "front") return { Icon: Hand, text: job.kind === "upgrade" ? "an upgrade, sent to go first" : "moved to the front by hand" };
+  // An upgrade goes first because mulebox sends it so, not by anyone's hand.
+  if (side === "front" && job.kind === "upgrade") return { Icon: Cog, text: "an upgrade, sent to go first" };
+  const { Icon, who } = whoOf(moved);
+  if (moved?.boost || job.boost) {
+    return { Icon: moved?.by === "agent" ? Bot : Zap, text: side === "front" ? `boosted ${who}, goes first` : `boosted ${who}` };
+  }
+  if (side === "front") return { Icon, text: `moved to the front ${who}` };
   const other = moved?.job_id ? shortId({ job_id: moved.job_id }) : null;
-  if (!other || (side !== "before" && side !== "after")) return { Icon: Hand, text: "placed by hand" };
+  if (!other || (side !== "before" && side !== "after")) return { Icon, text: `placed ${who}` };
   const where = side === "before" ? "ahead of" : "behind";
-  return { Icon: Hand, text: moved?.in_line === false ? `moved by hand, in the place ${where} ${other}, which has left the line`
-                                                       : `moved by hand, just ${where} ${other}` };
+  return { Icon, text: moved?.in_line === false ? `moved ${who}, in the place ${where} ${other}, which has left the line`
+                                                 : `moved ${who}, just ${where} ${other}` };
 }
 
 // Where the quick lane puts a row. A quick row and one passed once lead; a row that is not
