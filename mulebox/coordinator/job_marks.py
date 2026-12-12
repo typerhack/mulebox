@@ -9,7 +9,8 @@
 A table and not new columns of `jobs`: an older mulebox ignores a table it does not know, so the
 store keeps its schema version, and the version before an upgrade still opens it when the upgrade
 goes back by itself (design.md, Upgrades on trial). A new column would raise the version, which
-that older mulebox refuses (migrate.SchemaTooNew).
+a mulebox before 1.109.13 refuses (migrate.SchemaTooNew); later ones open a store whose
+`readable_from` allows them (M23.13).
 """
 
 from __future__ import annotations
