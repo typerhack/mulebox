@@ -1680,6 +1680,42 @@ shown by `mulebox status` and its `--json` (`steered`); a change of the order ru
 a row too, with what was asked, in the `history` of `queue_rules` replies and the last line of
 `mulebox queue rules`. Like `job_marks`, a table of its own with no new schema version.
 
+## When a waiting job starts (M16.13, the user's ask, 2026-12-10)
+
+A waiting job said its place, the jobs ahead and how long it usually runs, never when it would
+start. Now every waiting row gets a start and an end estimate ("starts in about 18m, done in about
+25m"), and what would change it. Built in coordinator/start_estimate.py, read by `status`,
+`queue`, `--json` and the dashboard.
+
+- **Slot by slot.** The line is played forward on each node as the coordinator would grant it:
+  each slot is free when its running job is due to end (its start plus its usual length, or now
+  when it is past it); each waiting row, in line order (the order mode and its rules, line.py),
+  takes the first slot to come free on a node that could run it (`line.runnable_on`; a GitHub run
+  or a job sent `--on` only on its own node), and holds it for its usual length. A node running a
+  boosted job takes nothing until that job ends; a waiting upgrade takes the whole node for its
+  usual length. The figures are rounded to the minute and said "about".
+- **Never guessed.** A row with no usual length (fewer runs than `usual.MIN_RUNS`, or none) gets
+  no end, and every row that could only start after it gets no start: their answer says which job
+  ahead has no history (`unknown_ahead`), as the order rules say "no usual length yet". A paused
+  job, or one of a paused or held project, gets none, as it starts only when resumed.
+- **Left out, said so.** Job sizes, the quick place, the cluster's limit, branch locks and holds
+  that wait in line are not played: an estimate is about, never a promise. A slot of a node that
+  is offline, paused or resting counts as never free.
+- **What would change it.** `choices`, each with the start it would give: `boost` (moved ahead of
+  every waiting row that is not boosted, as job_control.py does; for an agent the skill says to ask
+  the user first, Who may boost), `elsewhere` (another online node that offers what the job needs
+  and has a slot free now, for a job sent `--on` a node), and for a GitHub run `github` (GitHub's
+  own runners, by the workflow's `runs-on`, which the project's agent proposes and never changes
+  unasked). The skill has the agent give them to the user when the start is far (15 minutes or
+  more), never pick one itself.
+- **GitHub's limit.** A GitHub run whose estimated end passes its time limit, counted from when
+  GitHub started its clock (views.github_clock, M16.12), is said likely to be cancelled
+  (`likely_cancelled`).
+- **The wire.** `estimate` on a queued job in `status` and `queue` replies: `start_s` and `end_s`
+  (seconds from the reply's `now`, absent when not known), `unknown_ahead` (job ids, at most 3),
+  `choices` (`kind`, `start_s`, `node` for `elsewhere`) and `likely_cancelled`. An older client
+  ignores it; an older coordinator sends none, and the client says nothing.
+
 ## Node settings (M23.9, M23.4, the user's ask, 2026-11-13)
 
 mulebox suggests how a node is set up and does that by default, and the owner decides: a node

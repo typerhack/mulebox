@@ -70,7 +70,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 38. Keep it current, in every session, before
+This skill was written for contract schema 39. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than 38, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -82,7 +82,8 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   code is the job's, or one of the codes the contract explains. One of those means the job
   never started: that is not a failed check, so do not go looking for a bug in the code.
 - **It says the project is not set up:** do not set it up unless the user asked. If they
-  did, follow section 2 of mulebox's `docs/agents.md`.
+  did, follow section 2 of mulebox's `docs/agents.md`
+  (https://github.com/typerhack/mulebox/blob/main/docs/agents.md).
 - **`mulebox` is not found, or a command exits 3:** stop and tell the user. Never fall back
   to running heavy commands on this machine. That rule matters most: it is what keeps the
   dev machine free.
@@ -273,6 +274,13 @@ Steering jobs:
   the command at their terminal, which asks their code (`order.code_needed`).
 - A node boosts one running job at a time: when you boost one, tell the user which job lost its
   boost (the command says it; `--json` has `boost_taken_from`).
+- A waiting job says when it should start and end (`estimate:` in `status` and `queue`;
+  `estimate` in `--json`, seconds from now): about, never a promise, and "not known" when a job
+  ahead has no usual length yet. When the start is 15 minutes or more away, tell the user and give
+  them its `choices` (`faster:` lines): boosted, it would start sooner (ask first, as above);
+  another node free now (`--on <node>`, only if they agree); for a GitHub run, GitHub's own
+  runners by the workflow's `runs-on`. Never pick one yourself. `likely_cancelled` on a GitHub
+  run means GitHub's time limit ends before the run would: say so and propose the fix above.
 - These rules bind you because you follow this skill. The dashboard is the user's and has no
   sign-in: never steer jobs or change the order rules through it, by browser or by its API.
   Every steering is kept with where it came from (`steered` in `mulebox status`).

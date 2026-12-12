@@ -77,7 +77,10 @@ from mulebox.common.status import STAGES
 #     boost, first and up only on the user's confirmation, and a third in a row of one project
 #     needs the user's 2FA code (boost.code_needed, `--code -` on stdin); the order rules are the
 #     user's: a change needs their code (order.code_needed)
-SCHEMA = 38
+# 39: a waiting job's `estimate` in status, queue and the queued event (M16.13): start_s, end_s,
+#     unknown_ahead, choices (boost, elsewhere, github) and likely_cancelled; the agent gives the
+#     choices to the user when the start is far, never picks one itself
+SCHEMA = 39
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -183,7 +186,9 @@ EVENTS = (
     "queued has position, waiting_for, running_ahead (the jobs on the machines now), "
     "branch_busy (the job holding this branch, which it waits for even with a free slot) and "
     "estimate_s (how long this job usually runs, from "
-    "its past runs; null when unknown; an estimate, not a promise, and not the time in line); "
+    "its past runs; null when unknown; an estimate, not a promise, and not the time in line) and "
+    "estimate, when the node can tell (start_s and end_s, seconds from now, absent when not "
+    "known; unknown_ahead, the jobs ahead with no usual length; choices; likely_cancelled); "
     "started has machine; finished has outcome, exit_code and duration_s",
     "finished also has stage, where a job that ended badly failed (null when not known), and "
     "stop_reason when its outcome is stopped; tests, keep and files when the job has them",
@@ -271,7 +276,7 @@ def _setting_text(project: dict[str, Any], name: str) -> str:
 def _project_text(project: dict[str, Any] | None) -> list[str]:
     if project is None:
         return ["No .mulebox.yml here: this project is not set up for mulebox yet.",
-                "Setup steps: mulebox's docs/agents.md, section 2."]
+                "Setup steps: section 2 of https://github.com/typerhack/mulebox/blob/main/docs/agents.md."]
     lines = [f"Project: {project['name']} (check-in every {project['timeout_min']} min)"]
     if project["install"]:
         lines.append(f"Install, only when what it depends on changed: {project['install']}")

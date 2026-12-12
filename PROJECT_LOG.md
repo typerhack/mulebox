@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.110.0 - 2026-12-12 - minor
+- M16.13: a waiting job says when it should start and end ("estimate: starts in about 18m, done in about 25m") in `mulebox status`, `mulebox queue`, their `--json` and the queued event. coordinator/start_estimate.py plays the line forward slot by slot from the running jobs' usual lengths; a job ahead with no history makes the start "not known" and is named, never guessed
+- With it, what would change it when the start is 15 minutes or more away (`faster:`): a boost and the start it would give, another node free now for a job sent `--on` a node, GitHub's own runners for a GitHub run; and a GitHub run whose estimated end passes its time limit is said likely to be cancelled
+- The skill (contract 39): the agent gives those choices to the user and never picks one itself
+- The skill and the contract point to the setup steps by their full link: an agent in another project has no `docs/agents.md` of mulebox's to open (seen in M19.2's trial)
+
 ## 1.109.14 - 2026-12-12 - patch
 - Roadmap: M23.13 done, a failed upgrade trial over a migrated store drilled on the real node; M19.2 done, an agent's `init` in a worktree; M16.12's `--once` trial recorded, a job waiting in GitHub's queue taken by a runner started only then, and lost by none stopped or killed
 
