@@ -1,7 +1,10 @@
 // One row of the Order window's levels: what it is by its icon, its name with what was typed
 // marked in it, one fact, and High, Normal or Low as a segmented choice; a level stored as
 // another number (the CLI takes -3 to 3) shows as that number and stays choosable. The choice
-// keeps to the row's right edge, also when it wraps under a long name.
+// keeps to the row's right edge, also when it wraps under a long name. The name never shrinks
+// below its column: with less room the choice goes under it, so a name breaks only at a space,
+// or inside one word too long for the column, such as a long branch; the fact goes to the next
+// line before the name breaks (M33.8).
 
 import { Folder, GitBranch, Workflow, type LucideIcon } from "lucide-react";
 import { useId } from "react";
@@ -28,8 +31,8 @@ export function LevelRow({ entry, typed, words, disabled, onChange }: Props) {
   return (
     <li data-level={entry.key} className="flex flex-wrap items-center justify-end gap-x-2 border-b border-line py-1">
       <i role="img" aria-label={KIND_WORDS[entry.kind]} title={KIND_WORDS[entry.kind]} className="inline-grid text-ink-2"><Icon aria-hidden className="size-icon-s" /></i>
-      <span id={id} className="mr-auto min-w-0 flex-1 basis-col-s font-medium break-words">
-        <span className={entry.kind === "branch" ? "font-mono text-sm" : undefined}><Name label={entry.label} typed={typed} /></span>
+      <span id={id} className="mr-auto shrink-0 grow basis-col-s font-medium break-words">
+        <span className={`inline-block max-w-full ${entry.kind === "branch" ? "font-mono text-sm" : ""}`}><Name label={entry.label} typed={typed} /></span>
         {note && <small className="num ml-2 text-sm font-normal text-ink-2">{note}</small>}
       </span>
       <Segmented small choices={levelChoices(entry.saved, words)} value={entry.value} labelledBy={id} disabled={disabled} onChange={onChange} />

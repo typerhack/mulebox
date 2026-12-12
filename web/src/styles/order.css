@@ -48,6 +48,10 @@
   .wait-fig { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); white-space: nowrap; }
   .wait-ctl { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-left: auto; }
   .wait-side > :empty { display: none; }
+  /* Words a folded row needs, as it has no headings; under the headings the figure stands alone
+     (M33.8), and "none yet" stands for "no usual yet". The headings are hidden from a screen
+     reader, so it still reads the words. */
+  .wait-col { display: none; }
   @variant @md {
     .wait-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; column-gap: var(--space-3); }
     .wait-list > *, .wait-list > ol > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
@@ -57,6 +61,9 @@
     .wait-list > .wait-heads { padding: var(--space-1) 0; border-bottom: 1px solid var(--border);
       font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--text-2); text-align: right; }
     .wait-list > .wait-heads > :first-child { grid-column: 3; }
+    .wait-list svg.wait-fold { display: none; }
+    .wait-list span.wait-fold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wait-list .wait-col { display: inline; }
   }
 
   /* The quick place: one more place on a machine, drawn narrower than a slot. */
