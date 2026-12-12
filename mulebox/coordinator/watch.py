@@ -26,8 +26,8 @@ from typing import BinaryIO
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError, decode
-from mulebox.coordinator import (api, attendance, leases, progress, queue, rerun, reuse, steps,
-                                 stuck_notices, usual)
+from mulebox.coordinator import (api, attendance, leases, line, progress, queue, rerun, reuse,
+                                 start_estimate, steps, stuck_notices, usual)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import CoordinatorError, NotFound
@@ -98,7 +98,8 @@ def _rows(store: Store, job_id: str, teller: stuck_notices.Teller, now: float) -
 
 def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout: BinaryIO,
           *, clock: Callable[[], float] = time.time,
-          sleep: Callable[[float], None] = time.sleep, poll_s: float = POLL_S) -> int:
+          sleep: Callable[[float], None] = time.sleep, poll_s: float = POLL_S,
+          cluster_slots: int = 1) -> int:
     """Stream the job until it is finished; return 0. Raises CoordinatorError up front
     (unknown job, bad fields) before anything is streamed."""
     job_id = v.job_id(msg.body)
@@ -140,7 +141,8 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
         if (job["state"], place, reason) != last:
             with store.read() as conn:
                 estimate = {**usual.estimate(job, usual.for_job(conn, job)),
-                            **running_ahead(conn, job)}
+                            **running_ahead(conn, job), **_start_estimate(conn, job, now,
+                                                                         cluster_slots)}
             send(MessageType.STATUS_OK, status_body(job, place, reason, **estimate, **failed))
             last = (job["state"], place, reason)
         number = attendance.check_in_number(job, now)
@@ -171,3 +173,11 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
                          lambda: send(MessageType.RESULT, result_body(job, **failed)), clock())
             return 0
         sleep(poll_s)
+
+
+def _start_estimate(conn, job: dict, now: float, cluster_slots: int) -> dict:
+    """`estimate` of a waiting job (start_estimate.py), as `status` gives it."""
+    if job["state"] != JobState.QUEUED:
+        return {}
+    return start_estimate.field_of(
+        start_estimate.for_line(conn, line.read(conn), now, cluster_slots), job)

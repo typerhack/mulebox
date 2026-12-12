@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.110.2 - 2026-12-12 - patch
+- M16.13: the queued event of `mulebox events` and the watch stream carry a waiting job's start estimate, as the contract says; it had only the job's usual length (found by Astra's review)
+- From away, a waiting job keeps its estimate's `choices`: the filter that leaves out the history's `choices` and the dashboard's address now does so only at the top of a reply
+
 ## 1.110.1 - 2026-12-12 - patch
 - The skill: a waiting job's choices go to the user also when its start is not known, each with the start the latest `status` gives (found by an agent trial on the real node, M16.13)
 
