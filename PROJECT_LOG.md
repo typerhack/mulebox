@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.111.2 - 2026-12-12 - patch
+- Design and roadmap: smart CI is the default with a switch to standard CI (M34.7, the owner's decision): a default in node settings and per project, on the node rather than in the workflow, taking effect at once
+
 ## 1.111.1 - 2026-12-12 - patch
 - Design and roadmap for one full gate per change set (M34, the owner's decision): agents test only what they changed while coding, ready branches go on a train with one full gate, and GitHub CI asks the node whether exactly those files passed; a pass bound to the files and recipe that ran; time saved in Statistics. Asked of Fable, Astra and Sol, with the node's history of the week as evidence
 - Roadmap: the start estimate ignores job sizes (M16.13); sized and unsized jobs together in the parking lot
