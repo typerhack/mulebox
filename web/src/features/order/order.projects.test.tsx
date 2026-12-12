@@ -125,6 +125,15 @@ describe("the Order window's project levels", () => {
     expect(low.isConnected).toBe(true);
   });
 
+  it("keeps a long name whole on one line, shown in full on hover", async () => {
+    const long = "example-org/a-repository-name-longer-than-any-row";
+    serve(rules(), [used(long, 1, HOUR)]);
+    const panel = await openPanel();
+    const name = await within(panel).findByTitle(long);
+    expect(name.className).toContain("truncate");
+    expect(name.textContent).toBe(long);
+  });
+
   it("treats a project named like a built-in property as any other", async () => {
     serve(rules(), [used("constructor", 0, 41 * DAY), used("toString", 2, HOUR), used("valueOf", 0, 50 * DAY)]);
     const panel = await openPanel();
