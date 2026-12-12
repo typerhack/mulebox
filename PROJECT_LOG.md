@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.110.1 - 2026-12-12 - patch
+- The skill: a waiting job's choices go to the user also when its start is not known, each with the start the latest `status` gives (found by an agent trial on the real node, M16.13)
+
 ## 1.110.0 - 2026-12-12 - minor
 - M16.13: a waiting job says when it should start and end ("estimate: starts in about 18m, done in about 25m") in `mulebox status`, `mulebox queue`, their `--json` and the queued event. coordinator/start_estimate.py plays the line forward slot by slot from the running jobs' usual lengths; a job ahead with no history makes the start "not known" and is named, never guessed
 - With it, what would change it when the start is 15 minutes or more away (`faster:`): a boost and the start it would give, another node free now for a job sent `--on` a node, GitHub's own runners for a GitHub run; and a GitHub run whose estimated end passes its time limit is said likely to be cancelled

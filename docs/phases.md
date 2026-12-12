@@ -246,6 +246,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       starts): coordinator/start_estimate.py plays the line forward slot by slot; `estimate` in
       `status`, `queue` and the queued event, said as `estimate:` and `faster:` lines; the skill
       (contract 39). Open: the dashboard (options to pick from first), the done-when.
+      Seen 2026-12-12 (1.110.0) on the real node with 2 running and 5 waiting: the first two
+      started 54 s and 62 s before their estimates; the next two 6 minutes early, as both jobs
+      ahead were cancelled by their agent at 4 minutes of a usual 9. A fresh agent with the skill
+      alone sent a job into that line, gave the user the start (not known, the job ahead named)
+      and the boost with what it would change, and asked before boosting. It found the skill
+      silent on an unknown start (fixed 1.110.1). Open: the dashboard.
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
