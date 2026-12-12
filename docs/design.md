@@ -327,7 +327,17 @@ and `order` (`by_hand`, `level`, `levels` with the rule each came from, `turn`, 
 `counted_as_s` for a row with no usual length, and `moved` for a pinned row), in `status`, `queue`
 and the dashboard, beside `waiting_for` and `running_ahead`, which still say why a job has not
 started. A moved row says so with no rule on too (`moved to the front by hand`, `moved by hand, just
-ahead of <job>`, or `... which has left the line, so in its place`). Aging is said in whole steps,
+ahead of <job>`, or `... which has left the line, so in its place`), and says who moved it, from
+its last move in the steering log (steer_log.py): `by Claude Code` when an agent asked (every
+job control carries the client's `by`, as a pause does), `on the dashboard`, or `by hand` for a
+person at a terminal; `order.moved.by` is `agent` (with `agent`), `dashboard` or `hand`, and the
+dashboard draws the agent's icon or the hand. A boosted row says `boosted by ..., goes first`
+(`order.moved.boost`), and an upgrade sent to go first is mulebox's own (`by: system`), never a
+hand. A waiting boosted job leads the rows moved to the front, whatever moved later, so no move
+by hand passes it (the owner's decision, 2026-12-12, after a boosted job was passed three
+times): `first` puts a job just behind the boosted ones, and as the first row that may run
+keeps its room on its node (sizes.py), nothing behind it starts there either, GitHub runs
+included (reservations.ahead). Aging is said in whole steps,
 not minutes, so a reason changes only when the order behind it can: the dashboard redraws on a
 changed reason, not every minute. With every rule at its default and nothing moved there is nothing
 to say beyond arrival, and the fields are absent.

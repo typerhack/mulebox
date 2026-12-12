@@ -19,7 +19,8 @@ The rules' order, each step breaking the ties of the one before:
 5. Arrival: `queued_at`, then `seq`.
 
 Moves by hand pin only the moved row (`pin_side`, `pin_job`, `pin_order`, set by line_moves.py):
-`front` goes before everything, `before` or `after` a job sits just ahead of or behind that
+`front` goes before everything, boosted rows first (a waiting boosted job is passed by no move
+by hand, the owner's decision 2026-12-12), `before` or `after` a job sits just ahead of or behind that
 job's place by the rules, whether that job is still in line, moved itself, or has left the line
 (then the pinned row takes its place). Every other row stays ordered by the rules, so a later
 rule change still applies to them. Rows pinned to one place keep their `pin_order` there.
@@ -40,7 +41,7 @@ from statistics import median_low
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import line_rules, line_why, quick_lane, usual
+from mulebox.coordinator import line_rules, line_why, quick_lane, steer_log, usual
 from mulebox.coordinator import store as st
 from mulebox.coordinator.line_rules import Rules
 from mulebox.coordinator.store import ACTIVE_STATES
@@ -236,13 +237,14 @@ def _ordered(conn: sqlite3.Connection, rows: list[dict[str, Any]], rules: Rules,
     for job_id, (side, anchor, _) in sorted(pins.items(), key=lambda item: item[1][2]):
         groups.setdefault((side, None if side == FRONT else anchor), []).append(job_id)
     by_id = {row["job_id"]: row for row in rows}
-    ids = list(groups.get((FRONT, None), []))
+    ids = sorted(groups.get((FRONT, None), []), key=lambda job_id: not by_id[job_id]["boost"])
     for slot in sorted(slots, key=lambda row: keys[row["job_id"]]):
         ids += groups.get((BEFORE, slot["job_id"]), [])
         if slot["job_id"] not in pins and slot["job_id"] in by_id:
             ids.append(slot["job_id"])
         ids += groups.get((AFTER, slot["job_id"]), [])
     out = [by_id[job_id] for job_id in ids]
-    texts = line_why.Context(rules, now, length, fill, turn, pins, by_id, lane)
+    texts = line_why.Context(rules, now, length, fill, turn, pins, by_id, lane,
+                             steer_log.last_moves(conn, list(pins)))
     why = {row["job_id"]: found for row in out if (found := texts.why(row))}
     return Line(out, why, pins, rules, lane, keys)

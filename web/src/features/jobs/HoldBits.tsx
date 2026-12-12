@@ -4,16 +4,22 @@
 // time used of its limit and the time left. Release is in its three dots and asks once more.
 // A hold is someone's choice, not a fault: its hand is drawn in ink, like frozen and paused.
 
-import { Hand, Timer, TriangleAlert } from "lucide-react";
+import { Timer, TriangleAlert } from "lucide-react";
 
 import { clockTime, timeLeft } from "../../lib/format";
-import { forText, holdNode, holdNote, holdTime, holdWhat, holder, quietText } from "../../lib/hold";
+import { forText, holdIcon, holdNode, holdNote, holdTime, holdWhat, holder, quietText } from "../../lib/hold";
 import type { Job } from "../../lib/types";
 import { useAge } from "../../state/live";
 import { WithCode } from "../../ui/Code";
 import { MeterBar } from "../../ui/Meter";
 import { Tip } from "../../ui/Tip";
 import { Elapsed, JobId } from "./JobBits";
+
+// Who holds it, as an icon: the agent's when an agent asked, else a person's hand (lib/hold.ts).
+function HoldIcon({ job, className }: { job: Job; className: string }) {
+  const Icon = holdIcon(job);
+  return <Icon aria-hidden className={className} />;
+}
 import { JobMenu, MoveButtons } from "./JobMenu";
 
 const FACTS = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2";
@@ -35,7 +41,7 @@ export function HoldCard({ job, total }: { job: Job; total: number }) {
       className="on-card flex min-w-0 flex-wrap items-start gap-3 rounded-m border border-line bg-surface-2 p-3">
       <Tip text="Held">
         <span role="img" aria-label="Held" className="mt-px inline-grid place-items-center text-ink-1">
-          <Hand aria-hidden className="status-icon size-icon-m" />
+          <HoldIcon job={job} className="status-icon size-icon-m" />
         </span>
       </Tip>
       <div className="grid min-w-0 flex-1 gap-1">
@@ -70,7 +76,7 @@ export function HoldRow({ job, total }: { job: Job; total: number }) {
       <span aria-label={`Position ${job.position ?? "-"}`} className="num min-w-4 text-right font-mono text-sm text-ink-2">{job.position ?? "-"}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <span className="inline-flex min-w-0 items-center gap-2">
-          <Hand aria-hidden className="status-icon size-icon-s flex-none text-ink-1" /><b className="font-semibold">Hold for {holder(job)}</b>
+          <HoldIcon job={job} className="status-icon size-icon-s flex-none text-ink-1" /><b className="font-semibold">Hold for {holder(job)}</b>
         </span>
         <span className="text-sm whitespace-nowrap text-ink-2">{holdWhat(job)}</span>
         {limit && (

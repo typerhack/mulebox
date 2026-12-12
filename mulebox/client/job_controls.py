@@ -91,7 +91,9 @@ def _jobs(ids: list[str]) -> str:
 
 
 def _control(args: argparse.Namespace) -> int:
-    said = actor.fields(args, f"job {args.job_id}") if args.action == "pause" else {}
+    who = actor.who()  # who moved or boosted it, said on its row (coordinator/line_why.py)
+    said = (actor.fields(args, f"job {args.job_id}") if args.action == "pause"
+            else {"by": who} if who else {})
     remote = connect()
 
     def call(code: dict) -> dict:

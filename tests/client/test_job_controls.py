@@ -2,9 +2,17 @@
 
 import json
 
+import pytest
+
 from mulebox.cli import build_parser
-from mulebox.client import attention, job_controls, owner_code
+from mulebox.client import actor, attention, job_controls, owner_code
 from mulebox.common.protocol import MessageType
+
+
+@pytest.fixture(autouse=True)
+def _nobody(monkeypatch):
+    """No agent and no dev machine known: the bodies below are exactly what each test names."""
+    monkeypatch.setattr(actor, "who", lambda *a, **kw: {})
 
 
 class Reply:
@@ -146,3 +154,11 @@ def test_a_node_that_refuses_the_probe_is_an_older_one(monkeypatch, capsys):
     assert args.func(args) == 0
     assert remote.sent == [{"job_id": "job-2", "action": "boost"}]
     assert "older than the rules" in capsys.readouterr().err
+
+
+def test_every_control_says_who_asks(monkeypatch, capsys):
+    """The node puts it on the row: "boosted by Claude Code" (coordinator/line_why.py)."""
+    who = {"agent": "Claude Code", "machine": "alice-mac", "from": "example-app"}
+    monkeypatch.setattr(actor, "who", lambda *a, **kw: who)
+    _, sent = run(monkeypatch, ["last", "job-2"], {"job_id": "job-2", "state": "queued", "position": 4})
+    assert sent == [{"job_id": "job-2", "action": "last", "by": who}]

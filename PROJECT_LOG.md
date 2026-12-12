@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.111.0 - 2026-12-12 - minor
+- A waiting row says who moved or boosted it: "boosted by Claude Code, goes first", "moved to the front on the dashboard", "moved by hand, just behind <job>"; every job control now carries the client's `by` (the agent and session, the dev machine), kept in the steering log, and the dashboard draws the agent's icon for an agent, the hand for a person and the boost for a boost; an upgrade sent to go first shows mulebox's own mark, not a hand (the owner's report: an agent's boost read as "moved to the front by hand")
+- A waiting boosted job leads every row moved to the front, whatever moved later: Move to the front puts a job just behind the boosted ones (the owner's decision, after a boosted job was passed three times by jobs moved to the front)
+- A hold an agent asked for shows the agent's icon on its card, its waiting row and its notice
+- An upgrade's waiting row shows how long an upgrade usually takes on its node, and counts in the line's usual total (it was left out from before upgrades kept their times)
 ## 1.110.3 - 2026-12-12 - patch
 - The skill, README, agents.md and install.md brought in line with mulebox as it is, after three reviews by Astra 6.3: the start estimate, who may steer, one boost per node, order modes and the `place:` line, GitHub's clock, the upgrade row, the notices panel; three contradictions in the skill settled (an existing `.mulebox.yml` changed only with the user, except a key `[config.invalid]` names; a branch reset only with the user's yes; `--on` another node only if they agree); exit 3 read as unreachable only with a mulebox error line, also in the contract; claims made exact (reuse within 24 hours, Compose containers kept 15 minutes after a failure, a hold up to 24 hours, a Mac's services start at login)
 - `mulebox setup`'s first job runs on any system (`os: any`), so a Mac-only install passes it

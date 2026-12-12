@@ -37,15 +37,40 @@ def part_text(part: dict[str, Any]) -> str:
     return f"waited {minutes(part['over'] * 60)} or more {sign}"
 
 
-def pin_text(row: dict[str, Any], side: str, anchor: str | None, in_line: bool) -> str:
+def who_text(move: dict[str, Any] | None) -> str:
+    """Who moved or boosted a row, from its last steering (steer_log.last_moves): an agent by
+    name, the dashboard, else a person by hand (a terminal, or a move from before 1.110.3)."""
+    move = move or {}
+    if agent := (move.get("by") or {}).get("agent"):
+        return f"by {agent}"
+    return "on the dashboard" if move.get("origin") == "dashboard" else "by hand"
+
+
+def pin_text(row: dict[str, Any], side: str, anchor: str | None, in_line: bool,
+             move: dict[str, Any] | None = None) -> str:
+    if side == "front" and row["kind"] == UPGRADE_KIND:
+        return ("a restart" if row.get("job") == "restart" else "an upgrade") + ", sent to go first"
+    who = who_text(move)
+    if row.get("boost"):
+        return f"boosted {who}, goes first" if side == "front" else f"boosted {who}"
     if side == "front":
-        return (("a restart" if row.get("job") == "restart" else "an upgrade") + ", sent to go first"
-                if row["kind"] == UPGRADE_KIND
-                else "moved to the front by hand")
+        return f"moved to the front {who}"
     where = "ahead of" if side == "before" else "behind"
     if in_line:
-        return f"moved by hand, just {where} {anchor}"
-    return f"moved by hand {where} {anchor}, which has left the line, so in its place"
+        return f"moved {who}, just {where} {anchor}"
+    return f"moved {who} {where} {anchor}, which has left the line, so in its place"
+
+
+def moved_by(row: dict[str, Any], move: dict[str, Any] | None) -> dict[str, Any]:
+    """`order.moved`'s who, for the dashboard's icon: `system` for an upgrade sent to go first,
+    else `agent` (its name), `dashboard` or `hand`; and `boost` when the row is boosted."""
+    if row["kind"] == UPGRADE_KIND:
+        return {"by": "system"}
+    agent = ((move or {}).get("by") or {}).get("agent")
+    who = ("agent" if agent else "dashboard" if (move or {}).get("origin") == "dashboard"
+           else "hand")
+    return {"by": who, **({"agent": agent} if agent else {}),
+            **({"boost": True} if row.get("boost") else {})}
 
 
 def seconds(value: float) -> str:
@@ -82,6 +107,7 @@ class Context:
     pins: dict[str, tuple[str, str | None, float]]
     in_line: dict[str, dict[str, Any]]
     lane: Lane | None = None  # the quick lane, when in force
+    moves: dict[str, dict[str, Any]] | None = None  # each pinned row's last steering (steer_log)
 
     def why(self, row: dict[str, Any]) -> dict[str, Any]:
         """`order` and `place_reason`; nothing for a row in arrival order with no rule on."""
@@ -107,8 +133,10 @@ class Context:
         if pin is not None:
             side, anchor, _ = pin
             in_line = anchor in self.in_line
-            order["moved"] = {"side": side, "job_id": anchor, "in_line": in_line or side == "front"}
-            return {"order": order, "place_reason": pin_text(row, side, anchor, in_line)}
+            move = (self.moves or {}).get(row["job_id"])
+            order["moved"] = {"side": side, "job_id": anchor, "in_line": in_line or side == "front",
+                              **moved_by(row, move)}
+            return {"order": order, "place_reason": pin_text(row, side, anchor, in_line, move)}
         if row["priority"]:
             return {"order": order, "place_reason": LEGACY_TEXT}
         return {"order": order, "place_reason": self._rules_text(row, parts, length)}

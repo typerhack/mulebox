@@ -4,7 +4,9 @@ The dashboard stays sign-in free and acts as the owner, and any program on a dev
 reach it (design.md, Who may boost), so what it did is at least visible later: each `pause`,
 `resume`, `first`, `up`, `down`, `last`, `boost`, `normal`, `cancel` and hold release that changed
 something keeps a row: the job, the action, its origin (`dashboard`, `owner` for the owner's ssh
-login, or `device <name>` for a dev machine's key; principal.origin) and when. `mulebox status`
+login, or `device <name>` for a dev machine's key; principal.origin), who asked when the client
+said (`detail.by`: the agent and session, the dev machine; pause_notes.clean_by) and when. A
+waiting row moved or boosted says by whom from its last such row (`last_moves`, line_why.py). `mulebox status`
 and its `--json` (`steered`) show a job's. A change of the order rules or a project's level keeps
 a row too, under the target `order_rules` with what was asked (`detail`); `queue_rules` replies
 give the last ones (`history`), and `mulebox queue rules` says the latest.
@@ -43,6 +45,30 @@ def record(conn: sqlite3.Connection, job_id: str, action: str, origin: str, at: 
                                                                             sort_keys=True)))
     conn.execute("DELETE FROM steer_log WHERE seq <= (SELECT MAX(seq) FROM steer_log) - ?",
                  (KEEP,))
+
+
+MOVES = ("first", "up", "down", "last", "boost")
+
+
+def last_moves(conn: sqlite3.Connection, job_ids: list[str]) -> dict[str, dict[str, Any]]:
+    """Each job's latest move or boost: `action`, `origin` and `by` (empty when not said)."""
+    if not job_ids:
+        return {}
+    marks = ", ".join("?" * len(job_ids))
+    rows = conn.execute(
+        f"SELECT job_id, action, origin, detail FROM steer_log WHERE seq IN (SELECT MAX(seq) "
+        f"FROM steer_log WHERE job_id IN ({marks}) AND action IN ({', '.join('?' * len(MOVES))}) "
+        f"GROUP BY job_id)", (*job_ids, *MOVES)).fetchall()
+    found = {}
+    for row in rows:
+        try:
+            detail = json.loads(row["detail"]) if row["detail"] else {}
+        except ValueError:
+            detail = {}
+        by = detail.get("by") if isinstance(detail, dict) else None
+        found[row["job_id"]] = {"action": row["action"], "origin": row["origin"],
+                                "by": by if isinstance(by, dict) else {}}
+    return found
 
 
 def of(conn: sqlite3.Connection, job_id: str) -> list[dict[str, Any]]:

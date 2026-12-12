@@ -2,11 +2,14 @@
 // row of kind `hold`, pinned to its node. It waits in line like a job and, once it has the
 // node, takes some of its slots or all of them until it is released or its time is up.
 
+import { Bot, Hand } from "lucide-react";
+
 import { clockTime, duration, plural } from "./format";
 import type { Job, Machine } from "./types";
 
 export interface Hold {
   slots: number;                 // 0: the whole node
+  agent?: string | null;         // the agent that asked for it; none: a person's
   for_s?: number | null;         // `--for`: the longest it may hold
   until?: number | null;         // once it holds: when the node goes back at the latest
   quiet_since?: number | null;   // its dev machine stopped renewing it then,
@@ -18,6 +21,8 @@ export interface HeldBy { job_id: string; client?: string | null; until?: number
 
 export const isHold = (job: Pick<Job, "kind">) => job.kind === "hold";
 export const holder = (job: Pick<Job, "client">) => job.client || "a dev machine";
+// A hold's icon: the agent's when an agent asked for it, else a person's hand.
+export const holdIcon = (job: Pick<Job, "hold">) => (job.hold?.agent ? Bot : Hand);
 export const holdNode = (job: Job) => job.pinned_worker ?? job.worker ?? "its node";
 export const holdWhat = (job: Job) => (job.hold?.slots ? plural(job.hold.slots, "slot") : "the whole node");
 
