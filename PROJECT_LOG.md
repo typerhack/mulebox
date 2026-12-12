@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.111.1 - 2026-12-12 - patch
+- Design and roadmap for one full gate per change set (M34, the owner's decision): agents test only what they changed while coding, ready branches go on a train with one full gate, and GitHub CI asks the node whether exactly those files passed; a pass bound to the files and recipe that ran; time saved in Statistics. Asked of Fable, Astra and Sol, with the node's history of the week as evidence
+- Roadmap: the start estimate ignores job sizes (M16.13); sized and unsized jobs together in the parking lot
+
 ## 1.111.0 - 2026-12-12 - minor
 - A waiting row says who moved or boosted it: "boosted by Claude Code, goes first", "moved to the front on the dashboard", "moved by hand, just behind <job>"; every job control now carries the client's `by` (the agent and session, the dev machine), kept in the steering log, and the dashboard draws the agent's icon for an agent, the hand for a person and the boost for a boost; an upgrade sent to go first shows mulebox's own mark, not a hand (the owner's report: an agent's boost read as "moved to the front by hand")
 - A waiting boosted job leads every row moved to the front, whatever moved later: Move to the front puts a job just behind the boosted ones (the owner's decision, after a boosted job was passed three times by jobs moved to the front)
