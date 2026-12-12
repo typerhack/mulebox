@@ -55,7 +55,7 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         msg = principal.stamp(caller, msg)
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
-                         poll_s=poll_s)
+                         poll_s=poll_s, cluster_slots=cluster_slots)
         reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
                                                       cluster_slots=cluster_slots,
                                                       dashboard=dashboard, caller=caller))
