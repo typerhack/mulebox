@@ -167,39 +167,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       boosted job ran there. Fixed 1.109.8. Open: a running GitHub run boosted by the owner while
       another job runs.
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
-- [~] M16.11 Order modes for the line (the user's ask, 2026-12-10). Seen on the real node: tiny
-      jobs, mostly GitHub CI (a scan of 5 s), wait minutes to hours behind long ones, and as
-      GitHub's `timeout-minutes` counts the wait in mulebox's line, a crowded line gets runs
-      cancelled (M16.10). The line is ordered by arrival by default; `shortest_first` only breaks
-      ties. Asked: modes to pick from, such as arrival (today's) and smart (smaller, faster jobs
-      first), maybe others; Fable's and Sol's opinions first, then the user's decision, then a
-      design note (starvation, jobs with no history, the reason line). With it a redesign of the
-      line order's UI, with M33.2 (the Order window): the mode, its settings and why each job
-      goes where it does, mockups to pick from first.
-      Decided 2026-12-10, after Fable's and Sol's opinions: no second ordering engine; three
-      choices over today's rules, Arrival (today's, still the default for a new install), Quick
-      jobs first (this node), Custom (the switches as now). Quick jobs first adds a quick lane: a
-      job with at least 3 past runs whose longest recent run is under the limit (60 s), never one
-      with no history; it passes a long job once, then the long job has the next turn; aging
-      stays. And beside, not only ahead (the user's pick): one extra small place per node, for
-      one quick job at a time, so a 5 s scan does not wait behind full slots; checked against
-      real use on the node before it is any default. Reasons in words ("quick lane: usually 5s"),
-      no scores. GitHub's own time limit: M16.12. Done when: on the real node, under the
-      mode the user picked, a short CI job waiting behind long ones starts ahead of them, the
-      dashboard in Edge and `mulebox queue` say why, and a long job still starts within its
-      bound.
-      Built 2026-12-10, with tests (backend and CLI; design.md, Order modes and the quick lane):
-      `mode` arrival, quick or custom over the rules (line_rules.py, stored apart for older
-      coordinators), the quick lane (quick_lane.py, a long job passed once), the quick place
-      (quick_place.py, for GitHub runs by their grant and agent jobs by a worker that knows it),
-      reasons in words, `mulebox queue rules --mode`. The Order window's UI waits for M33.2.
-      The UI built 2026-12-11 with M33.2, with tests: the choice in the Order window, the
-      reasons on a waiting row, the job in the quick place and the place on its machine. Open:
-      the done-when.
-      Seen 2026-12-12 (1.109.3) on the real node under the owner's Custom mode (quick lane and
-      quick place on): a quick drill job went ahead of a slow one ("quick lane: usually 3s") and
-      the slow one started right after; a quick job on a third branch ran in the quick place
-      beside two full slots. Open: the same with a short CI job, stopped by M16.15.
+- [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
 - [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
       2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
       wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30
