@@ -171,3 +171,31 @@ def test_remove_refuses_a_symlinked_runner(machine, paths, tmp_path):
         manage.remove(machine, "evil", TOKEN)
     assert (outside / "keep.txt").exists()
 
+
+
+def test_an_upgrade_rewrites_only_outdated_hook_scripts(machine):
+    """Only `runner add` writes them, so the worker's start brings them up to its version."""
+    folder = add(machine)
+    started = folder / "mulebox-hooks" / "started.sh"
+    assert layout.refresh_hooks(machine.paths) == []  # as this version writes them
+    started.write_text("#!/bin/sh\nold\n")
+    (machine.paths.runners / "place-1" / "hooks").mkdir(parents=True)  # an isolated runner's
+    assert layout.refresh_hooks(machine.paths) == [folder.name]
+    assert started.read_text() == layout.STARTED_SCRIPT and os.stat(started).st_mode & 0o100
+    assert not (machine.paths.runners / "place-1" / "mulebox-hooks").exists()
+
+
+def test_a_runner_that_cannot_be_rewritten_leaves_the_others_done(machine, monkeypatch):
+    first, second = add(machine), add(machine, name="build-2")
+    for folder in (first, second):
+        (folder / "mulebox-hooks" / "started.sh").write_text("#!/bin/sh\nold\n")
+    real, told = layout.write_file, []
+
+    def write(paths, path, text, mode=0o640):
+        if first.name in str(path):
+            raise OSError("read-only")
+        real(paths, path, text, mode)
+
+    monkeypatch.setattr(layout, "write_file", write)
+    assert layout.refresh_hooks(machine.paths, lambda name, exc: told.append(name)) == [second.name]
+    assert told == [first.name]

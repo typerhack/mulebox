@@ -249,7 +249,16 @@ Slots:
   `Cancellation/Shutdown message received` in the runner's diary and kills the job process five
   minutes later. So the hook reads its job's own diary as it waits (runners/cancel_watch.py: the newest when
   it starts, never an older job's) and, on that line, releases its reservation as cancelled and
-  exits 1 (`hook.cancelled`), also when a slot was just granted. And before it writes the reservation file, it releases a reservation the
+  exits 3 (`hook.cancelled`, layout.CANCELLED_EXIT), also when a slot was just granted. On 3 the
+  hook's script fails without killing the job process, which is ending the job already: killed,
+  the job never reports its end, and GitHub holds the runner from its next job until its five
+  minutes pass (an isolated runner's answer carries `cancelled`, to the same end). So a cancelled
+  run's `if: always()` and `cancelled()` steps run without a slot, as on any runner of GitHub's:
+  the owner's choice (2026-12-12) over a runner held five minutes after every cancel. Only a whole
+  line of the runner's own counts as the cancel (its time and `INFO Worker` first), never the job's
+  text in the diary, which would let a job end its wait at will. The worker's
+  start rewrites a host runner's hook scripts that differ from its version's (layout.refresh_hooks),
+  so an upgrade reaches the next job. And before it writes the reservation file, it releases a reservation the
   file still names from an earlier job as interrupted, retrying a lost link first (runners/hook_leave.py): a runner runs one
   job at a time, and supervision alone would keep that row alive while the runner's next job
   runs, holding back every job behind it (M16.15).

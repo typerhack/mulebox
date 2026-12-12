@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.7 - 2026-12-12 - patch
+- M16.15 follow-up: a run GitHub cancelled while it waited ends at once and its runner takes the next run. Seen on the real node with 1.109.5: the row left the line in 6 s, but the hook's script then killed the job's process, so the job never reported its end and GitHub gave the runner nothing for its 5-minute cancel timeout. The hook now exits 3 on a cancel (`layout.CANCELLED_EXIT`), and both scripts, the host's and an isolated runner's, let that job end; every other failure is still killed
+- The owner's choice: a cancelled run's `if: always()` and `cancelled()` steps run without a slot, as on any GitHub runner, rather than a runner held 5 minutes after every cancel
+- Sol's review fixed: only a whole line of the runner's own counts as the cancel (its time and `INFO Worker` first), as the diary holds the job's own text, which could otherwise end its wait and skip the kill; a runner whose hook scripts cannot be rewritten no longer stops the others
+- The worker's start rewrites a host runner's hook scripts that differ from its version's (`layout.refresh_hooks`): only `runner add` wrote them, so an upgrade never reached them
+
 ## 1.109.6 - 2026-12-12 - patch
 - M33.8 follow-up: a level's name in the Order window is never broken, not even inside one long word; it keeps one line, its High, Normal, Low go under it, and a name longer than the whole row ends in an ellipsis with the full name on hover. Seen on the deployed dashboard, where repository names such as `example-org/example-app` broke in two
 
