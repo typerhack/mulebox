@@ -19,7 +19,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
                                  run_limits, runner_api,
-                                 setting_asks, sizes, stats_api, steer_log, steer_rules, steps,
+                                 setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof,
                                  upgrades, usage_api, usual, worker_api, workers)
 from mulebox.coordinator import store as st
@@ -189,7 +189,10 @@ def status(req: Request) -> Message:
         kept = rerun.status_fields(conn, job, req.now)
         moved = progress.for_job(conn, job, rows, req.now, typical)
         steered = steer_log.of(conn, job["job_id"])
+        found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
+                 if place is not None else {})
     return req.reply(MessageType.STATUS_OK, {
+        **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved), **kept,
@@ -232,12 +235,13 @@ def queue_list(req: Request) -> Message:
     with req.store.read() as conn:
         limits = attendance.read_limits(conn)
         order = line.read(conn, req.now)
+        found = start_estimate.for_line(conn, order, req.now, req.cluster_slots)
         # Only for a person's view of the queue: a feedback scrub wants every name it can get.
         since = fresh_day.since(req.now) if v.flag(req.body, "fresh_day") else None
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
-                 **order.explain(job)}
+                 **order.explain(job), **start_estimate.field_of(found, job)}
                 for job, pos in queue.listing(conn, limit, order, since)]
     news: dict[str, Any] = {}
     if project:

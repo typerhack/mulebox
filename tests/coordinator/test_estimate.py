@@ -100,3 +100,23 @@ def test_the_watch_stream_carries_it(store, staging):
         pass
     assert b'"estimate_s":100.0' in out.getvalue()
 
+
+
+def test_status_and_queue_say_when_a_waiting_job_starts(store, staging):
+    """M16.13: wrk-a, one slot, runs a job of usual 100 s since 1000; two wait behind it, the
+    last with no history of its own."""
+    for _ in range(3):
+        past_run(store, staging, 100.0)
+    running = queued(store, staging)
+    claim = api.handle(store, staging, request(
+        "claim", worker="wrk-a", capabilities=[], free_slots=1), 1000.0, cluster_slots=1).body
+    assert claim["job_id"] == running
+    second, third = queued(store, staging), queued(store, staging, job="test")
+    body = api.handle(store, staging, request("status", job_id=second), 1010.0,
+                      cluster_slots=1).body  # within its node's check-in, so it counts as up
+    assert body["estimate"] == {"start_s": 90, "end_s": 190}
+    rows = {row["job_id"]: row for row in api.handle(
+        store, staging, request("queue"), 1010.0, cluster_slots=1).body["jobs"]}
+    assert rows[second]["estimate"] == {"start_s": 90, "end_s": 190}
+    assert rows[third]["estimate"]["start_s"] == 190 and "end_s" not in rows[third]["estimate"]
+    assert "estimate" not in rows[running]

@@ -242,6 +242,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       (contract 38); Sol's three reviews fixed, a key's jobs stamped with its fingerprint. The
       dashboard stays the owner's and unguarded (the owner's decision), every steering kept with
       its origin (steer_log.py). Open: the start estimate (after M16.11), the done-when.
+      The start estimate built 2026-12-12 (1.110.0), with tests (design.md, When a waiting job
+      starts): coordinator/start_estimate.py plays the line forward slot by slot; `estimate` in
+      `status`, `queue` and the queued event, said as `estimate:` and `faster:` lines; the skill
+      (contract 39). Open: the dashboard (options to pick from first), the done-when.
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
