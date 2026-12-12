@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.4 - 2026-12-12 - patch
+- Roadmap: M33.1, M33.2, M33.3 and M16.10 done, checked on the real node and the deployed dashboard; M16.9 (agent jobs), M16.11 (agent jobs), M16.12 (the wait line), M32.5, M33.6 and M33.8 seen in part, with what is left
+- Roadmap: M16.15, a run cancelled on GitHub while it waits stays first in line and holds back the jobs behind it (found in the drill: real jobs waited about 8 minutes)
+
 ## 1.109.3 - 2026-12-12 - patch
 - M33.8 fixed: in the Order window a level's name keeps at least 150px and breaks only between words (the GitHub row read "Every GitHub ru / n"; "drill-compose- / 08"); its High, Normal, Low go under it when narrow
 - M33.8 fixed: under "Usually runs" and "Waited" a waiting row shows the figure alone ("3m 10s", "none yet", "9m 14s"), with no icon and no repeated word, the words kept for a screen reader; a folded row keeps "usually" and "waiting"
