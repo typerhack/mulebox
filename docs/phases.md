@@ -713,6 +713,17 @@ work); M33.4 also asks Sol.
       dev machine), since when and Release. Open: a Storage question and the line kept in sight.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
+- [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A clinic-manager-suite `guards`
+      job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
+      output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores
+      0.0": no stage, no sign of output, no progress (one past run, too few for an estimate).
+      `mulebox status` had it all: "stage command, last output 1s ago, job CPU 0% of a core",
+      and the last line. The tests really use little CPU; the card just never says the job is
+      alive. Fix: when a card has no progress to show, it says the stage and when output last
+      came (with the last line, redacted, as `status` gives it), and a job using almost no CPU
+      while it writes reads as working, not stalled (with M16.14's "boosted, using what it
+      asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
+      running job with no progress estimate and little CPU shows its stage and recent output.
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
