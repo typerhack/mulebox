@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.109.5 - 2026-12-12 - patch
+- M16.15 fixed: a GitHub run cancelled while it waits for a slot leaves the line within seconds. GitHub never tells the started hook, so the hook reads the cancel in its job's own runner diary (runners/cancel_watch.py) and releases as cancelled, also when a slot was just granted (`hook.cancelled`); a runner's next job ends a reservation the last one left (runners/hook_leave.py). Found in a drill, where a dead row first in line held real jobs of two projects for about 8 minutes
+- Sol's two reviews fixed: the earlier reservation's release retried on a lost link before its file is replaced and kept when the hook gives up; a cancel before the hook began counts; the whole diary read before a grant is taken
+
 ## 1.109.4 - 2026-12-12 - patch
 - Roadmap: M33.1, M33.2, M33.3 and M16.10 done, checked on the real node and the deployed dashboard; M16.9 (agent jobs), M16.11 (agent jobs), M16.12 (the wait line), M32.5, M33.6 and M33.8 seen in part, with what is left
 - Roadmap: M16.15, a run cancelled on GitHub while it waits stays first in line and holds back the jobs behind it (found in the drill: real jobs waited about 8 minutes)

@@ -4,7 +4,10 @@
 by the CLI) has let the job in. It sends `reserve`, stores the job id in the
 runner folder, then sends `acquire` every 2 s until the slot is granted, printing the
 queue position at most every 30 s. It gives up after MULEBOX_HOOK_TIMEOUT_MIN minutes
-(default 120): it cancels the reservation and exits 1, which fails the GitHub job.
+(default 120): it cancels the reservation and exits 1, which fails the GitHub job. GitHub tells
+the runner, never the hook, when it cancels a waiting run, so the hook reads that in the
+runner's diary (cancel_watch.py) and leaves the line at once (`hook.cancelled`); and as it
+reserves it ends a reservation an earlier job left in the runner's file (hook_leave.py, M16.15).
 
 Both give the runner's workspace back to its user (workspace_repair.py): `started` once the slot
 is granted, before the checkout, and `completed` before it releases the slot, whatever the job's
@@ -40,7 +43,9 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.runners import (
+    cancel_watch,
     diary,
+    hook_leave,
     hook_workspace,
     job_timeout,
     reservation_file,
@@ -173,6 +178,7 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
     except MuleboxError as exc:
         return _failed(out, f"cannot reserve a build slot: {exc}")
     hook_workspace.mark(run_window.close_open, paths, gh.runner)  # a run before whose end never came
+    watch = cancel_watch.CancelWatch(reservation_file.runner_dir(paths, gh.runner))
     limit = job_timeout.read(env, paths)  # GitHub's own limit, which counts the wait (M16.12)
     reserve = request(MessageType.RESERVE, worker=worker, repository=gh.repository,
                       job=gh.job, run_id=gh.run_id, run_attempt=gh.run_attempt,
@@ -186,6 +192,7 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
     # finds its reservation (reservations.default_key).
     job_id: str | None = None
     noticed_at: float | None = None
+    filed = False  # the reservation file names this job, an earlier one's row ended first
     while True:
         try:
             if job_id is None:
@@ -193,7 +200,10 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
                 if _refused(reply):
                     return _refusal(out, "reservation", reply)
                 job_id = reply.body["job_id"]
+            if not filed:  # a lost link retries this before the file forgets the earlier job
+                hook_leave.give_up_earlier(link, paths, gh.runner, job_id, _says(out))
                 reservation_file.write(paths, gh.runner, job_id)
+                filed = True
             reply = link.call(request(MessageType.ACQUIRE, job_id=job_id))
         except LinkError as exc:
             LOG.warning("coordinator unreachable, retrying: %s", exc)
@@ -204,13 +214,18 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
             if _refused(reply):
                 return _refusal(out, "slot", reply)
             state = reply.body.get("state")
+            if state != JobState.FINISHED and watch.cancelled():  # also with a slot just granted
+                code = _failed(out, "GitHub cancelled the run while it waited for a build slot; "
+                                    "its place in line is given up", "hook.cancelled")
+                hook_leave.let_go(link, paths, gh.runner, job_id, Outcome.CANCELLED)
+                return code
             if state == JobState.RUNNING:
                 _say(out, f"build slot granted ({job_id})")
                 budget = max(0.0, min(workspace_repair.START_BUDGET_S, deadline - clock()))
                 if not hook_workspace.repair(paths, gh.runner, worker, _says(out), docker, budget):  # before checkout
                     code = _failed(out, "the runner's workspace is not ready for the checkout",
                                    fix=hook_workspace.HELPER_FIX)
-                    _let_go(link, paths, gh.runner, job_id, Outcome.FAILED)  # no completed hook
+                    hook_leave.let_go(link, paths, gh.runner, job_id, Outcome.FAILED)  # no completed hook
                     return code
 
                 hook_workspace.mark(run_window.begin, paths, gh.runner, gh.run_id)  # the run starts now
@@ -235,17 +250,7 @@ def _give_up(link: CoordinatorLink, paths: NodePaths, runner: str, job_id: str |
     _failed(out, f"gave up waiting for a build slot after {minutes:g} minutes ({TIMEOUT_ENV})",
             "hook.timeout")
     if job_id is not None:
-        _let_go(link, paths, runner, job_id, Outcome.CANCELLED)
-
-
-def _let_go(link: CoordinatorLink, paths: NodePaths, runner: str, job_id: str,
-            outcome: Outcome) -> None:
-    """End the reservation and remove its file, from a started hook that fails the job."""
-    try:
-        link.call(request(MessageType.RELEASE, job_id=job_id, outcome=outcome.value))
-        reservation_file.remove(paths, runner)
-    except (MuleboxError, OSError) as exc:
-        LOG.warning("could not end reservation %s: %s", job_id, exc)
+        hook_leave.let_go(link, paths, runner, job_id, Outcome.CANCELLED)
 
 
 def completed(env: Mapping[str, str], link: CoordinatorLink, paths: NodePaths, *,

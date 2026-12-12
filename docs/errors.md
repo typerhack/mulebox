@@ -211,6 +211,7 @@ it does not help. An error with no code:
 | `hook.refused` | 1 | the coordinator refused the runner's slot | `mulebox queue` and `mulebox machine list` show what the node holds; re-run the job | you |
 | `hook.ended` | 1 | the runner's reservation ended before it got a slot | re-run the job on GitHub; `mulebox queue` shows what ended it | you |
 | `hook.timeout` | 1 | the runner waited too long for a build slot | `mulebox queue` shows what holds the slots; raise MULEBOX_HOOK_TIMEOUT_MIN if it should wait longer | you |
+| `hook.cancelled` | 1 | GitHub cancelled the run while it waited for a build slot | nothing to do: its place in line was given up; GitHub's `timeout-minutes` counts the wait, so set it with the queue in mind | you |
 
 ## A fault in mulebox
 

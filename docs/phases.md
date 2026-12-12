@@ -230,7 +230,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       and `status`. Found there: the figure starts when the hook reserves, about 20 s after
       GitHub started the clock; and a run of timeout-minutes 2 that waited in the started hook
       was cancelled by GitHub only 7m 13s after it was sent. Open: the `--once` trial.
-- [ ] M16.15 A run cancelled on GitHub while it waits stays first in line (found in a drill,
+- [~] M16.15 A run cancelled on GitHub while it waits stays first in line (found in a drill,
       2026-12-12, 1.109.3). A drill run cancelled by GitHub at 07:59:39 kept its waiting row;
       the same runner took the next run of its repository at once, and supervision
       (runners/supervise.py) holds a reservation alive while the runner's `Runner.Worker` lives,
@@ -243,6 +243,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       troubleshooting entry. Done when: on the real node, a drill run cancelled on GitHub while
       it waits leaves the line within a minute, also when the runner takes the next run at once,
       and jobs behind it start.
+      Built 2026-12-12 (1.109.5), with tests and two reviews by Sol (interfaces-m3.md;
+      runners/cancel_watch.py, hook_leave.py; troubleshooting.md): the waiting hook reads GitHub's
+      cancel in its job's own diary and releases as cancelled (`hook.cancelled`), the next job's
+      hook ends a reservation the last one left. Open: the done-when.
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
       (`estimate_s`), not when it will start. Every waiting job gets a start and an end estimate
