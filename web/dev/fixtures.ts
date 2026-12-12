@@ -62,7 +62,6 @@ export function makeQueue() {
                                client_os: null, exit_code: null,
                                ci_result: { outcome: "failed", step: "Build site", message: "Process completed with exit code 1." } }),
     done("D00004", "cancelled", { job: "e2e", branch: "feature/login", exit_code: null }),
-    done("D00005", "passed", { kind: "upgrade", branch: "0.96.0", project: null, job: null }),
   ];
   return { running, queued, recent };
 }

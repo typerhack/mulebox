@@ -101,7 +101,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | --- | --- | --- |
 | 0 / job's code | the job ran; read its output like a local run | fix the code if it failed |
 | 2 | config or usage error (`.mulebox.yml`, not in a git worktree, no commit yet) | fix the config |
-| 3 | node unreachable, or the live view lost the connection | tell the user; if a job id was printed, `mulebox wait <id>` later |
+| 3 | node unreachable, or the live view lost the connection, with a `mulebox: error [...]` line (a project's own command can exit 3 too: that is a failed check) | tell the user; if a job id was printed, `mulebox wait <id>` later |
 | 4 | the node refused the request, for example no machine offers what `needs` asks for | read the message; tell the user |
 | 5 | the job could not start (toolchain would not install, compose file refused, images out of reach on the network), so no project code ran | not a failed check: read the reason in the log; `mulebox doctor` checks most causes. A fault of the node's own already sent it back in line once; `mulebox machine list` shows what is wrong there and the fix |
 | 8 | the command passed, but did not prove its tests ran: a runner ran none, or fewer than the last pass on the branch, else the default branch (section 1b) | a real failure: fix the tests; if they were removed on purpose, `mulebox check --fewer-tests "<why>"` |
@@ -132,7 +132,8 @@ Every code, by area, with its default fix and whether the fix is yours or the us
   node, is refused at once if no node has that name or it lacks what the job needs (exit 4), and
   only a result from that node counts as already tested.
 - **Long jobs run detached.** `mulebox check --detach` uploads the snapshot, prints the job
-  id on stdout and exits; the upload has to finish first, the queueing does not. No job depends
+  id on stdout and exits (with `github_status: true` it posts no GitHub status, nor does
+  `--from-stage`: run the attached `check` in the background when the status matters); the upload has to finish first, the queueing does not. No job depends
   on your session: one whose client went away, attached or not, runs to its end, and its result
   waits for you. `mulebox wait <job-id>` returns what an attached
   `check` would have: the same log on stdout, the same failure summary and the same exit
@@ -159,8 +160,9 @@ Every code, by area, with its default fix and whether the fix is yours or the us
   `waiting_for` is set only when nothing can run the job; a job simply in line has `running_ahead`,
   the jobs on the machines now. When every node for it rests (design.md, A node that rests),
   `waiting_for` says what is wrong on each and the fix, such as "build-1 is resting: 1.2 GB free
-  ...; free space on build-1: `mulebox storage clean` ...": send the job `--on` another node that
-  offers what it needs if there is one, tell the user the rest (the fix is theirs), and after a fix run
+  ...; free space on build-1: `mulebox storage clean` ...": tell the user, with another node
+  that offers what it needs if there is one (`--on <node>` only if they agree) and the fix,
+  which is theirs, and after a fix run
   `mulebox machine check <node>`, so the node takes the job at once. A job its node could not set
   up goes back in line once by itself, with a line in its log; that is not your code.
   `estimate_s` needs 3 past passed runs. A `stage` event comes as the job enters each stage. Ignore events and keys you do not know. In `finished`, `stage`
@@ -185,7 +187,10 @@ Every code, by area, with its default fix and whether the fix is yours or the us
 - Jobs wait in one queue shared by every project and by GitHub Actions. Waiting is normal;
   do not cancel and resubmit to "speed it up". While queued, `check` prints its position and,
   once a job has at least 3 passed runs with stage rows, an estimate of how long it runs once
-  started (the median of its last 20 with the same command). There is no estimate of the time in line. At position 2 or later,
+  started (the median of its last 20 with the same command). `status` and `queue` also say when
+  it should start and end (`estimate:`; `estimate` in `--json`: `start_s`, `end_s`, the jobs
+  ahead with no usual length in `unknown_ahead`, and `choices` that would bring it forward),
+  played from the running jobs and the usual lengths of those ahead. At position 2 or later,
   or for a job that usually takes 5 minutes or more, it suggests `--detach` for next time. A
   line such as
   `queued, position 1; waiting: no node for this job is online` is different:
@@ -375,8 +380,8 @@ on several nodes, and come back as one result:
 - `keep:` applies to every shard; a shard that makes none of it says it kept nothing. Only files
   a job wrote or changed are kept, never one an earlier run left in the node's folder.
 - `mulebox check test --shard api` runs one shard alone, as a job `test:api` in the same folder
-  the group gives it, to work on one failure. `--from-stage` and `--take` are for one job: use
-  them with `--shard`.
+  the group gives it, to work on one failure. `--from-stage` is for one job: use it with
+  `--shard`. `--take` is `mulebox run`'s only.
 - A sharded check always runs: it is never answered from an earlier result.
 
 ## 2. Setting up a project (`.mulebox.yml`)
@@ -389,7 +394,8 @@ and pull requests.
    workflow in `.github/workflows/`. Find: the one command that is the full gate, the
    install step, the Node/pnpm (or other) versions, the services it needs (database,
    Docker), and the environment variables CI sets.
-2. **Write `.mulebox.yml`** in the repository root. `mulebox init` writes a first version from
+2. **Write `.mulebox.yml`** in the repository root (a project's existing one you change only
+   with the user, except a key `[config.invalid]` names). `mulebox init` writes a first version from
    the project's files, and `mulebox init --print` shows it without writing; then correct it
    with what step 1 found. It takes the compose files and the Node version the project's CI uses
    (`.github/workflows/`), and runs Composer and PHP tests in the compose service built from that
@@ -406,7 +412,7 @@ toolchain:                      # exact versions, quoted; node, pnpm, go, uv, py
   # uv: "0.13.13"               # with UV_PYTHON naming it, and uv downloads no other Python
   # bun: "1.4.5"                # from packageManager or this computer's bun
   # xcode: "16.2"               # Mac nodes only; the node must have it, a job never installs it
-                                # anything else (python, php) is refused: the node's own is used
+                                # anything else (php, ruby) is refused: the node's own is used
 needs: []                       # worker capabilities, e.g. [playwright]
 env:                            # throwaway CI values only, never real secrets
   CI: "1"
@@ -441,7 +447,8 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
    `os:` says which nodes may run the project's jobs. Without it a job runs only on a Linux
    node, or a Mac node when it needs `xcode` or `simulator`, as a project's folder set up on one
    system does not run on the other. `os: any` for a project that runs the same on both. A job
-   no online node fits is refused at once (exit 4) with the system it needs.
+   no node offers the system for is refused at once (exit 4) with the system it needs; one whose
+   node is offline only waits in line for it.
 
    `github_status: true` makes `mulebox check` post its result as the commit status
    `mulebox/<job>` (`success`, `failure`, or `error` when the job gave no result), so a pull
@@ -520,8 +527,8 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
    - **A branch keeps its folder.** Jobs of a branch run in one folder on the node, with
      the project's ignored files kept between them. Only one job of a branch runs at a time.
      `mulebox projects` shows the folders and sizes. If a job only fails or passes because of what
-     an earlier job left there, `mulebox project reset <project> --branch <name> --yes` starts that
-     branch clean. Leave `mulebox project clean` to the user.
+     an earlier job left there, `mulebox project reset <project> --branch <name>` lists what goes
+     on every node; with the user's yes, `--yes` starts that branch clean. Leave `mulebox project clean` to the user.
    - **Generated files that go out of date start fresh.** A tool's output kept in the folder can
      describe code that is gone: Next.js's `.next/types` for a removed route makes the type check
      fail on code that no longer exists. Name such paths in `fresh:` (files or folders, no
@@ -578,12 +585,12 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
 Run builds, type checks, lint and tests through mulebox, never directly on this machine:
 
 - full gate: `mulebox check`, or `mulebox check --detach` for a long run, then
-  `mulebox wait <job-id>`
+  `mulebox wait <job-id>` (a detached check posts no GitHub status)
 - one job from `.mulebox.yml`: `mulebox check <job>`
 - one-off command (single test file, script): `mulebox run -- <cmd...>`
 
-Keep git, search, reading files and diffs local. If mulebox is unreachable (exit 3), stop
-and tell the user instead of running the command locally. `mulebox contract` prints how
+Keep git, search, reading files and diffs local. If mulebox cannot reach the node (exit 3 with a
+`mulebox: error` line), stop and tell the user instead of running the command locally. `mulebox contract` prints how
 this project works with mulebox.
 ```
 
@@ -949,9 +956,10 @@ with its details kept out.
 - Do not put real secrets, real hosts or personal paths into `.mulebox.yml` or workflows.
 - Do not use or modify databases that already exist on the node.
 - Do not cancel other people's jobs.
-- Do not steer the line or the nodes (`pause`, `resume`, `first`, `up`, `down`, `last`, `boost`,
-  `normal`, `machine drain|resume|config`, `project pause|resume`, `storage clean`) unless your
-  user asks; when a waiting reason or a fix names one, tell the user. When asked, give
+- Your own jobs (sent from this dev machine) you may cancel, `pause`, `resume`, move `down` or
+  `last`, and end their boost (`normal`) yourself. Do not otherwise steer the line or the nodes
+  (`first`, `up`, `boost`, another's job, `machine drain|resume|config`, `project pause|resume`,
+  `storage clean`) unless your user asks; a boost or `first` needs their yes to that question; when a waiting reason or a fix names one, tell the user. When asked, give
   `--reason "<what for, how long>"` (required for an agent on `pause`, `machine drain`,
   `project pause` and `hold`): your agent name, session, dev machine and project are recorded
   beside it, and shown wherever the pause holds work up.

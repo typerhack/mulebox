@@ -21,16 +21,20 @@ codes, error codes and rules; this skill adds how to work with them.
 
 Use `mulebox contract --json` if you want to read it with a tool.
 
-If a project has no `.mulebox.yml`, `mulebox init` writes a first version from its files. Read
-what it prints, and correct the file. If `mulebox contract` itself fails with `[config.invalid]`,
-the file has a mistake: the message names the key and what is allowed. Fix that key, then run
-the contract again; tell the user what you changed.
+If a project has no `.mulebox.yml` and the user asked you to set it up, `mulebox init` writes a
+first version from its files. Read what it prints, and correct that new file. A `.mulebox.yml`
+that is already there you change only with the user (below), with one exception: if `mulebox
+contract` itself fails with `[config.invalid]`, the file has a mistake, and the message names
+the key and what is allowed. Fix that key alone, run the contract again, and tell the user what
+you changed.
 
 Remote access (working away from home through a relay) starts with pairing a dev machine. You
 may run `mulebox remote list`, `mulebox remote status` (both `--json`) and `mulebox remote revoke
 <name>` alone: revoking lowers exposure. Pairing (`mulebox remote pair`, at home, at a terminal,
 with the user's authenticator app) and any 2FA code need the user: never ask for a code unless
-they want that action, and a code they give you (`--code`) is for that one action. An error
+they want that action, and a code they give you (`--code`) is for that one action. For remote
+access (`remote.code_needed`, away mode) the user may give you the code to pass; a code to boost
+or to change the order rules they type themselves at their terminal (Steering jobs, below). An error
 `remote.code_needed`, `remote.revoked` or `remote.trust_expired` is for the user: tell them.
 Away from home, a paired dev machine reaches the node through the relay by itself for the job
 commands: run, follow, cancel, fetch (its own jobs' files only) and the queue read (stderr says
@@ -72,7 +76,7 @@ It uploads nothing, and finds what a job would fail on.
 
 This skill was written for contract schema 39. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 38, run `mulebox skill update`, then read the
+its first line gives a schema higher than 39, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -84,9 +88,13 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
 - **It says the project is not set up:** do not set it up unless the user asked. If they
   did, follow section 2 of mulebox's `docs/agents.md`
   (https://github.com/typerhack/mulebox/blob/main/docs/agents.md).
-- **`mulebox` is not found, or a command exits 3:** stop and tell the user. Never fall back
-  to running heavy commands on this machine. That rule matters most: it is what keeps the
-  dev machine free.
+- **`mulebox` is not found, or it cannot reach the node** (exit 3 with a `mulebox: error [...]`
+  line, or an `error` object with `--json`; a project's own command can exit 3 too, which is a
+  failed check): stop and tell the user. Never fall back to running heavy commands on this
+  machine. That rule matters most: it is what keeps the dev machine free. The one exception:
+  away from home, the relay's `remote.session`, `remote.session_ended`, `relay.refused` and
+  `relay.unreachable` (also exit 3) mean run the same command again once or twice (a transfer
+  goes on where it stopped); if it still fails, stop and tell the user.
 
 ## Tests must show they ran
 
@@ -138,7 +146,10 @@ If your tool moves a long command to the background or stops it after a time lim
 
     mulebox check --detach
 
-It prints the job id once the job is queued; the job then runs without this session. Follow
+It prints the job id once the job is queued; the job then runs without this session. A project
+with `github_status: true` posts no GitHub status for a detached job, nor with `--from-stage`:
+when the commit's status matters (a required check), run the attached `mulebox check` as a
+background command instead. Follow
 it without its log:
 
     mulebox events --job <job-id> --json
@@ -269,6 +280,13 @@ Steering jobs:
   what it would change, and ask them to run the command themselves at their terminal
   (`mulebox boost <job>`), where mulebox asks for the code without showing it; a code works
   once. Or offer them the higher level for the project that the fix names.
+- The line's order mode is the user's: `arrival` (first come, first served), `quick` (a job
+  whose runs all took little goes ahead in the quick lane and may start in a node's quick place
+  beside the others) or `custom` (their own rules: levels, aging, the quick switches). Under
+  `quick` or `custom`, each waiting job's `place:` line (`place_reason`, with `order`, in
+  `--json`) says why it stands where it does; pass it on when the user asks why a job waits.
+  Under plain `arrival` only a job moved by hand has one: the rest are first come, first
+  served.
 - The order rules and project levels (`mulebox queue rules`, `mulebox project priority`) are
   the user's: you may read them. Propose a change; the user makes it on the dashboard or runs
   the command at their terminal, which asks their code (`order.code_needed`).
@@ -324,8 +342,9 @@ A branch keeps its folder on the node, with what git ignores, between jobs. If a
 code that no longer exists, such as a type check reading Next.js's `.next/types` for a removed
 route, an earlier job's generated files are out of date: name them in `fresh:` in `.mulebox.yml`
 (`fresh: [.next/types, .next/dev/types]`, paths only, no patterns), and every job starts without
-them. Ask the user before you edit `.mulebox.yml`; until then, `mulebox project reset <project>
---branch <branch> --yes` clears it once.
+them. Ask the user before you edit `.mulebox.yml`; until then, your branch's folder can be
+cleared once: `mulebox project reset <project> --branch <branch>` lists what goes on every node;
+tell the user, and with their yes `--yes` removes it.
 
 The coordinator and the workers must be upgraded together. If `mulebox doctor` reports
 different versions, tell the user.
@@ -334,7 +353,8 @@ different versions, tell the user.
 
 - Delete a branch you are done with as usual: its folder on the node goes at the node's next
   cleanup after the next job sent from this repository, which tells mulebox your branches. To
-  free it at once: `mulebox project reset <project> --branch <branch> --yes`.
+  free it at once, for a branch of yours you are done with: `mulebox project reset <project>
+  --branch <branch>` lists what goes; with the user's yes, `--yes` removes it.
 - A notice that mulebox holds more than a node warns at is for the user: tell them, in your
   reply, with the size, and ask whether to give it more. Clean nothing on your own. Only with
   their yes: `mulebox storage ask --size <size> --reason "<why, one sentence for them>"`
@@ -365,8 +385,9 @@ different versions, tell the user.
   node.toml (troubleshooting.md, Jobs).
 - A job waits in the queue: that is normal too. Other projects and CI share it. If `check`
   suggests detaching, cancel nothing: the suggestion is for the next run. If the reason says a
-  node is resting, it names the fault and the fix: use `--on` another node if one offers what the
-  job needs, tell the user what only they can do, and after a fix run `mulebox machine check
+  node is resting, it names the fault and the fix: tell the user, with another node that offers
+  what the job needs if there is one (`--on <node>` only if they agree), and what only they can
+  do, and after a fix run `mulebox machine check
   <node>`. A job its node could not set up goes back in line once by itself; not your code.
 - mulebox printed an error: it reads `mulebox: error [<code>]: ...` and then `mulebox: fix:
   ...`. Do the fix before anything else, then run the command again; if the fix is for the
