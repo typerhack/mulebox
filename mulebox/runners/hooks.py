@@ -48,6 +48,7 @@ from mulebox.runners import (
     hook_leave,
     hook_workspace,
     job_timeout,
+    layout,
     reservation_file,
     run_window,
     runner_size,
@@ -215,10 +216,10 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
                 return _refusal(out, "slot", reply)
             state = reply.body.get("state")
             if state != JobState.FINISHED and watch.cancelled():  # also with a slot just granted
-                code = _failed(out, "GitHub cancelled the run while it waited for a build slot; "
-                                    "its place in line is given up", "hook.cancelled")
+                _failed(out, "GitHub cancelled the run while it waited for a build slot; "
+                             "its place in line is given up", "hook.cancelled")
                 hook_leave.let_go(link, paths, gh.runner, job_id, Outcome.CANCELLED)
-                return code
+                return layout.CANCELLED_EXIT
             if state == JobState.RUNNING:
                 _say(out, f"build slot granted ({job_id})")
                 budget = max(0.0, min(workspace_repair.START_BUDGET_S, deadline - clock()))

@@ -2,8 +2,10 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -154,11 +156,11 @@ def request(actor="alice"):
 def test_bridge_refuses_another_account_before_the_slot(paths):
     folder, io_dir = place_folder(paths)
     reserved = []
-    ok, message = place_bridge.handle(request("mallory"), folder=folder, io_dir=io_dir,
+    ok, message, _ = place_bridge.handle(request("mallory"), folder=folder, io_dir=io_dir,
                                       worker="build-1", link=None, paths=paths,
                                       reserve=lambda *a, **k: reserved.append(a) or 0)
     assert not ok and "refuses" in message and reserved == []
-    ok, _ = place_bridge.handle({}, folder=folder, io_dir=io_dir, worker="build-1", link=None,
+    ok, _, _ = place_bridge.handle({}, folder=folder, io_dir=io_dir, worker="build-1", link=None,
                                 paths=paths, reserve=lambda *a, **k: 0)
     assert not ok
 
@@ -172,7 +174,7 @@ def test_bridge_reserves_under_the_place_name(paths):
         out.write("mulebox: slot granted\n")
         return 0
 
-    ok, message = place_bridge.handle(request(), folder=folder, io_dir=io_dir, worker="build-1",
+    ok, message, _ = place_bridge.handle(request(), folder=folder, io_dir=io_dir, worker="build-1",
                                       link=None, paths=paths, reserve=reserve)
     assert ok and message == "mulebox: slot granted"
     assert seen[0]["RUNNER_NAME"] == "place-1"
@@ -211,6 +213,45 @@ def test_hook_asks_and_follows_an_allowed_answer(tmp_path):
 def test_hook_fails_on_a_refusal(tmp_path):
     proc, _ = run_hook(tmp_path, {"ok": False, "message": "mulebox: refused"})
     assert proc.returncode == 1 and "refused" in proc.stdout
+
+
+def test_bridge_passes_on_a_job_github_cancelled(paths):
+    folder, io_dir = place_folder(paths)
+
+    def reserve(env, worker, link, paths_, out):
+        out.write("mulebox: error [hook.cancelled]: GitHub cancelled the run\n")
+        return layout.CANCELLED_EXIT
+
+    ok, message, cancelled = place_bridge.handle(request(), folder=folder, io_dir=io_dir,
+                                                 worker="build-1", link=None, paths=paths,
+                                                 reserve=reserve)
+    assert not ok and cancelled and "hook.cancelled" in message
+    place_bridge.answer(paths, io_dir, ok, message, cancelled)
+    assert json.loads((io_dir / "answer.json").read_text())["cancelled"] is True
+    place_bridge.answer(paths, io_dir, True, "granted", True)  # never beside an allowed job
+    assert "cancelled" not in json.loads((io_dir / "answer.json").read_text())
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="finds its parent in /proc")
+def test_hook_lets_a_cancelled_job_end_and_kills_a_refused_one(tmp_path):
+    """The container's hook under a parent named like the runner's job process."""
+    worker = tmp_path / "bin" / "Runner.Worker"
+    worker.parent.mkdir()
+    shutil.copy("/bin/sh", worker)
+    for answer, expected in (({"ok": False, "message": "m", "cancelled": True}, 7),
+                             ({"ok": False, "message": "mulebox: refused"}, -9)):
+        io_dir = tmp_path / f"io-{expected}"
+        io_dir.mkdir()
+        (io_dir / "answer.json").write_text(json.dumps(answer))
+        event = tmp_path / "event.json"
+        event.write_text("{}")
+        script = tmp_path / "started.py"
+        script.write_text(place_hook.STARTED_PY.replace(place_hook.IO_MOUNT, str(io_dir)))
+        env = {"PATH": os.environ.get("PATH", ""), "GITHUB_EVENT_PATH": str(event)}
+        parent = subprocess.Popen(
+            [str(worker), "-c", f"{sys.executable} {script}; exit $(( $? + 6 ))"], env=env,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assert parent.wait(timeout=30) == expected
 
 
 def test_hook_files_are_read_only_for_the_container(paths):
