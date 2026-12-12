@@ -959,6 +959,12 @@ browser download blocked for the machine's network location.
 - [x] M19.9 Collapse `Downloading ...: x MB/y MB` in the log; show pnpm's own install apart in `prepare`: a
       stage `toolchain`, as installing pinned tools was hidden in `prepare` (167 s on one real job). Done
       2026-11-07 (0.67.1): a real job showed `toolchain` 40 s, and the real log of 2224 lines kept one of its 589 download lines.
+- [x] M19.2 `mulebox init` in a git worktree names the project after the repository. Built (0.66.5), with a
+      real git worktree in a test. Open: an agent using it.
+      Done 2026-12-12 (1.109.13): a fresh agent with the skill alone, in a git worktree of a
+      throwaway repository, ran `mulebox init`, which named the project after the repository,
+      and its check passed on the real node. Found there: the skill sent it to "mulebox's
+      docs/agents.md" with no link (given its full address with M16.13's change).
 
 ## M20: Issues filed by agents
 From the first issues agents filed through `mulebox feedback` (#1 to #11, 2026-11-09). All closed,
@@ -1284,6 +1290,25 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       pip 1 MB), and in the next no setup step waited on a cache (0 to 1 s), pip installed in 2 to
       5 s and npm ci from the node's cache in 29 s, unpacking. With no restore from GitHub on the
       node, the stalled restore and its meter left open above no longer arise there.
+- [x] M23.13 A trial's rollback over a newer store (found 2026-12-10 building M16.13): every
+      schema bump since M23.7 leaves a coordinator put back by a failed upgrade trial refusing the
+      store (`SchemaTooNew`), so the trial meant to keep the node up leaves its coordinator down.
+      Fix: keep a copy of the store from before the migration with the version kept for the
+      trial, or make a bump an older version can still read (new tables only, an older version
+      reading the version it knows), and say which in migrate.py; a test that rolls a migrated
+      store back. Until then new data goes in tables an older version ignores (M16.13's
+      job_marks). Done when: on the real node, an upgrade that bumps the schema and fails its
+      trial leaves the previous version running with the queue intact.
+      Built 2026-12-12 (1.109.13), with tests: the store keeps `readable_from`, the lowest schema
+      version that may still use it (migrate.READABLE_FROM, a test asks each new version to
+      decide it), and a mulebox at or above it opens a newer store as it is (design.md, Upgrades
+      on trial, The store). Open: the done-when.
+      Done 2026-12-12 (1.109.13) on the real node: a drill build of 1.109.13 with a schema 41
+      step (one added column, readable from 40) and a coordinator that stopped 15 s after it
+      opened the store, sent as an upgrade in line with 10 jobs in the line: it migrated the
+      store to 41, failed its trial, and 1.109.13 came back and served the store at 41, every
+      waiting job still there, the two that ran before it passed, and jobs ran again. The
+      store was then set back to 40 and the drill's venv and wheel removed.
 
 ## M24: Answers an agent can trust
 Decided by the user on 2026-11-12, from similar tools read that day (macserve, gatehaul, remote-dev,
