@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: when a waiting job starts (M16.13)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* One file, on its own: every colour, size, space, corner and duration is a token of
+   ../tokens.css or derived from one here, once. The only typed sizes are the phone drawn
+   (390px), the width at which the page's own notes fold (520px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);
+  --meter-h: calc(var(--space-1) * 1.5);
+  --meter-r: calc(var(--space-1) * 0.75);
+  --icon-s: calc(var(--icon) - var(--hair));
+  --ctl-s: calc(var(--space-1) * 7);
+  --ctl: calc(var(--space-1) * 8);
+  --ctl-touch: calc(var(--space-1) * 11);
+  --page-w: calc(var(--space-7) * 26);
+  --read: 76ch;
+  --moves-w: calc(var(--ctl-s) * 4 + var(--hair));
+  --hatch: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px var(--space-2));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code, .mono, kbd { font-family: var(--font-mono); font-size: var(--text-xs); }
+kbd { padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface-1); color: var(--text-1); white-space: nowrap; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; }
+.t2 { color: var(--text-2); }
+.t3 { color: var(--text-3); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+
+/* ---------- The page of options (as m33/mock.css) ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 16ch); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-5); }
+.shots > figure { min-width: 0; }
+.shot-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.shot-cap b { font-weight: 600; }
+.shot-cap span { color: var(--text-2); font-size: var(--text-sm); max-width: var(--read); }
+.shot { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0);
+  padding: var(--space-3) var(--space-4); overflow: hidden; }
+.shot.tall .heard { margin-top: calc(var(--space-8) * 4); }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; }
+.phone { display: grid; gap: var(--space-2); width: 390px; max-width: 100%; }
+.phone .shot { padding: var(--space-3); }
+.phone figcaption { color: var(--text-2); font-size: var(--text-sm); }
+.phone figcaption b { color: var(--text-1); font-weight: 600; }
+.verdict { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 16ch); }
+.verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.verdict p, .verdict li { color: var(--text-2); margin-top: var(--space-2); }
+.verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { list-style: disc; padding-left: var(--space-5); }
+.foot { margin-top: var(--space-7); color: var(--text-3); font-size: var(--text-sm); max-width: var(--read); }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.btn.small { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); }
+@media (max-width: 520px) { .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .facts dd { margin-bottom: var(--space-3); } }
+
+/* ---------- A machine's line, as web/src draws it (M33.1) ---------- */
+.lane-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); }
+.lane-top strong { font-size: var(--text-lg); font-weight: 600; }
+.lane-top .note { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); }
+.bit { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.c-run { color: var(--status-running); }
+.c-warn { color: var(--status-warning); }
+.list { position: relative; border-top: 1px solid var(--border); }
+.heads, .wr { display: grid; align-items: center; gap: var(--space-1) var(--space-3);
+  grid-template-columns: 2ch minmax(0, 1fr) var(--c-start, 0) 11ch 9ch var(--moves-w) var(--ctl-s); }
+.oa { --c-start: 14ch; }
+.ob .heads > .hs, .ob .figs > .st, .oc .heads > .hs { display: none; }
+.ob .heads, .ob .wr { grid-template-columns: 2ch minmax(0, 1fr) 11ch 9ch var(--moves-w) var(--ctl-s); }
+.heads { padding: var(--space-1) var(--space-2); color: var(--text-2); text-align: right; }
+.heads > span { font-size: var(--text-xs); font-weight: 600; }
+.heads .hs { color: var(--text-1); }
+.wr { position: relative; padding: var(--space-2); border-bottom: 1px solid var(--border); min-width: 0; min-height: calc(var(--ctl-s) + var(--space-4)); }
+.wr.open { background: var(--surface-2); }
+.pos { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); }
+.ib:hover, .ib.on { background: var(--surface-3); color: var(--text-1); }
+.wm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.wm b { font-weight: 600; }
+.wm .br { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.why { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.why svg { color: var(--text-1); }
+.why .say { min-width: 0; }
+.why .say svg { display: inline-block; vertical-align: -0.2em; margin-right: var(--space-1); }
+.why .say.ink { color: var(--text-1); }
+.why .say.ink b { font-weight: 600; }
+.why .c-warn { color: var(--status-warning); }
+.fig { font-size: var(--text-sm); color: var(--text-2); text-align: right; white-space: nowrap; }
+.fig b { font-weight: 600; color: var(--text-1); }
+.fig .w { display: none; }
+.fig.st { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.fig.st b { font-size: var(--text-base); }
+.moves { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+.moves .ib[disabled] { color: var(--text-3); cursor: default; }
+.link { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl-s); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); color: var(--text-1); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+.link:hover { background: var(--surface-3); border-color: var(--text-1); }
+.link.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.link.primary:hover { background: var(--accent-hover); }
+.link.primary svg { color: inherit; }
+.link.bare { border-color: transparent; background: none; color: var(--text-2); padding: 0 var(--space-1); }
+
+/* The choices: one line each, what it is, what it would change, its action. */
+.choices { display: grid; }
+.choice { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.choice:first-child { border-top: 0; }
+.choice > div { min-width: 0; }
+.choice b { font-weight: 600; font-size: var(--text-base); }
+.choice p { color: var(--text-2); }
+.choice p b { font-size: inherit; color: var(--text-1); }
+.wr-more { padding: 0 var(--space-2) var(--space-1) calc(2ch + var(--space-3) + var(--space-2)); border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.wr-more h4 { margin: 0; padding-top: var(--space-2); font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+
+/* A menu from the three dots. */
+.menu-at { position: relative; height: 0; z-index: 3; }
+.pop { position: absolute; right: var(--space-2); top: calc(var(--space-1) * -1); display: grid; width: min(100%, var(--pop-width)); padding: var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); font-size: var(--text-sm); }
+.pop h4 { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+.pop .mi { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr); align-items: center; gap: 0 var(--space-2); min-height: var(--ctl);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); }
+.pop .mi.on { background: var(--surface-3); }
+.pop .mi span { grid-column: 2; color: var(--text-2); }
+.pop .mi b { font-weight: 500; }
+.pop hr { width: 100%; margin: var(--space-1) 0; border: 0; border-top: 1px solid var(--border); }
+.tall-menu { padding-bottom: calc(var(--space-8) * 2.5); }
+
+/* C: the line on a clock. */
+.oc .heads, .oc .wr { grid-template-columns: 2ch minmax(0, 1fr) minmax(0, 1.2fr) 16ch var(--moves-w) var(--ctl-s); }
+.oc .heads > :nth-child(4), .oc .wr > .us { display: none; }
+.heads > .axis { position: relative; height: var(--space-4); text-align: left; font-weight: 400; }
+.axis span { position: absolute; left: var(--at); top: 0; padding-left: var(--space-1); border-left: 1px solid var(--border-strong); line-height: var(--space-4); }
+.track { position: relative; height: var(--space-5); background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: 25% 100%; }
+.track i { position: absolute; top: 50%; left: var(--at); width: var(--len); min-width: var(--hair); height: var(--meter-h); margin-top: calc(var(--meter-h) / -2);
+  border-radius: var(--meter-r); background: var(--meter-fill); }
+.track i.run { background: var(--border-strong); }
+.track i.open { background: none; border: 1px dashed var(--border-strong); border-right: 0; border-radius: var(--meter-r) 0 0 var(--meter-r); }
+.track u { position: absolute; left: var(--at); top: 0; bottom: 0; width: var(--hair); background: var(--status-warning); }
+.track .none { position: absolute; inset: 0; display: flex; align-items: center; padding-left: var(--space-2); font-size: var(--text-xs); color: var(--text-2);
+  background: var(--surface-0); }
+.runs { border-top: 1px solid var(--border); }
+.runs .wr { color: var(--text-2); }
+.runs .wr b { color: var(--text-1); }
+
+/* Folded: half a lane, a phone. */
+.ph .heads { display: none; }
+.ph .wr { grid-template-columns: 2ch minmax(0, 1fr) var(--ctl-s); padding: var(--space-2) 0; align-items: start; }
+.ph .wr > .wm { grid-column: 2; grid-row: 1; }
+.ph .wr > .dots { grid-column: 3; grid-row: 1; }
+.ph .figs { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+.ph .figs > .st { display: inline-flex; }
+.ph.ob .figs > .st, .ph.oc .figs > .st { display: none; }
+.ph .fig { text-align: left; }
+.ph .fig .w { display: inline; }
+.ph .fig .d { display: none; }
+.ph .wr > .track { grid-column: 2 / -1; }
+.ph .wr > .fig { grid-column: 2 / -1; }
+.ph .wr > .moves { grid-column: 2; justify-self: start; }
+.ph .wr-more { padding-left: var(--space-2); }
+.ph .lane-top .note { margin-left: 0; flex-basis: 100%; }
+.figs { display: contents; }
+
+/* The job's page. */
+.jp { display: grid; gap: var(--space-3); }
+.jp-back { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.jp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.jp-head h2 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.jp-head .end { margin-left: auto; display: inline-flex; gap: var(--space-2); }
+.panel { border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); padding: var(--space-3) var(--space-4); min-width: 0; }
+.panel > h3 { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); margin-bottom: var(--space-2); }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m);
+  background: var(--status-warning-soft); border: 1px solid var(--status-warning); }
+.strip svg { color: var(--status-warning); }
+.strip p { flex: 1 1 32ch; }
+.strip p b { font-weight: 600; }
+.when { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-7); }
+.when div { display: grid; }
+.when span { font-size: var(--text-sm); color: var(--text-2); }
+.when b { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.sent { font-size: var(--text-lg); }
+.sent b { font-weight: 600; }
+.ahead { display: grid; margin-top: var(--space-3); border-top: 1px solid var(--border); }
+.ahead li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border); font-size: var(--text-sm); color: var(--text-2); }
+.ahead li b { color: var(--text-1); font-weight: 600; }
+.ahead li.me { color: var(--text-1); }
+.jp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-7) * 8)), 1fr)); gap: var(--space-3); align-items: start; }
+.slots { display: grid; grid-template-columns: 7ch minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-items: center; font-size: var(--text-sm); color: var(--text-2); }
+.slots .track { height: var(--space-6); }
+.slots .track i { height: var(--space-4); margin-top: calc(var(--space-2) * -1); border-radius: var(--radius-s); background: var(--surface-3); border: 1px solid var(--border-strong); }
+.slots .track i.me { background: var(--meter-fill); border-color: var(--meter-fill); }
+.slots .track i.open { border-style: dashed; border-right: 0; background: none; }
+.slots .track em { position: absolute; left: var(--at); top: 50%; transform: translateY(-50%); padding-left: var(--space-1); font-style: normal; font-size: var(--text-xs);
+  color: var(--text-1); white-space: nowrap; overflow: hidden; max-width: var(--len); }
+.slots .track i.me + em { color: var(--accent-ink); font-weight: 600; }
+.slots .axis { position: relative; height: var(--space-4); font-size: var(--text-xs); }
+.legend { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>When a waiting job starts</h1>
+      <p class="doc-lead">M16.13. The node now sends, for every waiting job, when it would start and end, or why that is not known, with the choices that would bring it forward and what each would change. <code>mulebox queue</code> says them as <code>estimate:</code> and <code>faster:</code> lines; this page is where the dashboard says them. In every frame build-1 runs two jobs at once and six wait. The third is a GitHub run that would pass its 30 minute limit; the fourth was sent to build-1 by name while build-2 is free; the fifth has never passed, so the sixth has no start.</p>
+      <nav class="doc-nav" aria-label="Related mockups"><a href="start-estimate.html" aria-current="page">M16.13 Start estimate</a><a href="../m33/usual-time.html">M33.1 Usual time</a><a href="../m33/drag-order.html">M33.5 Drag to reorder</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a third column</a><span class="pick">Fable's pick</span><span class="what">"Starts in about" beside Usually runs and Waited; the choices in the three dots and on the job's page.</span></li>
+    <li><a href="#b">B, a sentence on the reason's line</a><span class="what">Start and end in words under the name; "Sooner" opens the choices in the row.</span></li>
+    <li><a href="#c">C, the line on a clock</a><span class="what">Each job a length on one time scale, the limit of a GitHub run a mark on it.</span></li>
+  </ul>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A third column</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">The start is a figure like the other two, so it gets a column like theirs, first of the three because it is the one the owner came for. The end is one sum away (start plus usual) and is written out on the job's page. A row speaks in words only when something is wrong or not known.</p></div>
+    <dl class="facts">
+      <dt>Not known</dt><dd>The dashed circle and "not known", as "none yet" in the next column, and the reason's line names the job ahead that has no usual time. Never a figure, never "soon".</dd>
+      <dt>Faster choices</dt><dd>In the three dots, as a group "Start sooner" above Pause and Cancel, each with what it would change. In full on the job's page, each with its button. A row at rest gets no new control.</dd>
+      <dt>Likely cancelled</dt><dd>The one case that puts an action on a row: a warning mark beside the start, the reason's line says by how much it passes the limit, and the choice that would save it is a button there.</dd>
+      <dt>Narrow</dt><dd>Half a lane and a phone fold as today: the figures go under the name, the start first.</dd>
+      <dt>With drag to reorder</dt><dd>Simpler than the drag mockup drew it. The column is already there, so "Waited" no longer has to turn into "Starts in about" while a row is held: the starts change in place, a changed one in the accent color with the old one beside it.</dd>
+      <dt>Why this one</dt><dd><b>The owner reads a line by running an eye down a column, and the start is the column that answers "when".</b> It costs 14 characters of width and no second line.</dd>
+    </dl>
+    <div class="shots" data-opt="a"></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>A sentence on the reason's line</h3>
+      <p class="opt-idea">The row's second line already says why a job stands where it does. It goes on to say when it starts and ends, in the words the CLI uses. A row with choices ends in "Sooner", which opens them under the row with their buttons. The columns stay as M33.1 left them.</p></div>
+    <dl class="facts">
+      <dt>Not known</dt><dd>A full sentence with room for the name: "start not known: docs-site / links ahead has no usual time yet".</dd>
+      <dt>Faster choices</dt><dd>Inline: "Sooner" on the row opens them in place, one line each. The job's page has the same list.</dd>
+      <dt>Likely cancelled</dt><dd>The sentence turns to ink with the warning mark, and the row opens by itself with the choice that helps first.</dd>
+      <dt>With drag to reorder</dt><dd>Consistent as drawn: starts stand in a column only while a row is held, as the drag mockup has it. At rest they are in two places then, the sentence and, while dragging, the column.</dd>
+      <dt>Gain</dt><dd>Start and end together, in the CLI's words, and the choices one click from the line.</dd>
+      <dt>Cost</dt><dd>Starts end sentences of different lengths, so they cannot be compared down the line; every row is two lines; an open row pushes the line down.</dd>
+    </dl>
+    <div class="shots" data-opt="b"></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The line on a clock</h3>
+      <p class="opt-idea">Option C of the drag mockup, at rest. Each waiting job is a length on a scale that starts now, the running jobs above it on the same scale, so the line reads as a plan: where a length begins is its start, where it stops its end. The start is written beside it too.</p></div>
+    <dl class="facts">
+      <dt>Not known</dt><dd>A job with no usual time is a dashed length open to the right. A job behind it has no length at all, only the words.</dd>
+      <dt>Faster choices</dt><dd>The three dots and the job's page, as in A.</dd>
+      <dt>Likely cancelled</dt><dd>GitHub's limit is a mark on the row's scale; a length that crosses it is the warning, with the words beside it.</dd>
+      <dt>With drag to reorder</dt><dd>Only consistent if the drag is its option C as well; with the picked A there would be two pictures of the same starts.</dd>
+      <dt>Gain</dt><dd>Shows why: two slots, a long job that holds one, and the limit as a place rather than a sentence.</dd>
+      <dt>Cost</dt><dd>Needs width (it does not fit half a lane, where most lines are), "Usually runs" and its heading leave the row, and a drawn length looks more exact than "about".</dd>
+    </dl>
+    <div class="shots" data-opt="c"></div>
+  </section>
+
+  <section class="verdict">
+    <h2><span class="pick">Fable's pick</span>A, a third column</h2>
+    <p><b>A start is a figure to compare down the line, and M33.1 already settled where such figures stand.</b> The row stays one glance; words and a button appear only on the row that is about to be cancelled, which is the one the owner must not miss.</p>
+    <ul>
+      <li>Worth taking from C whichever is picked: the two slots drawn on one scale, on the job's page only, where there is width and the question is "why so late". It is drawn in C's job page.</li>
+      <li>From B: the unknown start's full sentence, which A uses on the reason's line as well.</li>
+    </ul>
+  </section>
+  <p class="foot">Decided here, as the brief left it open: the row shows the start only and the job's page the end; "Waited" stays; a start under a minute reads "now"; a paused job's start reads "when resumed". The choices show whenever the node sends them, not only past the 15 minutes the skill uses for agents, as the owner may want a boost at any wait. "build-2 is free now" is said as a fact with the command to copy, as the dashboard has no action today that moves a job to another node; the same for GitHub's own runners, which is a change in the workflow. The page says "about" once, in the heading, not in every cell. Example data. Static HTML; nothing here is wired.</p>
+</div>
+
+<script>
+/* Icons are Lucide's own paths (outline). */
+const ICONS = {
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "timer": "<line x1='10' x2='14' y1='2' y2='2'/><line x1='12' x2='15' y1='14' y2='11'/><circle cx='12' cy='14' r='8'/>",
+  "circle-dashed": "<path d='M10.1 2.182a10 10 0 0 1 3.8 0'/><path d='M13.9 21.818a10 10 0 0 1-3.8 0'/><path d='M17.609 3.721a10 10 0 0 1 2.69 2.7'/><path d='M2.182 13.9a10 10 0 0 1 0-3.8'/><path d='M20.279 17.609a10 10 0 0 1-2.7 2.69'/><path d='M21.818 10.1a10 10 0 0 1 0 3.8'/><path d='M3.721 6.391a10 10 0 0 1 2.7-2.69'/><path d='M6.391 20.279a10 10 0 0 1-2.69-2.7'/>",
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "zap": "<path d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/>",
+  "hand": "<path d='M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2'/><path d='M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2'/><path d='M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8'/><path d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15'/>",
+  "flag": "<path d='M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528'/>",
+  "map-pin": "<path d='M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0'/><circle cx='12' cy='10' r='3'/>",
+  "chevron-up": "<path d='m18 15-6-6-6 6'/>", "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "chevrons-up": "<path d='m17 11-5-5-5 5'/><path d='m17 18-5-5-5 5'/>", "chevrons-down": "<path d='m7 6 5 5 5-5'/><path d='m7 13 5 5 5-5'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "cloud": "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>",
+  "triangle-alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "pause": "<rect x='14' y='4' width='4' height='16' rx='1'/><rect x='6' y='4' width='4' height='16' rx='1'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "copy": "<rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
+  "arrow-left": "<path d='m12 19-7-7 7-7'/><path d='M19 12H5'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+const ic = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/* The line on build-1 (2 slots). Minutes from now: `st` start, `en` end (null: not known). `u`: usual. */
+const SPAN = 32; /* the clock's width, in minutes */
+const RUN = [
+  { p: "example-app", j: "test", b: "main", en: 4, say: "running 2m 10s of usually 6m" },
+  { p: "docs-site", j: "build", b: "main", en: 9, say: "running 5m 02s of usually 14m" },
+];
+const CH = {
+  boost: (m) => ({ icon: "zap", name: "Boost", gives: `starts in about <b>${m}m</b>, ahead of every waiting job that is not boosted`, short: `starts in about ${m}m`, act: "Boost" }),
+  elsewhere: (n) => ({ icon: "server", name: `${n} is free now`, gives: `it offers what this job needs; sent again with <code>--on ${n}</code> it <b>starts now</b>`, short: "starts now if sent there", act: "Copy the command", actIcon: "copy" }),
+  github: () => ({ icon: "cloud", name: "GitHub's own runners", gives: "no wait in this line; a change to <code>runs-on</code> in the workflow, which the project's agent can propose", short: "a change in the workflow", act: "" }),
+};
+const JOBS = [
+  { p: "example-app", j: "check", b: "feature/login", why: ["clock", "arrival"], w: "9m 14s", u: "3m 10s", st: 4, en: 7.2, ch: [] },
+  { p: "docs-site", j: "lint", b: "main", why: ["hand", "moved by hand"], w: "7m 40s", u: "1m 20s", st: 7.2, en: 8.5, ch: [CH.boost(4)] },
+  { p: "example-app", j: "e2e", b: "release/2.4", why: ["flag", "example-app is High"], w: "6m 02s", u: "17m", st: 8.5, en: 25.5, gh: true, limit: 24,
+    ch: [CH.boost(4), CH.github()] },
+  { p: "example-api", j: "test", b: "fix/cart", why: ["map-pin", "sent to build-1"], w: "4m 37s", u: "8m", st: 9, en: 17, ch: [CH.boost(4), CH.elsewhere("build-2")] },
+  { p: "docs-site", j: "links", b: "main", why: ["clock", "arrival"], w: "2m 15s", u: null, st: 17, en: null, ch: [CH.boost(4)] },
+  { p: "example-app", j: "build", b: "main", why: ["clock", "arrival"], w: "41s", u: "5m", st: null, en: null, unk: "docs-site / links", ch: [CH.boost(4)] },
+];
+const mm = (x) => (x < 1 ? "now" : `${Math.round(x)}m`);
+const pct = (x) => `${(100 * x / SPAN).toFixed(2)}%`;
+const CANCEL = "done about 32m into GitHub's 30m limit";
+
+const moves = (first, last) => `<span class="moves" role="group" aria-label="Move in line">${
+  [["chevrons-up", first], ["chevron-up", first], ["chevron-down", last], ["chevrons-down", last]].map(([n, off]) =>
+    `<button type="button" class="ib" ${off ? "disabled" : ""} aria-label="${n}">${ic(n, "s")}</button>`).join("")}</span>`;
+const dots = (on) => `<button type="button" class="ib dots ${on ? "on" : ""}" aria-label="Actions" aria-haspopup="menu">${ic("ellipsis")}</button>`;
+const boostBtn = (j, primary) => `<button type="button" class="link ${primary ? "primary" : ""}">${ic("zap", "s")}Boost: ${j.ch[0].short}</button>`;
+
+function startCell(j) {
+  if (j.st === null) return `<span class="fig st" title="Not known: ${j.unk} ahead has no usual time yet">${ic("circle-dashed", "s")}<span class="w">start </span>not known</span>`;
+  const tip = j.en === null ? "Its end is not known: it has no usual time yet" : `Done in about ${mm(j.en)}`;
+  return `<span class="fig st num" title="${tip}">${j.limit ? ic("triangle-alert", "s c-warn") : ""}<span class="w">starts in about </span><b>${mm(j.st)}</b></span>`;
+}
+function sentence(j) {
+  if (j.st === null) return `<span class="say">${ic("circle-dashed", "s")}start not known: ${j.unk} ahead has no usual time yet</span>`;
+  const end = j.en === null ? "end not known, it has no usual time yet" : `done in about <b class="num">${mm(j.en)}</b>`;
+  return `<span class="say ${j.limit ? "ink" : ""}">${j.limit ? ic("triangle-alert", "s c-warn") : ""}starts in about <b class="num">${mm(j.st)}</b>, ${end}${
+    j.limit ? `; likely to be cancelled, ${CANCEL}` : ""}</span>`;
+}
+const choiceList = (j, primaryFirst) => `<div class="choices">${j.ch.map((c, i) => `<div class="choice">${ic(c.icon)}<div><b>${c.name}</b><p>${c.gives}</p></div>${
+  c.act ? `<button type="button" class="link ${primaryFirst && i === 0 ? "primary" : ""}">${c.actIcon ? ic(c.actIcon, "s") : ""}${c.act}</button>` : "<span></span>"}</div>`).join("")}</div>`;
+
+function row(o, j, i, { open, menu } = {}) {
+  let why = `<span class="say">${ic(j.why[0], "s")}${j.why[1]}</span>`;
+  if (o !== "b" && j.st === null) why += `<span class="say">${j.unk} ahead has no usual time yet</span>`;
+  if ((o === "a" || o === "c") && j.limit) why += `<span class="say ink">${ic("triangle-alert", "s c-warn")}Likely to be cancelled: ${CANCEL}</span>${boostBtn(j)}`;
+  if (o === "b") why += sentence(j) + (j.ch.length ? `<button type="button" class="link ${open ? "" : "bare"}" aria-expanded="${!!open}">Sooner${ic(open ? "chevron-up" : "chevron-down", "s")}</button>` : "");
+  const usual = `<span class="fig us num">${j.u ? `<span class="w">usually </span><b>${j.u}</b>` : `<span class="w">no usual yet</span><span class="d">none yet</span>`}</span>`;
+  const waited = `<span class="fig num"><span class="w">waiting </span>${j.w}</span>`;
+  let mid = `<span class="figs">${startCell(j)}${usual}${waited}</span>`;
+  if (o === "c") {
+    const bar = j.st === null ? `<span class="none">${ic("circle-dashed", "s")}&nbsp;start not known</span>`
+      : j.en === null ? `<i class="open" style="--at:${pct(j.st)};--len:${pct(SPAN - j.st)}"></i>`
+      : `<i style="--at:${pct(j.st)};--len:${pct(j.en - j.st)}"></i>${j.limit ? `<u style="--at:${pct(j.limit)}" title="GitHub's 30m limit"></u>` : ""}`;
+    const fig = j.st === null ? `<span class="fig">usually <b>${j.u}</b></span>`
+      : `<span class="fig num">in <b>${mm(j.st)}</b>${j.en === null ? ", end not known" : ` to <b>${mm(j.en)}</b>`}</span>`;
+    mid = `<span class="track">${bar}</span>${fig}`;
+  }
+  return `<li><div class="wr ${open || menu ? "open" : ""}"><span class="pos num">${i + 1}</span>
+    <div class="wm"><b>${j.p} / ${j.j}</b><span class="br mono">${j.b}</span>${j.gh ? `<span class="bit">GitHub run</span>` : ""}<span class="why">${why}</span></div>
+    ${mid}${moves(i === 0, i === JOBS.length - 1)}${dots(menu)}</div>${
+    open ? `<div class="wr-more"><h4>Start sooner</h4>${choiceList(j)}</div>` : ""}${menu ? menuPop(j) : ""}</li>`;
+}
+const menuPop = (j) => `<div class="menu-at"><div class="pop" role="menu" aria-label="Actions"><h4>Start sooner</h4>${
+  j.ch.map((c, i) => `<div class="mi ${i === 0 ? "on" : ""}" role="menuitem">${ic(c.icon, "s")}<b>${c.name}</b><span>${c.short}</span></div>`).join("")}
+  <hr><div class="mi" role="menuitem">${ic("pause", "s")}<b>Pause</b></div><div class="mi" role="menuitem">${ic("x", "s")}<b>Cancel</b></div></div></div>`;
+
+const axis = `<span class="axis">${[0, 8, 16, 24].map((t) => `<span style="--at:${pct(t)}">${t ? `${t}m` : "now"}</span>`).join("")}</span>`;
+function lane(o, phone, each = () => ({})) {
+  const heads = o === "c" ? `<span></span><span></span>${axis}<span>Starts, to its end</span><span></span><span></span>`
+    : `<span></span><span></span><span class="hs">Starts in about</span><span>Usually runs</span><span>Waited</span><span></span><span></span>`;
+  const runs = o === "c" && !phone ? `<ul class="runs" aria-label="Running on build-1">${RUN.map((r) => `<li><div class="wr"><span class="pos">${ic("loader-circle", "s c-run")}</span>
+    <div class="wm"><b>${r.p} / ${r.j}</b><span class="br mono">${r.b}</span></div><span class="track"><i class="run" style="--at:0%;--len:${pct(r.en)}"></i></span>
+    <span class="fig num">${r.say}</span><span></span><span></span></div></li>`).join("")}</ul>` : "";
+  return `<div class="o${o} ${phone ? "ph" : ""}"><div class="lane-top"><strong>build-1</strong><span class="bit">${ic("loader-circle", "s c-run")}Running 2</span>
+    <span class="note">6 waiting; the fifth starts in about 17m, 1 not known</span></div>
+    ${runs}<div class="list"><div class="heads" aria-hidden="true">${heads}</div><ol aria-label="Waiting for build-1">${JOBS.map((j, i) => row(o, j, i, each(i))).join("")}</ol></div></div>`;
+}
+
+/* The job's page of the GitHub run, third in line. */
+function jobPage(o, phone) {
+  const j = JOBS[2];
+  const strip = `<div class="strip">${ic("triangle-alert")}<p><b>Likely to be cancelled by GitHub.</b> Its limit of 30m has counted since it was sent 6m ago; started in about 9m it would be ${CANCEL}.</p>${boostBtn(j, true)}</div>`;
+  const ahead = `<ol class="ahead"><li><span><b>example-app / test</b> running</span><span class="num">frees a slot in about 4m</span></li>
+    <li><span><b>example-app / check</b> first in line, usually 3m 10s</span><span class="num">4m to 7m</span></li>
+    <li><span><b>docs-site / lint</b> second, usually 1m 20s</span><span class="num">7m to 9m</span></li>
+    <li class="me"><span><b>This run</b> usually 17m</span><span class="num">9m to 26m</span></li></ol>`;
+  const bar = (at, len, text, cls = "") => `<i class="${cls}" style="--at:${pct(at)};--len:${pct(len)}"></i><em style="--at:${pct(at)};--len:${pct(len)}">${text}</em>`;
+  const slots = `<div class="slots"><span></span><span class="axis">${[0, 8, 16, 24].map((t) => `<span style="--at:${pct(t)}">${t ? `${t}m` : "now"}</span>`).join("")}</span>
+    <span>Slot 1</span><span class="track">${bar(0, 4, "test")}${bar(4, 3.2, "check")}${bar(7.2, 1.3, "")}${bar(8.5, 17, "This run, e2e", "me")}<u style="--at:${pct(24)}"></u></span>
+    <span>Slot 2</span><span class="track">${bar(0, 9, "docs-site / build")}${bar(9, 8, "example-api / test")}${bar(17, 15, "links, end not known", "open")}</span></div>
+    <p class="legend">The mark at 24m is GitHub's limit. Lengths are usual times, rounded to the minute.</p>`;
+  const when = o === "b" ? `<p class="sent">Starts in about <b class="num">9m</b>, done in about <b class="num">26m</b>.</p><p class="legend">Third in line on build-1, behind 2 running and 2 waiting jobs.</p>`
+    : `<div class="when"><div><span>Starts in about</span><b class="num">9m</b></div><div><span>Done in about</span><b class="num">26m</b></div><div><span>Usually runs</span><b class="num">17m</b></div><div><span>Waited</span><b class="num">6m 02s</b></div></div>`;
+  return `<div class="jp ${phone ? "ph" : ""}"><span class="jp-back">${ic("arrow-left", "s")}Queue</span>
+    <div class="jp-head"><h2>example-app / e2e</h2><span class="bit mono">release/2.4</span><span class="bit">${ic("clock", "s")}Waiting, third in line on build-1</span><span class="bit">GitHub run</span>
+      <span class="end"><button type="button" class="link">${ic("pause", "s")}Pause</button><button type="button" class="link">${ic("x", "s")}Cancel</button></span></div>
+    ${strip}
+    <div class="jp-cols"><section class="panel"><h3>When it starts</h3>${when}${o === "c" ? "" : ahead}</section>
+    <section class="panel"><h3>Start sooner</h3>${choiceList(j)}</section></div>
+    ${o === "c" ? `<section class="panel"><h3>build-1, its two slots from now</h3>${slots}</section>` : ""}</div>`;
+}
+
+/* A page narrower than a folded list draws every frame folded, as the dashboard would. */
+const NARROW = matchMedia("(max-width: 760px)").matches;
+function draw(o, el) {
+  const fig = (cap, note, html, cls = "") => `<figure><div class="shot-cap"><b>${cap}</b><span>${note}</span></div><div class="shot ${cls}">${html}</div></figure>`;
+  const phone = (cap, note, html) => `<figure class="phone"><div class="shot">${html}</div><figcaption><b>${cap}.</b> ${note}</figcaption></figure>`;
+  const lineNote = { a: "The start leads the three figures. Row 3 carries the warning and its way out; rows 5 and 6 show an end and a start that are not known.",
+    b: "Each row says its start and end after its reason. Row 3 is in ink; \"Sooner\" ends every row that has a choice.",
+    c: "The two running jobs lead on the same scale. Row 3 crosses GitHub's limit at 24m; row 5 is open to the right; row 6 has no length." }[o];
+  const second = o === "b"
+    ? fig("\"Sooner\", opened on row 4", "The choices under the row, each with what it would change. The row closes again on its own once one is taken.", lane("b", NARROW, (i) => ({ open: i === 3 })))
+    : fig("The three dots, opened on row 4", "\"Start sooner\" leads the menu. A choice that is not an action on this page (another node, GitHub's runners) says what to do instead.", lane(o, NARROW, (i) => ({ menu: i === 3 })), "tall-menu");
+  const pageNote = { a: "The strip is the warning; start and end as figures; the jobs ahead with their times; every choice with its button.",
+    b: "The same sentence as on the row, then the same list of choices as \"Sooner\" opens.", c: "The node's two slots on one scale, this run in the fill colour, GitHub's limit as the mark it crosses." }[o];
+  el.innerHTML = fig("A lane with only waiting jobs", lineNote, lane(o, NARROW)) + second + fig("The job's page, for the GitHub run", pageNote, jobPage(o, NARROW))
+    + `<div><div class="shot-cap"><b>390 px</b><span>${o === "c" ? "The scale goes under the name, a row for itself; the running jobs are the cards above." : "The row folds as today; half a lane beside running cards folds the same way."}</span></div>
+      <div class="phones">${phone("The line", { a: "Start first, then usual and waited.", b: "The sentence wraps under the reason.", c: "A short scale still tells early from late, not much more." }[o], lane(o, true, (i) => (o === "b" ? { open: i === 2 } : {})))}
+      ${phone("The job's page", "The panels stack; a choice's button goes under its words when it has to.", jobPage(o, true))}</div></div>`;
+}
+document.querySelectorAll("[data-opt]").forEach((el) => draw(el.dataset.opt, el));
+
+(function () {
+  const theme = new URLSearchParams(location.search).get("t") === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  const sw = document.getElementById("theme");
+  sw.innerHTML = `${ic(theme === "dark" ? "sun" : "moon", "s")}${theme === "dark" ? "Light theme" : "Dark theme"}`;
+  sw.addEventListener("click", () => { location.search = theme === "dark" ? "?t=light" : ""; });
+})();
+</script>
+</body>
+</html>

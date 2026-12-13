@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: retired projects (M33.4)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained: every colour, size, space, corner and duration is a token of ../tokens.css or
+   derived from one here, once. The only typed sizes are the phone drawn (390px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);             /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));    /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);            /* 28px */
+  --ctl: calc(var(--space-1) * 8);              /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);       /* 44px */
+  --page-w: calc(var(--space-7) * 34.5);        /* 1380px */
+  --col-s: calc(var(--space-7) * 3);            /* 120px */
+  --col-m: calc(var(--space-7) * 6);            /* 240px */
+  --col-l: calc(var(--space-7) * 8);            /* 320px */
+  --read: 76ch;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+input { font: inherit; color: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); white-space: nowrap; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2 { color: var(--text-2); }
+.sm { font-size: var(--text-sm); }
+.b { font-weight: 600; color: var(--text-1); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.row.wide { gap: var(--space-2) var(--space-4); }
+.grow { flex: 1; min-width: 0; }
+.end { margin-left: auto; }
+.stack { display: grid; gap: var(--space-2); min-width: 0; }
+.stack.s3 { gap: var(--space-3); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.status { stroke-width: 1.75; }
+.c-passed { color: var(--status-passed); }
+.c-warning { color: var(--status-warning); }
+.c-danger { color: var(--status-danger); }
+.c-queued { color: var(--status-queued); }
+.c-accent { color: var(--accent); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-2);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h2 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+.shots.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-l)), 1fr)); align-items: start; }
+.shots figure, .phones figure { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { font-size: var(--text-sm); color: var(--text-2); max-width: var(--read); }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.shot { container: shot / inline-size; display: grid; gap: var(--app-gap); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; margin-top: var(--space-5); }
+.phones figure { width: 390px; max-width: 100%; }
+.verdict { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 16ch); }
+.verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.verdict p, .verdict li { color: var(--text-2); margin-top: var(--space-2); }
+.verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { list-style: disc; padding-left: var(--space-5); }
+.foot { margin-top: var(--space-7); color: var(--text-3); font-size: var(--text-sm); }
+
+/* ---------- The dashboard's own parts, as web/src/ui draws them ---------- */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.btn.small { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn.ghost:hover { background: var(--surface-3); }
+.btn.danger { border-color: var(--status-danger); }
+.btn.danger:hover { background: var(--status-danger); color: var(--on-danger); }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-1); flex: none; }
+.ib:hover, .ib.on { background: var(--surface-3); }
+.ib[aria-pressed="true"] { color: var(--accent); }
+.link { font-weight: 500; text-decoration: underline; text-underline-offset: var(--space-1); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-1); }
+.seg > span { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-s); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  font-size: var(--text-sm); color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.seg > span:hover { background: var(--surface-3); }
+.seg > span::before { content: ""; width: var(--icon-s); height: var(--icon-s); padding: var(--hair); border: calc(var(--icon-stroke) * 1px) solid var(--border-strong);
+  border-radius: var(--radius-full); background-clip: content-box; flex: none; }
+.seg > span.on { color: var(--text-1); font-weight: 600; }
+.seg > span.on::before { border-color: var(--accent); background-color: var(--accent); }
+.field { display: flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); min-width: 0; }
+.field input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--text-sm); }
+.field input::placeholder { color: var(--text-3); }
+.panel { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.panel-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3) 0; }
+.panel-h h3 { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.panel-h .note { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); }
+.panel-b { display: grid; gap: var(--space-2); padding: var(--space-3); min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border); }
+.tab { display: inline-flex; align-items: center; gap: var(--space-2); height: calc(var(--space-1) * 9); margin-bottom: -1px;
+  border-bottom: var(--hair) solid transparent; color: var(--text-2); font-weight: 500; white-space: nowrap; }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.tab .count { font-size: var(--text-xs); color: var(--text-2); font-weight: 500; }
+/* A window and a panel opened from a button float: the only shadows. Drawn in place here. */
+.win { width: min(var(--window-width), 100%); margin-inline: auto; border: 1px solid var(--border); border-radius: var(--radius-l);
+  background: var(--surface-1); box-shadow: var(--shadow-2); min-width: 0; }
+.win-h { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); }
+.win-h h3 { font-size: var(--text-lg); font-weight: 600; }
+.win-b { display: grid; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); min-width: 0; }
+.win-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.pop { width: min(var(--pop-width), 100%); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); min-width: 0; }
+.pop-b { display: grid; gap: var(--space-3); padding: var(--space-3); }
+.sub-h { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.rows > li { padding: var(--space-3) 0; border-top: 1px solid var(--border); min-width: 0; }
+.rows > li:last-child { padding-bottom: 0; }
+.fact { display: inline-flex; align-items: flex-start; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.fact svg { margin-top: var(--hair); }
+.fact b { color: var(--text-1); font-weight: 600; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+/* The header's views, to say which page a shot is. */
+.hd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+  padding: 0 var(--space-3); border-bottom: 1px solid var(--border); }
+.hd .brand { font-size: var(--text-lg); font-weight: 600; }
+.hd a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-touch); border-block: var(--hair) solid transparent;
+  color: var(--text-2); font-weight: 500; text-decoration: none; }
+.hd a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+@container shot (max-width: 520px) {
+  .hd { gap: 0 var(--space-3); } .hd a svg, .hd .brand { display: none; }
+  .btn, .seg > span { min-height: var(--ctl-touch); } .ib { width: var(--ctl-touch); height: var(--ctl-touch); }
+  .win-h, .win-b { padding-inline: var(--space-3); } .win-f { padding-inline: var(--space-3); }
+}
+
+/* ---------- This page ---------- */
+/* Storage's project rows, as web/src/features/storage/ProjectRows.tsx draws them. */
+.p-head, .p-row { display: grid; grid-template-columns: minmax(0, 1.2fr) 9ch 12ch minmax(0, 1.8fr) calc(var(--ctl-s) * 4); gap: var(--space-1) var(--space-4); align-items: center; }
+.p-head { font-size: var(--text-sm); color: var(--text-2); padding-bottom: var(--space-2); }
+.p-row .meta, .p-head .meta { display: contents; }
+.rows > li.tight { padding: var(--space-2) 0; }
+.acts { display: inline-flex; justify-content: flex-end; }
+.fate { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.fate.strong { color: var(--text-1); font-weight: 500; }
+/* Before anything is removed: what goes, what stays, why, and the one red button. */
+.confirm { display: grid; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.confirm > p { max-width: var(--read); }
+.goes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-m)), 1fr)); gap: var(--space-3) var(--space-6); max-width: calc(var(--read) + 24ch); }
+.goes ul { display: grid; gap: var(--space-1); font-size: var(--text-sm); margin-top: var(--space-1); }
+.goes li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.goes li span:last-child { color: var(--text-2); }
+.why { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); max-width: calc(var(--col-l) * 1.5); }
+/* The rule that retires by itself, and the Retired list. */
+.auto { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.auto p { max-width: calc(var(--read) + 10ch); }
+.r-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1.3fr) max-content; gap: var(--space-1) var(--space-4); align-items: start; }
+.r-row > div { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+.r-row > .btn { justify-self: start; }
+.t-head, .t-row { display: grid; grid-template-columns: minmax(0, 1fr) 11ch minmax(0, 1.3fr) minmax(0, 1.4fr) 9ch 9ch max-content; gap: var(--space-1) var(--space-4); align-items: center; }
+.t-head { font-size: var(--text-sm); color: var(--text-2); padding-bottom: var(--space-2); }
+.t-head span:last-child { width: calc(var(--col-s) - var(--space-3)); }
+.one-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+/* B: the three dots' menu, its window, the node settings panel. */
+.b-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--app-gap); align-items: start; }
+.menu { display: grid; padding: var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2);
+  width: min(var(--col-l), 100%); margin-left: auto; }
+.menu > button { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--space-2); padding: var(--space-2); border-radius: var(--radius-s); }
+.menu > button:hover, .menu > button.on { background: var(--surface-3); }
+.menu > button svg { margin-top: var(--hair); grid-row: span 2; }
+.menu > button b { font-weight: 600; }
+.menu > button span { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); }
+.set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.set-row:last-child { padding-bottom: 0; }
+.set-row > span:first-child { color: var(--text-2); }
+.set-row > b { font-weight: 500; }
+.set-row small { flex-basis: 100%; font-size: var(--text-sm); color: var(--text-2); }
+/* C: the idle project's question, with a third answer. */
+.ask { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--status-warning);
+  border-radius: var(--radius-m); background: var(--status-warning-soft); }
+.ask > svg { margin-top: var(--hair); }
+.ask .confirm { background: var(--surface-1); }
+@container shot (max-width: 760px) {
+  .b-grid { grid-template-columns: minmax(0, 1fr); }
+  .t-head { display: none; }
+  .t-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .t-row > :nth-child(n+2):not(:last-child) { grid-column: 1; font-size: var(--text-sm); }
+  .t-row > :last-child { grid-column: 2; grid-row: 1; }
+}
+@container shot (max-width: 640px) {
+  .p-head { display: none; }
+  .p-head + .rows > li:first-child { border-top: 0; }
+  .p-row { grid-template-columns: minmax(0, 1fr) max-content; }
+  .p-row .meta { display: flex; gap: var(--space-3); grid-column: 1 / -1; font-size: var(--text-sm); color: var(--text-2); }
+  .p-row .fate { grid-column: 1 / -1; align-items: flex-start; }
+  .p-row .acts { grid-column: 2; grid-row: 1; }
+  .r-row { grid-template-columns: minmax(0, 1fr); }
+  .menu { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Retired projects</h1>
+      <p class="doc-lead">M33.4. Examples, drills and finished work stay in Usage, Storage, Statistics, the Order window and every picker long after anyone watches them. A retired project keeps its job history and logs and leaves all of those views; its branch folders, its own caches and images and its kept files are removed, and a new job brings it back by itself, starting cold. This page: where a project is retired from, what the confirmation says, where the retired ones are listed and brought back, and where the owner sets the days after which an idle project retires by itself (off by default).</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="retired.html" aria-current="page">M33.4 Retired projects</a><a href="notices.html">M33.6 Notices and the header mark</a><a href="live-card.html">M33.9 A card that looks dead</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a part of Storage</a> <span class="pick">Fable's pick</span><span class="what">Retire is a fourth action on Storage's project rows; Retired is a tab there, with the rule above its list.</span></li>
+    <li><a href="#b">B, a view of its own</a><span class="what">Retire from any project's three dots, a window to confirm, a Retired view in the header, the rule in node settings.</span></li>
+    <li><a href="#c">C, kept with History</a><span class="what">A third answer to the idle project's question; the retired ones are a tab of History; the rule is one more line of the automatic cleanup.</span></li>
+  </ul>
+  <p class="doc-lead">The same in all three: the confirmation names what goes with its size and what stays, and its red button carries the figure. A cache shared with another project stays and is named. Every retired project says when, why and by whom (the owner on the dashboard, the terminal, an agent, or mulebox by itself). "Bring back" returns it to the views at once, with nothing on disk until its next job.</p>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h2>A part of Storage</h2><span class="pick">Fable's pick</span>
+      <p class="opt-idea">Retiring is cleaning's bigger sibling, so it lives where cleaning does. A project's row on Storage gains a fourth action beside copy, keep and clean. The confirmation opens under the row, as a clean's does. "Retired" is one more tab of the Storage page, and the rule that retires by itself stands above the list it fills.</p></div>
+    <dl class="facts">
+      <dt>Retire from</dt><dd>Storage's Projects tab, and the idle project's question ("No job for 31 days"), which gains "Retire it" beside "Keep it" and "Clean it".</dd>
+      <dt>Confirmation</dt><dd>In place, under the row: goes and stays side by side, an optional reason, "Retire and free 4.1 GB".</dd>
+      <dt>Retired page</dt><dd>Storage, Retired: the total freed, then a row each with why, who and when, what was freed, its jobs in History, and "Bring back".</dd>
+      <dt>By itself</dt><dd>Above the list: Off, 15, 30 or 60 days. Chosen, it names the projects already past it before anything goes.</dd>
+      <dt>Why this one</dt><dd><b>What a person gets from retiring is space and shorter lists, and Storage is where both are counted.</b> It adds no window and no header view, reuses the confirm pattern people know from Clean, and the rule sits beside its result, so "why did this vanish" is answered on one tab.</dd>
+      <dt>Cost</dt><dd>A sixth tab on Storage and a fourth icon on its rows. Someone on Usage has to go to Storage to retire; a notice or the idle question takes them there.</dd>
+    </dl>
+    <div class="shots">
+      <figure><figcaption><b>Storage, Projects.</b> The archive icon on example-old was pressed; the confirmation is open under its row.</figcaption><div class="shot" data-screen="a-projects"></div></figure>
+      <figure><figcaption><b>Storage, Retired.</b> The rule is set to 30 days and names what goes next.</figcaption><div class="shot" data-screen="a-retired"></div></figure>
+      <figure><figcaption><b>The rule as it starts: off.</b></figcaption><div class="shot" data-screen="a-off"></div></figure>
+    </div>
+    <div class="phones">
+      <figure><figcaption><b>Phone, 390 px.</b> The confirmation.</figcaption><div class="shot" data-screen="a-projects"></div></figure>
+      <figure><figcaption><b>Phone, 390 px.</b> The Retired tab.</figcaption><div class="shot" data-screen="a-retired"></div></figure>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h2>A view of its own</h2>
+      <p class="opt-idea">Retiring is about the project, not its disk, so it is offered wherever a project has three dots (Usage, Storage, the Order window). The confirmation is a window. The retired ones get a view in the header with a full table, and the rule is a panel in node settings, like every other setting.</p></div>
+    <dl class="facts">
+      <dt>Retire from</dt><dd>The three dots of a project, on any page that lists it.</dd>
+      <dt>Confirmation</dt><dd>A window over the page, with the same goes and stays.</dd>
+      <dt>Retired page</dt><dd>A seventh view in the header: a table with a column per fact.</dd>
+      <dt>By itself</dt><dd>A panel in the node's settings: suggested Off, yours, runs with.</dd>
+      <dt>Gain</dt><dd>Reachable from everywhere, and the table reads well with many retired projects.</dd>
+      <dt>Cost</dt><dd>A header view for a page opened a few times a year; the header is already full at 1432 and wraps on a phone. The rule is two windows away from the list it fills. Usage has no three dots today, so they would be new there.</dd>
+    </dl>
+    <div class="shots">
+      <figure><figcaption><b>Usage.</b> The three dots of example-old, and the window "Retire" opens.</figcaption><div class="shot" data-screen="b-retire"></div></figure>
+      <figure><figcaption><b>The Retired view.</b></figcaption><div class="shot" data-screen="b-page"></div></figure>
+      <figure style="max-width: calc(var(--col-l) * 1.6)"><figcaption><b>Node settings.</b> The rule as a panel.</figcaption><div class="shot" data-screen="b-set"></div></figure>
+    </div>
+    <div class="phones"><figure><figcaption><b>Phone, 390 px.</b> The table becomes a row of lines per project; the header's views take two lines.</figcaption><div class="shot" data-screen="b-page"></div></figure></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h2>Kept with History</h2>
+      <p class="opt-idea">The least new. mulebox already asks about an idle project; "Retire it" becomes the third answer, confirmed in two steps where the question stands (the notices panel and Storage's Overview). What remains of a retired project is its history, so the list is a tab of History. The rule is one more line of the automatic cleanup's settings.</p></div>
+    <dl class="facts">
+      <dt>Retire from</dt><dd>The idle question only. A project that is not idle yet is retired from the terminal: <code>mulebox project retire</code>.</dd>
+      <dt>Confirmation</dt><dd>One sentence and the red button, in the question itself. No lists.</dd>
+      <dt>Retired page</dt><dd>History, Retired projects: a line each.</dd>
+      <dt>By itself</dt><dd>In the automatic cleanup's settings, beside "a branch folder goes after 14 days".</dd>
+      <dt>Gain</dt><dd>Nothing to learn: one question, three answers, and the cleanup has one more rule.</dd>
+      <dt>Cost</dt><dd>A drill finished today cannot be retired from the dashboard until it is idle. The confirmation is too short for something that deletes kept files. History is where people search jobs, not where they look for freed space.</dd>
+    </dl>
+    <div class="shots">
+      <figure><figcaption><b>The idle question, "Retire it" pressed.</b> The same block in the notices panel and on Storage's Overview.</figcaption><div class="shot" data-screen="c-ask"></div></figure>
+      <figure><figcaption><b>History, Retired projects.</b></figcaption><div class="shot" data-screen="c-history"></div></figure>
+      <figure><figcaption><b>Automatic cleanup, its settings.</b> The last line is new.</figcaption><div class="shot" data-screen="c-set"></div></figure>
+    </div>
+    <div class="phones"><figure><figcaption><b>Phone, 390 px.</b> History, Retired projects.</figcaption><div class="shot" data-screen="c-history"></div></figure></div>
+  </section>
+
+  <div class="verdict"><h2>Fable's pick <span class="pick">A</span></h2>
+    <p><b>A, a part of Storage.</b> B is the most complete and costs a header view and a window for a rare act. C is the cheapest and too thin where it matters: the confirmation. A keeps retiring beside cleaning, shows what was freed where space is counted, and puts the automatic rule next to its results. From C I would still take one thing: the idle question gains "Retire it".</p>
+    <p>Drawn as I would decide, for you to confirm:</p>
+    <ul>
+      <li><b>Its own.</b> Branch folders, caches and images only this project used, and its kept files. A cache or image another project also uses stays, and the confirmation names it.</li>
+      <li><b>By itself.</b> Off, 15, 30 or 60 days. A project you keep (the pin) never retires by itself. You are told 3 days ahead under "To know", with "Keep it here", and afterwards under "Done lately".</li>
+      <li><b>Bring back.</b> Returns it to the views with nothing on disk. No undo for the files; the page says "starts cold".</li>
+      <li><b>A job in the line.</b> A project with a running or waiting job cannot be retired; the action says so.</li>
+      <li><b>Agents.</b> A retired project is absent from lists an agent reads unless it asks for retired ones; a job from it brings it back and its answer says so. An agent's retire is shown with its name. Open: whether an agent may retire with no question to you, as it removes kept files.</li>
+    </ul></div>
+  <p class="foot">Example data. Static HTML; nothing here is wired.</p>
+</div>
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+  "square-terminal": "<path d='m7 11 2-2-2-2'/><path d='M11 13h4'/><rect width='18' height='18' x='3' y='3' rx='2' ry='2'/>",
+  "monitor": "<rect width='20' height='14' x='2' y='3' rx='2'/><line x1='8' x2='16' y1='21' y2='21'/><line x1='12' x2='12' y1='17' y2='21'/>",
+  "copy": "<rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "archive": "<rect width='20' height='5' x='2' y='3' rx='1'/><path d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'/><path d='M10 12h4'/>",
+  "archive-restore": "<rect width='20' height='5' x='2' y='3' rx='1'/><path d='M4 8v11a2 2 0 0 0 2 2h2'/><path d='M20 8v11a2 2 0 0 1-2 2h-2'/><path d='m9 15 3-3 3 3'/><path d='M12 12v9'/>",
+  "trash-2": "<path d='M10 11v6'/><path d='M14 11v6'/><path d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/><path d='M3 6h18'/><path d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "timer": "<line x1='10' x2='14' y1='2' y2='2'/><line x1='12' x2='15' y1='14' y2='11'/><circle cx='12' cy='14' r='8'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "hard-drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "history": "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/><path d='M12 7v5l4 2'/>",
+  "pin": "<path d='M12 17v5'/><path d='M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z'/>",
+  "lightbulb": "<path d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/><path d='M9 18h6'/><path d='M10 22h4'/>",
+  "cpu": "<path d='M12 20v2'/><path d='M12 2v2'/><path d='M17 20v2'/><path d='M17 2v2'/><path d='M2 12h2'/><path d='M2 17h2'/><path d='M2 7h2'/><path d='M20 12h2'/><path d='M20 17h2'/><path d='M20 7h2'/><path d='M7 20v2'/><path d='M7 2v2'/><rect x='4' y='4' width='16' height='16' rx='2'/><rect x='8' y='8' width='8' height='8' rx='1'/>",
+  "check": "<path d='M20 6 9 17l-5-5'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "chart-column": "<path d='M3 3v16a2 2 0 0 0 2 2h16'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>",
+  "list": "<path d='M3 5h.01'/><path d='M3 12h.01'/><path d='M3 19h.01'/><path d='M8 5h13'/><path d='M8 12h13'/><path d='M8 19h13'/>",
+};
+const ic = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const btn = (text, { icon, tone = "", small = true } = {}) => `<button type="button" class="btn ${tone} ${small ? "small" : ""}">${icon ? ic(icon) : ""}${text}</button>`;
+const ib = (icon, label, attrs = "") => `<button type="button" class="ib" aria-label="${label}" title="${label}" ${attrs}>${ic(icon, icon === "ellipsis" ? "" : "s")}</button>`;
+const seg = (words, on, label) => `<span class="seg" role="radiogroup" aria-label="${label}">${words.map((w) => `<span role="radio" tabindex="${w === on ? 0 : -1}" aria-checked="${w === on}" class="${w === on ? "on" : ""}">${w}</span>`).join("")}</span>`;
+const fact = (icon, text, tone = "") => `<span class="fact">${ic(icon, `s status ${tone}`)}<span>${text}</span></span>`;
+const tabs = (items, on) => `<div class="tabs" role="tablist">${items.map(([word, count]) =>
+  `<button type="button" role="tab" class="tab" aria-selected="${word === on}">${word}${count === undefined ? "" : `<span class="count num">${count}</span>`}</button>`).join("")}</div>`;
+const VIEWS = [["Queue", "list"], ["Machines", "server"], ["Storage", "hard-drive"], ["History", "history"], ["Statistics", "chart-column"], ["Usage", "cpu"]];
+const hd = (current, more = []) => `<nav class="hd" aria-label="Views"><span class="brand">mulebox</span>${[...VIEWS, ...more].map(([word, icon]) =>
+  `<a href="#"${word === current ? ' aria-current="page"' : ""}>${ic(icon, "")}${word}</a>`).join("")}</nav>`;
+// Who made a change: an agent, the dashboard, the terminal, or mulebox by itself.
+const WHO = { agent: ["bot", "Claude Code on alice-dev"], dash: ["monitor", "the dashboard"], term: ["square-terminal", "the terminal on alice-dev"], self: ["timer", "mulebox, by itself"] };
+const who = (k, when) => fact(WHO[k][0], `${WHO[k][1]}${when ? `, <span class="num">${when}</span>` : ""}`);
+// Every [data-screen] is filled by its screen; a figure in .phones gets the same screen at 390px.
+function start(screens) {
+  for (const box of document.querySelectorAll("[data-screen]")) box.innerHTML = screens[box.dataset.screen](Boolean(box.closest(".phones")));
+  const root = document.documentElement, theme = document.getElementById("theme");
+  const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+  theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+  say();
+}
+
+const STORAGE_TABS = [["Overview"], ["Projects", 4], ["Package caches"], ["Docker"], ["History"], ["Retired", 4]];
+const fate = (icon, text, strong, tone = "") => `<span class="fate ${strong ? "strong" : ""}">${ic(icon, `s status ${tone}`)}<span>${text}</span></span>`;
+const acts = (what, { kept, retiring } = {}) => `<span class="acts">${ib("copy", `Copy the path of ${what}`)}${ib("pin", kept ? `Stop keeping ${what}` : `Keep ${what}`, `aria-pressed="${Boolean(kept)}"`)}${
+  ib("trash-2", `Clean ${what}: lists what it removes first`)}<button type="button" class="ib ${retiring ? "on" : ""}" aria-label="Retire ${what}" title="Retire: leaves the everyday views and frees its space. Lists what goes first">${ic("archive")}</button></span>`;
+const goes = () => `<div class="goes">
+  <div><h4 class="sub-h">Goes, <span class="num">4.1 GB</span> on build-1</h4><ul>
+    <li><span>3 branch folders (<code>main</code>, <code>fix/login</code>, <code>feature/export</code>)</span><span class="num">3.2 GB</span></li>
+    <li><span>Its own package caches</span><span class="num">0.6 GB</span></li><li><span>Its own images</span><span class="num">0.2 GB</span></li>
+    <li><span>2 kept files</span><span class="num">0.1 GB</span></li></ul></div>
+  <div><h4 class="sub-h">Stays</h4><ul>
+    <li><span>Its job history and logs</span><span class="num">212 jobs</span></li>
+    <li><span>The npm cache it shares with example-app</span><span class="num">1.4 GB</span></li></ul></div></div>`;
+const whyField = () => `<label class="why">Why, shown on the Retired page (optional)<span class="field"><input type="text" placeholder="finished, replaced by example-app" aria-label="Why"></span></label>`;
+const confirmA = () => `<div class="confirm" role="group" aria-label="Retire example-old">
+  <p><b class="b">Retire example-old:</b> it leaves Usage, Storage's lists, Statistics, the Order window and the pickers, on every node. A new job brings it back by itself and starts cold. The files cannot be brought back.</p>
+  ${goes()}${whyField()}<div class="row">${btn("Keep it here")}${btn("Retire and free 4.1 GB", { icon: "archive", tone: "danger" })}</div></div>`;
+const PROJECTS = [
+  ["example-app", "14.2 GB", "12 min ago", fate("timer", "2 folders go at the next cleanup", true)],
+  ["example-api", "9.8 GB", "1 hour ago", fate("clock", "Next goes in 3 days")],
+  ["example-old", "4.1 GB", "31 days ago", fate("lightbulb", "No job for 31 days. Clean or retire it?", true, "c-warning"), { retiring: true }],
+  ["docs-site", "1.2 GB", "2 days ago", fate("pin", "Kept by you", false, "c-accent"), { kept: true }],
+];
+const projects = () => `${hd("Storage")}<section class="panel"><div class="panel-b" style="gap: var(--space-3)">${tabs(STORAGE_TABS, "Projects")}
+  <div><div class="p-head"><span>Project</span><span class="meta"><span>Size</span><span>Last job</span></span><span>What happens</span><span></span></div>
+  <ul class="rows">${PROJECTS.map(([name, size, when, says, o]) => `<li class="tight"><div class="p-row"><span class="name">${name}</span><span class="meta"><span class="num">${size}</span><span class="num">${when}</span></span>${says}${acts(name, o)}</div>${
+    o?.retiring ? confirmA() : ""}</li>`).join("")}</ul></div></div></section>`;
+
+const RETIRED = [
+  { name: "example-poc", why: "No job for 30 days", k: "self", when: "today, 09:00", freed: "4.1 GB", parts: "3 branch folders, its caches and images, 2 kept files", jobs: 212 },
+  { name: "drill-compose", why: "&quot;drill for the compose trial, done&quot;", k: "agent", when: "3 days ago", freed: "0.9 GB", parts: "1 branch folder, its images", jobs: 12 },
+  { name: "example-legacy", why: "&quot;replaced by example-app&quot;", k: "dash", when: "20 Nov", freed: "6.2 GB", parts: "5 branch folders, its caches and images, 3 kept files", jobs: 418 },
+  { name: "demo-site", why: "No reason given", k: "term", when: "2 Oct", freed: "1.3 GB", parts: "2 branch folders, its caches", jobs: 57 },
+];
+const back = (name) => `<button type="button" class="btn small" title="Back in every view at once. Nothing on disk until its next job, which starts cold">${ic("archive-restore")}Bring back</button>`;
+const jobsLink = (r) => `<a href="#" class="link sm num">${r.jobs} jobs in History</a>`;
+const DAYS = ["Off", "15 days", "30 days", "60 days"];
+const auto = (on) => `<section class="auto" aria-label="Retire by itself"><div class="row wide"><p class="grow" style="flex-basis: var(--col-l)">${on
+    ? `<b class="b">Retires by itself: after 30 days with no job.</b> <span class="t2">Its space is freed, its history stays. A project you keep never retires by itself.</span>`
+    : `<b class="b">Retires by itself: off.</b> <span class="t2">Choose the days and a project with no job for that long retires by itself: its space is freed, its history stays. A project you keep never does.</span>`}</p>
+    ${seg(DAYS, on ? "30 days" : "Off", "Retire by itself after")}</div>
+  ${on ? `<p class="sm">${fate("timer", "<b class='b'>Next: example-old</b>, no job for 31 days, 4.1 GB. It retires at the next cleanup, in 48 min.", true)} <button type="button" class="link sm">Keep it here</button></p>` : ""}</section>`;
+const retiredList = () => `<ul class="rows">${RETIRED.map((r) => `<li class="r-row"><div><p class="name">${r.name}</p><p class="sm t2">${r.why}</p></div>
+  <div>${who(r.k)}<span class="sm t2 num">${r.when}</span></div><div><p class="sm"><b class="b num">${r.freed}</b> <span class="t2">freed</span></p><p class="sm t2">${r.parts}</p>${jobsLink(r)}</div>${back(r.name)}</li>`).join("")}</ul>`;
+const retiredA = () => `${hd("Storage")}<section class="panel"><div class="panel-b" style="gap: var(--space-3)">${tabs(STORAGE_TABS, "Retired")}${auto(true)}
+  <div><p class="sm t2" style="padding-bottom: var(--space-2)"><b class="b num">4 retired projects</b>, <span class="num">12.5 GB</span> freed. They are in no other list; a new job brings one back by itself.</p>${retiredList()}</div></div></section>`;
+
+// B
+const useRow = (name, job, n, open) => `<li class="one-line">${ic("laptop", "s t2")}<span class="name">${name} <span class="t2" style="font-weight: 400">/</span> ${job}</span><span class="sm t2 num">${n}</span>
+  <span class="end">${`<button type="button" class="ib ${open ? "on" : ""}" aria-label="More for ${name}" aria-expanded="${Boolean(open)}">${ic("ellipsis", "")}</button>`}</span></li>`;
+const menu = () => `<div class="menu" role="menu"><button type="button" role="menuitem">${ic("history")}<b>History</b><span>Its past jobs and their logs</span></button>
+  <button type="button" role="menuitem">${ic("hard-drive")}<b>Storage</b><span>What it holds, 4.1 GB</span></button>
+  <button type="button" role="menuitem" class="on">${ic("archive")}<b>Retire</b><span>Leaves the everyday views and frees its space. Lists what goes first</span></button></div>`;
+const retireB = () => `${hd("Usage")}<div class="b-grid"><div class="stack"><section class="panel"><div class="panel-b"><ul class="rows" style="margin-top: calc(var(--space-3) * -1)">${
+    useRow("example-app", "check", "86 passed runs")}${useRow("docs-site", "build", "24 passed runs")}${useRow("example-old", "test", "9 passed runs", true)}</ul></div></section>${menu()}</div>
+  <section class="win" role="dialog" aria-label="Retire example-old"><div class="win-h"><div class="grow"><h3>Retire example-old?</h3>
+    <p class="sm t2">It leaves Usage, Storage's lists, Statistics, the Order window and the pickers, on every node. A new job brings it back by itself and starts cold. The files cannot be brought back.</p></div>${ib("x", "Close")}</div>
+    <div class="win-b">${goes()}${whyField()}</div><div class="win-f">${btn("Keep it here", { small: false })}${btn("Retire and free 4.1 GB", { icon: "archive", tone: "danger", small: false })}</div></section></div>`;
+const pageB = () => `${hd("Retired", [["Retired", "archive"]])}<section class="panel"><div class="panel-b"><p class="sm t2"><b class="b num">4 retired projects</b>, <span class="num">12.5 GB</span> freed. A new job brings one back by itself.</p>
+  <div><div class="t-head"><span>Project</span><span>Retired</span><span>By</span><span>Why</span><span>Freed</span><span>History</span><span></span></div>
+  <ul class="rows">${RETIRED.map((r) => `<li class="tight"><div class="t-row"><span class="name">${r.name}</span><span class="sm t2 num">${r.when}</span>${who(r.k)}<span class="sm t2">${r.why}</span>
+    <span class="num b sm">${r.freed}</span><a href="#" class="link sm num">${r.jobs} jobs</a>${back(r.name)}</div></li>`).join("")}</ul></div></div></section>`;
+const setB = () => `<section class="panel" aria-label="Idle projects"><header class="panel-h"><h3>${ic("archive", "")}Idle projects</h3></header>
+  <div class="panel-b" style="gap: 0"><p class="sm t2" style="padding-bottom: var(--space-3)">Retire a project by itself after days with no job</p>
+    <div class="set-row"><span>Suggested</span><b>Off</b><small>the default: nothing retires unless you say so</small></div>
+    <div class="set-row"><span>Yours</span>${seg(DAYS, "30 days", "Retire by itself after")}<small>1 project is past 30 days now: example-old. A project you keep never retires by itself.</small></div>
+    <div class="set-row"><span>Runs with</span><b>Off now</b><span class="fact">${ic("clock", "s status c-queued")}<b>30 days unsaved</b></span><small>sent to the node when you save</small></div></div></section>`;
+
+// C
+const askC = () => `<div class="ask" style="max-width: calc(var(--read) + 10ch)">${ic("lightbulb", "status c-warning")}<div class="stack"><p><b class="b">example-old has run no job on build-1 for 31 days.</b> <span class="t2">It holds 4.1 GB there.</span></p>
+  <div class="row">${btn("Keep it", { icon: "pin" })}${btn("Clean it", { icon: "trash-2" })}<button type="button" class="btn small" aria-pressed="true" style="background: var(--surface-3)">${ic("archive")}Retire it</button></div>
+  <div class="confirm"><p class="sm"><b class="b">Retiring frees 4.1 GB</b> <span class="t2">(3 branch folders, its own caches and images, 2 kept files) and takes example-old out of the everyday views. Its history and logs stay; a new job brings it back, starting cold. This cannot be undone.</span></p>
+    <div class="row">${btn("Keep it here")}${btn("Retire and free 4.1 GB", { icon: "archive", tone: "danger" })}</div></div></div></div>`;
+const historyC = () => `${hd("History")}<section class="panel"><div class="panel-b" style="gap: var(--space-3)">${tabs([["Jobs", 1284], ["Retired projects", 4]], "Retired projects")}
+  <ul class="rows" style="margin-top: calc(var(--space-3) * -1)">${RETIRED.map((r) => `<li class="one-line"><span class="name">${r.name}</span><span class="sm t2 num">${r.freed} freed</span>${who(r.k, r.when)}<span class="sm t2">${r.why}</span>
+    <span class="end row">${jobsLink(r).replace(" in History", "")}${back(r.name)}</span></li>`).join("")}</ul></div></section>`;
+const setC = () => `<section class="win" role="dialog" aria-label="Automatic cleanup"><div class="win-h"><div class="grow"><h3>Automatic cleanup</h3><p class="sm t2">Every hour on build-1.</p></div>${ib("x", "Close")}</div>
+  <div class="win-b" style="gap: 0">
+    <div class="set-row"><span>A branch folder goes after</span><b class="num">14 days with no job</b></div>
+    <div class="set-row"><span>Docker's unused build cache and dangling images</span><b>Go</b></div>
+    <div class="set-row"><span>A project retires after</span>${seg(DAYS, "Off", "A project retires after")}<small>Off: nothing retires by itself. With days set, a project with no job for that long leaves the everyday views and its space is freed; its history stays.</small></div>
+  </div></section>`;
+
+start({
+  "a-projects": projects, "a-retired": retiredA, "a-off": () => auto(false),
+  "b-retire": retireB, "b-page": pageB, "b-set": setB,
+  "c-ask": askC, "c-history": historyC, "c-set": setC,
+});
+</script>
+</body>
+</html>
