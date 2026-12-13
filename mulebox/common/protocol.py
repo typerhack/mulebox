@@ -145,6 +145,8 @@ class MessageType(StrEnum):
     STORAGE_KEEP_OK = "storage_keep_ok"
     ASKS = "asks"
     ASKS_OK = "asks_ok"
+    PASSED = "passed"
+    PASSED_OK = "passed_ok"
 
 
 REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
@@ -157,6 +159,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: snapshot upload complete; the job may be queued.
     MessageType.UPLOAD_DONE: frozenset({"job_id", "fingerprint"}),
     MessageType.STATUS: frozenset({"job_id"}),
+    # client -> coordinator: did exactly these files pass the full job? (coordinator/passed.py)
+    MessageType.PASSED: frozenset({"project", "job", "argv", "tree"}),
+    MessageType.PASSED_OK: frozenset({"passed", "why"}),
     # client -> coordinator: the agent says a long job is fine (attendance.py).
     MessageType.JOB_OK: frozenset({"job_id"}),
     # client -> coordinator: can the machine connect to these registries? (`mulebox doctor`)

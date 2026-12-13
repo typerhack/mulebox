@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.115.0 - 2026-12-13 - minor
+- M34.4, CI asks the node: `mulebox passed [job]` fingerprints the checkout the git way (the snapshot's own walk, client/checkout_tree.py) and asks whether exactly those files passed the full job with the same recipe; the node answers yes only for the latest-finished, full, verified run within 24 hours (coordinator/passed.py), keeps every answer (`gate_answers`, schema 43), and the command writes `passed=true|false` to `$GITHUB_OUTPUT` and always exits 0; docs/agents.md shows the watch-only workflow job
+
 ## 1.114.2 - 2026-12-13 - patch
 - M34.3: the skill and contract (schema 42) teach trains: two or three ready branches merged on the default branch as it is, one full check on the train, the branch a failure points at sent back, else the train halved; with the user's yes and the project's own git rules
 
