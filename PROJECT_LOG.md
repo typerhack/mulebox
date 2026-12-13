@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.2 - 2026-12-13 - patch
+- Roadmap: M16.16 done; on the real node set to 2, two boosted jobs ran side by side and a third waited, and set back to 1 a new boost took over
+
 ## 1.122.1 - 2026-12-13 - patch
 - Roadmap: M23.14, a CI checkout that fetches only what changed, from a copy of the repository kept on the node (a slow line made a checkout take over 10 minutes)
 
