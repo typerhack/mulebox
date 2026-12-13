@@ -114,13 +114,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M14.17 Kept files on the dashboard (2026-12-01, 1.54.1)
 - [x] M14.18 Logo and tab icon (2026-12-01, 1.57.2)
 
-- [~] M14.19 A fresh start each day (the user's ask, 2026-12-06): the first time the coordinator's
-      node is switched on in a day, the finished jobs in the Jobs box and `mulebox queue` start
-      empty; a later boot the same day keeps the day's, a node up since before midnight keeps the
-      last 20 (design.md, A fresh start each day). Built 2026-12-06 (1.60.0), with tests. Done
-      when: on the deployed dashboard and through `mulebox queue`, after the node's first boot of
-      a day, yesterday's jobs are gone from Recent, Passed and Failed and stay in History, and a
-      job that finishes then shows.
+- [x] M14.19 A fresh start each day (2026-12-13, 1.119.4)
 
 - [x] M14.20 Pauses say who and why (2026-12-06, 1.65.1)
 
