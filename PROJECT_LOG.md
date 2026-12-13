@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.118.1 - 2026-12-13 - patch
+- Roadmap, M33.4: agents may retire projects too (the owner's decision)
+
 ## 1.118.0 - 2026-12-13 - minor
 - M34.4 and M34.5, the owner's decisions: CI's question job is the workflow job `mulebox-gate`, whose run takes its node's quick place from its first run whatever the order mode, so it answers in seconds with every slot busy (coordinator/gate_job.py); smart CI skips at once, with no watch-only phase, the node's default and each project's own setting deciding; docs/agents.md has the workflow jobs (the question, the heavy job's condition, a last confirming job); contract 44 and the skill
 

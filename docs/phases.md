@@ -741,7 +741,8 @@ work); M33.4 also asks Sol.
       projects are retired, gone from Usage, Storage and the Order window, their space freed and
       listed on the Retired page, and a job from one brings it back.
       Mockups 2026-12-13 (1.117.2): design-system/m33/retired.html, Fable's pick A (a part of
-      Storage). Sol's opinion and the user's pick open.
+      Storage). Decided 2026-12-13 (the owner): agents may retire projects too (`mulebox
+      project retire`). Sol's opinion and the user's pick open.
 - [ ] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
       to its place in its machine's line, beside First, Up and Down in the three dots, with the
       usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs
