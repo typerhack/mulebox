@@ -11,7 +11,7 @@ the user `alice` and the project `example-app`.
 
 - A Linux node with systemd, or a Mac ([install.md, A Mac as a node](install.md#a-mac-as-a-node)), git, Python 3.12 or newer, and a user you can log in as,
   at a fixed address: reserved on the router or set static, as a new address after a reboot
-  makes it unreachable ([README](../README.md#give-every-machine-a-fixed-address)). An agent
+  makes it unreachable ([Give every machine a fixed address](setup.md#give-every-machine-a-fixed-address)). An agent
   asks a person for this; it needs the router.
 - A macOS or Linux dev machine with git, and either uv or Python 3.12 or newer with pipx.
 - Login from the dev machine to the node with an ssh key, and no prompts: mulebox never

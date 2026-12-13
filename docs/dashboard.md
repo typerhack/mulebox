@@ -1,0 +1,187 @@
+# The dashboard
+
+Live, in the browser: the line of jobs with each machine's lane, every job's stages and log as
+they happen, and controls to pause, freeze, boost, reorder or cancel. It has a dark and a light
+theme and follows the system's by default. Its mark is a mule's shoe drawn as a gauge; three
+other marks can be picked on its Logo page, per browser. It is the owner's: through the ssh tunnel
+it needs no sign-in, and its controls are not gated.
+
+- **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the
+  busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;
+  every machine with its slots and what it offers.
+- **Jobs**: tabs for Queue, Failed, Passed and Recent, with live counts. After the node's first
+  boot of a day they start empty; older jobs are in History. Each waiting row shows its usual time
+  and why it stands where it does.
+- **A job's page**: its stages as a waterfall with where each usually ends, its log as it happens,
+  a note when it is quiet but still working, its tests per runner, its peaks of cores and memory
+  under the stage they came in, and the files it kept, with a download.
+- **Progress**: a running job's card has one bar and its percentage, solid when the test runner
+  counts itself and soft, "about 61%", when it is an estimate from past runs, with a line naming
+  where the figure comes from. Its page shows the stages as steps above the bar (each step's times
+  on hover or focus) and a Stage times table on demand. A job with nothing to go by shows no bar
+  rather than a wrong one.
+- **Download meters** on a job's or a CI run's card: bytes, total and speed, and a warning when no
+  bytes arrive for a while.
+- **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
+  and a settings window per node for its slots, priority, dev mode, room kept for you, disk rules
+  and health checks), Storage, History (search and filters you can share as a link), Statistics
+  (job minutes today, by day and since the first job, by kind, project, source and machine; also
+  `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
+  memory, with the stage they came in; the page shows each job's usual and highest peak of cores and memory on its node's
+  scale, and the size that fits every run; also `mulebox usage`).
+- **Holds**: a node held for someone shows who holds it and for how long, with its slots hatched
+  and Release in its menu.
+- **Light and dark** themes and two meter styles, remembered per browser, and a layout that works
+  on a phone. Light on the node: about 0.6% of one core and 46 MB with a page open.
+
+| | |
+| --- | --- |
+| ![The queue in the light theme](images/queue-light.png) | ![A running job: its stages as a waterfall beside its live log](images/job-dark.png) |
+| The queue, light theme | A running job: stages and live log |
+| ![A GitHub Actions run on a mulebox runner, with its steps](images/ci-run-light.png) | ![Every machine with its state, load, slots and what it offers](images/machines-dark.png) |
+| A GitHub Actions run, step by step | Every machine at a glance |
+| ![History with search and filters](images/history-light.png) | ![How long jobs ran, today and since the first job, split into mulebox jobs and GitHub Actions, with filters for type, project, source and machine](images/statistics-dark.png) |
+| History, searchable | Job minutes today and since the first job, filtered by type, project, source and machine |
+| ![A node's settings, Jobs tab: slots, priority, dev mode and what the node reports, each setting with mulebox's suggestion beside yours](images/node-settings-dark.png) | ![The Order window in Custom mode: Arrival, Quick jobs first and Custom at the top, the switches strongest first on the left, levels for projects, a branch and a workflow on the right](images/order-light.png) |
+| A node's slots, priority and dev mode, with the suggestion | The order of the line: a mode, switches and levels |
+| ![Holds: build-1 held whole by one dev machine with jobs waiting for it, build-2 with one slot held beside a running job, and a hold waiting in line](images/holds-dark.png) | ![A finished job's Files panel: each keep entry, what was left out and why, when the files go, Download all and the fetch command](images/files-light.png) |
+| A node held for someone, and jobs waiting for it | The files a job kept, with a download |
+| ![Running jobs and GitHub runs with their download meters: a known total, an open track and a stalled download](images/downloads-dark.png) | ![Running jobs on two machines: one working, a slow download, one waiting on purpose, one asking for input and one that looks stuck](images/stuck-dark.png) |
+| Download meters, and one that stalled | A quiet job judged on its evidence |
+| ![The Usage page: per node, each job's usual and highest peak of cores and memory as bars, and the size that fits every run](images/usage-dark.png) | ![A node's settings window: Room for you, with the cores and memory kept for the owner and what jobs with a size share](images/owner-room-light.png) |
+| What jobs really use, and the size that fits | Room kept for you on a node that is also your PC |
+
+A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its
+processes read and write, its services and its downloads. Its card says which it is: a slow
+download, waiting on purpose, asking for input it will never get, or stuck. The size the Usage page
+suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
+Room for you panel of a node's settings window or with `mulebox machine config`.
+
+## Notices in one place
+
+Warnings, agents' requests, pauses, holds, a machine on another mulebox version and Storage's
+questions are in one notices panel, opened from a mark in the header that shows how many there are
+and the worst level. The panel groups them as Stops work, To answer, To know and Done lately, each
+with its action: Check now, Approve, Keep it or Clean it, Resume (asked twice), Release, Copy the
+command. A pause or hold says who made it (the agent and its session, the dev machine, the
+project), why, since when and when it ends by itself. A notice you hide comes back the next day,
+or sooner if it gets worse. Toasts say what just happened: an answer given, a pause lifted, a boost
+that moved to another job.
+
+![The notices panel open: under Stops work, build-2 resting with its fix and Check now; under To answer, example-docs idle for 16 days with Keep it and Clean it; under To know, example-app paused by Claude Code with its reason, dev machine and end time. Behind it, the line kept in sight for the resting node](images/notices-light.png)
+
+What stops work comes first in the panel, and the mark takes its colour: a resting node, a node
+under its free-space reserve, a whole-node stop such as an upgrade, the last node paused, or every
+node offline. No notice is drawn above the page, so nothing moves the page down.
+
+| | |
+| --- | --- |
+| ![The line kept in sight: every node is stopped for an upgrade, by alice on alice-mac, with when it began and when it ends by itself 15 minutes later; running jobs finish and nothing new starts](images/pauses-light.png) | ![The line kept in sight: build-1 rests and takes no job, as the disk of its cache folder is under its min_free, with the commands that free space, Check now and Open Storage; the jobs waiting for it say build-1 is resting](images/resting-dark.png) |
+| A whole-node stop, with who and until when | A node that rests, with its fix |
+
+A node checks itself: free space, its folders, `git`, the job runner, Docker and Xcode. While a
+check fails it rests and takes no job, or holds back only Docker or Xcode jobs; its line says so
+with the node's own fix and Check now, a waiting job says which node holds it, and the Health tab
+of the node's settings window lists every check and sets the least free space.
+
+![The Health tab of a node's settings: resting since a time, each check passing or failing with its fix, and the least free space](images/health-tab-light.png)
+
+## Storage and space
+
+The Storage page shows, per node, what mulebox holds on its disk and what happens to each part: the
+disk as one ruler with the free-space reserve at its end, every project and its branch folders
+with size, last job and when each goes on its own, package caches, toolchains, runners, and
+Docker's totals. A folder's path can be copied, a project or branch marked to keep, and a clean
+lists what it removes before anything goes. One line says whether the automatic cleanup is on,
+what the last one removed and what mulebox holds against the space it may use; Run now says first
+how much it removes and slims. The cleanup history lists every cleanup with why it ran, each folder
+it removed and why, what it freed in Docker, the free space before and after, and any error. A
+project with no job for two weeks is asked about, in the notices panel and at the top of Storage:
+Keep it or Clean it. The rules are a node's settings, in the Storage tab of its settings window,
+with one line that says what the values on screen would do before they are saved. All of them:
+[install.md, Disk use](install.md#disk-use).
+
+| | |
+| --- | --- |
+| ![The Storage page on its Projects tab: a node's disk as one ruler with its reserve, the automatic cleanup and what it last did, then every project and its branch folders with what happens to each](images/storage-dark.png) | ![The Storage tab of a node's settings: the space mulebox may use beside the disk floor, when unused folders go, the latest folder, cleaning up on its own, cleaning Docker too, and idle projects](images/storage-settings-light.png) |
+| What mulebox holds on a node, and what goes when | A node's disk settings, with what they would do |
+
+From 80% of the space mulebox may use on a node (20 GB by default), every command an agent runs
+tells it to ask you for more. With your yes it sends `mulebox storage ask --size 30GB --reason
+"..."`, and the request shows under To answer within seconds: Approve, Review or Decline. Review
+shows the agent's reason, who asked, and a bar of what mulebox holds, the limit now and what the
+yes would add, with a sentence that follows another value as you change it, including whether the
+disk would stay above its floor. Several requests for one node get one answer. The agent hears the
+answer in its next command, and while a request waits it is told not to ask again.
+
+Whether a request needs your yes is your choice, in the Agents window in the header (or `mulebox
+agents ask|allow`): Ask me first, as installed, or Allow, and record it, which applies a request
+at once and tells you in the notices panel, with Undo. Every change of a node's setting, asked by
+an agent or made by you in the settings window or with `mulebox machine config`, goes into the
+settings history on the Storage page and `mulebox storage changes`: the old and new value, who
+asked and why, who confirmed, when the node took it, and Undo for a node's latest change.
+
+When a node falls under its reserve and the rules have nothing left to remove, it stops work
+under the notices mark, and you decide what goes:
+
+| | |
+| --- | --- |
+| ![The line kept in sight: build-1 has 46.0 GB free, 3.0 GB under its reserve of 49.0 GB; the cleanup has nothing left to remove on its own and mulebox can free up to 3.1 GB if you say so, with Review what goes](images/low-space-light.png) | ![The review window: what could go next, oldest first, four of six ticked to free 1.7 GB, which still leaves the node 1.3 GB under its reserve, with Remove and Not now](images/storage-review-dark.png) |
+| A node under its reserve | What could go, for you to decide |
+| ![The review window for an agent's request: its reason, who asked, the space bar with what the yes adds and the 80% mark, and Approve, Another value and Decline](images/ask-review-dark.png) | ![The Agents window: Ask me first or Allow, and record it, with what each does](images/agents-light.png) |
+| An agent's request, with the space bar | Whether agents must ask |
+| ![The settings history: changes applied without asking, approved at another value, declined with a note, the Agents option and a change by hand, each with who asked and who confirmed](images/settings-history-light.png) | ![The cleanup history: each cleanup with why it ran, the folders it removed and why, what Docker freed, the free space before and after, and an error](images/storage-history-light.png) |
+| Every setting change, with who asked and who confirmed | Every cleanup, and what it freed |
+
+## Proof that tests ran
+
+A finished job shows how many tests it ran. A pass with fewer tests than the last pass, or none, is
+a failure, said in words under its name; a drop the agent allowed shows the agent's reason. The
+job's page says what happened and what to do, with each runner beside the last pass, and underlines
+the runners' own summary lines in the log.
+
+| | |
+| --- | --- |
+| ![Finished jobs with their test counts: fewer tests than the last pass, a runner that ran none, a drop allowed with the agent's reason, and a job that requires a summary and printed none](images/tests-light.png) | ![A job that failed on fewer tests: a banner with the command to allow it, the Tests panel per runner and the underlined summary lines in its log](images/tests-job-dark.png) |
+| Test counts on finished jobs | Fewer tests than the last pass, per runner |
+
+## Many cores, a phone, and the design system
+
+A machine with many cores can show its busiest cores and one line for the rest (compact view,
+left). On a phone the page stacks into one column (right).
+
+<p>
+  <img src="images/cpu-compact-light.png" alt="The CPU box in its compact view on a 32-core machine" width="68%">
+  <img src="images/phone-dark.png" alt="The dashboard at phone width" width="28%">
+</p>
+
+Every screen is built on one small design system, Gauge: its tokens, components and rules are in
+[design-system.md](design-system.md), with a reference page you can open in a browser
+([specimen.html](design-system/specimen.html)).
+
+![The Gauge design system's reference page](images/design-system-light.png)
+
+All pictures come from made-up data (`tools/screenshots.py`).
+
+## Open it from your phone, with a password
+
+By default the dashboard opens only through an ssh tunnel from the dev machine
+(`mulebox dashboard open`), so it needs no password. To open it from any device on your network,
+turn on `lan` mode on the coordinator node; the page then asks for a password:
+
+<p>
+  <img src="images/sign-in-light.png" alt="The sign-in page, light theme" width="48%">
+  <img src="images/sign-in-dark.png" alt="The sign-in page, dark theme" width="48%">
+</p>
+
+1. In `~/.config/mulebox/node.toml` on the node, under `[dashboard]`, set who may connect and the
+   node's own address: `lan_range = "192.168.1.0/24"` and `lan_address = "192.168.1.50"`.
+2. On the node: `mulebox dashboard password` (asks twice, at least 10 characters), then
+   `mulebox dashboard firewall > firewall.sh`, read it, and `sudo sh firewall.sh`.
+3. Set `mode = "lan"` under `[dashboard]` and `mulebox service restart dashboard`.
+4. Open `http://192.168.1.50:8090` (the node's address) on any device in that range.
+
+A sign-in lasts 24 hours; restarting the dashboard signs everyone out. It is plain HTTP unless you
+turn on HTTPS, and a network you trust can go without the password (`lan_password = false`). It
+can also be read-only (`controls = false`). All of it, step by step:
+[Dashboard on the LAN](install.md#dashboard-on-the-lan).

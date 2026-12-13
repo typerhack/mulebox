@@ -1,4 +1,4 @@
-"""The README's screenshots, from the dashboard's stand-in data (web/dev, `npm run dev`).
+"""The documentation screenshots, from the dashboard's stand-in data (web/dev, `npm run dev`).
 
 Starts the stand-in with Vite, drives headless Chrome over the DevTools protocol (aiohttp is
 already a dependency) and writes PNGs to docs/images/. Every name in them is made up by

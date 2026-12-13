@@ -4,7 +4,7 @@ New here? [getting-started.md](getting-started.md) gives the order; this page ha
 
 mulebox has two sides:
 
-- **Node** (Linux with systemd, Ubuntu first; a Mac is being added, see "A Mac as a node"): runs
+- **Node** (Linux with systemd, Ubuntu first; for macOS, see [A Mac as a node](#a-mac-as-a-node)): runs
   the coordinator (the queue) and a worker (runs the jobs) as user services, on one machine, for
   one user. More nodes join as workers of that coordinator (section "More machines").
 - **Dev machine** (macOS or Linux): the `mulebox` client that agents call. It reaches the build
@@ -25,7 +25,7 @@ Node:
 - An address that does not change: reserve it on your router (DHCP reservation) or set a static
   one. The dev machine, other machines and the LAN dashboard reach it there, and a new address after a
   reboot or reconnect makes it unreachable. Details and how to recover:
-  [README, Give every machine a fixed address](../README.md#give-every-machine-a-fixed-address).
+  [Give every machine a fixed address](setup.md#give-every-machine-a-fixed-address).
 
 Dev machine:
 

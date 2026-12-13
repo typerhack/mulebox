@@ -42,7 +42,7 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Why**: the node's address probably changed.
 - **Confirm**: `ssh <node> true` fails; the router lists the node under a new address.
 - **Fix**: give the node a fixed address and update the configs:
-  [README, Give every machine a fixed address](../README.md#give-every-machine-a-fixed-address).
+  [Give every machine a fixed address](setup.md#give-every-machine-a-fixed-address).
 - **Who**: the user.
 
 ### An agent in a sandbox (such as Codex) gets exit 3 or `cannot bind`, while `ssh build-1 true` works in a terminal
@@ -579,3 +579,10 @@ sends nothing; posting needs the user's approval of the final file.
   scrub above.
 - **Fix**: upgrade the dev machine (`uv tool upgrade mulebox`).
 - **Who**: the user.
+
+## Escape clears the docs search but leaves it open
+
+**Why** Some browsers clear a search field before the dialog handles Escape.
+**Confirm** Open docs search with `/`, type a word and press Escape once.
+**Fix** Readers can click the close button on older pages. Site maintainers can rebuild
+and publish the updated site, which closes the dialog on the first Escape.

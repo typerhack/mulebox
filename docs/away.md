@@ -1,0 +1,67 @@
+# Away from home
+
+At home your dev machine reaches the node over ssh. Away, the same commands go through a relay on
+a VPS you already have, by themselves, when the node does not answer at home. The relay only
+joins connections and moves bytes it cannot read: every message is encrypted end to end between
+your dev machine and the node, with keys made at pairing. SSH never leaves your network, and
+nothing listens for the internet at home: the node connects out to the relay, and only while you
+have away mode on.
+
+Once, in this order ([install.md, Remote access, in order](install.md#remote-access-in-order)
+has every step, with who does it):
+
+1. **The relay, on your VPS**, behind the nginx or Caddy already there. `mulebox relay plan`
+   shows every change first; `mulebox relay install` makes them, and puts all back if a step
+   fails; `mulebox relay check m.example.com --vps vps-1` checks it from outside. Then a home
+   token for your node, shown once: `sudo "$(command -v mulebox)" relay home add home`. An agent can follow
+   [relay.md](relay.md) from nothing; the sudo steps and DNS are yours.
+2. **The node's gateway.** `mulebox setup <node>` puts it in place; one sudo step gives it a user
+   of its own and the 2FA secret for your authenticator app, and another its service with the
+   relay's address and the home token.
+3. **Pair each dev machine, at home**: `mulebox remote pair`, with a code from your authenticator
+   app. Pairing goes over the ssh you already trust, never through the relay.
+
+Or let your agent run `mulebox remote setup` for steps 2 and 3: it does what needs no root, puts
+the rest into one sudo line for you to run on the node (where you type the relay's token and scan
+the 2FA code), then pairs with one code from your app.
+
+Then, each time you leave:
+
+```sh
+mulebox away on --for 12h --vps vps-1   # at home, with a 2FA code: the gateway and the relay on
+mulebox check                           # away: as at home, through the relay
+mulebox away off                        # back home, or whenever in doubt; no code
+```
+
+What holds from away:
+
+- **Your own jobs, nothing more.** On a paired dev machine, `check`, `run`, `wait`, `status`,
+  `logs`, `cancel` and `fetch` reach the node through the relay with nothing to change, and the
+  queue and history of its own projects can be read; uploads and downloads go on after a dropped
+  connection. `fetch` brings only the files of jobs that device sent. Steering the line, holds,
+  settings and the owner's commands stay at home.
+- **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
+  projects`); adding one asks your 2FA code once, taking one off asks none.
+- **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your
+  home network: its only way out is a proxy of mulebox's that reaches public addresses, never your
+  LAN, router or the node's own services. A compose job runs from away walled the same way,
+  services included, for projects you allow (`mulebox remote projects --compose-on`, with a code);
+  Apple jobs and services that build their image stay at home.
+- **Why Apple jobs stay at home.** The wall exists because a stolen dev machine, or a copied key,
+  could send a job from anywhere. On Linux, Docker gives that wall. A Mac cannot do the same for an
+  Apple build: there are no macOS containers, and Xcode and the simulators need the real Mac, so an
+  Apple job runs directly on it as the node's user, with its files, its keychain and your home
+  network in reach. Allowing that from away would turn a stolen device into a door into your home,
+  so Apple jobs run at home only. The relay would carry them like any other job; it is the job,
+  not the connection, that cannot be walled off ([install.md](install.md#the-gateways-service-remote-access-from-away)).
+- **Paired at home only**, over the SSH it already trusts, never through the relay, with a 2FA code
+  from your authenticator app. The trust root and the 2FA secret live on the node under a user of
+  their own, out of jobs' reach. A device's trust ends after 30 days unused or 90 in all, and
+  `mulebox remote revoke` ends it at once, mid-stream too.
+- **A relay that reads nothing**: it only joins connections and moves bytes wrapped in mulebox's
+  own mutual TLS, which it cannot read or change; it keeps no payload, is off until you switch it
+  on, and answers 404 to everything else ([docs/relay.md](relay.md)).
+- **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
+  the relay only while away mode is on; nothing listens for the internet. Each request is checked
+  against the device's certificate and written to an audit log, within limits you set
+  (`mulebox remote-gateway limits` on the node).

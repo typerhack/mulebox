@@ -1,7 +1,7 @@
-"""The README's architecture picture, in the design system's colours, light and dark.
+"""The documentation's architecture picture, in the design system's colours, light and dark.
 
 Reads the colours from docs/design-system/tokens.css, so the picture follows the system, and
-writes docs/images/architecture-light.svg and -dark.svg. The README shows the one that matches
+writes docs/images/architecture-light.svg and -dark.svg. The guide shows the one that matches
 the reader's theme (`<picture>`). Run from a checkout: `python3 tools/architecture_svg.py`.
 """
 

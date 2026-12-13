@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>mulebox</title>
+  <style>
+    svg { fill: var(--accent); }
+  </style>
+  <path fill-rule="evenodd" d="
+    M2 31 Q2 22 8 17 L3 18 Q5 13 10 12
+    Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11
+    Q23 12 24 16 L30 22 C34 27 28 33 23 30
+    L15 26 L12 31 Z
+    M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0
+    M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/>
+</svg>
