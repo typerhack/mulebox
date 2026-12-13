@@ -15,12 +15,12 @@ beforeEach(() => {
 afterEach(() => { cleanup(); setLogo(DEFAULT_LOGO); localStorage.clear(); });
 
 describe("the Logo window", () => {
-  it("offers the four marks, Shoe gauge the default and in use", () => {
+  it("offers the five marks, Mule head the default and in use", () => {
     render(<TipProvider><LogoWindow onClose={() => undefined} /></TipProvider>);
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(LOGOS.length);
-    expect((screen.getByRole("radio", { name: /Shoe gauge/ }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole("radio", { name: /Shoe gauge/ }).closest("label")?.textContent).toContain("default");
+    expect((screen.getByRole("radio", { name: /Mule head/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("radio", { name: /Mule head/ }).closest("label")?.textContent).toContain("default");
   });
 
   it("keeps a choice in this browser and points the tab icons at it", () => {
@@ -30,9 +30,9 @@ describe("the Logo window", () => {
     expect(localStorage.getItem("mulebox-logo")).toBe("a");
     expect(icons()).toEqual(["/app/icons/a.svg?v=1.57.2", "/app/icons/a-180.png?v=1.57.2"]);
     expect((screen.getByRole("radio", { name: /Ears/ }) as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: /Shoe gauge/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Mule head/ }));
     expect(localStorage.getItem("mulebox-logo")).toBeNull();  // the default is not stored
-    expect(icons()).toEqual(["/app/icons/c.svg?v=1.57.2", "/app/icons/c-180.png?v=1.57.2"]);
+    expect(icons()).toEqual(["/app/icons/e.svg?v=1.57.2", "/app/icons/e-180.png?v=1.57.2"]);
   });
 
   it("gives every mask on the page its own id, so two Shoe gauges draw alike", () => {

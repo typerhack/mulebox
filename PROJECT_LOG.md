@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.121.0 - 2026-12-13 - minor
+- Dashboard: a fifth logo, E Mule head (the mule of the website), is the default mark and tab icon (the owner's pick); C Shoe gauge stays a choice on the Logo page
+
 ## 1.120.2 - 2026-12-13 - patch
 - Docs: why Apple jobs are refused from away, in install.md and the troubleshooting entry for `remote.apple_refused` (the owner's ask)
 
