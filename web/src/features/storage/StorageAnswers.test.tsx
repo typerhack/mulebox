@@ -14,8 +14,7 @@ import { answerStore } from "../../state/storageAnswers";
 import { TipProvider } from "../../ui/Tip";
 import { Header } from "../header/Header";
 import { LowReviewHost } from "../notices/LowReview";
-import { StopsLine } from "../notices/StopsLine";
-import { resetNotices } from "../notices/testing";
+import { OpenNotices, group, resetNotices } from "../notices/testing";
 import { GOING_NEXT_ID } from "./Overview";
 import { StoragePage } from "./StoragePage";
 
@@ -30,10 +29,11 @@ function serve(keeps: StorageBody["keeps"] = [], offline: string[] = []) {
   }));
   return posts;
 }
-const show = (shown: StorageBody) => {
+// `notices`: the panel drawn open too, for what is answered there (it holds Storage's questions too).
+const show = (shown: StorageBody, notices = false) => {
   window.location.hash = "#/storage";
   storageStore.set({ body: shown, problem: null });
-  return render(<TipProvider><Header page="storage" /><StopsLine /><LowReviewHost /><StoragePage /></TipProvider>);
+  return render(<TipProvider><Header page="storage" />{notices && <OpenNotices />}<LowReviewHost /><StoragePage /></TipProvider>);
 };
 const question = (name = "example-docs") => screen.getByRole("group", { name: `To decide: ${name}` });
 const clean = async (name = "example-docs") => {
@@ -79,8 +79,8 @@ describe("an offline node that was never asked", () => {
     const posts = serve([], ["build-2"]);
     const made = body({}, low());
     made.nodes.push({ node: "build-2", online: false, report: report() });
-    show(made);
-    fireEvent.click(within(screen.getByRole("status", { name: "Stops work" })).getByRole("button", { name: "Review what goes" }));
+    show(made, true);
+    fireEvent.click(within(group("Stops work")).getByRole("button", { name: "Review what goes" }));
     const review = screen.getByRole("dialog", { name: "build-1" });
     const before = within(review).getAllByRole("checkbox").length;
     fireEvent.click(within(review).getAllByRole("checkbox")[2]);  // leave only fix/login ticked

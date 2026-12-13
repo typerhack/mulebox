@@ -11,7 +11,6 @@ import { followHidden, hide, say } from "../../state/notices";
 import { storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
 import { NoticesMark } from "./NoticesMark";
-import { StopsLine } from "./StopsLine";
 import { OpenNotices, group, mark, noGroup, resetNotices } from "./testing";
 import { TOAST_MS, Toasts } from "./Toasts";
 
@@ -33,7 +32,7 @@ function lay(machines: Machine[], notices: Step[] = [], idle = false) {
   queueStore.set({ at: performance.now(), snapshot: { now: NOW, running: [job("job-a"), job("job-b", { project: "example-api", job: "test" })], queued: [], recent: [] } });
   storageStore.set({ body: body({}, report(idle ? {} : { idle: [] })), problem: null });
 }
-const page = () => render(<TipProvider><NoticesMark /><StopsLine /><OpenNotices /><Toasts /></TipProvider>);
+const page = () => render(<TipProvider><NoticesMark /><OpenNotices /><Toasts /></TipProvider>);
 
 afterEach(() => {
   cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); tokenStore.set(undefined);
@@ -124,27 +123,19 @@ describe("the panel beside other tabs and the keyboard", () => {
   });
 });
 
-describe("the line kept in sight", () => {
-  it("is absent while nothing stops work, whatever else waits", () => {
-    lay([machine()], [DEV, WORKER], true);
+describe("what stops work", () => {
+  it("draws nothing above the page: the mark counts it and the panel says it (the owner's ask, 2026-12-13)", () => {
+    lay([RESTING]);
     page();
     expect(screen.queryByRole("status", { name: "Stops work" })).toBeNull();
-  });
-
-  it("says the first notice that stops work with its action, and counts the others into the panel", () => {
-    lay([RESTING, machine({ name: "build-4", state: "resting", health: { ...RESTING.health!, problems: RESTING.health!.problems } })]);
-    render(<TipProvider><NoticesMark /><StopsLine /></TipProvider>);
-    const line = screen.getByRole("status", { name: "Stops work" });
-    expect(line.textContent).toContain("build-2 is resting and takes no job.");
-    expect(within(line).getByRole("button", { name: "Check now" })).toBeTruthy();
-    fireEvent.click(within(line).getByRole("button", { name: "1 more stops work" }));
-    expect(screen.getByRole("dialog", { name: "Notices" }).textContent).toContain("build-4 is resting");
+    expect(mark().getAttribute("aria-label")).toContain("1 stops work");
+    expect(within(group("Stops work")).getByRole("button", { name: "Check now" })).toBeTruthy();
   });
 
   it("says so when every node is offline", () => {
     lay([machine({ state: "offline" }), machine({ name: "build-2", state: "offline" })]);
     page();
-    expect(screen.getByRole("status", { name: "Stops work" }).textContent).toContain("All 2 nodes are offline. Jobs wait in line until a node is back.");
+    expect(group("Stops work").textContent).toContain("All 2 nodes are offline. Jobs wait in line until a node is back.");
   });
 });
 
