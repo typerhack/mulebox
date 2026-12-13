@@ -150,3 +150,27 @@ def tree_entries(root: Path, commit: str) -> list[tuple[str, str, str]] | None:
         mode, _kind, oid = head.decode().split(" ")
         entries.append((os.fsdecode(name), mode, oid))
     return entries
+
+
+def merge_base(root: Path, ref: str) -> str:
+    """`git merge-base HEAD <ref>`, or "" when there is none or git cannot say."""
+    proc = _git(root, "merge-base", "HEAD", ref, check=False)
+    return proc.stdout.decode().strip() if proc.returncode == 0 else ""
+
+
+def changed_since(root: Path, base: str) -> list[tuple[str, str]] | None:
+    """(status letter, path relative to `root`) of every tracked file under `root` that differs
+    from `base` in the worktree, uncommitted changes included, renames as a delete and an add;
+    None when git cannot say."""
+    proc = _git(root, "diff", "--name-status", "--no-renames", "--relative", "-z", base,
+                check=False)
+    if proc.returncode != 0:
+        return None
+    parts = [os.fsdecode(raw) for raw in proc.stdout.split(b"\0") if raw]
+    return list(zip(parts[0::2], parts[1::2]))
+
+
+def untracked_files(root: Path) -> list[str]:
+    """Untracked, not ignored paths under `root`, relative to it."""
+    out = _git(root, "ls-files", "-o", "--exclude-standard", "-z").stdout
+    return sorted(os.fsdecode(raw) for raw in out.split(b"\0") if raw)

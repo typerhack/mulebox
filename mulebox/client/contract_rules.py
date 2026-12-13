@@ -129,4 +129,8 @@ TESTS = (
     "tests: false in .mulebox.yml (or on a job) turns it off, for a job that runs no tests; "
     "tests: required also fails a pass that shows no runner's summary at all",
     "the end line of every job says how many tests ran; mulebox run is held only to none ran",
+    "a job that narrows another (job_settings narrows) runs only the tests your change touches: "
+    "use it while coding; it runs the full job instead when in doubt and says why, and it is "
+    "never a pass of the full job: run that before you say the work passed, and say a related "
+    "run passed only as that",
 )

@@ -199,9 +199,10 @@ def result_body(job: dict[str, Any], **extra: Any) -> dict[str, Any]:
 
 def git_fields(job: dict[str, Any]) -> dict[str, Any]:
     """`commit` (the commit the files were exactly, or "") and `tree`, when the client said."""
+    scope = {"scope": job["scope"]} if job.get("scope") else {}
     if job.get("git_tree") is None:
-        return {}
-    return {"commit": job.get("git_commit") or "", "tree": job["git_tree"],
+        return scope
+    return {**scope, "commit": job.get("git_commit") or "", "tree": job["git_tree"],
             "left_out": job.get("left_out") or 0}
 
 

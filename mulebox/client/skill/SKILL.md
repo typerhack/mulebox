@@ -74,9 +74,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 40. Keep it current, in every session, before
+This skill was written for contract schema 41. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 40, run `mulebox skill update`, then read the
+its first line gives a schema higher than 41, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -95,6 +95,12 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   away from home, the relay's `remote.session`, `remote.session_ended`, `relay.refused` and
   `relay.unreachable` (also exit 3) mean run the same command again once or twice (a transfer
   goes on where it stopped); if it still fails, stop and tell the user.
+
+- **A job that narrows another** (the contract says `only the tests a change touches`): while
+  you code, run it (`mulebox check related`) instead of the full job after each change. It picks
+  the tests your changed files reach, or runs the full job when that is safer and says why. Its
+  pass is never a pass of the full job: before you say the work passed, run the full job
+  (`mulebox check`), and report a related run only as "the related tests passed".
 
 ## Tests must show they ran
 

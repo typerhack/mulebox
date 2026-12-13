@@ -11,7 +11,8 @@ have been a fault in mulebox that is gone, while a pass stays a pass. A job with
 version counts as older.
 
 Only a full run is given back (M34.1, design.md, A pass that can be trusted): not a pass let
-through with `--fewer-tests`, nor a `--from-stage` rerun, which skipped stages. And the latest
+through with `--fewer-tests`, nor a `--from-stage` rerun, which skipped stages, nor a related
+run (`scope`, common/related_jobs.py), which ran only the tests a change touches. And the latest
 finished run decides: a pass is never given back past a later failure of the same files, even
 one from an older mulebox, which runs again instead.
 
@@ -63,7 +64,8 @@ def _mode(job: dict[str, Any]) -> Any:
 
 def _full(job: dict[str, Any]) -> bool:
     """A run of every stage that held to its tests: no `--from-stage`, no `--fewer-tests`."""
-    return not job.get("from_stage") and not (job.get("tests") or {}).get("fewer")
+    return (not job.get("from_stage") and not (job.get("tests") or {}).get("fewer")
+            and not job.get("scope"))
 
 
 def _latest(finished: Any) -> dict[str, Any] | None:

@@ -385,6 +385,35 @@ on several nodes, and come back as one result:
   `--shard`. `--take` is `mulebox run`'s only.
 - A sharded check always runs: it is never answered from an earlier result.
 
+## 1f. Testing only what changed
+
+While coding, an agent can run only the tests its change touches, and leave the full job for the
+end (M34.2). The project names the command that picks the tests; mulebox never reads an import
+graph:
+
+    jobs:
+      check: pnpm check
+      related:
+        narrows: check
+        run: pnpm -s exec vitest related --run {files}
+        full_when: [vitest.config.*, tests/setup/**, migrations/**]
+
+- `narrows` names the full job; `run` must hold `{files}`, where the changed paths go, each
+  quoted for the shell (`pytest {files}`, `jest --findRelatedTests {files}`, `vitest related
+  --run {files}`); `full_when` lists paths, in the syntax of `exclude:`, whose change can reach
+  every test.
+- `mulebox check related` works out the change on the dev machine: the files that differ from
+  the merge base with the default branch (`origin/HEAD`), uncommitted and untracked files
+  included, minus the excludes. It runs the full job instead, saying why, when a changed path
+  matches `full_when` or mulebox's own list (lockfiles, package manifests, `.mulebox.yml`,
+  compose files, Dockerfiles, tsconfig, toolchain pins), when a file was deleted or renamed, when
+  more than 300 files changed, or when there is no merge base. No changed file runs nothing.
+- A related run is never a pass of the full job: it posts no GitHub status, is never given back
+  for a later `check`, is not held to the full job's test count (none ran still fails), and its
+  tests set no baseline. `status` and the result say `scope: related`.
+- `--shard`, `--from-stage` and `--fewer-tests` are for the full job, which they run.
+- A node before 1.114.0 cannot keep a related run apart; there the full job runs, said so.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits

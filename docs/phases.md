@@ -668,11 +668,14 @@ only what they changed while coding; ready branches go on a train with one full 
 asks the node whether exactly those files passed and skips what that gate covers. Asked of Fable,
 Astra and Sol. Design: design.md, One full gate per change set.
 - [x] M34.1 A pass that can be trusted (2026-12-13, 1.112.0)
-- [ ] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
+- [~] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
       `full_when`), the changed files from the dev machine, the full job when in doubt, `scope:
       related` kept apart from passes, the feature announced; the skill. Done when: on the real
       node a project's related run picks its tests, a config change runs the full job, and the
       run posts no status and is never reused.
+      Built 2026-12-13 (1.114.0), with tests (design.md, Testing only what changed): the job
+      form, the change worked out on the dev machine, `scope: related` kept on the node, the
+      skill (contract 41). Open: the done-when on the real node.
 - [ ] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
       the code as it will land, finding the branch to fix (halving when unclear). Done when: an
       agent following the skill alone runs a train of two real branches to a pass.
@@ -781,7 +784,7 @@ work); M33.4 also asks Sol.
       while it writes reads as working, not stalled (with M16.14's "boosted, using what it
       asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
       running job with no progress estimate and little CPU shows its stage and recent output.
-- [ ] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
+- [~] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
       vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
       no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466
       tests so far of the 7997 its last pass ran)". Why: vitest prints no counter of its own, so
@@ -795,6 +798,10 @@ work); M33.4 also asks Sol.
       paths in an earlier run of the project). Done when: on the real node a `mulebox run` of a
       vitest command shows its count moving in the CLI and on the dashboard in Edge, with no
       percentage, and a `run` repeated after a pass shows one.
+      Built 2026-12-13 (1.113.0), with tests: progress source `count` (`pct` null) in `status`,
+      the check-ins and `--json`, never an event; the card's line with no bar, the job page's
+      panel "counted, no total"; contract 40. Decided: no borrowed total for now (another `run`
+      of the same runner may run other tests). Open: the done-when.
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the

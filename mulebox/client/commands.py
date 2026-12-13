@@ -20,6 +20,7 @@ from mulebox.client import (
     github_status,
     json_end,
     queue_view,
+    related_run,
     report,
     rerun_lines,
     shards,
@@ -174,10 +175,19 @@ def _named_job(name: str) -> tuple[ProjectConfig, Path]:
 
 def _check(args: argparse.Namespace) -> int:
     project, root = _named_job(args.job)
-    name, extra = args.job, {}
+    narrowing = project.job_options.get(args.job)
+    if narrowing is not None and narrowing.narrows is not None:
+        return related_run.check(args, project, root, narrowing,
+                                 lambda: _full_check(args, project, root, narrowing.narrows),
+                                 connect)
+    return _full_check(args, project, root, args.job)
+
+
+def _full_check(args: argparse.Namespace, project: Any, root: Path, job: str) -> int:
+    name, extra = job, {}
     if args.shard:
         try:
-            project, name, extra = shards.alone(project, args.job, args.shard)
+            project, name, extra = shards.alone(project, job, args.shard)
         except ValueError as exc:
             raise UsageError(str(exc)) from None
     elif shards.of(project, name):

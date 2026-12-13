@@ -90,6 +90,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
 - 40 -> 41: `jobs.git_commit`, the commit the files sent are exactly ("" when they are not),
   `jobs.git_tree`, those files told the git way, and `jobs.left_out`, the commit's entries not
   sent (client/git_tree.py, M34.1); NULL from a client too old to say.
+- 41 -> 42: `jobs.scope`, `related` for a run of only the tests a change touches
+  (common/related_jobs.py, M34.2); NULL for every other job.
 """
 
 import sqlite3
@@ -249,6 +251,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     40: ("ALTER TABLE jobs ADD COLUMN git_commit TEXT",
          "ALTER TABLE jobs ADD COLUMN git_tree TEXT",
          "ALTER TABLE jobs ADD COLUMN left_out INTEGER"),
+    41: ("ALTER TABLE jobs ADD COLUMN scope TEXT",),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

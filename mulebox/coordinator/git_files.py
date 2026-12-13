@@ -5,7 +5,8 @@ files are exactly that commit.
 
 Kept on the job: `git_commit`, the commit the files sent are exactly ("" when they are not),
 `git_tree`, those files told the git way, and `left_out`, the commit's entries not sent. A client
-too old to say leaves all three NULL, and its pass is never taken for a commit's.
+too old to say leaves all three NULL, and its pass is never taken for a commit's. A related
+run's `scope` (M34.2) is read here too, as it says what the files ran for.
 """
 
 from __future__ import annotations
@@ -13,12 +14,27 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from mulebox.common import related_jobs
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import BadRequest
 
 _HEX = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
 _TREE = re.compile(r"[0-9a-f]{64}")
 MAX_LEFT_OUT = 10_000_000
+
+
+def scope(body: dict[str, Any]) -> dict[str, Any]:
+    """`scope` of a submit: `related` for a run of only the tests a change touches (M34.2)."""
+    said = v.text(body, "scope", None)
+    if said is not None and said != related_jobs.SCOPE:
+        raise BadRequest(f"scope must be {related_jobs.SCOPE!r}")
+    return {"scope": said}
+
+
+def echo(job: dict[str, Any]) -> dict[str, Any]:
+    """`scope` in the submit reply: the client sends a narrowed job only to a node that keeps
+    it apart (client/related_run.py)."""
+    return {"scope": job["scope"]} if job.get("scope") else {}
 
 
 def asked(body: dict[str, Any]) -> dict[str, Any]:
