@@ -5,7 +5,7 @@
 
 import { Clock, ListChecks } from "lucide-react";
 
-import { currentStage, progressView, stepsOf } from "../../lib/progress";
+import { countView, currentStage, progressView, stepsOf } from "../../lib/progress";
 import type { Job, JobDetail } from "../../lib/types";
 import { MeterBar } from "../../ui/Meter";
 import { Panel } from "../../ui/Panel";
@@ -27,8 +27,19 @@ export function ProgressPanel({ job, live, now }: { job: JobDetail; live: Job | 
   const narrow = useMedia(NARROW, false);
   const doing = live?.doing ?? job.doing;
   const view = job.state === "finished" ? null : progressView(doing?.progress, doing?.stage);
-  if (!view) return null;
   const rows = stepsOf(job, currentStage(job, doing?.progress?.stage ?? doing?.stage), now);
+  const count = view || job.state === "finished" ? null : countView(doing?.progress);
+  if (count) {
+    return (
+      <Panel title="Progress" label="Progress" icon={<ListChecks aria-hidden className="size-icon" />} strong
+        note="counted, no total" bodyClassName="grid gap-3">
+        <p className="progress-big"><b>{count.done === 1 ? "1 test" : `${count.done} tests`}</b><span className="text-ink-2">so far, by {count.runner}</span></p>
+        {rows.length > 0 && (narrow ? <StageTimes rows={rows} /> : <StageSteps rows={rows} />)}
+        <p className="max-w-read text-sm text-ink-2">No percentage: {count.runner} prints no total of its own, and this command has no earlier pass to measure against. Run it again after a pass and it gets one.</p>
+      </Panel>
+    );
+  }
+  if (!view) return null;
   const at = rows.findIndex((row) => row.state === "now");
   const where = at >= 0 ? `stage ${at + 1} of ${rows.length}, ` : "";
   const beside = `${view.whole ? "of the whole job; " : ""}${where}${view.source}`;

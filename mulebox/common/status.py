@@ -251,6 +251,7 @@ DOING_CPU_STEP = 10.0  # percent of one core; a finer change is not worth an eve
 DOWNLOAD_PCT_STEP = 5.0  # of a download's total
 DOWNLOAD_BYTES_STEP = 4 * 1024 * 1024  # of one with no total
 PROGRESS_PCT_STEP = 5  # of a running job's progress
+PROGRESS_COUNT_STEP = 50  # tests, of a count with no percentage (common/progress.py, 5.)
 
 
 def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
@@ -265,7 +266,9 @@ def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
     return (doing.get("stage"), doing.get("step"),
             None if cpu is None else int(cpu // DOING_CPU_STEP),
             download_mark(doing.get("download")), moved.get("source"),
-            None if number(moved.get("pct")) is None else int(moved["pct"] // PROGRESS_PCT_STEP))
+            None if number(moved.get("pct")) is None else int(moved["pct"] // PROGRESS_PCT_STEP),
+            None if number(moved.get("pct")) is not None or number(moved.get("done")) is None
+            else int(moved["done"] // PROGRESS_COUNT_STEP))
 
 
 def download_mark(download: Any) -> tuple[Any, ...] | None:
