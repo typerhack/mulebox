@@ -730,7 +730,12 @@ work); M33.4 also asks Sol.
       the job history and logs stay; the Retired page says what was freed, and a project brought
       back starts cold. To decide in the design: what counts as its own (a cache shared with
       another project stays), what agents see.
-      Fable's and Sol's opinions first. Done when: on the deployed dashboard the example and drill
+      Fable's and Sol's opinions first.
+      The owner on the mockups (2026-12-13, design-system/m33/retired.html): no view of its own
+      for retired projects; not one option but a mix of them: a Retired tab on Storage, a Retire
+      button in front of a project's rows on Usage (and wherever a project is listed, such as
+      History), the confirmation and the automatic retiring as drawn. To build after M33.11, so
+      its settings land there. Done when: on the deployed dashboard the example and drill
       projects are retired, gone from Usage, Storage and the Order window, their space freed and
       listed on the Retired page, and a job from one brings it back.
       Mockups 2026-12-13 (1.117.2): design-system/m33/retired.html, Fable's pick A (a part of
@@ -804,6 +809,15 @@ work); M33.4 also asks Sol.
       line (the owner's ask, 2026-12-13; 1.119.3).
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
+- [ ] M33.11 One place for settings (the owner, 2026-12-13): settings are scattered (the order
+      rules in the Order window, storage choices on Storage, node settings in a window of their
+      own, smart CI only in the CLI), hard to find even for the owner. One settings icon in the
+      header opens one settings window laid out like the Order window (categories down the left,
+      one open on the right, one search, Save with "Unsaved changes"): Order, Nodes, Storage,
+      Smart CI, Retiring, and what else is set today, each moved there from where it is now; the
+      pages keep only shortcuts into it. Fable's opinion and mockups to pick from first. Done
+      when: on the deployed dashboard every setting of today is reached from the one icon, and
+      none is left only where it was.
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores
