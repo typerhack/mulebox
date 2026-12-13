@@ -3444,7 +3444,7 @@ sign of the stop, of who made it, or why work did not start. A pause now always 
   its drain while it waits) keeps the first note. An older client's pause reads "by someone".
 - **Shown**: a waiting job's reason, `mulebox project paused` (`--json`), `machine list`, and
   on the dashboard a notice per pause on every page (in the notices panel since M33.6; a
-  whole-node stop, or the pause of the last node that takes jobs, is the line kept in sight) and
+  whole-node stop, or the pause of the last node that takes jobs, is under Stops work) and
   the full sentence on a waiting row (docs/design-system/pauses/, the owner's pick of Fable's
   option A with B's rows).
 - **Compatible**: the queued upgrade carries who in its `client` field, which every node already

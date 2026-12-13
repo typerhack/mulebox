@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.118.2 - 2026-12-13 - patch
+- Dashboard, the owner's asks: a notice never moves the page down: the line kept above the top row for what stops work is gone, and stopping notices live under Stops work in the notices panel, the mark carrying their level and count; on waiting rows the usual time and the time waited stand at the left of their columns, under left-aligned headings, the row's marks after the figure; docs and README follow (their pictures of the old line to retake after the deploy)
+
 ## 1.118.1 - 2026-12-13 - patch
 - Roadmap, M33.4: agents may retire projects too (the owner's decision)
 

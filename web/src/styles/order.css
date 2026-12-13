@@ -56,10 +56,14 @@
     .wait-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; column-gap: var(--space-3); }
     .wait-list > *, .wait-list > ol > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
     .wait-list .wait-row > .wait-side { display: contents; }
-    .wait-list .wait-row > .wait-side > * { margin: 0; justify-self: end; }
+    /* The figures stand at the left of their columns, under their headings (the owner's ask,
+       2026-12-13); the controls keep to the right edge. */
+    .wait-list .wait-row > .wait-side > * { margin: 0; justify-self: start; }
+    .wait-list .wait-row > .wait-side > .wait-ctl { justify-self: end; }
+    .wait-list .wait-fig { justify-content: flex-start; }
     .wait-list .wait-row > .wait-side > :empty { display: block; }
     .wait-list > .wait-heads { padding: var(--space-1) 0; border-bottom: 1px solid var(--border);
-      font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--text-2); text-align: right; }
+      font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--text-2); text-align: left; }
     .wait-list > .wait-heads > :first-child { grid-column: 3; }
     .wait-list svg.wait-fold { display: none; }
     .wait-list span.wait-fold { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

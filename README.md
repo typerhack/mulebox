@@ -265,9 +265,9 @@ that moved to another job.
 
 ![The notices panel open: under Stops work, build-2 resting with its fix and Check now; under To answer, example-docs idle for 16 days with Keep it and Clean it; under To know, example-app paused by Claude Code with its reason, dev machine and end time. Behind it, the line kept in sight for the resting node](docs/images/notices-light.png)
 
-Only what stops work keeps one line in sight above the top panels, on every page: a resting node, a
-node under its free-space reserve, a whole-node stop such as an upgrade, the last node paused, or
-every node offline.
+What stops work comes first in the panel, and the mark takes its colour: a resting node, a node
+under its free-space reserve, a whole-node stop such as an upgrade, the last node paused, or every
+node offline. No notice is drawn above the page, so nothing moves the page down.
 
 | | |
 | --- | --- |
@@ -316,8 +316,8 @@ an agent or made by you in the settings window or with `mulebox machine config`,
 settings history on the Storage page and `mulebox storage changes`: the old and new value, who
 asked and why, who confirmed, when the node took it, and Undo for a node's latest change.
 
-When a node falls under its reserve and the rules have nothing left to remove, its line stays in
-sight on every page, and you decide what goes:
+When a node falls under its reserve and the rules have nothing left to remove, it stops work
+under the notices mark, and you decide what goes:
 
 | | |
 | --- | --- |
