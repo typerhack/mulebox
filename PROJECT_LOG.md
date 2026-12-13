@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.119.6 - 2026-12-13 - patch
+- Roadmap: M33.12, a card says with an icon whether a job ran only the related tests or is a full gate (the owner's ask)
+
 ## 1.119.5 - 2026-12-13 - patch
 - Roadmap: M33.11, one place for settings, a settings icon in the header and one window like the Order window (the owner's ask); M33.4 retiring as the owner decided: a Retired tab on Storage and a Retire button on Usage's rows and elsewhere, no view of its own
 
