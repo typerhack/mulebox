@@ -414,6 +414,31 @@ graph:
 - `--shard`, `--from-stage` and `--fewer-tests` are for the full job, which they run.
 - A node before 1.114.0 cannot keep a related run apart; there the full job runs, said so.
 
+## 1g. CI asks the node (watch-only for now)
+
+A project whose GitHub CI runs on the node can ask, in its first job, whether exactly the files
+of its checkout already passed the full job on the node (M34.4):
+
+    jobs:
+      gate:
+        runs-on: [self-hosted, mulebox]
+        outputs:
+          passed: ${{ steps.ask.outputs.passed }}
+        steps:
+          - uses: actions/checkout@v4
+          - id: ask
+            run: mulebox passed check
+
+- `mulebox passed [job]` says yes only for a full pass of the same files (told the git way, so
+  the checkout's file modes do not matter beyond the executable bit) and the same recipe from
+  the committed `.mulebox.yml`, finished in the last 24 hours, with no later failure of those
+  files, and none of the commit's files left out of what ran. A related run, a `--fewer-tests`
+  pass, a rerun from a stage and a shard never count.
+- It writes `passed=true|false` to `$GITHUB_OUTPUT` and always exits 0: a no, a doubt or an
+  error means CI runs as before. `--json` prints the answer.
+- Watch-only first: the answer is recorded on the node, and nothing is skipped yet. Skipping the
+  equal heavy jobs comes with M34.5, after the records agree.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits

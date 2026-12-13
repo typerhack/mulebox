@@ -92,11 +92,13 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   sent (client/git_tree.py, M34.1); NULL from a client too old to say.
 - 41 -> 42: `jobs.scope`, `related` for a run of only the tests a change touches
   (common/related_jobs.py, M34.2); NULL for every other job.
+- 42 -> 43: the `gate_answers` table, each answer to CI's question whether its files passed
+  (coordinator/passed.py, M34.4).
 """
 
 import sqlite3
 
-from mulebox.coordinator import ci_steps, clients
+from mulebox.coordinator import ci_steps, clients, gate_answers
 
 from mulebox.common.errors import MuleboxError
 
@@ -252,6 +254,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
          "ALTER TABLE jobs ADD COLUMN git_tree TEXT",
          "ALTER TABLE jobs ADD COLUMN left_out INTEGER"),
     41: ("ALTER TABLE jobs ADD COLUMN scope TEXT",),
+    42: (gate_answers.TABLE,),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

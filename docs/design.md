@@ -795,6 +795,17 @@ deploy) always run. A pull request checks out the train merged with today's main
 gives other files and the answer "no". With the node off nothing runs, as today, since the
 runners are the node's.
 
+Built 1.115.0 (coordinator/passed.py, gate_answers.py, client/checkout_tree.py,
+passed_commands.py): `mulebox passed [job]` fingerprints the checkout by the snapshot's own walk
+(so excludes and links left out match), says no without asking when the checkout is not exactly
+its commit or the commit has files a job would not get, and asks with the recipe `check` would
+send. The node answers yes only for the latest-finished run of the same tree and recipe, full
+and verified (no related, from-stage, fewer-tests or shard run; `left_out` 0 from a client that
+said), within 24 hours; each answer is kept in `gate_answers` (schema 43) with the run's URL. The
+command writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever the answer. Allowed
+to the owner, LAN devices and workers (a CI job on the node's runner); not from away. Not yet:
+the question job's quick place in the runner hook, and `mulebox gate on`.
+
 `mulebox gate on` checks the project (gh access, the workflow's jobs and what each runs) and
 proposes the exact workflow change; mulebox never edits a workflow. First in watch-only mode: CI
 asks and records what it would have skipped, and still runs. Skipping is turned on per project

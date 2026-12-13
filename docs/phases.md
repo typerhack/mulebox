@@ -681,11 +681,14 @@ Astra and Sol. Design: design.md, One full gate per change set.
       agent following the skill alone runs a train of two real branches to a pass.
       Written 2026-12-13 (1.114.2): the skill's "Several ready branches" and a contract rule
       (schema 42). Open: the agent trial with two real branches.
-- [ ] M34.4 CI asks the node: `mulebox passed <job>` (the checkout fingerprinted the git way,
+- [~] M34.4 CI asks the node: `mulebox passed <job>` (the checkout fingerprinted the git way,
       answered from the coordinator's records), the quick place from a CI question's first run,
       `mulebox gate on` proposing the workflow change, watch-only first. Done when: on a real
       project's PR, the question answers in seconds with every slot busy, and records what it
       would have skipped while CI still runs.
+      Built 2026-12-13 (1.115.0), with tests: `mulebox passed`, the node's answer and its record,
+      the watch-only workflow job in agents.md. Open: the question job's quick place in the
+      runner hook, `mulebox gate on`, the done-when on a real project's PR.
 - [ ] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.

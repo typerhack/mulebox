@@ -49,7 +49,7 @@ def earlier(conn: sqlite3.Connection, fields: dict[str, Any], now: float
                           order="seq DESC")
     same = [job for job in rows
             if not job["cancel_requested"] and not job.get("reuses") and _full(job)
-            and all(job[key] == fields[key] for key in _SAME) and _mode(job) == _mode(fields)
+            and all(job[key] == fields[key] for key in _SAME) and mode_of(job) == mode_of(fields)
             and _where(job, fields.get("pinned_worker"))]
     return (next((job for job in same if job["state"] in _OPEN), None)
             or _latest(sorted((job for job in same if job["state"] == JobState.FINISHED
@@ -57,7 +57,7 @@ def earlier(conn: sqlite3.Connection, fields: dict[str, Any], now: float
                               key=lambda job: job["finished_at"], reverse=True)))
 
 
-def _mode(job: dict[str, Any]) -> Any:
+def mode_of(job: dict[str, Any]) -> Any:
     """The test policy a run was held to (`tests:` in .mulebox.yml, coordinator/test_proof.py);
     none said is `auto`, as test_proof.settings reads it."""
     return (job.get("tests") or {}).get("mode") or "auto"

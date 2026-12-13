@@ -59,6 +59,7 @@ SAMPLE_VALUES = {
     "run_id": "123456789", "run_attempt": "1", "runner": "build-1-example-app",
     "index": 0, "size": 18, "eof": True,
     "current": {"slots": 2, "priority": "normal"}, "pending": None, "suggested": None,
+    "tree": "0" * 64, "passed": False, "why": "no full pass of exactly these files",
 }
 
 
@@ -94,7 +95,7 @@ def test_enum_values_match_contract():
         "passed", "failed", "cancelled", "timed_out", "interrupted"]
     assert {t.value for t in MessageType} == {
         "job_ok", "job_control", "upgrade", "hold", "project_pause", "project_pause_ok", "stats", "stats_ok", "history", "history_ok", "group", "group_ok",
-        "node_settings", "node_settings_ok",
+        "node_settings", "node_settings_ok", "passed", "passed_ok",
         "queue_rules", "queue_rules_ok",
         "submit", "submit_ok", "upload_done", "status", "status_ok", "upload_plan_ok", "cancel",
         "heartbeat",

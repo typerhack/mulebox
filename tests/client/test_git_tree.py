@@ -132,3 +132,19 @@ def test_the_job_body_sends_them(make_repo, snap):
     body = submit_body(ProjectConfig(project="example-app", jobs={"check": "true"}), "check",
                        ["true"], snap(repo))
     assert "commit" not in body and "tree" in body
+
+
+def test_a_checkout_gives_the_same_tree_as_its_snapshot(make_repo, snap, tmp_path):
+    """M34.4: CI's checkout, made with another umask, matches the pass sent from the dev
+    machine."""
+    from mulebox.client import checkout_tree
+    repo = make_repo(tracked={"a.py": "x = 1\n", "run.sh": "echo\n", ".env": "A=1\n"})
+    os.chmod(repo / "run.sh", 0o755)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "exec")
+    sent = snap(repo)
+    other = tmp_path / "ci"
+    git(tmp_path, "clone", "-q", str(repo), str(other))
+    os.chmod(other / "a.py", 0o664)
+    found = checkout_tree.files_of(other)
+    assert found.tree == sent.tree and found.commit == head(other) and found.left_out == 1
