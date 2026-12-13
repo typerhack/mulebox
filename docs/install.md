@@ -995,6 +995,16 @@ of the node, their way out the same proxy, the services reaching each other dire
 come only from registries at public addresses (`remote.registry_private`), and a service that
 builds its image (`build:`) is refused for now (`remote.compose_build`), as is one on the host's
 network or mapping a name to the node.
+
+**Why Apple jobs are refused from away.** A job from away is walled off because a stolen dev
+machine, or a copied key, could send one from anywhere. On Linux, Docker gives that wall: a fresh
+container on a network that cannot reach the home. A Mac cannot do the same for an Apple build:
+there are no macOS containers, and Xcode and the simulators need the real Mac. An Apple job
+therefore runs directly on the Mac as the node's user, with its files, its keychain and the home
+network all in reach; allowing that from away would turn a stolen device into a door into your
+home. So Apple jobs run at home only (docs/design.md, Remote jobs: "Apple jobs from away:
+refused, as a Mac gives no container"). The relay would carry them like any other; it is the
+job, not the connection, that cannot be walled off.
 `MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
 
 ## A relay on a VPS

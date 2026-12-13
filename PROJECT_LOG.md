@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.120.2 - 2026-12-13 - patch
+- Docs: why Apple jobs are refused from away, in install.md and the troubleshooting entry for `remote.apple_refused` (the owner's ask)
+
 ## 1.120.1 - 2026-12-13 - patch
 - vitest's `No affected test files found` and `No test files found` read as none ran: an ordinary job that tested nothing fails with exit 8 instead of passing with no count (reported by a project's agent)
 - A related run whose runner ran none ends passed with the verdict `unreached`, its end line saying no test reaches the changed files and that nothing was tested (was: none ran failed it)

@@ -520,7 +520,9 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 
 ### `[remote.apple_refused]`, `[remote.compose_build]` or `[remote.registry_private]`
 - **Why**: an Apple job, an image built by a compose service (`build:`), and an image from a
-  registry on the LAN cannot be walled off from the home network.
+  registry on the LAN cannot be walled off from the home network. An Apple job runs on the Mac
+  itself, with the node user's files, keychain and network in reach, as there are no macOS
+  containers (install.md, Why Apple jobs are refused from away).
 - **Fix**: run it at home; for a compose service, an image from a public registry.
 - **Who**: you, at home.
 
