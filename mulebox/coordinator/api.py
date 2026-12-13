@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  holds, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, fresh_day, project_orders, project_pause, projects, queue, rerun, reuse,
+                                 files, fresh_day, git_files, project_orders, project_pause, projects, queue, rerun, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof,
@@ -100,6 +100,7 @@ def submit(req: Request) -> Message:
         "pinned_worker": v.text(body, "on", None),  # `--on <node>`: that node only
         "from_stage": rerun.asked(body),  # `--from-stage`: a rerun of a kept job (rerun.py)
         **groups.asked(body),  # a shard of a sharded job (groups.py)
+        **git_files.asked(body),  # the commit the files are, and their git tree (client/git_tree.py)
     }
     said, names = clients.fields(body), branch_lists.checked(body)
     with req.store.write() as conn:

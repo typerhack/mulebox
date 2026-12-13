@@ -26,8 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import (attention, fetch, json_end, report, rerun_lines, send_job, summary,
-                            take_back)
+from mulebox.client import (attention, fetch, json_end, report, rerun_lines, send_job, sent_files,
+                            summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
 from mulebox.client.snapshot import current_fingerprint, make_snapshot
@@ -100,6 +100,7 @@ def run_job(
         report.status(io.err, left_out(dropped))
     try:
         snap = make_snapshot(root, project.exclude, project.ignore_changes)
+        sent_files.note(snap.commit)
     except KeyboardInterrupt:
         report.status(io.err, "cancelled before the job was submitted")
         return report.EXIT_CANCELLED
