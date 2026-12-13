@@ -3,6 +3,7 @@
     mulebox machine config <name>                      what it has, what waits, the suggestion
     mulebox machine config <name> --slots 3 --priority preferred [--wait]
     mulebox machine config <name> --dev on|off         dev mode: only jobs sent `--on` it
+    mulebox machine config <name> --boosts 2           boosted jobs at once, up to its slots
     mulebox machine config <name> --keep-cores 2 --keep-memory 4GB   room kept for the owner
     mulebox machine config <name> --keep-free 20% --unused-days 7 --keep-latest on --idle-days 14
     mulebox machine config <name> --cancel             drop a change that has not applied yet
@@ -36,6 +37,8 @@ def register(actions: argparse._SubParsersAction) -> None:
     config.add_argument("--slots", type=int, help=f"jobs at once, {ns.MIN_SLOTS} to {ns.MAX_SLOTS}")
     config.add_argument("--priority", choices=ns.PRIORITIES,
                         help="preferred nodes take jobs first, fallback ones last")
+    config.add_argument("--boosts", type=int, metavar="N",
+                        help="how many boosted jobs may run at once, 1 to the node's slots")
     config.add_argument("--dev", choices=("on", "off"),
                         help="dev mode: the node takes only jobs sent to it with --on")
     config.add_argument("--keep-cores", type=float,
@@ -84,6 +87,8 @@ def lines(view: dict[str, Any]) -> list[str]:
         out.append(f"priority:  {current['priority']}")
         out.append("dev mode:  " + ("on, it takes only jobs sent to it with --on"
                                     if current.get("dev") else "off"))
+        if "boosts" in current:
+            out.append(f"boosts:    {current['boosts']} at once")
         if "keep_cores" in current:
             kept = f"{current['keep_cores']:g} cores, {current['keep_memory']}"
             out.append("owner:     " + ("keeps nothing back from jobs"
@@ -142,6 +147,7 @@ def _config(args: argparse.Namespace) -> int:
     body: dict[str, Any] = {key: value for key, value in
                             (("slots", args.slots), ("priority", args.priority),
                              ("dev", None if args.dev is None else args.dev == "on"),
+                             ("boosts", args.boosts),
                              ("keep_cores", _whole(args.keep_cores)),
                              ("keep_memory", args.keep_memory),
                              ("keep_free", args.keep_free), ("unused_days", args.unused_days),

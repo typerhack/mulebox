@@ -62,11 +62,15 @@ States: `uploading -> queued -> starting -> running -> cleaning -> finished`
    below). Assignment is atomic: the first job in line a free worker can run. The owner can steer it (`mulebox pause|resume|first|up|down|last|boost|normal`, or the
    dashboard): a waiting job moves to the front, one place up or down, or to the end (only the moved
    job is pinned, next to another job's place; Order of the line), a paused one keeps its place and does not start,
-   and a machine running a `boost`ed job takes no new one (coordinator/job_control.py). One
-   running job per machine is boosted, as boosted jobs share a machine equally (M16.9): boosting
-   a running job, or a GitHub run's runner, takes the boost from any other running there, and the
-   answer names it (`boost_taken_from`). Waiting jobs may all be boosted: each goes first, and as
-   a machine running a boosted job takes no new one, they run one by one. A whole
+   and a machine running a `boost`ed job takes no job that is not boosted (coordinator/boosts.py).
+   How many boosts at once is the node's `boosts` setting (M16.9, M16.16; node settings on the
+   dashboard, `mulebox machine config --boosts`), 1 by default and at most its slots, as boosted
+   jobs share a machine equally between themselves: boosting a running job, or a GitHub run's
+   runner (one boost, as it holds one slot), past the limit takes the boost from the oldest other
+   running there, and the answer names it (`boost_taken_from`). Waiting jobs may all be boosted:
+   each goes first, and starts beside the running boosts while they are under the limit, a slot
+   and its size permitting. The start estimate still plays one boost a node, keeping the node to
+   a boosted job. A whole
    project can be paused for a while (`mulebox project pause`, coordinator/project_pause.py), and
    an upgrade can wait in the line like a job (`mulebox setup <machine> --queued`,
    coordinator/upgrades.py): nothing behind it starts on its machine until it has installed.

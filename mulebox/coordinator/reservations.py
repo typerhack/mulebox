@@ -17,7 +17,7 @@ from mulebox.common import systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (holds, line, project_pause, queue, quick_place, sizes, upgrades,
+from mulebox.coordinator import (boosts, holds, line, project_pause, queue, quick_place, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
@@ -124,7 +124,7 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return job
     if queue.active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
         return job
-    if queue.boosted_on(conn, worker):  # its owner gave the node to that job, as claim does
+    if boosts.blocks(conn, worker, job):  # the owner gave the node to boosted jobs (boosts.py)
         return job
     if ahead(conn, job, now, order) > 0:
         return job

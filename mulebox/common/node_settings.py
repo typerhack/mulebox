@@ -10,6 +10,9 @@ settings of common/storage_policy.py (design.md, Node settings). The rules live 
   other node waits for it. Off by default; `mulebox setup --dev` starts a node with it on.
 - `keep_cores`, `keep_memory`: cores and memory the node keeps for its owner, left out of the
   budget sized jobs share (common/job_size.py); 0 by default.
+- `boosts`: how many boosted jobs may run at once, 1 (the default) up to the node's slots
+  (M16.16): past it, boosting a running job takes the boost from the oldest other; under it, a
+  waiting boosted job starts beside the running ones (coordinator/boosts.py).
 - `suggest_slots`: about 4 cores and 6 GB of memory a job, at least 1. Shown beside the value,
   never applied by itself.
 """
@@ -23,9 +26,9 @@ MIN_SLOTS, MAX_SLOTS = 1, 64
 PRIORITIES = ("preferred", "normal", "fallback")  # best first
 DEFAULT_PRIORITY = "normal"
 RESERVE = ("keep_cores", "keep_memory")  # room kept for the node's owner (common/job_size.py)
-EDITABLE = ("slots", "priority", "dev", *RESERVE, *storage_policy.FIELDS)
+EDITABLE = ("slots", "priority", "dev", "boosts", *RESERVE, *storage_policy.FIELDS)
 # For a report from before a setting.
-DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "keep_cores": 0, "keep_memory": "0GB",
+DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "boosts": 1, "keep_cores": 0, "keep_memory": "0GB",
             **storage_policy.DEFAULTS}
 CORES_PER_JOB = 4
 GB_PER_JOB = 6
@@ -52,6 +55,14 @@ def check_priority(value: Any) -> str:
     return value
 
 
+def check_boosts(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"boosts must be a whole number, got {value!r}")
+    if not MIN_SLOTS <= value <= MAX_SLOTS:
+        raise ValueError(f"boosts must be from {MIN_SLOTS} to the node's slots, got {value}")
+    return value
+
+
 def check_dev(value: Any) -> bool:
     if not isinstance(value, bool):
         raise ValueError(f"dev must be true or false, got {value!r}")
@@ -73,6 +84,11 @@ def checked(changes: Any) -> dict[str, Any]:
         out["priority"] = check_priority(changes["priority"])
     if "dev" in changes:
         out["dev"] = check_dev(changes["dev"])
+    if "boosts" in changes:
+        out["boosts"] = check_boosts(changes["boosts"])
+        if "slots" in out and out["boosts"] > out["slots"]:
+            raise ValueError(f"boosts must be at most the node's slots ({out['slots']}), "
+                             f"got {out['boosts']}")
     if "keep_cores" in changes:
         out["keep_cores"] = job_size.check_keep_cores(changes["keep_cores"])
     if "keep_memory" in changes:

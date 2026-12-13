@@ -169,6 +169,7 @@ class NodeConfig:
     slots: int = 1
     priority: str = "normal"  # common/node_settings.py
     dev: bool = False  # takes only jobs sent to it by name (common/node_settings.py)
+    boosts: int = 1  # boosted jobs at once (common/node_settings.py, M16.16)
     keep_cores: float = 0  # kept for the owner, out of sized jobs' budget (common/job_size.py)
     keep_memory: str = "0GB"
     capabilities: tuple[str, ...] = ()
@@ -336,6 +337,7 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
         slots=config_node.slots(reader),
         priority=config_node.priority(reader),
         dev=reader.boolean("dev", False),
+        boosts=config_node.boosts(reader),
         **config_node.reserve(reader),
         storage=config_node.storage(reader),
         capabilities=reader.strings("capabilities"),

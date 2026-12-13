@@ -16,13 +16,13 @@ export const ROOM_KEYS = ["keep_cores", "keep_memory"] as const;
 // The least free space before the node rests (docs/design.md, A node that rests; 1.41), on the
 // window's Health tab.
 export const HEALTH_KEYS = ["min_free"] as const;
-export const KEYS = ["slots", "priority", "dev", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
+export const KEYS = ["slots", "priority", "dev", "boosts", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
 export type SettingKey = typeof KEYS[number];
 // `dev` is missing from a node older than 1.23, which has no dev mode; the four disk settings
 // (docs/design.md, Disk use and cleanup on its own) from one older than 1.24, and the last four
 // (common/storage_policy.py) from one older than 1.26, `slim_hours` from one older than 1.29.
 export interface Values {
-  slots: number; priority: string; dev?: boolean;
+  slots: number; priority: string; dev?: boolean; boosts?: number;  // boosts: from 1.117
   keep_cores?: number; keep_memory?: string;
   keep_free?: string; unused_days?: number; keep_latest?: boolean; idle_days?: number;
   auto_clean?: boolean; docker_clean?: boolean; max_size?: string; slim_hours?: number;
@@ -43,6 +43,7 @@ export interface NodeSettings {
   error?: string | null;
   suggested: { slots: number; reason: string } | null;
   choices?: { slots?: { min: number; max: number }; priority?: string[]; dev?: boolean[];
+              boosts?: { min: number; max: number | null };
               keep_cores?: { min: number; max: number | null }; keep_memory?: { max_gb: number | null };
               keep_free?: { max_share: number }; unused_days?: { min: number; max: number };
               idle_days?: { min: number; max: number }; auto_clean?: boolean[]; docker_clean?: boolean[];
