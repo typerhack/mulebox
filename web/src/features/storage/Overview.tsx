@@ -17,6 +17,9 @@ const NEXT = 3;  // folders shown of what goes next; the window has them all
 
 export const GOING_NEXT_ID = "storage-going-next";  // its heading takes the focus when what opened the full list is gone
 
+// The heading the header's Storage count leads to (Header.tsx, goToQuestions).
+export const DECIDE_ID = "storage-decide";
+
 function Block({ title, id, side, children }: { title: string; id?: string; side?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="grid min-w-0 gap-2">
@@ -68,7 +71,7 @@ export function Overview({ body, node, report, sweeps, now, onShowNext }: Props)
   return (
     <div className="grid min-w-0 gap-5">
       {questions.length > 0 && (
-        <Block title={`To decide, ${questions.length}`}>
+        <Block title={`To decide, ${questions.length}`} id={DECIDE_ID}>
           {questions.map((question) => <StorageQuestion key={question.project} question={question} body={body} />)}
         </Block>
       )}

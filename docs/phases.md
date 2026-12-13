@@ -800,6 +800,10 @@ work); M33.4 also asks Sol.
       Changed 2026-12-13 (1.118.2, the owner: every notice moved the page down, even a pause):
       no line above the top row any more; what stops work is under Stops work in the panel and
       colours the mark. Open: the README's pictures of the old line, retaken after the deploy.
+      Storage's questions stay in both places (the owner, 2026-12-13); the header's count now
+      scrolls Storage to them (1.118.3). The Order window again (the owner, 2026-12-13: B is
+      today's window in a modal, A more organized): Fable and Astra both say one window sorted
+      into categories; design-system/m33/order-2.html, Fable's D. Open: the user's pick.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`

@@ -11,6 +11,7 @@ import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type
 import type { Route } from "../../lib/router";
 import { useStore } from "../../lib/store";
 import { suggestionCount } from "../../lib/storage";
+import { DECIDE_ID } from "../storage/Overview";
 import { connStore, healthStore, signOut } from "../../state/live";
 import { useStorage } from "../../state/storage";
 import { Button } from "../../ui/Button";
@@ -62,12 +63,28 @@ const Brand = () => (
   </a>
 );
 
+// The Storage count leads to what it counts: once the Overview is drawn, its "To decide" heading
+// is scrolled into view and focused (the owner, 2026-12-13: the number led to a page whose
+// question sat below the fold). Tried on each frame for about a second, as the page draws.
+function goToQuestions() {
+  let tries = 60;
+  const look = () => {
+    const heading = document.getElementById(DECIDE_ID);
+    if (heading) {
+      heading.scrollIntoView({ block: "start", behavior: "smooth" });
+      heading.focus({ preventScroll: true });
+    } else if (--tries > 0) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
 function Views({ current, className }: { current: Route["page"]; className: string }) {
   const asks = suggestionCount(useStorage().body);  // idle projects that wait for a word, on Storage
   return (
     <nav aria-label="Views" className={className}>
       {VIEWS.map(([id, href, name, Icon]) => (
         <a key={id} href={href} aria-current={id === current ? "page" : undefined}
+          onClick={id === "storage" && asks > 0 ? goToQuestions : undefined}
           className="inline-flex min-h-head items-center gap-2 border-y-2 border-transparent font-medium whitespace-nowrap text-ink-2 no-underline hover:text-ink-1 on:border-b-accent on:font-semibold on:text-ink-1 max-md:min-h-ctl-touch">
           <Icon aria-hidden className="size-icon max-touch:hidden" /><span>{name}</span>
           {id === "storage" && asks > 0 && (
