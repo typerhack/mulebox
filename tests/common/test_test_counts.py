@@ -17,6 +17,8 @@ def lines(text):
     ("===== 7 deselected in 0.05s =====", {"pytest": {"ran": 0, "skipped": 7}}),
     ("      Tests  2 failed | 211 passed | 3 skipped (216)", {"vitest": {"ran": 213, "skipped": 3}}),
     ("      Tests  213 passed (213)", {"vitest": {"ran": 213, "skipped": 0}}),
+    ("No affected test files found, exiting with code 0", {"vitest": {"ran": 0, "skipped": 0}}),
+    ("No test files found, exiting with code 1", {"vitest": {"ran": 0, "skipped": 0}}),
     ("Tests:       1 failed, 2 skipped, 40 passed, 43 total", {"jest": {"ran": 41, "skipped": 2}}),
     ("  Tests:    2 failed, 23 passed (50 assertions)", {"pest": {"ran": 25, "skipped": 0}}),
     ("OK (25 tests, 50 assertions)", {"phpunit": {"ran": 25, "skipped": 0}}),

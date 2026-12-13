@@ -33,6 +33,9 @@ _PYTEST = re.compile(r"^=*\s*((?:\d+ (?:passed|failed|skipped|errors?|xfailed|xp
 _PYTEST_EMPTY = re.compile(r"^=*\s*no tests ran in [\d.]+s\s*=*\s*$")
 # vitest: "      Tests  2 failed | 211 passed | 3 skipped (216)"
 _VITEST = re.compile(r"^\s*Tests\s{2,}((?:\d+ (?:passed|failed|skipped|todo)(?: \| )?)+)\s+\(\d+\)")
+# vitest with nothing to run: "No affected test files found, exiting with code 0" (`related`),
+# "No test files found, exiting with code 1" (a filter that matched no file): none ran.
+_VITEST_EMPTY = re.compile(r"^\s*No (?:affected )?test files found(?:,|\s*$)")
 # jest: "Tests:       1 failed, 2 skipped, 40 passed, 43 total"
 _JEST = re.compile(r"^Tests:\s+((?:\d+ (?:passed|failed|skipped|todo|pending)(?:, )?)+),?\s*"
                    r"\d+ total")
@@ -107,6 +110,8 @@ class _Tally:
             self.add("pytest", 0)
         elif match := _VITEST.match(line):
             self.add("vitest", *_parts(match.group(1).replace(" | ", ", ")))
+        elif _VITEST_EMPTY.match(line):
+            self.add("vitest", 0)
         elif match := _JEST.match(line):
             self.add("jest", *_parts(match.group(1)))
         elif match := _PEST.match(line):
