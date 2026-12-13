@@ -785,7 +785,10 @@ announce the feature, the client runs the full job, never a narrowed one under i
 Built 1.114.0 (common/related_jobs.py, client/related.py, client/related_run.py): `jobs.scope`
 (schema 42), echoed in the submit reply, which is the announcement: a node that does not echo it
 has the job cancelled before its upload and the full job runs. A related run is not held to the
-full job's test count (none ran still fails). Renames count as deletes; Dockerfiles and toolchain
+full job's test count. Since 1.120.1 a related run whose runner ran none ends passed with the
+verdict `unreached` (no test reaches the changed files, its end line says so), as a change to a
+migration, a `.md` or a `.css` reaches no test and is no failure; an ordinary job that ran none
+still fails, vitest's `No test files found` and `No affected test files found` read as none ran. Renames count as deletes; Dockerfiles and toolchain
 pins join mulebox's own list. The Statistics line comes with M34.6.
 
 Since 1.120.0, from a project whose pull requests target another branch (a real report: every

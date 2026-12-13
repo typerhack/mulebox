@@ -277,8 +277,9 @@ A pass counts only if its log shows its tests ran. When a job ends, the node rea
 lines of pytest, vitest, jest, Pest, PHPUnit, cargo, mocha, Playwright, XCTest, Swift Testing and
 `go test -v`, and keeps the counts with the job, for every outcome.
 
-- **None ran.** A pass where a runner said it ran no test (pytest's `no tests ran`, a filter that
-  matched nothing) fails with exit 8.
+- **None ran.** A pass where a runner said it ran no test (pytest's `no tests ran`, vitest's
+  `No test files found` or `No affected test files found`, a filter that matched nothing) fails
+  with exit 8.
 - **Fewer than before.** A pass where a runner ran fewer tests than the last pass of the same job
   on the same branch, or on the default branch for a branch with no pass yet, fails with exit 8.
   More tests, or a runner new to the job, are fine.
@@ -413,8 +414,10 @@ graph:
   compose files, Dockerfiles, tsconfig, toolchain pins), when a file was deleted or renamed, when
   more than 300 files changed, or when there is no merge base. No changed file runs nothing.
 - A related run is never a pass of the full job: it posts no GitHub status, is never given back
-  for a later `check`, is not held to the full job's test count (none ran still fails), and its
-  tests set no baseline. `status` and the result say `scope: related`.
+  for a later `check`, is not held to the full job's test count, and its
+  tests set no baseline. When its runner ran none (vitest's `No affected test files found`: no
+  test reaches the changed files, such as a migration, a `.md` or a `.css`), it ends passed,
+  saying nothing was tested and that it is no pass of the full job. `status` and the result say `scope: related`.
 - `--shard`, `--from-stage` and `--fewer-tests` are for the full job, which they run.
 - A node before 1.114.0 cannot keep a related run apart; there the full job runs, said so.
 

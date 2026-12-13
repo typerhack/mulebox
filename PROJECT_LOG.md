@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.120.1 - 2026-12-13 - patch
+- vitest's `No affected test files found` and `No test files found` read as none ran: an ordinary job that tested nothing fails with exit 8 instead of passing with no count (reported by a project's agent)
+- A related run whose runner ran none ends passed with the verdict `unreached`, its end line saying no test reaches the changed files and that nothing was tested (was: none ran failed it)
+- docs/agents.md, design.md, the skill and a troubleshooting entry
+
 ## 1.120.0 - 2026-12-13 - minor
 - Related runs: `base:` on a related job names the branch the change is counted from, for projects whose pull requests target a branch other than the default (a real report: every related run fell back to the full job)
 - Related runs: a package.json or npm lockfile changed only in its version is left out, so a release bump no longer forces the full job (client/version_bump.py)

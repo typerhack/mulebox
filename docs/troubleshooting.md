@@ -185,6 +185,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   1.120.0 or later, where a manifest changed only in its `version` is left out.
 - **Who**: the project's agent, in `.mulebox.yml`.
 
+### A vitest job `passed` with no test count, its log ending `No affected test files found`
+- **Why**: before 1.120.1, mulebox did not read vitest's `No affected test files found` or `No
+  test files found` as a summary, so the run passed with no count and the "none ran" rule never
+  applied.
+- **Confirm**: the job's end line gives no `tests ran`; `mulebox logs <job-id>` ends with vitest's
+  line.
+- **Fix**: upgrade the node to 1.120.1 or later. An ordinary job then fails with exit 8 (none
+  ran); a related run (`mulebox check related`) ends passed, saying no test reaches the changed
+  files and that nothing was tested.
+- **Who**: the owner, `mulebox setup <node> --when-idle`.
+
 ### A GitHub job in a slot shows no progress
 - **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
   list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.
