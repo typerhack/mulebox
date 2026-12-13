@@ -18,6 +18,7 @@ no row behind it starts there first (estimate_room.py).
 from __future__ import annotations
 
 import logging
+import math
 import sqlite3
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -51,6 +52,7 @@ class Node:
     dev: bool = False  # takes only the jobs sent to it
     budget: Budget | None = None  # its size, when it reported one (sizes.py)
     floor: float = 0.0  # no row starts here before the last one placed (estimate_room.py)
+    floor_by: str | None = None  # the row whose start is not known, when `floor` is infinite
 
     def copy(self) -> Node:
         return replace(self, slots=[replace(s) for s in self.slots])
@@ -137,6 +139,8 @@ def play(nodes: list[Node], rows: list[dict[str, Any]], lengths: dict[str, float
         if start is None:
             guess.unknown_ahead = blockers
             _hold(node, taken, None, row["job_id"], whole)
+            if node.budget is not None:  # it keeps the node's room, for a time not known
+                node.floor, node.floor_by = math.inf, row["job_id"]
             continue
         guess.start = start
         guess.end = start + length if length is not None else None
