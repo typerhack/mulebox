@@ -31,11 +31,11 @@ from mulebox.coordinator.store import ACTIVE_STATES
 
 MAX_ERROR = 500
 _ALWAYS = ("slots", "priority")  # every node that reports settings has these
-_SINCE = {"dev": "1.23", "keep_cores": "1.38", "keep_memory": "1.38", "auto_clean": "1.26",
+_SINCE = {"dev": "1.23", "boosts": "1.117", "keep_cores": "1.38", "keep_memory": "1.38", "auto_clean": "1.26",
           "docker_clean": "1.26",
           "max_size": "1.26", "slim_hours": "1.29", "min_free": "1.41",
           "keep_failed_min": "1.46", "keep_files_max": "1.48"}  # the rest: 1.24
-_WHAT = {"dev": "dev mode", "keep_cores": "room kept for the owner",
+_WHAT = {"dev": "dev mode", "boosts": "boosts at once", "keep_cores": "room kept for the owner",
          "keep_memory": "room kept for the owner", **{name: "storage settings" for name in storage_policy.FIELDS},
          "auto_clean": "automatic cleanup switch", "docker_clean": "Docker cleanup",
          "max_size": "space for mulebox", "slim_hours": "folder slimming",
@@ -58,6 +58,8 @@ def reported(body: dict[str, Any]) -> dict[str, Any] | None:
         out: dict[str, Any] = {"slots": slots, "priority": ns.check_priority(value.get("priority"))}
         if "dev" in value:  # a worker older than 1.23 has no dev mode
             out["dev"] = ns.check_dev(value["dev"])
+        if "boosts" in value:  # nor one older than 1.117 a limit on boosts
+            out["boosts"] = ns.check_boosts(value["boosts"])
         if "keep_cores" in value:  # nor one older than 1.38 the owner's reserve
             out["keep_cores"] = job_size.check_keep_cores(value["keep_cores"])
         if "keep_memory" in value:
@@ -125,6 +127,7 @@ def view(conn: sqlite3.Connection, worker: dict[str, Any], now: float) -> dict[s
         "suggested": ns.suggest_slots(load.get("cores"), (load.get("memory") or {}).get("total")),
         "choices": {"slots": {"min": ns.MIN_SLOTS, "max": ns.MAX_SLOTS},
                     "priority": list(ns.PRIORITIES), "dev": [False, True],
+                    "boosts": {"min": ns.MIN_SLOTS, "max": (settings or {}).get("slots")},
                     "keep_cores": {"min": 0, "max": load.get("cores")},
                     "keep_memory": {"max_gb": _whole_gb(load)},
                     "keep_free": {"max_share": storage_policy.MAX_SHARE},
@@ -207,6 +210,10 @@ def change(conn: sqlite3.Connection, name: str, changes: dict[str, Any], now: fl
                            f"(`mulebox setup {name}`)")
     wanted = {} if drop else dict(found.get("wanted") or {})
     wanted.update(changes)
+    after = {**current, **wanted}
+    if "boosts" in after and after["boosts"] > after["slots"]:
+        raise Conflict(f"{name} would run {after['boosts']} boosts on {after['slots']} slots; "
+                       "boosts may be at most its slots")
     wanted = {key: value for key, value in wanted.items() if current.get(key) != value}
     _keep_wanted(conn, name, wanted, now)
     if "error" in current:  # it was about the change asked before; the worker tries this one

@@ -167,7 +167,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       boosted job ran there. Fixed 1.109.8. Open: a running GitHub run boosted by the owner while
       another job runs.
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
-- [ ] M16.16 How many boosts run at once, the owner's to set (the user's ask, 2026-12-12): a
+- [~] M16.16 How many boosts run at once, the owner's to set (the user's ask, 2026-12-12): a
       node setting from 1 (today's rule, M16.9) up to the node's slots, so a node of 4 slots may
       run 1 to 4 boosted jobs side by side. In node settings on the dashboard and `mulebox machine
       config`; the boost that takes over another (`boost_taken_from`) applies only past the limit,
@@ -175,6 +175,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       the default (1), how boosted jobs share CPU between themselves (equal weights today), and
       what a GitHub run counts. Done when: on the real node set to 2, two boosted jobs run side
       by side, a third waits, and set back to 1 the second boost takes over the first.
+      Built 2026-12-13 (1.117.0), with tests (design.md, Queue): coordinator/boosts.py, the
+      setting through node.toml, the worker's report and node settings, `--boosts`, the panel
+      (seen against the dev server in Chrome). Decided: 1 by default, equal weights between
+      boosts, a GitHub run one boost. Open: the done-when on the real node.
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
 - [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
       2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the

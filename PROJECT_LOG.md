@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.117.0 - 2026-12-13 - minor
+- M16.16, how many boosts run at once, the owner's to set: the node setting `boosts` (1 by default, at most its slots) in node.toml, `mulebox machine config --boosts` and a Boosts at once panel in node settings; under it a waiting boosted job starts beside the running boosts, past it a new boost takes over the oldest (coordinator/boosts.py); a plain job still waits while any boost runs; a GitHub run counts as one boost
+
 ## 1.116.1 - 2026-12-13 - patch
 - Mockups to pick from, by Fable: docs/design-system/m33/live-card.html (M33.9, a running card that looks dead: A an Output row, B the last minute as ticks, C a line across the foot; Fable picks A) and drag-order.html (M33.5, drag to reorder: A a handle, a gap and a column of start times, B the whole row and a line between rows, C the line on a clock; Fable picks A)
 

@@ -11,11 +11,11 @@ mulebox runs on its owner's own network, so whoever reaches the queue may steer 
   just ahead of or behind another job's place; the others stay where the order rules put them
   (line.py), so a later rule change still applies to them.
 - `boost`: the job gets the machine's CPU and disk before anything else there, and its machine
-  takes no new job until it ends (queue.boosted_on). A queued job is also moved first. Only one
-  running job on a machine is boosted, as boosted jobs share it equally (M16.9): boosting a
-  running job takes the boost from any other running there, and the reply names them in
-  `boost_taken_from`. Waiting jobs may all be boosted; they run one by one, as a machine running
-  a boosted job takes no new one.
+  takes no job that is not boosted until it ends (boosts.py). A queued job is also moved first.
+  As many running jobs on a machine are boosted as its `boosts` setting allows (1 by default,
+  M16.9, M16.16): boosting a running job past it takes the boost from the oldest other running
+  there, and the reply names them in `boost_taken_from`. Waiting jobs may all be boosted; they
+  start while the running boosts are under the limit.
 - `normal`: ends the boost; the job keeps its place in line.
 
 A dev machine's key (an agent's, day to day) steers only the jobs it sent, and a third boost,
@@ -79,8 +79,9 @@ def changes(conn: sqlite3.Connection, job: dict[str, Any], action: str,
 
 
 def take_boost(conn: sqlite3.Connection, job: dict[str, Any]) -> list[str]:
-    """End the boost of every other job running on `job`'s machine; their ids, oldest first."""
-    ids = [row["job_id"] for row in steer_rules.boost_holders(conn, job)]
+    """End the boost of the other jobs running boosted on `job`'s machine past its limit of
+    boosts (boosts.py; 1 by default, so every other); their ids, oldest first."""
+    ids = [row["job_id"] for row in steer_rules.boost_losers(conn, job)]
     for other in ids:
         st.update_job(conn, other, boost=0)
     return ids

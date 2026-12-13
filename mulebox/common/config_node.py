@@ -43,6 +43,16 @@ def priority(reader: Reader) -> str:
     return value
 
 
+def boosts(reader: Reader) -> int:
+    """`boosts`, boosted jobs at once (common/node_settings.py); more than `slots` is read as
+    `slots` by the coordinator."""
+    value = reader.get("boosts", 1)
+    try:
+        return node_settings.check_boosts(value)
+    except ValueError as exc:
+        reader.fail("boosts", str(exc).removeprefix("boosts").strip())
+
+
 def reserve(reader: Reader) -> dict[str, Any]:
     """`keep_cores` and `keep_memory`, the room a node keeps for its owner (job_size.py)."""
     out = {}
