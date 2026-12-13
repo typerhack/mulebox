@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: drag to reorder the waiting list (M33.5)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* One file, on its own: every colour, size, space, corner and duration is a token of
+   ../tokens.css or derived from one here, once. The only typed sizes are the phone drawn
+   (390px), the width at which the page's own notes fold (520px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);
+  --meter-h: calc(var(--space-1) * 1.5);
+  --meter-r: calc(var(--space-1) * 0.75);
+  --icon-s: calc(var(--icon) - var(--hair));
+  --ctl-s: calc(var(--space-1) * 7);
+  --ctl: calc(var(--space-1) * 8);
+  --ctl-touch: calc(var(--space-1) * 11);
+  --page-w: calc(var(--space-7) * 26);
+  --read: 76ch;
+  --moves-w: calc(var(--ctl-s) * 4 + var(--hair));
+  --hatch: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px var(--space-2));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code, .mono, kbd { font-family: var(--font-mono); font-size: var(--text-xs); }
+kbd { padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface-1); color: var(--text-1); white-space: nowrap; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; }
+.t2 { color: var(--text-2); }
+.t3 { color: var(--text-3); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+
+/* ---------- The page of options (as m33/mock.css) ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 16ch); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-5); }
+.shots > figure { min-width: 0; }
+.shot-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.shot-cap b { font-weight: 600; }
+.shot-cap span { color: var(--text-2); font-size: var(--text-sm); max-width: var(--read); }
+.shot { position: relative; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0);
+  padding: var(--space-3) var(--space-4); overflow: hidden; }
+.shot.tall .heard { margin-top: calc(var(--space-8) * 4); }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; }
+.phone { display: grid; gap: var(--space-2); width: 390px; max-width: 100%; }
+.phone .shot { padding: var(--space-3); }
+.phone figcaption { color: var(--text-2); font-size: var(--text-sm); }
+.phone figcaption b { color: var(--text-1); font-weight: 600; }
+.verdict { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 16ch); }
+.verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.verdict p, .verdict li { color: var(--text-2); margin-top: var(--space-2); }
+.verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { list-style: disc; padding-left: var(--space-5); }
+.foot { margin-top: var(--space-7); color: var(--text-3); font-size: var(--text-sm); max-width: var(--read); }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.btn.small { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); }
+@media (max-width: 520px) { .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .facts dd { margin-bottom: var(--space-3); } }
+
+/* ---------- A machine's line, as web/src draws it ---------- */
+.lane-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); }
+.lane-top strong { font-size: var(--text-lg); font-weight: 600; }
+.lane-top .note { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); }
+.runs { border-top: 1px solid var(--border); margin-bottom: var(--space-3); }
+.run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--border);
+  font-size: var(--text-sm); color: var(--text-2); }
+.run svg { color: var(--status-running); }
+.run b { font-size: var(--text-base); font-weight: 600; color: var(--text-1); }
+.run .end { margin-left: auto; }
+.list { position: relative; border-top: 1px solid var(--border); }
+.heads, .wr { display: grid; grid-template-columns: 2ch var(--ctl-s) minmax(0, 1fr) 12ch 21ch var(--moves-w) var(--ctl-s); align-items: center; gap: var(--space-1) var(--space-3); }
+.nogrip .heads, .nogrip .wr { grid-template-columns: 2ch minmax(0, 1fr) 12ch 21ch var(--moves-w) var(--ctl-s); }
+.nogrip .grip, .nogrip .heads > :nth-child(2) { display: none; }
+.heads > span { font-size: var(--text-xs); font-weight: 600; }
+.heads { padding: var(--space-1) var(--space-2); color: var(--text-2); text-align: right; }
+.heads .on { color: var(--accent); }
+.wr { position: relative; padding: var(--space-2); border-bottom: 1px solid var(--border); min-width: 0; min-height: calc(var(--ctl-s) + var(--space-4)); }
+.pos { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.grip, .ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); }
+.grip { cursor: grab; touch-action: none; }
+.grip:hover, .ib:hover { background: var(--surface-3); color: var(--text-1); }
+.grip.focus { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); color: var(--text-1); }
+.grip.none { cursor: default; color: var(--text-1); }
+.grip.none:hover { background: none; }
+.wm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.wm .state { align-self: center; color: var(--status-queued); }
+.wm b { font-weight: 600; }
+.wm .br { color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.why { flex-basis: 100%; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.why svg { color: var(--text-1); }
+.figs { display: contents; }
+.fig { font-size: var(--text-sm); color: var(--text-2); text-align: right; white-space: nowrap; }
+.fig b { font-weight: 600; color: var(--text-1); }
+.fig .w { display: none; }
+.fig .was { color: var(--text-3); }
+.fig.new b { color: var(--accent); }
+.moves { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+.moves .ib[disabled] { color: var(--text-3); cursor: default; }
+
+/* While a row moves. */
+.wr.gap { border: 1px dashed var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); margin: var(--space-1) 0; }
+.wr.gap .here { grid-column: 2 / -1; font-size: var(--text-sm); color: var(--text-2); }
+.wr.gap .here b { color: var(--text-1); font-weight: 600; }
+.anchor { position: relative; height: 0; z-index: 2; }
+.anchor .wr { position: absolute; inset: auto 0 auto 16%; transform: translateY(-80%); }
+.anchor.over .wr { transform: translateY(10%); }
+.wr.lift { border: 1px solid var(--accent); border-radius: var(--radius-m); background: var(--surface-1); box-shadow: var(--shadow-2); }
+.wr.lift .grip { cursor: grabbing; color: var(--text-1); }
+.wr.inplace { border: 1px solid var(--accent); border-radius: var(--radius-m); background: var(--surface-2); }
+.ptr { position: absolute; left: calc(var(--space-7) + var(--space-1)); top: 55%; z-index: 3; color: var(--text-1); }
+.ptr svg { fill: var(--surface-1); }
+.wr.done { box-shadow: inset var(--hair) 0 0 var(--accent); background: var(--surface-2); }
+.wr.hover { background: var(--surface-2); cursor: grab; }
+.wr.ghost { border-bottom-style: dashed; }
+.wr.ghost * { color: var(--text-3); }
+.wr.ghost .moves { border-color: var(--border); }
+.wr.focusrow { outline: var(--hair) solid var(--focus); outline-offset: calc(var(--hair) * -1); border-radius: var(--radius-m); }
+.wr.hatch { background-image: var(--hatch); }
+.wr.hatch > * { position: relative; }
+.rule { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-2); font-size: var(--text-sm);
+  color: var(--text-2); border-bottom: 1px solid var(--border-strong); }
+.rule.warn { color: var(--text-1); font-weight: 500; background: var(--status-warning-soft); border-bottom: var(--hair) solid var(--status-warning); }
+.rule.warn svg { color: var(--status-warning); }
+.ins { position: relative; height: 0; z-index: 2; }
+.ins::before { content: ""; position: absolute; inset: calc(var(--hair) * -1) 0 auto 0; height: var(--hair); background: var(--accent); border-radius: var(--radius-full); }
+.ins > span { position: absolute; right: var(--space-3); top: 0; transform: translateY(-50%); padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.chip { position: absolute; left: 34%; top: var(--space-2); display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); box-shadow: var(--shadow-2); font-size: var(--text-sm); white-space: nowrap; }
+.chip b { font-weight: 600; }
+.chip.no svg { color: var(--status-danger); }
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.under b { color: var(--text-1); font-weight: 600; }
+.hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2); margin-bottom: var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-sm); }
+.heard { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.heard q { color: var(--text-1); }
+.toast { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+.toast > div { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); box-shadow: var(--shadow-2); font-size: var(--text-sm); }
+
+/* C: the line as lengths on one clock. */
+.tl .heads, .tl .wr { grid-template-columns: 2ch var(--ctl-s) minmax(0, 1fr) minmax(0, 1.1fr) 15ch var(--ctl-s); }
+.heads > .axis { position: relative; height: var(--space-4); text-align: left; font-weight: 400; }
+.axis span { position: absolute; left: var(--at); top: 0; padding-left: var(--space-1); border-left: 1px solid var(--border-strong); line-height: var(--space-4); }
+.track { position: relative; height: var(--space-4); background-image: linear-gradient(to right, var(--border) 1px, transparent 1px); background-size: 25% 100%; }
+.track i { position: absolute; top: 50%; left: var(--at); width: var(--len); min-width: var(--hair); height: var(--meter-h); margin-top: calc(var(--meter-h) / -2);
+  border-radius: var(--meter-r); background: var(--meter-fill); transition: left var(--dur-base) var(--ease); }
+.track i.open { background: none; border: 1px dashed var(--border-strong); }
+.track i.old { background: none; border: 1px dashed var(--text-3); }
+.pop { position: absolute; z-index: 4; left: var(--space-7); top: var(--space-1); display: grid; min-width: calc(var(--space-7) * 8); padding: var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); font-size: var(--text-sm); }
+.pop > * { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-s); white-space: nowrap; }
+.pop > h4 { margin: 0; font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+.pop > .on { background: var(--surface-3); }
+.pop > .off { color: var(--text-3); }
+.pop b { font-weight: 600; }
+
+/* The phone: the row folds, a handle at the right in place of the arrows. */
+.ph .heads { display: none; }
+.ph .wr, .ph.nogrip .wr, .ph.tl .wr { grid-template-columns: 2ch minmax(0, 1fr) var(--ctl-touch) var(--ctl-s); gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; }
+.ph .wr.gap, .ph .wr.lift, .ph .wr.inplace { padding: var(--space-2); }
+.ph .pos { grid-column: 1; grid-row: 1; }
+.ph .wm { grid-column: 2; grid-row: 1; }
+.ph .figs { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+.ph .fig { text-align: left; white-space: normal; }
+.ph .fig .w { display: inline; }
+.ph .fig .d { display: none; }
+.ph .track { grid-column: 2; grid-row: 2; }
+.ph.tl .fig { grid-column: 2; grid-row: 3; }
+.ph .moves { display: none; }
+.ph .grip, .ph.nogrip .grip { display: inline-grid; grid-column: 3; grid-row: 1 / span 2; width: var(--ctl-touch); height: var(--ctl-touch); }
+.ph .dots { grid-column: 4; grid-row: 1 / span 2; }
+.ph .anchor .wr { inset: auto 0 auto var(--space-5); transform: translateY(-85%); }
+.ph .ptr { left: auto; right: var(--space-7); }
+.ph .anchor.over .wr { transform: translateY(10%); }
+.ph .wr.gap { align-items: start; min-height: calc(var(--ctl-touch) * 2.5); }
+.ph .ins > span { right: var(--space-1); }
+.ph .chip { left: 30%; }
+.ph .pop { left: 0; right: 0; min-width: 0; }
+.ph .pop > * { min-height: var(--ctl-touch); }
+.ph .lane-top .note { margin-left: 0; flex-basis: 100%; }
+
+.try { margin-top: var(--space-5); }
+.try .shot { max-width: calc(var(--space-7) * 22); }
+@media (prefers-reduced-motion: reduce) { .track i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Drag to reorder the waiting list</h1>
+      <p class="doc-lead">M33.5. A waiting job is dragged to its place in its machine's line, beside First, Up, Down and Last, which stay. While it moves, the page says when each job would start, worked out from what the running jobs have left and how long each waiting job usually runs. The rules are the ones for moving by hand today: only waiting jobs move, running jobs stay put, a moved job is marked "moved by hand", and boosted jobs always lead the line. In every frame the job from example-app on feature/search goes from place 5 to place 2 on build-1, which runs two jobs at once.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="drag-order.html" aria-current="page">M33.5 Drag to reorder</a><a href="notices.html">M33.6 Notices and the header mark</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a handle, a gap and a column of start times</a><span class="pick">Fable's pick</span><span class="what">The row lifts, the line opens where it would land, and "Waited" becomes "Starts in about" for every row.</span></li>
+    <li><a href="#b">B, the whole row and a line between rows</a><span class="what">Nothing shifts; a line marks the place and says the start there.</span></li>
+    <li><a href="#c">C, the line on a clock</a><span class="what">Each job is a length on one time scale; rows trade places as you drag and the lengths slide.</span></li>
+  </ul>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A handle, a gap and a column of start times</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">Each waiting row gets a handle at its left. Dragged, the row lifts off the list and a dashed gap opens where it would land, so the rows below already stand in their new places. For as long as it is held, the "Waited" column reads "Starts in about" for every row, and a start that changed is in the accent color with the old one beside it.</p></div>
+    <dl class="facts">
+      <dt>What is grabbed</dt><dd>The handle only. The rest of the row stays a link to the job and text you can select, and on a phone the page still scrolls under a thumb.</dd>
+      <dt>Start times</dt><dd>In the column where the eye already compares figures (M33.1). They show only while a row is held, and the toast repeats the moved job's start. A job with no usual time makes the starts behind it "not known", never a guess.</dd>
+      <dt>Boosted limit</dt><dd>A rule under the boosted rows says "Boosted jobs go first". Pulled above it, the row goes no higher: the gap stays in the first free place and the rule turns to a warning that says so.</dd>
+      <dt>Keyboard</dt><dd>The handle is a button. <kbd>Space</kbd> picks the row up, <kbd>Up</kbd> and <kbd>Down</kbd> move it, <kbd>Space</kbd> drops it, <kbd>Esc</kbd> puts it back. Each step is read out with the new place and start.</dd>
+      <dt>Phone</dt><dd>A 44 px handle at the right, where the four arrows no longer fit; First, Up, Down and Last stay in the three dots.</dd>
+      <dt>Why this one</dt><dd><b>It shows the whole result before you let go, in the list itself.</b> The gap is the place, the column is the cost to everyone else, and nothing new has to be learned to read either.</dd>
+    </dl>
+    <div class="try"><div class="shot-cap"><b>Try it</b><span>A rough live version: drag a handle, or focus one and use Space, the arrows and Esc. Here the row moves in place instead of lifting.</span></div><div class="shot" id="live"></div></div>
+    <div class="shots" data-opt="a"></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The whole row and a line between rows</h3>
+      <p class="opt-idea">Any part of a row that is not a link or a button can be grabbed. The list does not move while you drag: the row fades where it stood, a small label follows the pointer, and an accent line between two rows marks the place. The line carries the answer, the start there and how much sooner that is; one sentence under the list says what it costs the others.</p></div>
+    <dl class="facts">
+      <dt>What is grabbed</dt><dd>The whole row with a pointer; on a phone a handle, as a whole row would fight scrolling.</dd>
+      <dt>Start times</dt><dd>Only for the job that moves, on the line. The others are summed in one sentence ("2 jobs start later, by 3m 10s at most").</dd>
+      <dt>Boosted limit</dt><dd>While a row is held, the boosted rows are hatched and the line never appears above them; over them the pointer's label says "Not above a boosted job".</dd>
+      <dt>Keyboard</dt><dd>No mode. With a row focused, <kbd>Alt</kbd> with <kbd>Up</kbd> or <kbd>Down</kbd> moves it one place at once, as the arrows do, and a toast offers Undo.</dd>
+      <dt>Gain</dt><dd>The calmest picture: nothing jumps, and there is no new mark on a row at rest.</dd>
+      <dt>Cost</dt><dd>Nothing says a row can be dragged until it is tried; a drag can start by accident when opening a job or selecting its name; and you do not see which jobs pay for the move.</dd>
+    </dl>
+    <div class="shots" data-opt="b"></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The line on a clock</h3>
+      <p class="opt-idea">The two figures become one picture: every waiting job is a length on a shared time scale that starts now, so the line reads as a plan. A row is dragged by its handle and trades places with its neighbors as it passes them; the lengths slide to their new starts, and a dashed outline stays where each one was.</p></div>
+    <dl class="facts">
+      <dt>What is grabbed</dt><dd>The handle. The row does not lift; it is outlined and moves through the list.</dd>
+      <dt>Start times</dt><dd>Always on screen, also at rest, as a place on the scale with the figure beside it. A job with no usual time is a dashed, open length.</dd>
+      <dt>Boosted limit</dt><dd>The rule under the boosted rows is always there. The row stops under it and the rule says why.</dd>
+      <dt>Keyboard</dt><dd><kbd>Enter</kbd> on the handle opens "Move to", a list of every place with the start it would give; pick one. On a phone a tap on the handle opens the same list, so no drag is needed at all.</dd>
+      <dt>Gain</dt><dd>The only option that shows two jobs running side by side and why a short job can start before a long one ends.</dd>
+      <dt>Cost</dt><dd>It needs width: beside running cards a list is about 570 px and the scale no longer fits. Lengths look more exact than an estimate is, and "Waited" leaves the row. It also decides how start times look on the dashboard, which M16.13 has still open.</dd>
+    </dl>
+    <div class="shots" data-opt="c"></div>
+  </section>
+
+  <section class="verdict">
+    <h2><span class="pick">Fable's pick</span>A, a handle, a gap and a column of start times</h2>
+    <p><b>A handle cannot be grabbed by accident and works the same with a pointer, a thumb and a keyboard, and the gap with the "Starts in about" column shows the whole result before you let go.</b> It adds one small mark to a row and no new shape to learn.</p>
+    <ul>
+      <li>Worth taking from C whichever is picked: "Move to", the list of places with their starts, as what a tap on the handle opens on a phone.</li>
+      <li>B's sentence under the list ("2 jobs start later") would also fit A's toast if the owner wants the cost said in words.</li>
+    </ul>
+  </section>
+  <p class="foot">Not decided here: whether several boosted jobs can be reordered among themselves (the frames show one, with its bolt where the handle would be), and whether a row can be dragged to another machine's line (no: a job moves within its machine's line, as the arrows do). The start times are worked out slot by slot, as <code>mulebox queue</code> does; they are estimates and say "about".</p>
+</div>
+
+<script>
+/* Icons are Lucide's own paths (outline). */
+const ICONS = {
+  "grip-vertical": "<circle cx='9' cy='12' r='1'/><circle cx='9' cy='5' r='1'/><circle cx='9' cy='19' r='1'/><circle cx='15' cy='12' r='1'/><circle cx='15' cy='5' r='1'/><circle cx='15' cy='19' r='1'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "zap": "<path d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/>",
+  "hand": "<path d='M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2'/><path d='M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2'/><path d='M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8'/><path d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15'/>",
+  "chevron-up": "<path d='m18 15-6-6-6 6'/>",
+  "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "chevrons-up": "<path d='m17 11-5-5-5 5'/><path d='m17 18-5-5-5 5'/>",
+  "chevrons-down": "<path d='m7 6 5 5 5-5'/><path d='m7 13 5 5 5-5'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "ban": "<circle cx='12' cy='12' r='10'/><path d='M4.929 4.929 19.07 19.071'/>",
+  "undo-2": "<path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11'/>",
+  "triangle-alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "mouse-pointer-2": "<path d='M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+const ic = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/* The line. `u`: how long the job usually runs, in seconds (null: no passed run yet). */
+const RUNNING = [
+  { p: "example-web", b: "main", j: "test", left: 120, say: "running 4m 10s of usually 6m" },
+  { p: "example-api", b: "main", j: "ci", left: 360, say: "running 2m 05s of usually 8m" },
+];
+const JOBS = {
+  a: { p: "example-app", b: "main", j: "test", u: 240, w: "12m 40s", boost: true },
+  b: { p: "example-api", b: "feature/login", j: "check", u: 190, w: "9m 14s" },
+  c: { p: "example-web", b: "fix/cart", j: "test", u: 540, w: "8m 51s" },
+  d: { p: "example-docs", b: "main", j: "build", u: 80, w: "6m 02s" },
+  e: { p: "example-app", b: "feature/search", j: "check", u: 330, w: "3m 30s" },
+  f: { p: "example-tools", b: "main", j: "lint", u: null, w: "1m 12s" },
+};
+const BEFORE = ["a", "b", "c", "d", "e", "f"], AFTER = ["a", "e", "b", "c", "d", "f"], SPAN = 1200;
+const fmt = (s) => s === null ? "not known" : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${s % 60 ? ` ${String(s % 60).padStart(2, "0")}s` : ""}`;
+const nth = (n) => `place ${n}`;
+
+/* Each job takes the slot that frees first; behind a job of unknown length that slot is unknown. */
+function starts(order) {
+  const free = RUNNING.map((r) => r.left), out = {};
+  for (const id of order) {
+    const known = free.map((t, i) => [t, i]).filter(([t]) => t !== null).sort((x, y) => x[0] - y[0])[0];
+    if (!known) { out[id] = null; continue; }
+    out[id] = known[0];
+    free[known[1]] = JOBS[id].u === null ? null : known[0] + JOBS[id].u;
+  }
+  return out;
+}
+const S0 = starts(BEFORE), S1 = starts(AFTER);
+const later = AFTER.filter((id) => id !== "e" && S1[id] !== null && S1[id] > S0[id]);
+const most = Math.max(...later.map((id) => S1[id] - S0[id]));
+const cost = `${later.length} jobs start later, by ${fmt(most)} at most`;
+const sooner = fmt(S0.e - S1.e);
+
+const grip = (j, o) => j.boost
+  ? `<span class="grip none" title="Boosted, goes first">${ic("zap")}</span>`
+  : `<button type="button" class="grip ${o.focus ? "focus" : ""}" aria-label="Move ${j.p}, ${j.b} in the line" title="Drag to move">${ic("grip-vertical")}</button>`;
+const moves = (first) => `<span class="moves" role="group" aria-label="Move in line">${
+  [["chevrons-up", "To the front", first], ["chevron-up", "Up", first], ["chevron-down", "Down"], ["chevrons-down", "To the back"]]
+    .map(([icon, word, off]) => `<button class="ib" type="button" aria-label="${word}"${off ? " disabled" : ""}>${ic(icon)}</button>`).join("")}</span>`;
+const startFig = (s, was) => `<span class="fig num ${was !== undefined && was !== s ? "new" : ""}"><span class="w">starts in about </span><b>${fmt(s)}</b>${
+  was !== undefined && was !== s ? ` <span class="was">was ${fmt(was)}</span>` : ""}</span>`;
+const bar = (id, s, was) => {
+  const j = JOBS[id], at = (t) => `--at:${(t / SPAN * 100).toFixed(1)}%`;
+  const len = j.u === null ? "--len:12%" : `--len:${(j.u / SPAN * 100).toFixed(1)}%`;
+  return `<span class="track">${was !== undefined && was !== s && was !== null ? `<i class="old" style="${at(was)};${len}"></i>` : ""}${
+    s === null ? "" : `<i class="${j.u === null ? "open" : ""}" style="${at(s)};${len}"></i>`}</span>`;
+};
+
+/* One waiting row. o: n (place), cls, mode, s and was (start now and before), moved, focus, ptr. */
+function row(id, o) {
+  const j = JOBS[id];
+  const why = j.boost ? `<span class="why">${ic("zap", "s")}boosted by the owner</span>` : o.moved ? `<span class="why">${ic("hand", "s")}moved by hand</span>` : "";
+  const usual = `<span class="fig num">${j.u === null ? `<span class="w">no usual yet</span><span class="d">none yet</span>` : `<span class="w">usually </span><b>${fmt(j.u)}</b>`}</span>`;
+  const second = o.s !== undefined ? startFig(o.s, o.was) : `<span class="fig num"><span class="w">waiting </span>${j.w}</span>`;
+  const figs = o.mode === "c" ? `${bar(id, o.s, o.was)}${startFig(o.s, o.was)}` : `<span class="figs">${usual}${second}</span>`;
+  return `<li class="wr ${o.cls || ""}"><span class="pos num">${o.n}</span>${grip(j, o)}
+    <div class="wm">${ic("clock", "s state")}<b>${j.p}</b><span class="br mono">${j.b}</span><span class="t3 mono">${j.j}</span>${why}</div>
+    ${figs}${o.mode === "c" ? "" : moves(o.n === 1 || j.boost)}<button type="button" class="ib dots" aria-label="More for ${j.p}">${ic("ellipsis")}</button>
+    ${o.ptr ? `<span class="ptr">${ic("mouse-pointer-2")}</span>` : ""}</li>`;
+}
+const rows = (order, each) => order.map((id, i) => row(id, { n: i + 1, ...each(id, i) })).join("");
+const heads = (mode, second) => mode === "c"
+  ? `<div class="heads" aria-hidden="true"><span></span><span></span><span></span><span class="axis num">${
+      [["now", 0], ["5m", 25], ["10m", 50], ["15m", 75]].map(([w, at]) => `<span style="--at:${at}%">${w}</span>`).join("")}</span><span>Starts in about</span><span></span></div>`
+  : `<div class="heads" aria-hidden="true"><span></span><span></span><span></span><span>Usually runs</span><span class="${second ? "on" : ""}">${second || "Waited"}</span><span></span><span></span></div>`;
+const rule = (warn) => warn
+  ? `<li class="rule warn">${ic("triangle-alert", "s")}Boosted jobs go first. Place 2 is the first free place.</li>`
+  : `<li class="rule">${ic("zap", "s")}Boosted jobs go first</li>`;
+const toast = (text) => `<div class="toast"><div><span>${text}</span><button type="button" class="btn small">${ic("undo-2", "s")}Undo</button></div></div>`;
+const running = (mode) => `<ul class="runs ${mode === "c" ? "tl" : ""}" aria-label="Running on build-1">${RUNNING.map((r) =>
+  `<li class="run">${ic("loader-circle", "s")}<b>${r.p}</b><span class="mono">${r.b}</span><span class="mono t3">${r.j}</span><span class="end num">${r.say}</span></li>`).join("")}</ul>`;
+
+/* A frame: the lane's top, the running jobs (desktop), the list, and what stands under it. */
+function lane(mode, phone, { second, body, top = "", under = "", cls = "" }) {
+  const kind = `${mode === "c" ? "tl" : ""} ${mode === "b" && !phone ? "nogrip" : ""} ${phone ? "ph" : ""}`;
+  return `<div class="${kind}"><div class="lane-top">${ic("server")}<strong>build-1</strong><span class="t2">2 running</span>
+    <span class="note num">6 waiting for it, usually about 23m in all; 1 not known</span></div>
+    ${phone ? "" : running(mode)}${top}<div class="list ${cls}">${heads(mode, second)}<ol aria-label="Waiting for build-1">${body}</ol></div>${under}</div>`;
+}
+const SAID = `example-app, feature/search, moved to place 2`;
+const TOAST = `Moved example-app, feature/search to place 2. It starts in about ${fmt(S1.e)}.`;
+const afterRows = (mode, extra = () => ({})) => rows(AFTER, (id) => ({ mode, s: S1[id], was: S0[id], ...extra(id) }));
+const dropped = (mode) => rows(AFTER, (id) => ({ mode, ...(mode === "c" ? { s: S1[id] } : {}), ...(id === "e" ? { moved: true, cls: "done" } : {}) }));
+
+/* The frames of each option: [caption, note, lane options, extra class of the shot]. */
+function frames(mode, phone) {
+  const float = (over) => `<li class="anchor ${over ? "over" : ""}" aria-hidden="true"><ol>${row("e", { n: 2, mode, s: S1.e, was: S0.e, cls: "lift", ptr: true, phone })}</ol></li>`;
+  const gap = `<li class="wr gap"><span class="pos num">2</span><span class="here">Lands in <b>${nth(2)}</b></span></li>`;
+  const rest = (m) => rows(AFTER, (id) => ({ mode: m, s: S1[id], was: S0[id], phone })).split("</li>").filter((_, i) => i !== 1 && i < 6).map((r) => r + "</li>");
+  const P = (o) => ({ ...o });
+  if (mode === "a") {
+    const r = rest("a");
+    return [
+      ["Before", "A handle at the left of every waiting row. The boosted job has its bolt there instead, and the running jobs above have none.",
+        P({ body: rows(BEFORE, () => ({ mode, phone })) })],
+      ["Dragging", "The row is lifted, the gap is where it lands, and the last column says when each job would start. Two jobs would start later; the one with no usual time, sooner.",
+        P({ second: "Starts in about", body: r[0] + rule(false) + gap + float(false) + r.slice(1).join("") })],
+      ["Dropped", "The row is in place 2, marked \"moved by hand\"; the column is \"Waited\" again and a toast says the start, with Undo.",
+        P({ body: dropped(mode), under: toast(TOAST) })],
+      ["The boosted limit", "Pulled above the boosted job, the row goes no higher: the gap stays in place 2 and the rule says why.",
+        P({ second: "Starts in about", body: float(true) + r[0] + rule(true) + gap + r.slice(1).join("") }), "", true],
+      ["Keyboard", "Space on the handle picks the row up; it then moves in place with the arrow keys.",
+        P({ second: "Starts in about",
+          top: `<div class="hint">Moving example-app, feature/search. <span><kbd>Up</kbd> <kbd>Down</kbd> move it</span><span><kbd>Space</kbd> drops it</span><span><kbd>Esc</kbd> puts it back</span></div>`,
+          body: r[0] + rule(false) + row("e", { n: 2, mode, s: S1.e, was: S0.e, cls: "inplace", focus: true }) + r.slice(1).join(""),
+          under: `<p class="heard">A screen reader hears: <q>${SAID} of 6. Starts in about ${fmt(S1.e)}, ${sooner} sooner.</q> At the limit: <q>Boosted jobs go first. Place 2 is the first free place.</q></p>` }), "", true],
+    ];
+  }
+  if (mode === "b") {
+    const ghosted = (hatch) => rows(BEFORE, (id) => ({ mode, phone, cls: id === "e" ? "ghost" : hatch && JOBS[id].boost ? "hatch" : "" })).split("</li>").slice(0, 6).map((x) => x + "</li>");
+    const g = ghosted(false), h = ghosted(true);
+    const chip = (no) => `<li class="anchor" aria-hidden="true"><span class="chip ${no ? "no" : ""}">${ic(no ? "ban" : "mouse-pointer-2", "s")}${
+      no ? "Not above a boosted job" : "<b>example-app</b><span class='mono'>feature/search</span>"}</span></li>`;
+    return [
+      ["Before", phone ? "On a phone the row has a handle; a whole row would fight scrolling." : "No new mark. Under the pointer a row turns a shade lighter and the pointer becomes a hand.",
+        P({ body: rows(BEFORE, (id) => ({ mode, phone, cls: id === "c" && !phone ? "hover" : "" })) })],
+      ["Dragging", "The list stands still. The row fades where it was, and the line between places 1 and 2 says the start there.",
+        P({ body: g[0] + `<li class="ins" aria-hidden="true"><span class="num">Starts in about ${fmt(S1.e)} here, ${sooner} sooner</span></li>` + g[1] + chip(false) + g.slice(2).join(""),
+          under: `<p class="under num">${ic("clock", "s")}<span>Dropped here: <b>${cost}</b>.</span></p>` })],
+      ["Dropped", "As in A: place 2, \"moved by hand\", a toast with Undo.", P({ body: dropped(mode), under: toast(`${TOAST} ${cost[0].toUpperCase()}${cost.slice(1)}.`) })],
+      ["The boosted limit", "The boosted row is hatched for as long as a row is held, and no line appears above it.",
+        P({ body: chip(true) + h.join(""), under: `<p class="under">${ic("zap", "s")}<span>Boosted jobs go first. The first free place is 2.</span></p>` }), "", true],
+      ["Keyboard", "With a row focused, Alt and an arrow key move it one place at once. Here it was pressed three times.",
+        P({ body: rows(AFTER, (id) => ({ mode, ...(id === "e" ? { moved: true, cls: "focusrow" } : {}) })),
+          under: toast(`<kbd>Alt</kbd> <kbd>Up</kbd> moved it to place 2. It starts in about ${fmt(S1.e)}.`) +
+            `<p class="heard">A screen reader hears: <q>${SAID} of 6. Starts in about ${fmt(S1.e)}.</q> At the limit: <q>Cannot move above a boosted job.</q></p>` }), "", true],
+    ];
+  }
+  const live = (id) => (id === "e" ? { cls: "inplace", ptr: true } : {});
+  const places = [2, 3, 4, 5, 6].map((n) => {
+    const order = BEFORE.filter((id) => id !== "e"); order.splice(n - 1, 0, "e");
+    return `<span class="${n === 2 ? "on" : ""} num"><span>${n === 2 ? "Place 2, the first free place" : n === 5 ? "Place 5, where it is" : `Place ${n}`}</span><b>${n === 5 ? "" : "starts in about "}${fmt(starts(order).e)}</b></span>`;
+  }).join("");
+  const pop = `<li class="anchor"><div class="pop" role="menu" aria-label="Move to"><h4>Move example-app, feature/search to</h4><span class="off">Place 1 is a boosted job's<span></span></span>${places}</div></li>`;
+  const before = rows(BEFORE, (id) => ({ mode, phone, s: S0[id], focus: id === "e" })).split("</li>").slice(0, 6).map((x) => x + "</li>");
+  return [
+    ["Before", "Each job is a length on one clock that starts now. Two run side by side, so the short docs build starts before the long cart test ends.",
+      P({ body: rows(BEFORE, (id) => ({ mode, phone, s: S0[id] })).replace("</li>", "</li>" + rule(false)) })],
+    ["Dragging", "The row is outlined and has traded places with three neighbors. Their lengths have slid to the new starts; a dashed outline marks where each was.",
+      P({ body: afterRows(mode, (id) => ({ phone, ...live(id) })).replace("</li>", "</li>" + rule(false)) })],
+    ["Dropped", "The outlines go, the row is marked \"moved by hand\", and a toast offers Undo.",
+      P({ body: dropped(mode).replace("</li>", "</li>" + rule(false)), under: toast(TOAST) })],
+    ["The boosted limit", "The row stops under the rule, however far the pointer goes, and the rule says why.",
+      P({ body: afterRows(mode, live).replace("</li>", "</li>" + rule(true)) }), "", true],
+    [phone ? "A tap on the handle" : "Keyboard", "Enter on the handle opens \"Move to\": every place with the start it would give. The arrow keys choose, Enter moves.",
+      P({ body: before.slice(0, 5).join("").replace("</li>", "</li>" + rule(false)) + pop + before[5],
+        under: `<p class="heard">A screen reader hears: <q>Move to, menu. Place 2, the first free place, starts in about ${fmt(S1.e)}.</q> Then: <q>${SAID} of 6.</q></p>` }), "tall", true],
+  ];
+}
+
+function draw(mode, el) {
+  const shot = ([cap, note, o, cls = ""], phone) => phone
+    ? `<figure class="phone"><div class="shot ${cls}">${lane(mode, true, o)}</div><figcaption><b>${cap}.</b> ${note}</figcaption></figure>`
+    : `<figure><div class="shot-cap"><b>${cap}</b><span>${note}</span></div><div class="shot ${cls}">${lane(mode, false, o)}</div></figure>`;
+  const desk = frames(mode, false), ph = frames(mode, true);
+  const phones = mode === "c" ? [ph[0], ph[1], ph[4]] : ph.slice(0, 3);
+  el.innerHTML = desk.map((f) => shot(f, false)).join("") +
+    `<div><div class="shot-cap"><b>At 390 px</b><span>${mode === "c" ? "The length goes under the name. A tap on the handle opens \"Move to\", so the thumb never has to drag."
+      : "The row folds as today; a 44 px handle stands where the arrows no longer fit."}</span></div><div class="phones">${phones.map((f) => shot(f, true)).join("")}</div></div>`;
+}
+document.querySelectorAll("[data-opt]").forEach((el) => draw(el.dataset.opt, el));
+
+/* Try it (A, simplified): the held row moves in place. */
+(function () {
+  const el = document.getElementById("live");
+  let order = [...BEFORE], held = null, back = null, said = "Nothing is held.", moved = new Set();
+  const first = () => order.filter((id) => JOBS[id].boost).length;
+  function paint(focus) {
+    const s = starts(order);
+    el.innerHTML = lane("a", false, { second: held ? "Starts in about" : "",
+      body: rows(order, (id) => ({ mode: "a", moved: moved.has(id), cls: id === held ? "inplace" : "", ...(held ? { s: s[id], was: S0[id] } : {}) })),
+      under: `<p class="heard" aria-live="polite">${said}</p>` });
+    el.querySelectorAll("ol > .wr").forEach((li, i) => { li.dataset.id = order[i]; });
+    if (focus) el.querySelector(`[data-id="${focus}"] button.grip`)?.focus();
+  }
+  function to(i) {
+    const at = order.indexOf(held);
+    if (i < first()) { said = `Boosted jobs go first. Place ${first() + 1} is the first free place.`; i = first(); }
+    i = Math.min(i, order.length - 1);
+    if (i !== at) { order.splice(at, 1); order.splice(i, 0, held); said = `${JOBS[held].p}, ${JOBS[held].b}: place ${i + 1} of ${order.length}, starts in about ${fmt(starts(order)[held])}.`; }
+  }
+  function drop(keep) {
+    const id = held;
+    if (!keep) order = back; else if (order.join() !== back.join()) moved.add(id);
+    said = keep ? `Dropped ${JOBS[id].p}, ${JOBS[id].b} in place ${order.indexOf(id) + 1}.` : "Put back where it was.";
+    held = null; return id;
+  }
+  el.addEventListener("keydown", (e) => {
+    const li = e.target.closest?.("[data-id]");
+    if (!li || !e.target.classList.contains("grip")) return;
+    const id = li.dataset.id;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (held) paint(drop(true)); else { held = id; back = [...order]; said = `Picked up ${JOBS[id].p}, ${JOBS[id].b}. Use the arrow keys.`; paint(id); } }
+    else if (held && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); to(order.indexOf(held) + (e.key === "ArrowUp" ? -1 : 1)); paint(held); }
+    else if (held && e.key === "Escape") { paint(drop(false)); }
+  });
+  el.addEventListener("pointerdown", (e) => {
+    const g = e.target.closest?.("button.grip"); if (!g) return;
+    e.preventDefault();
+    held = g.closest("[data-id]").dataset.id; back = [...order]; said = "Drag up or down."; paint();
+    const move = (ev) => {
+      const lis = [...el.querySelectorAll("ol > .wr")];
+      let i = lis.findIndex((li) => { const r = li.getBoundingClientRect(); return ev.clientY < r.bottom; });
+      if (i < 0) i = lis.length - 1;
+      const was = order.join(); to(i); if (order.join() !== was || said.startsWith("Boosted")) paint();
+    };
+    const up = () => { document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); paint(drop(true)); };
+    document.addEventListener("pointermove", move); document.addEventListener("pointerup", up);
+  });
+  paint();
+})();
+
+/* Theme, as the other M33 pages: dark first, ?t=light for light. */
+(function () {
+  const theme = new URLSearchParams(location.search).get("t") === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  const sw = document.getElementById("theme");
+  sw.innerHTML = `${ic(theme === "dark" ? "sun" : "moon", "s")}${theme === "dark" ? "Light theme" : "Dark theme"}`;
+  sw.addEventListener("click", () => { location.search = theme === "dark" ? "?t=light" : ""; });
+})();
+</script>
+</body>
+</html>
