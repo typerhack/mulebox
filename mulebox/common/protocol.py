@@ -147,6 +147,8 @@ class MessageType(StrEnum):
     ASKS_OK = "asks_ok"
     PASSED = "passed"
     PASSED_OK = "passed_ok"
+    GATE = "gate"
+    GATE_OK = "gate_ok"
 
 
 REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
@@ -162,6 +164,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: did exactly these files pass the full job? (coordinator/passed.py)
     MessageType.PASSED: frozenset({"project", "job", "argv", "tree"}),
     MessageType.PASSED_OK: frozenset({"passed", "why"}),
+    # client -> coordinator: read or switch smart or standard CI (coordinator/gate_mode.py).
+    MessageType.GATE: frozenset(),
+    MessageType.GATE_OK: frozenset({"mode", "from"}),
     # client -> coordinator: the agent says a long job is fine (attendance.py).
     MessageType.JOB_OK: frozenset({"job_id"}),
     # client -> coordinator: can the machine connect to these registries? (`mulebox doctor`)

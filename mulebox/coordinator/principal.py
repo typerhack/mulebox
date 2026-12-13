@@ -52,6 +52,7 @@ LAN_DEVICE_MESSAGES = DEVICE_MESSAGES | _LATER_FOR_DEVICES | frozenset({
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
+    MessageType.GATE,
 })
 # Messages a role may send with only some actions; any other action is refused.
 _ACTIONS = {

@@ -88,13 +88,16 @@ from mulebox.common.status import STAGES
 #     job, no GitHub status, never given back; `scope: related` in status and the result
 # 42: trains (M34.3): two or three ready branches merged on the default branch as it is, one
 #     full check on the train; a failure sends back the branch it points at, else halves
-SCHEMA = 42
+# 43: smart or standard CI (M34.7): `mulebox gate status` (--json: mode, from, workflow_asks,
+#     skips); `gate off` (standard) an agent may run and say so, `gate on` only on the user's yes
+SCHEMA = 43
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
 COMMANDS = {
     "before_the_first_job": "mulebox doctor",
     "full_gate": "mulebox check",
+    "smart_or_standard_ci": "mulebox gate status",
     "one_job": "mulebox check <job>",
     "one_off": "mulebox run -- <cmd> <args...>",
     "one_off_in_a_service": "mulebox run --in <service> -- <cmd> <args...>",

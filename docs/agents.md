@@ -439,6 +439,16 @@ of its checkout already passed the full job on the node (M34.4):
 - Watch-only first: the answer is recorded on the node, and nothing is skipped yet. Skipping the
   equal heavy jobs comes with M34.5, after the records agree.
 
+## 1h. Smart or standard CI
+
+`mulebox gate status` (`--json`) says whether a project is smart (the default) or standard, why
+(its own setting, the node's default, or mulebox's), whether its workflow asks the node, and
+what smart CI skips. `mulebox gate off` sets standard: every CI job runs, nothing is recorded,
+and `mulebox check` of a narrowing job runs the full job. `mulebox gate on` sets smart, `gate
+clear` goes back to the node's default, `--default` changes the node's default. An agent may set
+standard on its own and tells the user; smart only on the user's yes. Every switch is kept with
+who made it.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits

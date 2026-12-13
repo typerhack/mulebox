@@ -8,7 +8,8 @@ GitHub CI's first job, on the node's runner, fingerprints its checkout the git w
 - nothing the commit tracks left out of what ran (`left_out` 0, a client that said);
 - finished in the last REUSE_S (24 hours), and the latest run of those files to finish: a
   failure that finished later answers no.
-Anything else is no, with the reason; a doubt is never a yes. Every answer is kept
+Anything else is no, with the reason; a doubt is never a yes. A project set to standard CI
+(gate_mode.py) gets no to every question, and nothing is recorded. Every answer is kept
 (`gate_answers`), so watch-only mode can show what CI would have skipped (M34.5, M34.6).
 """
 
@@ -18,7 +19,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import reuse
+from mulebox.coordinator import gate_mode, reuse
 from mulebox.coordinator.gate_answers import record
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
@@ -82,6 +83,11 @@ def answer(conn: sqlite3.Connection, fields: dict[str, Any], now: float) -> dict
 def handle(req: Request) -> Message:
     fields = asked(req.body)
     with req.store.write() as conn:
+        mode, came = gate_mode.mode_for(conn, fields["project"])
+        if mode == gate_mode.STANDARD:  # every job runs, and nothing is recorded (M34.7)
+            return req.reply(MessageType.PASSED_OK, {
+                "passed": False, "job_id": None, "mode": mode,
+                "why": f"standard CI for this project ({came}): every job runs"})
         found = answer(conn, fields, req.now)
         record(conn, fields, found, req.now)
     return req.reply(MessageType.PASSED_OK, found)
