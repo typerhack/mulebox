@@ -734,6 +734,8 @@ work); M33.4 also asks Sol.
       handle in place of the whole row. Fable's opinion and mockups first. Done when: on the
       deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
       shows the same order.
+      Mockups 2026-12-13 (1.116.1): design-system/m33/drag-order.html, options A to C, Fable's
+      pick A (a handle, a gap and start times while held). Open: the user's pick.
 - [~] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
       (out of step, pauses, storage asks, holds) is a strip under the header, stacking as they grow.
       In their place something like a notification center: a mark in the header with a count and
@@ -792,6 +794,8 @@ work); M33.4 also asks Sol.
       while it writes reads as working, not stalled (with M16.14's "boosted, using what it
       asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
       running job with no progress estimate and little CPU shows its stage and recent output.
+      Mockups 2026-12-13 (1.116.1): design-system/m33/live-card.html, options A to C, Fable's
+      pick A (an Output row). Open: the user's pick.
 - [~] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
       vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
       no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466

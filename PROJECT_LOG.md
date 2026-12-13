@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.116.1 - 2026-12-13 - patch
+- Mockups to pick from, by Fable: docs/design-system/m33/live-card.html (M33.9, a running card that looks dead: A an Output row, B the last minute as ticks, C a line across the foot; Fable picks A) and drag-order.html (M33.5, drag to reorder: A a handle, a gap and a column of start times, B the whole row and a line between rows, C the line on a clock; Fable picks A)
+
 ## 1.116.0 - 2026-12-13 - minor
 - M34.7, smart or standard CI on the node and in the terminal: a node default and a setting per project, the project's winning, every switch kept with who made it (coordinator/gate_mode.py, schema 44); a standard project's question gets no and is not recorded, and its related runs run the full job; `mulebox gate status|on|off|clear [--default] [--json]` (client/gate_commands.py) says the mode, why and whether the workflow asks; contract 43 and the skill: an agent may switch to standard, to smart only on the user's yes
 
