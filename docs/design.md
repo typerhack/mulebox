@@ -1822,8 +1822,12 @@ start. Now every waiting row gets a start and an end estimate ("starts in about 
   no end, and every row that could only start after it gets no start: their answer says which job
   ahead has no history (`unknown_ahead`), as the order rules say "no usual length yet". A paused
   job, or one of a paused or held project, gets none, as it starts only when resumed.
-- **Left out, said so.** Job sizes, the quick place, the cluster's limit, branch locks and holds
-  that wait in line are not played: an estimate is about, never a promise. A slot of a node that
+- **Sizes.** On a node that reported its cores and memory, a row starts at the first time a slot
+  is free and its size fits beside what still runs there then, a job with no size counted as a
+  slot's share (estimate_room.py, since 1.112.1). As the node keeps its room for the first job
+  that does not fit yet, no row behind it starts there first.
+- **Left out, said so.** The quick place, the cluster's limit, branch locks and holds that wait
+  in line are not played: an estimate is about, never a promise. A slot of a node that
   is offline, paused or resting counts as never free.
 - **What would change it.** `choices`, each with the start it would give: `boost` (moved ahead of
   every waiting row that is not boosted, as job_control.py does; for an agent the skill says to ask

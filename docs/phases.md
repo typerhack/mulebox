@@ -262,7 +262,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       silent on an unknown start (fixed 1.110.1). Open: the dashboard.
       Seen 2026-12-12: a waiting run's estimate said "starts now" while job sizes kept it out
       (a 5-core job left 3 cores, a default job needs a slot's share of 4): the estimate plays
-      slots, not sizes. To fix with the done-when.
+      slots, not sizes. Fixed 1.112.1: sizes played (estimate_room.py).
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
