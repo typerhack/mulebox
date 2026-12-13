@@ -366,6 +366,12 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       forgets remembered setups after one; a branch folder git cannot use is made again; files
       written in place sync their folder; an upgrade builds a venv of its own and swaps it in with one
       rename (the user's choice), keeping the one before. Open: the user's power cut on the node.
+      Seen 2026-12-13 (1.110.2 on the node) after a real power cut at about 05:35 UTC, the power
+      back hours later: the services came up unattended; the two jobs running at the cut (a
+      check and a CI run) ended `interrupted` and were not run again, and the next jobs ran; no
+      job container was left. Found: an interrupted job's elapsed time counts the whole outage
+      ("interrupted in 2h 02m" for a job that ran about 10 s). Not seen: a queued job and a
+      waiting dev machine at the cut (none were), the store after a cut mid-write.
 
 ## M27: Remote access through a relay (the user's ask, 2026-12-06)
 Using mulebox away from home, through a relay on a VPS the owner has. Decided by the user after two
