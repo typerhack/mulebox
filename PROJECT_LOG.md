@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.118.4 - 2026-12-13 - patch
+- Mockup: Astra's Order window (E, the same categories as tabs across the top) drawn beside Fable's D in design-system/m33/order-2.html, with how they differ
+
 ## 1.118.3 - 2026-12-13 - patch
 - Dashboard: the header's Storage count leads to what it counts: following it scrolls Storage's Overview to its "To decide" questions and focuses them (the owner could not find the question the number meant); the questions stay both there and in the notices panel, the owner's choice. Fable's second Order window page, design-system/m33/order-2.html (D: the window sorted into categories down its left side, Order, Rules, Projects, Branches, GitHub runs; Fable's pick, Astra's tabs alike)
 
