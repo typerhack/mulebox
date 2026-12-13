@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.119.2 - 2026-12-13 - patch
+- The skill's train steps as labelled bullets, not numbers, which the skill test reads as exit codes (the first full gate after the power cut found it)
+- Roadmap: the real power cut of 2026-12-13 seen on the node (M23.12): services up unattended, the running jobs interrupted and not replayed, nothing left; found that an interrupted job's elapsed time counts the outage
+
 ## 1.119.1 - 2026-12-13 - patch
 - Fable's review of the Order window fixed: the focus goes to the entry picked (on a phone to the way back, then back to the entry); each screen starts at its top; Escape in a find clears it before closing; every GitHub run a fixed row on top of its category; the phone list keeps the unsaved dot; search results counted in a status line; one line for a name not found, naming only the kinds offered; the CLI levels note only where such a level is stored, and "see All" only when All lists more; Levels' "N set" opens its category; Aging's stepper says min; on a phone the window held to the top, Rules titled "Rules, strongest first", Save kept beside its button
 
