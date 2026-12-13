@@ -1,0 +1,96 @@
+# Commands
+
+Every command has its own help: `mulebox --help` lists them, `mulebox <command> --help` explains
+one. `<node>` is a node's ssh name, `<id>` a job's id, which every job gets and every
+command prints. The ones you and your agents use:
+
+## Run jobs
+
+| Command | What it does |
+| --- | --- |
+| `mulebox init` | write `.mulebox.yml` from the project's own files |
+| `mulebox check [job]` | run a job from `.mulebox.yml` (default `check`) on a node; exits with its exit code. `--detach` returns at once with the id, `--again` runs even on files already tested, `--on <node>` on that node alone, `--fewer-tests "<why>"` lets a pass with fewer tests count, `--from-stage <stage>` reruns a failed compose job in its kept containers, `--keep <path>` brings files it made back for `mulebox fetch`, `--shard <name>` runs one shard of a sharded job |
+| `mulebox run -- <cmd>` | run any command there, once; `--in <service>` runs it in a compose service, `--bare` without setup and containers, `--take <path>` brings a file it made back |
+| `mulebox hold <node> [-- <cmd>]` | hold a node for yourself: it waits in line, then no job starts there until your command ends or Ctrl-C; `--slots N` for part of it, `--for 30m`, `--next` to go first, `--reason` |
+| `mulebox release <id>` | let go of a hold |
+| `mulebox fetch <id>` | bring the files a job kept (`keep:`, `--keep <path>`) into `.mulebox/files/<id>/` |
+| `mulebox warm` | get toolchains, images, caches and installs ready ahead of a job |
+| `mulebox doctor` | check the project and the node before sending anything; changes nothing |
+| `mulebox contract` | how this project works through mulebox, written for agents |
+
+## Related tests and smart CI
+
+| Command | What it does |
+| --- | --- |
+| `mulebox check related` | Run the [configured subset](features.md#related-tests) for changed files, falling back to the full job for broad changes. |
+| `mulebox gate status` | Show the CI mode, where it came from and whether the workflow asks the node. This is also the default for `mulebox gate`. |
+| `mulebox gate on` / `off` / `clear` | Choose smart CI, standard CI or the node default for this project. |
+| `mulebox passed [job]` | In [smart CI](features.md#smart-ci), check for a matching full pass. Read the `passed` step output or use `--json` for inspection. |
+
+## Follow jobs
+
+| Command | What it does |
+| --- | --- |
+| `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json` |
+| `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward |
+| `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
+| `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |
+| `mulebox logs <id>` | a job's log; `--summary` gives only the failure summary |
+| `mulebox ok <id>` | answer a long job's question: all is well, let it go on |
+| `mulebox projects` | every project that has run, with its folder and size on the node |
+| `mulebox stats` | how long jobs ran, today, by day and in total |
+| `mulebox history` | finished jobs, newest first: this project's unless `--all`, with `--result`, `--job`, `--search` and `--json` |
+| `mulebox usage` | the peak cores and memory each job really used, and a size that fits it |
+
+## Steer the line
+
+| Command | What it does |
+| --- | --- |
+| `mulebox cancel <id>` | cancel a job |
+| `mulebox pause <id>`, `resume <id>` | hold a waiting job, or freeze a running one, and let it go again |
+| `mulebox first`, `up`, `down`, `last <id>` | move a waiting job in line; `--code` for a third lift in a row from a dev machine's key |
+| `mulebox boost <id>`, `normal <id>` | give a job the machine first (one running job per node), and end that; `--code` as above, `--json` |
+| `mulebox queue rules` | show or set the order of the line: `--mode arrival\|quick\|custom`, levels, aging, fair turns, shortest first, the quick switches; `--code` from a dev machine's key |
+| `mulebox project pause`, `resume`, `paused` | hold all of a project's jobs and CI runs for a while; `--reason` says why (required for an agent), and `paused` shows who |
+| `mulebox project priority <project> [level]` | a project's level in line: low, normal, high or -3 to 3 |
+| `mulebox project clean`, `reset` | remove old branch folders, or a project's whole folder, on every node |
+| `mulebox project keep <project>` | keep a project's folders, or a branch's, from the automatic cleanup |
+| `mulebox storage` | what mulebox holds on each node, and what goes when; `--history` every cleanup, `clean` runs one now |
+| `mulebox storage ask --size 30GB --reason "..."` | an agent, with your yes: more space for mulebox on a node |
+| `mulebox storage requests`, `approve`, `decline` | answer agents' requests (`--size` for another value, `--note` for the agent) |
+| `mulebox storage changes`, `undo <id>` | every setting change with who asked and who confirmed; undo the latest |
+| `mulebox agents ask\|allow` | whether an agent's request waits for your yes or applies at once, recorded |
+
+## Machines and setup
+
+| Command | What it does |
+| --- | --- |
+| `mulebox setup <node>` | install or upgrade mulebox on a node from the dev machine; `--when-idle` waits for running jobs, `--queued` waits its turn in line (`--behind` behind the jobs waiting), `--now` stops them, `--worker-of <coordinator>` adds a worker, `--dev` in dev mode |
+| `mulebox machine list`, `drain`, `resume`, `remove`, `check` | every node, online or not, resting with the fix; stop one taking jobs, bring it back, forget it; run its health checks now |
+| `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
+| `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
+| `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
+| `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
+| `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
+| `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
+| `mulebox runner caches`, `size` | let a runner use a project's package caches; the cores and memory its run counts as |
+| `mulebox skill install`, `update`, `status` | the agent skill in your Claude config folders |
+| `mulebox feedback draft`, `post` | report a problem as a GitHub issue, scrubbed of private data first |
+| `mulebox version` | this mulebox's version |
+
+## Remote access
+
+See [Away from home](away.md) for setup.
+
+| Command | What it does |
+| --- | --- |
+| `mulebox remote setup` | at home: remote access set up step by step, the root steps as one sudo line for you, then pairing |
+| `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
+| `mulebox remote projects` | the projects a device may use from away; adding one asks your code, `--compose-on` allows its compose jobs |
+| `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
+| `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: the gateway's lock alone, and the limits per device; turning it on or raising a limit asks your 2FA code |
+| `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |
+| `mulebox relay on`, `off`, `status`, `home` | on your VPS: switch the relay by hand, see who is connected, add a home's token |
+
+The rest of `mulebox --help` (`rpc`, `worker`, `coordinator`, `runner-hook` and others) is what
+mulebox runs on the nodes itself; you do not call those.

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <title>mulebox · Remote builds and tests</title>
+  <link rel="stylesheet" href="../docs/design-system/tokens.css">
+  <link rel="stylesheet" href="dist/fonts.css">
+  <style>
+    body {
+      margin: 0;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: var(--surface-1);
+      color: var(--text-1);
+      font-family: var(--font-ui);
+      text-align: center;
+    }
+    .courier {
+      display: block;
+      width: 100%;
+      height: 380px;
+    }
+    h1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-5);
+      margin: 0;
+      font: 600 calc(2.5 * var(--text-display))/1.1 var(--font-ui);
+    }
+    h1 svg {
+      width: calc(2 * var(--text-display));
+      fill: var(--accent);
+    }
+    p {
+      margin: var(--space-4) 0 0;
+      color: var(--text-2);
+      font: 500 calc(2 * var(--text-xl))/1.25 var(--font-ui);
+    }
+  </style>
+</head>
+<body>
+  <!-- Static crop of the courier in illustrations.js, with one parcel. -->
+  <svg class="courier" viewBox="-103 0 750 237.5" aria-hidden="true"
+       fill="none" stroke="var(--text-1)" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      <pattern id="dots" width="24" height="12" patternUnits="userSpaceOnUse">
+        <path stroke="var(--border-strong)" d="M6 3h0m12 6h0"/>
+      </pattern>
+      <radialGradient id="fade">
+        <stop offset=".45" stop-color="var(--surface-1)"/>
+        <stop offset="1" stop-color="var(--surface-1)" stop-opacity="0"/>
+      </radialGradient>
+      <mask id="edge">
+        <rect x="-103" width="750" height="237.5" fill="url(#fade)" stroke="none"/>
+      </mask>
+    </defs>
+    <rect x="-103" width="750" height="237.5" mask="url(#edge)" fill="url(#dots)" stroke="none"/>
+    <path stroke="var(--graph-line)" stroke-width="3" stroke-dasharray="5 8"
+          d="M-110 180 32 109 94 140 125 124.5 239 181.5 290 156 370 196 494 134 552 163 650 114"/>
+    <g stroke-width="2">
+      <path fill="var(--border)" stroke="none" d="M167 181 238 146 349 172 272 210Z"/>
+      <g fill="var(--surface-3)">
+        <path d="M231 125l10 22-7 32 14 1-1-7 7-26-4-21M288 133l-6 29 22 28 10-5-20-27 11-27"/>
+        <path d="M221 108Q199 95 190 120T170 140Q197 154 201 127T224 118Z" fill="var(--text-1)"/>
+      </g>
+      <path fill="var(--text-1)" d="M280 106l10-9-5-3 11-5-5-4 11-4-5-4 19-7 15 17-32 35Z"/>
+      <path fill="var(--surface-2)" d="M315 78Q296 86 286 103L240 99Q201 95 215 138L209 151 181 168
+        188 178 222 160 237 139Q256 154 278 149L271 177 271 198H285L284 178 295 149Q308 144 311 128L328 99Z"/>
+      <path fill="var(--text-1)" d="M190 162l7 12-13 7-5-12ZM271 191h14l5 9h-20ZM235 172l12 1 5 8h-19ZM298 183l9-7 11 8-13 7Z"/>
+      <path fill="var(--accent)" d="M225 104l56 5-4 30-56-6Z"/>
+      <g transform="translate(249 79) rotate(7)">
+        <path fill="var(--surface-2)" d="M-32 0 0-16 32 0V32L0 48-32 32Z"/>
+        <path fill="var(--surface-1)" d="M-32 0 0-16 32 0 0 16Z"/>
+        <path fill="var(--surface-3)" d="M0 16 32 0V32L0 48Z"/>
+        <path fill="var(--accent)" d="M-21 5.5 11-10.5 21-5.5-11 10.5V42.5L-21 37.5Z"/>
+        <path d="M-21 5.5l10 5"/>
+      </g>
+      <path fill="var(--surface-2)" d="M321 78Q300 61 303 27Q320 31 329 66Q334 34 352 23Q354 54 336 78Z"/>
+      <path stroke="var(--accent)" stroke-width="4" d="M311 41l10 24m23-27-10 27"/>
+      <path fill="var(--surface-2)" d="M308 91Q302 71 323 69Q340 65 347 86L365 102Q374 121 355 126L319 111Q308 107 308 91Z"/>
+      <path fill="var(--text-1)" d="M309 81l-8-14 12 4-2-9 19 8-11 4 2 6Z"/>
+      <path fill="var(--surface-1)" d="M338 119Q334 102 355 93L369 103Q383 123 359 127Z"/>
+      <path stroke-width="3" d="M322 91q4-8 10-2m29 18 2 2"/>
+      <path d="M344 117q8 4 12-3"/>
+    </g>
+  </svg>
+  <h1>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path fill-rule="evenodd" d="
+        M2 31 Q2 22 8 17 L3 18 Q5 13 10 12
+        Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11
+        Q23 12 24 16 L30 22 C34 27 28 33 23 30
+        L15 26 L12 31 Z
+        M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0
+        M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"/>
+    </svg>
+    mulebox
+  </h1>
+  <p>Your agent runs builds and tests off your dev machine.</p>
+</body>
+</html>
