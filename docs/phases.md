@@ -346,6 +346,18 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
 - [x] M23.10 Reserve a slot for yourself (`mulebox hold`) (2026-11-26, 1.50.2)
 - [x] M23.11 CI package caches without the slow download (2026-11-25, 1.40.0)
 - [x] M23.13 A trial's rollback over a newer store (2026-12-12, 1.109.13)
+- [ ] M23.14 A checkout that fetches only what changed (the owner, 2026-12-13). Every CI job on a
+      node's runner starts empty, for safety, so `actions/checkout` downloads the repository again
+      each time; on a slow line (26 KB/s through the node's VPN, seen 2026-12-13) a checkout took
+      over 10 minutes and a test job reached its time limit before any test ran. The node keeps one
+      copy of each repository in a folder of mulebox's own, kept up to date, and a new job starts
+      from it (git's `--reference` or alternates, offered to checkout through the runner's hook or
+      a cache it reads), fetching only what changed. Each run still gets its own clean workspace; a
+      job never writes the shared copy, nor reads another repository's. To decide in the design: how
+      checkout is pointed at the copy without editing the project's workflow, private repositories'
+      credentials, the space it takes and when it is pruned. Done when: on the real node, with the
+      line slowed, a CI run's checkout of a repository it has seen takes seconds and fetches only the
+      new commits, and its tests run as before.
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the

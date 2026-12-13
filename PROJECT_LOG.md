@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.1 - 2026-12-13 - patch
+- Roadmap: M23.14, a CI checkout that fetches only what changed, from a copy of the repository kept on the node (a slow line made a checkout take over 10 minutes)
+
 ## 1.122.0 - 2026-12-13 - minor
 - A website on GitHub Pages (typerhack.github.io/mulebox): a home page that presents mulebox (agent-first install, related tests and smart CI, the queue, runners, remote access and post-quantum, the mule) and a searchable docs site built from docs/*.md, light and dark; designed and built by Astra over eighteen rounds of the owner's review
 - README made short, pointing to the site; the old README's parts moved into docs (overview, features, how-it-works, dashboard, commands, setup, away, development)
