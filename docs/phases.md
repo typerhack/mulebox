@@ -258,6 +258,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       starts): coordinator/start_estimate.py plays the line forward slot by slot; `estimate` in
       `status`, `queue` and the queued event, said as `estimate:` and `faster:` lines; the skill
       (contract 39). Open: the dashboard (options to pick from first), the done-when.
+      Mockups 2026-12-13 (1.117.2): design-system/m16/start-estimate.html, Fable's pick A (a
+      "Starts in about" column).
       Seen 2026-12-12 (1.110.0) on the real node with 2 running and 5 waiting: the first two
       started 54 s and 62 s before their estimates; the next two 6 minutes early, as both jobs
       ahead were cancelled by their agent at 4 minutes of a usual 9. A fresh agent with the skill
@@ -708,6 +710,8 @@ Astra and Sol. Design: design.md, One full gate per change set.
       Built 2026-12-13 (1.116.0) for the node and the terminal, with tests: the switch and its
       record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
       dashboard's switch (mockups first), the done-when.
+      Mockups 2026-12-13 (1.117.2): design-system/m34/smart-ci.html, Fable's pick A (a GitHub
+      CI window). Open: the user's pick.
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
@@ -731,6 +735,8 @@ work); M33.4 also asks Sol.
       Fable's and Sol's opinions first. Done when: on the deployed dashboard the example and drill
       projects are retired, gone from Usage, Storage and the Order window, their space freed and
       listed on the Retired page, and a job from one brings it back.
+      Mockups 2026-12-13 (1.117.2): design-system/m33/retired.html, Fable's pick A (a part of
+      Storage). Sol's opinion and the user's pick open.
 - [ ] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
       to its place in its machine's line, beside First, Up and Down in the three dots, with the
       usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.117.2 - 2026-12-13 - patch
+- Mockups to pick from, by Fable: docs/design-system/m34/smart-ci.html (M34.7, the dashboard's switch: A a GitHub CI window beside Order, B a mark on each project, C in the Order window; Fable picks A), m33/retired.html (M33.4: A a part of Storage, B a view of its own, C kept with History; Fable picks A) and m16/start-estimate.html (M16.13 on the dashboard: A a "Starts in about" column, B a sentence on the reason's line, C the line on a clock; Fable picks A)
+
 ## 1.117.1 - 2026-12-13 - patch
 - Fixes from Sol's review of 1.115.0 to 1.117.0: `passed` answers no after a later failure of the same files even when that job never started (no exit code); the node's default for smart or standard CI is the owner's to change, a device key gets `gate.owner_only` (docs/errors.md); any error before `mulebox passed` asks (no project, a checkout git cannot read) is a no with `passed=false` and exit 0, so CI never fails or skips on it; lowering a node's slots below its boosts in node settings brings the boosts down with them
 
