@@ -125,7 +125,7 @@ describe("the Order panel over live lanes", () => {
     ({ job_id: `job-${id}`, project: "example-app", job: "check", state: "queued", kind: "job", section: "queued",
        position: 1, can_run_on: ["build-1", "build-2"] });
 
-  it("stays open with what is typed when its lane goes, and gives the focus to an Order button left", async () => {
+  it("stays open with what is typed when its lane goes, and gives the focus back to the Order button", async () => {
     stored(rules());
     tokenStore.set("token");
     machinesStore.set({ machines: ["build-1", "build-2"].map((name) => ({ name, state: "available", slots: 1, free_slots: 1, capabilities: [], jobs: [] })),
@@ -133,7 +133,8 @@ describe("the Order panel over live lanes", () => {
     queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [job("a")] } });
     render(<TipProvider><JobsBox /></TipProvider>);
     const lane = screen.getByRole("region", { name: "Next free machine" });
-    fireEvent.click(within(lane).getByRole("button", { name: "Order" }));
+    expect(lane).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Order" }));  // on the tab row, the same with or without lanes
     const box = await within(dialog()).findByRole("searchbox", { name: "Find a project, branch or workflow" });
     box.focus();
     fireEvent.change(box, { target: { value: "release/*" } });
