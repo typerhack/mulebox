@@ -667,6 +667,18 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       announced so far (94%, 99%, "more may follow"), the next against the 147 of its last pass
       (5% to 68% and on, seen live on the job's page).
 
+- [x] M14.19 A fresh start each day (the user's ask, 2026-12-06): the first time the coordinator's
+      node is switched on in a day, the finished jobs in the Jobs box and `mulebox queue` start
+      empty; a later boot the same day keeps the day's, a node up since before midnight keeps the
+      last 20 (design.md, A fresh start each day). Built 2026-12-06 (1.60.0), with tests. Done
+      when: on the deployed dashboard and through `mulebox queue`, after the node's first boot of
+      a day, yesterday's jobs are gone from Recent, Passed and Failed and stay in History, and a
+      job that finishes then shows.
+      Done 2026-12-13 (1.119.3): after the node's first boot of the day (the power back from a
+      cut), `mulebox queue` and the dashboard showed only jobs finished since local midnight
+      (`fresh_since`), none from the day before, while `mulebox history` still listed them; jobs
+      that finished after the boot showed.
+
 ## M15: Managed environments
 - [x] M15.1 A job declares what it needs; mulebox builds the environment, reuses it until the
       project, lockfile, toolchain or image changes, and reports its failures apart from code
