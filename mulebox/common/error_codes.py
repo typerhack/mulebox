@@ -76,6 +76,9 @@ _ALL = (
     Code("job.not_yours", REFUSED, "the job was sent by another dev machine or is a GitHub "
          "run, so steering it is your user's call", "tell your user which job and what you "
          "would change; they steer it from the dashboard or their own terminal"),
+    Code("gate.owner_only", REFUSED, "the node's default for smart or standard CI is the "
+         "owner's to change, not a device key's", "switch your project instead (`mulebox gate "
+         "off`), or tell your user what you would change"),
     Code("boost.code_needed", REFUSED, "a third boost in a row of one project's jobs needs "
          "your user's 2FA code", "tell your user which job and what the boost would change, and "
          "ask them to run the command themselves at their terminal, where it asks the code "

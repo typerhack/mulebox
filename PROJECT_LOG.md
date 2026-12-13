@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.117.1 - 2026-12-13 - patch
+- Fixes from Sol's review of 1.115.0 to 1.117.0: `passed` answers no after a later failure of the same files even when that job never started (no exit code); the node's default for smart or standard CI is the owner's to change, a device key gets `gate.owner_only` (docs/errors.md); any error before `mulebox passed` asks (no project, a checkout git cannot read) is a no with `passed=false` and exit 0, so CI never fails or skips on it; lowering a node's slots below its boosts in node settings brings the boosts down with them
+
 ## 1.117.0 - 2026-12-13 - minor
 - M16.16, how many boosts run at once, the owner's to set: the node setting `boosts` (1 by default, at most its slots) in node.toml, `mulebox machine config --boosts` and a Boosts at once panel in node settings; under it a waiting boosted job starts beside the running boosts, past it a new boost takes over the oldest (coordinator/boosts.py); a plain job still waits while any boost runs; a GitHub run counts as one boost
 
