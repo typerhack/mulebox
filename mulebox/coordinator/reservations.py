@@ -17,7 +17,7 @@ from mulebox.common import systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (boosts, holds, line, project_pause, queue, quick_place, sizes, upgrades,
+from mulebox.coordinator import (boosts, gate_job, holds, line, project_pause, queue, quick_place, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
@@ -104,6 +104,10 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     if job["state"] != JobState.QUEUED or holds.draining(conn, now):
         return job
     worker = job["pinned_worker"]
+    if gate_job.may_pass(conn, job):  # CI's question job: seconds, past the line (M34.4)
+        job = _start(conn, job, now)
+        quick_place.take(conn, job)
+        return job
     if upgrades.blocks(conn, worker, job, order) or job["project"] in project_pause.paused(conn, now):
         return job
     known = workers.get(conn, worker)

@@ -74,9 +74,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 43. Keep it current, in every session, before
+This skill was written for contract schema 44. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 43, run `mulebox skill update`, then read the
+its first line gives a schema higher than 44, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -146,7 +146,8 @@ passed`), so the heavy jobs equal to that pass can be skipped; a related run is 
 the full check (or a train's) is. Standard: every CI job runs. You may switch to standard on your
 own (`mulebox gate off`, more is checked, never less) and tell the user. Switching to smart
 (`mulebox gate on`), or adding the question step to a workflow, only on the user's yes; never
-edit a workflow unasked.
+edit a workflow unasked. The question job's id is `mulebox-gate` (it then starts at once, beside
+full slots); docs/agents.md, CI asks the node, has the jobs to propose.
 
 ## Other commands
 

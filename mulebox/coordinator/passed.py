@@ -10,7 +10,7 @@ GitHub CI's first job, on the node's runner, fingerprints its checkout the git w
   failure that finished later answers no.
 Anything else is no, with the reason; a doubt is never a yes. A project set to standard CI
 (gate_mode.py) gets no to every question, and nothing is recorded. Every answer is kept
-(`gate_answers`), so watch-only mode can show what CI would have skipped (M34.5, M34.6).
+(`gate_answers`), for the time saved in Statistics (M34.6).
 """
 
 from __future__ import annotations
