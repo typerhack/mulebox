@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.0 - 2026-12-13 - minor
+- A website on GitHub Pages (typerhack.github.io/mulebox): a home page that presents mulebox (agent-first install, related tests and smart CI, the queue, runners, remote access and post-quantum, the mule) and a searchable docs site built from docs/*.md, light and dark; designed and built by Astra over eighteen rounds of the owner's review
+- README made short, pointing to the site; the old README's parts moved into docs (overview, features, how-it-works, dashboard, commands, setup, away, development)
+- docs/away.md says why Apple jobs stay at home
+
 ## 1.121.0 - 2026-12-13 - minor
 - Dashboard: a fifth logo, E Mule head (the mule of the website), is the default mark and tab icon (the owner's pick); C Shoe gauge stays a choice on the Logo page
 
