@@ -63,6 +63,8 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         "idempotency_key": new_id("sub"),
         "fingerprint": snap.fingerprint,
         "base_commit": snap.base_commit,
+        **({"tree": snap.tree, "left_out": snap.left_out} if snap.tree else {}),  # git_tree.py
+        **({"commit": snap.commit} if snap.commit else {}),
         "branch": snap.branch,
         **({"branches": list(snap.branches)} if snap.branches else {}),  # for the node's cleanup
         "client": me["client"],

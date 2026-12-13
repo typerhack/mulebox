@@ -667,11 +667,7 @@ on the same node); CI was about half the node's running time. The owner's workfl
 only what they changed while coding; ready branches go on a train with one full gate; GitHub CI
 asks the node whether exactly those files passed and skips what that gate covers. Asked of Fable,
 Astra and Sol. Design: design.md, One full gate per change set.
-- [ ] M34.1 A pass that can be trusted: bound to the files that ran (git blob ids beside the
-      snapshot's hashes, compared with the commit's tree; `commit` and `tree` on the job) and to
-      its recipe; a `--fewer-tests` pass no longer reused by an ordinary submit; a failure for the
-      same files answers no. Done when: tests for each case, and on the real node a commit made
-      while a check uploads gets no status.
+- [x] M34.1 A pass that can be trusted (2026-12-13, 1.112.0)
 - [ ] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
       `full_when`), the changed files from the dev machine, the full job when in doubt, `scope:
       related` kept apart from passes, the feature announced; the skill. Done when: on the real

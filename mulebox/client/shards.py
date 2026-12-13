@@ -18,7 +18,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import attention, fetch, json_end, report, send_job, shard_result
+from mulebox.client import attention, fetch, json_end, report, send_job, sent_files, shard_result
 from mulebox.client.job_body import submit_body
 from mulebox.client.remote import request
 from mulebox.client.snapshot import make_snapshot
@@ -75,6 +75,7 @@ def run(project: ProjectConfig, name: str, root: Path, remote: Any,
     if dropped and (project.compose or project.host_ports):
         report.status(io.err, left_out(dropped))
     snap = make_snapshot(root, project.exclude, project.ignore_changes)
+    sent_files.note(snap.commit)
     group, sent = shards.new_group(), []
     try:
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")

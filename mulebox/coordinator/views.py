@@ -183,6 +183,7 @@ def status_facts(job: dict[str, Any]) -> dict[str, Any]:
     """What a `status` reply adds, for someone who only has a job id: for a GitHub run also how
     it went on GitHub, and whether it was cancelled there (common/cancel_lines.py)."""
     found = {name: job[name] for name in STATUS_FIELDS}
+    found.update(git_fields(job))
     if job.get("ci_result"):
         found["ci_result"] = job["ci_result"]
     return {**found, **cancel_lines.github_fields(job)}
@@ -193,7 +194,15 @@ def result_body(job: dict[str, Any], **extra: Any) -> dict[str, Any]:
     fingerprint, so `mulebox wait` can tell whether the result is stale, and `extra`."""
     return {**job_dict(job), **files.status_fields(job), "duration_s": job["duration_s"],
             "fingerprint": job["fingerprint"],
-            "base_commit": job["base_commit"], **extra}
+            "base_commit": job["base_commit"], **git_fields(job), **extra}
+
+
+def git_fields(job: dict[str, Any]) -> dict[str, Any]:
+    """`commit` (the commit the files were exactly, or "") and `tree`, when the client said."""
+    if job.get("git_tree") is None:
+        return {}
+    return {"commit": job.get("git_commit") or "", "tree": job["git_tree"],
+            "left_out": job.get("left_out") or 0}
 
 
 RESERVATION_FIELDS = ("kind", "pinned_worker", "runner", "run_url", "workflow")

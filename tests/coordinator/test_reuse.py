@@ -166,3 +166,68 @@ def test_a_result_that_could_not_be_sent_is_told_later(store, staging):
     with pytest.raises(BrokenPipeError):
         stream._send_result(store, {"job_id": job["job_id"]}, True, lost, LATER)
     assert told_at(store, job) is None
+
+
+def test_a_pass_with_fewer_tests_is_not_given_to_an_ordinary_check(store, staging):
+    """M34.1: `--fewer-tests` let that run pass; a plain check holds to every test."""
+    job = running(store, staging, tests={"mode": "auto", "fewer": "removed the old suite"})
+    finish(store, staging, job)
+    reply = again(store, staging)
+    assert "already" not in reply.body and reply.body["job_id"] != job["job_id"]
+
+
+def test_a_rerun_from_a_stage_is_not_given_back(store, staging):
+    job = running(store, staging)
+    with store.write() as conn:
+        st.update_job(conn, job["job_id"], from_stage="command")
+    finish(store, staging, job)
+    assert "already" not in again(store, staging).body
+
+
+def test_a_later_failure_hides_an_earlier_pass(store, staging):
+    """Even a failure from an older mulebox: the same files must run again, not pass."""
+    first = running(store, staging)
+    finish(store, staging, first)
+    second = running(store, staging, T0 + 10)
+    ran_on(store, second, "0.0.1")
+    finish(store, staging, second, "failed", 2, now=T0 + 60)
+    reply = again(store, staging)
+    assert "already" not in reply.body
+    assert reply.body["job_id"] not in (first["job_id"], second["job_id"])
+
+
+def test_a_cancelled_run_after_a_pass_does_not_hide_it(store, staging):
+    first = running(store, staging)
+    finish(store, staging, first)
+    second = running(store, staging, T0 + 10)
+    finish(store, staging, second, "cancelled", None, now=T0 + 60)
+    assert again(store, staging).body["job_id"] == first["job_id"]
+
+
+def test_the_job_keeps_what_its_files_are_the_git_way(store, staging):
+    commit, tree = "c" * 40, "d" * 64
+    job = running(store, staging, commit=commit, tree=tree, left_out=1)
+    finish(store, staging, job)
+    with store.read() as conn:
+        row = st.fetch_job(conn, job["job_id"])
+    assert (row["git_commit"], row["git_tree"], row["left_out"]) == (commit, tree, 1)
+    plain = running(store, staging, T0 + 10, tree=tree, left_out=0)
+    old = running(store, staging, T0 + 20)
+    with store.read() as conn:
+        assert st.fetch_job(conn, plain["job_id"])["git_commit"] == ""
+        assert st.fetch_job(conn, old["job_id"])["git_tree"] is None
+
+
+@pytest.mark.parametrize("bad", [{"commit": "xyz", "tree": "d" * 64}, {"tree": "short"},
+                                 {"tree": "d" * 64, "left_out": -1}])
+def test_git_fields_are_checked(store, staging, bad):
+    reply = call(store, staging, "submit", T0, **submit_body(**bad))
+    assert reply.type is MessageType.ERROR
+
+
+@pytest.mark.parametrize("changed", [{"install": "pnpm install"},
+                                     {"tests": {"mode": "required"}}])
+def test_another_recipe_runs_again(store, staging, changed):
+    job = running(store, staging)
+    finish(store, staging, job)
+    assert "already" not in again(store, staging, **changed).body

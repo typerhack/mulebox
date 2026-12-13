@@ -5,8 +5,10 @@ ran on, as the status `mulebox/<job>`, so a pull request shows it and it can be 
 Only when the files sent are exactly a pushed commit: the worktree is clean (no change, no
 untracked file) and a remote-tracking branch holds HEAD. Anything else posts nothing and says
 why, as a status on a commit must be about that commit's files. It goes out from the dev machine
-through its own `gh`, so nothing reaches in to the node. Settled before the job is sent, as the
-files may change while it runs.
+through its own `gh`, so nothing reaches in to the node. Asked before the job is sent, as the
+files may change while it runs, and held to after: the snapshot itself must have been exactly
+that commit's files (client/git_tree.py, M34.1), else a change or a commit made in between
+would get a status for files that never ran.
 
 The status is `success` for exit 0, `error` when the job gave no verdict (it could not start,
 was cancelled, interrupted, stopped, or mulebox itself failed), else `failure`.
@@ -19,7 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
-from mulebox.client import gitinfo
+from mulebox.client import gitinfo, sent_files
 from mulebox.client import report as rpt
 from mulebox.common.config import ProjectConfig
 
@@ -103,7 +105,12 @@ def around(project: ProjectConfig, root: Path, job: str, detach: bool, out: Text
                   "end\n")
     elif project.github_status:
         commit = before(root, out, run)
+    sent_files.clear()
     code = go()
-    if commit is not None:
+    if commit is not None and not sent_files.all_exactly(commit):
+        out.write(f"mulebox: no GitHub status for this run: the files sent were not exactly "
+                  f"commit {commit[:12]} (a file changed or a commit was made while they were "
+                  "read)\n")
+    elif commit is not None:
         after(root, commit, job, code, out, run)
     return code

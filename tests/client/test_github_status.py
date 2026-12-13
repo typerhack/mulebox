@@ -4,6 +4,7 @@ import io
 import subprocess
 
 from mulebox.client import github_status as gs
+from mulebox.client import sent_files
 from mulebox.common.config import ProjectConfig
 
 HEAD = "a" * 40
@@ -28,6 +29,14 @@ def fake(dirty="", remote="  origin/main\n", posted=0):
     return run
 
 
+def sent(code, commit=HEAD):
+    """A job that sent one snapshot, exactly `commit`'s files (or "" when they were not)."""
+    def go():
+        sent_files.note(commit)
+        return code
+    return go
+
+
 def project(on=True):
     return ProjectConfig(project="example-app", jobs={"check": "make test"}, github_status=on)
 
@@ -40,7 +49,7 @@ def test_states_from_exit_codes():
 
 def test_a_clean_pushed_commit_gets_its_status(tmp_path):
     run, out = fake(), io.StringIO()
-    code = gs.around(project(), tmp_path, "check", False, out, lambda: 7, run)
+    code = gs.around(project(), tmp_path, "check", False, out, sent(7), run)
     assert code == 7
     [gh] = [c for c in run.calls if c[0] == "gh"]
     assert f"repos/{{owner}}/{{repo}}/statuses/{HEAD}" in gh
@@ -64,7 +73,7 @@ def test_the_commit_is_settled_before_the_job_runs(tmp_path):
         return run(argv, cwd)
 
     gs.around(project(), tmp_path, "check", False, io.StringIO(),
-              lambda: order.append("job") or 0, logged)
+              lambda: order.append("job") or sent(0)(), logged)
     assert order.index("job") > order.index("git") and order[-1] == "gh"
 
 
@@ -76,5 +85,24 @@ def test_off_detached_or_refused(tmp_path):
     gs.around(project(), tmp_path, "check", True, out, lambda: 0, run)
     assert run.calls == [] and "--detach" in out.getvalue()
     out, run = io.StringIO(), fake(posted=1)
-    assert gs.around(project(), tmp_path, "check", False, out, lambda: 0, run) == 0
+    assert gs.around(project(), tmp_path, "check", False, out, sent(0), run) == 0
     assert "could not set the GitHub status (HTTP 404)" in out.getvalue()
+
+
+def test_no_status_when_the_files_sent_were_not_the_commit(tmp_path):
+    """A commit made, or a file changed, between the question and the snapshot (M34.1)."""
+    for go in (sent(0, commit=""), sent(0, commit="b" * 40), lambda: 0):
+        run, out = fake(), io.StringIO()
+        assert gs.around(project(), tmp_path, "check", False, out, go, run) == 0
+        assert not [c for c in run.calls if c[0] == "gh"]
+        assert "not exactly commit aaaaaaaaaaaa" in out.getvalue()
+
+
+def test_every_snapshot_must_be_the_commit(tmp_path):
+    def two():
+        sent_files.note(HEAD)
+        sent_files.note("")
+        return 0
+    run = fake()
+    gs.around(project(), tmp_path, "check", False, io.StringIO(), two, run)
+    assert not [c for c in run.calls if c[0] == "gh"]

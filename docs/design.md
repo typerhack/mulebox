@@ -644,10 +644,13 @@ and every shard run to its end when one fails. The rest is proposed here and bui
 ## Results an agent need not repeat
 
 A job is the same job when the project, the job's name, the exact files, uncommitted changes
-included (`fingerprint`), and argv, setup, toolchain and env are the same. `mulebox check` on the
+included (`fingerprint`), and argv, setup, install, toolchain, env and the test policy are the same. `mulebox check` on the
 same job gets the result of the last 24 hours (a failure only from the mulebox running now), or joins it if it is queued or running, and `--again`
-forces a run. Only a job that really ran counts. A finished job whose result reached nobody is
-told once, at the project's next command (`jobs.told_at`).
+forces a run. Only a job that really ran counts, in full: not a pass let through with
+`--fewer-tests`, nor a `--from-stage` rerun. The latest run with a verdict decides, so a pass is
+never given back past a later failure of the same files, even one from an older mulebox, which
+runs again instead (M34.1). A finished job whose result reached nobody is told once, at the
+project's next command (`jobs.told_at`).
 
 ## Agent contract
 
@@ -696,9 +699,10 @@ A pass on a node counts on GitHub too, as a commit status, so a pull request sho
 protection can require it. Opt-in per project, `github_status: true` in `.mulebox.yml`
 (`client/github_status.py`):
 - **Only on a pushed commit, exactly.** Before the job is sent, the dev machine checks that the
-  worktree is clean (no change, no untracked file) and that a remote-tracking branch holds HEAD. Then
-  the files the node gets are that commit's, so a status on it tells the truth; anything else posts
-  nothing and says why. Settled before sending, as files can change while the job runs.
+  worktree is clean (no change, no untracked file) and that a remote-tracking branch holds HEAD.
+  After the job, the status goes only if the snapshot itself was exactly that commit's files (A
+  pass that can be trusted, M34.1): a file changed or a commit made between the question and the
+  snapshot posts nothing, and `check` says so. Anything else posts nothing and says why.
 - **From the dev machine, not the node.** Its own `gh` posts `repos/{owner}/{repo}/statuses/<sha>`
   after the job ends, so the node holds no GitHub token and nothing reaches in to it.
 - **One status per job**, context `mulebox/<job>`: `success` on exit 0, `error` when the job gave no
@@ -732,16 +736,20 @@ agreed it is safe on the conditions below):
 
 ### A pass that can be trusted
 - Bound to the files that ran: while the archive is written (client/snapshot.py), each file's git
-  blob id is computed beside its sha256, and the entries (path, executable bit or link, blob id,
-  `ignore_changes` paths included) are compared with the commit's tree through the same excludes.
-  The job keeps `commit`, `tree` and the count of tracked files left out. Today the commit is read
-  before the snapshot and never compared (github_status.around), and the fingerprint hashes full
-  permission bits, so a CI checkout with another umask never matches.
+  blob id is computed beside its sha256 (client/git_tree.py), and the entries (path, executable bit
+  or link, blob id, `ignore_changes` paths included) are compared with the tree of the commit read
+  before the snapshot, through the same excludes. The job keeps `commit` (that commit, or "" when
+  any file differs, is untracked or is missing), `tree` (the sha256 over `path NUL git mode NUL
+  blob id` lines, `ignore_changes` left out, so a checkout with another umask gives the same) and
+  `left_out` (the commit's entries not sent: tracked files the excludes leave out, links pointing
+  outside, submodules), in `jobs.git_commit`, `git_tree` and `left_out` (schema 41), and in
+  `status` and the result as `commit`, `tree`, `left_out`. A GitHub status goes only to the
+  commit the snapshot was exactly. Built 1.112.0.
 - Bound to the recipe: command, install, setup, toolchain, env and test policy, from the committed
-  `.mulebox.yml`.
-- Never from a partial run: a `--fewer-tests` pass is no longer given back to an ordinary submit
-  (today `reuse.earlier` does), a `--from-stage` rerun or a lone shard never counts, and a failure
-  recorded for the same files answers "no". At most 24 hours old.
+  `.mulebox.yml` (`reuse.earlier` matches all six since 1.112.0).
+- Never from a partial run: a `--fewer-tests` pass is not given back to an ordinary submit, nor a
+  `--from-stage` rerun (`reuse.earlier`, built 1.112.0); a lone shard never counts (M34.4), and a
+  failure recorded for the same files answers "no". At most 24 hours old.
 - Any doubt (a tracked file left out, an unreadable entry, a filter such as LFS) means "not a
   pass", never a guess.
 
