@@ -1,12 +1,13 @@
-// The four marks of mulebox (docs/design-system/logo/, picked 2026-12-01): C, Shoe gauge, is the
-// default, and each browser may show another (lib/prefs.ts, the Logo page). Drawn on a 32 unit
+// The five marks of mulebox (docs/design-system/logo/): E, Mule head, is the default since
+// 1.121.0 (the owner's pick of 2026-12-13, drawn for the website), C, Shoe gauge, before it; each
+// browser may show another (lib/prefs.ts, the Logo page). Drawn on a 32 unit
 // grid with classes in place of colours, so styles/components.css colours them from the tokens:
 // `ink` is the text colour, `acc` the accent, which is always the load. `{id}` is replaced by
 // an id of the page's own, so two marks with a mask can sit on one page. The tab icons are files
 // of the same drawings (public/icons/), as the page's security policy allows no data: URLs.
 
-export type LogoKey = "a" | "b" | "c" | "d";
-export const DEFAULT_LOGO: LogoKey = "c";
+export type LogoKey = "a" | "b" | "c" | "d" | "e";
+export const DEFAULT_LOGO: LogoKey = "e";
 
 export interface Logo {
   key: LogoKey;
@@ -41,7 +42,14 @@ export const LOGOS: Logo[] = [
     mark: "<path class=\"ink-s\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M7 29V17h13v12M20 17l4.5-7M24 9.5 24.3 2.5M26 9.5 28.3 3.5M7 17c-2.4.6-3.2 3-2.8 5.5\"/><path class=\"ink-s\" stroke-width=\"4\" stroke-linecap=\"round\" d=\"M25 10.5l4 4\"/><rect class=\"acc\" x=\"8.5\" y=\"6\" width=\"10\" height=\"8\" rx=\"1\"/>",
     favicon: "<path class=\"ink-s\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M6 29V18h14v11M20 18l4-7M24 10V3\"/><path class=\"ink-s\" stroke-width=\"5\" stroke-linecap=\"round\" d=\"M25 11.5l3.5 3.5\"/><rect class=\"acc\" x=\"6\" y=\"4\" width=\"12\" height=\"10\" rx=\"1\"/>",
   },
+  {
+    key: "e", name: "Mule head",
+    idea: "The mule itself, in one colour: long ears up, an eye and a nostril, the face of the website's mascot.",
+    mark: "<path class=\"acc\" fill-rule=\"evenodd\" d=\"M2 31 Q2 22 8 17 L3 18 Q5 13 10 12 Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11 Q23 12 24 16 L30 22 C34 27 28 33 23 30 L15 26 L12 31 Z M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0\"/>",
+    favicon: "<path class=\"acc\" fill-rule=\"evenodd\" d=\"M2 31 Q2 22 8 17 L3 18 Q5 13 10 12 Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11 Q23 12 24 16 L30 22 C34 27 28 33 23 30 L15 26 L12 31 Z M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0\"/>",
+  },
 ];
 
 export const LOGO_KEYS: LogoKey[] = LOGOS.map((logo) => logo.key);
-export const logoOf = (key: LogoKey): Logo => LOGOS.find((logo) => logo.key === key) ?? LOGOS[2];
+export const logoOf = (key: LogoKey): Logo =>
+  LOGOS.find((logo) => logo.key === key) ?? LOGOS.find((logo) => logo.key === DEFAULT_LOGO)!;

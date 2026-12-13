@@ -214,10 +214,12 @@ One radius per level, stepped by size:
 
 ## Logo
 
-- Four marks, drawn on a 32 unit grid in two colours: ink (`--text-1`) for the drawing and the
-  accent (`--accent`) for the load, nothing else. Mockups and the reasoning:
-  [design-system/logo/](design-system/logo/index.html). The user picked C on 2026-12-01 and kept
-  the other three as choices: A Ears, B Pack m, C Shoe gauge (the default), D Pack mule.
+- Five marks, drawn on a 32 unit grid in two colours: ink (`--text-1`) for the drawing and the
+  accent (`--accent`) for the load, nothing else; E in the accent alone. Mockups and the
+  reasoning: [design-system/logo/](design-system/logo/index.html). The user picked C on 2026-12-01
+  and kept the other three as choices: A Ears, B Pack m, C Shoe gauge, D Pack mule. On 2026-12-13
+  the owner made E, Mule head (the mule of the website, docs/design-system/logo/option-e.svg),
+  the default; C stays a choice.
 - The drawings live once, in web/src/lib/logos.ts; the header draws them inline so the theme
   colours them. The tab icons are files of the same drawings, `web/public/icons/<letter>.svg`,
   light or dark by the browser's colour scheme, with a 180 px PNG each for a home screen.

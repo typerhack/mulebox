@@ -125,7 +125,7 @@ def test_every_tab_icon_is_well_formed_and_has_a_home_screen_copy():
     # `--` inside a comment (1.57.0 shipped four).
     icons = WEB / "public" / "icons"
     marks = sorted(path.stem for path in icons.glob("*.svg"))
-    assert marks == ["a", "b", "c", "d"]
+    assert marks == ["a", "b", "c", "d", "e"]
     for mark in marks:
         root = ElementTree.parse(icons / f"{mark}.svg").getroot()
         assert root.tag == "{http://www.w3.org/2000/svg}svg"

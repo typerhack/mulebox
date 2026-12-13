@@ -1,6 +1,6 @@
 // The Logo window (docs/design-system/logo/), opened from the logo button in the header over
-// whatever page is showing: the four marks, each at its tab sizes and beside the name, to pick
-// the one this browser shows in the header and the tab. A pick applies at once. C, Shoe gauge,
+// whatever page is showing: the five marks, each at its tab sizes and beside the name, to pick
+// the one this browser shows in the header and the tab. A pick applies at once. E, Mule head,
 // is the default; the choice is kept per browser, like the theme.
 
 import { Check } from "lucide-react";
