@@ -55,7 +55,7 @@ figcaption b { color: var(--text-1); font-weight: 600; }
 .verdict h2 { font-size: var(--text-lg); font-weight: 600; }
 .verdict li { padding-left: var(--space-4); text-indent: calc(var(--space-4) * -1); color: var(--text-2); }
 .verdict li b { color: var(--text-1); }
-@media (max-width: 1240px) { .pair, .grid2 { grid-template-columns: minmax(0, 1fr); } .pair > figure:last-child { max-width: var(--pop-width); } }
+@media (max-width: 1240px) { .pair, .grid2 { grid-template-columns: minmax(0, 1fr); } .pair > .side { grid-column: auto; grid-row: auto; max-width: var(--pop-width); } }
 
 /* Controls of the design system. */
 .btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border: var(--line) solid var(--border-strong);
@@ -158,12 +158,21 @@ figure > .pane { border: var(--line) solid var(--border); border-radius: var(--r
 .pop { display: grid; border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); overflow: hidden; }
 .pop-b { padding: var(--space-3); display: grid; gap: var(--space-3); }
 .tabs { display: flex; gap: var(--space-4); border-bottom: var(--line) solid var(--border); }
-.tabs > span { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl); border-bottom: var(--hair) solid transparent; color: var(--text-2); font-size: var(--text-sm); }
-.tabs > span.on { border-bottom-color: var(--accent); color: var(--text-1); font-weight: 600; }
+.tabs > * { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl); border-bottom: var(--hair) solid transparent; color: var(--text-2); font-size: var(--text-sm); }
+.tabs > .on { border-bottom-color: var(--accent); color: var(--text-1); font-weight: 600; }
 .tabs small { font-size: var(--text-xs); color: var(--text-2); }
 .pop .seg > span { font-size: var(--text-base); gap: var(--space-2); }
 .quick.bar { border: 0; border-left: var(--hair) solid var(--border); border-radius: 0; padding: var(--space-1) 0 var(--space-1) var(--space-3); }
 .fold { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-block: var(--line) solid var(--border); }
+
+/* E: the same window with tabs across its top (Astra). */
+.win.e { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.win .tabs { padding: 0 var(--space-4); gap: var(--space-5); }
+.win .tabs > * { height: calc(var(--ctl) + var(--space-2)); font-size: var(--text-base); }
+.win .tabs .dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--status-warning); }
+.pair > .side { grid-column: 2; grid-row: 1; }
+.phone .win .tabs { padding: 0 var(--space-3); gap: var(--space-4); }
+.phone .win .tabs > * { height: var(--ctl-touch); }
 
 /* The phone: categories as a list, then one category. */
 .phone { width: var(--phone); max-width: 100%; }
@@ -184,18 +193,22 @@ figure > .pane { border: var(--line) solid var(--border); border-radius: var(--r
   <div class="doc-top">
     <div class="grow">
       <h1>The Order window, in categories</h1>
-      <p class="doc-lead">M33.2, second round (2026-12-13). The owner, after living with option B: "option A is actually more organized; either option A, or something like a modal but categorized." Drawn here: D, today's window with one category on screen at a time, beside A as it was drawn on 2026-12-11. Example data; nothing is wired, but D's categories on the first window can be pressed.</p>
+      <p class="doc-lead">M33.2, second round (2026-12-13). The owner, after living with option B: "option A is actually more organized; either option A, or something like a modal but categorized." Drawn here: D, today's window with one category on screen at a time, a list down its left; E, Astra's version, the same window and categories as tabs across its top; and A as it was drawn on 2026-12-11. Example data; nothing is wired, but D's categories and E's tabs on the first windows can be pressed.</p>
     </div>
     <button type="button" class="btn" id="theme"></button>
   </div>
 
   <section class="part">
-    <h2>The two side by side</h2>
+    <h2>D, E and A side by side</h2>
     <div class="pair">
       <figure><figcaption><b>D, a window in categories</b><span class="pick">Fable's pick</span><span>Over the Queue page of build-1. Press a category.</span></figcaption><div id="d-main"></div></figure>
-      <figure><figcaption><b>A, tabs in the panel</b><span>As drawn on 2026-12-11: under the Order button, on its Order tab.</span></figcaption><div id="a-main"></div></figure>
+      <figure><figcaption><b>E, tabs across the top (Astra)</b><span>The same window at the same width. The mode is in the head; Order holds the choice and the rules, folded unless Custom. Press a tab.</span></figcaption><div id="e-main"></div></figure>
+      <figure class="side"><figcaption><b>A, tabs in the panel</b><span>As drawn on 2026-12-11: under the Order button, on its Order tab.</span></figcaption><div id="a-main"></div></figure>
     </div>
     <dl class="facts">
+      <dt>D against E</dt><dd>Same parts, same foot, same data. D says each category's state in words in its list (the mode, how many switches are on, how many levels are set); E says the mode once in the head and a count on each tab.</dd>
+      <dt>Where E is better</dt><dd>Four entries, not five, and the choice stands with the rules it sets. Tabs are what Storage already has. At 390 px the tabs fit on one line, so there is no list to go through first.</dd>
+      <dt>Where D is better</dt><dd>Under Custom E's Order tab is the longest screen of either (the choice, the limit and six rules, about 900 px, so it scrolls); D gives the rules their own pane. D has the one search across projects, branches and workflows in its head; E as drawn searches within a tab.</dd>
       <dt>What D takes from A</dt><dd>One subject on screen at a time, and a count beside each one of what is set there.</dd>
       <dt>What D adds</dt><dd>Each category says its state in the list itself (Quick jobs first, 1 of 3 on, 2 set), so the list is the answer to "what orders my line" before anything is opened. A's tabs have room for a number only.</dd>
       <dt>What D keeps from today</dt><dd>The window, the three choices with a sentence each, the numbered ladder, the level rows, Save and Reset. Every part is built; only where it stands changes.</dd>
@@ -223,23 +236,31 @@ figure > .pane { border: var(--line) solid var(--border); border-radius: var(--r
     </div>
   </section>
 
+  <section class="part">
+    <h2>E, under Custom</h2>
+    <p>The rules open under the choice once Custom is picked or a switch is moved; the tab is drawn whole here, though in the window it scrolls.</p>
+    <div class="grid2"><figure><figcaption><b>E, a switch moved, unsaved</b><span>The Order tab carries the mark for unsaved changes.</span></figcaption><div id="e-custom"></div></figure></div>
+  </section>
+
   <section class="part" id="phones">
-    <h2>D at 390 px</h2>
-    <p>The list is the first screen, each category with its state; a category opens over it and goes back. Nothing is a long page.</p>
+    <h2>D and E at 390 px</h2>
+    <p>D: the list is the first screen, each category with its state; a category opens over it and goes back. E: the tabs stay on top, and the Order tab is the one long screen.</p>
     <div class="phones">
-      <figure class="phone"><figcaption><b>The list</b></figcaption><div id="p-list"></div></figure>
-      <figure class="phone"><figcaption><b>Projects, opened</b></figcaption><div id="p-projects"></div></figure>
-      <figure class="phone"><figcaption><b>Order, opened</b></figcaption><div id="p-order"></div></figure>
+      <figure class="phone"><figcaption><b>D, the list</b></figcaption><div id="p-list"></div></figure>
+      <figure class="phone"><figcaption><b>D, Projects, opened</b></figcaption><div id="p-projects"></div></figure>
+      <figure class="phone"><figcaption><b>D, Order, opened</b></figcaption><div id="p-order"></div></figure>
+      <figure class="phone"><figcaption><b>E, the Order tab (Astra)</b></figcaption><div id="pe-order"></div></figure>
+      <figure class="phone"><figcaption><b>E, the Projects tab (Astra)</b></figcaption><div id="pe-projects"></div></figure>
     </div>
   </section>
 
   <div class="verdict"><h2>Fable's pick: D</h2>
     <ul>
       <li><b>D over A as drawn.</b> What reads as organized in A is the sorting into subjects, not the panel. A window keeps that and has the room A lacks: a sentence under each choice, a hint under each rule, a whole project name beside its level.</li>
-      <li><b>A list on the left, not tabs across the top.</b> A list entry has a second line for its state; a tab has not. Five entries also read as two groups there.</li>
+      <li><b>D over E, by a little.</b> A list entry has a second line for its state; a tab has not. And Custom, the one choice where the rules are worked on, gets a pane of its own in D and the longest screen in E. E is the simpler window and matches Storage's tabs; if that counts for more, E is a sound choice and loses nothing that is built.</li>
       <li><b>Earlier pick withdrawn.</b> C (only what is set) was my pick on 2026-12-11; the owner could not read it. Its one good habit is kept: a level category opens on "Set", not on every project the node has seen.</li>
     </ul>
-    <p class="t2">For the owner to decide: the category's name, "GitHub runs" as drawn or "Workflows"; whether Order and Rules stay two categories, as drawn, or the ladder goes under the choice in one.</p></div>
+    <p class="t2">For the owner to decide: the category's name, "GitHub runs" as drawn or "Workflows"; D's list or E's tabs; in D, whether Order and Rules stay two categories, as drawn; in E, whether the one search across all three goes in the head as in D.</p></div>
 </div>
 
 <script>
@@ -353,6 +374,31 @@ show("order");
 document.querySelectorAll("[data-pane]").forEach((el) => { el.innerHTML = PANES[el.dataset.pane](QUICK); });
 document.getElementById("d-search").innerHTML = win(QUICK, "projects", "doc");
 document.getElementById("d-custom").innerHTML = win(CUSTOM, "rules");
+
+/* E (Astra): the same panes under four tabs. Order holds the choice, the limit and the rules,
+   which are folded unless Custom. */
+const E_TABS = [["order", "Order"], ["projects", "Projects", 2], ["branches", "Branches", 2], ["github", "GitHub", 1]];
+function orderE(s) {
+  const whole = PANES.order(s), ladder = PANES.rules(s);
+  const pick = whole.slice(0, whole.indexOf('<div class="sets">'));
+  return `${pick}${s.pick === "Custom" ? `<div class="stack" style="gap:var(--space-2)"><h5 class="sub-h">Rules, strongest first</h5>${ladder.slice(ladder.indexOf('<ol class="ladder">'))}</div>`
+    : `<div class="fold"><span class="grow sm"><b class="b">Rules</b> <span class="t2">as ${s.pick} sets them: by hand, levels with aging, quick lane, arrival</span></span><button type="button" class="link sm" title="Changing a rule moves the choice to Custom">Show</button></div>`}`;
+}
+function winE(s, active, tall = true) {
+  return `<div class="win e ${tall ? "tall" : ""}" role="dialog" aria-label="Order of the line, option E">
+    <div class="win-h">${ic("list-ordered")}<div class="grow"><h3>Order of the line</h3><p class="sm t2"><b class="b">${s.pick}.</b> Levels apply in every mode.</p></div>${ib("x", "Close")}</div>
+    <div class="tabs" role="tablist">${E_TABS.map(([id, name, n]) => `<button type="button" role="tab" aria-selected="${id === active}" class="${id === active ? "on" : ""}" data-go="${id}">${name}${
+      n ? `<small class="num">${n}</small>` : ""}${id === "order" && s.fair ? `<span class="dot" title="Unsaved changes here"></span>` : ""}</button>`).join("")}</div>
+    <div class="pane" role="tabpanel">${active === "order" ? orderE(s) : PANES[active](s)}</div>${foot(s.fair)}</div>`;
+}
+const mainE = document.getElementById("e-main");
+function showE(active) { mainE.innerHTML = winE(QUICK, active); }
+mainE.addEventListener("click", (event) => { const go = event.target.closest("[data-go]"); if (go) { showE(go.dataset.go); mainE.querySelector('[aria-selected="true"]').focus(); } });
+showE("order");
+document.getElementById("e-custom").innerHTML = winE(CUSTOM, "order", false);
+const stacked = (html) => html.replace('class="choice"', 'class="choice" style="grid-template-columns:minmax(0,1fr)"');
+document.getElementById("pe-order").innerHTML = stacked(winE(QUICK, "order", false));
+document.getElementById("pe-projects").innerHTML = winE(QUICK, "projects", false);
 
 /* A, redrawn from order.html: the panel under the Order button, its Order tab. */
 document.getElementById("a-main").innerHTML = `<div class="pop" role="dialog" aria-label="Order of the line, option A">
