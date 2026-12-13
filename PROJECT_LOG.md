@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.120.0 - 2026-12-13 - minor
+- Related runs: `base:` on a related job names the branch the change is counted from, for projects whose pull requests target a branch other than the default (a real report: every related run fell back to the full job)
+- Related runs: a package.json or npm lockfile changed only in its version is left out, so a release bump no longer forces the full job (client/version_bump.py)
+- Skill, agents.md, design.md and a troubleshooting entry say so
+
 ## 1.119.6 - 2026-12-13 - patch
 - Roadmap: M33.12, a card says with an icon whether a job ran only the related tests or is a full gate (the owner's ask)
 

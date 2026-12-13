@@ -100,7 +100,9 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   you code, run it (`mulebox check related`) instead of the full job after each change. It picks
   the tests your changed files reach, or runs the full job when that is safer and says why. Its
   pass is never a pass of the full job: before you say the work passed, run the full job
-  (`mulebox check`), and report a related run only as "the related tests passed".
+  (`mulebox check`), and report a related run only as "the related tests passed". If it always
+  runs the full job because the project's pull requests target a branch other than the default,
+  set `base: <that branch>` on the related job.
 
 ## Tests must show they ran
 

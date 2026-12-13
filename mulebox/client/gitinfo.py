@@ -174,3 +174,9 @@ def untracked_files(root: Path) -> list[str]:
     """Untracked, not ignored paths under `root`, relative to it."""
     out = _git(root, "ls-files", "-o", "--exclude-standard", "-z").stdout
     return sorted(os.fsdecode(raw) for raw in out.split(b"\0") if raw)
+
+
+def file_at(root: Path, commit: str, path: str) -> bytes | None:
+    """A file's bytes as `commit` holds it, `path` relative to `root`; None when it has none."""
+    proc = _git(root, "show", f"{commit}:./{path}", check=False)
+    return proc.stdout if proc.returncode == 0 else None
