@@ -91,3 +91,14 @@ def test_a_sized_github_run_waits_for_room(store, staging):
     with store.write() as conn:
         conn.execute("DELETE FROM jobs WHERE job_id = ?", (run["job_id"],))
         assert rs.try_grant(conn, small, 1000.0, 10)["state"] == "running"
+
+
+def test_the_start_estimate_reads_the_nodes_size_and_what_runs_there(store, staging):
+    """M16.13: a 5-core job running leaves 3 of 8 cores; an unsized job (4 cores) waits."""
+    from mulebox.coordinator import start_estimate
+    first = queued(store, staging, size={"cores": 5})
+    assert take(store)["job_id"] == first
+    with store.read() as conn:
+        [node] = start_estimate.read_nodes(conn, 1000.0, 10)
+    assert node.budget is not None and node.budget.cores == 8
+    assert sorted(str(slot.size) for slot in node.slots) == ["None", "{'cores': 5.0}"]

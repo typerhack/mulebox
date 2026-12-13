@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.112.1 - 2026-12-13 - patch
+- M16.13: a waiting job's start estimate plays job sizes: on a node that reported its cores and memory a row waits until its size fits beside what still runs there (a job with no size counted as a slot's share), and no row behind one kept waiting for room starts there first (coordinator/estimate_room.py). Seen 2026-12-12: an estimate said "starts now" while a 5-core job left too few cores for an unsized one
+
 ## 1.112.0 - 2026-12-13 - minor
 - M34.1, a pass that can be trusted: while the snapshot is written each file's git blob id is computed beside its sha256 (client/git_tree.py), and the files are compared with the tree of the commit read before; the job keeps `commit` (that commit, or "" when any file differs, is untracked or missing), `tree` (the files told the git way, the same across umasks) and `left_out` (tracked files not sent), schema 41, shown in `status` and the result
 - A GitHub status goes only to the commit the snapshot was exactly: a file changed or a commit made between the question and the snapshot posts nothing and says so (seen on the real node with a commit made mid-check; before, it would have posted `success` for files that never ran)
