@@ -1,4 +1,4 @@
-// "Order" on a waiting line's heading opens the order of the line in a window
+// "Order", at the end of the Jobs box's tab row while the queue is shown, opens the order of the line in a window
 // (OrderWindow.tsx). Every Order button on the page opens the same rules; the one that opened
 // the window gets the focus back when it closes, else another, else `home`.
 

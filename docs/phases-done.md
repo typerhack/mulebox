@@ -2128,3 +2128,19 @@ Design: design.md, One full gate per change set.
       given back, a later failure hiding a pass; tests for each case. On the real node with the
       drill repository: a clean pushed commit got its status; a commit made between the status
       question and the snapshot (git slowed on purpose) got none, the check saying why.
+- [x] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
+      `full_when`), the changed files from the dev machine, the full job when in doubt, `scope:
+      related` kept apart from passes, the feature announced; the skill. Done when: on the real
+      node a project's related run picks its tests, a config change runs the full job, and the
+      run posts no status and is never reused.
+      Built 2026-12-13 (1.114.0), with tests (design.md, Testing only what changed): the job
+      form, the change worked out on the dev machine, `scope: related` kept on the node, the
+      skill (contract 41). Open: the done-when on the real node.
+      Done 2026-12-13 (1.119.2 on the node, a drill project): a change to one source file ran
+      only its test in 1 s ("picked: tests/test_beta.py"); a change to `.mulebox.yml` ran the full
+      `check`, saying why (a branch that changed it runs the full job throughout, as its base
+      differs); the related run is `scope: related` with no GitHub status, and a full `check` on
+      the same files was answered from an earlier full pass, never from the newer related one. A
+      fresh agent with the skill alone, given a coding task, ran `mulebox check related` (its test
+      picked), then the full `mulebox check` before reporting, and reported the related run only
+      as related.
