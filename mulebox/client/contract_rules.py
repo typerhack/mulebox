@@ -119,6 +119,10 @@ RULES = (
     "two or three branches ready at once: with the user's yes, merge them on the default branch "
     "as it is now into one train branch and run one full check on it; a failure sends back the "
     "branch it points at, else split the train in half; never land a branch whose train failed",
+    "smart CI (mulebox gate status): CI asks the node whether exactly its files passed the "
+    "full job; a related run is never that pass, the train's full check is. You may switch "
+    "your project to standard (mulebox gate off: every CI job runs) and say so; switch to smart "
+    "or add the question step to a workflow only on the user's yes",
 )
 
 
