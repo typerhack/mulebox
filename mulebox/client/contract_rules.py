@@ -116,6 +116,9 @@ RULES = (
     "--json on check, run, wait, cancel, ok, fetch, hold and logs moves their output to stderr "
     "and ends with one JSON object on stdout: exit (the command's exit code), notices (each with "
     "kind, text and data) and the job's result; an error is {\"error\": {code, message, fix, exit}}",
+    "two or three branches ready at once: with the user's yes, merge them on the default branch "
+    "as it is now into one train branch and run one full check on it; a failure sends back the "
+    "branch it points at, else split the train in half; never land a branch whose train failed",
 )
 
 

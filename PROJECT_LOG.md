@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.114.2 - 2026-12-13 - patch
+- M34.3: the skill and contract (schema 42) teach trains: two or three ready branches merged on the default branch as it is, one full check on the train, the branch a failure points at sent back, else the train halved; with the user's yes and the project's own git rules
+
 ## 1.114.1 - 2026-12-13 - patch
 - From Sol's review of 1.112.0 to 1.114.0: the run of the same files that finished last decides whether a result is given back, not the one sent last (an older run failing after a newer one passed hid nothing); a waiting row whose start is not known keeps its node's room on a node of known size, so no row behind it is said to start first; a row is never played on a node it can never fit on
 - Left as designed: a result given back for files that differ only in `ignore_changes` paths posts its GitHub status, as those paths are declared never to change a result
