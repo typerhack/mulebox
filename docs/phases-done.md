@@ -872,6 +872,22 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       "quick lane: usually 4s" in `mulebox queue` and "quick lane: usually 4s, runs beside
       others" on the dashboard in Edge, then started at once in the quick place ("0 of 2 slots
       free, quick place busy") ahead of the 10, and passed in 4 s.
+- [x] M16.16 How many boosts run at once, the owner's to set (the user's ask, 2026-12-12): a
+      node setting from 1 (today's rule, M16.9) up to the node's slots, so a node of 4 slots may
+      run 1 to 4 boosted jobs side by side. In node settings on the dashboard and `mulebox machine
+      config`; the boost that takes over another (`boost_taken_from`) applies only past the limit,
+      and waiting boosted jobs start while running boosts are under it. To decide in the design:
+      the default (1), how boosted jobs share CPU between themselves (equal weights today), and
+      what a GitHub run counts. Done when: on the real node set to 2, two boosted jobs run side
+      by side, a third waits, and set back to 1 the second boost takes over the first.
+      Built 2026-12-13 (1.117.0), with tests (design.md, Queue): coordinator/boosts.py, the
+      setting through node.toml, the worker's report and node settings, `--boosts`, the panel
+      (seen against the dev server in Chrome). Decided: 1 by default, equal weights between
+      boosts, a GitHub run one boost.
+      Run 2026-12-13 (1.120.2) on the real node: set to 2, two boosted CPU-bound drill jobs ran
+      side by side and a third boosted job waited; set back to 1, boosting another running job
+      took the boost over, the answer naming the job that lost it. Drill jobs removed, the node
+      back at 1.
 
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
