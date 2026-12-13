@@ -17,7 +17,7 @@ import { Stepper } from "../../ui/Stepper";
 import { Switch } from "../../ui/Switch";
 import { QuickSet } from "./QuickSet";
 
-interface Props { body: RulesBody; draft: Rules; readOnly: boolean; labelledBy: string }
+interface Props { body: RulesBody; draft: Rules; readOnly: boolean; labelledBy: string; onLevels?: () => void }
 
 const Always = () => (
   <span title="Always on" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-ink-2">
@@ -59,7 +59,7 @@ function Moved() {
   );
 }
 
-export function OrderRules({ body, draft, readOnly, labelledBy }: Props) {
+export function OrderRules({ body, draft, readOnly, labelledBy, onLevels }: Props) {
   const id = useId();
   const aging = draft.aging_min > 0;
   const set = levelsSet(draft);
@@ -85,7 +85,8 @@ export function OrderRules({ body, draft, readOnly, labelledBy }: Props) {
         <Step rank={1} Icon={Hand} name="By hand" control={<Always />}
           hint="A job you move with the arrows stays where you put it." />
         <Step rank={2} Icon={Flag} name="Levels"
-          control={<span className="num text-sm text-ink-2">{set ? `${set} set` : "none set"}</span>}
+          control={onLevels ? <button type="button" className="num text-sm font-medium whitespace-nowrap text-ink-1 underline" onClick={onLevels}>{set ? `${set} set` : "none set"}</button>
+            : <span className="num text-sm text-ink-2">{set ? `${set} set` : "none set"}</span>}
           hint="A job's levels add up: its project, branch, workflow, GitHub runs, then time waited. The higher sum goes first.">
           <div className="rule-row border-t border-line pt-2">
             <Hourglass aria-hidden className="mt-hair size-icon self-start" />
@@ -100,9 +101,12 @@ export function OrderRules({ body, draft, readOnly, labelledBy }: Props) {
               onChange={(next) => editRules((rules) => ({ ...rules, aging_min: next ? usualAging : 0 }))} />
             {aging && (
               <span className="wide">
-                <Stepper value={draft.aging_min} min={1} max={MAX_AGING_MIN} step={5} disabled={readOnly}
-                  label="Minutes in line for one level" unit="minute"
-                  onChange={(minutes) => editRules((rules) => ({ ...rules, aging_min: minutes }))} />
+                <span className="inline-flex items-center gap-2 text-sm text-ink-2">
+                  <Stepper value={draft.aging_min} min={1} max={MAX_AGING_MIN} step={5} disabled={readOnly}
+                    label="Minutes in line for one level" unit="minute"
+                    onChange={(minutes) => editRules((rules) => ({ ...rules, aging_min: minutes }))} />
+                  <span aria-hidden>min</span>
+                </span>
               </span>
             )}
           </div>

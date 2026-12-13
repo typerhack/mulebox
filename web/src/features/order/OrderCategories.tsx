@@ -35,12 +35,14 @@ export function OrderCategories({ base, body, draft, current, dirty, phone, onPi
           {group.categories.map((category) => {
             const Icon = ICONS[category], said = stateOf(category, draft, body);
             return (
-              <button key={category} id={entryId(base, category)} type="button" className="order-cat"
+              <button key={category} id={entryId(base, category)} type="button" className="order-cat" data-category={category}
                 aria-current={category === current ? "true" : undefined} onClick={() => onPick(category)}>
                 <Icon aria-hidden className="size-icon" />
                 <b>{NAMES[category]}</b>
-                {phone ? <ChevronRight aria-hidden className="size-icon-s text-ink-2" />
-                  : dirty.has(category) ? <span className="order-dot" role="img" aria-label="unsaved changes" /> : <span />}
+                <span className="inline-flex items-center gap-2">
+                  {dirty.has(category) && <span className="order-dot" role="img" aria-label="unsaved changes" />}
+                  {phone && <ChevronRight aria-hidden className="size-icon-s text-ink-2" />}
+                </span>
                 <small>{said}</small>
               </button>
             );

@@ -395,19 +395,25 @@ Drawn in the specimen, in both themes:
   moves the choice to Custom with what was in force kept, and a line says so with Undo (once
   another switch was changed after it, "Turn Fair turns off again": only that switch, never the
   later edits). Projects, Branches and GitHub runs (every GitHub run first, then workflows):
-  the levels, which hold in every choice, each with a find of its own and "Set N" or "All" (N
+  the levels, which hold in every choice (every GitHub run one fixed row on top of its
+  category, above "Workflows"), each with a find of its own and "Set N" or "All" (N
   counts levels as edited, so one put back to Normal is not set, though its row stays until the
   view is picked again); projects headed by use when the node says how they were used. A level's
   name is never broken: it keeps one line, its High, Normal, Low going under it when it needs
   the room and its fact to the next line; one longer than the whole row ends in an ellipsis and
   shows whole on hover (M33.8). One search in the window's head finds across projects, branches
-  and workflows: what it finds takes the pane's place, grouped by kind, no category marked open,
+  and workflows: what it finds takes the pane's place, grouped by kind and counted in a status
+  line ("14 found across projects, branches and workflows"), no category marked open,
   the hit marked with `.hit` (a weight and an underline, never a colour); picking a category
   leaves the search. What is typed and not found is offered as a new branch pattern or workflow
   (only the kind a category holds, inside one), the focus then going to the new row's level;
-  what was typed is echoed with `wrap-anywhere`. Under 760px the list is the first screen, the
+  what was typed is echoed with `wrap-anywhere`, in one line. Escape in a find that holds text
+  clears it; the next closes. Each change of screen starts at its top, the focus on the entry
+  picked. Under 760px the list is the first screen, the
   search above it and a chevron on each entry; a category opens over it, the window titled by
-  it, with "Every category" to go back. A node older than the order choice gets the window with the
+  it ("Rules, strongest first"), held to the top, with "Every category" to go back (the focus
+  there, and back on the entry that was open); the list keeps the unsaved dot beside its
+  chevrons. A node older than the order choice gets the window with the
   switches alone. A waiting row says why it stands where it does on a second line, in
   `--text-2`, each reason led by its rule's icon: by hand `hand`, a project's level `flag` (a
   low one `arrow-down`), a branch `git-branch`, a workflow or GitHub runs `workflow`, time
