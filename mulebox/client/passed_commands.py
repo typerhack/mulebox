@@ -69,12 +69,21 @@ def ask(project: ProjectConfig, name: str, root: Path) -> dict[str, Any]:
             "job_id": reply.body.get("job_id")}
 
 
+def answer_here(job: str) -> dict[str, Any]:
+    """The answer for the checkout here; any error before or while asking is a no, so CI runs
+    as before and never fails or skips on it."""
+    try:
+        project, root = project_here()
+        options = project.job_options.get(job)
+        if job not in project.jobs or (options is not None and options.narrows):
+            raise UsageError(f"no full job {job!r} in .mulebox.yml")
+        return ask(project, job, root)
+    except (MuleboxError, OSError, ValueError) as exc:
+        return {"passed": False, "why": f"could not ask ({exc})", "job_id": None}
+
+
 def _passed(args: argparse.Namespace) -> int:
-    project, root = project_here()
-    options = project.job_options.get(args.job)
-    if args.job not in project.jobs or (options is not None and options.narrows):
-        raise UsageError(f"no full job {args.job!r} in .mulebox.yml")
-    found = ask(project, args.job, root)
+    found = answer_here(args.job)
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as out:

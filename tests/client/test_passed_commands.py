@@ -65,3 +65,16 @@ def test_a_yes_is_said_with_its_job(make_repo, monkeypatch, tmp_path, capsys):
     assert pc._passed(argparse.Namespace(job="check", json=True)) == 0
     assert output.read_text() == "passed=true\n"
     assert '"passed": true' in capsys.readouterr().out
+
+
+def test_a_checkout_error_is_a_no_and_exits_0(monkeypatch, tmp_path):
+    from mulebox.client.gitinfo import GitError
+
+    def broken():
+        raise GitError("cannot inspect checkout")
+
+    monkeypatch.setattr(pc, "project_here", broken)
+    output = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    assert pc._passed(argparse.Namespace(job="check", json=False)) == 0
+    assert output.read_text() == "passed=false\n"

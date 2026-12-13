@@ -66,7 +66,7 @@ def answer(conn: sqlite3.Connection, fields: dict[str, Any], now: float) -> dict
     same = [job for job in rows if all(job[key] == fields[key] for key in _RECIPE)
             and reuse.mode_of(job) == reuse.mode_of(fields)]
     for job in same:
-        if job["outcome"] == Outcome.FAILED and job["exit_code"] is not None:
+        if job["outcome"] == Outcome.FAILED:  # a job that never started too: a doubt is a no
             return {"passed": False, "why": "the latest run of these files failed",
                     "job_id": job["job_id"]}
         if job["outcome"] != Outcome.PASSED:
