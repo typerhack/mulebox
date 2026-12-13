@@ -86,7 +86,9 @@ from mulebox.common.status import STAGES
 # 41: a job that narrows another (M34.2): `narrows` in job_settings; `mulebox check <job>` runs
 #     only the tests a change touches, or the full job when in doubt; never a pass of the full
 #     job, no GitHub status, never given back; `scope: related` in status and the result
-SCHEMA = 41
+# 42: trains (M34.3): two or three ready branches merged on the default branch as it is, one
+#     full check on the train; a failure sends back the branch it points at, else halves
+SCHEMA = 42
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

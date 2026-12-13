@@ -676,9 +676,11 @@ Astra and Sol. Design: design.md, One full gate per change set.
       Built 2026-12-13 (1.114.0), with tests (design.md, Testing only what changed): the job
       form, the change worked out on the dev machine, `scope: related` kept on the node, the
       skill (contract 41). Open: the done-when on the real node.
-- [ ] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
+- [~] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
       the code as it will land, finding the branch to fix (halving when unclear). Done when: an
       agent following the skill alone runs a train of two real branches to a pass.
+      Written 2026-12-13 (1.114.2): the skill's "Several ready branches" and a contract rule
+      (schema 42). Open: the agent trial with two real branches.
 - [ ] M34.4 CI asks the node: `mulebox passed <job>` (the checkout fingerprinted the git way,
       answered from the coordinator's records), the quick place from a CI question's first run,
       `mulebox gate on` proposing the workflow change, watch-only first. Done when: on a real
