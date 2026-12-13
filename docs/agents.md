@@ -283,7 +283,8 @@ lines of pytest, vitest, jest, Pest, PHPUnit, cargo, mocha, Playwright, XCTest, 
   on the same branch, or on the default branch for a branch with no pass yet, fails with exit 8.
   More tests, or a runner new to the job, are fine.
 - **On purpose.** `mulebox check --fewer-tests "<why>"` lets this one run pass with fewer, and
-  keeps the reason with the job, where the user sees it. It always runs the job again.
+  keeps the reason with the job, where the user sees it. It always runs the job again, and its
+  pass is never given back to a later plain `check`.
 - **No summary.** A job whose log shows no runner's summary (a build, lint, a runner mulebox does
   not read) is not checked. `tests: required` fails such a pass with exit 8 too.
 - **Off.** `tests: false`, on the project or on one job, turns all of it off.
@@ -453,8 +454,9 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
    `github_status: true` makes `mulebox check` post its result as the commit status
    `mulebox/<job>` (`success`, `failure`, or `error` when the job gave no result), so a pull
    request shows it and it can be a required check. Only when the files sent are exactly a pushed
-   commit: no change in the worktree, no untracked file, and a remote-tracking branch holds HEAD;
-   else nothing is posted and `check` says why. Not with `--detach`. It goes out through the dev
+   commit: no change in the worktree, no untracked file, a remote-tracking branch holds HEAD, and
+   the snapshot itself was that commit's files (a file changed or a commit made while `check`
+   started posts nothing); else nothing is posted and `check` says why. Not with `--detach`. It goes out through the dev
    machine's own `gh`, which must be signed in with write access to the repository.
 
    `isolation: container` runs each job in a fresh container of its own on a Linux node with

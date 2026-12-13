@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.112.0 - 2026-12-13 - minor
+- M34.1, a pass that can be trusted: while the snapshot is written each file's git blob id is computed beside its sha256 (client/git_tree.py), and the files are compared with the tree of the commit read before; the job keeps `commit` (that commit, or "" when any file differs, is untracked or missing), `tree` (the files told the git way, the same across umasks) and `left_out` (tracked files not sent), schema 41, shown in `status` and the result
+- A GitHub status goes only to the commit the snapshot was exactly: a file changed or a commit made between the question and the snapshot posts nothing and says so (seen on the real node with a commit made mid-check; before, it would have posted `success` for files that never ran)
+- An earlier result is given back only from a full run: not a pass let through with `--fewer-tests`, nor a `--from-stage` rerun, and never past a later failure of the same files, even one from an older mulebox
+
 ## 1.111.4 - 2026-12-12 - patch
 - Roadmap: a `mulebox run` command shows no progress, as vitest has no counter and an ad-hoc command has no earlier pass to measure against (M33.10, the user's report)
 

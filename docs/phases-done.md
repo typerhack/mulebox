@@ -2114,3 +2114,17 @@ dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard 
 through the relay).
       Done 2026-12-10 (1.98.3): in Edge on the deployed dashboard, an upgrade's card read 0, 30s,
       1m, 1m 30s, 2m and a job's Stages panel 0, 1m, 2m, 3m, 4m.
+
+## M34: One full gate per change set (the owner's decision, 2026-12-12)
+Design: design.md, One full gate per change set.
+- [x] M34.1 A pass that can be trusted: bound to the files that ran (git blob ids beside the
+      snapshot's hashes, compared with the commit's tree; `commit` and `tree` on the job) and to
+      its recipe; a `--fewer-tests` pass no longer reused by an ordinary submit; a failure for the
+      same files answers no. Done when: tests for each case, and on the real node a commit made
+      while a check uploads gets no status.
+      Done 2026-12-13 (1.112.0): client/git_tree.py (blob ids while the archive is written, the
+      comparison with the commit read before), `commit`, `tree`, `left_out` on the job (schema
+      41), reuse bound to install and the test policy, no `--fewer-tests` or `--from-stage` pass
+      given back, a later failure hiding a pass; tests for each case. On the real node with the
+      drill repository: a clean pushed commit got its status; a commit made between the status
+      question and the snapshot (git slowed on purpose) got none, the check saying why.

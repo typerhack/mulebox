@@ -87,6 +87,9 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   (coordinator/ci_steps.py), kept apart from `job_steps`, whose stages mulebox names.
 - 39 -> 40: `workers.commands` (JSON, name to path), the tools a job finds on the node
   (worker/tool_path.py); NULL until reported.
+- 40 -> 41: `jobs.git_commit`, the commit the files sent are exactly ("" when they are not),
+  `jobs.git_tree`, those files told the git way, and `jobs.left_out`, the commit's entries not
+  sent (client/git_tree.py, M34.1); NULL from a client too old to say.
 """
 
 import sqlite3
@@ -243,6 +246,9 @@ _STEPS: dict[int, tuple[str, ...]] = {
          "ALTER TABLE jobs ADD COLUMN folder TEXT"),
     38: (ci_steps.TABLE,),
     39: ("ALTER TABLE workers ADD COLUMN commands TEXT",),
+    40: ("ALTER TABLE jobs ADD COLUMN git_commit TEXT",
+         "ALTER TABLE jobs ADD COLUMN git_tree TEXT",
+         "ALTER TABLE jobs ADD COLUMN left_out INTEGER"),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

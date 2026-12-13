@@ -127,3 +127,26 @@ def branch(root: Path) -> str:
     """`git rev-parse --abbrev-ref HEAD` (`HEAD` when detached), or "" without commits."""
     proc = _git(root, "rev-parse", "--abbrev-ref", "HEAD", check=False)
     return proc.stdout.decode().strip() if proc.returncode == 0 else ""
+
+
+def object_format(root: Path) -> str:
+    """The repository's object hash, `sha1` or `sha256`; `sha1` when git is too old to say."""
+    proc = _git(root, "rev-parse", "--show-object-format", check=False)
+    name = proc.stdout.decode().strip() if proc.returncode == 0 else ""
+    return name if name in ("sha1", "sha256") else "sha1"
+
+
+def tree_entries(root: Path, commit: str) -> list[tuple[str, str, str]] | None:
+    """(path relative to `root`, mode, object id) of every entry of `commit` under `root`,
+    submodules included (mode 160000); None when git cannot list it."""
+    proc = _git(root, "ls-tree", "-r", "-z", commit, check=False)
+    if proc.returncode != 0:
+        return None
+    entries = []
+    for raw in proc.stdout.split(b"\0"):
+        if not raw:
+            continue
+        head, _, name = raw.partition(b"\t")
+        mode, _kind, oid = head.decode().split(" ")
+        entries.append((os.fsdecode(name), mode, oid))
+    return entries

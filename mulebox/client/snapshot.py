@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
-from mulebox.client import gitinfo
+from mulebox.client import git_tree, gitinfo
 from mulebox.client.excludes import Excludes, Patterns
 from mulebox.client.tree import (
     Fingerprint,
@@ -59,6 +59,9 @@ class Snapshot:
     skipped_links: tuple[str, ...] = ()
     branches: tuple[str, ...] = ()  # every branch the repository knows (gitinfo.branches)
     default_branch: str = ""  # origin/HEAD's, compared with on a branch's first pass
+    commit: str = ""  # base_commit when the files sent are exactly it, else "" (git_tree.py)
+    tree: str = ""  # the files sent, told the git way (git_tree.py)
+    left_out: int = 0  # the commit's entries not sent (git_tree.py)
 
     def discard(self) -> None:
         """Delete the temporary archive (our own temp file; safe to call twice)."""
@@ -69,15 +72,17 @@ class Snapshot:
 
 
 class _HashingReader:
-    """File wrapper that hashes every byte tarfile reads from it."""
+    """File wrapper that hashes every byte tarfile reads from it, also as a git blob."""
 
-    def __init__(self, file: BinaryIO) -> None:
+    def __init__(self, file: BinaryIO, size: int, algorithm: str) -> None:
         self._file = file
         self.hash = hashlib.sha256()
+        self.blob = git_tree.BlobHash(size, algorithm)
 
     def read(self, size: int = -1) -> bytes:
         data = self._file.read(size)
         self.hash.update(data)
+        self.blob.update(data)
         return data
 
 
@@ -92,14 +97,18 @@ def make_snapshot(root: Path, extra_excludes: Iterable[str] = (),
         paths = selected_paths(root, Excludes(extra_excludes))
         commit, branch = gitinfo.base_commit(root), gitinfo.branch(root)
         known, default = gitinfo.branches(root), gitinfo.default_branch(root)
+        algorithm = git_tree.algorithm(root)
     except gitinfo.GitError as exc:
         raise SnapshotError(str(exc), error_code=exc.error_code, fix=exc.fix) from exc
     fd, name = tempfile.mkstemp(prefix="mulebox-snapshot-", suffix=".tar.gz")
     path = Path(name)
+    tree = git_tree.GitTree(Patterns(ignore_changes))
     try:
         with os.fdopen(fd, "wb") as raw:
             fingerprint, files, skipped = _write_archive(root, paths, raw,
-                                                         Patterns(ignore_changes))
+                                                         Patterns(ignore_changes), tree,
+                                                         algorithm)
+        git = tree.against(root, commit, Excludes(extra_excludes))
         size = path.stat().st_size
         if size > MAX_SNAPSHOT_BYTES:
             raise SnapshotError(
@@ -112,12 +121,14 @@ def make_snapshot(root: Path, extra_excludes: Iterable[str] = (),
         path.unlink(missing_ok=True)
         raise
     return Snapshot(path, digest, fingerprint, commit, branch, files, size, tuple(skipped), known,
-                    default)
+                    default, git.commit, git.tree, git.left_out)
 
 
 def _write_archive(root: Path, paths: list[str], raw: BinaryIO,
-                   unchecked: Patterns | None = None) -> tuple[str, int, list[str]]:
+                   unchecked: Patterns | None = None, tree: git_tree.GitTree | None = None,
+                   algorithm: str = "sha1") -> tuple[str, int, list[str]]:
     fingerprint, files, skipped = Fingerprint(unchecked), 0, []
+    tree = tree if tree is not None else git_tree.GitTree(unchecked)
     with tarfile.open(
         fileobj=raw, mode="w:gz", format=tarfile.PAX_FORMAT, compresslevel=_COMPRESS_LEVEL
     ) as tar:
@@ -126,12 +137,14 @@ def _write_archive(root: Path, paths: list[str], raw: BinaryIO,
             if entry.link is not None:
                 if not link_stays_inside(entry.path, entry.link):
                     skipped.append(entry.path)
+                    tree.skipped.add(entry.path)
                     continue
                 info.type, info.linkname, info.size = tarfile.SYMTYPE, entry.link, 0
                 tar.addfile(info)
                 fingerprint.add(entry.path, entry.st.st_mode, link_digest(entry.link))
+                tree.add(entry.path, entry.st.st_mode, git_tree.link_blob(entry.link, algorithm))
             else:
-                reader = _HashingReader(entry.file)
+                reader = _HashingReader(entry.file, info.size, algorithm)
                 try:
                     tar.addfile(info, reader)
                 except OSError as exc:  # tarfile: "unexpected end of data"
@@ -140,6 +153,7 @@ def _write_archive(root: Path, paths: list[str], raw: BinaryIO,
                         fix="run the same command again once nothing writes into the project"
                     ) from exc
                 fingerprint.add(entry.path, entry.st.st_mode, reader.hash.hexdigest())
+                tree.add(entry.path, entry.st.st_mode, reader.blob.hexdigest())
             files += 1
     return fingerprint.hexdigest(), files, skipped
 
