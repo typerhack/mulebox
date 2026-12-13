@@ -83,7 +83,10 @@ from mulebox.common.status import STAGES
 # 40: a running job's `progress` may be source `count` with `pct` null: tests counted so far
 #     with nothing to measure them against (a `mulebox run` command, new each time); say the
 #     count, never a percentage (M33.10)
-SCHEMA = 40
+# 41: a job that narrows another (M34.2): `narrows` in job_settings; `mulebox check <job>` runs
+#     only the tests a change touches, or the full job when in doubt; never a pass of the full
+#     job, no GitHub status, never given back; `scope: related` in status and the result
+SCHEMA = 41
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -223,7 +226,8 @@ def _settings(config: ProjectConfig) -> dict[str, dict[str, Any]]:
                      "compose": bool(job.compose),
                      "ports": [port_variable(port) for port in job.host_ports],
                      "tests": job.tests, "size": job.size, "keep": list(job.keep),
-                     "shards": [name for name, _ in config.job_options[name].shards]}
+                     "shards": [name for name, _ in config.job_options[name].shards],
+                     "narrows": config.job_options[name].narrows}
     return out
 
 
@@ -276,7 +280,9 @@ def _setting_text(project: dict[str, Any], name: str) -> str:
         f", {asked['memory'] / 1e9:g} GB" if "memory" in asked else "")
     keep = f", keeps {', '.join(settings['keep'])}" if settings["keep"] else ""
     split = f", shards {', '.join(settings['shards'])}" if settings.get("shards") else ""
-    return f" (setup: {setup}{containers}{ports}{tests}{size}{keep}{split})"
+    narrows = (f", only the tests a change touches, never a pass of {settings['narrows']}"
+               if settings.get("narrows") else "")
+    return f" (setup: {setup}{containers}{ports}{tests}{size}{keep}{split}{narrows})"
 
 
 def _project_text(project: dict[str, Any] | None) -> list[str]:

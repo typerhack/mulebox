@@ -115,6 +115,8 @@ def run_job(
             reuse=isinstance(target, str) and not (again or warm or fewer_tests or from_stage),
             take=take, on=on, fewer_tests=fewer_tests, from_stage=from_stage, **(extra or {})))
         watcher.job_id = reply.body["job_id"]
+        if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
+            send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
         if said := rerun_lines.submitted(reply.body, from_stage):
             report.status(io.err, said)
         already = reply.body.get("already")

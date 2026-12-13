@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.114.0 - 2026-12-13 - minor
+- M34.2, testing only what changed: a job may `narrows` another, with `{files}` in its `run` and `full_when` paths; `mulebox check related` works out the change on the dev machine (the merge base with the default branch, uncommitted and untracked files, the excludes) and runs only those tests, or the full job when in doubt (a `full_when` or built-in path such as a lockfile or manifest, a deleted or renamed file, over 300 files, no merge base), saying why; nothing changed runs nothing
+- A related run is marked `scope: related` (schema 42): no GitHub status, never given back, not held to the full job's test count, no baseline; a node that does not echo the scope gets the full job instead
+- Contract schema 41 and the skill: use the related job while coding, and the full job before saying the work passed
+
 ## 1.113.0 - 2026-12-13 - minor
 - M33.10: a running job whose runner counts tests with nothing to measure them against (no counter of its own, no last pass of the same command, too short a history, as a `mulebox run` of vitest) gets progress source `count`: "466 tests so far (vitest; nothing earlier to measure against, so no percentage)", `pct` null, in `status`, the check-ins and `--json`, never as an event; the card says the count under no bar and the job page's Progress panel shows it "counted, no total" (the owner's report: a `run` job looked like no signal at all beside a `test` job at 5%)
 - Contract schema 40 and the skill: a `count` is said as a count, never a percentage

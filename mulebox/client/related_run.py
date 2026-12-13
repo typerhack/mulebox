@@ -1,0 +1,63 @@
+"""`mulebox check <job>` for a job that narrows another: the tests a change touches, or the full
+job when in doubt (M34.2, design.md, Testing only what changed; the rules: related.py).
+
+A related run is marked `scope: related` on the node: it posts no GitHub status, is never given
+back as a result, never sets the test-count baseline, and is never a pass of the full job. A
+node that does not keep the mark (no echo of `scope`) gets no narrowed job: the job is cancelled
+before its upload, and the full job runs instead, as a narrowed run under no mark could pass for
+more than it is.
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from mulebox.client import json_end, related, report
+from mulebox.client.remote import CoordinatorError
+from mulebox.client.submit import run_job
+from mulebox.common.config_jobs import JobOptions
+from mulebox.common.related_jobs import SCOPE
+
+NOT_WITH = ("shard", "from_stage", "fewer_tests")
+
+
+def check(args: argparse.Namespace, project: Any, root: Path, options: JobOptions,
+          full: Callable[[], int], connect: Callable[..., Any]) -> int:
+    name, err = args.job, sys.stderr
+    for flag in NOT_WITH:
+        if getattr(args, flag, None):
+            report.status(err, f"--{flag.replace('_', '-')} is for the full job; running "
+                               f"`{options.narrows}` in full")
+            return full()
+    change = related.changes(root, project.exclude, options.full_when, project.compose)
+    if change.full_why is not None:
+        report.status(err, f"running the full `{options.narrows}` instead of `{name}`: "
+                           f"{change.full_why}")
+        json_end.record(related={"full": True, "why": change.full_why})
+        return full()
+    if not change.files:
+        report.status(err, f"`{name}`: no file changed since the default branch, so no test "
+                           f"to pick; nothing was run (`mulebox check {options.narrows}` runs "
+                           "them all)")
+        json_end.record(related={"files": 0, "ran": False})
+        return 0
+    report.status(err, f"`{name}`: {len(change.files)} changed "
+                       f"{'file' if len(change.files) == 1 else 'files'}; a related run is never "
+                       f"a pass of `{options.narrows}`, and posts no GitHub status")
+    json_end.record(related={"files": len(change.files), "ran": True})
+    narrowed = dataclasses.replace(project, jobs={
+        **project.jobs, name: related.command(project.jobs[name], change.files)})
+    try:
+        return run_job(narrowed, name, root, connect(code=args.code), detach=args.detach,
+                       again=True, on=args.on, keep=tuple(args.keep), extra={"scope": SCOPE})
+    except CoordinatorError as exc:
+        if exc.error_code != "node.too_old":
+            raise
+        report.status(err, f"the node's mulebox does not keep related runs apart; running the "
+                           f"full `{options.narrows}` instead")
+        return full()

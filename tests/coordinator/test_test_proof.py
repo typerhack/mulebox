@@ -105,3 +105,14 @@ def test_an_older_client_is_auto():
 def test_the_summary_lines_are_kept_for_the_dashboard(store, staging):
     job = ends(store, staging, "\x1b[32m==== 40 passed, 2 skipped in 3.10s ====\x1b[0m\nok\n")
     assert job["tests"]["lines"] == {"pytest": ["==== 40 passed, 2 skipped in 3.10s ===="]}
+
+
+def test_a_related_run_is_not_held_to_the_count_of_a_full_one():
+    """M34.2: it picks a few tests on purpose; none at all still fails."""
+    from mulebox.coordinator import test_proof
+    before = {"runners": {"vitest": {"ran": 100, "skipped": 0}}}
+    job = {"job": "related", "scope": "related", "tests": {"mode": "auto"}}
+    assert test_proof._verdict(job, {"vitest": {"ran": 3, "skipped": 0}}, before) == "ok"
+    assert test_proof._verdict(job, {"vitest": {"ran": 0, "skipped": 0}}, before) == "zero"
+    assert test_proof._verdict({**job, "scope": None}, {"vitest": {"ran": 3, "skipped": 0}},
+                               before) == "fewer"

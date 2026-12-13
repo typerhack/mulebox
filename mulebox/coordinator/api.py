@@ -100,7 +100,7 @@ def submit(req: Request) -> Message:
         "pinned_worker": v.text(body, "on", None),  # `--on <node>`: that node only
         "from_stage": rerun.asked(body),  # `--from-stage`: a rerun of a kept job (rerun.py)
         **groups.asked(body),  # a shard of a sharded job (groups.py)
-        **git_files.asked(body),  # the commit the files are, and their git tree (client/git_tree.py)
+        **git_files.asked(body), **git_files.scope(body),  # the commit the files are, and their git tree (client/git_tree.py)
     }
     said, names = clients.fields(body), branch_lists.checked(body)
     with req.store.write() as conn:
@@ -138,7 +138,7 @@ def submit(req: Request) -> Message:
                                              **({"on": job["pinned_worker"]}
                                                 if job["pinned_worker"] else {}),
                                              **({"rerun": again} if again else {}),
-                                             **groups.echo(job),
+                                             **groups.echo(job), **git_files.echo(job),
                                              "dashboard": req.dashboard})
 
 

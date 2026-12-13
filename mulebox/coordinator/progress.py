@@ -23,7 +23,7 @@ STEP = 10  # percent between two notices
 LOOK_S = 3.0  # as stuck_notices.py: about as often as a worker reports
 _LAST_PASS = ("SELECT tests FROM jobs WHERE project = ? AND job = ? AND kind = 'job' "
               "AND outcome = 'passed' AND reuses IS NULL AND argv = ? AND seq < ? "
-              "AND tests LIKE '%\"runners\"%' ORDER BY seq DESC LIMIT 1")
+              "AND tests LIKE '%\"runners\"%' AND scope IS NULL ORDER BY seq DESC LIMIT 1")
 
 
 def last_counts(conn: sqlite3.Connection, job: dict[str, Any]) -> dict[str, Any]:
