@@ -771,6 +771,7 @@ jobs:
     narrows: check
     run: pnpm -s exec vitest related --run {files}
     full_when: [vitest.config.*, tests/setup/**, migrations/**]
+    base: develop   # optional
 ```
 
 `mulebox check related` fills `{files}` with the changed paths. It runs the full `narrows` job
@@ -786,6 +787,15 @@ Built 1.114.0 (common/related_jobs.py, client/related.py, client/related_run.py)
 has the job cancelled before its upload and the full job runs. A related run is not held to the
 full job's test count (none ran still fails). Renames count as deletes; Dockerfiles and toolchain
 pins join mulebox's own list. The Statistics line comes with M34.6.
+
+Since 1.120.0, from a project whose pull requests target another branch (a real report: every
+related run there fell back to the full job, as the branch differed from the default one in 145
+files, its lockfiles among them): `base:` on the related job names the branch the change is
+counted from (`origin/<base>`, else a local branch of that name; a branch name only, never an
+option to git). And a `package.json` or npm lockfile (`package-lock.json`, `npm-shrinkwrap.json`)
+that differs from the merge base only in its `version` (the lockfile's own entry under `packages`
+too) is left out of the change (client/version_bump.py), as most projects bump it on every pull
+request and it reaches no test; any other change to the file still runs the full job.
 
 ### CI asks the node
 A small first job in the project's workflow runs on the node's runner and runs `mulebox passed

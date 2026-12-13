@@ -23,6 +23,9 @@ def test_a_job_narrows_the_full_one(tmp_path):
     assert option.narrows == "check"
     assert option.full_when == ("vitest.config.*", "tests/setup/**")
     assert "check" not in project.job_options
+    assert option.base is None
+    assert load(tmp_path, RELATED + "    base: release/2.x\n").job_options["related"].base == (
+        "release/2.x")
 
 
 @pytest.mark.parametrize("jobs, where", [
@@ -32,6 +35,9 @@ def test_a_job_narrows_the_full_one(tmp_path):
     ("  related:\n    run: x {files}\n    full_when: [a]\n", "jobs.related.full_when"),
     ("  related:\n    narrows: check\n    run: x {files}\n  deeper:\n    narrows: related\n"
      "    run: y {files}\n", "jobs.deeper.narrows"),
+    ("  related:\n    run: x {files}\n    base: next\n", "jobs.related.base"),
+    (RELATED + "    base: --exec=x\n", "jobs.related.base"),
+    (RELATED + "    base: a..b\n", "jobs.related.base"),
 ])
 def test_a_wrong_form_is_refused_with_where(tmp_path, jobs, where):
     with pytest.raises(ConfigError) as caught:

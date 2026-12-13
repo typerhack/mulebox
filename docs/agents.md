@@ -397,14 +397,18 @@ graph:
         narrows: check
         run: pnpm -s exec vitest related --run {files}
         full_when: [vitest.config.*, tests/setup/**, migrations/**]
+        base: develop   # optional: the branch pull requests target, when not the default
 
 - `narrows` names the full job; `run` must hold `{files}`, where the changed paths go, each
   quoted for the shell (`pytest {files}`, `jest --findRelatedTests {files}`, `vitest related
   --run {files}`); `full_when` lists paths, in the syntax of `exclude:`, whose change can reach
-  every test.
+  every test; `base` names the branch the change is counted from (`origin/<base>`, else a local
+  branch of that name), for a project whose pull requests target a branch other than the
+  default one.
 - `mulebox check related` works out the change on the dev machine: the files that differ from
-  the merge base with the default branch (`origin/HEAD`), uncommitted and untracked files
-  included, minus the excludes. It runs the full job instead, saying why, when a changed path
+  the merge base with the default branch (`origin/HEAD`) or `base`, uncommitted and untracked
+  files included, minus the excludes. A `package.json` or npm lockfile that changed only in its
+  `version` is left out, as a release bump reaches no test. It runs the full job instead, saying why, when a changed path
   matches `full_when` or mulebox's own list (lockfiles, package manifests, `.mulebox.yml`,
   compose files, Dockerfiles, tsconfig, toolchain pins), when a file was deleted or renamed, when
   more than 300 files changed, or when there is no merge base. No changed file runs nothing.
