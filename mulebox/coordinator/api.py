@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  holds, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, fresh_day, git_files, project_orders, project_pause, projects, queue, rerun, reuse,
+                                 files, fresh_day, git_files, passed, project_orders, project_pause, projects, queue, rerun, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof,
@@ -302,6 +302,7 @@ def log_chunk_body(staging: Staging, job: dict[str, Any], offset: int) -> dict[s
 _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.SUBMIT: submit,
     MessageType.STATUS: status,
+    MessageType.PASSED: passed.handle,
     MessageType.CANCEL: cancel,
     MessageType.JOB_OK: job_ok,
     MessageType.HEARTBEAT: heartbeat,

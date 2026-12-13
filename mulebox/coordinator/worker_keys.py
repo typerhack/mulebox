@@ -34,6 +34,7 @@ WORKER_MESSAGES = frozenset({
     MessageType.RESULT, MessageType.HEARTBEAT, MessageType.QUEUE, MessageType.RESERVE,
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.UPGRADE, MessageType.ORDER_DONE,
+    MessageType.PASSED,  # a CI job on the node's runner asks whether its files passed (M34.4)
 })
 _NAME = keys.NAME
 _SHA256 = re.compile(r"[0-9a-f]{64}")
