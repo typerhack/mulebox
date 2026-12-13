@@ -243,3 +243,13 @@ def test_a_related_run_is_kept_apart(store, staging):
     assert "already" not in again(store, staging).body
     assert call(store, staging, "submit", T0, **submit_body(scope="wide")).type is (
         MessageType.ERROR)
+
+
+def test_the_run_that_finished_last_decides_not_the_one_sent_last(store, staging):
+    """Sol's review: two runs of the same files overlap; the later-sent one passes first."""
+    older = running(store, staging)
+    newer = running(store, staging, T0 + 5)
+    finish(store, staging, newer, now=T0 + 20)
+    ran_on(store, older, "0.0.1")
+    finish(store, staging, older, "failed", 2, now=T0 + 60)
+    assert "already" not in again(store, staging).body

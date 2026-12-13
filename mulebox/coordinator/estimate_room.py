@@ -10,6 +10,7 @@ row behind it starts on that node before it: the node's `floor`.
 
 from __future__ import annotations
 
+import math
 from typing import Any, Protocol
 
 from mulebox.common import job_size
@@ -23,10 +24,14 @@ class SlotLike(Protocol):
 
 
 def earliest(slots: list[Any], budget: Budget | None, size: Size | None, now: float,
-             floor: float = 0.0) -> tuple[Any | None, float | None, list[str]]:
+             floor: float = 0.0, floor_by: str | None = None
+             ) -> tuple[Any | None, float | None, list[str]]:
     """(the slot to take, when, and the jobs that make it unknown): the first known time at or
     after `floor` when a slot is free and `size` fits beside the slots still busy then. With no
-    budget only slots count. (None, None, blockers) when no known time will do."""
+    budget only slots count. (None, None, blockers) when no known time will do; an infinite
+    floor (a row ahead kept the room for a time not known) names that row."""
+    if math.isinf(floor):
+        return None, None, [floor_by] if floor_by else []
     times = sorted({max(now, floor, s.free_at) for s in slots if s.free_at is not None})
     for at in times:
         free = [s for s in slots if s.free_at is not None and s.free_at <= at]
@@ -43,15 +48,20 @@ def place(fit: list[Any], node: Any, slot: Any, row: dict[str, Any],
           now: float) -> tuple[Any, Any, float | None, list[str]]:
     """(node, slot, start, blockers) where the row's size fits first among `fit`; when no time is
     known, the `node` and `slot` the slots alone gave, and the jobs that make it unknown."""
+    size = row.get("size") or None
     best: tuple[Any, Any, float] | None = None
     blockers: list[str] = []
-    for each in fit:
-        found, at, unknown = earliest(each.slots, each.budget, row.get("size") or None, now,
-                                      each.floor)
+    able = [each for each in fit if each.budget is None or each.budget.holds(size)]
+    for each in able:
+        found, at, unknown = earliest(each.slots, each.budget, size, now, each.floor,
+                                      getattr(each, "floor_by", None))
         blockers += unknown
         if found is not None and at is not None and (best is None or at < best[2]):
             best = (each, found, at)
     if best is None:
+        if able and not any(each is node for each in able):  # never one it cannot fit on
+            node = able[0]
+            slot = next((s for s in node.slots if s.free_at is None), node.slots[0])
         named = list(dict.fromkeys(blockers)) or ([slot.blocker] if slot.blocker else [])
         return node, slot, None, named
     return best[0], best[1], best[2], []

@@ -52,8 +52,9 @@ def earlier(conn: sqlite3.Connection, fields: dict[str, Any], now: float
             and all(job[key] == fields[key] for key in _SAME) and _mode(job) == _mode(fields)
             and _where(job, fields.get("pinned_worker"))]
     return (next((job for job in same if job["state"] in _OPEN), None)
-            or _latest(job for job in same if job["state"] == JobState.FINISHED
-                       and job["finished_at"] > now - REUSE_S))
+            or _latest(sorted((job for job in same if job["state"] == JobState.FINISHED
+                               and job["finished_at"] > now - REUSE_S),
+                              key=lambda job: job["finished_at"], reverse=True)))
 
 
 def _mode(job: dict[str, Any]) -> Any:
@@ -69,7 +70,8 @@ def _full(job: dict[str, Any]) -> bool:
 
 
 def _latest(finished: Any) -> dict[str, Any] | None:
-    """The latest run with a verdict, if it may be given back; a later failure hides a pass."""
+    """The latest run to finish with a verdict, if it may be given back; a failure that finished
+    later hides a pass, whichever was sent first."""
     for job in finished:
         if job["outcome"] == Outcome.PASSED:
             return job
