@@ -28,7 +28,7 @@ from mulebox.common import job_size, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (groups, holds, line, node_choice, project_pause, quick_lane,
+from mulebox.coordinator import (boosts, groups, holds, line, node_choice, project_pause, quick_lane,
                                  quick_place, rerun, sizes, upgrades, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.attendance import LIMITS_BY_COORDINATOR
@@ -77,8 +77,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         node_health.save(conn, worker, health or {})
         free = free_slots - active_on(conn, worker, RUNNER_KIND) - held_slots(conn, worker)
         if (workers.is_draining(conn, worker) or holds.draining(conn, now)
-                or boosted_on(conn, worker)):
-            return None
+                or boosts.running(conn, worker) >= boosts.limit(conn, worker)):
+            return None  # boosts at the node's limit: nothing new starts (boosts.py)
         full = free < 1  # this node's own slots; a hold's count among them
         if full and (not place or held_slots(conn, worker)):
             return None  # the quick place only when asked, never on a node with a hold
@@ -95,8 +95,10 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         budget = sizes.budget_of(workers.get(conn, worker) or {})  # None: count slots only
         on_it = sizes.running(conn, worker) if budget is not None else []
 
+        boosted = boosted_on(conn, worker)  # then only a boosted job, under the limit
+
         def may_take(job: dict[str, Any]) -> bool:
-            return (set(job["needs"]) <= have and groups.folder_key(job) not in busy
+            return ((job["boost"] or not boosted) and set(job["needs"]) <= have and groups.folder_key(job) not in busy
                     and job["project"] not in on_hold and not job["paused"]
                     and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
                     and node_health.may_take(job, version)  # back in line: a newer worker
@@ -109,6 +111,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
                 worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version)
 
         here = quick_place.spot(conn, worker, have, on_hold, dev=dev)
+        if full and boosted:
+            return None  # never the quick place beside a boosted job (quick_place.py)
         if full:  # only the quick place, beside the slots
             job = quick_place.for_claim(conn, order, here, may_take, lambda row:
                                         upgrades.blocks(conn, worker, row, order, upgrading))

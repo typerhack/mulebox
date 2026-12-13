@@ -32,7 +32,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import code_check, job_marks, line_rules, queue
+from mulebox.coordinator import boosts, code_check, job_marks, line_rules, queue
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.principal import (STEER_FEATURE, Principal, code_asker, dev_key,
                                           identity)
@@ -82,11 +82,18 @@ def boost_holders(conn: sqlite3.Connection, job: dict[str, Any]) -> list[sqlite3
         [*(state.value for state in ACTIVE_STATES), job["worker"], job["job_id"]]).fetchall()
 
 
+def boost_losers(conn: sqlite3.Connection, job: dict[str, Any]) -> list[sqlite3.Row]:
+    """The running boosted jobs that lose their boost when `job` is boosted: the oldest ones
+    past the node's limit (boosts.py); none while under it."""
+    holders = boost_holders(conn, job)
+    return boosts.to_take(conn, holders, job["worker"]) if holders else []
+
+
 def may_take_boost(conn: sqlite3.Connection, caller: Principal, job: dict[str, Any]) -> None:
     """A key boosting its running job may take the boost only from its own jobs."""
     if not held(caller):
         return
-    for other in boost_holders(conn, job):
+    for other in boost_losers(conn, job):
         own(conn, caller, dict(other), "take the boost from")
 
 

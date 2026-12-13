@@ -3,7 +3,7 @@
 // edit reads "unsaved" until Save and a saved change "pending" until the node took it. Beside
 // them, what the node itself reports, locked.
 
-import { Clock, FlaskConical, ListOrdered, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
+import { Clock, FlaskConical, ListOrdered, Zap, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
@@ -136,6 +136,10 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
             mark={dev.mark} online={view.online} same={dev.now === false}
             drop={drop("dev")} busy={busy} />
         </Panel>
+        {typeof view.current?.boosts === "number" && (  /* a node older than 1.117 has none */
+          <Boosts view={view} draft={draft} slots={mine} off={locked || busy} busy={busy}
+            onEdit={onEdit} drop={drop("boosts")} />
+        )}
         <Panel subgrid title="Reported by the node" label="Reported by the node" icon={<Lock aria-hidden className="size-icon" />}>
           {meaning("Set in its node.toml")}
           <div className="row-span-3 flex flex-col gap-2 border-t border-line pt-3">
@@ -154,5 +158,31 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
         )}
       </div>
     </div>
+  );
+}
+
+// How many boosted jobs run at once (docs/design.md, How many boosts at once): past it, a new
+// boost takes over the oldest; under it, a waiting boosted job starts beside the others.
+function Boosts({ view, draft, slots, off, busy, onEdit, drop }: {
+  view: NodeSettings; draft: Draft; slots: number; off: boolean; busy: boolean;
+  onEdit: (change: Draft) => void; drop?: () => void;
+}) {
+  const boosts = rowOf(view, draft, "boosts");
+  const max = Math.max(1, Math.min(view.choices?.boosts?.max ?? slots, slots));
+  const mine = boosts.yours ?? 1;
+  return (
+    <Panel subgrid title="Boosts at once" label="Boosts at once" icon={<Zap aria-hidden className="size-icon" />} bodyClassName={ROWS}>
+      {meaning(`Boosted jobs that run side by side, 1 to ${max}`)}
+      <Row label="Suggested" note="a new boost takes over the one before">
+        <span className="num font-medium">1</span>
+      </Row>
+      <Row label="Yours" note={mine > 1 ? `a boost past ${mine} takes over the oldest; boosted jobs share the node equally`
+                                        : "a new boost takes over the running one"}>
+        <Stepper value={Math.min(mine, max)} min={1} max={max} label="Boosts at once" unit="boost" disabled={off}
+          onChange={(next) => onEdit({ boosts: next })} />
+      </Row>
+      <RunsWith now={boosts.now} yours={boosts.yours} mark={boosts.mark} online={view.online}
+        same={boosts.now === 1} drop={drop} busy={busy} />
+    </Panel>
   );
 }
