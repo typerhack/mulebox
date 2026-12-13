@@ -74,9 +74,9 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 41. Keep it current, in every session, before
+This skill was written for contract schema 42. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
-its first line gives a schema higher than 41, run `mulebox skill update`, then read the
+its first line gives a schema higher than 42, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
 
 ## What to do with it
@@ -117,6 +117,26 @@ with.
 - A job that runs no tests (a build, lint) needs nothing: no summary, no check. If it is meant to
   run none but prints a summary, `tests: false` on that job in `.mulebox.yml` turns it off; ask
   the user before setting it. `tests: required` also fails a pass with no summary at all.
+
+## Several ready branches: one full gate for a train
+
+A full check is the node's heaviest work. When two or three branches are ready at once (each one
+done, its related runs passed), gate them together instead of one by one, on the code as it
+will land:
+
+1. Ask the user which branches go, and follow the project's own git rules for merging and
+   pushing; this changes none of them. Two or three to start with: one bad branch costs the
+   whole gate.
+2. Build the train from the default branch as it is now: `git fetch`, `git switch -c
+   train/<name> origin/<default>`, then `git merge --no-ff <branch>` for each. A merge conflict
+   is a finding: stop and tell the user which branches meet where.
+3. Run one full `mulebox check` on the train, committed and clean (a related run never counts).
+4. Passed: report it as the train's pass, naming its branches; land them the way the project
+   and the user decide. A train pushed as it was checked lets CI on the node trust that pass.
+5. Failed: read the failure summary. When it points at one branch's files, that branch goes
+   back to work: rebuild the train without it and check again. When it does not (two branches
+   that pass alone can fail together), split the train in half and check each half, until the
+   branch or the pair is found. Never land a branch whose train did not pass.
 
 ## Other commands
 
