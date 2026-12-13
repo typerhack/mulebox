@@ -168,7 +168,8 @@ describe("the Order window", () => {
     expect(panel.textContent).toContain('No branch or workflow is named "release/*".');
     // What was typed is echoed where it may break anywhere: a long name never widens a phone's window.
     expect(within(panel).getByText(/No branch or workflow is named/).className).toContain("wrap-anywhere");
-    expect(within(panel).getByText(/Nothing here has/).className).toContain("wrap-anywhere");
+    expect(within(panel).queryByText(/Nothing here has/)).toBeNull();  // one line says it, not two
+    expect(within(panel).getByRole("status").textContent).toBe("Nothing found across projects, branches and workflows.");
     fireEvent.click(within(panel).getByRole("button", { name: "Add as a branch pattern" }));
     expect(within(panel).queryByRole("button", { name: "Add as a branch pattern" })).toBeNull();  // it is in the list now
     const group = within(panel).getByRole("radiogroup", { name: "release/*" });

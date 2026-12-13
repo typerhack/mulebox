@@ -37,9 +37,12 @@ export function OrderFoot({ readOnly, dirty, plain }: { readOnly: boolean; dirty
               : said ? <span role="status">{said}</span>
                 : plain ? "These are the defaults: first come, first served." : "A change applies to the line once you save it."}
       </p>
-      {dirty ? <Button tone="ghost" disabled={saving} onClick={discardRules}>Discard</Button>
-        : <Button disabled={plain || saving} onClick={() => setArmed(true)}>Reset to defaults</Button>}
-      <Button tone="primary" disabled={!dirty || saving} onClick={() => void saveRules()}>Save</Button>
+      {/* The buttons keep together: on a phone Save never goes to a line of its own. */}
+      <span className="flex gap-3">
+        {dirty ? <Button tone="ghost" disabled={saving} onClick={discardRules}>Discard</Button>
+          : <Button disabled={plain || saving} onClick={() => setArmed(true)}>Reset to defaults</Button>}
+        <Button tone="primary" disabled={!dirty || saving} onClick={() => void saveRules()}>Save</Button>
+      </span>
     </>
   );
 }

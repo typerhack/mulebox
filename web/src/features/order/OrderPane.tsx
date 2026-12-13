@@ -66,7 +66,11 @@ export function OrderPane({ base, category, query, body, draft, readOnly, busy, 
       </p>
     );
   } else if (category === "rules") {
-    content = <OrderRules body={body} draft={draft} readOnly={locked} labelledBy={headId} />;
+    // "N set" opens the levels: the first category holding one, else Projects.
+    const first: Category = Object.keys(draft.projects).some((name) => draft.projects[name]) ? "projects"
+      : Object.keys(draft.branches).some((name) => draft.branches[name]) ? "branches"
+        : draft.github || Object.keys(draft.workflows).some((name) => draft.workflows[name]) ? "github" : "projects";
+    content = <OrderRules body={body} draft={draft} readOnly={locked} labelledBy={headId} onLevels={() => onPick(first)} />;
   } else {
     content = <OrderLevels key={category} body={body} draft={draft} readOnly={readOnly} busy={busy} kinds={KINDS[category]} labelledBy={headId} />;
   }
@@ -76,7 +80,7 @@ export function OrderPane({ base, category, query, body, draft, readOnly, busy, 
         <h3 id={headId} className={across ? "text-base font-semibold" : "text-base font-semibold max-md:sr-only"}>
           {across ? `Found for "${query.trim()}"` : category === "rules" ? "Rules, strongest first" : NAMES[category]}
         </h3>
-        <p className="max-w-read text-sm text-ink-2">{across ? "Across projects, branches and workflows." : SAYS[category]}</p>
+        {!across && <p className="max-w-read text-sm text-ink-2">{SAYS[category]}</p>}
       </header>
       {content}
     </section>

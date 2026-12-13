@@ -21,13 +21,14 @@ interface Props {
   tools?: ReactNode;      // beside the title, before Close (the Order window's search)
   foot?: ReactNode;
   ground?: boolean;       // the body holds panels: it takes the page's colour, as under the top row
+  top?: boolean;          // on a phone, held to the top, so its head stays put as its body changes
   bare?: boolean;         // the body lays itself out to the window's edges (the Order window's categories)
   opener?: RefObject<HTMLElement | null>;  // what gets the focus back; else what had it (a click does not focus a button in every browser)
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Window({ title, icon, note, tools, foot, ground, bare, opener, onClose, children }: Props) {
+export function Window({ title, icon, note, tools, foot, ground, top, bare, opener, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -43,7 +44,7 @@ export function Window({ title, icon, note, tools, foot, ground, bare, opener, o
     const onKey = (event: KeyboardEvent) => {
       const within = box.current;
       if (!within) return;
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         close.current();
       } else if (event.key === "Tab") {
@@ -66,7 +67,7 @@ export function Window({ title, icon, note, tools, foot, ground, bare, opener, o
   }, [opener]);
 
   return createPortal(
-    <div className="fixed inset-0 z-20 flex items-center justify-center overflow-hidden bg-scrim p-2 md:p-6">
+    <div className={cx("fixed inset-0 z-20 flex justify-center overflow-hidden bg-scrim p-2 md:items-center md:p-6", top ? "items-start" : "items-center")}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="flex max-h-full w-full max-w-window min-w-0 flex-col rounded-l border border-line-strong bg-surface-1 shadow-window outline-none">
         <header className="flex items-start justify-between gap-3 border-b border-line px-4 pt-4 pb-3">

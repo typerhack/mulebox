@@ -59,9 +59,10 @@ describe("the Order window's categories", () => {
   });
 
   it("lists every GitHub run before the workflows in its category, and offers a new name only as a workflow there", async () => {
-    serve(rules({ github: -1, workflows: { "Nightly build": -1 } }));
+    serve(rules({ workflows: { "Nightly build": -1 } }));
     const panel = await open();
     go(panel, "GitHub runs");
+    fireEvent.click(within(panel).getByRole("radio", { name: "Set 1" }));  // Set lists the workflow; every GitHub run stays on top
     const every = within(panel).getByRole("radiogroup", { name: /^Every GitHub run/ });
     const nightly = within(panel).getByRole("radiogroup", { name: /^Nightly build/ });
     expect(every.compareDocumentPosition(nightly) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -75,6 +76,7 @@ describe("the Order window's categories", () => {
     const panel = await open();
     find(panel, "doc");
     expect(within(panel).getByRole("heading", { name: 'Found for "doc"' })).toBeTruthy();
+    expect(within(panel).getByRole("status").textContent).toBe("2 found across projects, branches and workflows.");
     const list = within(panel).getByRole("list", { name: 'Found for "doc"' });
     expect(within(list).getAllByRole("heading").map((one) => one.textContent)).toEqual(["Projects", "Branches"]);
     expect(within(list).getByRole("radiogroup", { name: /^docs-site/ })).toBeTruthy();
@@ -82,6 +84,20 @@ describe("the Order window's categories", () => {
     go(panel, "Rules");  // picking a category leaves the search
     expect((within(panel).getByRole("searchbox") as HTMLInputElement).value).toBe("");
     expect(within(panel).getByRole("switch", { name: "Fair turns" })).toBeTruthy();
+  });
+
+  it("puts the focus on the entry picked, and clears a search with Escape before closing", async () => {
+    serve(rules());
+    const panel = await open();
+    fireEvent.click(within(panel).getByRole("button", { name: "The rules" }));
+    expect(document.activeElement?.querySelector("b")?.textContent).toBe("Rules");
+    const box = within(panel).getByRole("searchbox", { name: "Find a project, branch or workflow" });
+    fireEvent.change(box, { target: { value: "doc" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect((box as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("dialog")).toBeTruthy();  // still open
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("on a phone shows the list first, then one category with a way back", async () => {
@@ -92,10 +108,16 @@ describe("the Order window's categories", () => {
     expect(within(panel).queryByRole("radiogroup", { name: "Order of the line" })).toBeNull();
     go(panel, "Rules");
     expect(within(panel).queryByRole("navigation", { name: /by category/ })).toBeNull();
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Rules");
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Rules, strongest first");
+    expect(document.activeElement?.textContent).toBe("Every category");  // the focus on the way back
     expect(within(panel).getByRole("switch", { name: "Fair turns" })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("switch", { name: "Fair turns" }));
     fireEvent.click(within(panel).getByRole("button", { name: "Every category" }));
     expect(entries(panel).map(([name]) => name)).toEqual(["Order", "Rules", "Projects", "Branches", "GitHub runs"]);
+    expect(document.activeElement?.querySelector("b")?.textContent).toBe("Rules");  // the entry that was open
+    // The phone's list carries the unsaved dot too, beside the chevron.
+    expect(within(panel).getAllByRole("img", { name: "unsaved changes" }).map((dot) => dot.closest("button")?.querySelector("b")?.textContent))
+      .toEqual(["Rules"]);
     expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Order of the line");
   });
 });
