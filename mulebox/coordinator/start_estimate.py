@@ -9,6 +9,8 @@ rows that could only start after it get no start: `unknown_ahead` names who. A h
 upgrade on a node takes its slots (a hold's all for 0) until it ends; a boosted job, in a quick
 place or not, keeps the node from new jobs. Holds waiting in line are left out. Sizes, the quick
 place, the cluster's limit and branch locks are not played: an estimate is about, never a promise.
+On a node of known size a row also waits until its size fits beside what still runs there, and
+no row behind it starts there first (estimate_room.py).
 
 `play` is pure (tests drive it); `read` builds its input from the store in one read transaction.
 """
@@ -20,8 +22,9 @@ import sqlite3
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from mulebox.coordinator import (health, holds, line, project_pause, quick_lane, run_limits,
-                                 usual, workers)
+from mulebox.common.job_size import Budget, Size
+from mulebox.coordinator import (estimate_room, health, holds, line, project_pause, quick_lane,
+                                 run_limits, sizes, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.queue import HOLD_KIND
 from mulebox.coordinator.store import ACTIVE_STATES
@@ -37,6 +40,7 @@ _ACTIVE = "state IN ({})".format(", ".join(f"'{s.value}'" for s in ACTIVE_STATES
 class Slot:
     free_at: float | None  # None: when it comes free is not known
     blocker: str | None = None  # the job it waits for when that is not known
+    size: Size | None = None  # the size of the job holding it, None for a slot's share
 
 
 @dataclass
@@ -45,6 +49,8 @@ class Node:
     offers: frozenset[str]
     slots: list[Slot]
     dev: bool = False  # takes only the jobs sent to it
+    budget: Budget | None = None  # its size, when it reported one (sizes.py)
+    floor: float = 0.0  # no row starts here before the last one placed (estimate_room.py)
 
     def copy(self) -> Node:
         return replace(self, slots=[replace(s) for s in self.slots])
@@ -122,8 +128,12 @@ def play(nodes: list[Node], rows: list[dict[str, Any]], lengths: dict[str, float
         node, slot = found
         length = lengths.get(row["job_id"])
         whole = row["kind"] == "upgrade" or bool(row.get("boost"))
-        taken = node.slots if row["kind"] == "upgrade" else [slot]
-        start, blockers = _start(taken, now)
+        if row["kind"] == "upgrade":
+            taken = node.slots
+            start, blockers = _start(taken, now)
+        else:
+            node, slot, start, blockers = estimate_room.place(fit, node, slot, row, now)
+            taken = [slot]
         if start is None:
             guess.unknown_ahead = blockers
             _hold(node, taken, None, row["job_id"], whole)
@@ -131,6 +141,8 @@ def play(nodes: list[Node], rows: list[dict[str, Any]], lengths: dict[str, float
         guess.start = start
         guess.end = start + length if length is not None else None
         _hold(node, taken, guess.end, row["job_id"], whole)
+        node.floor = max(node.floor, start)
+        slot.size = row.get("size") or None
     return out
 
 
@@ -201,7 +213,8 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
         total = row["slots"] or cluster_slots
         mine = [r for r in active if r["worker"] == row["worker"]]
         node = Node(row["worker"], frozenset(health.offers(row)),
-                    [Slot(now if up else None) for _ in range(total)], workers.is_dev(row))
+                    [Slot(now if up else None) for _ in range(total)], workers.is_dev(row),
+                    sizes.budget_of(row))
         if up:
             _take(node, [r for r in mine if r["job_id"] not in placed], known, now)
         else:
@@ -226,6 +239,8 @@ def _take(node: Node, mine: list[dict[str, Any]], known: dict[str, float | None]
         count = len(node.slots) if whole else int(job.get("hold_slots") or 0) or 1
         taken = node.slots if whole else [s for _, s in zip(range(count), free)]
         _hold(node, taken, slot.free_at, job["job_id"], whole)
+        for each in taken if job["kind"] in ("job", "runner") else []:
+            each.size = job.get("size") or None
 
 
 def _running_slot(job: dict[str, Any], length: float | None, now: float) -> Slot:

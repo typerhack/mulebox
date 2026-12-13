@@ -191,3 +191,44 @@ def test_a_failing_estimate_leaves_the_reply_without_it(monkeypatch):
     monkeypatch.setattr(se.project_pause, "paused", lambda conn, now: [])
     order = type("Line", (), {"rows": [row("a")]})()
     assert se.for_line(None, order, NOW, 4) == {}
+
+
+def sized(free=(), sizes=(), cores=8.0, memory=16e9, slots=2):
+    """A node of known size (8 cores, 2 slots: a slot's share is 4 cores) with slots free at
+    `free`, each held by a job of the size in `sizes` until then."""
+    from mulebox.common.job_size import Budget
+    held = [Slot(NOW + at, size=size) for at, size in zip(free, sizes or [None] * len(free))]
+    return Node("build-1", frozenset(("linux",)), held, budget=Budget(cores, memory, slots))
+
+
+def test_a_free_slot_with_too_few_cores_left_waits_for_the_big_job():
+    """Seen 2026-12-12: a 5-core job left 3 cores, an unsized job needs a slot's share of 4."""
+    nodes = [sized(free=(600, 0), sizes=({"cores": 5.0}, None))]
+    assert starts(play(nodes, [row("a")], {"a": 60}, NOW)) == {"a": (600, 660)}
+
+
+def test_a_small_job_starts_beside_a_big_one_when_it_fits():
+    nodes = [sized(free=(600, 0), sizes=({"cores": 5.0}, None))]
+    rows = [row("a", size={"cores": 2.0})]
+    assert starts(play(nodes, rows, {"a": 60}, NOW)) == {"a": (0, 60)}
+
+
+def test_a_row_behind_one_kept_waiting_for_room_does_not_start_first():
+    """The node keeps its room for the first job that does not fit (sizes.py): no backfill."""
+    nodes = [sized(free=(600, 0), sizes=({"cores": 5.0}, None))]
+    rows = [row("big", size={"cores": 6.0}), row("small", size={"cores": 1.0})]
+    got = starts(play(nodes, rows, {"big": 120, "small": 30}, NOW))
+    assert got == {"big": (600, 720), "small": (600, 630)}
+
+
+def test_a_placed_row_holds_its_size():
+    nodes = [sized(free=(0, 0))]
+    rows = [row("big", size={"cores": 7.0}), row("next")]
+    got = starts(play(nodes, rows, {"big": 300, "next": 60}, NOW))
+    assert got == {"big": (0, 300), "next": (300, 360)}
+
+
+def test_a_node_of_unknown_size_plays_slots_only():
+    nodes = [node(free=(600, 0))]
+    nodes[0].slots[0].size = {"cores": 5.0}
+    assert starts(play(nodes, [row("a")], {"a": 60}, NOW)) == {"a": (0, 60)}
