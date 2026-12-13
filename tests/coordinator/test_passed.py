@@ -80,3 +80,10 @@ def test_every_answer_is_kept(store, staging):
         rows = conn.execute("SELECT passed, run_url FROM gate_answers ORDER BY seq").fetchall()
     assert [tuple(r) for r in rows] == [
         (1, "https://github.com/example-org/example-app/actions/runs/1"), (0, None)]
+
+
+def test_a_later_job_that_never_started_is_no(store, staging):
+    ran(store, staging)
+    failed = running(store, staging, T0 + 20, tree=TREE, left_out=0)
+    finish(store, staging, failed, "failed", None, now=T0 + 50)
+    assert ask(store, staging)["passed"] is False

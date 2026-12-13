@@ -71,6 +71,12 @@ it does not help. An error with no code:
 | `job.workspace` | 5 | the node could not set up the job's folder | run it again; if it repeats, `mulebox machine check <node>` | you |
 | `job.executor` | 5 | the node could not start the job's process | `mulebox machine check <node>`; ask your user for `mulebox service logs worker` there | you, then the user |
 
+## Gate
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `gate.owner_only` | 4 | the node's default for smart or standard CI is the owner's to change, not a device key's | switch your project instead (`mulebox gate off`), or tell your user what you would change | you, then the user |
+
 ## Boost
 
 | Code | Exit | What it means | Fix | Who |

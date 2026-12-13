@@ -38,3 +38,19 @@ def test_a_wrong_action_is_refused(store, staging):
                 action="maybe").type is MessageType.ERROR
     assert call(store, staging, "gate", T0, default=True,
                 action="clear").type is MessageType.ERROR
+
+
+def test_only_the_owner_changes_the_nodes_default(store, staging):
+    from mulebox.coordinator import principal
+    from mulebox.coordinator.context import Request
+    from mulebox.coordinator import gate_mode
+    from mulebox.coordinator.errors import BadRequest
+    from mulebox.common.protocol import Message
+    import pytest
+    device = principal.lan_device("alice-dev", "key-1")
+    msg = Message(MessageType.GATE, "r", {"default": True, "action": "smart"})
+    with pytest.raises(BadRequest) as raised:
+        gate_mode.handle(Request(store, staging, msg, T0, caller=device))
+    assert raised.value.error_code == "gate.owner_only"
+    own = Message(MessageType.GATE, "r", {"project": "example-app", "action": "standard"})
+    assert gate_mode.handle(Request(store, staging, own, T0, caller=device)).body["mode"] == "standard"

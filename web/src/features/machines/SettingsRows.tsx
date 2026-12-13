@@ -99,7 +99,7 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
                 </IconButton>
               )}
               <Stepper value={mine} min={range.min} max={range.max} label="Slots" unit="slot" disabled={locked || busy}
-                onChange={(next) => onEdit({ slots: next })} />
+                onChange={(next) => onEdit({ slots: next, ...(boostsOver(view, draft, next) ? { boosts: next } : {}) })} />
             </span>
           </Row>
           <RunsWith now={slots.now ?? machine.slots} yours={slots.yours} mark={slots.mark} online={view.online}
@@ -161,6 +161,12 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
   );
 }
 
+// Fewer slots than boosts: the boosts come down with them, as the node refuses more.
+function boostsOver(view: NodeSettings, draft: Draft, slots: number) {
+  const boosts = rowOf(view, draft, "boosts").yours;
+  return typeof boosts === "number" && boosts > slots;
+}
+
 // How many boosted jobs run at once (docs/design.md, How many boosts at once): past it, a new
 // boost takes over the oldest; under it, a waiting boosted job starts beside the others.
 function Boosts({ view, draft, slots, off, busy, onEdit, drop }: {
@@ -178,7 +184,7 @@ function Boosts({ view, draft, slots, off, busy, onEdit, drop }: {
       </Row>
       <Row label="Yours" note={mine > 1 ? `a boost past ${mine} takes over the oldest; boosted jobs share the node equally`
                                         : "a new boost takes over the running one"}>
-        <Stepper value={Math.min(mine, max)} min={1} max={max} label="Boosts at once" unit="boost" disabled={off}
+        <Stepper value={mine} min={1} max={Math.max(max, mine)} label="Boosts at once" unit="boost" disabled={off}
           onChange={(next) => onEdit({ boosts: next })} />
       </Row>
       <RunsWith now={boosts.now} yours={boosts.yours} mark={boosts.mark} online={view.online}

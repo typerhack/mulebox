@@ -18,7 +18,7 @@ from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.gate_answers import MODE_TABLES as TABLES  # noqa: F401 - the schema
-from mulebox.coordinator.principal import origin
+from mulebox.coordinator.principal import OWNER_ROLE, origin
 
 SMART, STANDARD = "smart", "standard"
 MODES = (SMART, STANDARD)
@@ -73,6 +73,9 @@ def handle(req: Request) -> Message:
     project = NODE if node else v.text(body, "project")
     if node and action == "clear":
         raise BadRequest("the node's default cannot be cleared; set it to smart or standard")
+    if node and action != "read" and req.caller.role != OWNER_ROLE:
+        raise BadRequest("the node's default is the owner's to change: switch this project "
+                        "instead, or ask the owner", error_code="gate.owner_only")
     by = body.get("by") if isinstance(body.get("by"), dict) else None
     with req.store.write() as conn:
         if action != "read":
