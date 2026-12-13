@@ -797,6 +797,9 @@ work); M33.4 also asks Sol.
       Storage question, a hold and the line kept in sight, on the deployed dashboard. A hold seen
       2026-12-12 (1.109.5) under To know, with its reason, who (Claude Code, the session, the
       dev machine), since when and Release. Open: a Storage question and the line kept in sight.
+      Changed 2026-12-13 (1.118.2, the owner: every notice moved the page down, even a pause):
+      no line above the top row any more; what stops work is under Stops work in the panel and
+      colours the mark. Open: the README's pictures of the old line, retaken after the deploy.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A clinic-manager-suite `guards`

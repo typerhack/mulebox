@@ -91,7 +91,8 @@ machine names were the others, the strip rejected):
   wide or more (a lane with no running half, "Next free machine") is one grid for all its rows
   (`subgrid`, `.wait-list`), so the two figures stand in columns of their own under the small
   headings "Usually runs" and "Waited", then the arrows and the three dots; under a heading the
-  figure stands alone, right-aligned, with no icon and no word that repeats the heading ("3m 10s",
+  figure stands alone, left-aligned under its heading (the owner's ask, 2026-12-13), the row's
+  marks after it, with no icon and no word that repeats the heading ("3m 10s",
   "none yet", "9m 14s"), the words kept for a screen reader (M33.8). A narrower list
   (half a lane, a phone) folds each row: both figures under the name, usual first, the arrows
   and three dots at the right, or on a line of their own when there is no room. The lane's note
@@ -256,9 +257,9 @@ Drawn in the specimen, in both themes:
   notice under "Stops work", "To answer", "To know" and "Done lately", the last not counted. A
   notice is its icon, what is the case in bold, what to do in `--text-2`, who asked where it
   matters, and its buttons under the words; `x` hides one that may be hidden until the next
-  day, and it comes back at once if its level rises. Only what stops work stays on the page:
-  one line above the top row in its level's strip colours (a pause in `--surface-2`), with its
-  action, and a count of the others that opens the panel. What just happened is a toast at the
+  day, and it comes back at once if its level rises. Nothing is drawn above the top row, not
+  even for what stops work (the owner's decision, 2026-12-13: a notice never moves the page
+  down); the mark carries its level and count, and the panel says it with its action. What just happened is a toast at the
   bottom right (`--surface-1`, a hairline, `--shadow-2`, `circle-check` in `--status-passed`),
   with Undo where there is one; it goes by itself after 8 s, not under the pointer or the focus.
   Left of the notices mark, the route mark of remote access (M27.10): `globe` and "Away until

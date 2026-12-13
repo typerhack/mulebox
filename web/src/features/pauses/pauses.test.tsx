@@ -9,7 +9,6 @@ import { machinesStore, queueStore } from "../../state/live";
 import { TipProvider } from "../../ui/Tip";
 import { WaitRow } from "../jobs/JobCard";
 import { MachinesBox } from "../top/MachinesBox";
-import { StopsLine } from "../notices/StopsLine";
 import { OpenNotices, group, resetNotices } from "../notices/testing";
 
 const NOW = Date.now() / 1000;
@@ -142,12 +141,12 @@ describe("the notices of pauses", () => {
     expect(group("To know").textContent).toContain("build-2 is draining.");
   });
 
-  it("asks again before it resumes another node, when the stopped node in sight gives way to the next", async () => {
+  it("asks again before it resumes another node, when the first stopped node gives way to the next", async () => {
     const server = heldServer(() => ({ action: "resume" }));
     const second = machine({ name: "build-3", jobs: [] }), OTHER: Pause = { ...NODE, target: "build-3", at: NOW - 900 };
     lay([NODE, OTHER], [], "token", [second]);
-    render(<TipProvider><StopsLine /></TipProvider>);
-    const line = () => screen.getByRole("status", { name: "Stops work" });
+    render(<TipProvider><OpenNotices /></TipProvider>);
+    const line = () => group("Stops work");
     fireEvent.click(within(line()).getByRole("button", { name: "Resume build-2" }));
     expect(within(line()).getByRole("button", { name: "Resume now" })).toBeTruthy();
     // build-2 resumed elsewhere and drained anew: build-3's pause is the line now.

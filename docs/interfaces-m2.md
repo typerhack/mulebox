@@ -279,7 +279,7 @@ says how old.
   only shows.
 - **Notices.** An idle project (`idle`, not `kept`) asks on its own row, and the header's Storage
   entry counts such projects. A node with `short` set (under its reserve, nothing left for the
-  rules) is a notice that stops work: the line kept in sight on every page, counted in the header's
+  rules) is a notice that stops work, under Stops work in the notices panel, counted in the header's
   notices mark (below, Notices in one place); its
   button opens the review window: `short.folders`, oldest first, the `stays` ones ticked until
   they cover `short.need`, a `latest` one offered unticked, a `kept` one not offered. Each ticked

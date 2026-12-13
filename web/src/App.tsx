@@ -16,7 +16,6 @@ import { JobPage } from "./features/job/JobPage";
 import { JobsBox } from "./features/jobs/JobsBox";
 import { MachinesPage } from "./features/machines/MachinesPage";
 import { LowReviewHost } from "./features/notices/LowReview";
-import { StopsLine } from "./features/notices/StopsLine";
 import { Toasts } from "./features/notices/Toasts";
 import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
@@ -34,7 +33,6 @@ export function App() {
     <TipProvider>
       <Header page={route.page} />
       <main className="grid gap-gap px-gutter pt-gap pb-7">
-        <StopsLine />
         <TopRow />
         {route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />
           : route.page === "machines" ? <MachinesPage />
