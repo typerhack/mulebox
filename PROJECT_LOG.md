@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.118.0 - 2026-12-13 - minor
+- M34.4 and M34.5, the owner's decisions: CI's question job is the workflow job `mulebox-gate`, whose run takes its node's quick place from its first run whatever the order mode, so it answers in seconds with every slot busy (coordinator/gate_job.py); smart CI skips at once, with no watch-only phase, the node's default and each project's own setting deciding; docs/agents.md has the workflow jobs (the question, the heavy job's condition, a last confirming job); contract 44 and the skill
+
 ## 1.117.2 - 2026-12-13 - patch
 - Mockups to pick from, by Fable: docs/design-system/m34/smart-ci.html (M34.7, the dashboard's switch: A a GitHub CI window beside Order, B a mark on each project, C in the Order window; Fable picks A), m33/retired.html (M33.4: A a part of Storage, B a view of its own, C kept with History; Fable picks A) and m16/start-estimate.html (M16.13 on the dashboard: A a "Starts in about" column, B a sentence on the reason's line, C the line on a clock; Fable picks A)
 

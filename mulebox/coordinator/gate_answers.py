@@ -1,6 +1,5 @@
 """Every answer to CI's question whether its files passed (coordinator/passed.py, M34.4), kept
-so watch-only mode can show what CI would have skipped (M34.5) and Statistics the time saved
-(M34.6)."""
+for the time Statistics say CI saved (M34.6)."""
 
 from __future__ import annotations
 

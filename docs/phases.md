@@ -693,11 +693,16 @@ Astra and Sol. Design: design.md, One full gate per change set.
       project's PR, the question answers in seconds with every slot busy, and records what it
       would have skipped while CI still runs.
       Built 2026-12-13 (1.115.0), with tests: `mulebox passed`, the node's answer and its record,
-      the watch-only workflow job in agents.md. Open: the question job's quick place in the
-      runner hook, `mulebox gate on`, the done-when on a real project's PR.
-- [ ] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
+      the workflow jobs in agents.md. Decided 2026-12-13 (the owner): the question job is
+      `mulebox-gate` and takes the quick place from its first run in any order mode (built
+      1.118.0, coordinator/gate_job.py); no watch-only phase, smart skips at once (M34.5).
+      Open: the done-when on a real project's PR (records kept; skipping is now M34.5's).
+- [~] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.
+      Decided 2026-12-13 (the owner): no watch-only phase; smart skips at once, a node default
+      with each project's own setting winning. Built 1.118.0: the workflow jobs in agents.md
+      (the heavy job's condition and a last confirming job). Open: the done-when.
 - [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
       the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to

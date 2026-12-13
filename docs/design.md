@@ -807,13 +807,18 @@ send. The node answers yes only for the latest-finished run of the same tree and
 and verified (no related, from-stage, fewer-tests or shard run; `left_out` 0 from a client that
 said), within 24 hours; each answer is kept in `gate_answers` (schema 43) with the run's URL. The
 command writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever the answer. Allowed
-to the owner, LAN devices and workers (a CI job on the node's runner); not from away. Not yet:
-the question job's quick place in the runner hook, and `mulebox gate on`.
+to the owner, LAN devices and workers (a CI job on the node's runner); not from away.
 
-`mulebox gate on` checks the project (gh access, the workflow's jobs and what each runs) and
-proposes the exact workflow change; mulebox never edits a workflow. First in watch-only mode: CI
-asks and records what it would have skipped, and still runs. Skipping is turned on per project
-once those records agree.
+The question job is recognised by its id, `mulebox-gate` (the owner's decision, 2026-12-13;
+coordinator/gate_job.py): its run's slot takes its node's quick place from its first run,
+whatever the order mode and however many jobs wait, unless the node drains, holds slots or
+installs an upgrade, or the place is taken.
+
+No watch-only phase (the owner's decision, 2026-12-13): smart CI skips at once. The node's
+default and each project's own setting (Smart or standard, below) decide; a project's own wins,
+either way. docs/agents.md, CI asks the node, has the workflow jobs (the question, the heavy
+job's condition, a last confirming job); mulebox never edits a workflow, and `mulebox gate
+status` says whether the workflow asks.
 
 ### Smart or standard, the owner's switch (the owner's decision, 2026-12-12)
 Smart CI is the default, and standard CI (today's behaviour) is one switch away: a default for
@@ -840,7 +845,7 @@ the node keeps a default (`project` "") and a setting per project, with every sw
 made it (`gate_mode_changes`, schema 44); `passed` answers no for a standard project and records
 nothing; `mulebox gate status|on|off|clear [--default] [--json]` says the mode, where it comes
 from, whether a workflow under `.github/workflows` runs `mulebox passed`, and what smart CI skips
-there (nothing yet, watch-only). A related run reads the mode first and runs the full job for a
+there. A related run reads the mode first and runs the full job for a
 standard project; a node that cannot answer leaves related runs on. Contract 43 and the skill
 say who may switch. Not yet: the dashboard's switch, in node settings and per project.
 

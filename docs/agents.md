@@ -414,13 +414,15 @@ graph:
 - `--shard`, `--from-stage` and `--fewer-tests` are for the full job, which they run.
 - A node before 1.114.0 cannot keep a related run apart; there the full job runs, said so.
 
-## 1g. CI asks the node (watch-only for now)
+## 1g. CI asks the node
 
-A project whose GitHub CI runs on the node can ask, in its first job, whether exactly the files
-of its checkout already passed the full job on the node (M34.4):
+A project whose GitHub CI runs on the node asks, in a first job named `mulebox-gate`, whether
+exactly the files of its checkout already passed the full job on the node (M34.4, M34.5). On a
+yes the heavy jobs equal to that pass are skipped; a last job confirms that either the pass or
+the full run succeeded, as GitHub counts a skipped job as passed:
 
     jobs:
-      gate:
+      mulebox-gate:
         runs-on: [self-hosted, mulebox]
         outputs:
           passed: ${{ steps.ask.outputs.passed }}
@@ -428,7 +430,20 @@ of its checkout already passed the full job on the node (M34.4):
           - uses: actions/checkout@v4
           - id: ask
             run: mulebox passed check
+      test:
+        needs: mulebox-gate
+        if: needs.mulebox-gate.outputs.passed != 'true'
+        runs-on: [self-hosted, mulebox]
+        steps: ...                      # the heavy job that equals `mulebox check`
+      ci-done:
+        needs: [mulebox-gate, test]
+        if: always()
+        runs-on: [self-hosted, mulebox]
+        steps:
+          - run: test "${{ needs.mulebox-gate.outputs.passed }}" = true || test "${{ needs.test.result }}" = success
 
+- The job id `mulebox-gate` matters: its run takes the node's quick place beside the slots from
+  its first run, whatever the order mode, so the answer comes in seconds with every slot busy.
 - `mulebox passed [job]` says yes only for a full pass of the same files (told the git way, so
   the checkout's file modes do not matter beyond the executable bit) and the same recipe from
   the committed `.mulebox.yml`, finished in the last 24 hours, with no later failure of those
@@ -436,8 +451,11 @@ of its checkout already passed the full job on the node (M34.4):
   pass, a rerun from a stage and a shard never count.
 - It writes `passed=true|false` to `$GITHUB_OUTPUT` and always exits 0: a no, a doubt or an
   error means CI runs as before. `--json` prints the answer.
-- Watch-only first: the answer is recorded on the node, and nothing is skipped yet. Skipping the
-  equal heavy jobs comes with M34.5, after the records agree.
+- Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
+  deploy) keep no condition and always run. A pull request checks out the branch merged with
+  today's main, so a moved main gives other files and the answer no.
+- A project set to standard (section 1h) gets no to every question: every job runs.
+- Add these jobs to a workflow only on the user's yes; mulebox never edits a workflow.
 
 ## 1h. Smart or standard CI
 

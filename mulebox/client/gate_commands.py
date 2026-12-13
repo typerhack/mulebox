@@ -26,8 +26,8 @@ from mulebox.common.protocol import MessageType
 
 ACTIONS = {"status": "read", "on": "smart", "off": "standard", "clear": "clear"}
 QUESTION = "mulebox passed"
-SKIPS = ("nothing yet: CI asks and the node records the answer (watch-only); skipping the jobs "
-         "equal to a verified pass comes with M34.5")
+SKIPS = ("the heavy jobs whose condition reads the question's answer, when exactly these files "
+         "passed the full job on the node")
 
 
 def register(sub: argparse._SubParsersAction) -> None:

@@ -90,7 +90,9 @@ from mulebox.common.status import STAGES
 #     full check on the train; a failure sends back the branch it points at, else halves
 # 43: smart or standard CI (M34.7): `mulebox gate status` (--json: mode, from, workflow_asks,
 #     skips); `gate off` (standard) an agent may run and say so, `gate on` only on the user's yes
-SCHEMA = 43
+# 44: CI's question job is `mulebox-gate`, which starts at once beside full slots; smart CI
+#     skips at once (no watch-only phase)
+SCHEMA = 44
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
