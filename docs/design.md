@@ -776,6 +776,12 @@ says so. The run is marked `scope: related`: it posts no GitHub status, is never
 sets the test-count baseline, and has its own line in Statistics. Against a node that does not
 announce the feature, the client runs the full job, never a narrowed one under its name.
 
+Built 1.114.0 (common/related_jobs.py, client/related.py, client/related_run.py): `jobs.scope`
+(schema 42), echoed in the submit reply, which is the announcement: a node that does not echo it
+has the job cancelled before its upload and the full job runs. A related run is not held to the
+full job's test count (none ran still fails). Renames count as deletes; Dockerfiles and toolchain
+pins join mulebox's own list. The Statistics line comes with M34.6.
+
 ### CI asks the node
 A small first job in the project's workflow runs on the node's runner and runs `mulebox passed
 <job>`: it fingerprints the checkout the git way (content and executable bit, as above), asks the

@@ -65,7 +65,7 @@ def _last_pass(conn: sqlite3.Connection, job: dict[str, Any], branch: str | None
     row = conn.execute(
         "SELECT job_id, branch, tests, finished_at FROM jobs WHERE project = ? AND job = ? AND branch = ? "
         "AND outcome = 'passed' AND job_id != ? AND tests LIKE '%\"runners\"%' "
-        "ORDER BY finished_at DESC LIMIT 1",
+        "AND scope IS NULL ORDER BY finished_at DESC LIMIT 1",
         (job["project"], job["job"], branch, job["job_id"])).fetchone()
     if row is None:
         return None
@@ -81,7 +81,7 @@ def _verdict(job: dict[str, Any], runners: test_counts.Counts,
         return "missing" if said.get("mode") == "required" else None
     if any(item["ran"] == 0 for item in runners.values()):
         return "zero"
-    if compared and job.get("job") != _FROM_RUN:
+    if compared and job.get("job") != _FROM_RUN and not job.get("scope"):  # a related run picks
         before = compared["runners"]
         if any(runners.get(name, {}).get("ran", 0) < item.get("ran", 0)
                for name, item in before.items()):

@@ -148,7 +148,7 @@ def test_job_settings_are_in_the_contract(tmp_path):
     terms = contract.build(project, "1")
     assert terms["project"]["job_settings"] == {
         "lint": {"setup": None, "install": None, "compose": False, "ports": ["MULEBOX_PORT_VITE"],
-                 "tests": "auto", "size": None, "keep": [], "shards": []}}
+                 "tests": "auto", "size": None, "keep": [], "shards": [], "narrows": None}}
     assert ("mulebox check lint: pnpm lint (setup: none, no containers, port $MULEBOX_PORT_VITE)"
             in contract.render(terms))
 
@@ -161,3 +161,10 @@ def test_a_jobs_tests_size_and_kept_files_are_in_its_line():
     assert "mulebox check e2e: pnpm e2e (setup: " in text
     assert ", tests: required, 4 cores, 6 GB, keeps report/)" in text
     assert "Isolation: container" in text and "Ways to wait:" in text
+
+
+def test_a_job_that_narrows_another_says_it_is_never_a_pass():
+    project = replace(CONFIG, job_options={"related": JobOptions(narrows="check")},
+                      jobs={**CONFIG.jobs, "related": "pytest {files}"})
+    text = contract.render(contract.build(project, "1"))
+    assert "only the tests a change touches, never a pass of check" in text

@@ -231,3 +231,15 @@ def test_another_recipe_runs_again(store, staging, changed):
     job = running(store, staging)
     finish(store, staging, job)
     assert "already" not in again(store, staging, **changed).body
+
+
+def test_a_related_run_is_kept_apart(store, staging):
+    """M34.2: its `scope` is kept and echoed, and it is never given back."""
+    reply = call(store, staging, "submit", T0, **submit_body(scope="related"))
+    assert reply.body["scope"] == "related"
+    assert store.get_job(reply.body["job_id"])["scope"] == "related"
+    job = running(store, staging, T0 + 1, scope="related")
+    finish(store, staging, job)
+    assert "already" not in again(store, staging).body
+    assert call(store, staging, "submit", T0, **submit_body(scope="wide")).type is (
+        MessageType.ERROR)
