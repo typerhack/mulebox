@@ -81,7 +81,7 @@ describe("the header on a phone", () => {
     const dots = phone(), menu = open(dots);
     expect(dots.getAttribute("aria-expanded")).toBe("true");
     expect(within(menu).getAllByRole("menuitem").map((item) => item.querySelector("b")?.textContent)).toEqual(["Agents", "Logo", "Sign out"]);
-    expect(within(menu).getByRole("menuitem", { name: /Logo/ }).textContent).toContain("Shoe gauge. Choose another");
+    expect(within(menu).getByRole("menuitem", { name: /Logo/ }).textContent).toContain("Mule head. Choose another");
     const words = (name: string) => within(within(menu).getByRole("group", { name })).getAllByRole("menuitemradio").map((part) => part.textContent);
     expect(words("Meters")).toEqual(["Auto", "Gauge", "Rainbow"]);
     expect(words("Theme")).toEqual(["System", "Light", "Dark"]);
