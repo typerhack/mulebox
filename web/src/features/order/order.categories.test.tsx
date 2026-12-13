@@ -1,0 +1,101 @@
+// The Order window's categories (design-system/m33/order-2.html, option D): the list down the
+// left with each category's state, the one search across them, and the phone's list then pane.
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { tokenStore } from "../../lib/api";
+import type { Rules, RulesBody } from "../../lib/types";
+import { EMPTY_ORDER, orderStore } from "../../state/order";
+import { OrderHarness, go } from "./testing";
+
+const rules = (more: Partial<Rules> = {}): Rules =>
+  ({ projects: {}, branches: {}, workflows: {}, github: 0, aging_min: 30, shortest_first: false, fair_turns: false, ...more });
+
+function serve(stored: Rules) {
+  const body: RulesBody = { rules: stored, defaults: rules(), levels: { min: -1, max: 1, words: { low: -1, normal: 0, high: 1 } },
+    projects: ["docs-site", "example-app"], modes: ["arrival", "quick", "custom"] };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    new Response(JSON.stringify(url === "/api/session" ? { action_token: "tok" } : body))));
+}
+// A phone: the media query of the window's phone layout matches.
+function phone() {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("760"), addEventListener() {}, removeEventListener() {} }));
+}
+async function open() {
+  tokenStore.set("tok");
+  render(<OrderHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Order" }));
+  const panel = await screen.findByRole("dialog");
+  await within(panel).findByRole("navigation", { name: /by category/ });
+  return panel;
+}
+const entries = (panel: HTMLElement) => within(within(panel).getByRole("navigation", { name: /by category/ })).getAllByRole("button")
+  .map((entry) => [entry.querySelector("b")?.textContent, entry.querySelector("small")?.textContent]);
+const find = (panel: HTMLElement, text: string) =>
+  fireEvent.change(within(panel).getByRole("searchbox", { name: "Find a project, branch or workflow" }), { target: { value: text } });
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  tokenStore.set(undefined);
+  orderStore.set(EMPTY_ORDER);
+});
+
+describe("the Order window's categories", () => {
+  it("lists the categories in their two groups, each with its state, and opens on Order", async () => {
+    serve(rules({ mode: "quick", projects: { "example-app": 1 }, branches: { main: 1, "release/*": -1 }, workflows: { "Nightly build": -1 } }));
+    const panel = await open();
+    expect(within(panel).getAllByRole("heading", { level: 3 }).slice(0, 2).map((one) => one.textContent))
+      .toEqual(["How equals are ordered", "Who goes first"]);
+    expect(entries(panel)).toEqual([["Order", "Quick jobs first"], ["Rules", "1 of 3 switches on"], ["Projects", "1 set"],
+                                    ["Branches", "2 set"], ["GitHub runs", "1 set"]]);
+    expect(within(panel).getByRole("button", { current: true }).querySelector("b")?.textContent).toBe("Order");
+    expect(within(panel).getByRole("radiogroup", { name: "Order of the line" })).toBeTruthy();
+    go(panel, "Branches");
+    expect(within(panel).getByRole("button", { current: true }).querySelector("b")?.textContent).toBe("Branches");
+    expect(within(panel).getByRole("radiogroup", { name: "release/*" })).toBeTruthy();
+    expect(within(panel).queryByRole("radiogroup", { name: /example-app/ })).toBeNull();  // projects are in their own
+  });
+
+  it("lists every GitHub run before the workflows in its category, and offers a new name only as a workflow there", async () => {
+    serve(rules({ github: -1, workflows: { "Nightly build": -1 } }));
+    const panel = await open();
+    go(panel, "GitHub runs");
+    const every = within(panel).getByRole("radiogroup", { name: /^Every GitHub run/ });
+    const nightly = within(panel).getByRole("radiogroup", { name: /^Nightly build/ });
+    expect(every.compareDocumentPosition(nightly) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.change(within(panel).getByRole("searchbox", { name: "Find or add a workflow by name" }), { target: { value: "Deploy" } });
+    expect(within(panel).getByRole("button", { name: "Add as a workflow" })).toBeTruthy();
+    expect(within(panel).queryByRole("button", { name: "Add as a branch pattern" })).toBeNull();
+  });
+
+  it("finds across projects, branches and workflows from the head, grouped by kind, then back to a category", async () => {
+    serve(rules({ branches: { "docs/*": 1 } }));
+    const panel = await open();
+    find(panel, "doc");
+    expect(within(panel).getByRole("heading", { name: 'Found for "doc"' })).toBeTruthy();
+    const list = within(panel).getByRole("list", { name: 'Found for "doc"' });
+    expect(within(list).getAllByRole("heading").map((one) => one.textContent)).toEqual(["Projects", "Branches"]);
+    expect(within(list).getByRole("radiogroup", { name: /^docs-site/ })).toBeTruthy();
+    expect(within(list).getByRole("radiogroup", { name: "docs/*" })).toBeTruthy();
+    go(panel, "Rules");  // picking a category leaves the search
+    expect((within(panel).getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect(within(panel).getByRole("switch", { name: "Fair turns" })).toBeTruthy();
+  });
+
+  it("on a phone shows the list first, then one category with a way back", async () => {
+    phone();
+    serve(rules());
+    const panel = await open();
+    expect(within(panel).queryByRole("button", { current: true })).toBeNull();
+    expect(within(panel).queryByRole("radiogroup", { name: "Order of the line" })).toBeNull();
+    go(panel, "Rules");
+    expect(within(panel).queryByRole("navigation", { name: /by category/ })).toBeNull();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Rules");
+    expect(within(panel).getByRole("switch", { name: "Fair turns" })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Every category" }));
+    expect(entries(panel).map(([name]) => name)).toEqual(["Order", "Rules", "Projects", "Branches", "GitHub runs"]);
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Order of the line");
+  });
+});

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.119.0 - 2026-12-13 - minor
+- The Order window sorted into categories (M33.2 again, option D of design-system/m33/order-2.html, the owner's pick): a list down the left in two groups, How equals are ordered (Order, Rules) and Who goes first (Projects, Branches, GitHub runs), each with its state in words and a dot while it holds an unsaved edit; one category open at a time, at one window height; one search in the head across projects, branches and workflows, grouped by kind; on a phone the list first, then a category with a way back
+- Custom's sentence points to the Rules category; the Window takes a `tools` slot beside its title
+- design-system.md's Queue order rewritten for D; tests for the categories, the search across them, the unsaved dot and the phone's back
+
 ## 1.118.4 - 2026-12-13 - patch
 - Mockup: Astra's Order window (E, the same categories as tabs across the top) drawn beside Fable's D in design-system/m33/order-2.html, with how they differ
 

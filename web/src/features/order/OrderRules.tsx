@@ -1,6 +1,6 @@
 // The switches of the line as a ladder, strongest first, so which rule wins is on the page:
 // each step only breaks the ties of the one above (docs/design.md, Order of the line, Order
-// modes and the quick lane). Always in sight on the window's left side. The two steps that are
+// modes and the quick lane). The Rules category of the Order window. The two steps that are
 // always on carry a lock. Under Arrival and Quick jobs first the three switches show what the
 // choice sets, out of the accent; moving one takes the choice to Custom, with one press to undo.
 // Levels and aging count in every choice.
@@ -17,7 +17,7 @@ import { Stepper } from "../../ui/Stepper";
 import { Switch } from "../../ui/Switch";
 import { QuickSet } from "./QuickSet";
 
-interface Props { body: RulesBody; draft: Rules; readOnly: boolean }
+interface Props { body: RulesBody; draft: Rules; readOnly: boolean; labelledBy: string }
 
 const Always = () => (
   <span title="Always on" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-ink-2">
@@ -59,7 +59,7 @@ function Moved() {
   );
 }
 
-export function OrderRules({ body, draft, readOnly }: Props) {
+export function OrderRules({ body, draft, readOnly, labelledBy }: Props) {
   const id = useId();
   const aging = draft.aging_min > 0;
   const set = levelsSet(draft);
@@ -67,22 +67,21 @@ export function OrderRules({ body, draft, readOnly }: Props) {
   const modes = Boolean(body.modes && draft.mode);       // a coordinator before M16.11 has only the switches
   const preset = modes && draft.mode !== "custom";       // the choice sets the switches
   const on = inForce(draft);
+  const moved = useStore(orderStore).moved;
   const toggle = (name: SwitchName, label: string) => (
     <Switch checked={Boolean(on[name])} labelledBy={`${id}-${label}`} describedBy={preset ? `${id}-note` : undefined}
       disabled={readOnly} quiet={preset} onChange={(next) => flipSwitch(name, next)} />
   );
   const after = modes ? 3 : 2;  // the ranks after the quick lane, which an older node lacks
   return (
-    <section aria-labelledby={`${id}-h`}>
-      <div className="grid gap-1">
-        <h4 id={`${id}-h`} className="text-sm font-semibold text-ink-2">Switches, strongest first</h4>
-        <p id={`${id}-note`} className="text-sm text-ink-2">
-          {preset ? `As ${modeName(draft.mode)} sets them. Changing one moves the choice to Custom.`
-            : `${modes ? "Yours to set. " : ""}Each rule only breaks the ties of the one above it.`}
-        </p>
-        <Moved />
-      </div>
-      <ol aria-labelledby={`${id}-h`} className="ladder">
+    <div className="grid gap-3">
+      {(preset || moved) && (
+        <div className="grid gap-1">
+          {preset && <p id={`${id}-note`} className="text-sm text-ink-2">As {modeName(draft.mode)} sets them. Changing one moves the choice to Custom.</p>}
+          <Moved />
+        </div>
+      )}
+      <ol aria-labelledby={labelledBy} className="ladder">
         <Step rank={1} Icon={Hand} name="By hand" control={<Always />}
           hint="A job you move with the arrows stays where you put it." />
         <Step rank={2} Icon={Flag} name="Levels"
@@ -121,6 +120,6 @@ export function OrderRules({ body, draft, readOnly }: Props) {
         <Step rank={after + 3} Icon={Clock} name="Arrival" control={<Always />}
           hint="First come, first served. With nothing set above, this alone orders the line." />
       </ol>
-    </section>
+    </div>
   );
 }
