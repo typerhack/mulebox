@@ -9,7 +9,7 @@ export const MODES: { id: Mode; name: string; says: string }[] = [
   { id: "arrival", name: "Arrival", says: "First come, first served, as on a new install." },
   { id: "quick", name: "Quick jobs first",
     says: "A job that always ends fast passes a long one once, and one at a time runs beside full slots." },
-  { id: "custom", name: "Custom", says: "Your own mix of the switches below." },
+  { id: "custom", name: "Custom", says: "Your own mix of the switches, set under Rules." },
 ];
 export const modeName = (mode: Mode | undefined) => MODES.find(({ id }) => id === mode)?.name ?? null;
 

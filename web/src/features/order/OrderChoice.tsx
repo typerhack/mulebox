@@ -1,5 +1,5 @@
-// The order choice across the top of the Order window (design-system/m33/order.html, option
-// B): Arrival, Quick jobs first or Custom, side by side with a sentence each, so every choice
+// The order choice, the Order category of the Order window (design-system/m33/order-2.html,
+// option D): Arrival, Quick jobs first or Custom, side by side with a sentence each, so every choice
 // is read before one is picked. A radio group: Tab reaches the chosen one, the arrows move it.
 // Only the modes the coordinator lists are offered (docs/design.md, Order modes).
 
@@ -23,7 +23,7 @@ export function OrderChoice({ body, draft, readOnly }: { body: RulesBody; draft:
     group.current?.querySelectorAll<HTMLElement>("[role=radio]")[to]?.focus();
   };
   return (
-    <section aria-label="The order choice" className="grid gap-3 px-4 pt-2 pb-4">
+    <div className="grid gap-3">
       <div ref={group} role="radiogroup" aria-label="Order of the line" className="choice">
         {modes.map(({ id, name, says }, index) => (
           <button key={id} type="button" role="radio" aria-checked={index === chosen} disabled={readOnly}
@@ -35,6 +35,6 @@ export function OrderChoice({ body, draft, readOnly }: { body: RulesBody; draft:
         ))}
       </div>
       {draft.mode === "quick" && <QuickSet body={body} draft={draft} readOnly={readOnly} />}
-    </section>
+    </div>
   );
 }

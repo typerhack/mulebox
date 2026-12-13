@@ -18,15 +18,16 @@ interface Props {
   title: ReactNode;
   icon?: ReactNode;
   note?: ReactNode;       // one line under the title
+  tools?: ReactNode;      // beside the title, before Close (the Order window's search)
   foot?: ReactNode;
   ground?: boolean;       // the body holds panels: it takes the page's colour, as under the top row
-  bare?: boolean;         // the body lays itself out to the window's edges (the Order window's two sides)
+  bare?: boolean;         // the body lays itself out to the window's edges (the Order window's categories)
   opener?: RefObject<HTMLElement | null>;  // what gets the focus back; else what had it (a click does not focus a button in every browser)
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Window({ title, icon, note, foot, ground, bare, opener, onClose, children }: Props) {
+export function Window({ title, icon, note, tools, foot, ground, bare, opener, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -73,6 +74,7 @@ export function Window({ title, icon, note, foot, ground, bare, opener, onClose,
             <h2 id={titleId} className="flex min-w-0 items-center gap-2 text-lg font-semibold">{icon}<span className="truncate">{title}</span></h2>
             {note && <p className="text-sm text-ink-2">{note}</p>}
           </div>
+          {tools && <div className="ml-auto flex min-w-0 flex-1 basis-col-s justify-end">{tools}</div>}
           <IconButton label="Close" onClick={onClose} className="border-transparent"><X aria-hidden className="size-icon" /></IconButton>
         </header>
         <div className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain", ground ? "bg-surface-0 p-3" : !bare && "p-4")}>{children}</div>

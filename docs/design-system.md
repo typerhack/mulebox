@@ -373,28 +373,41 @@ Drawn in the specimen, in both themes:
   `web/src/ui/Float.tsx` (the panel, the notices' since the Order window below became a
   window), `Switch.tsx`, and the same `Segmented.tsx` (`small`, 28px
   and inline, for dense rows) and `Stepper.tsx` (`step`) as the window.
-- Queue order (the user's pick, 2026-12-10, option B of
-  [design-system/m33/order.html](design-system/m33/order.html), in place of the panel of
-  2026-11-13): an Order button on a waiting line's heading opens a window with two sides. Across
-  its top the order choice, three radio cards side by side with a sentence each (Arrival, Quick
-  jobs first, Custom; one column on a phone), so each is read before one is picked; under Quick
-  jobs first, set in a little, "Quick means under N seconds" with how many of the jobs waiting
-  now that makes quick, counted again as the limit moves. Left, the switches as a numbered
-  ladder, strongest first, in the order the coordinator really applies them (by hand, levels with
-  aging, quick lane, fair turns, shortest first, arrival), because their order is the fact to
-  show; a rule that is always on carries a lock. Under Arrival and Quick jobs first the
-  switches show what the choice sets, drawn quiet (outlined, `[data-quiet]`); changing one moves
-  the choice to Custom with what was in force kept, and a line says so with Undo (once another
-  switch was changed after it, "Turn Fair turns off again": only that switch, never the later
-  edits). Right, the
-  levels, which hold in every choice: one search over projects, branches and workflows (the hit
-  marked with `.hit`, a weight and an underline, never a colour), "Set N" or "All" beside it (N counts levels as edited, so one put back to Normal is not set,
-  though its row stays until the view is picked again); a level's name is never broken: it keeps
-  one line, its High, Normal, Low going under it when it needs the room and its fact to the next
-  line; one longer than the whole row ends in an ellipsis and shows whole on hover (M33.8),
-  and what is typed and not found offered as a new branch pattern or workflow, the focus then
-  going to the new row's level; what was typed is echoed with `wrap-anywhere`. The sides stack
-  under 760px, switches first. A node older than the order choice gets the window with the
+- Queue order (the owner's pick, 2026-12-13, option D of
+  [design-system/m33/order-2.html](design-system/m33/order-2.html), in place of the two-sided
+  window of 2026-12-10 and the panel of 2026-11-13): an Order button on a waiting line's heading
+  opens a window sorted into categories. Down its left (`--spacing-rail`, 200px, `--surface-2`)
+  a list in two groups that follow design.md's own split: "How equals are ordered" (Order,
+  Rules) and "Who goes first" (Projects, Branches, GitHub runs); each entry its icon, its name
+  and its state in words under it ("Quick jobs first", "1 of 3 switches on", "2 set"), a
+  `--status-warning` dot while it holds an unsaved edit; the open one `aria-current`, on
+  `--surface-1` with an accent edge; the list stays in sight down a long pane. One category open
+  on the right, under its name and one sentence; the window keeps one height whichever is open
+  (`--spacing-pop-tall`, as far as the screen allows). Order: the order choice, three radio
+  cards side by side with a sentence each (Arrival, Quick jobs first, Custom), so each is read
+  before one is picked; under Quick jobs first, set in a little, "Quick means under N seconds"
+  with how many of the jobs waiting now that makes quick, counted again as the limit moves; then
+  one line of what the choice sets, a mark a switch, and "The rules". Rules: the switches as a
+  numbered ladder, strongest first, in the order the coordinator really applies them (by hand,
+  levels with aging, quick lane, fair turns, shortest first, arrival), because their order is
+  the fact to show; a rule that is always on carries a lock. Under Arrival and Quick jobs first
+  the switches show what the choice sets, drawn quiet (outlined, `[data-quiet]`); changing one
+  moves the choice to Custom with what was in force kept, and a line says so with Undo (once
+  another switch was changed after it, "Turn Fair turns off again": only that switch, never the
+  later edits). Projects, Branches and GitHub runs (every GitHub run first, then workflows):
+  the levels, which hold in every choice, each with a find of its own and "Set N" or "All" (N
+  counts levels as edited, so one put back to Normal is not set, though its row stays until the
+  view is picked again); projects headed by use when the node says how they were used. A level's
+  name is never broken: it keeps one line, its High, Normal, Low going under it when it needs
+  the room and its fact to the next line; one longer than the whole row ends in an ellipsis and
+  shows whole on hover (M33.8). One search in the window's head finds across projects, branches
+  and workflows: what it finds takes the pane's place, grouped by kind, no category marked open,
+  the hit marked with `.hit` (a weight and an underline, never a colour); picking a category
+  leaves the search. What is typed and not found is offered as a new branch pattern or workflow
+  (only the kind a category holds, inside one), the focus then going to the new row's level;
+  what was typed is echoed with `wrap-anywhere`. Under 760px the list is the first screen, the
+  search above it and a chevron on each entry; a category opens over it, the window titled by
+  it, with "Every category" to go back. A node older than the order choice gets the window with the
   switches alone. A waiting row says why it stands where it does on a second line, in
   `--text-2`, each reason led by its rule's icon: by hand `hand`, a project's level `flag` (a
   low one `arrow-down`), a branch `git-branch`, a workflow or GitHub runs `workflow`, time
