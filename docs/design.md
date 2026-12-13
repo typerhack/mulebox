@@ -1461,6 +1461,14 @@ nothing tells, rather than a wrong one:
 4. `stages`: the stages done and the time in the current one, each at most its usual length,
    against the usual length of every stage, from at least 3 passed runs. A stage past its usual
    length holds there.
+5. `count` (M33.10, 1.113.0): with none of the above, the tests of the runner running now whose
+   line has come, with `pct` null and no `total`: "466 tests so far (vitest; nothing earlier to
+   measure against, so no percentage)". A `mulebox run` command is new each time, so it has no
+   last pass of the same command and no stage history; the count shows it is alive and moving.
+   In `status`, the check-ins and on the dashboard (the card's line under no bar, the job page's
+   Progress panel "counted, no total"), never a `progress` event, as there is no tenth to pass.
+   Decided against for now: borrowing a total from another `run` of the project, as the same
+   runner with other paths or filters runs other tests, and a wrong total reads as exact.
 
 An estimate never says 100% while the job runs. The worker reads the lines, redacted, as they
 reach the log (`common/progress_lines.py`) and sends the reading in the heartbeat's `activity`,

@@ -52,8 +52,8 @@ export interface Doing {
 // A GitHub job's (common/ci_progress.py) also has `step` of `steps`, and source `steps` when it is
 // counted against the steps the job lists, with too few passed runs to time them.
 export interface Progress {
-  pct: number;
-  source: "counter" | "tests" | "stages" | "steps" | string;
+  pct: number | null;      // null for a count with nothing to measure it against
+  source: "counter" | "tests" | "stages" | "steps" | "count" | string;
   step?: number | null;
   steps?: number | null;
   runner?: string | null;

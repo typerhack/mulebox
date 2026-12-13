@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { progressView, stepsOf } from "./progress";
+import { countView, progressView, stepsOf } from "./progress";
 import type { JobDetail, Progress } from "./types";
 
 const pytest: Progress = { pct: 45, source: "counter", runner: "pytest", done: 45, total: 100,
@@ -63,5 +63,23 @@ describe("a job's stages as steps", () => {
     expect(rows.map((r) => r.name)).toEqual(["prepare", "install", "setup", "command"]);
     expect(rows[3].tip).toBe("10s so far");
     expect(stepsOf(job({ usual: null, steps: [] }), null, 0)).toEqual([]);
+  });
+});
+
+describe("tests counted with nothing to measure them against (M33.10)", () => {
+  const counted: Progress = { pct: null, source: "count", runner: "vitest", done: 466, total: null,
+                              text: "466 tests so far (vitest; nothing earlier to measure against, so no percentage)", whole: null };
+
+  it("says the count, never a percentage", () => {
+    expect(progressView(counted)).toBeNull();
+    expect(countView(counted)).toEqual({ done: 466, runner: "vitest",
+      line: "466 tests so far by vitest, nothing earlier to measure against" });
+    expect(countView({ ...counted, done: 1 })?.line).toBe("1 test so far by vitest, nothing earlier to measure against");
+  });
+
+  it("is nothing for any other source or no count", () => {
+    expect(countView(pytest)).toBeNull();
+    expect(countView({ ...counted, done: 0 })).toBeNull();
+    expect(countView(null)).toBeNull();
   });
 });
