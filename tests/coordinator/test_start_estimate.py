@@ -232,3 +232,25 @@ def test_a_node_of_unknown_size_plays_slots_only():
     nodes = [node(free=(600, 0))]
     nodes[0].slots[0].size = {"cores": 5.0}
     assert starts(play(nodes, [row("a")], {"a": 60}, NOW)) == {"a": (0, 60)}
+
+
+def test_a_row_of_unknown_start_keeps_the_room_behind_it():
+    """Sol's review: the node keeps its room for the 4-core job, so the small one waits too."""
+    from mulebox.common.job_size import Budget
+    held = [Slot(None, "run-1", size={"cores": 5.0}), Slot(NOW), Slot(NOW)]
+    nodes = [Node("build-1", frozenset(("linux",)), held, budget=Budget(8.0, 16e9, 3))]
+    rows = [row("four", size={"cores": 4.0}), row("small", size={"cores": 0.1})]
+    guesses = play(nodes, rows, {"four": 60, "small": 30}, NOW)
+    assert guesses["four"].start is None and guesses["four"].unknown_ahead == ["run-1"]
+    assert guesses["small"].start is None and guesses["small"].unknown_ahead == ["four"]
+
+
+def test_a_row_never_placed_on_a_node_it_cannot_fit_on():
+    """Sol's review: a 6-core row on an idle 4-core node and a busy 8-core one."""
+    from mulebox.common.job_size import Budget
+    small = Node("small", frozenset(("linux",)), [Slot(NOW)], budget=Budget(4.0, 16e9, 1))
+    big = Node("big", frozenset(("linux",)), [Slot(None, "run-1")], budget=Budget(8.0, 16e9, 1))
+    rows = [row("six", size={"cores": 6.0}), row("after", size={"cores": 1.0})]
+    guesses = play([small, big], rows, {"six": 60, "after": 30}, NOW)
+    assert guesses["six"].start is None and guesses["six"].unknown_ahead == ["run-1"]
+    assert starts(guesses)["after"] == (0, 30)
