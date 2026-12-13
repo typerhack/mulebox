@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.119.3 - 2026-12-13 - patch
+- One Order button, at the right end of the Jobs box's tab row while the Queue tab is shown, in place of one on each waiting line's heading and a line at the bottom when nothing waited (the owner's ask): the order is one setting for the node, so its button keeps one place; the Order window is mounted in the Jobs box; `Tabs` takes an `end` slot beside the tab list
+- Roadmap: M34.2's related runs seen on the real node (a source change ran only its test, a config change ran the full job, a full check never answered from a related pass) and a fresh agent with the skill alone used them as the skill says
+
 ## 1.119.2 - 2026-12-13 - patch
 - The skill's train steps as labelled bullets, not numbers, which the skill test reads as exit codes (the first full gate after the power cut found it)
 - Roadmap: the real power cut of 2026-12-13 seen on the node (M23.12): services up unattended, the running jobs interrupted and not replayed, nothing left; found that an interrupted job's elapsed time counts the outage

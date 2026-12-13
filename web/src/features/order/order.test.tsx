@@ -222,7 +222,7 @@ describe("a waiting row under the order rules", () => {
   const job = (id: string, more: Partial<Job>): Job =>
     ({ job_id: `job-${id}`, project: "example-app", job: "check", state: "queued", kind: "job", section: "queued", ...more });
 
-  it("says why it stands where it does, beside its arrows, and its line carries Order", () => {
+  it("says why it stands where it does, beside its arrows, and the tab row carries Order", () => {
     serve(rules());
     tokenStore.set("tok");
     queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [
@@ -243,6 +243,12 @@ describe("a waiting row under the order rules", () => {
     expect(rows[1].querySelector(".place")?.getAttribute("title")).toContain("then by arrival");
     expect(within(rows[1]).getByRole("group", { name: /Move example-app/ })).toBeTruthy();
     expect(rows[2].querySelector(".place")).toBeNull();
-    expect(within(line).getByRole("button", { name: "Order" }).getAttribute("aria-haspopup")).toBe("dialog");
+    // The order is one setting for the node: no lane carries the button, the tab row's end does.
+    expect(within(line).queryByRole("button", { name: "Order" })).toBeNull();
+    const tabs = screen.getByRole("tablist", { name: "Job views" });
+    const order = screen.getByRole("button", { name: "Order" });
+    expect(order.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(tabs.contains(order)).toBe(false);  // beside the tabs, not one of them
+    expect(tabs.parentElement?.contains(order)).toBe(true);
   });
 });

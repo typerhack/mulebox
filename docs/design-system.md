@@ -375,8 +375,10 @@ Drawn in the specimen, in both themes:
   and inline, for dense rows) and `Stepper.tsx` (`step`) as the window.
 - Queue order (the owner's pick, 2026-12-13, option D of
   [design-system/m33/order-2.html](design-system/m33/order-2.html), in place of the two-sided
-  window of 2026-12-10 and the panel of 2026-11-13): an Order button on a waiting line's heading
-  opens a window sorted into categories. Down its left (`--spacing-rail`, 200px, `--surface-2`)
+  window of 2026-12-10 and the panel of 2026-11-13): one Order button, at the right end of the
+  Jobs box's tab row while the Queue tab is shown (the owner's ask, 2026-12-13: the order is one
+  setting for the node, so its button keeps one place, with jobs waiting or none; no lane carries
+  one), opens a window sorted into categories. Down its left (`--spacing-rail`, 200px, `--surface-2`)
   a list in two groups that follow design.md's own split: "How equals are ordered" (Order,
   Rules) and "Who goes first" (Projects, Branches, GitHub runs); each entry its icon, its name
   and its state in words under it ("Quick jobs first", "1 of 3 switches on", "2 set"), a

@@ -1,5 +1,6 @@
 // Tabs with counts: a 2px accent line under the selected one. Arrow keys, Home and End move
-// between them, as a tab list should.
+// between them, as a tab list should. `end`: what belongs to the whole box, at the row's right
+// end, outside the tab list (the Jobs box's Order button), so it stays in one place.
 
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -14,9 +15,10 @@ interface Props<T extends string> {
   label: string;
   panelId?: string;
   className?: string;
+  end?: ReactNode;
 }
 
-export function Tabs<T extends string>({ items, value, onChange, label, panelId, className }: Props<T>) {
+export function Tabs<T extends string>({ items, value, onChange, label, panelId, className, end }: Props<T>) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = items.findIndex((item) => item.id === value);
     const step = { ArrowRight: 1, ArrowLeft: -1, Home: -index, End: items.length - 1 - index }[event.key];
@@ -26,9 +28,9 @@ export function Tabs<T extends string>({ items, value, onChange, label, panelId,
     onChange(chosen.id);
     event.currentTarget.querySelector<HTMLElement>(`[data-tab="${chosen.id}"]`)?.focus();
   };
-  return (
+  const list = (
     <div role="tablist" aria-label={label} onKeyDown={onKeyDown}
-      className={cx("flex min-w-0 flex-wrap gap-x-5 border-b border-line touch:gap-x-4", className)}>
+      className={cx("flex min-w-0 flex-wrap gap-x-5 touch:gap-x-4", end ? "self-end" : cx("border-b border-line", className))}>
       {items.map((item) => {
         const selected = item.id === value;
         return (
@@ -49,6 +51,13 @@ export function Tabs<T extends string>({ items, value, onChange, label, panelId,
           </button>
         );
       })}
+    </div>
+  );
+  if (!end) return list;
+  return (
+    <div className={cx("flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line", className)}>
+      {list}
+      <div className="ml-auto py-1">{end}</div>
     </div>
   );
 }

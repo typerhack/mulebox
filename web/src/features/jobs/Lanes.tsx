@@ -3,8 +3,10 @@
 // cards on the left and its line on the right, each under a heading; with only one of the
 // two it takes the whole width. Stuck jobs come first: they are the
 // one thing here that needs a person. Slots, offers and readings are the Machines box's job.
+// The order of the line is one setting for the node: its button is on the Jobs box's tab row
+// (JobsBox.tsx), never on a lane.
 
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
 import { holdWhat, isHold } from "../../lib/hold";
@@ -13,8 +15,6 @@ import type { Job, MachinesPanel, QueueSnapshot } from "../../lib/types";
 import { Empty } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { MachineState } from "../machines/parts";
-import { OrderButton } from "../order/OrderButton";
-import { OrderWindow } from "../order/OrderWindow";
 import { BesideRow } from "./BesideRow";
 import { HoldCard } from "./HoldBits";
 import { JobCard } from "./JobCard";
@@ -25,16 +25,14 @@ interface LaneBoxProps {
   state?: ReactNode;
   note: ReactNode;
   sub?: string | null;
-  order?: boolean;         // a waiting line: its heading carries the Order button
   children?: ReactNode;
 }
 
-const LaneBox = ({ title, state, note, sub, order, children }: LaneBoxProps) => (
+const LaneBox = ({ title, state, note, sub, children }: LaneBoxProps) => (
   <section aria-label={title} className="grid min-w-0 gap-2 border-t border-line pt-4 first:border-t-0 first:pt-0">
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <strong className="text-lg font-semibold">{title}</strong>{state}
       <span className="num ml-auto min-w-0 text-right text-sm whitespace-normal text-ink-2 max-md:order-last max-md:ml-0 max-md:basis-full max-md:text-left">{note}</span>
-      {order && <OrderButton className="max-md:ml-auto" />}
     </div>
     {sub && <p className="text-sm text-ink-2">{sub}</p>}
     {children}
@@ -61,7 +59,7 @@ function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: num
   const onlyHeld = lane.running.every(isHold);
   const line = <WaitList jobs={lane.waiting} total={total} machineCount={null} label={`Waiting for ${lane.name}`} />;
   return (
-    <LaneBox title={lane.name} note={laneNote(lane)} order={lane.waiting.length > 0}
+    <LaneBox title={lane.name} note={laneNote(lane)}
       state={m ? <MachineState machine={m} /> : <Status state="unknown" word="Not listed yet" />}
       sub={offline ? `Offline, last seen ${ago(m.last_seen, now)}. What waits for it starts when it is back.` : null}>
       {lane.beside.map((job) => <BesideRow key={job.job_id} job={job} machine={m} total={total} />)}
@@ -81,7 +79,6 @@ interface Props { snapshot: QueueSnapshot; machines: MachinesPanel | null }
 
 export function Lanes({ snapshot, machines }: Props) {
   const { lanes, quiet, shared, stuck, total } = groupLanes(snapshot, machines);
-  const home = useRef<HTMLDivElement>(null);  // where the focus goes back when no Order button is left
   const now = Date.now() / 1000;
   const count = (machines?.machines ?? []).length;
   if (!lanes.length && !quiet.length && !shared.length && !stuck.length) {
@@ -89,27 +86,21 @@ export function Lanes({ snapshot, machines }: Props) {
   }
   const nothing = !lanes.length && !shared.length && !stuck.length;
   return (
-    <div ref={home} tabIndex={-1} className="@container grid gap-5 focus:outline-none">
+    <div className="@container grid gap-5">
       {stuck.length > 0 && (
-        <LaneBox title="No machine fits" note={lineNote(stuck)} order
+        <LaneBox title="No machine fits" note={lineNote(stuck)}
           state={<Status state="stuck" word="Stuck" />} sub="Nothing offers what these need.">
           <WaitList jobs={stuck} total={total} machineCount={null} label="Waiting, no machine fits" />
         </LaneBox>
       )}
       {lanes.map((lane) => <MachineLane key={lane.name} lane={lane} total={total} now={now} />)}
       {shared.length > 0 && (
-        <LaneBox title="Next free machine" note={lineNote(shared)} order
+        <LaneBox title="Next free machine" note={lineNote(shared)}
           sub="Whichever machine is free first takes these, in this order.">
           <WaitList jobs={shared} total={total} machineCount={count} label="Waiting for the next free machine" />
         </LaneBox>
       )}
       {nothing && <Empty title="Nothing is running or waiting." hint="Send a job with `mulebox check` from a project." />}
-      {snapshot.queued.length === 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-4">
-          <p className="text-sm text-ink-2">Nothing is waiting. The order rules apply to the next line.</p>
-          <OrderButton />
-        </div>
-      )}
       {quiet.length > 0 && !nothing && (
         <LaneBox title={`Nothing running on ${quiet.length === 1 ? quiet[0].name : plural(quiet.length, "machine")}`}
           note={quiet.length > 1 ? <a href="#/machines">All machines</a> : ""} state={quiet.length === 1 && quiet[0].machine ? <MachineState machine={quiet[0].machine} /> : undefined}>
@@ -124,7 +115,6 @@ export function Lanes({ snapshot, machines }: Props) {
           )}
         </LaneBox>
       )}
-      <OrderWindow home={home} />
     </div>
   );
 }

@@ -680,14 +680,7 @@ only what they changed while coding; ready branches go on a train with one full 
 asks the node whether exactly those files passed and skips what that gate covers. Asked of Fable,
 Astra and Sol. Design: design.md, One full gate per change set.
 - [x] M34.1 A pass that can be trusted (2026-12-13, 1.112.0)
-- [~] M34.2 Testing only what changed: the `related` job form (`narrows`, `{files}`,
-      `full_when`), the changed files from the dev machine, the full job when in doubt, `scope:
-      related` kept apart from passes, the feature announced; the skill. Done when: on the real
-      node a project's related run picks its tests, a config change runs the full job, and the
-      run posts no status and is never reused.
-      Built 2026-12-13 (1.114.0), with tests (design.md, Testing only what changed): the job
-      form, the change worked out on the dev machine, `scope: related` kept on the node, the
-      skill (contract 41). Open: the done-when on the real node.
+- [x] M34.2 Testing only what changed (2026-12-13, 1.119.3)
 - [~] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
       the code as it will land, finding the branch to fix (halving when unclear). Done when: an
       agent following the skill alone runs a train of two real branches to a pass.
@@ -812,7 +805,9 @@ work); M33.4 also asks Sol.
       into categories; design-system/m33/order-2.html. Picked 2026-12-13: D, Fable's (categories
       down the left: Order, Rules, Projects, Branches, GitHub runs; one search in the head).
       Built 2026-12-13 (1.119.0), with tests (design-system.md, Queue order), seen in the dev
-      server at 1432 and on a phone, dark and light. Open: on the deployed dashboard in Edge.
+      server at 1432 and on a phone, dark and light. Seen on the deployed dashboard (1.119.2) with
+      the node's own rules. Its button moved to the Jobs box's tab row, one in place of one per
+      line (the owner's ask, 2026-12-13; 1.119.3).
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
