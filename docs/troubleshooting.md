@@ -174,6 +174,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([agents.md, 1a](agents.md#1a-time-limits)).
 - **Who**: nobody.
 
+### `mulebox check related` always runs the full job, saying a lockfile or `package.json` changed
+- **Why**: the change is counted from the merge base with the default branch. When pull
+  requests target another branch (such as `develop`), the branch differs from the default one in
+  every file merged since, lockfiles included, and those can reach every test. Before 1.120.0 a
+  version bump in `package.json` and its lockfile did the same.
+- **Confirm**: `git diff --name-only $(git merge-base HEAD origin/HEAD)` lists far more files than
+  your change.
+- **Fix**: name the branch on the related job, `base: develop`, and upgrade the dev machine to
+  1.120.0 or later, where a manifest changed only in its `version` is left out.
+- **Who**: the project's agent, in `.mulebox.yml`.
+
 ### A GitHub job in a slot shows no progress
 - **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
   list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.

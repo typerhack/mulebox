@@ -66,3 +66,31 @@ def test_a_project_in_a_subfolder_sees_its_own_paths(make_repo, tmp_path):
     git(tmp_path, "clone", "-q", str(origin), str(clone))
     write(clone, {"app/a.ts": "a2\n", "lib/b.ts": "b2\n"})
     assert related.changes(clone / "app") == related.Change(("a.ts",))
+
+
+def test_a_set_base_counts_from_that_branch(cloned):
+    git(cloned, "checkout", "-q", "-b", "next")
+    write(cloned, {"package.json": '{"name": "x", "dependencies": {"a": "1"}}\n'})
+    git(cloned, "add", "package.json")
+    git(cloned, "commit", "-qm", "far from main")
+    git(cloned, "checkout", "-q", "-b", "feature")
+    write(cloned, {"src/a.ts": "a2\n"})
+    assert "package.json" in related.changes(cloned).full_why
+    assert related.changes(cloned, base_branch="next") == related.Change(("src/a.ts",))
+    assert "no merge base" in related.changes(cloned, base_branch="gone").full_why
+
+
+def test_a_version_only_bump_is_left_out(cloned):
+    manifest = '{"name": "x", "version": "%s", "dependencies": {"a": "1"}}\n'
+    lock = ('{"name": "x", "version": "%s", "lockfileVersion": 3, "packages": '
+            '{"": {"name": "x", "version": "%s"}, "node_modules/a": {"version": "1"}}}\n')
+    write(cloned, {"package.json": manifest % "1.0.0",
+                   "package-lock.json": lock % ("1.0.0", "1.0.0")})
+    git(cloned, "add", ".")
+    git(cloned, "commit", "-qm", "manifests")
+    git(cloned, "branch", "-f", "base")
+    write(cloned, {"package.json": manifest % "1.0.1",
+                   "package-lock.json": lock % ("1.0.1", "1.0.1"), "src/a.ts": "a2\n"})
+    assert related.changes(cloned, base_branch="base") == related.Change(("src/a.ts",))
+    write(cloned, {"package.json": manifest.replace('"1"', '"2"') % "1.0.1"})
+    assert "package.json" in related.changes(cloned, base_branch="base").full_why

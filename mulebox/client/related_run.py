@@ -51,14 +51,16 @@ def check(args: argparse.Namespace, project: Any, root: Path, options: JobOption
                            "project is set to standard (`mulebox gate status`)")
         json_end.record(related={"full": True, "why": "standard"})
         return full()
-    change = related.changes(root, project.exclude, options.full_when, project.compose)
+    change = related.changes(root, project.exclude, options.full_when, project.compose,
+                             options.base)
     if change.full_why is not None:
         report.status(err, f"running the full `{options.narrows}` instead of `{name}`: "
                            f"{change.full_why}")
         json_end.record(related={"full": True, "why": change.full_why})
         return full()
     if not change.files:
-        report.status(err, f"`{name}`: no file changed since the default branch, so no test "
+        since = f"`{options.base}`" if options.base else "the default branch"
+        report.status(err, f"`{name}`: no file changed since {since}, so no test "
                            f"to pick; nothing was run (`mulebox check {options.narrows}` runs "
                            "them all)")
         json_end.record(related={"files": 0, "ran": False})

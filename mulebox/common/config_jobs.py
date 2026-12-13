@@ -54,6 +54,7 @@ class JobOptions:
     shards: shards.Shards = ()  # named groups run side by side (common/shards.py)
     narrows: str | None = None  # the full job this one stands in for (common/related_jobs.py)
     full_when: tuple[str, ...] = ()  # paths whose change runs the full job instead
+    base: str | None = None  # the branch a related run counts the change from; None: the default
 
 
 MAX_STUCK_AFTER_MIN = 24 * 60
@@ -148,14 +149,15 @@ def read_jobs(reader: Reader) -> tuple[dict[str, str], dict[str, JobOptions]]:
         if groups and "run" in entry.data:
             entry.fail("run", "cannot be set beside shards; each shard has its own command")
         commands[name] = shards.joined(groups) if groups else entry.text("run")
-        narrows, full_when = related_jobs.from_config(entry)
+        narrows, full_when, base = related_jobs.from_config(entry)
         if groups and narrows:
             entry.fail("narrows", "cannot be set beside shards")
         options[name] = JobOptions(setup=_line(entry, "setup"), install=_line(entry, "install"),
                                    compose=entry.boolean("compose", True), ports=_ports(entry),
                                    stuck_after_min=stuck_after(entry), tests=tests_mode(entry),
                                    size=size_of(entry), keep=keep_files.from_config(entry),
-                                   shards=groups, narrows=narrows, full_when=full_when)
+                                   shards=groups, narrows=narrows, full_when=full_when,
+                                   base=base)
         entry.finish()
     if "check" not in commands:
         reader.fail("jobs", "must define a 'check' job")
