@@ -80,3 +80,25 @@ def test_whole_job_is_the_stage_figure_itself_by_stage_and_none_without_history(
                "runner": "pytest"}
     assert estimate(reading, None, None, rows(("command", 0)), 5)["whole"] is None
     assert estimate(reading, None, USUAL, rows(("setup", 0)), 5)["whole"] is None
+
+
+def test_a_count_with_nothing_to_measure_against_is_said_without_a_percentage():
+    """M33.10: a `mulebox run` of vitest has no counter, no last pass and no stage history."""
+    reading = {"counter": None, "seen": {"vitest": 466}, "runner": "vitest"}
+    assert estimate(reading, {}, None, rows(("command", 0.0)), 5.0) is None  # not asked
+    got = estimate(reading, {}, None, rows(("command", 0.0)), 5.0, count=True)
+    assert got == {"pct": None, "source": "count", "runner": "vitest", "done": 466,
+                   "total": None, "whole": None,
+                   "text": "466 tests so far (vitest; nothing earlier to measure against, so no "
+                           "percentage)"}
+
+
+def test_a_count_gives_way_to_any_measure():
+    reading = {"counter": None, "seen": {"vitest": 466}, "runner": "vitest"}
+    last = {"vitest": {"ran": 7997, "skipped": 0}}
+    assert estimate(reading, last, None, [], 0, count=True)["source"] == "tests"
+    staged = estimate(reading, {}, USUAL, rows(("prepare", 0.0), ("command", 10.0)), 30.0,
+                      count=True)
+    assert staged["source"] == "stages"
+    assert estimate({"counter": None, "seen": {}, "runner": None}, {}, None, [], 0,
+                    count=True) is None

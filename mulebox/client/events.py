@@ -18,7 +18,7 @@ known, and `stop_reason` for outcome `stopped`), `check_in` (`number`, `elapsed_
 (`verdict`: `slow`, `waiting`, `asking` or `stuck`; `text`, `since` and `quiet_s` when nothing
 moved, `stage`, `last_line`, `limit_s`, `number`: a running job looks stuck, docs/design.md) or
 `moving` (`number`, `since`, `stage`: it works again) or `progress` (`pct`, `source`: `counter`,
-`tests` or `stages`, `runner`, `done`, `total`, `stage`, `runs`, `text`, `number`: how far it is
+`tests` or `stages`; a `count` with `pct` null is never an event, `runner`, `done`, `total`, `stage`, `runs`, `text`, `number`: how far it is
 passed another tenth, an estimate unless `source` is `counter`, docs/design.md, Progress).
 `exit_code` is the code the command exits with. Readers must ignore events and keys they do not
 know.

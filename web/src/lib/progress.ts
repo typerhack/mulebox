@@ -8,6 +8,7 @@ import type { JobDetail, Progress } from "./types";
 
 const NAMES: Record<string, string> = {
   pytest: "pytest", playwright: "Playwright", cargo: "cargo", go: "go test", xctest: "XCTest",
+  vitest: "vitest",
 };
 const nameOf = (runner: string | null | undefined) => NAMES[runner ?? ""] ?? runner ?? "its runner";
 
@@ -53,6 +54,22 @@ function said(p: Progress): string {
     return `estimate: ${where}, against the usual length of each stage${runs}`;
   }
   return p.text;
+}
+
+// Tests counted with nothing to measure them against (common/progress.py, `count`): a
+// `mulebox run` command is new each time, so it has no last pass and no usual length. The
+// count is said, never turned into a percentage (M33.10).
+export interface CountView {
+  done: number;
+  runner: string;  // the runner's name as people know it
+  line: string;    // the whole sentence, for the card
+}
+
+export function countView(p: Progress | null | undefined): CountView | null {
+  if (!p || p.source !== "count" || typeof p.done !== "number" || p.done <= 0) return null;
+  const runner = nameOf(p.runner);
+  const tests = p.done === 1 ? "1 test" : `${p.done} tests`;
+  return { done: p.done, runner, line: `${tests} so far by ${runner}, nothing earlier to measure against` };
 }
 
 // `stage`: the stage the job is in now, from its card or its page.

@@ -47,7 +47,7 @@ def of(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
     if job.get("state") not in ACTIVE or job.get("kind") != "job":
         return None
     reading = progress_lines.clean((job.get("activity") or {}).get("progress"))
-    return progress.estimate(reading, known[0], known[1], rows, now)
+    return progress.estimate(reading, known[0], known[1], rows, now, count=True)
 
 
 def for_job(conn: sqlite3.Connection, job: dict[str, Any], rows: list[dict[str, Any]],
@@ -94,8 +94,8 @@ class Teller:
         if self.known is None:
             self.known = history(conn, job)
         found = of(job, rows, now, self.known)
-        if found is None or found["pct"] < STEP:
-            return []
+        if found is None or found["pct"] is None or found["pct"] < STEP:
+            return []  # a count with no percentage is shown where asked, never announced
         shown = (found["source"], found["pct"] // STEP)
         if self.shown is not None and shown[0] == self.shown[0] and shown[1] <= self.shown[1]:
             return []

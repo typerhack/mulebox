@@ -80,7 +80,10 @@ from mulebox.common.status import STAGES
 # 39: a waiting job's `estimate` in status, queue and the queued event (M16.13): start_s, end_s,
 #     unknown_ahead, choices (boost, elsewhere, github) and likely_cancelled; the agent gives the
 #     choices to the user when the start is far, never picks one itself
-SCHEMA = 39
+# 40: a running job's `progress` may be source `count` with `pct` null: tests counted so far
+#     with nothing to measure them against (a `mulebox run` command, new each time); say the
+#     count, never a percentage (M33.10)
+SCHEMA = 40
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -199,7 +202,9 @@ EVENTS = (
     "progress; a reading it could not measure is null",
     "progress comes as a running job passes each tenth, with pct, source and text: source "
     "counter is the test runner's own count, tests the tests seen against the last pass, "
-    "stages the stages against their usual length, both estimates; none when nothing tells; "
+    "stages the stages against their usual length, both estimates; source count (status and "
+    "check-ins only, never an event) has pct null and done, the tests counted so far with "
+    "nothing to measure them against: say the count, never a percentage; none when nothing tells; "
     "a GitHub job's status has it too, by its steps (step of steps): stages against their "
     "usual length, or steps, counted against the steps the job lists, both estimates",
     "stuck comes when a running job starts to look stuck, with verdict (slow, waiting, asking "

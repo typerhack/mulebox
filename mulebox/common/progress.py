@@ -14,6 +14,11 @@ stage rows in; one dict out, or None when nothing tells. In order:
 4. `stages`: the stages done and the time in the current one, each at most its usual length,
    against the usual length of every stage, from at least usual.MIN_RUNS passed runs.
 
+5. `count`, asked for with `count=True`: the tests of the runner running now whose own line has
+   come, with nothing to measure them against (no counter, no last pass of the same job and
+   command, too short a history), as a `mulebox run` command is new each time. `pct` is None:
+   the count is said, never a percentage (M33.10).
+
 With stage history (as 4.) the result also has `whole`, the whole job's percentage: the stages
 done at their usual lengths, and the current stage at its usual length times the figure found
 for it, so a test counter of the command stage says where the whole job is. The dashboard shows
@@ -34,7 +39,7 @@ MIN_RUNS = 3  # as coordinator/usual.py: fewer say too little
 MOST = 99  # while it runs, an estimate is never done
 NAMES = {"pytest": "pytest", "playwright": "Playwright", "cargo": "cargo", "go": "go test",
          "xctest": "XCTest", "vitest": "vitest"}
-SOURCES = ("counter", "tests", "stages")
+SOURCES = ("counter", "tests", "stages", "count")
 
 
 def _pct(done: float, total: float, most: int = MOST) -> int:
@@ -118,17 +123,29 @@ def _stages(usual: dict[str, Any] | None, rows: list[dict[str, Any]],
                     f"stage over {usual['runs']} runs)"}
 
 
+def _count(reading: dict[str, Any]) -> dict[str, Any] | None:
+    runner = reading.get("runner")
+    seen = (reading.get("seen") or {}).get(runner)
+    if not runner or not isinstance(seen, int) or seen <= 0:
+        return None
+    return {"pct": None, "source": "count", "runner": runner, "done": seen, "total": None,
+            "text": f"{seen} tests so far ({_name(runner)}; nothing earlier to measure "
+                    "against, so no percentage)"}
+
+
 def estimate(reading: dict[str, Any] | None, last: dict[str, Any] | None,
              usual: dict[str, Any] | None, rows: list[dict[str, Any]],
-             now: float) -> dict[str, Any] | None:
+             now: float, count: bool = False) -> dict[str, Any] | None:
     """The progress of a running job, or None. `reading` is progress_lines.clean's, `last` the
-    `runners` counts of the job's last passing run (common/test_counts.py), `usual` usual.py's."""
+    `runners` counts of the job's last passing run (common/test_counts.py), `usual` usual.py's.
+    `count`: with nothing else, the tests counted so far, with no percentage (5.)."""
     reading = reading or {}
     for found in (_counter(reading), _tests(reading, last or {}), _announced(reading),
                   _stages(usual, rows, now)):
         if found is not None:
             return {**found, "whole": _whole(found, usual, rows)}
-    return None
+    found = _count(reading) if count else None
+    return {**found, "whole": None} if found is not None else None
 
 
 def _whole(found: dict[str, Any], usual: dict[str, Any] | None,

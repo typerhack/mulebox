@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.113.0 - 2026-12-13 - minor
+- M33.10: a running job whose runner counts tests with nothing to measure them against (no counter of its own, no last pass of the same command, too short a history, as a `mulebox run` of vitest) gets progress source `count`: "466 tests so far (vitest; nothing earlier to measure against, so no percentage)", `pct` null, in `status`, the check-ins and `--json`, never as an event; the card says the count under no bar and the job page's Progress panel shows it "counted, no total" (the owner's report: a `run` job looked like no signal at all beside a `test` job at 5%)
+- Contract schema 40 and the skill: a `count` is said as a count, never a percentage
+
 ## 1.112.1 - 2026-12-13 - patch
 - M16.13: a waiting job's start estimate plays job sizes: on a node that reported its cores and memory a row waits until its size fits beside what still runs there (a job with no size counted as a slot's share), and no row behind one kept waiting for room starts there first (coordinator/estimate_room.py). Seen 2026-12-12: an estimate said "starts now" while a 5-core job left too few cores for an unsized one
 
