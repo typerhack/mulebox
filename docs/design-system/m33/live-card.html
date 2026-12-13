@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: a running card that looks dead (M33.9)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained: every colour, size, space, corner and duration is a token of ../tokens.css or
+   derived from one here, once. The only typed sizes are the phone drawn (390px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px */
+  --meter-h: calc(var(--space-1) * 1.5);       /* 6px */
+  --meter-r: calc(var(--space-1) * 0.75);      /* 3px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-l: calc(var(--icon) + var(--space-1));/* 20px: a card's state icon */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --page-w: calc(var(--space-7) * 34.5);       /* 1380px */
+  --card-w: calc(var(--space-7) * 15.5);       /* 620px: a card in a lane's running half on a wide page */
+  --read: 76ch;
+  --blink: calc(var(--dur-base) * 6);          /* the cursor after a fresh line */
+  --turn: calc(var(--dur-base) * 8);           /* the running icon */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2 { color: var(--text-2); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+svg.i.status { stroke-width: 1.75; }
+.c-running { color: var(--status-running); }
+.c-danger { color: var(--status-danger); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; }
+.btn:hover { background: var(--surface-3); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+
+/* Shots: the cards at the width they have in a lane, then the same on a phone. */
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--card-w) * 0.8)), var(--card-w))); gap: var(--space-5) var(--space-4);
+  margin-top: var(--space-5); align-items: start; }
+.shots figure { display: grid; gap: var(--space-2); min-width: 0; }
+figcaption { font-size: var(--text-sm); color: var(--text-2); }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.lane { padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; margin-top: var(--space-5); }
+.phones figure { display: grid; gap: var(--space-2); width: 390px; max-width: 100%; }
+
+/* ---------- The card, as web/src/features/jobs/JobCard.tsx draws it ---------- */
+.card { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.card > .i.l { margin-top: 1px; }
+.spin { animation: turn var(--turn) linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); flex: 1; min-width: 0; }
+.name { font-weight: 600; overflow-wrap: anywhere; }
+.name span { font-weight: 400; color: var(--text-2); }
+.bits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.bits > span:has(svg) { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.bits b { color: var(--text-1); font-weight: 600; }
+.side { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.mk { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); }
+.ib:hover { background: var(--surface-3); color: var(--text-1); }
+.meter-row { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 9ch; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.meter-row > :first-child { color: var(--text-2); }
+.meter-row > :last-child { text-align: right; font-weight: 500; }
+.meter { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: var(--v); border-radius: var(--meter-r); background: var(--meter-fill); }
+.meter.est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
+.src { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.src svg { margin-top: var(--hair); }
+.src b { color: var(--text-1); font-weight: 600; }
+.foot { flex-basis: 100%; display: grid; gap: var(--space-1); min-width: 0; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: var(--ctl-s); width: 100%; border-radius: var(--radius-s); }
+button.verdict:hover { background: var(--surface-3); }
+.verdict b { font-weight: 600; }
+.verdict .fig { font-size: var(--text-sm); color: var(--text-2); }
+.verdict .end { margin-left: auto; color: var(--text-2); }
+.last { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); }
+.last.old { color: var(--text-3); }
+.last.fresh::after { content: ""; display: inline-block; width: 0.6em; height: 1.1em; margin-left: var(--space-1); vertical-align: text-bottom;
+  background: var(--status-running); animation: blink var(--blink) steps(2, jump-none) infinite; }
+@keyframes blink { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spin, .last.fresh::after { animation: none; } }
+
+/* A: an Output row in the meters' own grid. Narrow, the line takes a row of its own. */
+.out-a { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 9ch; gap: 0 var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+.out-a > :first-child { color: var(--text-2); }
+.out-a .ago { text-align: right; font-weight: 500; }
+.out-a .ago.old { color: var(--text-2); font-weight: 400; }
+@container (max-width: 440px) {
+  .out-a { grid-template-columns: 8ch minmax(0, 1fr); }
+  .out-a .last { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* B: the last minute of output as ticks, one per two seconds, in the meters' grid. */
+.ticks { display: flex; align-items: flex-end; gap: 1px; height: var(--space-4); border-bottom: 1px solid var(--border-strong); }
+.ticks i { flex: 1; min-width: 0; height: var(--h); background: var(--status-running); border-radius: 1px 1px 0 0; }
+.under { display: grid; grid-template-columns: 8ch minmax(0, 1fr); gap: var(--space-2); font-size: var(--text-sm); }
+@container (max-width: 440px) { .under { grid-template-columns: minmax(0, 1fr); } .under > :first-child { display: none; } .under .last { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>A running card that looks dead</h1>
+      <p class="doc-lead">M33.9. A job running plain shell tests printed a line every second and used almost no CPU. Its card said only "3m 35s of usually 5m" and "Cores 0.0", so it looked dead, while <code>mulebox status</code> knew its stage, that output came 1 second ago, and the line itself. Three ways for the card to say so when it has no progress bar to show. Each option is drawn in the same five states: a normal card with progress (unchanged, to compare against), writing with no CPU, quiet for 2 minutes, boosted and using little, and tests counted with no total (M33.10, as built).</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="notices.html">M33.6 Notices and the header mark</a><a href="live-card.html" aria-current="page">M33.9 A card that looks dead</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, an Output row</a> <span class="pick">Fable's pick</span><span class="what">The last line and its age, where the Progress bar would be.</span></li>
+    <li><a href="#b">B, the last minute as ticks</a><span class="what">A strip that shows when lines came, readable without reading.</span></li>
+    <li><a href="#c">C, a line across the foot</a><span class="what">"Working" in the place where "Looks stuck" appears.</span></li>
+  </ul>
+  <p class="doc-lead">The same in all three: the last line is the redacted one <code>status</code> gives; the stage stays where it is today, beside the job's origin; a card with a progress bar does not change; "Looks stuck" keeps its line across the foot, as picked in design-system/stuck/.</p>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>An Output row</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">Under Cores, in the same three columns as the meters: "Output", the last line, and how long ago it came. While lines are fresh a cursor blinks after the line, as in a terminal; once it goes quiet the cursor stops, the line dims and the age counts up.</p></div>
+    <dl class="facts">
+      <dt>Little CPU</dt><dd>Cores stays a plain 0.0. The fresh line and "1s ago" right under it are what say working, so no extra word is needed.</dd>
+      <dt>Boosted</dt><dd>One line under Cores with the boost's icon: "Boosted, using what it asks", and the figure. Only when a boosted job is not short of cores.</dd>
+      <dt>Quiet</dt><dd>The row stays, dimmed, with its age; from the coordinator's own limit on, "Looks stuck" appears across the foot as today.</dd>
+      <dt>Why this one</dt><dd><b>It answers "is it alive?" exactly where the eye looks for progress, with what the node already reports.</b> No new place on the card, no new data, and it reads the same on a phone.</dd>
+      <dt>Cost</dt><dd>One row more on cards without a bar. A long line is cut at the card's width; the whole line is on the job's page.</dd>
+    </dl>
+    <div class="shots" data-opt="a"></div>
+    <div class="phones" data-opt="a"></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The last minute as ticks</h3>
+      <p class="opt-idea">Where the Progress bar would be, a strip of the last 60 seconds: one tick per two seconds, taller when more lines came. A job that writes fills it; a job that went quiet leaves it empty from the right. The last line sits under it.</p></div>
+    <dl class="facts">
+      <dt>Little CPU</dt><dd>The strip moves every two seconds whatever the cores say, so 0.0 beside a full strip reads as light work at a glance.</dd>
+      <dt>Boosted</dt><dd>Said beside the stage: "Running, boosted, using what it asks".</dd>
+      <dt>Quiet</dt><dd>The ticks run off to the left and the strip is bare after a minute, well before "Looks stuck" appears.</dd>
+      <dt>Gain</dt><dd>Tells a steady writer from one burst 40 seconds ago, which an age alone cannot.</dd>
+      <dt>Cost</dt><dd>The node reports only when the last line came, not how many came when: it needs a new figure from the worker, or the page draws only what it saw since it was opened. A second kind of graph on a card that already has two bars.</dd>
+    </dl>
+    <div class="shots" data-opt="b"></div>
+    <div class="phones" data-opt="b"></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>A line across the foot</h3>
+      <p class="opt-idea">The card's foot, where "Looks stuck" and "Slow download" appear, also says the good news: "Working", when output last came, and the last line under it. One place answers how the job is doing, whatever the answer.</p></div>
+    <dl class="facts">
+      <dt>Little CPU</dt><dd>The word "Working" says it outright, as a verdict.</dd>
+      <dt>Boosted</dt><dd>The foot's label becomes "Boosted, using what it asks", with the cores and the output's age as its figures.</dd>
+      <dt>Quiet</dt><dd>The same line turns into "Looks stuck"; the last line stays under it.</dd>
+      <dt>Gain</dt><dd>Nothing new to learn: the foot already means "how it looks".</dd>
+      <dt>Cost</dt><dd>Today a foot means something needs a look; with "Working" on most cards a warning stands out less. The card grows by a ruled section, not a row.</dd>
+    </dl>
+    <div class="shots" data-opt="c"></div>
+    <div class="phones" data-opt="c"></div>
+  </section>
+</div>
+
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "zap": "<path d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+  "list-checks": "<path d='M13 5h8'/><path d='M13 12h8'/><path d='M13 19h8'/><path d='m3 17 2 2 4-4'/><path d='m3 7 2 2 4-4'/>",
+  "octagon-alert": "<path d='M12 16h.01'/><path d='M12 8v4'/><path d='M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z'/>",
+  "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "activity": "<path d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/>",
+};
+const icon = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+// Ticks: lines per two seconds over the last minute, oldest first (option B).
+const steady = [2, 2, 3, 2, 2, 2, 3, 2, 2, 1, 2, 2, 3, 2, 2, 2, 2, 3, 2, 2, 2, 1, 2, 2, 3, 2, 2, 2, 3, 2];
+const bursts = [0, 0, 3, 3, 1, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 3, 3, 2, 0, 0, 0, 0, 0, 3, 2, 0, 0, 1, 0];
+const none = Array(30).fill(0);
+
+const STATES = {
+  normal: { cap: "<b>With progress.</b> Unchanged in every option.", job: "test", branch: "main", id: "4c1e", t: "2m 10s", usual: "6m", cores: 5.8,
+    bar: { v: 38, fig: "about 38%", src: "about 38%, 466 tests so far of the 1230 its last pass ran" } },
+  writing: { cap: "<b>Writing, no CPU.</b> Shell tests printing a line a second.", job: "guards", branch: "fix/path-guards", id: "4c20", t: "3m 35s", usual: "5m",
+    cores: 0.0, line: "ok 212 - refuses a path outside its root", ago: "1s", ticks: steady },
+  quiet: { cap: "<b>Quiet for 2 minutes.</b> The coordinator's verdict is on the foot, as today.", job: "guards", branch: "fix/path-guards", id: "4c20", t: "4m 12s", usual: "5m",
+    cores: 0.0, line: "waiting for the database on port 5432", ago: "2m 4s", stuck: true, ticks: none },
+  boosted: { cap: "<b>Boosted, using little.</b> It has all it asks for.", job: "guards", branch: "fix/path-guards", id: "4c20", t: "3m 35s", usual: "5m",
+    cores: 0.4, boost: true, line: "ok 388 - a held slot is given back", ago: "1s", ticks: steady },
+  count: { cap: "<b>Tests counted, no total.</b> A <code>mulebox run</code> of vitest (M33.10).", job: "run", branch: "queue-order", id: "4c27", t: "1m 48s", usual: null,
+    cores: 3.1, count: "466 tests so far by vitest, nothing earlier to measure against", line: "src/queue/order.test.ts (41 tests) 212ms", ago: "3s", ticks: bursts },
+};
+
+const meter = (name, v, text, est) => `<div class="meter-row"><span>${name}</span><div class="meter${est ? " est" : ""}" style="--v:${v}%"><i></i></div><span class="num">${text}</span></div>`;
+const src = (text) => `<p class="src">${icon("list-checks")}<span>${text}</span></p>`;
+const stuckLine = `<button type="button" class="verdict" aria-expanded="false">${icon("octagon-alert", "s status c-danger")}<b>Looks stuck</b><span class="fig num">quiet 2m 4s</span><span class="end">${icon("chevron-down")}</span></button>`;
+const last = (s) => `<code class="last${s.stuck ? " old" : " fresh"}">${s.line}</code>`;
+const usingLittle = (s) => `<p class="src">${icon("zap")}<span><b>Boosted, using what it asks</b> ${s.cores.toFixed(1)} of 8 cores, with cores free beside it</span></p>`;
+
+// What each option adds to a card with no progress bar: rows in its body, words beside its stage, its foot.
+const OPTIONS = {
+  a: (s) => ({
+    rows: (s.boost ? usingLittle(s) : "") + (s.count ? src(s.count) : "")
+      + `<div class="out-a"><span>Output</span>${last(s)}<span class="ago num${s.stuck ? " old" : ""}">${s.ago} ago</span></div>`,
+    foot: s.stuck ? stuckLine : "",
+  }),
+  b: (s) => ({
+    stage: s.boost ? "Running, boosted, using what it asks" : null,
+    rows: (s.count ? src(s.count) : "")
+      + `<div class="meter-row"><span>Output</span><div class="ticks" role="img" aria-label="Output over the last minute, last line ${s.ago} ago">${s.ticks.map((n) => `<i style="--h:${n * 33}%"></i>`).join("")}</div><span class="num">${s.ago} ago</span></div>`
+      + `<div class="under"><span></span>${last(s)}</div>`,
+    foot: s.stuck ? stuckLine : "",
+  }),
+  c: (s) => ({
+    rows: s.count ? src(s.count) : "",
+    foot: (s.stuck ? stuckLine
+      : `<div class="verdict">${icon(s.boost ? "zap" : "activity", "s status c-running")}<b>${s.boost ? "Boosted, using what it asks" : "Working"}</b><span class="fig num">${s.boost ? `${s.cores.toFixed(1)} of 8 cores, ` : ""}output ${s.ago} ago</span></div>`)
+      + last(s),
+  }),
+};
+
+function card(opt, s) {
+  const add = s.bar ? { rows: meter("Progress", s.bar.v, s.bar.fig, true) + src(s.bar.src) } : OPTIONS[opt](s);
+  const time = s.usual ? `<span><b class="num">${s.t}</b> of usually ${s.usual}</span>` : `<span><b class="num">${s.t}</b>, no usual yet</span>`;
+  return `<article class="card">${icon("loader-circle", "l status c-running spin")}
+    <div class="body">
+      <p class="name">${s.job} <span>example-app</span></p>
+      <p class="bits"><span>${icon("git-branch")}${s.branch}</span><code>${s.id}</code></p>
+      <p class="bits"><span>${icon("bot")}Claude Code on alice-dev</span><span>${add.stage ?? "Running"}</span>${time}</p>
+      ${meter("Cores", s.cores / 8 * 100, s.cores.toFixed(1))}
+      ${add.rows ?? ""}
+    </div>
+    <div class="side">${s.boost ? `<span class="mk" title="Boosted">${icon("zap")}<span>Boosted</span></span>` : ""}<button type="button" class="ib" aria-label="More for this job">${icon("ellipsis", "")}</button></div>
+    ${add.foot ? `<div class="foot">${add.foot}</div>` : ""}
+  </article>`;
+}
+
+for (const box of document.querySelectorAll(".shots")) {
+  box.innerHTML = Object.values(STATES).map((s) => `<figure><figcaption>${s.cap}</figcaption><div class="lane">${card(box.dataset.opt, s)}</div></figure>`).join("");
+}
+for (const box of document.querySelectorAll(".phones")) {
+  box.innerHTML = ["writing", "quiet", "boosted"].map((k) => `<figure><figcaption><b>Phone, 390 px.</b> ${STATES[k].cap.replace(/<b>|<\/b>/g, "")}</figcaption><div class="lane">${card(box.dataset.opt, STATES[k])}</div></figure>`).join("");
+}
+
+const root = document.documentElement, theme = document.getElementById("theme");
+const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+say();
+</script>
+</body>
+</html>
