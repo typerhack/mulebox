@@ -41,3 +41,10 @@ def test_zero_and_missing_say_what_to_do():
 def test_no_counts_change_nothing():
     assert report.outcome_line("j1", {"outcome": "passed", "duration_s": 3.0}).endswith("in 3s")
     assert summary.wanted({"outcome": "failed", "exit_code": 1})
+
+
+def test_unreached_says_nothing_was_tested_and_is_no_pass():
+    line = report.outcome_line("j1", result("unreached", runners={"vitest": {"ran": 0, "skipped": 0}},
+                                            ran=0))
+    assert "passed" in line and "no test reaches the changed files" in line
+    assert "never a pass of the full job" in line

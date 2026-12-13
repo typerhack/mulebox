@@ -7,6 +7,8 @@ stored log (common/test_counts.py) and, for a pass, gives the verdict:
 
 - `ok`: every runner the last pass had ran at least as many tests;
 - `zero`: a runner ran no test;
+- `unreached`: a related run (`scope`) whose runner ran no test: no test reaches the changed
+  files, which is no failure, as a related run is never a pass (M34.2);
 - `fewer`: a runner ran fewer tests than the last pass of the same job, on the same branch, else
   on the default branch;
 - `allowed`: fewer, with the agent's reason;
@@ -80,7 +82,7 @@ def _verdict(job: dict[str, Any], runners: test_counts.Counts,
     if not runners:
         return "missing" if said.get("mode") == "required" else None
     if any(item["ran"] == 0 for item in runners.values()):
-        return "zero"
+        return "unreached" if job.get("scope") else "zero"
     if compared and job.get("job") != _FROM_RUN and not job.get("scope"):  # a related run picks
         before = compared["runners"]
         if any(runners.get(name, {}).get("ran", 0) < item.get("ran", 0)

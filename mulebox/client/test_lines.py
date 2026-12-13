@@ -49,6 +49,9 @@ def sentence(result: dict[str, Any]) -> str:
     if verdict == "zero":
         return (f"; {ran}: a runner ran none, so the pass proves nothing. Check the test "
                 "selection or paths; if no tests is right here, set `tests: false` for this job")
+    if verdict == "unreached":
+        return (f"; {ran}: no test reaches the changed files, so nothing was tested, and a "
+                "related run is never a pass of the full job")
     if verdict == "fewer":
         return (f"; {ran}, {_before(tests)}. If tests were removed on purpose: "
                 'mulebox check --fewer-tests "<why>"')

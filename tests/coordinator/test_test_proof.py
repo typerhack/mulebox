@@ -108,11 +108,33 @@ def test_the_summary_lines_are_kept_for_the_dashboard(store, staging):
 
 
 def test_a_related_run_is_not_held_to_the_count_of_a_full_one():
-    """M34.2: it picks a few tests on purpose; none at all still fails."""
+    """M34.2: it picks a few tests on purpose; none at all is no test reaching the change."""
     from mulebox.coordinator import test_proof
     before = {"runners": {"vitest": {"ran": 100, "skipped": 0}}}
     job = {"job": "related", "scope": "related", "tests": {"mode": "auto"}}
     assert test_proof._verdict(job, {"vitest": {"ran": 3, "skipped": 0}}, before) == "ok"
-    assert test_proof._verdict(job, {"vitest": {"ran": 0, "skipped": 0}}, before) == "zero"
+    assert test_proof._verdict(job, {"vitest": {"ran": 0, "skipped": 0}}, before) == "unreached"
     assert test_proof._verdict({**job, "scope": None}, {"vitest": {"ran": 3, "skipped": 0}},
                                before) == "fewer"
+
+
+VITEST_NONE = "RUN  v5.1.0 /app\n\x1b[33mNo affected test files found, exiting with code 0\x1b[39m\n"
+
+
+def test_vitest_finding_no_test_file_fails_an_ordinary_job(store, staging):
+    job = ends(store, staging, VITEST_NONE, job="run")
+    assert (job["outcome"], job["exit_code"]) == ("failed", EXIT_TESTS)
+    assert job["tests"]["runners"] == {"vitest": {"ran": 0, "skipped": 0}}
+
+
+def test_a_related_run_that_reaches_no_test_passes_as_unreached(store, staging):
+    run = running(store, staging, branch="feature", job="related", tests={"mode": "auto"})
+    with store.write() as conn:
+        conn.execute("UPDATE jobs SET scope = 'related' WHERE job_id = ?", (run["job_id"],))
+    staging.log_path(run["job_id"]).parent.mkdir(parents=True, exist_ok=True)
+    staging.log_path(run["job_id"]).write_text(VITEST_NONE)
+    call(store, staging, "result", T0 + 50, outcome="passed", exit_code=0, duration_s=1.0, **run)
+    with store.read() as conn:
+        job = st.require_job(conn, run["job_id"])
+    assert (job["outcome"], job["exit_code"]) == ("passed", 0)
+    assert job["tests"]["verdict"] == "unreached"
