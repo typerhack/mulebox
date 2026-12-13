@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.119.1 - 2026-12-13 - patch
+- Fable's review of the Order window fixed: the focus goes to the entry picked (on a phone to the way back, then back to the entry); each screen starts at its top; Escape in a find clears it before closing; every GitHub run a fixed row on top of its category; the phone list keeps the unsaved dot; search results counted in a status line; one line for a name not found, naming only the kinds offered; the CLI levels note only where such a level is stored, and "see All" only when All lists more; Levels' "N set" opens its category; Aging's stepper says min; on a phone the window held to the top, Rules titled "Rules, strongest first", Save kept beside its button
+
 ## 1.119.0 - 2026-12-13 - minor
 - The Order window sorted into categories (M33.2 again, option D of design-system/m33/order-2.html, the owner's pick): a list down the left in two groups, How equals are ordered (Order, Rules) and Who goes first (Projects, Branches, GitHub runs), each with its state in words and a dot while it holds an unsaved edit; one category open at a time, at one window height; one search in the head across projects, branches and workflows, grouped by kind; on a phone the list first, then a category with a way back
 - Custom's sentence points to the Rules category; the Window takes a `tools` slot beside its title
