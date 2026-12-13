@@ -12,7 +12,7 @@ import { EMPTY_ORDER, loadRules, orderStore } from "../../state/order";
 import { TipProvider } from "../../ui/Tip";
 import { JobsBox } from "../jobs/JobsBox";
 import { Slots } from "../machines/parts";
-import { OrderHarness } from "./testing";
+import { OrderHarness, go } from "./testing";
 
 const rules = (more: Partial<Rules> = {}): Rules =>
   ({ projects: {}, branches: {}, workflows: {}, github: 0, aging_min: 30, shortest_first: false, fair_turns: false,
@@ -42,13 +42,15 @@ async function openWindow() {
   render(<OrderHarness />);
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
   const box = await screen.findByRole("dialog", { name: "Order of the line" });
-  await within(box).findByRole("switch", { name: "Fair turns" });
+  await within(box).findByRole("navigation", { name: /by category/ });
   return box;
 }
-const choice = (box: HTMLElement) => within(box).getByRole("radiogroup", { name: "Order of the line" });
+// The choice is in the Order category, the switches in Rules: each helper opens its own.
+const choice = (box: HTMLElement) => { go(box, "Order"); return within(box).getByRole("radiogroup", { name: "Order of the line" }); };
 const chosen = (box: HTMLElement) => within(choice(box)).getByRole("radio", { checked: true }).querySelector("b")?.textContent;
 const count = (box: HTMLElement) => box.querySelector(".quick-set [role=status]")?.textContent;
-const isOn = (box: HTMLElement, name: string) => within(box).getByRole("switch", { name }).getAttribute("aria-checked") === "true";
+const isOn = (box: HTMLElement, name: string) => { go(box, "Rules"); return within(box).getByRole("switch", { name }).getAttribute("aria-checked") === "true"; };
+const flip = (box: HTMLElement, name: string) => { go(box, "Rules"); fireEvent.click(within(box).getByRole("switch", { name })); };
 
 afterEach(() => {
   cleanup();
@@ -69,7 +71,12 @@ describe("the order choice", () => {
     expect(isOn(box, "Quick lane")).toBe(false);
     fireEvent.click(within(choice(box)).getByRole("radio", { name: /^Quick jobs first/ }));
     expect(isOn(box, "Quick lane")).toBe(true);  // the switches show what the choice sets
+    expect(within(box).getByRole("button", { name: /^Rules/ }).textContent).toContain("1 of 3 switches on");
+    go(box, "Order");
     expect(count(box)).toBe("2 of the 5 jobs waiting now are quick");
+    expect(box.textContent).toContain("Quick jobs first setsQuick lane onFair turns offShortest first off");
+    fireEvent.click(within(box).getByRole("button", { name: "The rules" }));
+    expect(within(box).getByRole("heading", { name: "Rules, strongest first" })).toBeTruthy();
     fireEvent.click(within(box).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(posted(fetched)).toEqual({ rules: { mode: "quick" } }));
   });
@@ -88,14 +95,15 @@ describe("the order choice", () => {
   it("moves to Custom when a switch is changed under a choice, and takes it back with Undo", async () => {
     const fetched = serve(rules({ mode: "quick" }));
     const box = await openWindow();
+    go(box, "Rules");
     expect(box.textContent).toContain("As Quick jobs first sets them.");
-    fireEvent.click(within(box).getByRole("switch", { name: "Fair turns" }));
+    flip(box, "Fair turns");
     expect(chosen(box)).toBe("Custom");
     expect(isOn(box, "Fair turns") && isOn(box, "Quick lane")).toBe(true);  // what was in force is kept
     fireEvent.click(within(box).getByRole("button", { name: "Undo" }));
     expect(chosen(box)).toBe("Quick jobs first");
     expect(isOn(box, "Fair turns")).toBe(false);
-    fireEvent.click(within(box).getByRole("switch", { name: "Fair turns" }));
+    flip(box, "Fair turns");
     fireEvent.click(within(box).getByRole("button", { name: "Save" }));
     // Every switch goes out by name: the line the owner saw is the line that is saved.
     await waitFor(() => expect(posted(fetched)).toEqual({ rules: { mode: "custom", quick_lane: true, fair_turns: true, shortest_first: false } }));
@@ -104,7 +112,7 @@ describe("the order choice", () => {
   it("keeps the switches copied from a choice as they were shown when another viewer changes the stored ones", async () => {
     const fetched = serve(rules({ mode: "quick" }));
     const box = await openWindow();
-    fireEvent.click(within(box).getByRole("switch", { name: "Fair turns" }));  // Custom; Shortest first off, as in force
+    flip(box, "Fair turns");  // Custom; Shortest first off, as in force
     fetched.store({ shortest_first: true });  // another viewer, still under Quick jobs first
     await act(() => loadRules());
     expect(isOn(box, "Shortest first")).toBe(false);
@@ -116,8 +124,8 @@ describe("the order choice", () => {
   it("takes back only the switch that moved the choice once another was changed after it", async () => {
     serve(rules());
     const box = await openWindow();
-    fireEvent.click(within(box).getByRole("switch", { name: "Fair turns" }));
-    fireEvent.click(within(box).getByRole("switch", { name: "Shortest first" }));
+    flip(box, "Fair turns");
+    flip(box, "Shortest first");
     expect(within(box).queryByRole("button", { name: "Undo" })).toBeNull();
     fireEvent.click(within(box).getByRole("button", { name: "Turn Fair turns off again" }));
     expect(chosen(box)).toBe("Custom");
@@ -129,8 +137,10 @@ describe("the order choice", () => {
     serve(rules(), false);
     const box = await openWindow();
     expect(within(box).queryByRole("radiogroup", { name: "Order of the line" })).toBeNull();
+    expect(within(box).getByRole("button", { name: /^Order/ }).textContent).toContain("Switches only");
+    go(box, "Rules");
     expect(within(box).queryByRole("switch", { name: "Quick lane" })).toBeNull();
-    expect(within(within(box).getByRole("list", { name: "Switches, strongest first" })).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(within(box).getByRole("list", { name: "Rules, strongest first" })).getAllByRole("listitem")).toHaveLength(5);
   });
 });
 

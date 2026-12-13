@@ -8,7 +8,7 @@ import { day } from "../../lib/format";
 import type { Job, ProjectActivity, Rules, RulesBody } from "../../lib/types";
 import { queueStore } from "../../state/live";
 import { EMPTY_ORDER, orderStore } from "../../state/order";
-import { OrderHarness } from "./testing";
+import { OrderHarness, go } from "./testing";
 
 const NOW = Date.UTC(2026, 10, 13, 12) / 1000, HOUR = 3600, DAY = 24 * HOUR;
 const rules = (more: Partial<Rules> = {}): Rules =>
@@ -35,12 +35,13 @@ async function openPanel() {
   render(<OrderHarness />);
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
   const panel = await screen.findByRole("dialog", { name: "Order of the line" });
-  await within(panel).findByRole("switch", { name: "Fair turns" });
+  await within(panel).findByRole("navigation", { name: /by category/ });
+  go(panel, "Projects");
   fireEvent.click(within(panel).getByRole("radio", { name: "All" }));
   return panel;
 }
 // The rows under one heading of the project list: both groups are one list.
-const projectList = (panel: HTMLElement) => within(panel).getByRole("list", { name: "Levels, in every choice" });
+const projectList = (panel: HTMLElement) => within(panel).getByRole("list", { name: "Projects" });
 function rowsOf(panel: HTMLElement, name: string) {
   const rows: (string | null | undefined)[] = [];
   let under = "";

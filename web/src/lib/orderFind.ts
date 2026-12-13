@@ -1,4 +1,4 @@
-// The levels as the Order window lists them (design-system/m33/order.html, option B): one
+// The levels as the Order window lists them (design-system/m33/order-2.html, option D): one
 // list of everything a level can be given to, a project, a branch name or pattern, a GitHub
 // workflow and every GitHub run, with what is set apart from what is not and one search over
 // all of it. Normal is no rule, so "Set" lists only what has a level as edited.

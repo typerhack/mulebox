@@ -12,7 +12,7 @@ import { machinesStore, queueStore } from "../../state/live";
 import { EMPTY_ORDER, orderStore } from "../../state/order";
 import { TipProvider } from "../../ui/Tip";
 import { JobsBox } from "../jobs/JobsBox";
-import { OrderHarness } from "./testing";
+import { OrderHarness, go } from "./testing";
 
 const rules = (more: Partial<Rules> = {}): Rules =>
   ({ projects: {}, branches: {}, workflows: {}, github: 0, aging_min: 30, shortest_first: false, fair_turns: false, ...more });
@@ -30,14 +30,15 @@ function stored(first: Rules, after?: Rules) {
 }
 
 const dialog = () => screen.getByRole("dialog", { name: "Order of the line" });
-const toggle = (name: string) => within(dialog()).getByRole("switch", { name });
+// The switches are in the Rules category, which picking also clears the search for.
+const toggle = (name: string) => { if (!within(dialog()).queryByRole("switch", { name })) go(dialog(), "Rules"); return within(dialog()).getByRole("switch", { name }); };
 const on = (name: string) => toggle(name).getAttribute("aria-checked") === "true";
 const order = () => screen.getAllByRole("button", { name: /^Order/ })[0];
 
 async function openPanel() {
   render(<OrderHarness />);
   fireEvent.click(order());
-  await within(await screen.findByRole("dialog")).findByRole("switch", { name: "Fair turns" });
+  await within(await screen.findByRole("dialog")).findByRole("navigation", { name: /by category/ });
 }
 
 afterEach(() => {
@@ -60,9 +61,9 @@ describe("the Order panel while things move", () => {
     api.hold();
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.posts()).toHaveLength(1));
-    expect((toggle("Shortest first") as HTMLButtonElement).disabled).toBe(true);
     expect((within(dialog()).getAllByRole("radio", { name: "High" })[0] as HTMLButtonElement).disabled).toBe(true);
     expect((within(dialog()).getByRole("button", { name: "Add as a branch pattern" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((toggle("Shortest first") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(toggle("Shortest first"));  // a click meanwhile changes nothing
     expect(on("Shortest first")).toBe(false);
     await api.posts()[0].answer(body(rules({ fair_turns: true })));
@@ -133,12 +134,12 @@ describe("the Order panel over live lanes", () => {
     render(<TipProvider><JobsBox /></TipProvider>);
     const lane = screen.getByRole("region", { name: "Next free machine" });
     fireEvent.click(within(lane).getByRole("button", { name: "Order" }));
-    const box = await within(dialog()).findByRole("searchbox", { name: /^Find a project/ });
+    const box = await within(dialog()).findByRole("searchbox", { name: "Find a project, branch or workflow" });
     box.focus();
     fireEvent.change(box, { target: { value: "release/*" } });
     act(() => { queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [] } }); });
     expect(screen.queryByRole("region", { name: "Next free machine" })).toBeNull();
-    const still = within(dialog()).getByRole("searchbox", { name: /^Find a project/ });
+    const still = within(dialog()).getByRole("searchbox", { name: "Find a project, branch or workflow" });
     expect(still).toBe(box);
     expect((still as HTMLInputElement).value).toBe("release/*");
     expect(document.activeElement).toBe(still);

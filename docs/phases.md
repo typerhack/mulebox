@@ -803,7 +803,10 @@ work); M33.4 also asks Sol.
       Storage's questions stay in both places (the owner, 2026-12-13); the header's count now
       scrolls Storage to them (1.118.3). The Order window again (the owner, 2026-12-13: B is
       today's window in a modal, A more organized): Fable and Astra both say one window sorted
-      into categories; design-system/m33/order-2.html, Fable's D. Open: the user's pick.
+      into categories; design-system/m33/order-2.html. Picked 2026-12-13: D, Fable's (categories
+      down the left: Order, Rules, Projects, Branches, GitHub runs; one search in the head).
+      Built 2026-12-13 (1.119.0), with tests (design-system.md, Queue order), seen in the dev
+      server at 1432 and on a phone, dark and light. Open: on the deployed dashboard in Edge.
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
