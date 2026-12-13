@@ -692,7 +692,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
 - [ ] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.
-- [ ] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
+- [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
       the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to
       switch. Agents too: `mulebox gate status` (`--json`, and in `contract`) says smart or
@@ -701,6 +701,9 @@ Astra and Sol. Design: design.md, One full gate per change set.
       following the skill alone reports a project's setting and switches it as allowed, and on
       the deployed dashboard a project switched to standard runs its whole CI on its next PR,
       and switched back skips again.
+      Built 2026-12-13 (1.116.0) for the node and the terminal, with tests: the switch and its
+      record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
+      dashboard's switch (mockups first), the done-when.
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.

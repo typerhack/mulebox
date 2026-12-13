@@ -20,6 +20,23 @@ TABLE = """CREATE TABLE IF NOT EXISTS gate_answers (
 )"""
 
 
+# Smart or standard CI (gate_mode.py), here with the answers so migrate.py imports no handler.
+MODE_TABLES = ("""CREATE TABLE IF NOT EXISTS gate_modes (
+    project TEXT PRIMARY KEY,
+    mode TEXT NOT NULL,
+    by TEXT,
+    origin TEXT,
+    at REAL NOT NULL
+)""", """CREATE TABLE IF NOT EXISTS gate_mode_changes (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    project TEXT NOT NULL,
+    mode TEXT,
+    by TEXT,
+    origin TEXT,
+    at REAL NOT NULL
+)""")
+
+
 def record(conn: sqlite3.Connection, fields: dict[str, Any], found: dict[str, Any],
            now: float) -> None:
     conn.execute("INSERT INTO gate_answers (project, job, tree, passed, why, job_id, run_url, "

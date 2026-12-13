@@ -831,6 +831,15 @@ checked, never less) and says so to the user; switching to smart, or adding the 
 it does only on the user's yes, as with a boost. Every switch is kept with who made it (agent,
 dashboard, terminal), as steering is.
 
+Built 1.116.0 for the node and the terminal (coordinator/gate_mode.py, client/gate_commands.py):
+the node keeps a default (`project` "") and a setting per project, with every switch and who
+made it (`gate_mode_changes`, schema 44); `passed` answers no for a standard project and records
+nothing; `mulebox gate status|on|off|clear [--default] [--json]` says the mode, where it comes
+from, whether a workflow under `.github/workflows` runs `mulebox passed`, and what smart CI skips
+there (nothing yet, watch-only). A related run reads the mode first and runs the full job for a
+standard project; a node that cannot answer leaves related runs on. Contract 43 and the skill
+say who may switch. Not yet: the dashboard's switch, in node settings and per project.
+
 ### Time saved
 Statistics gain a line apart from job minutes: "CI runs not run: N, about X at their usual
 length", counted only from runs GitHub reports skipped after a "yes", at that job's usual length

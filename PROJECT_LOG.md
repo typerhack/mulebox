@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.116.0 - 2026-12-13 - minor
+- M34.7, smart or standard CI on the node and in the terminal: a node default and a setting per project, the project's winning, every switch kept with who made it (coordinator/gate_mode.py, schema 44); a standard project's question gets no and is not recorded, and its related runs run the full job; `mulebox gate status|on|off|clear [--default] [--json]` (client/gate_commands.py) says the mode, why and whether the workflow asks; contract 43 and the skill: an agent may switch to standard, to smart only on the user's yes
+
 ## 1.115.0 - 2026-12-13 - minor
 - M34.4, CI asks the node: `mulebox passed [job]` fingerprints the checkout the git way (the snapshot's own walk, client/checkout_tree.py) and asks whether exactly those files passed the full job with the same recipe; the node answers yes only for the latest-finished, full, verified run within 24 hours (coordinator/passed.py), keeps every answer (`gate_answers`, schema 43), and the command writes `passed=true|false` to `$GITHUB_OUTPUT` and always exits 0; docs/agents.md shows the watch-only workflow job
 

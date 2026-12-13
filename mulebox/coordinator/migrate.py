@@ -94,6 +94,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   (common/related_jobs.py, M34.2); NULL for every other job.
 - 42 -> 43: the `gate_answers` table, each answer to CI's question whether its files passed
   (coordinator/passed.py, M34.4).
+- 43 -> 44: `gate_modes` and `gate_mode_changes`, smart or standard CI for the node and per
+  project, and who switched it (coordinator/gate_mode.py, M34.7).
 """
 
 import sqlite3
@@ -255,6 +257,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
          "ALTER TABLE jobs ADD COLUMN left_out INTEGER"),
     41: ("ALTER TABLE jobs ADD COLUMN scope TEXT",),
     42: (gate_answers.TABLE,),
+    43: gate_answers.MODE_TABLES,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

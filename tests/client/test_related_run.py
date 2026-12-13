@@ -33,8 +33,9 @@ def ran(monkeypatch):
     return calls
 
 
-def check(monkeypatch, change, given=None, full=None):
+def check(monkeypatch, change, given=None, full=None, mode="smart"):
     monkeypatch.setattr(related, "changes", lambda *a, **k: change)
+    monkeypatch.setattr(related_run, "standard", lambda project, connect: mode == "standard")
     fulls = []
     code = related_run.check(given or args(), PROJECT, None, OPTIONS,
                              full or (lambda: fulls.append(1) or 7), lambda **k: "remote")
@@ -77,3 +78,27 @@ def test_a_node_that_does_not_keep_it_apart_gets_the_full_job(monkeypatch, capsy
     code, fulls = check(monkeypatch, related.Change(("a.ts",)))
     assert code == 7 and fulls == [1]
     assert "does not keep related runs apart" in capsys.readouterr().err
+
+
+def test_a_project_set_to_standard_runs_the_full_job(monkeypatch, ran, capsys):
+    code, fulls = check(monkeypatch, related.Change(("src/a.ts",)), mode="standard")
+    assert code == 7 and fulls == [1] and not ran
+    assert "set to standard" in capsys.readouterr().err
+
+
+def test_standard_is_read_from_the_node_and_an_error_leaves_related_on():
+    from mulebox.common.errors import MuleboxError
+
+    class Node:
+        def __init__(self, reply=None):
+            self.reply = reply
+
+        def call(self, message):
+            assert message.body == {"project": "example-app"}
+            if self.reply is None:
+                raise MuleboxError("unknown message")
+            return argparse.Namespace(body=self.reply)
+
+    assert related_run.standard("example-app", lambda: Node({"mode": "standard"})) is True
+    assert related_run.standard("example-app", lambda: Node({"mode": "smart"})) is False
+    assert related_run.standard("example-app", lambda: Node()) is False
