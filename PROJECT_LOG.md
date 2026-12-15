@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.129.2 - 2026-12-15 - patch
+- CI runs its Rust jobs (four machines, two of them GitHub's scarce Macs) only when a push or pull request touches the Rust: crates/, the Cargo files, rust-toolchain.toml, deny.toml or ci.yml; any doubt runs them, and the release still builds every target every time (the owner's ask, after a release waited hours for an arm64 Mac)
+
 ## 1.129.1 - 2026-12-15 - patch
 - design note (design.md, Asking from an isolated runner; M34.4): how a sealed runner's job asks the node whether its files passed, through its round's own `io` folder: mulebox's own question code in a read-only helper, the node checking and forwarding it only for an admitted `mulebox-gate` job of the place's mapped project; Astra's review taken in
 
