@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.10 - 2026-12-15 - patch
+- Design and roadmap: M16.12's `--once` build decided by the owner (opt-in per runner first, no standby, a 7-day keep-alive, the runner's version pinned with a tested ceiling), with Fable's review
+
 ## 1.122.9 - 2026-12-15 - patch
 - Design: M16.12's `--once` build, a host runner listening only for a slot the line granted to a waiting row polled from GitHub's queue, so a run's wait does not count against its time limit; Sol's review taken in, the owner's questions listed
 
