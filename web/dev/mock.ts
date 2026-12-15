@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 
 import { makeScene } from "./scenes.ts";
+import { looksTick } from "./looks.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
 import { answerHistory, historyRows } from "./history.ts";
@@ -54,6 +55,7 @@ function panel() {
            ...asksLive() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
+if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 const find = (id: string) => [...queue.running, ...queue.queued, ...queue.recent].find((row) => row.job_id === id);
 
 function renumber() {

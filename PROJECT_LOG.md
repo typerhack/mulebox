@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.126.0 - 2026-12-15 - minor
+- M33.9: a running card with no progress bar shows its last output line and how long ago it came (the user's pick, option A of design-system/m33/live-card.html), a cursor blinking after a fresh line, the line dimmed once quiet
+- the card's `doing` carries `last_line` (redacted by the worker) and `output_at` (dashboard/data.py)
+- a boosted job using little while its node has a core free says "Boosted, using what it asks" on its card (M16.14's wording)
+- design-system.md: the Output row, and the blinking cursor as a third thing that moves by itself
+- the dev server's `looks` scene has jobs writing a line every 2 s, one boosted, and a count with no total
+
 ## 1.125.5 - 2026-12-15 - patch
 - A job waiting for a job on its own branch no longer keeps a free slot from the GitHub runs behind it (and so from the agent jobs behind those): a run's rows ahead skip an agent job whose branch folder is busy, as the claim already did (coordinator/reservations.py); seen on the real dashboard with one job running, a free slot and four waiting
 

@@ -872,8 +872,10 @@ work); M33.4 also asks Sol.
       asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
       running job with no progress estimate and little CPU shows its stage and recent output.
       Mockups 2026-12-13 (1.116.1): design-system/m33/live-card.html, options A to C, Fable's
-      pick A (an Output row). Picked 2026-12-15 (the user): A. Open: its build,
-      the done-when.
+      pick A (an Output row). Picked 2026-12-15 (the user): A. Built 2026-12-15 (1.126.0), with
+      tests: `last_line` and `output_at` in the card's `doing`, the Output row and the boosted
+      line, seen in Edge against the dev server's `looks` scene at 1432 and on a phone, dark and
+      light. Open: the done-when.
 - [~] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
       vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
       no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466

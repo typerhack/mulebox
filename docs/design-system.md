@@ -195,8 +195,9 @@ One radius per level, stepped by size:
 
 - `--dur-fast` for hover and press, `--dur-base` for a meter moving to a new value and a menu
   opening.
-- Only two things move by themselves: the running icon turns, and meters glide. With reduced
-  motion the icon stands still and values change at once. Nothing fades in on load.
+- Only three things move by themselves: the running icon turns, meters glide, and the cursor
+  after a fresh output line blinks (`--dur-base` times 6, M33.9). With reduced motion the icon
+  stands still, the cursor does not blink and values change at once. Nothing fades in on load.
 
 ## Icons
 
@@ -248,6 +249,15 @@ Drawn in the specimen, in both themes:
   and a warning icon take `--status-warning` and the line says "No bytes for 75 s"; the open
   track stays as it is. It is not load: one solid fill in both meter styles, and no warning at
   80% (`web/src/features/jobs/DownloadMeter.tsx`).
+- Output row on a running card with no progress bar (the user's pick, 2026-12-15, option A of
+  [design-system/m33/live-card.html](design-system/m33/live-card.html); M33.9): under Cores, in the
+  meters' three columns, "Output", the last line the job printed (redacted, in code, cut with an
+  ellipsis) and how long ago, counting up each second. A line under 10 s old has a cursor
+  blinking after it in `--status-running`; from 30 s on the line takes `--text-3` and the age
+  `--text-2`. On a card under 27.5rem wide the line takes a row of its own and wraps. A count with
+  no total keeps its line and has the Output row too. A boosted job whose node has a core free
+  says above it, with the zap: "Boosted, using what it asks", its cores of the node's, "with
+  cores free beside it" (`web/src/features/jobs/OutputRow.tsx`).
 - Warning strip (amber) and danger strip (red), each with its fix.
 - Notices in one place (the user's picks, 2026-12-11, of
   [design-system/m33/notices.html](design-system/m33/notices.html): a panel from a mark, two marks

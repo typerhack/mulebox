@@ -204,6 +204,7 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     job_id, ids = run_job()
     api.handle(store, staging, request("heartbeat", lease="worker", **ids,
                                        activity={"job_cpu_pct": 310.0, "idle_s": 0.0,
+                                                 "output_idle_s": 4.0, "last_line": "ok 12",
                                                  "download": {"what": "image", "done_bytes": 5}}),
                NOW)
     with store.write() as conn:
@@ -214,7 +215,8 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     rows = {row["job_id"]: row for row in data.queue_jobs(NOW)}
     doing = rows.pop(job_id)["doing"]
     assert doing.pop("download")["done_bytes"] == 5
-    assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0, "progress": None}
+    assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0, "last_line": "ok 12",
+                     "output_at": NOW - 4.0, "progress": None}
     assert ["doing" in row for row in rows.values()] == [False]
 
 
