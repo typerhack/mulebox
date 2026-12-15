@@ -18,9 +18,11 @@ import { openNotices } from "../../state/notices";
 import { WithCode } from "../../ui/Code";
 import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
+import { cx } from "../../ui/cx";
 import { Status } from "../../ui/Status";
 import { Branch, Elapsed, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
 import { DownloadMeter } from "./DownloadMeter";
+import { DragHandle, useDrag } from "./DragOrder";
 import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
@@ -133,15 +135,20 @@ const BackInLine = ({ job }: { job: Job }) => (job.retries ? (
 
 export function WaitRow({ job, total, machineCount }: { job: Job; total: number; machineCount: number | null }) {
   const pauses = pausesOf(useQueue());
+  const drag = useDrag();
   if (isHold(job)) return <HoldRow job={job} total={total} />;
   const held = Boolean(job.held_by?.length);
   const reason = held ? null : waitReason(job, machineCount);
   const paused = Boolean(pausedBy(job, pauses));
+  const lifted = drag?.held?.id === job.job_id;
   return (
-    <li className="wait-row min-w-0 border-b border-line py-2">
-      {job.position
-        ? <span aria-label={`Position ${job.position}`} className="num min-w-4 text-right font-mono text-sm text-ink-2">{job.position}</span>
-        : <Status state={stateOf(job)} iconOnly />}
+    <li className={cx("wait-row min-w-0 border-b border-line py-2", lifted && "wait-held", drag?.busy === job.job_id && "opacity-60")}>
+      <span className="inline-flex items-center gap-1">
+        <DragHandle job={job} />
+        {job.position
+          ? <span aria-label={`Position ${job.position}`} className="num min-w-4 text-right font-mono text-sm text-ink-2">{job.position}</span>
+          : <Status state={stateOf(job)} iconOnly />}
+      </span>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
         <JobName job={job} /><Branch name={job.branch} /><Source job={job} className="text-sm text-ink-2" />
         <BackInLine job={job} />

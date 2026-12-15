@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.128.0 - 2026-12-15 - minor
+- M33.5: drag a waiting row to its place (the user's pick, option A of design-system/m33/drag-order.html): a handle at the row's left, the row held where it would land, the start column showing what the move would change, a row not boosted kept under the boosted ones, Space, arrows and Escape by keyboard; the drop sends the arrows' own moves and says the new place and start
+- GET /api/queue/preview (dashboard/order_api.py, estimates.preview): every waiting row's start as if a held row stood at a place, played by the coordinator's own estimate; nothing moves
+- the dev server answers the preview, for the `starts` scene
+
 ## 1.127.0 - 2026-12-15 - minor
 - M16.13: the dashboard says when each waiting job starts (the user's pick, option A of design-system/m16/start-estimate.html): a "Starts in about" column first of the row's figures, its end as the tip, "not known" with who ahead has no known end, "when resumed" for a paused job
 - a GitHub run likely to be cancelled says by how much it passes its limit, with Boost and what it would change; the node's choices (boost, another node free now, GitHub's runners) lead the three dots, and the job's page has "When it starts" and "Start sooner"

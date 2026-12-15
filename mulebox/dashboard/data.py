@@ -101,6 +101,14 @@ class DashboardData:
                  **({"retries": job["retries"]} if job.get("retries") else {})}
                 for job, pos in rows]
 
+    def start_preview(self, job_id: str, place: int, now: float) -> dict[str, Any] | None:
+        """Every waiting row's estimate as if `job_id` stood at `place` (dashboard/estimates.py);
+        None when the job does not wait in line."""
+        with self.store.read() as conn:
+            found = estimates.preview(conn, line.read(conn, now), job_id, place, now,
+                                      self.cluster_slots)
+        return None if found is None else {"estimates": found}
+
     def pauses(self, now: float) -> list[dict[str, Any]]:
         """Every pause in force, whole-node stops first (coordinator/pauses.py)."""
         with self.store.read() as conn:

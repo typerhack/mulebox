@@ -787,8 +787,11 @@ work); M33.4 also asks Sol.
       deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
       shows the same order.
       Mockups 2026-12-13 (1.116.1): design-system/m33/drag-order.html, options A to C, Fable's
-      pick A (a handle, a gap and start times while held). Picked 2026-12-15 (the user): A. Open:
-      its build, the done-when.
+      pick A (a handle, a gap and start times while held). Picked 2026-12-15 (the user): A. Built
+      2026-12-15 (1.128.0), with tests: the handle, the held row where it lands, the starts it
+      would change (the node's own estimate, asked as the row moves), the boosted rows' limit,
+      the keyboard, the arrows' moves on the drop; seen in Edge against the dev server's `starts`
+      scene, by pointer and by keyboard. Open: the done-when.
 - [~] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
       (out of step, pauses, storage asks, holds) is a strip under the header, stacking as they grow.
       In their place something like a notification center: a mark in the header with a count and
