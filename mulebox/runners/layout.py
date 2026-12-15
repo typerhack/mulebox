@@ -31,6 +31,7 @@ HOOKS = {"started": "ACTIONS_RUNNER_HOOK_JOB_STARTED",
 ENV_FILE = ".env"
 META_FILE = ".mulebox-runner.json"
 RESERVATION_FILE = ".mulebox-reservation"
+JIT_INFO = ".mulebox-jit.json"  # jit_files.INFO: a just-in-time runner's folder (M16.12)
 HOOK_SCRIPT = """#!/bin/sh
 # Installed by `mulebox runner add`: GitHub job-{kind} hook (reserves the build slot).
 exec "$HOME/.mulebox/bin/mulebox" runner-hook {kind}
@@ -154,11 +155,12 @@ def read_meta(folder: Path) -> dict[str, Any]:
 
 
 def runner_folders(paths: NodePaths) -> list[Path]:
-    """Runner folders (hidden temporary folders skipped), sorted by name."""
+    """Runner folders (hidden temporary folders and just-in-time runners' skipped), by name."""
     if not paths.runners.is_dir():
         return []
     return sorted(p for p in paths.runners.iterdir()
-                  if p.is_dir() and not p.is_symlink() and not p.name.startswith("."))
+                  if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")
+                  and not (p / JIT_INFO).exists())
 
 
 def is_busy(folder: Path) -> bool:

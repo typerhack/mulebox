@@ -56,7 +56,7 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
     agent.recover()
     agent.check_now(agent.clock())  # its own health, before it claims (agent_health.py)
     places = PlaceKeeper(node.name, link, paths)  # isolated runners: a container per CI job
-    github = GhWatch(node.name, link, paths)  # GitHub's queue for jit and once runners (M16.12)
+    github = GhWatch(node.name, link, paths, services)  # GitHub's queue for jit and once runners (M16.12)
     LOG.info("worker %s ready (%d slot(s))", node.name, node.slots)
     while not stop.is_set():
         try:

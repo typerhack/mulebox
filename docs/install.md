@@ -483,15 +483,22 @@ mulebox runner register --repo alice/example-app --cores 6 --memory 8GB   # at r
 
 **How a runner takes GitHub's jobs** (M16.12, being built). GitHub's time limit
 (`timeout-minutes`) counts from when a runner accepts a job, so a run that then waits for a slot
-uses its limit up. `mulebox runner mode <runner> listen|jit|once` sets the way: `listen`, the
-default, is today's; `jit` (a repository whose admin the node's `gh` is) and `once` (one whose
-admin you are not) will have the runner take a job only once the line has room, so the run waits
-in GitHub's queue, where its limit does not count. Built so far: watch only. A `jit` or `once`
-runner still listens as before, and its queued jobs show in `mulebox queue` under "Waiting in
-GitHub's queue".
+uses its limit up. `mulebox runner mode <runner> listen|jit|once` sets the way:
+
+- `listen`, the default, is today's: the runner listens to GitHub all the time, and a run waits
+  for a slot in its hook, where its limit counts.
+- `jit`, for a repository whose admin the node's `gh` is: the runner's service is stopped, its
+  queued jobs stand in mulebox's line where GitHub put them, and once the line has room for one
+  the node makes a just-in-time runner for it (a folder beside the runner, its programs
+  hard-linked). GitHub gives that runner one job and removes it after; one given no job in 90 s
+  is deleted. The run waits in GitHub's queue, where its limit does not count.
+- `once`, for a repository whose admin you are not: being built; for now it listens as `listen`.
+
+Their queued jobs show in `mulebox queue` under "Waiting in GitHub's queue". Before you go back
+to a mulebox older than 1.124.0, set the runner to `listen` again.
 
 ```sh
-~/.mulebox/bin/mulebox runner mode build-1-example-app once
+~/.mulebox/bin/mulebox runner mode build-1-example-app jit
 ```
 
 It sets `npm_config_cache`, `pnpm_config_store_dir`, `COMPOSER_CACHE_DIR`, `PIP_CACHE_DIR` and

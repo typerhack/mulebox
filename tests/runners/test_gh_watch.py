@@ -17,12 +17,13 @@ def runner(paths, name, **meta):
 
 
 class Link:
-    def __init__(self, features=("github-queue",)):
-        self.sent, self.features = [], list(features)
+    def __init__(self, features=("github-queue",), grants=()):
+        self.sent, self.features, self.grants = [], list(features), list(grants)
 
     def call(self, msg):
         self.sent.append(msg)
-        return Message(MessageType.GH_QUEUE_OK, msg.request_id, {"features": self.features})
+        return Message(MessageType.GH_QUEUE_OK, msg.request_id,
+                       {"features": self.features, "grants": self.grants})
 
 
 class Poller:
@@ -41,8 +42,8 @@ def test_only_jit_and_once_runners_are_watched(paths):
     runner(paths, "a")
     runner(paths, "b", mode="once")
     runner(paths, "c", mode="jit", isolated=True)
-    assert list(gh_watch.watched(paths)) == ["alice/app"]
-    assert gh_watch.watched(paths)["alice/app"][0][-1] == "mulebox"
+    [found] = gh_watch.watched(paths)["alice/app"]
+    assert (found.name, found.mode, found.labels[-1]) == ("b", "once", "mulebox")
 
 
 def test_a_round_sends_the_jobs_that_fit_once_per_poll(paths):
@@ -77,7 +78,7 @@ def test_an_older_coordinator_is_asked_again_only_after_an_hour(paths):
 def test_mode_is_kept_and_isolated_runners_refuse_it(paths):
     runner(paths, "a")
     runner(paths, "i", isolated=True)
-    runner_mode.set_mode(paths, "a", "jit")
+    runner_mode.set_mode(paths, "a", "jit", admin=lambda repo: (True, "private"))
     assert runner_mode.of(layout.read_meta(paths.runners / "a")) == "jit"
     with pytest.raises(RunnerUsageError):
         runner_mode.set_mode(paths, "i", "once")
@@ -85,3 +86,61 @@ def test_mode_is_kept_and_isolated_runners_refuse_it(paths):
         runner_mode.set_mode(paths, "a", "sometimes")
     with pytest.raises(RunnerUsageError):
         runner_mode.set_mode(paths, "missing", "once")
+
+
+class Services:
+    def runner_start(self, name, folder):
+        pass
+
+    def runner_stop(self, name):
+        pass
+
+
+def test_a_jit_runner_is_named_once_grants_are_known_and_a_grant_makes_its_runner(paths, monkeypatch):
+    runner(paths, "j", mode="jit", size={"cores": 2})
+    made = []
+    monkeypatch.setattr(gh_watch.jit_host, "make", lambda *a, **k: made.append(a[2:5]))
+    monkeypatch.setattr(gh_watch.jit_host, "tend", lambda *a, **k: None)
+    link = Link(features=("github-queue", "github-grants"),
+                grants=[{"job_id": "job-1", "runner": "j", "repo": "alice/app"}])
+    clock = [0.0]
+    watch = GhWatch("build-1", link, paths, Services(), poller=Poller([JOB]), clock=lambda: clock[0])
+    watch.sync()
+    assert "runner" not in link.sent[0].body["jobs"][0]  # grants not yet known
+    clock[0] = gh_watch.POLL_S
+    watch.sync()
+    assert link.sent[1].body["jobs"][0]["runner"] == "j"
+    assert link.sent[1].body["jobs"][0]["size"] == {"cores": 2}
+    assert made == [("j", "job-1", "alice/app")] * 2
+
+
+def test_a_runner_that_could_not_be_made_gives_its_slot_back_and_rests(paths, monkeypatch):
+    runner(paths, "j", mode="jit")
+    def refuse(*a, **k):
+        raise gh_watch.MuleboxError("not an admin")
+    monkeypatch.setattr(gh_watch.jit_host, "make", refuse)
+    monkeypatch.setattr(gh_watch.jit_host, "tend", lambda *a, **k: None)
+    link = Link(features=("github-queue", "github-grants"),
+                grants=[{"job_id": "job-1", "runner": "j", "repo": "alice/app"}])
+    clock = [0.0]
+    watch = GhWatch("build-1", link, paths, Services(), poller=Poller([JOB]), clock=lambda: clock[0])
+    watch.grants_known = True
+    watch.sync()
+    assert [m.type for m in link.sent] == [MessageType.GH_QUEUE, MessageType.RELEASE]
+    clock[0] = gh_watch.POLL_S
+    link.grants = []
+    watch.sync()
+    assert "runner" not in link.sent[-1].body["jobs"][0]
+
+
+def test_jit_mode_needs_an_admin_and_stops_the_service(paths):
+    runner(paths, "a")
+    calls = []
+    services = type("S", (), {"runner_stop": lambda self, n: calls.append(("stop", n)),
+                              "runner_start": lambda self, n, f: calls.append(("start", n))})()
+    with pytest.raises(RunnerUsageError):
+        runner_mode.set_mode(paths, "a", "jit", services, admin=lambda repo: (False, "public"))
+    assert calls == [] and runner_mode.of(layout.read_meta(paths.runners / "a")) == "listen"
+    runner_mode.set_mode(paths, "a", "jit", services, admin=lambda repo: (True, "private"))
+    runner_mode.set_mode(paths, "a", "listen", services)
+    assert calls == [("stop", "a"), ("start", "a")]

@@ -36,11 +36,12 @@ class JitRunner:
     config: str
 
 
-def create(repo: str, name: str, labels: Sequence[str], run: GhRun = run_gh) -> JitRunner:
+def create(repo: str, name: str, labels: Sequence[str], run: GhRun = run_gh,
+           base: Sequence[str] = BASE_LABELS) -> JitRunner:
     argv = ["gh", "api", "-X", "POST",
             f"repos/{check_repo(repo)}/actions/runners/generate-jitconfig",
             "-f", f"name={name}", "-F", "runner_group_id=1", "-f", "work_folder=_work"]
-    for label in dict.fromkeys([*BASE_LABELS, *labels]):
+    for label in dict.fromkeys([*base, *labels]):
         argv += ["-f", f"labels[]={label}"]
     proc = run(argv)
     try:
