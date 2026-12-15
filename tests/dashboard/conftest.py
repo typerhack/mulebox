@@ -163,6 +163,9 @@ class FakeCanceller:
                             {"keeps": []} if kind is MessageType.STORAGE_KEEP_OK
                             else {"group": "grp-1", "nodes": ["build-1"], "done": False})
 
+    async def gate(self, body):
+        return self._answer(body, MessageType.GATE_OK, {"project": body.get("project"), "mode": "standard", "from": "project", "changes": []})
+
     async def queue_rules(self, body):
         return self._answer(body, MessageType.QUEUE_RULES_OK, {"rules": body.get("rules", {})})
 
