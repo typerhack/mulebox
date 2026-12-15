@@ -2524,6 +2524,9 @@ of a newer release (not 30), sooner for a critical security update. The 14-day r
 runners is not in GitHub's docs as read on 2026-12-15: to be seen before the keep-alive relies on
 it. Build order: the poll and waiting rows (watch only), then `jit` on an admin repository, then
 `once`.
+Tried 2026-12-15 with the node's `gh`: a conditional request (`If-None-Match` with the list's
+ETag) on a repository's queued runs answered 304 three times with the rate limit's remaining count
+unchanged, so an unchanged poll is free, as Fable asked to check.
 
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when

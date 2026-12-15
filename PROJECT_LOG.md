@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.12 - 2026-12-15 - patch
+- Design: M16.12's poll checked on GitHub, a 304 on an unchanged list of queued runs costs nothing against the rate limit
+
 ## 1.122.11 - 2026-12-15 - patch
 - Design: M16.12 changed by the owner after Fable's and Astra's opinions on what GitHub supports (`--once` warned as going away, just-in-time runners admin-only): three runner modes, `jit` for admin repositories, `once` opt-in for a developer's, `listen` the default and fallback
 
