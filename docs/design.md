@@ -823,6 +823,15 @@ said), within 24 hours; each answer is kept in `gate_answers` (schema 43) with t
 command writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever the answer. Allowed
 to the owner, LAN devices and workers (a CI job on the node's runner); not from away.
 
+Found 2026-12-15 on the node with the drill repository's real pull request: the job could not
+find `mulebox` (the runner's PATH is the one it was configured with) and, once found, asked
+through a dev machine's client config, which a node lacks. Fixed 1.122.5: the started hook, once
+the job is let in, adds `~/.mulebox/bin` to `$GITHUB_PATH` (the runner hands hooks the job's
+file commands), and `passed` asks through the node's own link (worker/commands.py `open_link`,
+the worker role being allowed `passed`) when there is no client config. The workflow's heavy job
+takes `!cancelled()`, so a gate job that fails still runs it. An isolated runner's container has
+no mulebox and no way to the node: its question goes through the place's own channel, next.
+
 The question job is recognised by its id, `mulebox-gate` (the owner's decision, 2026-12-13;
 coordinator/gate_job.py): its run's slot takes its node's quick place from its first run,
 whatever the order mode and however many jobs wait, unless the node drains, holds slots or

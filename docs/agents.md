@@ -439,7 +439,7 @@ the full run succeeded, as GitHub counts a skipped job as passed:
             run: mulebox passed check
       test:
         needs: mulebox-gate
-        if: needs.mulebox-gate.outputs.passed != 'true'
+        if: ${{ !cancelled() && needs.mulebox-gate.outputs.passed != 'true' }}
         runs-on: [self-hosted, mulebox]
         steps: ...                      # the heavy job that equals `mulebox check`
       ci-done:
@@ -457,7 +457,12 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   files, and none of the commit's files left out of what ran. A related run, a `--fewer-tests`
   pass, a rerun from a stage and a shard never count.
 - It writes `passed=true|false` to `$GITHUB_OUTPUT` and always exits 0: a no, a doubt or an
-  error means CI runs as before. `--json` prints the answer.
+  error means CI runs as before. `--json` prints the answer. `!cancelled()` on the heavy job
+  keeps that true when the gate job itself fails (a runner with no mulebox): it runs in full.
+- On the node's runner, mulebox is on the job's PATH (the started hook adds `~/.mulebox/bin`,
+  1.122.5) and asks through the node's own link, as no client config is there. Not yet on an
+  isolated runner (a container with no mulebox inside): there the answer is always no, and
+  every job runs.
 - Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
   deploy) keep no condition and always run. A pull request checks out the branch merged with
   today's main, so a moved main gives other files and the answer no.

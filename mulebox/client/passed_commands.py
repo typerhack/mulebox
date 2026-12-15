@@ -22,7 +22,7 @@ from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.guard import UsageError
 from mulebox.client.job_body import job_env, job_request
 from mulebox.client.remote import request
-from mulebox.common.config import ProjectConfig
+from mulebox.common.config import ProjectConfig, client_config_path, node_config_path
 from mulebox.common.config_jobs import for_job
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
@@ -57,12 +57,25 @@ def _run_url() -> str | None:
     return f"{server}/{repo}/actions/runs/{run}" if server and repo and run else None
 
 
+def link() -> Any:
+    """The coordinator: the client's on a dev machine; on a node with no client config (a CI job
+    on its runner), the node's own link, as the runner's hooks use (a worker may ask PASSED)."""
+    if client_config_path().exists() or not node_config_path().exists():
+        return connect()
+    from mulebox.common.config import load_node_config
+    from mulebox.worker.commands import open_link
+    from mulebox.worker.paths import NodePaths
+
+    node = load_node_config(None)
+    return open_link(node, NodePaths.from_config(node.roots))
+
+
 def ask(project: ProjectConfig, name: str, root: Path) -> dict[str, Any]:
     body, why = question(project, name, root)
     if body is None:
         return {"passed": False, "why": why, "job_id": None}
     try:
-        reply = connect().call(request(MessageType.PASSED, **body))
+        reply = link().call(request(MessageType.PASSED, **body))
     except MuleboxError as exc:
         return {"passed": False, "why": f"the node could not answer ({exc})", "job_id": None}
     return {"passed": reply.body.get("passed") is True, "why": str(reply.body.get("why") or ""),
