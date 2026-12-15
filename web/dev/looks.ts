@@ -1,7 +1,9 @@
 // The `looks` scene for `npm run dev` (MULEBOX_MOCK_SCENE=looks): a running job in each
 // verdict of "A job that looks stuck" (docs/design.md), with the coordinator's sentences:
 // working (nothing shown), slow, waiting on purpose, asking for input and stuck, and a job
-// with no verdict at all. One waits behind them.
+// with no verdict at all. One waits behind them. With M33.9's Output row: a job writing a line
+// every 2 s with no CPU, the same boosted, a count with no total, and the quiet ones' last lines
+// aged with them (looksTick moves the writers' lines on).
 
 import { job, type MockJob } from "./fixtures.ts";
 
@@ -27,6 +29,7 @@ export function looksScene() {
       looks: { verdict: "slow", stage: "toolchain", last_line: "Downloading node-v22.tar.xz", limit_s: 120,
                text: "Downloading slowly: 12 KB/s, 41 MB of 300 MB of node-v22.tar.xz. Nothing else has moved for 3m." } }),
     run("C07E55", "build-1", 581, { project: "example-api", job: "integration", branch: "main", usual_s: 720,
+      doing: { stage: "command", cpu_pct: 0, last_line: "Retrying in 60 s (attempt 3 of 5)", output_at: now() - 240 },
       looks: quiet("waiting", 240, "command", "Retrying in 60 s (attempt 3 of 5)",
                    "Quiet for 4m, but its last line says it is waiting: \"Retrying in 60 s (attempt 3 of 5)\".") }),
     run("D2A771", "build-2", 172, { project: "example-site", job: "build", branch: "chore/scaffold", client_os: "Linux", usual_s: 60,
@@ -34,10 +37,31 @@ export function looksScene() {
       looks: quiet("asking", 150, "setup", "Overwrite existing files? [y/N]",
                    "Waiting for an answer it will never get, for 2m 30s: \"Overwrite existing files? [y/N]\". Cancel it and make the command non-interactive.") }),
     run("E93B21", "build-2", 331, { job: "migrate", branch: "feature/orders-table", usual_s: 40,
+      doing: { stage: "command", cpu_pct: 0, last_line: "Running migrations...", output_at: now() - 310 },
       looks: quiet("stuck", 310, "command", "Running migrations...",
                    "Looks stuck: no output, no CPU, no I/O for 5m 10s in stage command. Last line: \"Running migrations...\". Look at its log or cancel it.") }),
     run("F5C310", "build-2", 20, { project: "example-worker", branch: "chore/deps", doing: { stage: "images", cpu_pct: 90 } }),
+    run("G0A711", "build-1", 215, { project: "example-clinic", job: "guards", branch: "fix/path-guards", usual_s: 300,
+      doing: { stage: "command", cpu_pct: 0, writes: "guards/path.sh" } }),
+    run("H1B822", "build-1", 215, { project: "example-clinic", job: "guards", branch: "fix/upload-guards", usual_s: 300, boost: true,
+      doing: { stage: "command", cpu_pct: 40, writes: "guards/upload.sh" } }),
+    run("J7C933", "build-2", 300, { project: "example-web", job: "run", branch: "feat/ui-tests", usual_s: null,
+      doing: { stage: "command", cpu_pct: 180, writes: "src/features/jobs/OutputRow.test.tsx with a very long name that goes past the card",
+               progress: { pct: null, source: "count", runner: "vitest", done: 466, total: null,
+                           text: "466 tests so far, nothing earlier to measure against", whole: null } } }),
   ];
   const queued: MockJob[] = [job("W00001", { section: "queued", can_run_on: ["build-1", "build-2"], needs: [], project: "docs-site", job: "build" })];
-  return { running, queued, machines: { "build-1": { slots: 3, state: "busy" }, "build-2": { slots: 3, state: "busy" } } };
+  return { running, queued, machines: { "build-1": { slots: 5, state: "busy" }, "build-2": { slots: 5, state: "busy" } } };
+}
+
+// The writers print a line every tick: "ok N - <file>", with its time.
+let line = 0;
+export function looksTick(running: MockJob[]) {
+  line += 1;
+  for (const row of running) {
+    const doing = row.doing as { writes?: string; last_line?: string; output_at?: number } | undefined;
+    if (!doing?.writes) continue;
+    doing.last_line = `ok ${line} - ${doing.writes}`;
+    doing.output_at = now();
+  }
 }

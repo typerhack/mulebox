@@ -4,11 +4,33 @@
   /* A card's meters: labels wide enough for Progress, and one number column, so the bars line
      up and "about 45%" fits beside "3.2". */
   .job-card { --meter-label: 8ch; }
+  .job-body { container-type: inline-size; }
   .job-card .meter-row { grid-template-columns: var(--meter-label) minmax(0, 1fr) 9ch; }
   /* An estimate fills soft with an outline; the runner's own count fills solid. */
   .meter.meter-est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
   .meter.meter-tall { height: calc(var(--spacing-meter) * 2); }
   .progress-src { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+
+  /* A card with no progress bar: its last output line in the meters' columns (M33.9, option A of
+     design-system/m33/live-card.html). A fresh line has a cursor after it, as in a terminal; a
+     quiet one dims. On a narrow card (the mockup's 440 wide) the line takes a row of its own. */
+  .output-row { display: grid; grid-template-columns: var(--meter-label, 8ch) minmax(0, 1fr) 9ch;
+    gap: 0 var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+  .output-row > :first-child { color: var(--text-2); }
+  .output-last { display: flex; min-width: 0; align-items: baseline; color: var(--text-1); }
+  .output-last > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .output-last.old { color: var(--text-3); }
+  .output-cursor { flex: none; display: inline-block; width: 0.6em; height: 1.1em; margin-left: var(--space-1);
+    align-self: flex-end; background: var(--status-running);
+    animation: output-blink calc(var(--dur-base) * 6) steps(2, jump-none) infinite; }
+  .output-ago { text-align: right; font-weight: 500; }
+  .output-ago.old { color: var(--text-2); font-weight: 400; }
+  @container (max-width: 27.5rem) {
+    .output-row { grid-template-columns: var(--meter-label, 8ch) minmax(0, 1fr); }
+    .output-row .output-last { grid-column: 1 / -1; grid-row: 2; }
+    .output-row .output-last > code { white-space: normal; overflow-wrap: anywhere; }
+  }
+  @media (prefers-reduced-motion: reduce) { .output-cursor { animation: none; } }
 
   .progress-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
   .progress-big > b { font: 600 var(--text-display)/1 var(--font-ui); font-variant-numeric: tabular-nums; }
@@ -52,3 +74,5 @@
   .stage-times tr[data-state="next"] th[scope="row"] { color: var(--text-3); }
   .stage-times tr[data-state="done"] .mark { color: var(--meter-fill); }
 }
+
+@keyframes output-blink { to { opacity: 0; } }
