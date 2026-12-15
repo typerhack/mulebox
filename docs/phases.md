@@ -216,8 +216,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       `once` (opt-in, where the owner is only a developer), `listen` (today's, the default and
       fallback). Step 1 built 1.123.0 (the poll and waiting rows, watch only), seen 2026-12-15 on
       the node: with the drill runner in `once` and busy, a second run showed in `mulebox queue`
-      under "Waiting in GitHub's queue" within 20 s and left when the runner took it. Open: step
-      2, `jit` on an admin repository; then `once`, docs, the skill.
+      under "Waiting in GitHub's queue" within 20 s and left when the runner took it. Step 2,
+      `jit`, built 1.124.0 (Sol's review fixed 1.124.2), seen 2026-12-15 on the node: with the
+      node held, a drill run of `timeout-minutes: 1` waited 2m 13s in GitHub's queue (created
+      11:03:42, started 11:05:55), got a just-in-time runner 3 s after the hold ended, ran and
+      passed; the runner (2.339.0, no self-update) ended, its folder and unit gone 90 s later.
+      Open: `once`, docs and the website, the skill; the done-when (a 30-minute limit).
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs

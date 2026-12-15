@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.124.3 - 2026-12-15 - patch
+- Roadmap: M16.12 step 2 seen on the real node, a drill run of a 1-minute limit waiting 2m 13s in GitHub's queue and then passing on its own just-in-time runner, cleaned up after
+
 ## 1.124.2 - 2026-12-15 - patch
 - CI: two tests that failed on a slow runner made steady: the dashboard's health notice read "checked 21 s ago" when a second passed between building its node and drawing it (the page's clock now held still), and the redaction speed check allowed 3 s where a busy runner took 3.5 s (now 15 s, still far below what runaway backtracking takes)
 
