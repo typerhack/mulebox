@@ -481,9 +481,10 @@ run starts only where it fits and sized jobs leave it room; it counts from the n
 mulebox runner register --repo alice/example-app --cores 6 --memory 8GB   # at registration
 ```
 
-**How a runner takes GitHub's jobs** (M16.12, being built). GitHub's time limit
-(`timeout-minutes`) counts from when a runner accepts a job, so a run that then waits for a slot
-uses its limit up. `mulebox runner mode <runner> listen|jit|once` sets the way:
+**How a runner takes GitHub's jobs.** GitHub's time limit (`timeout-minutes`) counts from when a
+runner accepts a job, so a run that then waits for a slot uses its limit up. `mulebox runner mode
+<runner> listen|jit|once` sets the way (in full, with how to pick:
+[How GitHub runners work](github-runners.md)):
 
 - `listen`, the default, is today's: the runner listens to GitHub all the time, and a run waits
   for a slot in its hook, where its limit counts.

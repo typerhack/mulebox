@@ -273,14 +273,46 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Confirm**: the run's log on GitHub has the `waiting for a build slot` lines before its first
   step; `grep -n timeout-minutes .github/workflows/*.yml` shows the limit on the job, beside
   `runs-on` naming `self-hosted` or `mulebox`.
-- **Fix**: put the limit on the long steps (`timeout-minutes:` under each such step) and leave the
-  job's at GitHub's 360-minute default, or set the job's to cover the wait (as long as the
+- **Fix**: on a host runner, set it to `jit` (you are the repository's admin) or `once` (you are
+  not), so the run waits in GitHub's queue, where the limit does not count
+  ([How GitHub runners work](github-runners.md)). Or put the limit on the long steps
+  (`timeout-minutes:` under each such step) and leave the job's at GitHub's 360-minute default, or set the job's to cover the wait (as long as the
   runner's `MULEBOX_HOOK_TIMEOUT_MIN`, 120 minutes unless the node sets it) plus the run. Then rerun the cancelled run.
 - **Who**: the user, as the workflow is theirs; an agent proposes the change and makes it only
   when asked.
 - **Isolated runners** (`runner add --isolated`): the run's log on GitHub says `waiting for the
   node's answer; GitHub's time limit counts this wait`, in general words, as do `mulebox status`
   and `mulebox queue`: the node never reads an isolated run's files, so it cannot name the limit.
+
+### A runner in `jit` or `once` mode takes no job: the run stays `Queued` on GitHub
+- **What you see**: on GitHub the run says "Waiting for a runner to pick up this job"; `mulebox
+  queue` lists it under `Waiting in GitHub's queue`, and its row in the line stays waiting, or no
+  such heading shows at all.
+- **Why**: in these modes the runner's own service is stopped on purpose, and the node starts a
+  runner only once the line grants the run a slot. So: the line is full or held (the row's
+  `waiting:` line says why); or the node cannot read the repository's queue (`gh` signed out, or
+  near its rate limit: the worker pauses its polls and says so); or the runner could not be made
+  (`jit` without admin rights), which rests that runner 5 minutes; or the node runs a mulebox older
+  than the mode (1.124.0 for `jit`, 1.125.0 for `once`), which starts nothing on a grant.
+- **Confirm**: `mulebox queue` for the row's `waiting:` line; on the node, `mulebox service logs
+  worker | grep -E "gh_watch|jit_host|once_host"` for `not read`, `no runner for slot` or `listens
+  again`; `mulebox runner list` for the runner's mode; `mulebox --version` on the node.
+- **Fix**: wait for room, or move or boost the row like any job; sign the node's `gh` in again
+  (`gh auth login` on the node); for `jit`, the node's `gh` must be an admin of the repository,
+  else use `once`; before going back to an older mulebox, `mulebox runner mode <runner> listen`.
+- **Who**: the user for `gh` and the mode; an agent may read the queue and logs and propose.
+
+### A runner in `once` mode is back in `listen` by itself
+- **What you see**: `mulebox runner list` shows the runner `running` (listening) where you set
+  `once`; the worker's log says `listens again (mode listen)` with why.
+- **Why**: a `--once` round failed before any job: GitHub dropped `--once`, removed the runner, or
+  refused its version; or the runner is newer than any mulebox tried `--once` with. mulebox puts it
+  back in `listen` so CI keeps running; only its time limit counts the wait again.
+- **Confirm**: `mulebox service logs worker | grep "listens again"` on the node.
+- **Fix**: a newer mulebox may know the runner's version; `mulebox runner mode <runner> once` tries
+  again. If GitHub dropped `--once`, ask the repository's admin for a way to make just-in-time
+  runners ([How GitHub runners work](github-runners.md#which-one-to-pick)), or keep `listen`.
+- **Who**: the user.
 
 ### Two boosted jobs run at once on one node
 - **What you see**: `mulebox queue` shows two jobs `running, boosted` on the same node, at least

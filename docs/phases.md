@@ -221,7 +221,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       node held, a drill run of `timeout-minutes: 1` waited 2m 13s in GitHub's queue (created
       11:03:42, started 11:05:55), got a just-in-time runner 3 s after the hold ended, ran and
       passed; the runner (2.339.0, no self-update) ended, its folder and unit gone 90 s later.
-      Open: `once`, docs and the website, the skill; the done-when (a 30-minute limit).
+      Step 3, `once`, built 1.125.0 (Sol's review 1.125.1, Astra's 1.125.2), not yet seen on
+      the node (it lost power). Docs and the website 1.125.3: docs/github-runners.md, a guide page
+      on the site, troubleshooting entries. Open: the skill; `once` on the node; the done-when.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
