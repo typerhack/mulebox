@@ -121,3 +121,35 @@ def test_once_needs_systemd(paths, folder):
 
     with pytest.raises(runner_mode.RunnerUsageError):
         runner_mode.set_mode(paths, NAME, "once", Launchd())
+
+
+def test_a_reservation_file_a_crash_left_does_not_keep_an_idle_round(paths, folder):
+    services, link = Services(), Link()
+    (folder / layout.RESERVATION_FILE).write_text("job-old\n")
+    once_host.start(paths, services, NAME, "job-1", clock=lambda: 100.0)
+    once_host.tend(paths, services, link, clock=lambda: 100.0 + once_host.NO_JOB_S)
+    assert ("once_stop", NAME) in services.calls and round_of(folder) is None
+
+
+def test_a_stop_that_fails_keeps_the_slot(paths, folder):
+    class Stuck(Services):
+        def once_stop(self, name):
+            raise once_host.ServiceError("still runs")
+
+    services, link = Stuck(), Link()
+    once_host.start(paths, services, NAME, "job-1", clock=lambda: 100.0)
+    once_host.tend(paths, services, link, clock=lambda: 100.0 + once_host.NO_JOB_S)
+    assert round_of(folder) is not None and link.sent == []
+
+
+def test_a_round_stopped_by_the_worker_is_no_failure(paths, folder):
+    services, link = Services(active=False, status=143), Link()
+    once_host.start(paths, services, NAME, "job-1", clock=lambda: 100.0)
+    once_host.tend(paths, services, link, clock=lambda: 110.0)
+    assert runner_mode.of(layout.read_meta(folder)) == "once"
+
+
+def test_a_round_still_ending_keeps_the_next_grant_waiting(paths, folder):
+    once_host.start(paths, Services(), NAME, "job-1")
+    with pytest.raises(once_host.RoundBusy):
+        once_host.start(paths, Services(), NAME, "job-2")

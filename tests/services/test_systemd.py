@@ -107,7 +107,7 @@ def test_a_runner_is_an_instance_of_the_template(tmp_path):
     manager.runner_restart("app-1")
     manager.runner_stop("app-1")
     unit = "mulebox-runner@app-1.service"
-    assert [c for c in fake.joined() if "is-active" not in c] == [
+    assert [c for c in fake.joined() if "is-active" not in c and " show " not in c] == [
         "systemctl --user daemon-reload", f"systemctl --user enable --now {unit}",
         f"systemctl --user freeze {unit}",
         f"systemctl --user set-property --runtime {unit} CPUWeight=10000 IOWeight=10000",
@@ -117,3 +117,35 @@ def test_a_runner_is_an_instance_of_the_template(tmp_path):
     assert manager.runner_group("app-1") is None
     with pytest.raises(ServiceError, match="not a runner name"):
         manager.runner_start("a b", tmp_path)
+
+
+def once_shown(active):
+    def answer(argv):
+        if "show" in argv:
+            return 0, ("ActiveState=active\nExecMainStatus=0\n" if active[0]
+                       else "ActiveState=failed\nExecMainStatus=1\n")
+        return None
+    return answer
+
+
+def test_a_once_round_is_a_transient_unit_and_takes_the_runner_s_controls(tmp_path):
+    state = [True]
+    fake = FakeCommands(once_shown(state))
+    manager = SystemdServices(home=tmp_path, run=fake)
+    folder = tmp_path / ".mulebox" / "runners" / "app-1"
+    manager.once_start("app-1", folder)
+    once = "mulebox-runner-once@app-1.service"
+    assert (f"systemd-run --user --quiet --unit={once} --working-directory={folder} "
+            f"-E RUNNER_MANUALLY_TRAP_SIG=1 --property=CPUWeight=50 --property=IOWeight=50 "
+            f"--property=KillMode=mixed --property=TimeoutStopSec=5min {folder}/run.sh --once"
+            ) in fake.joined()
+    assert manager.once_state("app-1") == (True, 0)
+    manager.runner_freeze("app-1", True)
+    assert f"systemctl --user freeze {once}" in fake.joined()
+    with pytest.raises(ServiceError, match="still runs"):
+        manager.once_stop("app-1")
+    state[0] = False
+    manager.once_stop("app-1")
+    assert manager.once_state("app-1") == (False, 1)
+    manager.runner_freeze("app-1", False)
+    assert "systemctl --user thaw mulebox-runner@app-1.service" in fake.joined()

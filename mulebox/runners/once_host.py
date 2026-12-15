@@ -59,11 +59,15 @@ def grants(paths: NodePaths) -> set[str]:
             if (g := (jit_files.read(f / jit_files.ONCE) or {}).get("grant"))}
 
 
+class RoundBusy(MuleboxError):
+    """The runner's last round has not been tended yet: the grant waits, nothing failed."""
+
+
 def start(paths: NodePaths, services: Manager, name: str, grant: str, *,
           clock: Callable[[], float] = time.time) -> None:
     folder = layout.runner_dir(paths, name)
     if (folder / jit_files.ONCE).exists():
-        raise MuleboxError(f"runner {name} already has a round")
+        raise RoundBusy(f"runner {name}'s last round is still being ended")
     if not supported(services):
         raise MuleboxError("`once` runs on systemd nodes only for now")
     if not version_ok(layout.read_meta(folder)):
@@ -79,6 +83,13 @@ def start(paths: NodePaths, services: Manager, name: str, grant: str, *,
     LOG.info("runner %s takes one job (--once) for slot %s", name, grant)
 
 
+def _took(folder: Path, round_: dict[str, Any]) -> bool:
+    """Its round took a job: the hook's file names this round's grant (a file a crash left
+    names an older one), or a job process runs in the folder."""
+    held = (jit_files.read_text(folder / layout.RESERVATION_FILE) or "").strip()
+    return held == round_.get("grant") or bool(worker_pids(folder))
+
+
 def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *,
          clock: Callable[[], float] = time.time) -> None:
     if not supported(services):
@@ -89,22 +100,29 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *,
         if round_ is None:
             continue
         name = folder.name
-        if (folder / layout.RESERVATION_FILE).exists() or worker_pids(folder):
-            if not round_.get("ran"):
-                layout.write_file(paths, folder / jit_files.ONCE,
-                                  json.dumps({**round_, "ran": True}) + "\n")
-            continue
         active, status = services.once_state(name)  # type: ignore[attr-defined]
-        started = round_.get("started_at")
-        if active:
-            if not round_.get("ran") and (not isinstance(started, (int, float))
-                                          or now - started >= NO_JOB_S):
-                LOG.info("runner %s got no job in %.0f s; its round stopped", name, NO_JOB_S)
-                services.once_stop(name)  # type: ignore[attr-defined]
-                _end(paths, link, folder, round_)
+        took = round_.get("ran") or _took(folder, round_)
+        if took and not round_.get("ran"):
+            round_ = {**round_, "ran": True}
+            layout.write_file(paths, folder / jit_files.ONCE, json.dumps(round_) + "\n")
+        if not active:
+            if not took and status not in STOPPED_OK:
+                fall_back(paths, services, name, f"its `--once` round ended with {status}")
+            _end(paths, link, folder, round_)
             continue
-        if not round_.get("ran") and status not in STOPPED_OK:
-            fall_back(paths, services, name, f"its `--once` round ended with {status}")
+        started = round_.get("started_at")
+        if took or (isinstance(started, (int, float)) and now - started < NO_JOB_S):
+            continue
+        # No job in NO_JOB_S. A job GitHub hands it in the second before the stop still fails
+        # (no check closes that window; design.md, Step 3); one seen just now keeps its round.
+        if _took(folder, round_):
+            continue
+        LOG.info("runner %s got no job in %.0f s; its round stopped", name, NO_JOB_S)
+        try:
+            services.once_stop(name)  # type: ignore[attr-defined]
+        except ServiceError as exc:
+            LOG.warning("%s; its slot is kept until it ends", exc)
+            continue
         _end(paths, link, folder, round_)
 
 

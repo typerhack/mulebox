@@ -81,6 +81,7 @@ class GhWatch:
         self.grants_known = False  # the coordinator announced `github-grants`
         self.failed: dict[str, float] = {}  # runner: until when it names nothing
         self.runners: dict[str, Watched] = {}
+        self.pending: set[str] = set()  # granted to a `once` runner whose last round is ending
 
     def sync(self) -> None:
         now = self.clock()
@@ -118,8 +119,8 @@ class GhWatch:
 
     def _send(self, jobs: list[dict[str, Any]]) -> None:
         try:
-            held = sorted(jit_host.grants(self.paths) | once_host.grants(self.paths)) \
-                if self.services is not None else []
+            held = sorted(jit_host.grants(self.paths) | once_host.grants(self.paths)
+                          | self.pending) if self.services is not None else []
             reply = self.link.call(request(MessageType.GH_QUEUE, worker=self.worker, jobs=jobs,
                                            held=held))
         except (MuleboxError, OSError) as exc:
@@ -138,6 +139,7 @@ class GhWatch:
         if self.services is None:
             return
         have = jit_host.grants(self.paths) | once_host.grants(self.paths)
+        self.pending &= {str(g.get("job_id")) for g in granted if isinstance(g, dict)}
         for grant in granted:
             if not isinstance(grant, dict) or grant.get("job_id") in have:
                 continue
@@ -149,10 +151,14 @@ class GhWatch:
             try:
                 if runner.mode == runner_mode.ONCE:
                     once_host.start(self.paths, self.services, runner.name, str(grant["job_id"]))
+                    self.pending.discard(str(grant["job_id"]))
                 else:
                     jit_host.make(self.paths, self.services, runner.name, str(grant["job_id"]),
                                   str(grant.get("repo")), runner.own, os_label(), size=size)
+            except once_host.RoundBusy:
+                self.pending.add(str(grant["job_id"]))  # kept, and tried again next report
             except (MuleboxError, OSError, ValueError) as exc:
+                self.pending.discard(str(grant["job_id"]))
                 LOG.warning("no runner for slot %s of %s: %s; it names no job for %.0f s",
                             grant["job_id"], runner.name, exc, FAILED_S)
                 self.failed[runner.name] = self.clock() + FAILED_S
