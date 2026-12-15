@@ -314,6 +314,18 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   runners ([How GitHub runners work](github-runners.md#which-one-to-pick)), or keep `listen`.
 - **Who**: the user.
 
+### A free slot stays free while a job waits for its own branch, and GitHub runs wait behind it
+- **What you see**: the Jobs box shows one job running and a free slot; the first waiting row
+  says `<job> is running on this branch`; GitHub runs and agent jobs behind it keep waiting.
+- **Why**: a GitHub run starts only when no row ahead of it could start on the node; a job
+  waiting for its own branch's folder was counted as one that could, though it cannot until the
+  job on its branch ends. Agent jobs behind the runs then waited for the runs. Fixed in 1.125.5.
+- **Confirm**: `mulebox queue`: the first waiting row's `waiting:` line names the job on its
+  branch, and the node has a free slot (`mulebox machine list`).
+- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`). Before that, moving the GitHub
+  run up past that row lets it start.
+- **Who**: the user, who upgrades the node.
+
 ### Two boosted jobs run at once on one node
 - **What you see**: `mulebox queue` shows two jobs `running, boosted` on the same node, at least
   one a GitHub run, though a node running a boosted job should take no new job.
