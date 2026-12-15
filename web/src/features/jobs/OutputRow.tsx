@@ -10,18 +10,15 @@ import { coresText } from "../../lib/doing";
 import { boostedLittle, freeCores, outputView } from "../../lib/output";
 import { progressView } from "../../lib/progress";
 import type { Job } from "../../lib/types";
-import { useAge, useMachines, useQueue } from "../../state/live";
+import { useMachines, useNodeNow } from "../../state/live";
 import { cx } from "../../ui/cx";
 
 export function OutputRow({ job, cores }: { job: Job; cores: number | null | undefined }) {
-  // The node's time now, from the snapshot's and the seconds since it came, so a dev machine's
-  // clock that runs ahead or behind never ages a fresh line.
-  const age = useAge();
-  const sent = useQueue()?.now;
+  const now = useNodeNow();  // the node's clock, never this machine's
   const machine = (useMachines()?.machines ?? []).find((m) => m.name === job.worker);
   const doing = job.doing;
   if (!doing || progressView(doing.progress, doing.stage)) return null;
-  const view = outputView(doing, typeof sent === "number" ? sent + age : Date.now() / 1000);
+  const view = outputView(doing, now);
   const little = boostedLittle(job.boost, freeCores(cores, machine?.cpu_pct));
   return (
     <>

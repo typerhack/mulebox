@@ -241,6 +241,17 @@ Drawn in the specimen, in both themes:
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
+- A waiting row's start (the user's pick, 2026-12-15, option A of
+  [design-system/m16/start-estimate.html](design-system/m16/start-estimate.html); M16.13): "Starts
+  in about" is the first of the row's three figure columns, a bare figure ("now" under a minute,
+  else to the minute; the heading says "about" once), its end as the cell's tip. Not known is
+  `circle-dashed` and "not known", never a figure, and the reason's line names who ahead has no
+  known end (too few runs, a hold, an offline node); a paused job starts "when resumed". A GitHub run likely to be cancelled is the one
+  row with words and a button: `triangle-alert` in `--status-warning` beside its start, "Likely
+  to be cancelled: done about 32m into GitHub's 30m limit" and Boost with what it would change.
+  The node's choices lead the three dots (Boost with its start, another node free now, GitHub's
+  own runners); the job's page has "When it starts" and "Start sooner", each choice with its
+  button (`web/src/features/jobs/StartBits.tsx`, `web/src/features/job/StartPanel.tsx`).
 - Download meter on a running card (the user's pick of three, 2026-11-13;
   [design-system/download-progress-mockup.html](design-system/download-progress-mockup.html),
   option A): a "Down" row under Cores, only while the job downloads. A meter that fills when the

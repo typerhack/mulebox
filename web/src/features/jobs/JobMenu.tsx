@@ -11,15 +11,17 @@ import { useStore } from "../../lib/store";
 import type { Job } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
 import { cx } from "../../ui/cx";
+import { useNodeNow } from "../../state/live";
 import { ActionMenu } from "../../ui/Menu";
 import { Tip } from "../../ui/Tip";
 
 export function JobMenu({ job, total }: { job: Job; total: number }) {
   const token = useStore(tokenStore);
+  const now = useNodeNow();
   if (!token || !steerable(job)) return null;
   const label = `Actions for ${jobName(job)}`;
   return (
-    <ActionMenu groups={jobGroups(job, total)} label={label}>
+    <ActionMenu groups={jobGroups(job, total, now)} label={label}>
       <IconButton small label={label} tip="Actions" aria-haspopup="menu"><Ellipsis aria-hidden className="size-icon" /></IconButton>
     </ActionMenu>
   );

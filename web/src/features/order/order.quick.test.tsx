@@ -172,12 +172,12 @@ describe("the queue under the quick lane", () => {
     // What a screen reader hears (the column's own words are hidden from it), and what the
     // columns show under their headings: the figure alone (M33.8).
     const heard = (row: HTMLElement) => {
-      const fig = row.querySelector(".wait-fig")?.cloneNode(true) as HTMLElement;
+      const fig = row.querySelector(".wait-usual")?.cloneNode(true) as HTMLElement;
       fig.querySelectorAll("[aria-hidden]").forEach((el) => el.remove());
       return fig.textContent;
     };
     expect(rows.map(heard)).toEqual(["usually 12s", "usually 3m 10s", "no usual yet", "usually under 1s"]);  // no seconds is history too
-    const shown = (row: HTMLElement) => [...(row.querySelector(".wait-fig")?.querySelectorAll("b, .wait-col") ?? [])].map((el) => el.textContent).join("");
+    const shown = (row: HTMLElement) => [...(row.querySelector(".wait-usual")?.querySelectorAll("b, .wait-col") ?? [])].map((el) => el.textContent).join("");
     expect(rows.map(shown)).toEqual(["12s", "3m 10s", "none yet", "under 1s"]);
     expect(rows[0].querySelector(".wait-time .wait-fold")?.textContent).toBe("waiting");
     expect(rows[0].querySelector(".place")?.textContent).toBe("quick lane: usually 12s, runs beside others");
