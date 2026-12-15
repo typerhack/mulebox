@@ -13,6 +13,7 @@ import type { Job, QueueSnapshot } from "../../lib/types";
 import { useHeard, useMachines, useQueue } from "../../state/live";
 import { Empty, Panel } from "../../ui/Panel";
 import { Tabs, type TabItem } from "../../ui/Tabs";
+import { GateButton } from "../gate/GateWindow";
 import { OrderButton } from "../order/OrderButton";
 import { OrderWindow } from "../order/OrderWindow";
 import { DoneList } from "./DoneList";
@@ -80,10 +81,11 @@ export function JobsBox() {
   }));
   return (
     <Panel title="Jobs" label="Jobs" strong head={snapshot && heard !== null ? <Unheard at={heard} /> : null}>
-      {/* The order of the line is one setting for the node, so its button keeps one place: the
-          tab row's end, while the queue is shown. The window is mounted here, not in a lane. */}
+      {/* The order of the line and smart CI (M34.7) are settings for the node, so their buttons
+          keep one place: the tab row's end, while the queue is shown. The windows are mounted
+          here, not in a lane. */}
       <Tabs items={items} value={tab} onChange={choose} label="Job views" panelId={PANEL_ID} className="mb-3"
-        end={tab === "queue" && snapshot ? <OrderButton /> : null} />
+        end={tab === "queue" && snapshot ? <span className="flex flex-wrap gap-2"><GateButton /><OrderButton /></span> : null} />
       {tab === "queue" && <OrderWindow home={home} />}
       {snapshot && <UpgradeEnd snapshot={snapshot} />}
       <div ref={home} role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`} tabIndex={-1} className="focus:outline-none">

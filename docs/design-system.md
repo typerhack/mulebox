@@ -241,6 +241,18 @@ Drawn in the specimen, in both themes:
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
+- The GitHub CI window (the user's pick, 2026-12-15, option A of
+  [design-system/m34/smart-ci.html](design-system/m34/smart-ci.html); M34.7): a "GitHub CI" button
+  (`workflow`) beside Order at the Jobs box's tab row's end. The window says the node default
+  once (Smart, Standard, and who set it or "as suggested", with how many projects follow it),
+  then a row per project whose CI asked the node or that has a setting of its own: its mode and
+  where it comes from ("the project's own", with its maker, or "from the node default"), what its
+  workflow does (a `circle-check` in `--status-passed` when it asks, the week's skips; a
+  `circle-dashed` and "Its CI does not ask yet, so smart does nothing here", with the command to
+  copy, when it has not asked in 30 days), and Default, Smart, Standard. Never "on" and "off";
+  Standard is plain ink, as it checks more. Under the list the recent switches, each with its
+  maker's icon (`bot`, `monitor`, `square-terminal`). Below 40rem a row folds to one column
+  (`web/src/features/gate/GateWindow.tsx`).
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the

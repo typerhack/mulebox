@@ -61,6 +61,10 @@ class Canceller:
         its `node_settings_ok` reply."""
         return await self.send(request(MessageType.NODE_SETTINGS, worker=worker, **change))
 
+    async def gate(self, body: dict) -> Message:
+        """Smart or standard CI for a project or the node default (`mulebox gate`)."""
+        return await self.send(request(MessageType.GATE, **body))
+
     async def queue_rules(self, body: dict) -> Message:
         """`queue_rules` (coordinator/line_rules.py); its `queue_rules_ok` reply."""
         return await self.send(request(MessageType.QUEUE_RULES, **body))

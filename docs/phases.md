@@ -744,8 +744,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
       dashboard's switch (mockups first), the done-when.
       Mockups 2026-12-13 (1.117.2): design-system/m34/smart-ci.html, Fable's pick A (a GitHub
-      CI window). Picked 2026-12-15 (the user): A, Fable's. Open: its build,
-      the done-when.
+      CI window). Picked 2026-12-15 (the user): A, Fable's. Built 2026-12-15 (1.129.0), with
+      tests: the window beside Order (GET and POST /api/gate, dashboard/gate_api.py, the same
+      `gate` request the terminal sends, the dashboard as its maker), the node default in it.
+      Open: the done-when.
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
