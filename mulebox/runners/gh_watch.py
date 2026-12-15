@@ -3,9 +3,9 @@
 `sync` runs with the worker's loop. Every POLL_S it reads, once per repository, the queued jobs
 any of those runners could take (gh_poll.py) and sends the whole list (`gh_queue`); the
 coordinator keeps them as rows waiting in GitHub's queue (coordinator/gh_waiting.py). A job a
-`jit` runner fits names that runner (and its size), and gets a row in the line
+`jit` or `once` runner fits names that runner (and its size), and gets a row in the line
 (coordinator/gh_rows.py); the reply names the slots granted to this worker, and each new one
-gets a just-in-time runner (jit_host.py). A runner in `once` mode is watched only for now.
+gets a just-in-time runner (jit_host.py) or a `--once` round of the runner (once_host.py).
 
 A coordinator that does not announce `github-queue` is asked again only after OLD_COORDINATOR_S;
 one without `github-grants` gets no runner names, so it makes no rows. A runner whose
@@ -24,7 +24,7 @@ from typing import Any
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import MessageType, Outcome
-from mulebox.runners import jit, jit_host, layout, runner_mode, runner_size
+from mulebox.runners import jit, jit_host, layout, once_host, runner_mode, runner_size
 from mulebox.runners.gh_poll import Poller, PollPaused
 from mulebox.services.base import Manager
 from mulebox.worker.link import CoordinatorLink, request
@@ -110,14 +110,16 @@ class GhWatch:
 
     def _named(self, job: dict[str, Any], runner: Watched, now: float) -> dict[str, Any]:
         """The job with the `jit` runner that takes it, when the coordinator grants slots."""
-        if runner.mode != runner_mode.JIT or not self.grants_known or self.services is None \
+        if runner.mode not in (runner_mode.JIT, runner_mode.ONCE) or not self.grants_known \
+                or self.services is None \
                 or self.failed.get(runner.name, 0.0) > now:
             return job
         return {**job, "runner": runner.name, **({"size": runner.size} if runner.size else {})}
 
     def _send(self, jobs: list[dict[str, Any]]) -> None:
         try:
-            held = sorted(jit_host.grants(self.paths)) if self.services is not None else []
+            held = sorted(jit_host.grants(self.paths) | once_host.grants(self.paths)) \
+                if self.services is not None else []
             reply = self.link.call(request(MessageType.GH_QUEUE, worker=self.worker, jobs=jobs,
                                            held=held))
         except (MuleboxError, OSError) as exc:
@@ -135,23 +137,28 @@ class GhWatch:
     def _start(self, granted: list[Any]) -> None:
         if self.services is None:
             return
-        have = jit_host.grants(self.paths)
+        have = jit_host.grants(self.paths) | once_host.grants(self.paths)
         for grant in granted:
             if not isinstance(grant, dict) or grant.get("job_id") in have:
                 continue
             runner = self.runners.get(str(grant.get("runner")))
-            if runner is None or runner.mode != runner_mode.JIT:
-                self._give_back(str(grant.get("job_id")))  # removed, or no longer `jit`
+            if runner is None or runner.mode == runner_mode.LISTEN:
+                self._give_back(str(grant.get("job_id")))  # removed, or listening again
                 continue
             size = grant.get("size") if isinstance(grant.get("size"), dict) else None
             try:
-                jit_host.make(self.paths, self.services, runner.name, str(grant["job_id"]),
-                              str(grant.get("repo")), runner.own, os_label(), size=size)
+                if runner.mode == runner_mode.ONCE:
+                    once_host.start(self.paths, self.services, runner.name, str(grant["job_id"]))
+                else:
+                    jit_host.make(self.paths, self.services, runner.name, str(grant["job_id"]),
+                                  str(grant.get("repo")), runner.own, os_label(), size=size)
             except (MuleboxError, OSError, ValueError) as exc:
-                LOG.warning("no just-in-time runner for %s: %s; it names no job for %.0f s",
-                            runner.name, exc, FAILED_S)
+                LOG.warning("no runner for slot %s of %s: %s; it names no job for %.0f s",
+                            grant["job_id"], runner.name, exc, FAILED_S)
                 self.failed[runner.name] = self.clock() + FAILED_S
                 self._give_back(str(grant["job_id"]))
+                if runner.mode == runner_mode.ONCE:  # `once` is the owner's try: listen again
+                    once_host.fall_back(self.paths, self.services, runner.name, str(exc))
 
     def _give_back(self, job_id: str) -> None:
         try:
@@ -164,10 +171,11 @@ class GhWatch:
         if self.services is None or now < self.next_tend:
             return
         self.next_tend = now + TEND_S
-        try:
-            jit_host.tend(self.paths, self.services, self.link)
-        except (MuleboxError, OSError) as exc:
-            LOG.warning("could not tend just-in-time runners: %s", exc)
+        for tend in (jit_host.tend, once_host.tend):
+            try:
+                tend(self.paths, self.services, self.link)
+            except (MuleboxError, OSError) as exc:
+                LOG.warning("could not tend runners (%s): %s", tend.__module__, exc)
 
 
 def _fits(job: dict[str, Any], labels: list[str]) -> bool:

@@ -197,6 +197,8 @@ def list_runners(m: Machine) -> list[RunnerInfo]:
             state = "isolated"
         elif meta.get("mode") == "jit":  # M16.12: a just-in-time runner per granted slot
             state = "jit (a runner per slot)"
+        elif meta.get("mode") == "once":  # M16.12: one `--once` round per granted slot
+            state = "once (a round per slot)"
         found.append(RunnerInfo(folder.name, str(meta.get("repo", "-")), state,
                                 layout.is_busy(folder)))
     return found
