@@ -26,6 +26,11 @@ def recover(store: Store, now: float, staging: Staging | None = None) -> list[st
             conn, f"state IN ({marks}) AND (worker_lease_until IS NULL OR "
             "worker_lease_until < ?)", (*_ACTIVE, now),
         ):
+            from mulebox.coordinator import gh_rows  # gh_rows -> reservations -> ...
+
+            if gh_rows.is_unbound(job):  # a slot for a `jit` run that never came: no history
+                gh_rows.drop(conn, job)
+                continue
             st.finish(conn, job, Outcome.INTERRUPTED, now)
             interrupted.append(job["job_id"])
     for job_id in interrupted:

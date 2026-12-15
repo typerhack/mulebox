@@ -46,7 +46,9 @@ def handle(req: Request) -> Message:
     jobs = {job["gh_job_id"]: job for job in map(_job, items)}
     with req.store.write() as conn:
         gh_waiting.report(conn, worker, list(jobs.values()), req.now)
-        waiting = {job["gh_job_id"] for job in gh_waiting.listing(conn, req.now)}
-        grants = gh_rows.sync(conn, worker, list(jobs.values()), waiting, req.now,
+        waiting = {job["gh_job_id"]: job["workers"] for job in gh_waiting.listing(conn, req.now)}
+        held = req.body.get("held")
+        held = {h for h in held if isinstance(h, str)} if isinstance(held, list) else None
+        grants = gh_rows.sync(conn, worker, list(jobs.values()), waiting, held, req.now,
                               req.cluster_slots)
     return req.reply(MessageType.GH_QUEUE_OK, {"features": [FEATURE, GRANTS], "grants": grants})

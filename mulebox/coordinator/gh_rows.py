@@ -48,35 +48,55 @@ def _queued_at(created_at: str, now: float) -> float:
         return now
 
 
-def _rows(conn: sqlite3.Connection, worker: str) -> list[dict[str, Any]]:
-    return st.select_jobs(conn, "kind = ? AND pinned_worker = ? AND state != ? AND "
-                          "idempotency_key LIKE ?",
-                          (RUNNER_KIND, worker, JobState.FINISHED.value, PREFIX + "%"),
+def _rows(conn: sqlite3.Connection, worker: str | None = None) -> list[dict[str, Any]]:
+    """Unfinished rows waiting for a `jit` run: of `worker`, or of every node."""
+    mine, params = ("AND pinned_worker = ? ", (worker,)) if worker else ("", ())
+    return st.select_jobs(conn, f"kind = ? AND state != ? {mine}AND idempotency_key LIKE ?",
+                          (RUNNER_KIND, JobState.FINISHED.value, *params, PREFIX + "%"),
                           "queued_at, seq")
 
 
-def sync(conn: sqlite3.Connection, worker: str, jobs: list[dict[str, Any]], waiting: set[int],
-         now: float, cluster_slots: int) -> list[dict[str, Any]]:
-    """Make rows for this worker's `jit` jobs, drop those no node reports any more, keep its
-    granted rows' leases, grant what the line allows; the granted rows, for the reply."""
+def _gh_job_id(row: dict[str, Any]) -> int:
+    return int(row["idempotency_key"].rsplit("-", 1)[1])
+
+
+def sync(conn: sqlite3.Connection, worker: str, jobs: list[dict[str, Any]],
+         waiting: dict[int, list[str]], held: set[str] | None, now: float,
+         cluster_slots: int) -> list[dict[str, Any]]:
+    """Make rows for this worker's `jit` jobs, drop those no node reports any more, keep the
+    leases of the granted rows it still holds, grant what the line allows; the granted rows,
+    for the reply. `waiting`: {GitHub job id: the nodes that report it}. `held`: the slots this
+    worker has a runner for (None: every granted slot, an older worker's report)."""
+    for row in _rows(conn):  # any node's: one that went away reports nothing
+        if row["state"] == JobState.QUEUED and _gh_job_id(row) not in waiting:
+            drop(conn, row)
     for job in jobs:
         runner = job.get("runner")
         if not runner:
             continue
-        if st.find_by_key(conn, key(job["repo"], job["gh_job_id"])) is None:
+        found = st.find_by_key(conn, key(job["repo"], job["gh_job_id"]))
+        if found is not None and found["state"] == JobState.FINISHED:
+            drop(conn, found)  # ended by an older coordinator's lease or restart: ran nothing
+            found = None
+        if found is None:
             _make(conn, worker, job, rs.check_name(runner, "runner"), now)
+        elif found["state"] == JobState.QUEUED and \
+                found["pinned_worker"] not in waiting.get(job["gh_job_id"], []):
+            st.update_job(conn, found["job_id"], pinned_worker=worker,  # its node went away
+                          runner=rs.check_name(runner, "runner"))
     granted = []
     for row in _rows(conn, worker):
-        gh_job_id = int(row["idempotency_key"].rsplit("-", 1)[1])
         if row["state"] == JobState.QUEUED:
-            if gh_job_id not in waiting:
-                drop(conn, row)
-                continue
             row = rs.try_grant(conn, row, now, cluster_slots)
-        if row["state"] == JobState.RUNNING:
+            if row["state"] != JobState.RUNNING:
+                continue
+        elif held is not None and row["job_id"] not in held:
+            continue  # granted before and not taken up: its lease (120 s) ends it
+        else:
             st.update_job(conn, row["job_id"], worker_lease_until=now + leases.WORKER_LEASE_S)
-            granted.append({"job_id": row["job_id"], "runner": row["runner"],
-                            "repo": row["project"].replace("__", "/", 1)})
+        granted.append({"job_id": row["job_id"], "runner": row["runner"],
+                        "repo": row["project"].replace("__", "/", 1),
+                        "size": row.get("size") or None})
     return granted
 
 
@@ -101,13 +121,17 @@ def bind(conn: sqlite3.Connection, grant: str, fields: dict[str, Any]) -> dict[s
     """The granted row `grant` takes the hook's run (`fields` as reservations.create's)."""
     found_rows = st.select_jobs(conn, "job_id = ?", (grant,), "seq")
     row = found_rows[0] if found_rows else None
-    if row is None or not is_unbound(row) or row["state"] != JobState.RUNNING:
+    if row is None or row["kind"] != RUNNER_KIND:
         raise BadRequest(f"grant {grant} is not a slot waiting for its run")
     if (row["pinned_worker"], row["project"]) != (fields["pinned_worker"], fields["project"]):
         raise BadRequest(f"grant {grant} is another node's or repository's")
+    if row["idempotency_key"] == fields["idempotency_key"]:
+        return row  # a retried hook whose first answer was lost: already bound
+    if not is_unbound(row) or row["state"] != JobState.RUNNING:
+        raise BadRequest(f"grant {grant} is not a slot waiting for its run")
     found = st.find_by_key(conn, fields["idempotency_key"])
-    if found is not None and found["job_id"] != grant:
-        return found  # a retried hook: already bound
+    if found is not None:
+        raise BadRequest(f"this run already has its reservation {found['job_id']}")
     st.update_job(conn, grant, **{k: v for k, v in fields.items() if k not in (
         "pinned_worker", "project", "size") and v is not None})
     return st.require_job(conn, grant)
