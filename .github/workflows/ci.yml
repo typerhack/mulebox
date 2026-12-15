@@ -97,10 +97,45 @@ jobs:
       - name: Tests
         run: python -m pytest -n auto
 
+  rust-changed:
+    # Whether this push or pull request touches mulebox's Rust: its crates, the workspace's
+    # Cargo files, the pinned toolchain, the dependency rules or this workflow. If not, the four
+    # `rust` machines (two of them GitHub's scarce Macs) are left out; GitHub counts a skipped job
+    # as passed. VERSION is read by the crates but changes on every commit, never their code. Any
+    # doubt (a new branch, a base it cannot fetch, a run started by hand) runs them.
+    name: rust changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changed=true
+          if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
+             && files=$(git diff --name-only "$BASE" HEAD); then
+            if ! grep -Eq '^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|deny\.toml$|\.cargo/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+              changed=false
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Rust changed: $changed"
+
   rust:
     # mulebox's Rust parts (crates/, docs/phases.md M28) on GitHub's machines, one for each system
-    # and chip a binary is built for: the node's runner is a single Linux x86 machine.
+    # and chip a binary is built for: the node's runner is a single Linux x86 machine. Only when
+    # the Rust changed (rust-changed, above); the release still builds every target every time.
     name: rust (${{ matrix.os }})
+    needs: rust-changed
+    if: needs.rust-changed.outputs.changed == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
