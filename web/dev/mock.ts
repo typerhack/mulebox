@@ -8,6 +8,7 @@ import type { Plugin } from "vite";
 
 import { makeScene } from "./scenes.ts";
 import { looksTick } from "./looks.ts";
+import { gateBody, gateSwitch } from "./gate.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
 import { answerHistory, historyRows } from "./history.ts";
@@ -156,6 +157,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   const machineMatch = /^\/api\/machines\/([^/]+)\/control$/.exec(path);
   if (path === "/healthz") return json(res, { ok: true, version: VERSION, lan: false, sign_in: false });
   if (path === "/api/session") return json(res, { action_token: CONTROLS ? TOKEN : null, cancel_token: null });
+  if (path === "/api/gate") {
+    if (post) return void body(req).then((said) => json(res, gateSwitch(said)));
+    return json(res, gateBody());
+  }
   if (path === "/api/queue/preview") return json(res, previewStarts(url.searchParams.get("job") ?? "", Number(url.searchParams.get("place"))));
   if (path === "/api/queue/rules") {
     if (!post) return json(res, rulesBody());

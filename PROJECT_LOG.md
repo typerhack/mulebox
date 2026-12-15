@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.129.0 - 2026-12-15 - minor
+- M34.7: smart or standard CI on the dashboard (the user's pick, option A of design-system/m34/smart-ci.html): a "GitHub CI" button beside Order opens one window with the node default, every project CI asked about or set (its mode and where it comes from, what its workflow does, Default, Smart, Standard) and the recent switches with their makers
+- GET and POST /api/gate (dashboard/gate_api.py): the projects from gate_answers and gate_modes, the week's questions and skips; one switch at a time, exactly one target (Astra's review); a switch is the coordinator's own `gate` request through `mulebox rpc`, made by the dashboard
+- the dev server answers it with the mockup's four projects
+
 ## 1.128.0 - 2026-12-15 - minor
 - M33.5: drag a waiting row to its place (the user's pick, option A of design-system/m33/drag-order.html): a handle at the row's left, the row held where it would land, the start column showing what the move would change, a row not boosted kept under the boosted ones, Space, arrows and Escape by keyboard; the drop sends the arrows' own moves and says the new place and start
 - GET /api/queue/preview (dashboard/order_api.py, estimates.preview): every waiting row's start as if a held row stood at a place, played by the coordinator's own estimate; nothing moves
