@@ -274,3 +274,18 @@ def test_the_relays_image_is_made_from_the_attested_binaries_and_named_by_digest
     assert "FROM scratch" in dockerfile
     assert not any(line.startswith("RUN") for line in dockerfile.splitlines())
     assert f"USER {docker.UID}:{docker.UID}" in dockerfile
+
+
+def test_the_rust_machines_run_only_when_the_rust_changed():
+    ci = load(REPO / ".github" / "workflows" / "ci.yml")
+    rust, check = ci["jobs"]["rust"], ci["jobs"]["rust-changed"]
+    assert rust["needs"] == "rust-changed"
+    assert rust["if"] == "needs.rust-changed.outputs.changed == 'true'"
+    script = next(step["run"] for step in check["steps"] if step.get("id") == "diff")
+    for watched in ("crates/", "Cargo\\.(toml|lock)", "rust-toolchain\\.toml", "deny\\.toml",
+                    "\\.github/workflows/ci\\.yml"):
+        assert watched in script
+    assert script.startswith("changed=true")  # any doubt runs them
+    # The release builds every target every time, whatever changed.
+    binaries = load(REPO / ".github" / "workflows" / "binaries.yml")
+    assert "if" not in binaries["jobs"]["build"]
