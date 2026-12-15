@@ -351,3 +351,13 @@ def test_the_late_logs_grace_counts_from_the_release_not_the_backdated_end(store
     late = call(store, staging, "log_chunk", now=T0 + 100 + LATE_LOG_S, job_id=res, offset=5,
                 data="late\n")
     assert late.type is MessageType.ERROR
+
+
+def test_a_job_waiting_for_its_own_branch_never_keeps_a_free_slot_from_a_run(store, staging):
+    """Seen 2026-12-15: a job waiting for a job of its own branch held two CI runs and an agent
+    job behind it, with the node's second slot free."""
+    queued(store, staging, now=T0, branch="feat")
+    assert claim(store, staging, now=T0 + 1, slots=2, free_slots=2).type is MessageType.CLAIM_OK
+    queued(store, staging, now=T0 + 2, branch="feat")  # waits: its branch's folder is busy
+    res = reserve(store, staging, now=T0 + 3)
+    assert acquire(store, staging, res, now=T0 + 4, slots=2)["state"] == "running"

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.5 - 2026-12-15 - patch
+- A job waiting for a job on its own branch no longer keeps a free slot from the GitHub runs behind it (and so from the agent jobs behind those): a run's rows ahead skip an agent job whose branch folder is busy, as the claim already did (coordinator/reservations.py); seen on the real dashboard with one job running, a free slot and four waiting
+
 ## 1.125.4 - 2026-12-15 - patch
 - The skill and contract schema 45: runs of a `jit` or `once` runner wait in GitHub's queue (`github_waiting` in `queue --json`, and their row in the line); for a run cancelled for its time limit the agent proposes `runner mode jit|once` to the user beside step limits, and never sets a runner's mode itself; docs/agents.md says the same when moving a workflow to mulebox runners
 

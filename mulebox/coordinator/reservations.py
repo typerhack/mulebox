@@ -17,7 +17,7 @@ from mulebox.common import systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (boosts, gate_job, holds, line, project_pause, queue, quick_place, sizes, upgrades,
+from mulebox.coordinator import (boosts, gate_job, groups, holds, line, project_pause, queue, quick_place, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
@@ -72,15 +72,20 @@ def ahead(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     """Queued rows ahead of `job` in line (line.py: moves and order rules) that its worker could
     run: agent jobs whose needs the worker meets and that are not paused, nor of a paused or
     held project, and reservations pinned to it. A job that may not start keeps its place
-    without holding a GitHub run back, and so does one too big for this node ever."""
+    without holding a GitHub run back, and so does one too big for this node ever, and an agent
+    job whose branch folder runs a job now (the claim passes it over too, queue.py), so a job
+    waiting only for its own branch never keeps a free slot from the runs behind it."""
     worker = job["pinned_worker"]
     known = workers.get(conn, worker)
     have = set(known["capabilities"] if known else systems.inferred(()))  # unseen: as an old node
     on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
     order = order or line.read(conn, now)
     budget = sizes.budget_of(known or {})  # a job too big for this node ever is another's
+    busy = {groups.folder_key(active) for active in queue.active_jobs(conn)
+            if active["kind"] == queue.JOB_KIND}
     return sum(1 for row in order.rows
                if order.before(row, job) and line.runnable_on(row, worker, have, on_hold)
+               and not (row["kind"] == queue.JOB_KIND and groups.folder_key(row) in busy)
                and (budget is None or budget.holds(row.get("size") or None)))
 
 
