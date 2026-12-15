@@ -100,7 +100,11 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *,
         if round_ is None:
             continue
         name = folder.name
-        active, status = services.once_state(name)  # type: ignore[attr-defined]
+        try:
+            active, status = services.once_state(name)  # type: ignore[attr-defined]
+        except ServiceError as exc:  # not known: the round and its slot are kept
+            LOG.warning("state of %s's round not read: %s", name, exc)
+            continue
         took = round_.get("ran") or _took(folder, round_)
         if took and not round_.get("ran"):
             round_ = {**round_, "ran": True}

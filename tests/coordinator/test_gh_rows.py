@@ -163,3 +163,11 @@ def test_one_slot_per_runner_at_a_time_even_with_room(store, staging):
     report(store, staging, [gh(71)], now=T0 + 10, slots=2)
     report(store, staging, [gh(71)], now=T0 + 20, slots=2)
     assert len(report(store, staging, [gh(71)], now=T0 + 30, slots=2)["grants"]) == 1
+
+
+def test_a_row_whose_runner_names_no_job_now_is_not_granted(store, staging):
+    report(store, staging, [gh(70), gh(71)], slots=2)  # 70 granted, 71 waits for the runner
+    [first] = [r for r in rows(store) if r["state"] == "running"]
+    call(store, staging, "release", job_id=first["job_id"], outcome="cancelled", slots=2)
+    body = report(store, staging, [gh(71, runner=None)], now=T0 + 10, slots=2)
+    assert body["grants"] == []  # the runner rests: nothing named

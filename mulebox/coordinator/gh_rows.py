@@ -92,10 +92,13 @@ def sync(conn: sqlite3.Connection, worker: str, jobs: list[dict[str, Any]],
         elif found["state"] == JobState.QUEUED and \
                 found["pinned_worker"] not in waiting.get(job["gh_job_id"], []):
             st.update_job(conn, found["job_id"], pinned_worker=worker,  # its node went away
-                          runner=rs.check_name(runner, "runner"))
+                          runner=rs.check_name(runner, "runner"), size=sizes.asked(job))
+    named = {job["gh_job_id"] for job in jobs if job.get("runner")}
     granted = []
     for row in _rows(conn, worker):
         if row["state"] == JobState.QUEUED:
+            if _gh_job_id(row) not in named:
+                continue  # its runner names no job now (resting after a failure, or listening)
             if _runner_busy(conn, worker, row["runner"]):
                 continue  # one slot per runner at a time: a `--once` round takes one job
             row = rs.try_grant(conn, row, now, cluster_slots)
