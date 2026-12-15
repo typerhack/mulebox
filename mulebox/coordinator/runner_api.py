@@ -7,7 +7,7 @@ this module validates request bodies and builds the replies.
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import line, line_rules, run_limits, sizes
+from mulebox.coordinator import gh_rows, line, line_rules, run_limits, sizes
 from mulebox.coordinator import reservations as rs
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -59,8 +59,10 @@ def reserve(req: Request) -> Message:
             body, "idempotency_key", rs.default_key(repository, run_id, run_attempt, job, runner)
         ),
     }
+    grant = body.get("grant")
     with req.store.write() as conn:
-        found = rs.create(conn, fields, req.now)
+        found = (gh_rows.bind(conn, rs.check_name(grant, "grant"), fields) if grant
+                 else rs.create(conn, fields, req.now))
         run_limits.save(conn, found["job_id"], _github_timeout(body))
     return req.reply(MessageType.SUBMIT_OK, {"job_id": found["job_id"], "state": found["state"]})
 
@@ -82,7 +84,11 @@ def release(req: Request) -> Message:
     except ValueError:
         raise BadRequest("field 'outcome' is not a known outcome") from None
     with req.store.write() as conn:
-        job = rs.release(conn, rs.require(conn, v.job_id(req.body)), outcome, req.now,
+        job = rs.require(conn, v.job_id(req.body))
+        if gh_rows.is_unbound(job) and job["state"] != JobState.FINISHED:
+            gh_rows.drop(conn, job)  # a just-in-time runner that got no job (M16.12)
+            return req.reply(MessageType.STATUS_OK, {"job_id": job["job_id"], "state": JobState.FINISHED.value, "outcome": outcome.value})
+        job = rs.release(conn, job, outcome, req.now,
                          v.ci_result(req.body), req.body.get("ended_s_ago"))
     return req.reply(MessageType.STATUS_OK, status_body(job))
 

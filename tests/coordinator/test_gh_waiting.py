@@ -20,7 +20,7 @@ def waiting(store, now):
 
 def test_a_reported_job_is_listed_and_the_feature_announced(store, staging):
     reply = send(store, staging, [JOB], 100.0)
-    assert reply.body["features"] == ["github-queue"]
+    assert reply.body["features"] == ["github-queue", "github-grants"]
     assert [(j["gh_job_id"], j["workers"]) for j in waiting(store, 100.0)] == [(70, ["build-1"])]
 
 

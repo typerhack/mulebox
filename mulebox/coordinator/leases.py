@@ -81,6 +81,12 @@ def expire(store: Store, now: float, staging: Staging | None = None) -> list[str
         finished += _stop_stuck(conn, now)  # first: a stop that is due keeps its reason
         for job in st.select_jobs(conn, f"{_ACTIVE_SQL} AND worker_lease_until < ?",
                                   (*_ACTIVE, now)):
+            from mulebox.coordinator import gh_rows  # gh_rows -> leases
+
+            if gh_rows.is_unbound(job):  # a slot whose node stopped reporting: it ran nothing
+                gh_rows.drop(conn, job)
+                finished.append(job["job_id"])
+                continue
             lost = Outcome.CANCELLED if job["stop_reason"] else Outcome.INTERRUPTED
             st.finish(conn, job, lost, now)
             finished.append(job["job_id"])

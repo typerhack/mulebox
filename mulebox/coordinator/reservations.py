@@ -193,8 +193,11 @@ def takes_late_log(job: dict[str, Any], now: float) -> bool:
 
 
 def unfinished(conn: sqlite3.Connection, worker: str) -> list[dict[str, Any]]:
-    """Reservations pinned to `worker` that are not finished, oldest first."""
-    return st.select_jobs(conn, "kind = ? AND pinned_worker = ? AND state != ?",
+    """Reservations pinned to `worker` that are not finished, oldest first. Rows waiting for a
+    `jit` runner's run are not yet a runner's to watch (gh_rows.py): the worker's report keeps
+    them."""
+    return st.select_jobs(conn, "kind = ? AND pinned_worker = ? AND state != ? AND "
+                          "COALESCE(idempotency_key, '') NOT LIKE 'ghq-%'",
                           (RUNNER_KIND, worker, JobState.FINISHED.value), "queued_at, seq")
 
 

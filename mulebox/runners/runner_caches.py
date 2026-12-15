@@ -18,7 +18,7 @@ from collections.abc import Sequence
 
 from mulebox.common import package_cache
 from mulebox.common.config_reader import NAME_RE
-from mulebox.runners import layout
+from mulebox.runners import layout, runner_mode
 from mulebox.runners.manage import Machine, RunnerError
 from mulebox.runners.names import RunnerUsageError
 from mulebox.services.base import ServiceError
@@ -51,7 +51,8 @@ def share(m: Machine, name: str, project: str | None, tools: Sequence[str] = ())
     meta = layout.read_meta(folder)
     layout.write_meta(m.paths, folder, {**meta, "caches_of": project})
     try:
-        m.services.runner_restart(name)
+        if runner_mode.of(meta) != runner_mode.JIT:  # a `jit` runner's service stays stopped
+            m.services.runner_restart(name)
     except ServiceError as exc:
         raise RunnerError(f"{exc}; the settings are written") from exc
     return env

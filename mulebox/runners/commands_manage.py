@@ -208,10 +208,15 @@ def _sized(args: argparse.Namespace) -> int:
 def _moded(args: argparse.Namespace) -> int:
     from mulebox.runners import runner_mode
 
-    runner_mode.set_mode(_machine(args).paths, args.runner, args.mode)
+    m = _machine(args)
+    runner_mode.set_mode(m.paths, args.runner, args.mode, m.services)
     if args.mode == runner_mode.LISTEN:
         print(f"runner {args.runner}: listens to GitHub all the time; a run waits for a slot "
               "in its hook, where GitHub's time limit counts the wait")
+    elif args.mode == runner_mode.JIT:
+        print(f"runner {args.runner}: mode jit, its service stopped: a run waits in GitHub's "
+              "queue, where its time limit does not count, and gets a runner of its own once "
+              "the line has room")
     else:
         print(f"runner {args.runner}: mode {args.mode}, watch only for now: it still listens as "
               "before, and its queued jobs show in `mulebox queue` as waiting in GitHub's queue")

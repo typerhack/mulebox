@@ -47,6 +47,7 @@ from mulebox.runners import (
     diary,
     hook_leave,
     hook_workspace,
+    jit_files,
     job_timeout,
     layout,
     reservation_file,
@@ -186,6 +187,8 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
                       runner=gh.runner, branch=gh.branch, run_url=gh.run_url,
                       **({"idempotency_key": gh.key} if gh.key else {}),
                       **({"workflow": gh.workflow} if gh.workflow else {}),
+                      **({"grant": grant} if (grant := jit_files.grant_of(  # M16.12
+                          reservation_file.runner_dir(paths, gh.runner))) else {}),
                       **({"github_timeout_min": max(1, round(limit))} if limit else {}),
                       **({"size": size} if (size := runner_size.of(
                           reservation_file.runner_dir(paths, gh.runner))) else {}))
