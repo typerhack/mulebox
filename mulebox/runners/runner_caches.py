@@ -51,7 +51,7 @@ def share(m: Machine, name: str, project: str | None, tools: Sequence[str] = ())
     meta = layout.read_meta(folder)
     layout.write_meta(m.paths, folder, {**meta, "caches_of": project})
     try:
-        if runner_mode.of(meta) != runner_mode.JIT:  # a `jit` runner's service stays stopped
+        if runner_mode.of(meta) == runner_mode.LISTEN:  # `jit` and `once` keep it stopped
             m.services.runner_restart(name)
     except ServiceError as exc:
         raise RunnerError(f"{exc}; the settings are written") from exc

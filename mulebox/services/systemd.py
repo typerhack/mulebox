@@ -162,3 +162,34 @@ class SystemdServices:
 
     def runner_group(self, name: str) -> int | None:
         return None  # its control group is read instead (worker/cgroups.py runner_group)
+
+    # --- A runner's `--once` round (M16.12 step 3) ----------------------------------------
+
+    def once_start(self, name: str, folder: Path) -> None:
+        """Run `folder`/run.sh --once as a unit of its own for one round: the runner's share,
+        its stop passed on as its service's, no restart and nothing at boot."""
+        self._systemctl("reset-failed", once_unit(name), check=False)
+        done = self._run(["systemd-run", "--user", "--quiet", f"--unit={once_unit(name)}",
+                          f"--working-directory={folder}", "-E", "RUNNER_MANUALLY_TRAP_SIG=1",
+                          *(f"--property={p}" for p in (*SHARE, "KillMode=mixed",
+                                                        "TimeoutStopSec=5min")),
+                          str(folder / "run.sh"), "--once"])
+        if done.returncode != 0:
+            raise ServiceError(f"could not start {once_unit(name)}: {(done.stderr or '').strip()}")
+
+    def once_state(self, name: str) -> tuple[bool, int | None]:
+        """(whether its round runs, the exit status of the last one when known)."""
+        done = self._systemctl("show", once_unit(name), "--property=ActiveState,ExecMainStatus",
+                               check=False)
+        fields = dict(line.split("=", 1) for line in (done.stdout or "").splitlines() if "=" in line)
+        status = fields.get("ExecMainStatus", "")
+        return (fields.get("ActiveState") in ("active", "activating", "deactivating"),
+                int(status) if status.isdigit() else None)
+
+    def once_stop(self, name: str) -> None:
+        self._systemctl("stop", once_unit(name), check=False)
+        self._systemctl("reset-failed", once_unit(name), check=False)
+
+
+def once_unit(name: str) -> str:
+    return f"{PREFIX}runner-once@{check_runner(name)}.service"

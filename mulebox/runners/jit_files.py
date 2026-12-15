@@ -14,8 +14,10 @@ from pathlib import Path
 from typing import Any
 
 INFO = ".mulebox-jit.json"
+ONCE = ".mulebox-once.json"  # in a runner's own folder: its `--once` round's grant (once_host.py)
 CONFIG = ".mulebox-jit-config"  # the runner's credentials, read and removed by its run.sh
 DONE = ".mulebox-jit-done"  # its run.sh after the runner ended (or found no config)
+META = ".mulebox-runner.json"  # layout.META_FILE
 REAL_RUN = "run-runner.sh"  # GitHub's run.sh; run.sh is mulebox's wrapper (WRAPPER)
 
 WRAPPER = f"""#!/bin/sh
@@ -35,15 +37,24 @@ exec sleep 86400
 
 def info(folder: Path) -> dict[str, Any] | None:
     """The folder's INFO, or None when it is not a just-in-time runner's."""
+    return read(folder / INFO)
+
+
+def read(path: Path) -> dict[str, Any] | None:
     try:
-        data = json.loads((folder / INFO).read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 
 
 def grant_of(folder: Path) -> str | None:
-    """The job id of the slot this runner's run binds to, for its hook's `reserve`."""
-    data = info(folder)
+    """The job id of the slot this runner's run binds to, for its hook's `reserve`: a
+    just-in-time runner's, or a `--once` round's. Only for a runner in `jit` or `once` mode, so
+    a file left behind never binds a run of a runner that listens again."""
+    mode = (read(folder / META) or {}).get("mode")
+    if mode not in ("jit", "once"):
+        return None
+    data = info(folder) or read(folder / ONCE)
     grant = data.get("grant") if data else None
     return grant if isinstance(grant, str) and grant else None

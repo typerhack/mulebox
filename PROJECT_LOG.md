@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.0 - 2026-12-15 - minor
+- M16.12, step 3, `once`: a runner set to `mulebox runner mode <runner> once`, for a repository whose admin the owner is not, has its service stopped and runs `run.sh --once` for one job once the line grants it a slot (a transient unit of its own, runners/once_host.py); a round given no job in 90 s is stopped and its slot given back; a round that fails before any job puts the runner back in `listen`; runners newer than 2.339.0 and launchd nodes are refused
+- The coordinator grants one slot per runner at a time; a grant file binds only a runner in `jit` or `once` mode
+
 ## 1.124.3 - 2026-12-15 - patch
 - Roadmap: M16.12 step 2 seen on the real node, a drill run of a 1-minute limit waiting 2m 13s in GitHub's queue and then passing on its own just-in-time runner, cleaned up after
 

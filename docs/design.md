@@ -2567,6 +2567,22 @@ for a runner no longer in `jit` is given back at once; a coordinator restart dro
 as the lease does; a runner that ended is removed even with a reservation file left by a crash;
 the slot's size, not the runner's later one, goes into its runner.
 
+**Step 3, `once` (built 1.125.0).** The same grants. On one, the worker runs the runner's own
+registration once (`run.sh --once`) in its own folder, as a transient systemd unit
+(`mulebox-runner-once@<runner>`, the runner's CPU and IO share, its stop passed on, no restart,
+nothing at boot), so supervision and the live log see the run as any other. The round's grant is
+kept in the folder (`.mulebox-once.json`) for the hook; a grant file counts only for a runner in
+`jit` or `once` mode, so one left behind never binds a run of a runner listening again. The
+coordinator grants one slot per runner at a time (a granted slot not yet bound, or a run under
+the runner's name), as a `--once` round takes one job. A round given no job in 90 s is stopped
+with SIGTERM (exit 143 while listening loses nothing, seen 2026-12-12) and its slot given back.
+A round that ended before any job with another status (GitHub dropped `--once`, removed the
+runner, refused its version) puts the runner back in `listen`, its service started, said in
+the worker's log; so does a round that could not start. Runners newer than 2.339.0, the newest
+tried, are refused `once` and keep listening (once_host.TESTED_MAX, raised after a trial).
+systemd only for now; launchd later. Not built yet: the 7-day keep-alive and `removed by
+GitHub` (design step 4), as GitHub's docs as read do not confirm the 14-day removal.
+
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
   passes, then the default, existing runners switched by `runner mode`.
