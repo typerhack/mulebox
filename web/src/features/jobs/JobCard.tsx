@@ -26,6 +26,7 @@ import { JobMenu, MoveButtons } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
 import { OutputRow } from "./OutputRow";
 import { ProgressRow } from "./ProgressRow";
+import { StartCell, StartReasons } from "./StartBits";
 import { UpgradeSteps } from "./UpgradeSteps";
 
 export function JobCard({ job, cores, total }: { job: Job; cores: number | null | undefined; total: number }) {
@@ -110,8 +111,8 @@ const Usual = ({ job }: { job: Job }) => (typeof job.usual_s === "number" ? (
   </span>
 ));
 
-// A waiting row: its real queue position, the job, why it waits, why it stands there, how long
-// it usually runs and how long it has waited, the four move arrows as one group, and the three dots.
+// A waiting row: its real queue position, the job, why it waits, why it stands there, when it
+// starts (StartBits.tsx), how long it usually runs and how long it has waited, the four move arrows as one group, and the three dots.
 // A job a node's checks hold back says so in four words, leading to the notices, which have the
 // node's sentence and fix (the user's pick, option B of design-system/resting/).
 function Held({ job }: { job: Job }) {
@@ -146,11 +147,13 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <BackInLine job={job} />
         {held && <Held job={job} />}
         {reason && <Reason text={reason} paused={paused} />}
+        <StartReasons job={job} />
         <Place job={job} />
         <QuestionMark job={job} />
       </div>
       <div className="wait-side">
-        <span className="wait-fig gap-2 text-sm text-ink-2"><Usual job={job} /><Marks job={job} /></span>
+        <StartCell job={job} />
+        <span className="wait-fig wait-usual gap-2 text-sm text-ink-2"><Usual job={job} /><Marks job={job} /></span>
         <span className="wait-time wait-fig text-sm text-ink-2"><span className="wait-fold">waiting</span> <Elapsed job={job} /></span>
         <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>

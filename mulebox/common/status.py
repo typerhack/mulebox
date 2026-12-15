@@ -225,7 +225,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     so, and why a waiting row is where it is (`place_reason`), which aging can change with nothing
     else changing; it is said in whole aging steps (coordinator/line_why.py), so this does not
     redraw every minute. A hold whose dev machine went quiet says since when (`hold.quiet_since`,
-    coordinator/node_hold.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
+    coordinator/node_hold.py). A waiting row's start estimate to the minute (`estimate_mark`,
+    dashboard/estimates.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
     only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`).
 
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
@@ -236,9 +237,25 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
          j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
-         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j))
+         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j))
         for j in jobs
     )
+
+
+def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
+    """What of a waiting row's estimate redraws a view (dashboard/estimates.py): its start and end
+    to the minute, why there is none, who ahead is not known, the choices and the warning."""
+    found = job.get("estimate")
+    if not isinstance(found, dict):
+        return None
+
+    def minute(value: Any) -> int | None:
+        return int(value // 60) if number(value) is not None else None
+
+    return (minute(found.get("start_at")), minute(found.get("end_at")), found.get("none"),
+            tuple(found.get("unknown_ahead") or ()), bool(found.get("likely_cancelled")),
+            tuple((c.get("kind"), c.get("node"), minute(c.get("start_at")))
+                  for c in found.get("choices") or () if isinstance(c, dict)))
 
 
 def upgrade_mark(job: dict[str, Any]) -> tuple[Any, ...]:

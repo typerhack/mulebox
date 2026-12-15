@@ -39,6 +39,21 @@ export interface Download {
   stalled?: boolean | null;
 }
 
+// When a waiting row starts (dashboard/estimates.py, M16.13): times, never seconds from now, so
+// the page counts down. No `start_at`: not known, `unknown_ahead` naming who ahead has no usual
+// length, or `none` saying why (paused). `limit_min` and `sent_at` come with `likely_cancelled`.
+export interface Choice { kind: "boost" | "elsewhere" | "github" | string; start_at?: number; node?: string }
+export interface Estimate {
+  start_at?: number;
+  end_at?: number;
+  none?: string;
+  unknown_ahead?: string[];
+  choices?: Choice[];
+  likely_cancelled?: boolean;
+  limit_min?: number | null;
+  sent_at?: number | null;
+}
+
 export interface Doing {
   stage?: string | null;
   step?: string | null;
@@ -124,6 +139,7 @@ export interface Job {
   elapsed_s?: number | null;
   duration_s?: number | null;
   usual_s?: number | null;
+  estimate?: Estimate | null;     // a waiting row's start (M16.13)
   created_at?: number | null;
   started_at?: number | null;
   finished_at?: number | null;

@@ -108,7 +108,8 @@ def run(node, port: int, lan=None, config_path: Path | None = None) -> int:
                              "started first (`mulebox setup <host>` from a dev machine)"), KINDS)
     try:
         data = DashboardData(store, staging, local_name=node.name,
-                             files_days=node.retention.get("files_days", FILES_DAYS))
+                             files_days=node.retention.get("files_days", FILES_DAYS),
+                             cluster_slots=node.slots)
         access, tls = lan if lan else (None, None)
         hub = Hub(data, EventBus(), node.roots)
         app = build_app(data, hub, lan=access, canceller=_canceller(node, access, config_path))

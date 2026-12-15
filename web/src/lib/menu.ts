@@ -3,10 +3,11 @@
 // (`mulebox pause|resume|first|up|down|last|boost|normal|cancel`, `mulebox machine pause|resume`),
 // and only the items that apply to the job as it is now are listed.
 
-import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Copy, ExternalLink, Minus, Pause, Play, ScrollText,
-         Snowflake, Undo2, X, Zap, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Cloud, Copy, ExternalLink, Minus, Pause, Play, ScrollText,
+         Server, Snowflake, Undo2, X, Zap, type LucideIcon } from "lucide-react";
 
 import { cancelJob, controlJob, controlMachine, releaseHold, type JobAction } from "./api";
+import { choiceText } from "./estimate";
 import { holdNode, holder } from "./hold";
 import { RUNNING, WAITING, jobHref, plural, safeUrl } from "./format";
 import { go } from "./router";
@@ -24,6 +25,30 @@ const boostIt = (job: Job) => async () => sayBoost(job, await controlJob(job.job
 // One running job per machine is boosted (coordinator/job_control.py): boosting takes it over.
 const BOOST_RUNNING = "Gets the CPU and disk first and takes over any boost there; nothing new starts beside it";
 
+// How GitHub runs on its own runners or the node's, for the choice that has no action here.
+const RUNNERS_GUIDE = "https://typerhack.github.io/mulebox/github-runners.html";
+
+// What would start a waiting job sooner, as the node says (M16.13): a boost with the start it
+// would give, another node that is free now (its flag to copy, as the page cannot move a job to
+// another node), GitHub's own runners (a change in the workflow, so the guide). They lead the menu.
+function sooner(job: Job, now: number): { boost: string | null; items: MenuItem[] } {
+  let boost: string | null = null;
+  const items: MenuItem[] = [];
+  for (const choice of WAITING.has(job.state) ? job.estimate?.choices ?? [] : []) {
+    const words = choiceText(choice, now);
+    if (!words) continue;
+    if (choice.kind === "boost") boost = `${words.gives[0].toUpperCase()}${words.gives.slice(1)}, ahead of every waiting job not boosted`;
+    else if (choice.kind === "elsewhere") {
+      items.push(item(`on-${choice.node}`, Server, words.name, `Copy --on ${choice.node}: sent again with it, it starts now`,
+                      () => copyText(`--on ${choice.node}`)));
+    } else {
+      items.push(item("github-runners", Cloud, words.name, "No wait in this line: runs-on in the workflow, the project's choice",
+                      () => { window.open(RUNNERS_GUIDE, "_blank", "noopener"); }));
+    }
+  }
+  return { boost, items };
+}
+
 function moves(job: Job, total: number): MenuItem[] {
   const at = job.position ?? 0;
   return [
@@ -38,22 +63,24 @@ const inLine = (job: Job, total: number) => (WAITING.has(job.state) && job.posit
 // A GitHub run's slot: it moves, or is boosted (it goes first), while it waits; once it runs, its
 // runner is frozen or boosted
 // (runners/runner_controls.py). Cancel asks GitHub, which owns the run (runners/cancel_run.py).
-function runnerGroups(job: Job, total: number, open: MenuItem): MenuGroups {
+function runnerGroups(job: Job, total: number, open: MenuItem, now: number): MenuGroups {
   const running = RUNNING.has(job.state);
   const run = safeUrl(job.run_url);
   const hold = !running ? null : job.paused
     ? item("resume", Play, "Resume", "The runner goes on where it stopped", control(job, "resume"))
     : item("freeze", Snowflake, "Freeze", "Stops the runner and its containers; a long freeze can fail the run",
            control(job, "pause"));
+  const soon = sooner(job, now);
   const boost = job.boost
     ? item("calm", Minus, "End boost", "Shares the machine again", control(job, "normal"))
-    : item("boost", Zap, "Boost", running ? BOOST_RUNNING : "Goes first, then gets its machine to itself",
+    : item("boost", Zap, "Boost", running ? BOOST_RUNNING : soon.boost ?? "Goes first, then gets its machine to itself",
            boostIt(job));
   const github = run && item("github", ExternalLink, "Open on GitHub", "The run, its steps and its output there",
                              () => { window.open(run, "_blank", "noopener"); });
   const cancel = run && item("cancel", X, "Cancel on GitHub", "Asks GitHub to cancel the run; the slot frees",
                              () => cancelJob(job.job_id), { sure: "Yes, cancel the run" });
-  return [[hold], inLine(job, total), [boost, open, github], [cancel]]
+  const first = soon.boost ? [[boost, ...soon.items]] : soon.items.length ? [soon.items] : [];
+  return [...first, [hold], inLine(job, total), soon.boost ? [open, github] : [boost, open, github], [cancel]]
     .map((group) => group.filter(Boolean) as MenuItem[]);
 }
 
@@ -74,10 +101,10 @@ function holdGroups(job: Job, total: number): MenuGroups {
                 () => copyText(job.job_id))]];
 }
 
-export function jobGroups(job: Job, total: number): MenuGroups {
+export function jobGroups(job: Job, total: number, now = Date.now() / 1000): MenuGroups {
   const open = item("open", ScrollText, "Open its page", "Its log, stages and all its details",
                     () => go(jobHref(job)));
-  if (job.kind === "runner") return runnerGroups(job, total, open);
+  if (job.kind === "runner") return runnerGroups(job, total, open, now);
   if (job.kind === "hold") return holdGroups(job, total);
   if (job.kind === "upgrade") {
     return [moves(job, total), [open],
@@ -93,11 +120,13 @@ export function jobGroups(job: Job, total: number): MenuGroups {
     : running
       ? item("freeze", Snowflake, "Freeze", "Stops it where it is, containers too; nothing is lost", control(job, "pause"))
       : item("pause", Pause, "Pause", "Keeps its place in line but does not start", control(job, "pause"));
+  const soon = sooner(job, now);
   const boost = job.boost
     ? item("calm", Minus, "End boost", "Shares the machine again", control(job, "normal"))
-    : item("boost", Zap, "Boost", running ? BOOST_RUNNING : "Goes first, then gets its machine to itself",
+    : item("boost", Zap, "Boost", running ? BOOST_RUNNING : soon.boost ?? "Goes first, then gets its machine to itself",
            boostIt(job));
-  return [[hold], inLine(job, total), [boost, open],
+  const first = soon.boost ? [[boost, ...soon.items]] : soon.items.length ? [soon.items] : [];
+  return [...first, [hold], inLine(job, total), soon.boost ? [open] : [boost, open],
           [item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {})]];
 }
 
