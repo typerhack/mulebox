@@ -7,6 +7,9 @@ export const runners = `<section class="wrap pair runners" id="runners">
     <h2>GitHub Actions on your own hardware</h2>
     <p>Run CI on your node and save GitHub-hosted minutes. Each run joins the same fair
     queue as your agents’ jobs and starts when the node has room.</p>
+    <p>A run can wait in GitHub’s own queue, where its time limit does not count, and get a
+    runner only once there is room.
+    <a href="${url('github-runners')}">How GitHub runners work</a>.</p>
     <p>For trusted private projects, point the runner at the project’s warm caches.
     With <a href="#testing">smart CI</a>, skip the heavy job when the same files and
     recipe already passed the full check.</p>

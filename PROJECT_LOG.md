@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.3 - 2026-12-15 - patch
+- Docs: "How GitHub runners work" (docs/github-runners.md), a guide on the website, on GitHub's clock and the runner modes `listen`, `jit` and `once` and how to pick one; linked from Node configuration, Features and the home page's runners section; troubleshooting for a `jit` or `once` runner that takes no job and a `once` runner back in `listen`
+
 ## 1.125.2 - 2026-12-15 - patch
 - M16.12, Astra's review: a `--once` round whose state cannot be read is kept; a waiting row moved to another node takes its runner's size; a row is granted only while its runner names its job (a runner resting after a failure gets none); jobs that fit two runners are spread over them
 
