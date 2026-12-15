@@ -126,3 +126,22 @@ def test_a_busy_runner_is_left_and_once_ended_removed_after_its_last_lines(paths
     assert folder.exists()
     jit_host.tend(paths, services, link, run=gh, clock=lambda: ended + jit_host.KEEP_S)
     assert not folder.exists() and not any("DELETE" in c for c in gh.calls)
+
+
+def test_an_ended_runner_with_a_crash_s_reservation_file_is_still_removed(paths, base):
+    services, gh = Services(), Gh()
+    folder = make(paths, services, gh)
+    (folder / layout.RESERVATION_FILE).write_text("job-1")
+    (folder / jit_files.DONE).touch()
+    ended = (folder / jit_files.DONE).stat().st_mtime
+    jit_host.tend(paths, services, Link(), run=gh, clock=lambda: ended + jit_host.KEEP_S)
+    assert not folder.exists()
+
+
+def test_the_run_asks_the_slot_s_size_not_the_runner_s_now(paths, base):
+    layout.write_meta(paths, base, {**layout.read_meta(base), "size": {"cores": 8}})
+    folder = jit_host.make(paths, Services(), BASE, "job-1", "alice/app", [], "Linux",
+                           size={"cores": 2}, run=Gh())
+    assert layout.read_meta(folder)["size"] == {"cores": 2}
+    other = jit_host.make(paths, Services(), BASE, "job-2", "alice/app", [], "Linux", run=Gh())
+    assert "size" not in layout.read_meta(other)

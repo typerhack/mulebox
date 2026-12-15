@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.124.1 - 2026-12-15 - patch
+- M16.12 step 2, Sol's review: a retried bind gets its row again; a waiting row moves to a node that reports its job when its own went away; only the slots a worker holds are renewed (`held` in `gh_queue`) and a grant for a runner no longer in `jit` is given back; a coordinator restart drops an unused slot; an ended runner is removed even with a stale reservation file; the slot's own size goes to its runner
+
 ## 1.124.0 - 2026-12-15 - minor
 - M16.12, step 2, `jit`: a runner set to `mulebox runner mode <runner> jit` (the node's `gh` an admin of the repository) has its service stopped; its queued GitHub jobs stand in mulebox's line where GitHub put them, and once the line has room the node makes a just-in-time runner for the slot, so the run waits in GitHub's queue, where its time limit does not count (coordinator/gh_rows.py, runners/jit_host.py, jit_files.py)
 - `gh_queue` names the `jit` runner and size of a job and its reply the granted slots (`github-grants`); `reserve` takes `grant`; a slot never used leaves no history

@@ -2560,7 +2560,12 @@ runner ended, once its last log lines were read. `runner mode <r> jit` asks `gh`
 admin first and stops the runner's own service; `listen` starts it again. Rollback: an older
 worker makes no just-in-time runner, so `listen` comes before going back (install.md). Not done:
 the runner's own update round (a just-in-time runner of an old version may update itself as it
-starts; to see on the node), launchd seen.
+starts; to see on the node), launchd seen. Sol's review the same day, fixed before release: a retried bind gets its row again; a
+row whose node went away moves to a node that reports its job, and any node's report drops rows
+of jobs no node reports; only slots the worker says it holds (`held`) are renewed, and a grant
+for a runner no longer in `jit` is given back at once; a coordinator restart drops an unused slot
+as the lease does; a runner that ended is removed even with a reservation file left by a crash;
+the slot's size, not the runner's later one, goes into its runner.
 
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when

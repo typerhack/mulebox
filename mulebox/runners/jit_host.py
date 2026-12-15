@@ -78,9 +78,10 @@ def _copy(base: Path, folder: Path) -> None:
 
 
 def make(paths: NodePaths, services: Manager, base: str, grant: str, repo: str,
-         labels: list[str], os_label: str, *, run: GhRun = run_gh,
-         clock: Callable[[], float] = time.time) -> Path:
-    """Make and start a just-in-time runner for the slot `grant` of runner `base`."""
+         labels: list[str], os_label: str, *, size: dict[str, Any] | None = None,
+         run: GhRun = run_gh, clock: Callable[[], float] = time.time) -> Path:
+    """Make and start a just-in-time runner for the slot `grant` of runner `base`, its run
+    asking the slot's own `size` (the runner's when the row was made), never a later one."""
     base_folder = layout.runner_dir(paths, base)
     name = jit.runner_name(base, _suffix())
     folder = layout.runner_dir(paths, name)
@@ -91,8 +92,9 @@ def make(paths: NodePaths, services: Manager, base: str, grant: str, repo: str,
         layout.write_file(paths, folder / jit_files.INFO, json.dumps(info) + "\n")
         _copy(base_folder, folder)
         layout.write_file(paths, folder / "run.sh", jit_files.WRAPPER, 0o750)
-        layout.write_meta(paths, folder, {**layout.read_meta(base_folder), "name": name,
-                                          "jit_of": base})
+        meta = {k: v for k, v in layout.read_meta(base_folder).items() if k != "size"}
+        layout.write_meta(paths, folder, {**meta, "name": name, "jit_of": base,
+                                          **({"size": size} if size else {})})
         made = jit.create(repo, name, [os_label, jit.arch_label(), *labels], run,
                           base=("self-hosted",))
         layout.write_file(paths, folder / jit_files.INFO,
@@ -119,16 +121,15 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *, run: GhR
     now = clock()
     for folder in folders(paths):
         info = jit_files.info(folder) or {}
-        busy = (folder / layout.RESERVATION_FILE).exists() or bool(worker_pids(folder))
-        if busy and not info.get("ran"):
-            layout.write_file(paths, folder / jit_files.INFO, json.dumps({**info, "ran": True}) + "\n")
-            continue
         done = folder / jit_files.DONE
-        if busy:
-            continue
-        if done.exists():
+        if done.exists():  # the runner ended: a reservation file left by a crash means nothing
             if now - done.stat().st_mtime >= KEEP_S:
                 _remove(paths, services, link, folder, info)
+            continue
+        if (folder / layout.RESERVATION_FILE).exists() or worker_pids(folder):
+            if not info.get("ran"):
+                layout.write_file(paths, folder / jit_files.INFO,
+                                  json.dumps({**info, "ran": True}) + "\n")
             continue
         made_at = info.get("made_at")
         if not _ran(folder, info) and (not isinstance(made_at, (int, float))
