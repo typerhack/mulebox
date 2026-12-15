@@ -1,7 +1,8 @@
 """Files mulebox keeps in a runner folder `<runners>/<name>/` (docs/interfaces-m3.md).
 
 - `mulebox-hooks/started.sh` and `completed.sh`: the job hooks GitHub's runner calls; each
-  execs `~/.mulebox/bin/mulebox runner-hook <started|completed>`.
+  runs `~/.mulebox/bin/mulebox runner-hook <started|completed>`; the started one, once let in,
+  adds `~/.mulebox/bin` to the job's PATH (`$GITHUB_PATH`).
 - `.env`: the runner's own environment file (written by its `config.sh`); mulebox sets
   `ACTIONS_RUNNER_HOOK_JOB_STARTED` and `ACTIONS_RUNNER_HOOK_JOB_COMPLETED` in it, and the cache
   settings of `runner caches` (runner_caches.py), and keeps every other line.
@@ -51,7 +52,12 @@ STARTED_SCRIPT = """#!/bin/sh
 # Installed by `mulebox runner add`: GitHub job-started hook (the guard, then the build slot).
 code=0
 "$HOME/.mulebox/bin/mulebox" runner-hook started || code=$?
-[ "$code" = 0 ] && exit 0
+if [ "$code" = 0 ]; then
+  # mulebox on the job's PATH, for `mulebox passed` in a workflow (M34.4): the runner's own PATH
+  # is the one it was configured with, often without ~/.mulebox/bin.
+  [ -z "$GITHUB_PATH" ] || echo "$HOME/.mulebox/bin" >> "$GITHUB_PATH" || true
+  exit 0
+fi
 [ "$code" = {cancelled} ] && exit 1
 parent=$(tr '\\000' ' ' 2>/dev/null < "/proc/$PPID/cmdline" || ps -o command= -p "$PPID" 2>/dev/null)
 case "$parent" in
