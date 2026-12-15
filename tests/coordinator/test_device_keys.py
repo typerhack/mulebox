@@ -151,6 +151,7 @@ DENIED = {  # the owner's, a worker's, or not a request
     MessageType.LOG_CHUNK, MessageType.STEPS, MessageType.RESULT, MessageType.RESERVE,
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.ORDER_DONE, MessageType.UPLOAD_DONE, MessageType.ERROR, MessageType.CLAIM_NONE,
+    MessageType.GH_QUEUE,  # a worker's alone (M16.12)
 }
 
 

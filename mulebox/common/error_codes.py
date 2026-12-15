@@ -290,6 +290,8 @@ _ALL = (
          "run it again; if it repeats, ask your user to check the node's network"),
     Code("runner.place", FAILED, "an isolated runner's container could not be made or run",
          "`mulebox machine check <node>`; Docker must answer on the node"),
+    Code("runner.poll_paused", FAILED, "the node stopped reading GitHub's queue for a while",
+         "nothing to do: GitHub asked to wait or the token is near its hourly limit; it goes on"),
     Code("runner.refused_run", FAILED, "the runner refused a run not from its own accounts",
          "nothing on this runner: such a run belongs on GitHub's machines"),
     Code("github.failed", REFUSED, "`gh` or GitHub refused or could not answer",

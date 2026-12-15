@@ -55,6 +55,7 @@ gone for 60 s the worker releases it.
 | `acquire` | `job_id` | `status_ok` (state `running` when granted, else `queued` + `position` + `github_clock`) |
 | `release` | `job_id`, `outcome` (`passed`/`failed`/`cancelled`/`interrupted`), + `ci_result`, + `ended_s_ago` | `status_ok` |
 | `runner_jobs` | `worker` | `queue_ok` (active reservations pinned to that worker) |
+| `gh_queue` | `worker`, `jobs` (the GitHub jobs queued for its `jit` and `once` runners: `repo`, `gh_job_id`, `run_id`, `attempt`, `name`, `workflow`, `branch`, `created_at`, `labels`, `actor`) | `gh_queue_ok` (`features`: `github-queue`); kept as rows waiting in GitHub's queue, `github_waiting` in `queue_ok` (M16.12) |
 
 `idempotency_key` defaults to `gh-<repository>-<run_id>-<run_attempt>-<job>-<runner>`, so a
 hook retried by GitHub never creates two reservations. `heartbeat` with `lease: "worker"`

@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  holds, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, fresh_day, gate_mode, git_files, passed, project_orders, project_pause, projects, queue, rerun, reuse,
+                                 files, fresh_day, gate_mode, gh_queue, gh_waiting, git_files, passed, project_orders, project_pause, projects, queue, rerun, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof,
@@ -244,11 +244,13 @@ def queue_list(req: Request) -> Message:
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job), **start_estimate.field_of(found, job)}
                 for job, pos in queue.listing(conn, limit, order, since)]
+        github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}
     if project:
         with req.store.write() as conn:
             news = _news(conn, project, req.now)
     return req.reply(MessageType.QUEUE_OK, {"jobs": rows, **news, "dashboard": req.dashboard,
+                                            "github_waiting": github_waiting,
                                             **({"fresh_since": since} if since is not None else {})})
 
 
@@ -304,6 +306,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.STATUS: status,
     MessageType.PASSED: passed.handle,
     MessageType.GATE: gate_mode.handle,
+    MessageType.GH_QUEUE: gh_queue.handle,
     MessageType.CANCEL: cancel,
     MessageType.JOB_OK: job_ok,
     MessageType.HEARTBEAT: heartbeat,

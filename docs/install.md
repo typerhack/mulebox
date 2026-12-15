@@ -481,6 +481,19 @@ run starts only where it fits and sized jobs leave it room; it counts from the n
 mulebox runner register --repo alice/example-app --cores 6 --memory 8GB   # at registration
 ```
 
+**How a runner takes GitHub's jobs** (M16.12, being built). GitHub's time limit
+(`timeout-minutes`) counts from when a runner accepts a job, so a run that then waits for a slot
+uses its limit up. `mulebox runner mode <runner> listen|jit|once` sets the way: `listen`, the
+default, is today's; `jit` (a repository whose admin the node's `gh` is) and `once` (one whose
+admin you are not) will have the runner take a job only once the line has room, so the run waits
+in GitHub's queue, where its limit does not count. Built so far: watch only. A `jit` or `once`
+runner still listens as before, and its queued jobs show in `mulebox queue` under "Waiting in
+GitHub's queue".
+
+```sh
+~/.mulebox/bin/mulebox runner mode build-1-example-app once
+```
+
 It sets `npm_config_cache`, `pnpm_config_store_dir`, `COMPOSER_CACHE_DIR`, `PIP_CACHE_DIR` and
 `MULEBOX_CACHE_<TOOL>` (for a workflow's compose file) in the runner's `.env` and restarts its
 service; a runner with a job running is refused. CI then writes into the cache the gate reads,

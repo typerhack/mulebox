@@ -35,6 +35,7 @@ WORKER_MESSAGES = frozenset({
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.UPGRADE, MessageType.ORDER_DONE,
     MessageType.PASSED,  # a CI job on the node's runner asks whether its files passed (M34.4)
+    MessageType.GH_QUEUE,  # the GitHub jobs queued for its runners (M16.12)
 })
 _NAME = keys.NAME
 _SHA256 = re.compile(r"[0-9a-f]{64}")
