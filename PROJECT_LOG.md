@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.9 - 2026-12-15 - patch
+- Design: M16.12's `--once` build, a host runner listening only for a slot the line granted to a waiting row polled from GitHub's queue, so a run's wait does not count against its time limit; Sol's review taken in, the owner's questions listed
+
 ## 1.122.8 - 2026-12-15 - patch
 - Roadmap and design: M23.14 decided by the owner, every recommendation of the note (B as Fable corrects it: the whole bare copy mounted read-only, the job's commit kept under a ref)
 
