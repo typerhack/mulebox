@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.3 - 2026-12-15 - patch
+- mulebox's own `related` job: `mulebox check related` runs only the tests a change reaches, picked by tools/related_tests.py (a module's `test_<name>` files and its importers, the tests that read a changed doc, the whole suite for what no test reaches); on the node one module and a doc ran 71 tests in 10 s against 3m 04s for the full gate
+
 ## 1.122.2 - 2026-12-13 - patch
 - Roadmap: M16.16 done; on the real node set to 2, two boosted jobs ran side by side and a third waited, and set back to 1 a new boost took over
 

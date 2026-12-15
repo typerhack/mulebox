@@ -77,6 +77,8 @@ no known advisory, a license that keeps mulebox MIT, crates.io only.
   mockups, VERSION) runs no tests: CI skips it (`paths-ignore` in
   [ci.yml](.github/workflows/ci.yml)) and `mulebox check` gives back the last passed result
   (`ignore_changes:` in [.mulebox.yml](.mulebox.yml)). Do not run the suite for it.
+- While coding, `mulebox check related` runs only the tests a change reaches (tools/related_tests.py
+  picks them); the full `mulebox check` stays the gate before a code commit.
 - `docs/design-system/tokens.css` and `mulebox/client/skill/SKILL.md` are code: the dashboard
   imports the one, the package ships the other.
 
