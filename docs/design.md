@@ -2486,6 +2486,14 @@ repository and job.
 Done when (phases.md): on the real node, with the line full, a CI run of a 30-minute limit waits
 longer than that and then runs to the end.
 
+**Decided by the owner (2026-12-15), as both reviewers recommended:** opt-in per runner until
+the done-when passes, then the default; no standby; the keep-alive, a 60 s listen after 7 days
+with none, only while the line is empty; the runner's version pinned with a tested ceiling, and
+`doctor` warning before GitHub's minimum version passes it. Fable's points (who asks for a row's
+grant and pins it, a slot granted for the repository rather than one row, binding with no row,
+the runner's own update round, rollback, launchd, job id with attempt, 60 to 90 s for a runner
+given no job, no lasting process ids, checking that a 304 is free) go into step 3's design.
+
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
   passes, then the default, existing runners switched by `runner mode`.

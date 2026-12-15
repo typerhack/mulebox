@@ -209,6 +209,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Build design 2026-12-15 (design.md, The `--once` build): a `--once` unit started only for a
       slot granted to a waiting row polled from GitHub's queue, Sol's review taken in. Open:
       Fable's opinion, the owner's answers, then the build in five steps.
+      Build design 2026-12-15 (1.122.9; design.md, The `--once` build), with Sol's and Fable's
+      reviews; decided by the owner the same day: opt-in per runner first, no standby, a 7-day
+      keep-alive, the runner's version pinned with a tested ceiling. Open: the build, from its
+      trials on the node.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
