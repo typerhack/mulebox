@@ -206,6 +206,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       then, marked it offline, and the job waited in its queue until the next `--once` took it.
       Not seen: GitHub's 14-day removal of an offline runner and whether a short connection
       resets it (GitHub's documentation says it does; 14 days is no drill). Open: the build.
+      Build design 2026-12-15 (design.md, The `--once` build): a `--once` unit started only for a
+      slot granted to a waiting row polled from GitHub's queue, Sol's review taken in. Open:
+      Fable's opinion, the owner's answers, then the build in five steps.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
