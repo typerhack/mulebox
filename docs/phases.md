@@ -214,7 +214,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       keep-alive, the runner's version pinned with a tested ceiling. Changed the same day after Fable's and
       Astra's opinions on what GitHub supports: three runner modes, `jit` (admin repositories),
       `once` (opt-in, where the owner is only a developer), `listen` (today's, the default and
-      fallback). Open: the build, from the poll and waiting rows.
+      fallback). Step 1 built 1.123.0 (the poll and waiting rows, watch only), seen 2026-12-15 on
+      the node: with the drill runner in `once` and busy, a second run showed in `mulebox queue`
+      under "Waiting in GitHub's queue" within 20 s and left when the runner took it. Open: step
+      2, `jit` on an admin repository; then `once`, docs, the skill.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
