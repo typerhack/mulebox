@@ -103,10 +103,15 @@ class GhWatch:
             except MuleboxError as exc:
                 LOG.warning("GitHub's queue of %s not read: %s", repo, exc)
                 found = self.poller.last.get(repo, [])
+            named: dict[str, int] = {}
             for job in found:
-                fit = next((r for r in runners if _fits(job, r.labels)), None)
-                if fit is not None:
-                    jobs.append(self._named(job, fit, now))
+                fits = [r for r in runners if _fits(job, r.labels)]
+                if not fits:
+                    continue
+                ready = [r for r in fits if self.failed.get(r.name, 0.0) <= now] or fits
+                fit = min(ready, key=lambda r: named.get(r.name, 0))  # spread over the runners
+                named[fit.name] = named.get(fit.name, 0) + 1
+                jobs.append(self._named(job, fit, now))
         self._send(jobs)
 
     def _named(self, job: dict[str, Any], runner: Watched, now: float) -> dict[str, Any]:

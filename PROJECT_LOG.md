@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.2 - 2026-12-15 - patch
+- M16.12, Astra's review: a `--once` round whose state cannot be read is kept; a waiting row moved to another node takes its runner's size; a row is granted only while its runner names its job (a runner resting after a failure gets none); jobs that fit two runners are spread over them
+
 ## 1.125.1 - 2026-12-15 - patch
 - M16.12 step 3, Sol's review: a stale reservation file no longer keeps an idle `--once` round; a grant for a runner whose last round is ending waits instead of falling back to `listen`; a failed stop keeps the slot; pause, boost and the CPU reading follow the round's own unit
 

@@ -152,7 +152,10 @@ class SystemdServices:
 
     def _running_unit(self, name: str) -> str:
         """The unit a runner's run is in: its `--once` round's while one runs, else its own."""
-        return once_unit(name) if self.once_state(name)[0] else runner_unit(name)
+        try:
+            return once_unit(name) if self.once_state(name)[0] else runner_unit(name)
+        except ServiceError:
+            return runner_unit(name)
 
     def runner_freeze(self, name: str, on: bool) -> None:
         self._systemctl("freeze" if on else "thaw", self._running_unit(name))
@@ -183,8 +186,7 @@ class SystemdServices:
 
     def once_state(self, name: str) -> tuple[bool, int | None]:
         """(whether its round runs, the exit status of the last one when known)."""
-        done = self._systemctl("show", once_unit(name), "--property=ActiveState,ExecMainStatus",
-                               check=False)
+        done = self._systemctl("show", once_unit(name), "--property=ActiveState,ExecMainStatus")
         fields = dict(line.split("=", 1) for line in (done.stdout or "").splitlines() if "=" in line)
         status = fields.get("ExecMainStatus", "")
         return (fields.get("ActiveState") in ("active", "activating", "deactivating"),
