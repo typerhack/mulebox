@@ -1024,6 +1024,12 @@ jobs:
 5. If the project had a runner on the dev machine before, tell the user it can be stopped; do
    not remove it yourself.
 
+6. **Where a run waits.** On a busy node a run waits for its slot after GitHub's clock started,
+   so its job-level `timeout-minutes` counts the wait. Tell the user the choice, theirs to make
+   on the node: `mulebox runner mode <runner> jit` when they are the repository's admin, or
+   `once` when they are not, so runs wait in GitHub's queue instead and the limit counts only
+   the work ([How GitHub runners work](github-runners.md)). Never set a runner's mode yourself.
+
 ## 4. Reporting what mulebox could not handle
 
 If mulebox itself got in the way, and the user wants it reported, `mulebox feedback guide` prints

@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 44. Keep it current, in every session, before
+This skill was written for contract schema 45. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than 44, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -173,10 +173,18 @@ full slots); docs/agents.md, CI asks the node, has the jobs to propose.
 - A GitHub run on a mulebox runner waits for its slot after GitHub's clock started: its `status`
   and `queue` row has `github_clock` (`timeout_min`, the run's own limit, or null), said as
   `github: GitHub's time limit counts this wait`. When a run was cancelled for its time limit, or
-  `doctor` or `init` warns of a workflow job's `timeout-minutes`, propose the fix to the user:
+  `doctor` or `init` warns of a workflow job's `timeout-minutes`, propose the fixes to the user:
+  the runner in `jit` mode (they are the repository's admin) or `once` (they are not), so the run
+  waits in GitHub's queue, where its limit does not count (`mulebox runner mode <runner>
+  jit|once` on the node; the node's setting, so theirs to make: never set it yourself); or
   limits on the long steps (a step's `timeout-minutes` starts when it runs) and the job's left at
   GitHub's 360-minute default, or the job's raised to cover the wait. Never change the workflow
-  unless they ask.
+  unless they ask. Guide: https://typerhack.github.io/mulebox/github-runners.html
+- Runs of a runner in `jit` or `once` mode wait in GitHub's queue: `mulebox queue` lists them under
+  `Waiting in GitHub's queue` (`github_waiting` in `--json`: repo, workflow, name, branch,
+  `created_at`), and each also has its row in the line, steered like any GitHub run (the user's).
+  Such a run never says `github: GitHub's time limit counts this wait`, as the limit does not
+  count. GitHub cancels a run queued for 24 hours: from 20 hours the row says when; tell the user.
 
 ## Long jobs
 
