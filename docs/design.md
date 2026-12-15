@@ -2485,7 +2485,11 @@ One bare copy per repository on the node, `<runners>/_mirrors/<owner>/<repo>.git
   renamed last). On the questions: 1 B mounted as above; 2 make the copy with the runner; 3 leave
   host runners; 4 yes, with the reset, the copy readable only by the container's user or group.
 
-#### Open, the owner's
+#### Decided by the owner (2026-12-15): every recommendation below
+B as Fable corrects it, the copy made with the runner, host runners left, private repositories
+fetched with the node's `gh` and a reset for rewritten history. Next: the trial on the drill
+repository's isolated runner, then the build.
+
 1. A or B. Recommended: B as Fable corrects it (the whole bare copy mounted read-only, the
    variable at its `objects`, the job's commit kept under a ref), after a trial on the node with
    the drill repository's isolated runner.
