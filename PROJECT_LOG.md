@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.123.1 - 2026-12-15 - patch
+- Roadmap: M16.12 step 1 seen on the real node, a queued run of the drill repository shown as waiting in GitHub's queue and gone once the runner took it
+
 ## 1.123.0 - 2026-12-15 - minor
 - M16.12, step 1, watch only: `mulebox runner mode <runner> listen|jit|once`; the worker reads the queued GitHub jobs of its `jit` and `once` runners' repositories every 10 s (ETags, so an unchanged list is free; paused near the token's limit) and the coordinator keeps them as rows waiting in GitHub's queue, shown in `mulebox queue` and `github_waiting` in its `--json`; nothing granted yet, the runners listen as before
 - New message `gh_queue` (worker), announced as `github-queue`; new error code `runner.poll_paused`
