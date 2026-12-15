@@ -218,6 +218,9 @@ Use `mulebox gate on` to restore smart mode.
   `init` and `doctor` warn of a tight job-level limit on a job for the node's runner. Step-level
   limits are the way out, as a step's timer starts only when it runs. A run cancelled on GitHub
   while it waits leaves the line within seconds.
+- **Waiting where the clock does not run** (`runner mode jit|once`): the run waits in GitHub's own
+  queue and gets a runner only once the line has room, so its time limit counts only its work
+  ([How GitHub runners work](github-runners.md)).
 - **Shared caches**: a runner can download through the project's package caches (`runner caches`).
 - **Sized runs**: a runner's run can count as the cores and memory it uses (`runner size`).
 - **On the node you pick**: give a node's runner a label of its own and name it in `runs-on:`, so a

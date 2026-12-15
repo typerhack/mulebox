@@ -13,6 +13,7 @@ const groups = {
     features: ['Features', 'layers'],
     dashboard: ['Dashboard', 'panels-top-left'],
     agents: ['Coding agents', 'bot'],
+    'github-runners': ['GitHub runners', 'hourglass'],
     away: ['Remote access', 'globe'],
     relay: ['Relay setup', 'network'],
   },
