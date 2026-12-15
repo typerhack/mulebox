@@ -232,11 +232,18 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
     """What a job in a slot is doing now, for its card: its stage (a runner job's GitHub step)
     and the CPU of the job alone in percent of one core, null when not measured, what it is
     downloading (common/download_watch.py), null when nothing is, and how far it is
-    (coordinator/progress.py), null when nothing tells."""
+    (coordinator/progress.py), null when nothing tells. `last_line` is the last thing it printed,
+    redacted by the worker, and `output_at` the coordinator's time that output came, so the card
+    counts its age up between reports; both null when not reported."""
     report = job.get("activity") or {}
     cpu = report.get("job_cpu_pct")
-    step = report.get("step")
+    step, line = report.get("step"), report.get("last_line")
+    at, idle = report.get("at"), report.get("output_idle_s")
+    output_at = at - idle if all(isinstance(value, (int, float)) and not isinstance(value, bool)
+                                 for value in (at, idle)) else None
     return {"stage": current_stage(job, rows),
             "step": step if isinstance(step, str) else None,
             "cpu_pct": cpu if isinstance(cpu, (int, float)) else None,
+            "last_line": line if isinstance(line, str) and line.strip() else None,
+            "output_at": output_at,
             "download": clean_download(report.get("download")), "progress": moved}

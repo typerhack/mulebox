@@ -1,6 +1,6 @@
 // A running job's card: its state as an icon, name, branch and id, where it came from, what
 // it is doing, the time so far beside the usual, the cores the job alone uses, how far it is
-// (ProgressRow.tsx), what it downloads while it does, and, across its foot, what it looks like
+// (ProgressRow.tsx) or, with no bar, its last output (OutputRow.tsx), what it downloads while it does, and, across its foot, what it looks like
 // when it is not working.
 
 import { Bed, CircleDashed, Pause, Repeat, Timer } from "lucide-react";
@@ -24,6 +24,7 @@ import { DownloadMeter } from "./DownloadMeter";
 import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
+import { OutputRow } from "./OutputRow";
 import { ProgressRow } from "./ProgressRow";
 import { UpgradeSteps } from "./UpgradeSteps";
 
@@ -39,7 +40,7 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
       <Status state={state} word={frozen ? `${stateText(state)}, frozen` : unheard ? `${stateText(state)}, when last heard` : undefined}
         iconOnly still={frozen || unheard}
         size="l" className="mt-px" />
-      <div className="grid min-w-0 flex-1 gap-1">
+      <div className="job-body grid min-w-0 flex-1 gap-1">
         <JobName job={job} />
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"><Branch name={job.branch} /><JobId job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
@@ -52,6 +53,7 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
             label={`Cores this job uses: ${coresText(pct)} of ${cores}`} />
         ) : <p className="num text-sm text-ink-2">Cores: {coresText(pct)}</p>)}
         <ProgressRow doing={job.doing} />
+        {!upgrade && <OutputRow job={job} cores={cores} />}
         <DownloadMeter download={job.doing?.download} trails={job.kind === "runner"} />
         {upgrade && <UpgradeSteps job={job} />}
         <QuestionMark job={job} />
