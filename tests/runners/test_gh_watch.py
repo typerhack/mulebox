@@ -175,3 +175,16 @@ def test_a_once_grant_waits_while_the_last_round_ends_and_never_falls_back(paths
     watch.sync()
     assert link.sent[-1].body["held"] == ["job-2"] and fell == []
     assert all(m.type is MessageType.GH_QUEUE for m in link.sent)  # nothing given back
+
+
+def test_jobs_are_spread_over_two_runners_that_fit(paths, monkeypatch):
+    runner(paths, "o1", mode="once")
+    runner(paths, "o2", mode="once")
+    monkeypatch.setattr(gh_watch.once_host, "tend", lambda *a, **k: None)
+    monkeypatch.setattr(gh_watch.jit_host, "tend", lambda *a, **k: None)
+    link = Link(features=("github-queue", "github-grants"))
+    watch = GhWatch("build-1", link, paths, Services(),
+                    poller=Poller([JOB, {**JOB, "gh_job_id": 71}]))
+    watch.grants_known = True
+    watch.sync()
+    assert sorted(j["runner"] for j in link.sent[0].body["jobs"]) == ["o1", "o2"]

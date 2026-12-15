@@ -153,3 +153,14 @@ def test_a_round_still_ending_keeps_the_next_grant_waiting(paths, folder):
     once_host.start(paths, Services(), NAME, "job-1")
     with pytest.raises(once_host.RoundBusy):
         once_host.start(paths, Services(), NAME, "job-2")
+
+
+def test_a_round_whose_state_cannot_be_read_is_kept(paths, folder):
+    class Unknown(Services):
+        def once_state(self, name):
+            raise once_host.ServiceError("systemctl failed")
+
+    services, link = Unknown(), Link()
+    once_host.start(paths, services, NAME, "job-1", clock=lambda: 100.0)
+    once_host.tend(paths, services, link, clock=lambda: 9999.0)
+    assert round_of(folder) is not None and link.sent == []
