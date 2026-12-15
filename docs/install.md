@@ -492,10 +492,16 @@ uses its limit up. `mulebox runner mode <runner> listen|jit|once` sets the way:
   the node makes a just-in-time runner for it (a folder beside the runner, its programs
   hard-linked). GitHub gives that runner one job and removes it after; one given no job in 90 s
   is deleted. The run waits in GitHub's queue, where its limit does not count.
-- `once`, for a repository whose admin you are not: being built; for now it listens as `listen`.
+- `once`, for a repository whose admin you are not (no just-in-time runners there): the runner's
+  service is stopped too, and once the line has room for one of its jobs the node runs the
+  runner itself for one job (`run.sh --once`). A round given no job in 90 s is stopped. GitHub
+  warns `--once` is going away: if a round fails before any job, the runner goes back to
+  `listen` and the worker's log says why. Linux nodes only for now, and runners no newer than
+  2.339.0, the newest tried.
 
-Their queued jobs show in `mulebox queue` under "Waiting in GitHub's queue". Before you go back
-to a mulebox older than 1.124.0, set the runner to `listen` again.
+Their queued jobs show in `mulebox queue` under "Waiting in GitHub's queue". A runner takes one
+job at a time in either mode. Before you go back to a mulebox older than 1.124.0 (`jit`) or
+1.125.0 (`once`), set the runner to `listen` again.
 
 ```sh
 ~/.mulebox/bin/mulebox runner mode build-1-example-app jit

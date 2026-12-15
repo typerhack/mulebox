@@ -218,8 +218,10 @@ def _moded(args: argparse.Namespace) -> int:
               "queue, where its time limit does not count, and gets a runner of its own once "
               "the line has room")
     else:
-        print(f"runner {args.runner}: mode {args.mode}, watch only for now: it still listens as "
-              "before, and its queued jobs show in `mulebox queue` as waiting in GitHub's queue")
+        print(f"runner {args.runner}: mode once, its service stopped: a run waits in GitHub's "
+              "queue, where its time limit does not count, and the runner takes one job "
+              "(`run.sh --once`) once the line has room. GitHub warns `--once` is going away; "
+              "if a round fails, the runner listens again and the worker's log says why")
     return 0
 
 

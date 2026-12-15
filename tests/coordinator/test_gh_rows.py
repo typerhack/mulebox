@@ -153,3 +153,13 @@ def test_a_coordinator_restart_drops_an_unused_slot(store, staging):
 def test_the_grant_carries_the_slot_s_size(store, staging):
     [grant] = report(store, staging, [{**gh(70), "size": {"cores": 1}}], slots=2)["grants"]
     assert grant["size"] == {"cores": 1}
+
+
+def test_one_slot_per_runner_at_a_time_even_with_room(store, staging):
+    body = report(store, staging, [gh(70), gh(71)], slots=2)
+    assert len(body["grants"]) == 1  # the second waits for the runner's first
+    call(store, staging, "release", job_id=body["grants"][0]["job_id"], outcome="cancelled",
+         slots=2)
+    report(store, staging, [gh(71)], now=T0 + 10, slots=2)
+    report(store, staging, [gh(71)], now=T0 + 20, slots=2)
+    assert len(report(store, staging, [gh(71)], now=T0 + 30, slots=2)["grants"]) == 1

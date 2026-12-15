@@ -8,11 +8,10 @@ kept in `.mulebox-runner.json`.
 - `once`: `run.sh --once` started once the line grants it a slot (for a repository whose admin
   the owner is not; warned by GitHub as going away).
 
-Built so far: `jit` (step 2) and the waiting rows. Setting `jit` stops the runner's own service
-(it would listen to GitHub all the time) once the node's `gh` is found an admin of the
-repository; setting `listen` or `once` starts it again. A runner in `once` still listens as in
-`listen` for now; its queued jobs show in `mulebox queue` as waiting in GitHub's queue. An older
-worker makes no just-in-time runner: before going back to one, set `listen`.
+Setting `jit` or `once` stops the runner's own service (it would listen to GitHub all the
+time); `jit` once the node's `gh` is found an admin of the repository, `once` on systemd nodes
+and for a runner no newer than once_host.TESTED_MAX. Setting `listen` starts it again. An older
+worker makes no runner on a grant: before going back to one, set `listen`.
 """
 
 from __future__ import annotations
@@ -27,6 +26,7 @@ from mulebox.services.base import Manager
 from mulebox.worker.paths import NodePaths
 
 LISTEN, JIT, ONCE = "listen", "jit", "once"
+ONCE_FILE = ".mulebox-once.json"  # jit_files.ONCE
 MODES = (LISTEN, JIT, ONCE)
 KEY = "mode"
 
@@ -54,10 +54,21 @@ def set_mode(paths: NodePaths, name: str, mode: str, services: Manager | None = 
             raise RunnerUsageError(f"`jit` needs the node's `gh` signed in as an admin of "
                                    f"{meta['repo']}; `once` is for a repository whose admin "
                                    "you are not")
+    if mode == ONCE:
+        from mulebox.runners import once_host  # once_host -> supervise -> ...
+
+        if services is not None and not once_host.supported(services):
+            raise RunnerUsageError("`once` runs on systemd nodes only for now")
+        if not once_host.version_ok(meta):
+            raise RunnerUsageError(f"runner {name} is {meta.get('version')}, newer than any "
+                                   "tried with `--once`; it keeps listening")
     layout.write_meta(paths, folder, {**meta, KEY: mode})
     if services is not None:
-        if mode == JIT:
+        if mode in (JIT, ONCE):
             services.runner_stop(name)
-        elif of(meta) == JIT:
+        elif of(meta) in (JIT, ONCE):
+            if hasattr(services, "once_stop"):
+                services.once_stop(name)
+            (folder / ONCE_FILE).unlink(missing_ok=True)
             services.runner_start(name, folder)
     return folder

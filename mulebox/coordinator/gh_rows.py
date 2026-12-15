@@ -56,6 +56,15 @@ def _rows(conn: sqlite3.Connection, worker: str | None = None) -> list[dict[str,
                           "queued_at, seq")
 
 
+def _runner_busy(conn: sqlite3.Connection, worker: str, runner: str) -> bool:
+    """A slot of `runner` is granted, or its run runs (a `jit` run takes its own runner's name,
+    so only a slot not yet bound counts there)."""
+    return bool(st.select_jobs(conn, "kind = ? AND pinned_worker = ? AND runner = ? AND state "
+                                     "IN (?, ?)", (RUNNER_KIND, worker, runner,
+                                                   JobState.STARTING.value, JobState.RUNNING.value),
+                               limit=1))
+
+
 def _gh_job_id(row: dict[str, Any]) -> int:
     return int(row["idempotency_key"].rsplit("-", 1)[1])
 
@@ -87,6 +96,8 @@ def sync(conn: sqlite3.Connection, worker: str, jobs: list[dict[str, Any]],
     granted = []
     for row in _rows(conn, worker):
         if row["state"] == JobState.QUEUED:
+            if _runner_busy(conn, worker, row["runner"]):
+                continue  # one slot per runner at a time: a `--once` round takes one job
             row = rs.try_grant(conn, row, now, cluster_slots)
             if row["state"] != JobState.RUNNING:
                 continue
