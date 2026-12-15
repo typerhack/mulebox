@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.123.0 - 2026-12-15 - minor
+- M16.12, step 1, watch only: `mulebox runner mode <runner> listen|jit|once`; the worker reads the queued GitHub jobs of its `jit` and `once` runners' repositories every 10 s (ETags, so an unchanged list is free; paused near the token's limit) and the coordinator keeps them as rows waiting in GitHub's queue, shown in `mulebox queue` and `github_waiting` in its `--json`; nothing granted yet, the runners listen as before
+- New message `gh_queue` (worker), announced as `github-queue`; new error code `runner.poll_paused`
+
 ## 1.122.12 - 2026-12-15 - patch
 - Design: M16.12's poll checked on GitHub, a 304 on an unchanged list of queued runs costs nothing against the rate limit
 

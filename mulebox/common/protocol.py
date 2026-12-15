@@ -149,6 +149,8 @@ class MessageType(StrEnum):
     PASSED_OK = "passed_ok"
     GATE = "gate"
     GATE_OK = "gate_ok"
+    GH_QUEUE = "gh_queue"
+    GH_QUEUE_OK = "gh_queue_ok"
 
 
 REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
@@ -167,6 +169,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: read or switch smart or standard CI (coordinator/gate_mode.py).
     MessageType.GATE: frozenset(),
     MessageType.GATE_OK: frozenset({"mode", "from"}),
+    # worker -> coordinator: the GitHub jobs queued for its runners (coordinator/gh_waiting.py).
+    MessageType.GH_QUEUE: frozenset({"worker", "jobs"}),
+    MessageType.GH_QUEUE_OK: frozenset({"features"}),
     # client -> coordinator: the agent says a long job is fine (attendance.py).
     MessageType.JOB_OK: frozenset({"job_id"}),
     # client -> coordinator: can the machine connect to these registries? (`mulebox doctor`)

@@ -80,6 +80,13 @@ def register(sub: argparse._SubParsersAction) -> None:
     sized.add_argument("--config", help="node config file")
     sized.set_defaults(func=_guarded(_sized))
 
+    moded = actions.add_parser("mode", help="how a host runner takes GitHub's jobs: listen, "
+                                            "jit or once (runner_mode.py)")
+    moded.add_argument("runner", help="runner name (see `mulebox runner list`)")
+    moded.add_argument("mode", choices=("listen", "jit", "once"))
+    moded.add_argument("--config", help="node config file")
+    moded.set_defaults(func=_guarded(_moded))
+
     reg = actions.add_parser("register", help="from the dev machine: add a runner for a repo")
     _options(reg, labels=True, config=False)
     _isolated(reg)
@@ -195,6 +202,19 @@ def _sized(args: argparse.Namespace) -> int:
     runner_size.store(_machine(args).paths, args.runner, size)
     print(f"runner {args.runner}: " + (f"a run counts as {job_size.words(size)} from its next "
                                        "run" if size else "a run counts as one slot again"))
+    return 0
+
+
+def _moded(args: argparse.Namespace) -> int:
+    from mulebox.runners import runner_mode
+
+    runner_mode.set_mode(_machine(args).paths, args.runner, args.mode)
+    if args.mode == runner_mode.LISTEN:
+        print(f"runner {args.runner}: listens to GitHub all the time; a run waits for a slot "
+              "in its hook, where GitHub's time limit counts the wait")
+    else:
+        print(f"runner {args.runner}: mode {args.mode}, watch only for now: it still listens as "
+              "before, and its queued jobs show in `mulebox queue` as waiting in GitHub's queue")
     return 0
 
 
