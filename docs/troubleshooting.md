@@ -196,6 +196,20 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   files and that nothing was tested.
 - **Who**: the owner, `mulebox setup <node> --when-idle`.
 
+### `mulebox passed` in a workflow: `mulebox: command not found` (exit 127) or `client.toml: file not found`
+- **Why**: before 1.122.5, a job on the node's runner had the runner's own PATH, the one it was
+  configured with, often without `~/.mulebox/bin`; and `mulebox passed` asked through a dev
+  machine's client config, which a node does not have. With the gate job failed, a workflow whose
+  heavy job's condition lacks `!cancelled()` skips it and the confirming job fails.
+- **Confirm**: the `mulebox-gate` job's log shows either line; `mulebox doctor` names the
+  node's version.
+- **Fix**: upgrade the node to 1.122.5 or later; its started hook adds `~/.mulebox/bin` to the
+  job's PATH and `mulebox passed` asks through the node's own link. Give the heavy job
+  `if: ${{ !cancelled() && needs.mulebox-gate.outputs.passed != 'true' }}`, as in
+  [agents.md](agents.md#1g-ci-asks-the-node), so a failed gate job runs it in full.
+- **Who**: the owner (`mulebox setup <node> --when-idle`); the project's workflow, on the user's
+  yes.
+
 ### A GitHub job in a slot shows no progress
 - **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
   list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.

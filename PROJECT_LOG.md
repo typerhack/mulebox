@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.5 - 2026-12-15 - patch
+- `mulebox passed` works in a job on the node's runner: the started hook adds `~/.mulebox/bin` to the job's PATH, and with no client config the question goes through the node's own link (found on a real pull request of the drill repository: `command not found`, then `client.toml: file not found`)
+- docs/agents.md: the heavy job's condition takes `!cancelled()`, so a failed gate job runs it in full instead of failing the confirming job; a troubleshooting entry
+
 ## 1.122.4 - 2026-12-15 - patch
 - Roadmap: the user's mockup picks, all Fable's A: M33.9 live card, M33.5 drag to reorder, M34.7 smart CI window, M16.13 start estimate, and M33.4 retired projects with a page of its own for their history
 

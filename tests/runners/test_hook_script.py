@@ -33,6 +33,32 @@ def test_an_admitted_job_goes_on(script):
     assert subprocess.run(["/bin/sh", str(path)], env=env, timeout=10).returncode == 0
 
 
+def test_an_admitted_job_gets_mulebox_on_its_path(script, tmp_path):
+    path, env = script(0)
+    github_path = tmp_path / "add_path"
+    github_path.write_text("")
+    env = {**env, "GITHUB_PATH": str(github_path)}
+    assert subprocess.run(["/bin/sh", "-e", str(path)], env=env, timeout=10).returncode == 0
+    assert github_path.read_text() == f"{env['HOME']}/.mulebox/bin\n"
+
+
+def test_a_path_file_it_cannot_write_never_fails_the_job(script, tmp_path):
+    path, env = script(0)
+    env = {**env, "GITHUB_PATH": str(tmp_path / "missing" / "add_path")}
+    assert subprocess.run(["/bin/sh", "-e", str(path)], env=env, timeout=10,
+                          stderr=subprocess.DEVNULL).returncode == 0
+
+
+def test_a_refused_job_gets_no_path(script, tmp_path):
+    path, env = script(1)
+    github_path = tmp_path / "add_path"
+    github_path.write_text("")
+    env = {**env, "GITHUB_PATH": str(github_path)}
+    subprocess.run(["/bin/sh", "-c", f"/bin/sh {path} & sleep 1; kill $! 2>/dev/null"], env=env,
+                   timeout=10)
+    assert github_path.read_text() == ""
+
+
 def test_a_failure_kills_a_parent_that_is_the_runner_s_worker(script, tmp_path):
     path, env = script(1)
     worker = tmp_path / "bin" / "Runner.Worker"  # a shell under the runner's process name
