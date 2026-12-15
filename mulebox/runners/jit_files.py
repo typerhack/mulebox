@@ -40,6 +40,13 @@ def info(folder: Path) -> dict[str, Any] | None:
     return read(folder / INFO)
 
 
+def read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")[:256]
+    except OSError:
+        return None
+
+
 def read(path: Path) -> dict[str, Any] | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))

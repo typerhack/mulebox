@@ -18,7 +18,8 @@ class Calls:
         self.log, self.ids = [], list(ids)
 
     def systemctl(self, *args):
-        self.log.append(("systemctl", *args))
+        if args[0] != "show":  # is a `--once` round running? (none here: its own unit)
+            self.log.append(("systemctl", *args))
 
     def run(self, *args):
         if args[0] == "unpause":

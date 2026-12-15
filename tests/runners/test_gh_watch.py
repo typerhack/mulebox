@@ -155,3 +155,23 @@ def test_a_grant_for_a_runner_no_longer_jit_is_given_back_and_held_ones_reported
     GhWatch("build-1", link, paths, Services(), poller=Poller([JOB])).sync()
     assert link.sent[0].body["held"] == ["job-9"]
     assert link.sent[1].type is MessageType.RELEASE and link.sent[1].body["job_id"] == "job-1"
+
+
+def test_a_once_grant_waits_while_the_last_round_ends_and_never_falls_back(paths, monkeypatch):
+    runner(paths, "o", mode="once")
+    def busy(*a, **k):
+        raise gh_watch.once_host.RoundBusy("ending")
+    fell = []
+    monkeypatch.setattr(gh_watch.once_host, "start", busy)
+    monkeypatch.setattr(gh_watch.once_host, "fall_back", lambda *a: fell.append(a))
+    monkeypatch.setattr(gh_watch.once_host, "tend", lambda *a, **k: None)
+    monkeypatch.setattr(gh_watch.jit_host, "tend", lambda *a, **k: None)
+    link = Link(features=("github-queue", "github-grants"),
+                grants=[{"job_id": "job-2", "runner": "o", "repo": "alice/app"}])
+    clock = [0.0]
+    watch = GhWatch("build-1", link, paths, Services(), poller=Poller([JOB]), clock=lambda: clock[0])
+    watch.sync()
+    clock[0] = gh_watch.POLL_S
+    watch.sync()
+    assert link.sent[-1].body["held"] == ["job-2"] and fell == []
+    assert all(m.type is MessageType.GH_QUEUE for m in link.sent)  # nothing given back
