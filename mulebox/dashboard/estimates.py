@@ -41,3 +41,16 @@ def for_rows(conn: sqlite3.Connection, order: line.Line, now: float,
             body.update(limit_min=run_limits.attach(conn, row).get(run_limits.KEY),
                         sent_at=row.get("created_at"))
     return found
+
+
+def preview(conn: sqlite3.Connection, order: line.Line, job_id: str, place: int, now: float,
+            cluster_slots: int) -> dict[str, dict[str, Any]] | None:
+    """`for_rows` as if waiting `job_id` stood at `place` (1 the front) of the whole line, for a row
+    held while it is dragged (M33.5); None when it is not in the line. Nothing is moved."""
+    rows = [row for row in order.rows if row["job_id"] != job_id]
+    moved = next((row for row in order.rows if row["job_id"] == job_id), None)
+    if moved is None:
+        return None
+    rows.insert(min(max(place, 1), len(rows) + 1) - 1, moved)
+    return for_rows(conn, line.Line(rows, order.why, order.pins, order.rules, order.lane, order.keys),
+                    now, cluster_slots)

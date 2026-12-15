@@ -241,6 +241,16 @@ Drawn in the specimen, in both themes:
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
+- Drag to reorder (the user's pick, 2026-12-15, option A of
+  [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
+  handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the
+  row floats (`--surface-3`, `--shadow-2`, a dashed `--accent` outline) where it would land, the
+  others already in their new places, and the start column shows what would change: a changed
+  start in `--accent` with the old one struck beside it in `--text-3`. A row that is not boosted
+  goes no higher than the boosted rows; a rule under them says "Boosted jobs go first", and "it
+  goes no higher" when pulled above. Keyboard: the handle is a button; Space picks up, Up and
+  Down move, Space drops, Escape puts back, each step read out. Dropped, it sends the arrows' own
+  moves and a toast says the new place and start (`web/src/features/jobs/DragOrder.tsx`).
 - A waiting row's start (the user's pick, 2026-12-15, option A of
   [design-system/m16/start-estimate.html](design-system/m16/start-estimate.html); M16.13): "Starts
   in about" is the first of the row's three figure columns, a bare figure ("now" under a minute,
