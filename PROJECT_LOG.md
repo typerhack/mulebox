@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.8 - 2026-12-15 - patch
+- Roadmap and design: M23.14 decided by the owner, every recommendation of the note (B as Fable corrects it: the whole bare copy mounted read-only, the job's commit kept under a ref)
+
 ## 1.122.7 - 2026-12-15 - patch
 - Roadmap: M34.4 and M34.5 drilled on a real pull request on the node's host runner: yes skipped the heavy job, a moved main ran it, both green; isolated runners still open
 
