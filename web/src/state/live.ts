@@ -212,6 +212,14 @@ export function useAge(): number {
   return at ? (performance.now() - at) / 1000 : 0;
 }
 
+// The node's time now, from the last snapshot's and the seconds since it came, ticking each
+// second: a dev machine's clock that runs ahead or behind never moves a node's time (M33.9, M16.13).
+export function useNodeNow(): number {
+  const age = useAge();
+  const sent = useStore(queueStore, (state) => state.snapshot?.now);
+  return typeof sent === "number" ? sent + age : Date.now() / 1000;
+}
+
 export async function signOut() {
   await fetch("/logout", { method: "POST" }).catch(() => undefined);
   window.location.assign("/login");

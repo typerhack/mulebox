@@ -268,7 +268,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       alone sent a job into that line, gave the user the start (not known, the job ahead named)
       and the boost with what it would change, and asked before boosting. It found the skill
       silent on an unknown start (fixed 1.110.1). Open: the dashboard.
-      Picked 2026-12-15 (the user): A, Fable's (a "Starts in about" column). Open: its build.
+      Picked 2026-12-15 (the user): A, Fable's (a "Starts in about" column). Built 2026-12-15
+      (1.127.0), with tests: the estimate on the dashboard's rows as times, the column, the
+      warning, the choices in the three dots and on the job's page; seen in Edge against the dev
+      server's `starts` scene at 1432 and on a phone. Open: the done-when.
       Seen 2026-12-12: a waiting run's estimate said "starts now" while job sizes kept it out
       (a 5-core job left 3 cores, a default job needs a slot's share of 4): the estimate plays
       slots, not sizes. Fixed 1.112.1: sizes played (estimate_room.py).

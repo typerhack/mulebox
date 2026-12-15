@@ -27,7 +27,7 @@ from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
 from mulebox.coordinator import history_api, pauses
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
-from mulebox.dashboard import machines, notices
+from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
 
 QUEUE_FINISHED = 20
@@ -39,11 +39,12 @@ DETAIL_FIELDS = ("base_commit", "timeout_min", "needs", "toolchain", "duration_s
 
 class DashboardData:
     def __init__(self, store: Store, staging: Staging, local_name: str | None = None,
-                 files_days: int = FILES_DAYS) -> None:
+                 files_days: int = FILES_DAYS, cluster_slots: int = 1) -> None:
         """`local_name`: the worker on the dashboard's own machine, if one is (`host` rows).
-        `files_days`: how long a job's kept files stay (node.toml `[retention]`)."""
+        `files_days`: how long a job's kept files stay (node.toml `[retention]`).
+        `cluster_slots`: a node's slots when it names none, for the start estimate."""
         self.store, self.staging, self.local_name = store, staging, local_name
-        self.files_days = files_days
+        self.files_days, self.cluster_slots = files_days, cluster_slots
         self._redactor = Redactor()
 
     def queue_jobs(self, now: float | None = None,
@@ -78,6 +79,8 @@ class DashboardData:
             beside = quick_lane.placed(conn)  # the jobs in a quick place (M16.11)
             agents = {job["job_id"]: name for job, _ in rows
                       if (name := node_hold.agent(conn, job))}  # holds an agent asked for
+            # When each waiting row starts, and what would bring it forward (M16.13).
+            starts = estimates.for_rows(conn, order, now, self.cluster_slots)
         return [{**reservation_dict(job, pos), **placement(fleet, job, now),
                  **attendance.fields(job, now, limits), **order.explain(job),
                  **node_hold.row_fields(job, now, agents.get(job["job_id"])), **files.row_hint(job),
@@ -93,6 +96,7 @@ class DashboardData:
                  **({"looks": looks[job["job_id"]]} if job["job_id"] in looks else {}),
                  **({"waiting_for": why[job["job_id"]]} if job["job_id"] in why else {}),
                  **({"branch_busy": busy[job["job_id"]]} if job["job_id"] in busy else {}),
+                 **({"estimate": starts[job["job_id"]]} if job["job_id"] in starts else {}),
                  # put back in line once, as its node could not set it up (coordinator/health.py)
                  **({"retries": job["retries"]} if job.get("retries") else {})}
                 for job, pos in rows]

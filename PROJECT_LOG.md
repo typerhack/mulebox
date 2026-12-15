@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.127.0 - 2026-12-15 - minor
+- M16.13: the dashboard says when each waiting job starts (the user's pick, option A of design-system/m16/start-estimate.html): a "Starts in about" column first of the row's figures, its end as the tip, "not known" with who ahead has no known end, "when resumed" for a paused job
+- a GitHub run likely to be cancelled says by how much it passes its limit, with Boost and what it would change; the node's choices (boost, another node free now, GitHub's runners) lead the three dots, and the job's page has "When it starts" and "Start sooner"
+- dashboard/estimates.py: the start estimate on the queue rows as times (`start_at`, `end_at`), with a likely-cancelled run's limit and send time; the queue's fingerprint redraws on its minute (status.estimate_mark)
+- the dashboard's server passes the node's slot count to the estimate; the page reads every node time against the node's clock (useNodeNow)
+- the dev server's `starts` scene
+
 ## 1.126.0 - 2026-12-15 - minor
 - M33.9: a running card with no progress bar shows its last output line and how long ago it came (the user's pick, option A of design-system/m33/live-card.html), a cursor blinking after a fresh line, the line dimmed once quiet
 - the card's `doing` carries `last_line` (redacted by the worker) and `output_at` (dashboard/data.py)
