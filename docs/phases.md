@@ -694,6 +694,12 @@ Astra and Sol. Design: design.md, One full gate per change set.
       `mulebox-gate` and takes the quick place from its first run in any order mode (built
       1.118.0, coordinator/gate_job.py); no watch-only phase, smart skips at once (M34.5).
       Open: the done-when on a real project's PR (records kept; skipping is now M34.5's).
+      Drilled 2026-12-15 (1.122.5) with the drill repository's real pull request on the node's
+      host runner: first `mulebox: command not found`, then `client.toml: file not found`
+      (fixed 1.122.5: the hook puts mulebox on the job's PATH, the node's own link asks). Then
+      the gate job answered in 8 s: yes after a full check of the branch (the heavy job skipped,
+      the confirming job green), no once main had moved (the heavy job ran, green). Not yet on
+      an isolated runner (mulebox's own CI): its container has no way to the node, next.
 - [~] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.
