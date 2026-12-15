@@ -211,8 +211,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Fable's opinion, the owner's answers, then the build in five steps.
       Build design 2026-12-15 (1.122.9; design.md, The `--once` build), with Sol's and Fable's
       reviews; decided by the owner the same day: opt-in per runner first, no standby, a 7-day
-      keep-alive, the runner's version pinned with a tested ceiling. Open: the build, from its
-      trials on the node.
+      keep-alive, the runner's version pinned with a tested ceiling. Changed the same day after Fable's and
+      Astra's opinions on what GitHub supports: three runner modes, `jit` (admin repositories),
+      `once` (opt-in, where the owner is only a developer), `listen` (today's, the default and
+      fallback). Open: the build, from the poll and waiting rows.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs

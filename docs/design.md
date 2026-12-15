@@ -2494,6 +2494,37 @@ grant and pins it, a slot granted for the repository rather than one row, bindin
 the runner's own update round, rollback, launchd, job id with attempt, 60 to 90 s for a runner
 given no job, no lasting process ids, checking that a 304 is free) go into step 3's design.
 
+**Changed by the owner the same day (2026-12-15), after a check of what GitHub supports and
+opinions of Fable and Astra.** `--once` still works but prints that it "is going to be deprecated
+in the future, please consider using '--ephemeral'" (no date; runner 2.339.0's `--help` no longer
+lists it), and GitHub's docs say it "cannot guarantee" a persistent runner is not handed a job
+while it shuts down. GitHub's supported one-job runners (`--ephemeral`, just-in-time) need a new
+registration per job, which only a repository admin can get (or, in an organization, a token
+with the organization permission "Self-hosted runners: write"). The owner is admin of some
+repositories and only a developer on a client's (a personal account, so no organization route).
+So one grant mechanism with three runner modes, per runner:
+- `jit`: a just-in-time runner made by mulebox on the grant (runners/jit.py, as isolated runners
+  do), where the node's `gh` is admin. GitHub's recommended way; a runner deleted before it got a
+  job never gets one, so no stop race, no version pin and no keep-alive. Preferred wherever it
+  works.
+- `once`: `run.sh --once` on the grant, for a repository where the owner is only a developer; no
+  ask to its admin. Opt-in while GitHub keeps it, with the version ceiling and the keep-alive
+  above. A start that fails (GitHub dropped it, or removed the runner) falls back to `listen` and
+  says so; a developer's node cannot list runners (that needs admin), so it learns of a removal
+  only from a failed start.
+- `listen`: today's persistent runner and the hook's wait, the default until the done-when
+  passes, and the fallback.
+Both reviewers: no scale sets (preview, the same admin rights, when their clock starts is not
+documented); no GitHub feature lets a non-admin's runner take jobs only when ready. A lasting way
+for a client's repository if `--once` goes: in an organization, a runner group limited to the
+repository and a token with "Self-hosted runners: write" only (Fable); on a personal account only
+an app with repository "Administration" (Astra), which can also delete the repository, so asked
+of a client only if they are at ease with it. GitHub refuses runners not updated within 63 days
+of a newer release (not 30), sooner for a critical security update. The 14-day removal of offline
+runners is not in GitHub's docs as read on 2026-12-15: to be seen before the keep-alive relies on
+it. Build order: the poll and waiting rows (watch only), then `jit` on an admin repository, then
+`once`.
+
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
   passes, then the default, existing runners switched by `runner mode`.
