@@ -4,6 +4,12 @@ needs: [cache-pip]
 setup: python3 -m venv .venv && .venv/bin/pip install -q --disable-pip-version-check -e '.[dev]'
 jobs:
   check: .venv/bin/python -m pytest -n auto
+  # While coding: `mulebox check related` runs only the tests a change reaches (tools/related_tests.py
+  # picks them); the full `check` stays the gate before a commit.
+  related:
+    narrows: check
+    run: .venv/bin/python tools/related_tests.py {files}
+    full_when: ["**/conftest.py"]
 # Docs alone never need a run: an edit there gives back the last passed result (the same list as
 # paths-ignore in .github/workflows/ci.yml; tests/test_ci_workflow.py keeps the two equal).
 ignore_changes: [README.md, AGENTS.md, CLAUDE.md, PROJECT_LOG.md, LICENSE, VERSION, "docs/*.md", "docs/*.html"]
