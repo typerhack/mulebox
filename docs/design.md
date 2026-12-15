@@ -2392,6 +2392,143 @@ Next, a trial on the node with a throwaway repository of the no-admin way (the r
 with `--once` only when the line has room); the one-job runners and standby above only for
 repositories the owner is admin of, later and opt-in.
 
+#### The `--once` build (design 2026-12-15)
+
+For host runners, the owner admin of the repository or not (decided 2026-12-10, the trial passed
+2026-12-12). A runner listens to GitHub only while the line has granted it a slot, so a run
+waits in GitHub's queue, where `timeout-minutes` does not count.
+
+**1. Who runs the runner.** A runner in this mode has no persistent service. Its unit
+`mulebox-runner@<name>` is disabled, and a second template, `mulebox-runner-once@<name>`
+(the same folder, CPU and IO weights, freezer and boost, `ExecStart=run.sh --once`,
+`Restart=no`), is started by the worker for one round and ends with `run.sh`. The worker never
+starts it on its own judgment: only for a slot the coordinator granted to that runner (below).
+A per-runner setting, `mulebox runner mode <name> queue|listen` (`listen`: today's persistent
+service and hook wait), kept in `.mulebox-runner.json`; isolated runners keep their own places.
+
+**When the line has room for repository R.** Never decided by the worker: the coordinator
+grants a slot as it grants any row, so every rule already holds (a free slot and the size the
+run asks, rows ahead taken first, holds, pauses, drains, upgrades, boosts, order modes, the quick
+lane). What it grants is a waiting row for one of R's queued GitHub jobs (3). A granted slot is
+held by that row; no agent job can claim it, so the runner never listens while the slot is
+wanted elsewhere, and the claim race of a free-slot standby never arises.
+
+**2. Stopping a runner that listens.** One case only: a granted runner given no job within 3
+minutes (the job was cancelled, or a runner elsewhere took it). The worker stops it only while
+no `Runner.Worker` runs under it and the hook has not written its reservation file, then sends
+SIGTERM (exit 143 while listening loses nothing, seen 2026-12-12). The slot is held until the
+listener has exited, and given back only if no job started under it; a job that started keeps it.
+No check proves that no assignment arrives in the second before the signal, so that window
+stays: to try on the node first, a job sent to a `--once` runner and SIGTERM inside that second
+(whether the job fails or goes back to GitHub's queue). A grant is a lasting state with its
+listener's process id, renewed by the worker each round like a reservation, and found again
+after a worker restart; a second start for one grant is refused. Supervision's rule of 60 s
+without `Runner.Worker` does not apply to a grant that listens.
+
+**3. Waiting rows.** Every 10 s the worker reads, for each repository of its `queue` runners,
+the queued and in-progress runs (`actions/runs?status=...`) and the jobs of each
+(`runs/<id>/jobs?filter=latest`), through the node's `gh` (read access is enough), each with
+`If-None-Match`, so an unchanged list is a 304 that GitHub does not count. A job counts when it
+is `queued` and its labels are all among one of the node's runners' labels. The worker sends the
+whole list each time (`gh_queue`: repository, GitHub job id, run id and attempt, job name,
+workflow, branch, `created_at`, labels, the actor); the coordinator keeps one waiting row per
+GitHub job id (a reservation row, `kind = 'runner'`, state `queued`, marked in a table of its
+own, `gh_waiting`, so the store keeps its schema version), `queued_at` GitHub's `created_at`.
+A job missing from two of a node's lists in a row leaves that node's report, and the row
+leaves the line when no node reports it; a node silent for 60 s takes only its own report. Two nodes with runners of R report the same job id: one row, eligible on both, granted to
+the first with room.
+
+A granted row: the worker writes the grant's job id into the runner's folder
+(`.mulebox-grant`) and starts the `--once` unit. Its hook sends `reserve` with `grant`, and the
+coordinator binds the run to the granted row (`acquire` answers at once). The hook has no
+GitHub job id; it binds by the grant file and reports the run id, attempt and job name, which
+the coordinator matches to the waiting rows. The guard runs first as today, with its kill of
+`Runner.Worker`, so a fork's run is refused there and its grant taken back. The runner may be
+handed another queued job of R than the row's: the run's own requirements (size, labels) are
+checked again, and if they fit the slot the two rows swap identities in one transaction, keeping
+their places; if not, the run waits in the hook as today. A swap means queue order between jobs
+of one repository is not strict. The hook's own wait stays for what this cannot close (a hold put ahead between the grant
+and the hook) and for runners in `listen` mode.
+
+API use per repository: 2 list calls each 10 s, mostly 304s, and one per run with queued jobs.
+Pages are followed to the end; a partial failure keeps the last whole list. Polls of all
+repositories share one budget, and stop while the token is near its limit
+(`X-RateLimit-Remaining` under 500, or a secondary limit's `Retry-After`), said with the reason
+on the rows and in `doctor`; the runner never falls back to listening on its own, which would
+break the promise of the clock. Labels are matched without case.
+
+**4. Fourteen days.** GitHub removes a self-hosted runner that has not connected for 14 days
+(1 day for an ephemeral one). A repository with no CI for a week would lose its runner. So a
+runner that has not connected for 7 days (counted from its last successful listen) gets a
+keep-alive round: a granted row of its own, only
+when the line is empty, for 60 s, then stopped as in 2; if a job comes in that minute it runs, as
+the slot is its own. A `--once` that fails to register (`runner was removed`) marks the runner
+`removed by GitHub` in `runner list` and `doctor`, with the fix (`mulebox runner add` again).
+
+**5. What else.** Isolated runners are unchanged (their own one-job runners, M23.6). The
+coordinator announces `github-queue` in its reply to `gh_queue`; a worker that gets no
+announcement keeps `listen` mode, and an older worker never polls. `mulebox queue`, `status` and
+the dashboard's row say `waiting in GitHub's queue; its time limit does not count this wait`,
+with GitHub's 24 hours: from 20 hours the row says when GitHub will cancel it. The start
+estimate (M16.13) plays waiting rows like reservations, their usual length from the same
+repository and job.
+
+**6. Build, in steps that ship alone.**
+1. Trials on the node with the drill repository: SIGTERM in the second after assignment; a 304
+   through `gh api -i`; a second job of a running run (`needs:`) seen queued; labels matched.
+2. The poll and the rows, watch only: rows shown as waiting in GitHub's queue, never granted;
+   runners unchanged. Tests with recorded API answers.
+3. Grants: the `--once` template, the grant file, `reserve` with `grant`, swaps, the 3-minute
+   stop; `runner mode`; opt-in per runner.
+4. The keep-alive and `removed by GitHub`.
+5. Docs, the skill, troubleshooting; the done-when; then the owner's call on the default.
+
+Done when (phases.md): on the real node, with the line full, a CI run of a 30-minute limit waits
+longer than that and then runs to the end.
+
+**7. Questions for the owner.**
+- Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
+  passes, then the default, existing runners switched by `runner mode`.
+- A listening standby on an idle node (starts a run about 30 s sooner, brings back the claim
+  race). Recommended: not now; measure the delay first.
+- The keep-alive each 7 days. Recommended: yes, with a warning when a runner's rows keep waiting.
+- Pin the runner's version while `--once` is used, as GitHub's runner warns it will be
+  deprecated. Recommended: yes; `doctor` warns when a newer runner drops it.
+
+**Opinions.**
+- Sol (gpt-6.1-sol, 2026-12-15): sound in direction, experimental until its gaps close.
+  `--once` keeps a persistent registration, which GitHub's runner warns will be deprecated: pin
+  and test the runner versions. The stop race stays open whatever is checked: hold the slot until
+  the listener exits and any job it took is accounted for (taken into 2). Grants need lasting
+  states, renewal, recovery after a restart and fencing against a second start; supervision's
+  60 s rule conflicts with a 3-minute listen (taken into 2). The swap needs a precise, atomic
+  rule and a check of the run's real requirements (taken into 3). Labels without case, runner
+  groups, pagination, partial failures, a node's own report expiring alone; the hook lacks the
+  GitHub job id, so say how it binds (taken into 3). One budget for requests, secondary limits,
+  and never a silent fallback to listening (taken into 3). Keep the guard's kill and take a
+  refused run's grant back. Announce the capability before disabling a service; fence older
+  workers and rollbacks. On the questions: opt-in until the done-when; no standby; the keep-alive
+  each 7 days counted from the last connection, with a warning when a runner starves.
+- Fable (2026-12-15): sound in direction (granting only to a row the coordinator ordered removes
+  the claim race), with changes. Missing: who asks for a waiting row's grant and when it is pinned
+  to a node (today a grant comes only from a hook's `acquire`, pinned at `reserve`), in one
+  transaction so two nodes never both listen; a swap is the normal case, as GitHub hands any
+  queued job of the repository to the runner, so grant "a slot for the repository at the place of
+  its first row" and let the hook's run take its own row or the oldest that fits; a job queued
+  after the last poll must bind with no row; a size that does not fit, falling back to the hook's
+  wait, says so on the row; a round the runner spends updating itself is a retry, not "no job";
+  pin the runner's version with a tested ceiling, as GitHub refuses runners about 30 days old; a
+  worker rolled back (M23.7) must not leave a runner with no unit (keep the mode where an older
+  worker ignores it safely, or enable the persistent unit again); Mac nodes use launchd; key rows
+  on job id and attempt, as a rerun's job ids differ. The stop race is acceptable if tried; stop a
+  runner given no job after 60 to 90 s rather than 3 minutes, sooner when its row is gone from two
+  polls. Overbuilt: lasting grant states with process ids, where the unit's own state says whether
+  a listener runs; the step after the first real use only then. Rate limit: check that a 304
+  through `gh api` is free for this token (10 repositories would be 7,200 calls an hour
+  otherwise), poll only repositories with a recent run, back off when idle. On the questions: 1
+  opt-in until the done-when, then the default; 2 no standby; 3 the keep-alive yes, after 7 days
+  idle only, 60 s; 4 pin, `doctor` warning before GitHub's minimum version passes it.
+
 ### A checkout that fetches only what changed (M23.14, design note 2026-12-15)
 
 Why. On 2026-12-13, over the node's VPN line at about 26 KB/s, `actions/checkout` took about 8
