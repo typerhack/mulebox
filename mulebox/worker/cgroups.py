@@ -121,7 +121,9 @@ def runner_group(runner: str, root: Path = ROOT) -> Path | None:
     uid = os.getuid()
     apps = root / f"user.slice/user-{uid}.slice/user@{uid}.service/app.slice"
     unit = f"mulebox-runner@{runner}.service"
-    for group in (apps / "app-mulebox\\x2drunner.slice" / unit, apps / unit):
+    once = f"mulebox-runner-once@{runner}.service"  # its `--once` round (M16.12), while one runs
+    for group in (apps / "app-mulebox\\x2drunner.slice" / unit, apps / unit,
+                  apps / "app-mulebox\\x2drunner\\x2donce.slice" / once, apps / once):
         if group.is_dir():
             return group
     return None

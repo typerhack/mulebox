@@ -150,14 +150,18 @@ class SystemdServices:
         done = self._systemctl("is-active", "--quiet", runner_unit(name), check=False)
         return RUNNING if done.returncode == 0 else STOPPED
 
+    def _running_unit(self, name: str) -> str:
+        """The unit a runner's run is in: its `--once` round's while one runs, else its own."""
+        return once_unit(name) if self.once_state(name)[0] else runner_unit(name)
+
     def runner_freeze(self, name: str, on: bool) -> None:
-        self._systemctl("freeze" if on else "thaw", runner_unit(name))
+        self._systemctl("freeze" if on else "thaw", self._running_unit(name))
 
     def runner_boost(self, name: str, on: bool) -> None:
         from mulebox.worker.controls import BOOST_WEIGHT
 
         weight = BOOST_WEIGHT if on else RUNNER_WEIGHT
-        self._systemctl("set-property", "--runtime", runner_unit(name), f"CPUWeight={weight}",
+        self._systemctl("set-property", "--runtime", self._running_unit(name), f"CPUWeight={weight}",
                         f"IOWeight={weight}")
 
     def runner_group(self, name: str) -> int | None:
@@ -187,7 +191,10 @@ class SystemdServices:
                 int(status) if status.isdigit() else None)
 
     def once_stop(self, name: str) -> None:
+        """Stop its round; raises when it still runs after."""
         self._systemctl("stop", once_unit(name), check=False)
+        if self.once_state(name)[0]:
+            raise ServiceError(f"{once_unit(name)} still runs after a stop")
         self._systemctl("reset-failed", once_unit(name), check=False)
 
 

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.1 - 2026-12-15 - patch
+- M16.12 step 3, Sol's review: a stale reservation file no longer keeps an idle `--once` round; a grant for a runner whose last round is ending waits instead of falling back to `listen`; a failed stop keeps the slot; pause, boost and the CPU reading follow the round's own unit
+
 ## 1.125.0 - 2026-12-15 - minor
 - M16.12, step 3, `once`: a runner set to `mulebox runner mode <runner> once`, for a repository whose admin the owner is not, has its service stopped and runs `run.sh --once` for one job once the line grants it a slot (a transient unit of its own, runners/once_host.py); a round given no job in 90 s is stopped and its slot given back; a round that fails before any job puts the runner back in `listen`; runners newer than 2.339.0 and launchd nodes are refused
 - The coordinator grants one slot per runner at a time; a grant file binds only a runner in `jit` or `once` mode

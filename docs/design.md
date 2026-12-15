@@ -2581,7 +2581,12 @@ runner, refused its version) puts the runner back in `listen`, its service start
 the worker's log; so does a round that could not start. Runners newer than 2.339.0, the newest
 tried, are refused `once` and keep listening (once_host.TESTED_MAX, raised after a trial).
 systemd only for now; launchd later. Not built yet: the 7-day keep-alive and `removed by
-GitHub` (design step 4), as GitHub's docs as read do not confirm the 14-day removal.
+GitHub` (design step 4), as GitHub's docs as read do not confirm the 14-day removal. Sol's review the same day, fixed before release: a round counts as
+having taken a job only by a reservation file naming its own grant (one a crash left names an
+older one) or a job process; a grant for a runner whose last round is still being ended waits
+(`held`, tried again) and never falls back; the round's state is read first, so an ended round
+is always ended; a stop that fails keeps the slot; pause, boost and the CPU reading follow the
+round's unit while one runs. The second before a stop stays open, as written above.
 
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
