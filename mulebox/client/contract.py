@@ -92,7 +92,11 @@ from mulebox.common.status import STAGES
 #     skips); `gate off` (standard) an agent may run and say so, `gate on` only on the user's yes
 # 44: CI's question job is `mulebox-gate`, which starts at once beside full slots; smart CI
 #     skips at once (no watch-only phase)
-SCHEMA = 44
+# 45: GitHub runners in `jit` or `once` mode (M16.12): their runs wait in GitHub's queue, where
+#     the time limit does not count (`github_waiting` in queue --json, a row in the line once
+#     the node names a runner); the agent proposes `runner mode` to the user for a run cancelled
+#     for its limit, and never sets a runner's mode itself
+SCHEMA = 45
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

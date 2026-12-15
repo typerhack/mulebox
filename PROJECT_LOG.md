@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.125.4 - 2026-12-15 - patch
+- The skill and contract schema 45: runs of a `jit` or `once` runner wait in GitHub's queue (`github_waiting` in `queue --json`, and their row in the line); for a run cancelled for its time limit the agent proposes `runner mode jit|once` to the user beside step limits, and never sets a runner's mode itself; docs/agents.md says the same when moving a workflow to mulebox runners
+
 ## 1.125.3 - 2026-12-15 - patch
 - Docs: "How GitHub runners work" (docs/github-runners.md), a guide on the website, on GitHub's clock and the runner modes `listen`, `jit` and `once` and how to pick one; linked from Node configuration, Features and the home page's runners section; troubleshooting for a `jit` or `once` runner that takes no job and a `once` runner back in `listen`
 
