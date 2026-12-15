@@ -141,7 +141,8 @@ def test_long_input_stays_fast(text):
     for i in range(0, len(text), 4096):
         stream.feed(text[i : i + 4096])
     stream.flush()
-    assert time.monotonic() - start < 3
+    # Backtracking gone wrong takes minutes; a busy CI runner took 3.5 s once (2026-12-15).
+    assert time.monotonic() - start < 15
 
 
 # --- StreamRedactor -------------------------------------------------------------------

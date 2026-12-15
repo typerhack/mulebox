@@ -10,8 +10,9 @@ import { machine } from "./testing";
 
 const DISK = { check: "disk", message: "1.2 GB free on the disk of its cache folder, under its min_free of 5.0 GB",
                fix: "free space on build-2: `mulebox storage clean`", since: 1000 };
+const NOW = 1_797_000_000_000;  // the page's clock, held still: "20 s ago" never becomes 21
 const resting = machine({ state: "resting", free_slots: 0, disk_free: 1.2e9, disk_total: 490e9,
-  health: { resting: true, problems: [DISK], withheld: [], answers: 0, checked_at: Date.now() / 1000 - 20 } });
+  health: { resting: true, problems: [DISK], withheld: [], answers: 0, checked_at: NOW / 1000 - 20 } });
 
 afterEach(() => { cleanup(); tokenStore.set(null); vi.restoreAllMocks(); });
 
@@ -24,6 +25,7 @@ describe("a node that rests, on the page", () => {
   it("says the problem once in its notice, which stops work, with its fix and Storage, and no 10% line beside it", () => {
     const notices = healthNotices([resting]);
     expect(notices.map((n) => [n.group, n.level, n.hideable])).toEqual([["stops", "danger", false]]);
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
     render(<TipProvider><ul>{notices.map((n) => <NoticeRow key={n.id} notice={n} />)}</ul></TipProvider>);
     expect(screen.getByText("build-2 is resting and takes no job.")).toBeTruthy();
     expect(screen.getByText(/^1.2 GB free on the disk/)).toBeTruthy();
