@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.124.2 - 2026-12-15 - patch
+- CI: two tests that failed on a slow runner made steady: the dashboard's health notice read "checked 21 s ago" when a second passed between building its node and drawing it (the page's clock now held still), and the redaction speed check allowed 3 s where a busy runner took 3.5 s (now 15 s, still far below what runaway backtracking takes)
+
 ## 1.124.1 - 2026-12-15 - patch
 - M16.12 step 2, Sol's review: a retried bind gets its row again; a waiting row moves to a node that reports its job when its own went away; only the slots a worker holds are renewed (`held` in `gh_queue`) and a grant for a runner no longer in `jit` is given back; a coordinator restart drops an unused slot; an ended runner is removed even with a stale reservation file; the slot's own size goes to its runner
 
