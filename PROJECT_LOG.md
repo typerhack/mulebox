@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.6 - 2026-12-15 - patch
+- Design note for M23.14, a checkout that fetches only what changed: the slow checkouts were on isolated runners, which start empty; a bare copy per repository on the node, borrowed through git alternates, measured at 338 KB in place of 12.5 MB; options A (a seeded folder) and B (the environment), Sol's opinion (B), the owner's choices open
+
 ## 1.122.5 - 2026-12-15 - patch
 - `mulebox passed` works in a job on the node's runner: the started hook adds `~/.mulebox/bin` to the job's PATH, and with no client config the question goes through the node's own link (found on a real pull request of the drill repository: `command not found`, then `client.toml: file not found`)
 - docs/agents.md: the heavy job's condition takes `!cancelled()`, so a failed gate job runs it in full instead of failing the confirming job; a troubleshooting entry

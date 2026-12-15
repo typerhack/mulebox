@@ -348,6 +348,8 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       credentials, the space it takes and when it is pruned. Done when: on the real node, with the
       line slowed, a CI run's checkout of a repository it has seen takes seconds and fetches only the
       new commits, and its tests run as before.
+      Design note 2026-12-15 (design.md, A checkout that fetches only what changed): options and
+      Sol's opinion (Fable's to ask); open: the owner's choices.
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the
