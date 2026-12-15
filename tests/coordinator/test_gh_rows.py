@@ -102,3 +102,54 @@ def test_a_grant_of_another_repository_is_refused(store, staging):
     reply = call(store, staging, "reserve", worker="build-1", repository="example-org/other",
                  job="build", run_id="8", run_attempt="1", runner="r", grant=grant["job_id"])
     assert reply.type is MessageType.ERROR
+
+
+def bind(store, staging, grant_id):
+    return call(store, staging, "reserve", worker="build-1", repository=REPO, job="build",
+                run_id="8", run_attempt="1", runner=RUNNER + "-abcd1234", grant=grant_id)
+
+
+def test_a_retried_bind_gets_its_row_again(store, staging):
+    [grant] = report(store, staging, [gh(70)])["grants"]
+    first, again = bind(store, staging, grant["job_id"]), bind(store, staging, grant["job_id"])
+    assert first.body == again.body == {"job_id": grant["job_id"], "state": "running"}
+
+
+def test_a_row_of_a_node_that_went_away_moves_to_one_that_reports_it(store, staging):
+    call(store, staging, "gh_queue", worker="build-2", jobs=[gh(70, runner="build-2-app")],
+         slots=0)  # build-2: no room; its row waits
+    later = T0 + 61  # build-2 silent past gh_waiting.STALE_S
+    [grant] = report(store, staging, [gh(70)], now=later)["grants"]
+    [row] = rows(store)
+    assert (row["pinned_worker"], row["runner"], row["job_id"]) == ("build-1", RUNNER, grant["job_id"])
+
+
+def test_a_grant_the_node_does_not_hold_is_not_renewed(store, staging):
+    [grant] = report(store, staging, [gh(70)])["grants"]
+    body = call(store, staging, "gh_queue", now=T0 + 10, worker="build-1", jobs=[gh(70)],
+                held=[]).body
+    assert body["grants"] == []
+    leases.expire(store, T0 + leases.WORKER_LEASE_S + 1)
+    assert rows(store) == []
+    assert grant["job_id"]
+
+
+def test_a_held_grant_is_renewed(store, staging):
+    [grant] = report(store, staging, [gh(70)])["grants"]
+    call(store, staging, "gh_queue", now=T0 + 100, worker="build-1", jobs=[gh(70)],
+         held=[grant["job_id"]])
+    leases.expire(store, T0 + leases.WORKER_LEASE_S + 1)
+    assert [r["job_id"] for r in rows(store)] == [grant["job_id"]]
+
+
+def test_a_coordinator_restart_drops_an_unused_slot(store, staging):
+    from mulebox.coordinator import recovery
+
+    report(store, staging, [gh(70)])
+    assert recovery.recover(store, T0 + leases.WORKER_LEASE_S + 1) == []
+    assert rows(store) == []
+
+
+def test_the_grant_carries_the_slot_s_size(store, staging):
+    [grant] = report(store, staging, [{**gh(70), "size": {"cores": 1}}], slots=2)["grants"]
+    assert grant["size"] == {"cores": 1}

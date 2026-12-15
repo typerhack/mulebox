@@ -144,3 +144,14 @@ def test_jit_mode_needs_an_admin_and_stops_the_service(paths):
     runner_mode.set_mode(paths, "a", "jit", services, admin=lambda repo: (True, "private"))
     runner_mode.set_mode(paths, "a", "listen", services)
     assert calls == [("stop", "a"), ("start", "a")]
+
+
+def test_a_grant_for_a_runner_no_longer_jit_is_given_back_and_held_ones_reported(paths, monkeypatch):
+    runner(paths, "j", mode="jit")
+    monkeypatch.setattr(gh_watch.jit_host, "tend", lambda *a, **k: None)
+    monkeypatch.setattr(gh_watch.jit_host, "grants", lambda paths: {"job-9"})
+    link = Link(features=("github-queue", "github-grants"),
+                grants=[{"job_id": "job-1", "runner": "gone", "repo": "alice/app"}])
+    GhWatch("build-1", link, paths, Services(), poller=Poller([JOB])).sync()
+    assert link.sent[0].body["held"] == ["job-9"]
+    assert link.sent[1].type is MessageType.RELEASE and link.sent[1].body["job_id"] == "job-1"

@@ -117,7 +117,9 @@ class GhWatch:
 
     def _send(self, jobs: list[dict[str, Any]]) -> None:
         try:
-            reply = self.link.call(request(MessageType.GH_QUEUE, worker=self.worker, jobs=jobs))
+            held = sorted(jit_host.grants(self.paths)) if self.services is not None else []
+            reply = self.link.call(request(MessageType.GH_QUEUE, worker=self.worker, jobs=jobs,
+                                           held=held))
         except (MuleboxError, OSError) as exc:
             LOG.warning("could not report GitHub's queue: %s", exc)
             return
@@ -139,10 +141,12 @@ class GhWatch:
                 continue
             runner = self.runners.get(str(grant.get("runner")))
             if runner is None or runner.mode != runner_mode.JIT:
-                continue  # no longer `jit`: the row's lease ends it
+                self._give_back(str(grant.get("job_id")))  # removed, or no longer `jit`
+                continue
+            size = grant.get("size") if isinstance(grant.get("size"), dict) else None
             try:
                 jit_host.make(self.paths, self.services, runner.name, str(grant["job_id"]),
-                              str(grant.get("repo")), runner.own, os_label())
+                              str(grant.get("repo")), runner.own, os_label(), size=size)
             except (MuleboxError, OSError, ValueError) as exc:
                 LOG.warning("no just-in-time runner for %s: %s; it names no job for %.0f s",
                             runner.name, exc, FAILED_S)
