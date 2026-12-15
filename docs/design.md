@@ -830,7 +830,8 @@ the job is let in, adds `~/.mulebox/bin` to `$GITHUB_PATH` (the runner hands hoo
 file commands), and `passed` asks through the node's own link (worker/commands.py `open_link`,
 the worker role being allowed `passed`) when there is no client config. The workflow's heavy job
 takes `!cancelled()`, so a gate job that fails still runs it. An isolated runner's container has
-no mulebox and no way to the node: its question goes through the place's own channel, next.
+no mulebox and no way to the node: its question goes through the place's own channel (Asking
+from an isolated runner, below).
 
 The question job is recognised by its id, `mulebox-gate` (the owner's decision, 2026-12-13;
 coordinator/gate_job.py): its run's slot takes its node's quick place from its first run,
@@ -842,6 +843,99 @@ default and each project's own setting (Smart or standard, below) decide; a proj
 either way. docs/agents.md, CI asks the node, has the workflow jobs (the question, the heavy
 job's condition, a last confirming job); mulebox never edits a workflow, and `mulebox gate
 status` says whether the workflow asks.
+
+### Asking from an isolated runner (M34.4, design note 2026-12-15)
+Why. A repository whose CI runs on isolated runners (design.md, Runners for public repositories:
+one sealed container per GitHub job), mulebox's own among them, cannot ask today. The question
+job runs `mulebox passed`, which needs the mulebox client and a way to the coordinator. The
+container has neither, on purpose: it holds code from a pull request. It gets only the place's
+`hooks` folder (read-only), its round's own `io` and `_diag` folders and a tool cache volume, no
+Docker socket, no capability and no key; its network is a bridge of its own, kept from the
+node's dashboard by the firewall LAN mode sets (place_container.py). On the drill repository the
+question worked because that runner was a host runner, not a sealed one. The owner's ask
+(2026-12-15): let a sealed job ask this one question, without weakening the seal.
+
+What a lying container could win. Little that it does not have already. The guard (guard.py)
+lets into a sealed runner no pull request from a fork, and a public repository's runner admits
+only its registered accounts; a person who can push a branch can already edit the workflow in
+the pull request to skip the tests. So the answer is advisory: it decides whether CI's heavy job
+runs, as the workflow file does, and is never proof of anything outside that run. It must be
+right for honest jobs; it need not be proof against the container. What the channel must
+guarantee is the rest: the question is about this repository's project only, does nothing but
+ask, cannot block or flood the node, and reads nothing of other projects.
+
+The options:
+- A. The place's own file channel (recommended). Every round already has its own `io-<id>`
+  folder, which the started hook uses to ask the guard and wait for its slot (place_bridge.py).
+  The question goes the same way. Nothing new listens anywhere, and the folder belongs to this
+  round only.
+- B. A small endpoint on the `mulebox-isolated` network that only answers the question. Rejected:
+  a new listener reachable by pull request code, for no gain over A.
+- C. The node's link (a worker key) inside the container. Rejected: a key in untrusted code
+  speaks for the node.
+- D. The node works the answer out by itself from GitHub, through the API's tree of the commit
+  the job checks out, with no word from the container. Not now: it needs a token able to read the
+  repository (not every owner has one, see M16.12's `once`), GitHub truncates trees over 100,000
+  entries, and the answer is advisory anyway. A later hardening if sealed runners are ever opened
+  to people without push access.
+
+A, in detail (Astra's review taken in: the container computes the question with mulebox's own
+code, so the answer is the one a host runner gets, and the node only checks and forwards it):
+1. The node writes into the place's `hooks` folder, read-only to the container, a small helper:
+   mulebox's own package with the pure-Python dependencies the question needs, and a `bin/mulebox`
+   that knows one command, `passed`. It is rebuilt from the node's own mulebox at each start, as
+   the hook scripts are, so it is never a second copy of the code; the image check proves it
+   imports under the container's `python3` (a version too old answers no, saying so).
+2. The started hook, once the job is let in, adds the helper's `bin` to `$GITHUB_PATH`, as the
+   host hook adds `~/.mulebox/bin` (1.122.5), so the workflow step `mulebox passed <job>` is the
+   same on host and sealed runners.
+3. In the container, `mulebox passed <job>` does what it does on a host (checkout_tree.py,
+   passed_commands.py): the snapshot's own walk over the real files and their bytes (so LFS,
+   filters, line endings and modes count as there), the excludes, `left_out` (tracked files left
+   out, links pointing outside, submodules, which say no), `ignore_changes`, the recipe from the
+   project's config (`load_project_config`, `for_job`, `job_request`, `job_env`; a narrowing job
+   refused). Only the last step differs: instead of a link, it writes the ordinary `passed`
+   request to `io/passed-<n>.json` (atomically) and waits up to 30 s for its answer. The commit
+   is the one checked out, as on a host; no rule about `GITHUB_SHA`.
+4. The node's side of the round (place_bridge.py) answers only:
+   - in a round whose job was admitted as `mulebox-gate` (the `GITHUB_JOB` the started hook
+     handed over before any step ran), kept with every other admission fact in node-only state,
+     never re-read from the `io` folder, which the job can rewrite after admission;
+   - not after a handover (place_handover.py): a round taken over from a stopped worker answers
+     no question, as its admission facts are not the node's own;
+   - for the place's project: the mapping from runner to project name the owner already sets
+     for a runner's package caches (`mulebox runner caches <name> --project <project>`, kept in
+     the runner's metadata), as runner metadata holds the repository, such as
+     `example/example-app`, while the agents' records use the project's name. The question's
+     `project` must equal it, else no; a runner with no project named answers no, saying that
+     command;
+   - read through common/safefile.py: non-blocking, a regular file only, never through a link,
+     `limit + 1` bytes read so an overflow is seen, JSON of a bounded depth and size, the fields
+     the `passed` request has and no others;
+   - then it sends that request through the node's own link, as a host runner's question goes,
+     and records the answer in `gate_answers` as today (nothing for a project set to standard).
+5. The answer file, written atomically, holds only `passed` and the reason, nothing of other
+   runs. The script writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever
+   happened: any doubt or timeout is "no", and CI runs as before.
+
+Caps, per round: 4 question files looked at, counted as they are read whether valid or not (an
+invalid one is answered no once and never read again), 64 KiB a question, one at a time, and 30 s
+of the node's time each. Questions are read only while the round's container runs; the `io`
+folder goes with the round.
+
+The quick place (gate_job.py) works the same on a sealed runner, as its slot comes through the
+same reservation as a host runner's (place_bridge.handle calls hooks.started): to be seen on the
+node, not assumed.
+
+Done when (M34.4's own, on mulebox itself): mulebox's workflow has the question job and the
+heavy job's condition; on a real pull request after a full `mulebox check` of the branch, the
+question answers yes in seconds on a sealed runner, the heavy job is skipped and the pull request
+is green; after main moves with a change that alters the merged files, it answers no and the
+heavy job runs. And, with tests: a question for another project answers no; a FIFO, a link or an
+oversized question file is refused without blocking; a fifth file gets no answer; a question in
+a round not admitted as `mulebox-gate`, or after a handover, gets no answer; the helper's answer
+equals a host checkout's for the same files, LFS, a link outside and an excluded tracked file
+among them.
 
 ### Smart or standard, the owner's switch (the owner's decision, 2026-12-12)
 Smart CI is the default, and standard CI (today's behaviour) is one switch away: a default for
