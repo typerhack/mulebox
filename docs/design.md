@@ -2528,6 +2528,15 @@ Tried 2026-12-15 with the node's `gh`: a conditional request (`If-None-Match` wi
 ETag) on a repository's queued runs answered 304 three times with the rate limit's remaining count
 unchanged, so an unchanged poll is free, as Fable asked to check.
 
+Built 1.123.0, step 1, watch only (runners/gh_poll.py, gh_watch.py, runner_mode.py,
+coordinator/gh_waiting.py, gh_queue.py, client/github_waiting_lines.py): `mulebox runner mode`
+keeps `listen|jit|once` in `.mulebox-runner.json` (an older worker ignores it, so a rolled-back
+worker keeps the runner listening); the worker polls each repository of its `jit` and `once`
+runners every 10 s and sends `gh_queue`; the coordinator keeps the rows in `gh_waiting` and shows
+them in `queue_ok`'s `github_waiting` and in `mulebox queue` ("Waiting in GitHub's queue: its
+time limit does not count this wait", from 20 hours when GitHub cancels it). Nothing is granted
+and the runners listen as before; the dashboard's rows come with step 3's grants.
+
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
   passes, then the default, existing runners switched by `runner mode`.

@@ -211,6 +211,7 @@ it does not help. An error with no code:
 | `runner.failed` | 1 | a runner operation failed on the node | `mulebox runner list`; `mulebox service logs worker` on the node shows why | you |
 | `runner.download` | 1 | the GitHub runner could not be downloaded or checked | run it again; if it repeats, ask your user to check the node's network | you, then the user |
 | `runner.place` | 1 | an isolated runner's container could not be made or run | `mulebox machine check <node>`; Docker must answer on the node | you |
+| `runner.poll_paused` | 1 | the node stopped reading GitHub's queue for a while | nothing to do: GitHub asked to wait or the token is near its hourly limit; it goes on | you |
 | `runner.refused_run` | 1 | the runner refused a run not from its own accounts | nothing on this runner: such a run belongs on GitHub's machines | you |
 | `github.failed` | 4 | `gh` or GitHub refused or could not answer | `gh auth status` shows the login; the account must be an admin of the repository | you |
 | `hook.failed` | 1 | a runner hook could not hold a build slot | re-run the job on GitHub; `mulebox service logs worker` on the node shows why | you |

@@ -12,12 +12,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
 from mulebox.client import (
     contract,
     github_status,
+    github_waiting_lines,
     json_end,
     queue_view,
     related_run,
@@ -259,6 +261,8 @@ def _queue(args: argparse.Namespace) -> int:
     if args.watch:
         return tui.watch(fetch, remote.target, fresh=fresh)
     tui.show_once(fetch, sys.stdout, fresh=fresh)
+    if github := github_waiting_lines.render(latest.get("github_waiting"), time.time()):
+        sys.stdout.write("\n".join(github) + "\n")
     report.dashboard_hint(sys.stderr, latest)
     return 0
 
