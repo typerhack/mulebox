@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.129.1 - 2026-12-15 - patch
+- design note (design.md, Asking from an isolated runner; M34.4): how a sealed runner's job asks the node whether its files passed, through its round's own `io` folder: mulebox's own question code in a read-only helper, the node checking and forwarding it only for an admitted `mulebox-gate` job of the place's mapped project; Astra's review taken in
+
 ## 1.129.0 - 2026-12-15 - minor
 - M34.7: smart or standard CI on the dashboard (the user's pick, option A of design-system/m34/smart-ci.html): a "GitHub CI" button beside Order opens one window with the node default, every project CI asked about or set (its mode and where it comes from, what its workflow does, Default, Smart, Standard) and the recent switches with their makers
 - GET and POST /api/gate (dashboard/gate_api.py): the projects from gate_answers and gate_modes, the week's questions and skips; one switch at a time, exactly one target (Astra's review); a switch is the coordinator's own `gate` request through `mulebox rpc`, made by the dashboard
