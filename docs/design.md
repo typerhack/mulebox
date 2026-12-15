@@ -2392,6 +2392,112 @@ Next, a trial on the node with a throwaway repository of the no-admin way (the r
 with `--once` only when the line has room); the one-job runners and standby above only for
 repositories the owner is admin of, later and opt-in.
 
+### A checkout that fetches only what changed (M23.14, design note 2026-12-15)
+
+Why. On 2026-12-13, over the node's VPN line at about 26 KB/s, `actions/checkout` took about 8
+minutes in each job of mulebox's own CI, and a test job reached its time limit before any test
+ran. Those jobs ran on isolated runners: a fresh container per job (Runners for public
+repositories, above), so every checkout starts empty and downloads a depth-1 copy, 12.5 MB for
+mulebox, and the three jobs of one run download it three times. Host runners keep
+`_work/<repo>/<repo>/.git` between runs (seen on the node: 42 MB and 381 MB for two projects), so
+their checkout already fetches only new objects; they gain only on a runner's first run.
+
+What checkout does (read in actions/checkout, `git-source-provider.ts` and
+`git-directory-helper.ts`):
+- A folder holding `.git` whose `origin` is exactly `https://github.com/<owner>/<repo>` is kept:
+  `checkout --detach`, its branches deleted, `clean -ffdx`, `reset --hard HEAD`. Any failure there,
+  an unborn HEAD included, deletes the folder's contents and starts fresh.
+- Otherwise `git init`, `remote add origin`, then `git -c protocol.version=2 fetch --no-tags
+  --depth=1 origin +<sha>:refs/remotes/origin/<branch>`.
+- Its git commands get the step's whole environment.
+
+Measured on a dev machine with mulebox's own history: a depth-1 fetch into an empty repository
+received 12.5 MB (1,631 objects). With git alternates pointing at a bare copy 30 commits behind,
+338 KB (228 objects); with the copy already holding the commit, nothing. The same through
+`GIT_ALTERNATE_OBJECT_DIRECTORIES` on an empty, freshly made repository, and with the copy
+read-only. At 26 KB/s that is 8 minutes against 13 seconds, or none. A copy that is missing does
+not fail the fetch, but every git command then prints `error: unable to normalize alternate
+object path`.
+
+#### The copy
+One bare copy per repository on the node, `<runners>/_mirrors/<owner>/<repo>.git`, never shallow:
+- Fetched only by the node: no token for a public repository; for a private one, the node's `gh`,
+  already the repository's admin for its one-job runners. The token never enters a container and
+  is never written in the copy's configuration.
+- The node fetches the job's commit into it as soon as the bridge reads the job's request
+  (place_bridge.py), beside the slot wait and with a time limit, so the job's own fetch finds
+  everything there. Fetches into one copy are one at a time; git's automatic gc and maintenance
+  are off in it.
+- Only that repository's runners get it, read-only, chosen from the runner's own metadata on the
+  node after the guard, never from a path or URL the container sends. A job can read the copy's
+  whole history, as its token can read the repository; a copy is never shared between
+  repositories.
+- Packs are removed or replaced only when no container of that repository runs, an idle one or
+  one kept across a worker restart included (place_handover.py), as a running job borrows them.
+- Removed with the repository's last runner; its size listed in Storage.
+- Any failure (no copy yet, a fetch over its time limit, a broken copy) means a normal checkout,
+  said in one line of the hook's output, never a failed job.
+
+#### How checkout is pointed at it, without editing the workflow
+- **A, a seeded folder.** The job-started hook inside the container makes
+  `$GITHUB_WORKSPACE/<repo>` a repository with checkout's exact `origin`, an
+  `objects/info/alternates` line to the copy, and a detached HEAD at the copy's tip with its files,
+  so checkout takes the path that keeps a folder. More to get right (a path the workflow may
+  change, files written for nothing), and if checkout still decides to start fresh, the
+  alternates line goes with the folder and the checkout is the slow one of today.
+- **B, the environment.** The container starts with the copy's object store mounted read-only at
+  `/mulebox-mirror` and `GIT_ALTERNATE_OBJECT_DIRECTORIES=/mulebox-mirror` set, only when the copy
+  exists. Checkout makes its repository as usual and fetches only what is missing. No hook
+  change. The variable reaches every git command of every step: a clone of another repository
+  then sends this one's commits to GitHub as haves, harmless but worth knowing. The mount and the
+  variable are fixed when the container starts, before GitHub gives it a job, so a repository's
+  first job, before any copy exists, goes without (or the copy is made empty when the runner is
+  made).
+- **C, a git server on the node** with `url.insteadOf` in the container: dropped. It opens the
+  node to the isolated network, which is kept off it, and checkout's token header is scoped to
+  github.com.
+- Host runners stay as they are.
+
+#### Opinions
+- **Sol** (gpt-6.1-sol, 2026-12-15): B for a trial; it keeps checkout's own path and avoids A's
+  extra checkout and its dependence on checkout's cleanup; A as a fallback if B's reach into every
+  step is not acceptable. Mount only the object store, read-only; serialize updates; never delete
+  packs under a borrowing container; a non-shallow copy, its shallow file never shared; no
+  `safe.directory=*`. A trial must show checkout getting the variable, cold, stale and warm
+  copies saving total traffic and time (the node's own fetch counted), pull request merge refs,
+  force pushes and unrelated clones working, writes and other repositories refused, and every
+  failure falling back without eating the job's time limit.
+- **Fable** (2026-12-15): B, but not as written above. Tried with git 2.56.1 on mulebox's
+  history and checkout's exact fetch line: with the copy's `objects` as the alternate, a copy 30
+  commits behind cut 12.9 MB to 1.1 MB and a copy holding the commit to nothing; the same objects
+  at a path not ending in `/objects`, with no refs beside them, saved nothing. The saving comes
+  from the copy's refs (git lists them in the folder above an alternate named `objects` and sends
+  them as haves), so mounting only the object store saves nothing. Its fixes: mount the whole bare
+  copy read-only and point the variable at `/mulebox-mirror/objects`; keep the node's fetch of the
+  job's commit under a ref (such as `refs/mulebox/<sha>`, pruned later), or the warm case sends no
+  have; measure received bytes in the real container, as git may refuse the copy's refs to a user
+  that does not own it (dubious ownership) and lose the saving silently. Missing in the note: the
+  node's fetch only after the guard passes (the sha checked as hex, the URL from the runner's
+  metadata, `transfer.fsckObjects` on, no prompts); the slot's answer waiting for that fetch up to
+  a limit and the fetch killed at it, so two downloads never share the slow line; a history
+  rewrite leaves old objects in the copy for every later job, so a reset command or a rebuild when
+  idle; LFS and submodules gain nothing; packs arriving mid-fetch are safe (git needs the `.idx`,
+  renamed last). On the questions: 1 B mounted as above; 2 make the copy with the runner; 3 leave
+  host runners; 4 yes, with the reset, the copy readable only by the container's user or group.
+
+#### Open, the owner's
+1. A or B. Recommended: B as Fable corrects it (the whole bare copy mounted read-only, the
+   variable at its `objects`, the job's commit kept under a ref), after a trial on the node with
+   the drill repository's isolated runner.
+2. A repository's first job, before a copy exists: go without, or make the copy when the runner
+   is made. Recommended: make it when the runner is made (one full download, on the node's time,
+   not a job's).
+3. Host runners: leave them, or give their first run the copy too. Recommended: leave them; their
+   checkout already fetches only what changed.
+4. Private repositories: the node's `gh` fetches the copy. Recommended: yes, as it already makes
+   their one-job runners; a repository whose admin the owner is not (a client's) gets no copy
+   until asked.
+
 ## Isolation per job (M23.1, decided by the user 2026-11-14)
 
 Today a job runs under systemd as the node's user. Code an agent wrote, or a package it pulled in,
