@@ -249,6 +249,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       alone sent a job into that line, gave the user the start (not known, the job ahead named)
       and the boost with what it would change, and asked before boosting. It found the skill
       silent on an unknown start (fixed 1.110.1). Open: the dashboard.
+      Picked 2026-12-15 (the user): A, Fable's (a "Starts in about" column). Open: its build.
       Seen 2026-12-12: a waiting run's estimate said "starts now" while job sizes kept it out
       (a 5-core job left 3 cores, a default job needs a slot's share of 4): the estimate plays
       slots, not sizes. Fixed 1.112.1: sizes played (estimate_room.py).
@@ -710,7 +711,8 @@ Astra and Sol. Design: design.md, One full gate per change set.
       record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
       dashboard's switch (mockups first), the done-when.
       Mockups 2026-12-13 (1.117.2): design-system/m34/smart-ci.html, Fable's pick A (a GitHub
-      CI window). Open: the user's pick.
+      CI window). Picked 2026-12-15 (the user): A, Fable's. Open: its build,
+      the done-when.
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
@@ -741,7 +743,9 @@ work); M33.4 also asks Sol.
       listed on the Retired page, and a job from one brings it back.
       Mockups 2026-12-13 (1.117.2): design-system/m33/retired.html, Fable's pick A (a part of
       Storage). Decided 2026-12-13 (the owner): agents may retire projects too (`mulebox
-      project retire`). Sol's opinion and the user's pick open.
+      project retire`). Picked 2026-12-15 (the user): A, Fable's design, and also a page of its own
+      for retired projects, where the owner sees the history of the ones retired long ago and
+      brings one back (the actions stay where A puts them too). Open: Sol's opinion, its build.
 - [ ] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
       to its place in its machine's line, beside First, Up and Down in the three dots, with the
       usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs
@@ -750,7 +754,8 @@ work); M33.4 also asks Sol.
       deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
       shows the same order.
       Mockups 2026-12-13 (1.116.1): design-system/m33/drag-order.html, options A to C, Fable's
-      pick A (a handle, a gap and start times while held). Open: the user's pick.
+      pick A (a handle, a gap and start times while held). Picked 2026-12-15 (the user): A. Open:
+      its build, the done-when.
 - [~] M33.6 Notices in one place (the user's ask, 2026-12-09): today every warning and upgrade notice
       (out of step, pauses, storage asks, holds) is a strip under the header, stacking as they grow.
       In their place something like a notification center: a mark in the header with a count and
@@ -837,7 +842,8 @@ work); M33.4 also asks Sol.
       asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
       running job with no progress estimate and little CPU shows its stage and recent output.
       Mockups 2026-12-13 (1.116.1): design-system/m33/live-card.html, options A to C, Fable's
-      pick A (an Output row). Open: the user's pick.
+      pick A (an Output row). Picked 2026-12-15 (the user): A. Open: its build,
+      the done-when.
 - [~] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
       vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
       no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466

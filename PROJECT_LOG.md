@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.122.4 - 2026-12-15 - patch
+- Roadmap: the user's mockup picks, all Fable's A: M33.9 live card, M33.5 drag to reorder, M34.7 smart CI window, M16.13 start estimate, and M33.4 retired projects with a page of its own for their history
+
 ## 1.122.3 - 2026-12-15 - patch
 - mulebox's own `related` job: `mulebox check related` runs only the tests a change reaches, picked by tools/related_tests.py (a module's `test_<name>` files and its importers, the tests that read a changed doc, the whole suite for what no test reaches); on the node one module and a doc ran 71 tests in 10 s against 3m 04s for the full gate
 
