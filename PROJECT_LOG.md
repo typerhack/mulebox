@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.124.0 - 2026-12-15 - minor
+- M16.12, step 2, `jit`: a runner set to `mulebox runner mode <runner> jit` (the node's `gh` an admin of the repository) has its service stopped; its queued GitHub jobs stand in mulebox's line where GitHub put them, and once the line has room the node makes a just-in-time runner for the slot, so the run waits in GitHub's queue, where its time limit does not count (coordinator/gh_rows.py, runners/jit_host.py, jit_files.py)
+- `gh_queue` names the `jit` runner and size of a job and its reply the granted slots (`github-grants`); `reserve` takes `grant`; a slot never used leaves no history
+- `runner list` shows a `jit` runner as such; `runner caches` leaves its service stopped
+
 ## 1.123.1 - 2026-12-15 - patch
 - Roadmap: M16.12 step 1 seen on the real node, a queued run of the drill repository shown as waiting in GitHub's queue and gone once the runner took it
 

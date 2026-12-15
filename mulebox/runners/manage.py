@@ -195,6 +195,8 @@ def list_runners(m: Machine) -> list[RunnerInfo]:
             state = f"unknown ({exc})"
         if meta.get("isolated") is True:  # no service: a container per job (place.py)
             state = "isolated"
+        elif meta.get("mode") == "jit":  # M16.12: a just-in-time runner per granted slot
+            state = "jit (a runner per slot)"
         found.append(RunnerInfo(folder.name, str(meta.get("repo", "-")), state,
                                 layout.is_busy(folder)))
     return found

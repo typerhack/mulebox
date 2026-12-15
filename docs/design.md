@@ -2537,6 +2537,31 @@ them in `queue_ok`'s `github_waiting` and in `mulebox queue` ("Waiting in GitHub
 time limit does not count this wait", from 20 hours when GitHub cancels it). Nothing is granted
 and the runners listen as before; the dashboard's rows come with step 3's grants.
 
+**Step 2, `jit` (built 1.124.0), with Fable's points answered.** Who grants and pins: the
+coordinator, when a worker's `gh_queue` names for a job the `jit` runner it fits
+(coordinator/gh_rows.py); the job gets a queued reservation row pinned to the first node that
+reports it, `queued_at` GitHub's `created_at`, so it stands where GitHub put it, and
+`reservations.try_grant` decides as for any row, every rule of the line kept. The reply names
+the granted rows, again each time until the run binds, so a lost reply loses nothing. A slot for
+the repository, not one job: the node makes a just-in-time runner for the grant
+(runners/jit_host.py), whose hook sends `reserve` with `grant` (from its `.mulebox-jit.json`);
+the run binds to the granted row whatever job GitHub gave it, and the row takes the run's names
+and key, so the job it was made for gets a new row if it still waits. A row never bound leaves
+without a trace: its job left GitHub's queue, its runner got no job in 90 s (deleted on GitHub
+first, so it never gets one) or its node stopped reporting (its lease, 120 s). Waiting rows are
+not in `runner_jobs`, so supervision never takes them for a dead runner. The runner: a folder
+beside the runner (`<runner>-<8 letters>`, skipped by every listing of runners), GitHub's programs
+hard-linked (no space, and never written in place), its `.env`, hooks and guard as the runner's,
+started through the runner's own service unit with a `run.sh` of mulebox's that passes the
+configuration once and, after the runner ended, says so and sleeps until the worker stops the
+unit, so `Restart=always` and launchd's `KeepAlive` never start it again, and a reboot finds
+nothing to run. The folder alone says its state (no lasting process ids): it goes 90 s after the
+runner ended, once its last log lines were read. `runner mode <r> jit` asks `gh` whether it is an
+admin first and stops the runner's own service; `listen` starts it again. Rollback: an older
+worker makes no just-in-time runner, so `listen` comes before going back (install.md). Not done:
+the runner's own update round (a just-in-time runner of an old version may update itself as it
+starts; to see on the node), launchd seen.
+
 **7. Questions for the owner.**
 - Default: `queue` for a new host runner, or opt-in. Recommended: opt-in until the done-when
   passes, then the default, existing runners switched by `runner mode`.
