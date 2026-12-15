@@ -4,6 +4,9 @@
                             each with its last run and its runs of the last seven days
     POST /api/queue/rules   {"rules": {...}} changes some (maps merge entry by entry, a level of
                             0 removes one), or {"reset": true} brings back the defaults
+    GET  /api/queue/preview?job=<id>&place=<n>
+                            every waiting row's start as if that job stood at place n, for a
+                            row held while it is dragged (M33.5); 404 for a job not in line
 
 Reading comes from the read-only store. A change is the `queue_rules` request
 `mulebox queue rules` and `mulebox project priority` send, through the canceller's
@@ -48,7 +51,21 @@ async def change(request: web.Request) -> web.Response:
     return web.json_response(reply.body)
 
 
+async def preview(request: web.Request) -> web.Response:
+    job_id = request.query.get("job", "")
+    try:
+        place = int(request.query.get("place", ""))
+    except ValueError:
+        raise web.HTTPBadRequest(text="send ?job=<id>&place=<n>, n a whole number from 1\n") from None
+    found = await asyncio.to_thread(request.app[keys.DATA].start_preview, job_id, place,
+                                    request.app[keys.CLOCK]())
+    if found is None:
+        raise web.HTTPNotFound(text="no such job waits in line\n")
+    return web.json_response(found)
+
+
 def add_routes(app: web.Application, writable: bool) -> None:
     app.router.add_get("/api/queue/rules", rules)
+    app.router.add_get("/api/queue/preview", preview)
     if writable:
         app.router.add_post("/api/queue/rules", change)

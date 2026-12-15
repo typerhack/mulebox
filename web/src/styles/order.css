@@ -88,6 +88,14 @@
     .wait-list .wait-col { display: inline; }
   }
 
+  /* A row held while it is dragged (M33.5): it floats where it would land, over a dashed outline
+     of its place; the handle takes no touch scrolling, so a thumb on it drags. */
+  .drag-handle { touch-action: none; cursor: grab; }
+  .dragging .drag-handle { cursor: grabbing; }
+  .wait-held { position: relative; z-index: 1; background: var(--surface-3); box-shadow: var(--shadow-2);
+    outline: 1px dashed var(--accent); outline-offset: -1px; border-radius: var(--radius-m); }
+  .boost-rule { display: block; grid-column: 1 / -1; padding: var(--space-1) 0; border-bottom: 1px solid var(--border-strong); }
+
   /* A waiting job's page (M16.13): the warning, when it starts as figures, then its choices,
      each with its button at the right, under its words on a narrow page. */
   .start-panels { display: grid; gap: var(--space-3); }

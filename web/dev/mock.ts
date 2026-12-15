@@ -58,6 +58,27 @@ const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot());
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 const find = (id: string) => [...queue.running, ...queue.queued, ...queue.recent].find((row) => row.job_id === id);
 
+// A held row's line, for the drag (M33.5): the starts the rows have, given out again in the new
+// order, each ending its usual time later. Enough to see starts change while a row moves.
+function previewStarts(id: string, place: number) {
+  const rows = queue.queued.filter((row) => row.job_id !== id);
+  const held = queue.queued.find((row) => row.job_id === id);
+  if (held) rows.splice(Math.max(0, Math.min(place - 1, rows.length)), 0, held);
+  type Est = { start_at?: number; end_at?: number; [key: string]: unknown };
+  const starts = queue.queued.map((row) => (row.estimate as Est | undefined)?.start_at)
+    .filter((at): at is number => typeof at === "number").sort((a, b) => a - b);
+  const estimates: Record<string, Est> = {};
+  let next = 0;
+  for (const row of rows) {
+    const had = row.estimate as Est | undefined;
+    if (!had || typeof had.start_at !== "number") { if (had) estimates[row.job_id] = had; continue; }
+    const start = starts[next++];
+    const usual = typeof row.usual_s === "number" ? row.usual_s : null;
+    estimates[row.job_id] = { ...had, start_at: start, end_at: usual === null ? undefined : start + usual };
+  }
+  return { estimates };
+}
+
 function renumber() {
   queue.queued.forEach((row, index) => { row.position = index + 1; });
 }
@@ -135,6 +156,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   const machineMatch = /^\/api\/machines\/([^/]+)\/control$/.exec(path);
   if (path === "/healthz") return json(res, { ok: true, version: VERSION, lan: false, sign_in: false });
   if (path === "/api/session") return json(res, { action_token: CONTROLS ? TOKEN : null, cancel_token: null });
+  if (path === "/api/queue/preview") return json(res, previewStarts(url.searchParams.get("job") ?? "", Number(url.searchParams.get("place"))));
   if (path === "/api/queue/rules") {
     if (!post) return json(res, rulesBody());
     const refusal = changeRules(await body(req));

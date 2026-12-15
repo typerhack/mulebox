@@ -14,7 +14,9 @@ import { useStore } from "../../lib/store";
 import type { Job } from "../../lib/types";
 import { useNodeNow, useQueue } from "../../state/live";
 import { sayBoost } from "../../state/boost";
+import { useDrag } from "./DragOrder";
 import { Button } from "../../ui/Button";
+import { cx } from "../../ui/cx";
 
 function useStart(job: Job) {
   const now = useNodeNow();
@@ -24,7 +26,12 @@ function useStart(job: Job) {
 }
 
 export function StartCell({ job }: { job: Job }) {
-  const { view } = useStart(job);
+  const { view: was, now } = useStart(job);
+  // While a row is held, the start it would have (DragOrder.tsx), and the one it has beside it.
+  const preview = useDrag()?.preview?.[job.job_id];
+  const queue = useQueue();
+  const view = preview ? startView(preview, now, queue ? [...queue.running, ...queue.queued] : []) : was;
+  const changed = Boolean(preview && was && view && view.figure !== was.figure);
   if (!view) return <span className="wait-fig" />;  // an older node sends none
   if (view.figure === null) {
     return (
@@ -37,7 +44,8 @@ export function StartCell({ job }: { job: Job }) {
     <span title={view.end ? `Starts in about ${view.figure}, ${view.end}` : undefined} className="wait-fig text-sm text-ink-2">
       {view.cancel && <TriangleAlert aria-label="Likely to be cancelled" className="status-icon size-icon-s text-warning" />}
       <span className="wait-fold">{view.paused ? "starts " : "starts in about "}</span>
-      <b className="num font-semibold text-ink-1">{view.figure}</b>
+      <b className={cx("num font-semibold", changed ? "text-accent" : "text-ink-1")}>{view.figure}</b>
+      {changed && <s className="num text-ink-3">{was?.figure ?? "not known"}</s>}
     </span>
   );
 }
