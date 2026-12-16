@@ -1,0 +1,20 @@
+/* Why a CI step was skipped (design-system.md, Components; M34.8, option C of
+   design-system/m34/skipped-why.html): the node's answer under the step that asked, a whole box
+   one tone off the panel with an outline, and the three words on the steps it skipped. The Steps
+   list is the container, so both fold by the width the list really has. */
+
+@layer components {
+  .ci-steps { container-type: inline-size; }
+  .ci-answer { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4);
+    margin: 0 0 var(--space-2) calc(var(--icon) + var(--space-2)); padding: var(--space-3);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+  .ci-answer dt { font-size: var(--text-sm); color: var(--text-2); }
+  .ci-answer dd { min-width: 0; color: var(--text-2); }
+  .ci-answer b { color: var(--text-1); font-weight: var(--font-weight-semibold); }
+  .ci-skip-tag { font-size: var(--text-sm); color: var(--text-2); text-align: right; }
+  @variant @max-md {
+    .ci-answer { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
+    .ci-answer dd + dt { margin-top: var(--space-2); }
+    .ci-skip-tag { flex-basis: 100%; text-align: left; padding-left: calc(var(--icon) + var(--space-2)); }
+  }
+}

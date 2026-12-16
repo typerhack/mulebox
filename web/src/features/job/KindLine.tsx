@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { clockTime, jobHref } from "../../lib/format";
 import { fullName, fullWhy, kindLook, lastAnswer, runKind, savedText, shortOf } from "../../lib/runKinds";
+import { provenSkip } from "../../lib/skipWhy";
 import type { Job } from "../../lib/types";
 
 function said(job: Job): [ReactNode, ReactNode] {
@@ -20,14 +21,18 @@ function said(job: Job): [ReactNode, ReactNode] {
         done ? <>Only the tests this change reaches ran. Not a pass of the gate: the full <code>mulebox check</code> is.</>
           : <>It runs only the tests this change reaches, standing in for <code>{fullName(job)}</code> while the work goes on. The gate is still the full <code>mulebox check</code>.</>];
     case "ci": {
-      const answer = lastAnswer(job);
+      // A skip is said only where the node proved it (M34.8, coordinator/skip_proof.py).
+      const proven = provenSkip(job.smart);
+      const answer = proven ?? lastAnswer(job);
       if (!answer) return ["CI run.", "A GitHub Actions run on this node's runner."];
-      if (!answer.passed) return ["CI run, smart: ran in full.", `It asked the node: ${fullWhy(answer.why)}, so its steps ran.`];
+      // A no says only what the node answered: what the workflow then ran is its own.
+      if (!answer.passed) return ["CI run, smart: the node said no.", `It asked the node: ${fullWhy(answer.why)}.`];
       const saved = savedText(answer);
-      return ["CI run, smart: skipped.", <>
+      return [proven ? "CI run, smart: skipped." : "CI run, smart: the node said yes.", <>
         It asked the node, and these files had already passed the full gate
         {answer.job_id && <> in <a href={jobHref({ job_id: answer.job_id })} className="font-medium text-ink-1 underline">job {shortOf(answer.job_id)}</a></>}
-        {answer.passed_at ? ` at ${clockTime(answer.passed_at)}` : ""}. Its test steps were skipped{saved ? `, ${saved}` : ""}.</>];
+        {answer.passed_at ? ` at ${clockTime(answer.passed_at)}` : ""}.
+        {proven ? ` Steps that wait on the answer were skipped${saved ? `, ${saved}` : ""}.` : ""}</>];
     }
     case "upgrade":
       return job.job === "restart" ? ["Restart.", "mulebox restarting its services on this node. Nothing new starts here before it."]

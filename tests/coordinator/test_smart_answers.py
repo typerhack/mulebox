@@ -3,6 +3,7 @@
 from mulebox.common.protocol import MessageType
 from mulebox.common.run_keys import job_key
 from mulebox.coordinator import history_api, smart_answers
+from mulebox.dashboard.data import DashboardData
 
 from .test_passed import ask
 from .test_reservations import REPO, acquire, call, reserve
@@ -40,7 +41,8 @@ def test_a_yes_is_matched_to_its_run_with_the_job_it_rests_on(store, staging):
     answered(store, "1", 1305.0, job_id=gate)
     assert found(store, [ci]) == {ci: [{
         "passed": True, "why": "these files passed the full job", "job": "check", "job_id": gate,
-        "asked_at": 1305.0, "usual_s": 360.0, "passed_at": 1200.0}]}
+        "asked_at": 1305.0, "usual_s": 360.0, "passed_at": 1200.0, "took_s": 300.0,
+        "asked_in": None, "skipped": []}]}
 
 
 def test_a_no_says_why(store, staging):
@@ -130,3 +132,34 @@ def test_history_rows_carry_the_answer(store, staging):
         rows = {row["job_id"]: row for row in history_api.page(conn, {}, None)["jobs"]}
     assert rows[ci]["run_kind"] == "ci" and rows[ci]["smart"][0]["passed"] is True
     assert "smart" not in rows[plain]
+
+
+def test_the_queue_carries_the_answer_on_the_running_row_that_asked(store, staging):
+    """The card's line (M34.8): a running GitHub run has the node's answer as soon as it asked."""
+    asked, key = _on_node(store, staging, "13", "test", 1000.0)
+    other, _ = _on_node(store, staging, "13", "lint", 1000.0)
+    ask(store, staging, now=1010.0, run_url=RUN + "13", reservation=key)
+    rows = {row["job_id"]: row for row in DashboardData(store, staging).queue_jobs(1020.0)}
+    assert [a["passed"] for a in rows[asked]["smart"]] == [False]
+    assert "smart" not in rows[other]
+
+
+def test_an_answer_carries_the_step_that_asked_and_what_it_skipped(store, staging):
+    """M34.8: the run's steps as its worker reported them prove which steps the yes skipped."""
+    from mulebox.coordinator import ci_steps
+    gate = ran(store, staging, 900.0, 300, left_out=0, finished_at=1200.0, outcome="passed")
+    ci = runner(store, staging, "14", 1300.0, 1320.0)
+    answered(store, "14", 1306.5, job_id=gate, asked_by=ci)
+    rows = ci_steps.rows_from({"steps": [
+        {"seq": 0, "stage": "Checkout", "started_at": 1302.0, "finished_at": 1306.0, "result": "passed"},
+        {"seq": 1, "stage": "Ask the node", "started_at": 1306.0, "finished_at": 1307.0, "result": "passed",
+         "step_id": "ask", "asks": True},
+        {"seq": 2, "stage": "Test", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
+         "step_id": "__run", "condition": "success() && steps.ask.outputs.passed != 'true'"},
+        {"seq": 3, "stage": "Lint", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
+         "condition": "failure()"}]})
+    with store.write() as conn:
+        ci_steps.save(conn, ci, rows)
+    (answer,) = found(store, [ci])[ci]
+    assert answer["asked_in"] == {"name": "Ask the node", "started_at": 1306.0}
+    assert answer["skipped"] == [{"name": "Test", "started_at": 1307.0}]

@@ -88,6 +88,8 @@ class DashboardData:
             # When each waiting row starts, and what would bring it forward (M16.13).
             starts = estimates.for_rows(conn, order, now, self.cluster_slots)
             seen = gate_mark.gates(conn)  # related or full on the card (M33.12)
+            # What the node answered a GitHub run, for its card's line (M34.8).
+            answers = smart_answers.for_rows(conn, [job for job, _ in rows])
         return [{**reservation_dict(job, pos), **placement(fleet, job, now), **gate_mark.mark(job, seen),
                  "run_kind": run_kinds.of(job, seen),  # the waiting list's Kind column (M33.14)
                  **attendance.fields(job, now, limits), **order.explain(job),
@@ -106,7 +108,8 @@ class DashboardData:
                  **({"branch_busy": busy[job["job_id"]]} if job["job_id"] in busy else {}),
                  **({"estimate": starts[job["job_id"]]} if job["job_id"] in starts else {}),
                  # put back in line once, as its node could not set it up (coordinator/health.py)
-                 **({"retries": job["retries"]} if job.get("retries") else {})}
+                 **({"retries": job["retries"]} if job.get("retries") else {}),
+                 **({"smart": answers[job["job_id"]]} if job["job_id"] in answers else {})}
                 for job, pos in rows]
 
     def start_preview(self, job_id: str, place: int, now: float) -> dict[str, Any] | None:

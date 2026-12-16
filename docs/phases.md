@@ -752,6 +752,12 @@ Astra and Sol. Design: design.md, One full gate per change set.
       and a step skipped for another reason stays as today. Fable's opinion and mockups first.
       Done when: on the deployed dashboard in Edge, a real smart-CI run's skipped steps say they
       passed on the node and link to the job that passed.
+      Mockups 2026-12-16 (design-system/m34/skipped-why.html). Picked the same day (the owner): C,
+      the answer under the step that asked, and the card's 1, a line among its facts; both Fable's.
+      Built 2026-12-16 (1.138.0), with tests: the node proves which steps an answer skipped from the
+      runner's diary (schema 49), the page, card and History say only what was proven; two reviews
+      by Astra fixed; seen in Edge against the dev server's `skipped` scene at phone width. Open:
+      the done-when.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

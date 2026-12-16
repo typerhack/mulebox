@@ -45,16 +45,18 @@ interface Props {
   word?: string;          // what to call it; the state's own words by default
   tip?: string;           // a longer explanation for the tooltip
   iconOnly?: boolean;
+  decorative?: boolean;   // the words beside it say the state: the icon alone, hidden from readers
   still?: boolean;        // a running job that is frozen does not turn
   size?: keyof typeof SIZES;
   className?: string;
 }
 
-export function Status({ state, word, tip, iconOnly, still, size = "m", className }: Props) {
+export function Status({ state, word, tip, iconOnly, decorative, still, size = "m", className }: Props) {
   const look = LOOKS[String(state)] ?? UNKNOWN;
   const text = word ?? stateText(state);
   const icon = <look.Icon aria-hidden className={cx("status-icon", SIZES[size], look.tone,
                                                     look.spins && !still && "animate-spin")} />;
+  if (decorative) return <span aria-hidden className={cx("inline-grid place-items-center", className)}>{icon}</span>;
   if (iconOnly) {
     return (
       <Tip text={tip ?? text}>
