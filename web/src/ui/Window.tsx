@@ -18,17 +18,18 @@ interface Props {
   title: ReactNode;
   icon?: ReactNode;
   note?: ReactNode;       // one line under the title
-  tools?: ReactNode;      // beside the title, before Close (the Order window's search)
+  tools?: ReactNode;      // beside the title, before Close (the Settings window's search)
   foot?: ReactNode;
   ground?: boolean;       // the body holds panels: it takes the page's colour, as under the top row
   top?: boolean;          // on a phone, held to the top, so its head stays put as its body changes
-  bare?: boolean;         // the body lays itself out to the window's edges (the Order window's categories)
+  bare?: boolean;         // the body lays itself out to the window's edges (the Settings window's list and pane)
+  wide?: boolean;         // `--window-wide`: the Settings window, its list beside a pane of a window's width
   opener?: RefObject<HTMLElement | null>;  // what gets the focus back; else what had it (a click does not focus a button in every browser)
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Window({ title, icon, note, tools, foot, ground, top, bare, opener, onClose, children }: Props) {
+export function Window({ title, icon, note, tools, foot, ground, top, bare, wide, opener, onClose, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -69,7 +70,8 @@ export function Window({ title, icon, note, tools, foot, ground, top, bare, open
   return createPortal(
     <div className={cx("fixed inset-0 z-20 flex justify-center overflow-hidden bg-scrim p-2 md:items-center md:p-6", top ? "items-start" : "items-center")}>
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="flex max-h-full w-full max-w-window min-w-0 flex-col rounded-l border border-line-strong bg-surface-1 shadow-window outline-none">
+        className={cx("flex max-h-full w-full min-w-0 flex-col rounded-l border border-line-strong bg-surface-1 shadow-window outline-none",
+                      wide ? "max-w-window-wide" : "max-w-window")}>
         <header className="flex items-start justify-between gap-3 border-b border-line px-4 pt-4 pb-3">
           <div className="grid min-w-0 gap-1">
             <h2 id={titleId} className="flex min-w-0 items-center gap-2 text-lg font-semibold">{icon}<span className="truncate">{title}</span></h2>

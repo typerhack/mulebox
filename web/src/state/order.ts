@@ -1,6 +1,6 @@
 // The order rules as the page holds them: what the coordinator stores, and the copy being
-// edited until Save. One store, so every Order button on the page opens the same rules, and the
-// one window (features/order/OrderWindow.tsx) stays open while lanes come and go.
+// edited until Save. One store, read by the Settings window's Order category
+// (features/settings/), its list and its search.
 //
 // The edits are a change to the rules they were made on (lib/order.ts, changeOf): when the
 // rules are read again, only that change is laid over what was read, so a rule another viewer
@@ -25,13 +25,12 @@ export interface OrderState {
   said: string | null;         // what the last change did
   problem: string | null;      // why the last request failed, in the server's words
   closed: boolean;             // the server refused changes: its controls are off (405)
-  openedBy: string | null;     // the Order button the window was opened from, while it is open
   moved: Moved | null;         // a switch just moved the choice to Custom: what undoes it
   touched: SwitchName[];       // the switches the viewer set, by name: theirs whatever is stored
 }
 
 export const EMPTY_ORDER: OrderState =
-  { body: null, draft: null, busy: null, said: null, problem: null, closed: false, openedBy: null, moved: null, touched: [] };
+  { body: null, draft: null, busy: null, said: null, problem: null, closed: false, moved: null, touched: [] };
 export const orderStore = createStore<OrderState>(EMPTY_ORDER);
 const patch = (part: Partial<OrderState>) => orderStore.set((state) => ({ ...state, ...part }));
 const turns = createTurns();
@@ -131,5 +130,3 @@ export function saveRules(): Promise<void> {
 export const resetRules = () =>
   send({ reset: true }, "Reset. The line is first come, first served again.", "Not reset.");
 
-export const openRules = (from: string) => { patch({ openedBy: from }); void loadRules(); };
-export const closeRules = () => patch({ openedBy: null });

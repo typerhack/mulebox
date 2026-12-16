@@ -1,22 +1,22 @@
-// "GitHub CI", beside Order on the Jobs box's tab row, opens one window for smart or standard CI
-// (M34.7, the owner's pick: option A of docs/design-system/m34/smart-ci.html). The node default
-// once, then every project CI asked about or set: what it is and where that comes from, what its
-// workflow does, and Default, Smart, Standard. Under them the recent switches with their makers.
-// A switch is the same `gate` request `mulebox gate on|off|clear` sends (dashboard/gate_api.py).
+// The GitHub CI category of the Settings window: smart or standard CI (M34.7, the owner's pick:
+// option A of docs/design-system/m34/smart-ci.html). The node default once, then every project
+// CI asked about or set: what it is and where that comes from, what its workflow does, and
+// Default, Smart, Standard. Under them the recent switches with their makers. A switch waits for
+// the window's Save (state/gateEdits.ts), which sends the same `gate` request as `mulebox gate`.
 
-import { Bot, CircleCheck, CircleDashed, Copy, ListChecks, Monitor, SquareTerminal, Workflow, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Bot, CircleCheck, CircleDashed, Copy, ListChecks, Monitor, SquareTerminal, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 
-import { getJson, post, problemText, tokenStore } from "../../lib/api";
+import { tokenStore } from "../../lib/api";
 import { ago } from "../../lib/format";
 import { MODE_WORD, changeText, flowText, following, makerKind, makerText, whereText,
-         type GateBody, type GateChange, type GateProject, type Maker, type Mode } from "../../lib/gate";
+         type GateChange, type GateProject, type Maker, type Mode } from "../../lib/gate";
 import { useStore } from "../../lib/store";
+import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 import { copyText } from "../../ui/Copy";
 import { Segmented } from "../../ui/Segmented";
-import { Window } from "../../ui/Window";
 
 const MAKER_ICON: Record<string, LucideIcon> = { agent: Bot, dashboard: Monitor, terminal: SquareTerminal };
 const SHOWN = 4;
@@ -30,10 +30,11 @@ function Who({ by, at, now }: { by?: Maker | null; at?: number; now: number }) {
   );
 }
 
-function Row({ p, now, can, onSwitch }: { p: GateProject; now: number; can: boolean; onSwitch: (p: GateProject, to: Mode | "default") => void }) {
+// One project: what it is and where that comes from, what its workflow does, and its three
+// choices. Exported for the search, which shows a project's row where it finds the project.
+export function Row({ p, now, can, value, onSwitch }: { p: GateProject; now: number; can: boolean; value: Choice; onSwitch: (project: string, to: Choice) => void }) {
   const flow = flowText(p, now);
   const Icon = !flow.asks ? CircleDashed : p.mode === "standard" ? ListChecks : CircleCheck;
-  const chosen = p.from === "project" ? p.mode : "default";
   return (
     <li className="gate-row">
       <div className="min-w-0">
@@ -50,9 +51,9 @@ function Row({ p, now, can, onSwitch }: { p: GateProject; now: number; can: bool
           <Button className="mt-1" onClick={() => void copyText("mulebox gate status")}><Copy aria-hidden className="size-icon-s" />Copy the command</Button>
         )}
       </div>
-      <Segmented small label={`GitHub CI for ${p.project}`} disabled={!can} value={chosen}
+      <Segmented small label={`GitHub CI for ${p.project}`} disabled={!can} value={value}
         choices={[{ value: "default", label: "Default" }, { value: "smart", label: "Smart" }, { value: "standard", label: "Standard" }]}
-        onChange={(to) => onSwitch(p, to as Mode | "default")} />
+        onChange={(to) => onSwitch(p.project, to as Choice)} />
     </li>
   );
 }
@@ -79,25 +80,28 @@ function Switches({ changes, now }: { changes: GateChange[]; now: number }) {
   );
 }
 
-function GateBodyView({ body, can, onSwitch, problem }: { body: GateBody; can: boolean; problem: string | null;
-                                                         onSwitch: (p: GateProject | null, to: Mode | "default") => void }) {
+export function GatePane() {
+  const { body, draft, problem, busy } = useGate();
+  const can = Boolean(useStore(tokenStore)) && !busy;
+  if (!body) return <p role="status" className="text-ink-2">{problem ?? "Loading"}</p>;
   const now = body.now;
   const count = following(body.projects);
+  const chosen = (project: string): Choice => draft[project] ?? storedChoice(body, project);
   return (
     <div className="@container grid gap-4">
       {problem && <p role="alert" className="text-sm font-medium">{problem}</p>}
       <div className="gate-default">
         <span className="text-sm text-ink-2">Node default</span>
-        <Segmented small label="GitHub CI, the node default" disabled={!can} value={body.default.mode}
+        <Segmented small label="GitHub CI, the node default" disabled={!can} value={chosen(DEFAULT)}
           choices={[{ value: "smart", label: "Smart" }, { value: "standard", label: "Standard" }]}
-          onChange={(to) => onSwitch(null, to as Mode)} />
+          onChange={(to) => editGate(DEFAULT, to as Mode)} />
         <span className="text-sm text-ink-2">
           {body.default.from === "default" ? "as suggested" : <Who by={body.default.by} at={body.default.at} now={now} />}
           {body.projects.length ? `; ${count} of ${body.projects.length} projects follow it` : ""}
         </span>
       </div>
       {body.projects.length ? (
-        <ul className="grid">{body.projects.map((p) => <Row key={p.project} p={p} now={now} can={can} onSwitch={onSwitch} />)}</ul>
+        <ul className="grid">{body.projects.map((p) => <Row key={p.project} p={p} now={now} can={can} value={chosen(p.project)} onSwitch={editGate} />)}</ul>
       ) : (
         <p className="text-sm text-ink-2">No project's CI has asked the node yet. In a project, <code>mulebox gate status</code> shows the step its workflow needs.</p>
       )}
@@ -107,53 +111,5 @@ function GateBodyView({ body, can, onSwitch, problem }: { body: GateBody; can: b
         <Switches changes={body.changes} now={now} />
       </section>
     </div>
-  );
-}
-
-export function GateButton() {
-  const [open, setOpen] = useState(false);
-  const [body, setBody] = useState<GateBody | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
-  const token = useStore(tokenStore);
-  const opener = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const asked = useRef(0);  // only the latest read is shown
-  const load = useCallback(() => {
-    const mine = ++asked.current;
-    return getJson<GateBody>("/api/gate").then(
-      (found) => { if (mine === asked.current) { setBody(found); setProblem(null); } },
-      (failure) => { if (mine === asked.current) setProblem(`Could not read the settings. ${problemText(failure)}`); });
-  }, []);
-  useEffect(() => { if (open) void load(); }, [open, load]);
-  // One switch at a time: the controls wait while one is sent, so answers never cross.
-  const onSwitch = async (p: GateProject | null, to: Mode | "default") => {
-    if (sending) return;
-    setSending(true);
-    setProblem(null);
-    try {
-      await post("/api/gate", p ? { project: p.project, mode: to } : { default: true, mode: to });
-      await load();
-    } catch (failure) {
-      setProblem(`Not switched. ${problemText(failure)}`);
-    } finally {
-      setSending(false);
-      // A project given back to the default with no question of its own leaves the list.
-      if (!box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>("[role=radio][tabindex='0']")?.focus();
-    }
-  };
-  return (
-    <>
-      <Button ref={opener} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Workflow aria-hidden className="size-icon-s" />GitHub CI
-      </Button>
-      {open && (
-        <Window title="GitHub CI" opener={opener} onClose={() => setOpen(false)}
-          note="Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs.">
-          {body ? <div ref={box}><GateBodyView body={body} can={Boolean(token) && !sending} onSwitch={(p, to) => void onSwitch(p, to)} problem={problem} /></div>
-            : <p role="status" className="text-ink-2">{problem ?? "Loading"}</p>}
-        </Window>
-      )}
-    </>
   );
 }

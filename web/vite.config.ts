@@ -52,5 +52,5 @@ export default defineConfig({
     fs: { allow: [".."] },  // tokens.css is imported from docs/design-system/
     proxy: dashboard ? Object.fromEntries(PROXIED.map((path) => [path, { target: dashboard, changeOrigin: true }])) : undefined,
   },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}", "scripts/*.test.mjs"] },
+  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}", "scripts/*.test.mjs"], setupFiles: ["src/lib/settingsReset.testing.ts"] },
 });

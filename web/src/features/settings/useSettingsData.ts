@@ -1,0 +1,34 @@
+// What the open Settings window reads: the order rules, GitHub CI's modes, the Agents option
+// (with the settings history, state/asks.ts) and every node's settings, once as it opens and
+// again every few seconds while the page is in view, keeping what the viewer has not saved. A
+// node is read again too whenever its row changes: that is how the page hears it took a change,
+// went away, was paused or upgraded, or started a job.
+
+import { useEffect } from "react";
+
+import { REREAD_MS } from "../../lib/turns";
+import type { Machine } from "../../lib/types";
+import { useAsksBody } from "../../state/asks";
+import { loadGate } from "../../state/gateEdits";
+import { isReadingNode, readNode } from "../../state/nodeEdits";
+import { isReading, loadRules } from "../../state/order";
+
+const rowOf = (m: Machine) => [m.name, m.settings_pending, m.slots, m.priority, m.state, m.version, m.jobs.length].join("|");
+
+export function useSettingsData(machines: Machine[]): void {
+  useAsksBody();
+  useEffect(() => { void loadRules(); void loadGate(); }, []);
+  const rows = machines.map(rowOf).join(" ");
+  useEffect(() => {
+    for (const row of rows.split(" ").filter(Boolean)) void readNode(row.split("|")[0]);
+  }, [rows]);
+  const names = machines.map((m) => m.name).join(" ");
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      if (!isReading()) void loadRules();
+      for (const name of names.split(" ").filter(Boolean)) if (!isReadingNode(name)) void readNode(name);
+    }, REREAD_MS);
+    return () => clearInterval(timer);
+  }, [names]);
+}

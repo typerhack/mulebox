@@ -9,9 +9,10 @@ import { heldServer } from "../../lib/heldServer.testing";
 import { REREAD_MS } from "../../lib/turns";
 import type { Job, Rules, RulesBody } from "../../lib/types";
 import { machinesStore, queueStore } from "../../state/live";
-import { EMPTY_ORDER, orderStore } from "../../state/order";
+import { EMPTY_ORDER, loadRules, orderStore } from "../../state/order";
 import { TipProvider } from "../../ui/Tip";
 import { JobsBox } from "../jobs/JobsBox";
+import { SettingsHost } from "../settings/SettingsWindow";
 import { OrderHarness, go } from "./testing";
 
 const rules = (more: Partial<Rules> = {}): Rules =>
@@ -25,15 +26,18 @@ function stored(first: Rules, after?: Rules) {
   const api = heldServer((_url, post) => {
     if (post && after) now = after;
     return body(now);
-  });
+  }, "/api/queue/rules");
+  rulesGets = api.gets;
   return { ...api, set: (next: Rules) => { now = next; } };
 }
 
-const dialog = () => screen.getByRole("dialog", { name: "Order of the line" });
+const dialog = () => screen.getByRole("dialog", { name: "Settings" });
 // The switches are in the Rules category, which picking also clears the search for.
 const toggle = (name: string) => { if (!within(dialog()).queryByRole("switch", { name })) go(dialog(), "Rules"); return within(dialog()).getByRole("switch", { name }); };
 const on = (name: string) => toggle(name).getAttribute("aria-checked") === "true";
 const order = () => screen.getAllByRole("button", { name: /^Order/ })[0];
+
+let rulesGets: () => ReturnType<ReturnType<typeof heldServer>["gets"]> = () => [];
 
 async function openPanel() {
   render(<OrderHarness />);
@@ -76,9 +80,11 @@ describe("the Order panel while things move", () => {
     tokenStore.set("token");
     await openPanel();
     fireEvent.click(toggle("Shortest first"));  // unsaved
-    fireEvent.keyDown(dialog(), { key: "Escape" });
+    fireEvent.keyDown(dialog(), { key: "Escape" });  // closing with an unsaved edit asks first
+    expect(within(dialog()).getByRole("alert").textContent).toContain("Close without saving?");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Keep editing" }));
     api.set(rules({ fair_turns: true }));  // someone else turns fair turns on
-    fireEvent.click(order());
+    await act(async () => { await loadRules(); });
     await waitFor(() => expect(on("Fair turns")).toBe(true));
     expect(on("Shortest first")).toBe(true);
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
@@ -93,12 +99,12 @@ describe("the Order panel while things move", () => {
     api.hold();
     fireEvent.click(order());  // closes
     fireEvent.click(order());  // opens again: a read on its way
-    await waitFor(() => expect(api.gets()).toHaveLength(1));
+    await waitFor(() => expect(rulesGets()).toHaveLength(1));
     fireEvent.click(toggle("Fair turns"));
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.posts()).toHaveLength(1));
     await api.posts()[0].answer(body(rules({ fair_turns: true })));
-    await api.gets()[0].answer(body(rules()));  // the old read, last
+    await rulesGets()[0].answer(body(rules()));  // the old read, last
     expect(on("Fair turns")).toBe(true);
     expect(within(dialog()).queryByText("Saving")).toBeNull();
     expect(within(dialog()).getByText("Saved. The line follows these rules now.")).toBeTruthy();
@@ -110,10 +116,10 @@ describe("the Order panel while things move", () => {
     tokenStore.set("token");
     await openPanel();
     fireEvent.click(toggle("Shortest first"));
-    const before = api.gets().length;
+    const before = rulesGets().length;
     api.set(rules({ fair_turns: true }));
     await act(async () => { await vi.advanceTimersByTimeAsync(REREAD_MS); });
-    expect(api.gets().length).toBe(before + 1);
+    expect(rulesGets().length).toBe(before + 1);
     expect(on("Fair turns")).toBe(true);
     expect(on("Shortest first")).toBe(true);
     expect(within(dialog()).getByText("Unsaved changes")).toBeTruthy();
@@ -131,16 +137,16 @@ describe("the Order panel over live lanes", () => {
     machinesStore.set({ machines: ["build-1", "build-2"].map((name) => ({ name, state: "available", slots: 1, free_slots: 1, capabilities: [], jobs: [] })),
                         total: 2, online: 2, free_slots: 2 });
     queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [job("a")] } });
-    render(<TipProvider><JobsBox /></TipProvider>);
+    render(<TipProvider><JobsBox /><SettingsHost /></TipProvider>);
     const lane = screen.getByRole("region", { name: "Next free machine" });
     expect(lane).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Order" }));  // on the tab row, the same with or without lanes
-    const box = await within(dialog()).findByRole("searchbox", { name: "Find a project, branch or workflow" });
+    const box = await within(dialog()).findByRole("searchbox", { name: "Find a setting, project, branch or workflow" });
     box.focus();
     fireEvent.change(box, { target: { value: "release/*" } });
     act(() => { queueStore.set({ at: performance.now(), snapshot: { now: 0, running: [], recent: [], queued: [] } }); });
     expect(screen.queryByRole("region", { name: "Next free machine" })).toBeNull();
-    const still = within(dialog()).getByRole("searchbox", { name: "Find a project, branch or workflow" });
+    const still = within(dialog()).getByRole("searchbox", { name: "Find a setting, project, branch or workflow" });
     expect(still).toBe(box);
     expect((still as HTMLInputElement).value).toBe("release/*");
     expect(document.activeElement).toBe(still);

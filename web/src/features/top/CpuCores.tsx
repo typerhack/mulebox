@@ -3,11 +3,12 @@
 // the rest, so a machine with many cores keeps the box its size (the user's idea, 2026-11-11).
 
 import { ChartNoAxesColumnDecreasing, LayoutGrid } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { busiest, rest } from "../../lib/cores";
 import { percent } from "../../lib/format";
 import { remembered } from "../../lib/prefs";
+import { createStore, useStore } from "../../lib/store";
 import { IconButton } from "../../ui/Button";
 import { Meter } from "../../ui/Meter";
 import { useMedia } from "../../ui/useMedia";
@@ -24,9 +25,13 @@ export const useWide = (): boolean => useMedia(WIDE, true);
 // How many cores the compact view names: two rows of the grid, beside the line for the rest.
 export const shownCount = (wide: boolean) => (wide ? 6 : 4);
 
+// One choice for the page, so the CPU box's switch and the Settings window's This browser agree.
+export const cpuViewStore = createStore<CpuView>(VIEW.read());
+export const setCpuView = (next: CpuView) => { VIEW.write(next); cpuViewStore.set(next); };
+export const CPU_SAYS = SAYS;
+
 export function useCpuView(): [CpuView, (view: CpuView) => void] {
-  const [view, setView] = useState<CpuView>(VIEW.read);
-  return [view, (next) => { VIEW.write(next); setView(next); }];
+  return [useStore(cpuViewStore), setCpuView];
 }
 
 export function ViewSwitch({ view, set }: { view: CpuView; set: (view: CpuView) => void }) {

@@ -41,7 +41,7 @@ async function openWindow() {
   tokenStore.set("tok");
   render(<OrderHarness />);
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
-  const box = await screen.findByRole("dialog", { name: "Order of the line" });
+  const box = await screen.findByRole("dialog", { name: "Settings" });
   await within(box).findByRole("navigation", { name: /by category/ });
   return box;
 }
@@ -137,7 +137,7 @@ describe("the order choice", () => {
     serve(rules(), false);
     const box = await openWindow();
     expect(within(box).queryByRole("radiogroup", { name: "Order of the line" })).toBeNull();
-    expect(within(box).getByRole("button", { name: /^Order/ }).textContent).toContain("Switches only");
+    expect(within(within(box).getByRole("group", { name: "Order, its parts" })).getByRole("button", { name: /^Order/ }).textContent).toContain("Switches only");
     go(box, "Rules");
     expect(within(box).queryByRole("switch", { name: "Quick lane" })).toBeNull();
     expect(within(within(box).getByRole("list", { name: "Rules, strongest first" })).getAllByRole("listitem")).toHaveLength(5);

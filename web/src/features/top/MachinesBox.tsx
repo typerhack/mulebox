@@ -14,7 +14,7 @@ import { Meter } from "../../ui/Meter";
 import { Empty, Panel } from "../../ui/Panel";
 import { QuestionMark } from "../jobs/JobBits";
 import { HealthMark } from "../machines/Health";
-import { NodeSettingsButton } from "../machines/NodeSettings";
+import { NodeSettingsButton } from "../machines/NodeSettingsButton";
 import { PauseMark } from "../pauses/PauseMark";
 import { HostMark, MachinePause, MachineState, Net, Offers, Slots, StepMark, isLive } from "../machines/parts";
 

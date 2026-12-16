@@ -1,6 +1,6 @@
-// The right side of the Order window (design-system/m33/order-2.html, option D): the open
-// category under its heading and one sentence, or what the window's search found across
-// projects, branches and workflows. Order holds the choice and what it sets, with a way to the
+// The Order category of the Settings window (design-system/m33/order-2.html, option D, moved into
+// docs/design-system/m33/settings.html, B): the open part under its heading and one sentence, or
+// what a search found across projects, branches and workflows. Order holds the choice and what it sets, with a way to the
 // rules; Rules the ladder of switches; the other three the levels of their kind.
 
 import { Rabbit, Repeat, Timer, type LucideIcon } from "lucide-react";
@@ -75,12 +75,12 @@ export function OrderPane({ base, category, query, body, draft, readOnly, busy, 
     content = <OrderLevels key={category} body={body} draft={draft} readOnly={readOnly} busy={busy} kinds={KINDS[category]} labelledBy={headId} />;
   }
   return (
-    <section aria-labelledby={headId} className="order-pane">
+    <section aria-labelledby={headId} className="set-pane">
       <header className="grid gap-1">
         <h3 id={headId} className={across ? "text-base font-semibold" : "text-base font-semibold max-md:sr-only"}>
           {across ? `Found for "${query.trim()}"` : category === "rules" ? "Rules, strongest first" : NAMES[category]}
         </h3>
-        {!across && <p className="max-w-read text-sm text-ink-2">{SAYS[category]}</p>}
+        {!across && <p className="max-w-read text-sm text-ink-2">{SAYS[category]} For every node.</p>}
       </header>
       {content}
     </section>

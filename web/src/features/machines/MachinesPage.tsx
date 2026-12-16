@@ -2,7 +2,8 @@
 // it was last seen, sortable, with its Pause and settings buttons and a way to show it in the top row. On a
 // narrow screen each machine is a card and the sort is a select. A node that rests or holds
 // something back has a second row under it, always open, with the problem, the fix and Check now
-// (the user's pick, option A's Machines page, design-system/resting/).
+// (the user's pick, option A's Machines page, design-system/resting/). Under the table, every
+// check of each node (NodeChecks.tsx).
 
 import { ChevronDown, ChevronUp, Eye } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -17,7 +18,8 @@ import { MeterBar } from "../../ui/Meter";
 import { Empty, Panel } from "../../ui/Panel";
 import { isSick } from "../../lib/health";
 import { HealthMark, HealthUnder } from "./Health";
-import { NodeSettingsButton } from "./NodeSettings";
+import { NodeChecks } from "./NodeChecks";
+import { NodeSettingsButton } from "./NodeSettingsButton";
 import { HostMark, MachinePause, MachineState, Net, Offers, Slots, StepMark, isLive, shownState } from "./parts";
 
 const ORDER = ["busy", "draining", "paused", "resting", "dev", "idle", "offline"];
@@ -56,6 +58,7 @@ export function MachinesPage() {
   const show = (m: Machine) => { pick(m.name); window.scrollTo({ top: 0 }); };
 
   return (
+    <div className="grid gap-gap">
     <Panel title="All machines" label="All machines" strong
       note={(
         <label className="hidden items-center gap-2 font-normal text-ink-2 max-lg:inline-flex">
@@ -128,5 +131,7 @@ export function MachinesPage() {
         </div>
       )}
     </Panel>
+    <NodeChecks machines={rows} />
+    </div>
   );
 }

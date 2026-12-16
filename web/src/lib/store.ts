@@ -33,3 +33,12 @@ export function useStore<T, S>(store: Store<T>, select: (value: T) => S): S;
 export function useStore<T, S>(store: Store<T>, select?: (value: T) => S): T | S {
   return useSyncExternalStore(store.subscribe, () => (select ? select(store.get()) : store.get()));
 }
+
+// Resolves once `done` holds for the store's value: at once when it already does. For a change
+// that must wait until one on its way has settled.
+export function until<T>(store: Store<T>, done: (value: T) => boolean): Promise<void> {
+  if (done(store.get())) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = store.subscribe(() => { if (done(store.get())) { stop(); resolve(); } });
+  });
+}

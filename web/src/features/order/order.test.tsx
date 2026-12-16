@@ -38,14 +38,14 @@ const sent = (fetched: ReturnType<typeof serve>) => {
 async function openPanel() {
   render(<OrderHarness />);
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
-  const panel = await screen.findByRole("dialog", { name: "Order of the line" });
+  const panel = await screen.findByRole("dialog", { name: "Settings" });
   await within(panel).findByRole("navigation", { name: /by category/ });
   return panel;
 }
 // The levels list shows what is set when anything is; "All" lists every project.
 const showAll = (panel: HTMLElement) => fireEvent.click(within(panel).getByRole("radio", { name: "All" }));
 const find = (panel: HTMLElement, text: string) =>
-  fireEvent.change(within(panel).getByRole("searchbox", { name: "Find a project, branch or workflow" }), { target: { value: text } });
+  fireEvent.change(within(panel).getByRole("searchbox", { name: "Find a setting, project, branch or workflow" }), { target: { value: text } });
 
 afterEach(() => {
   cleanup();
@@ -85,7 +85,7 @@ describe("the Order window", () => {
     expect(within(panel).getByText("Unsaved changes")).toBeTruthy();
     // The categories edited carry a dot; the others do not.
     const dots = within(panel).getAllByRole("img", { name: "unsaved changes" }).map((dot) => dot.closest("button")?.querySelector("b")?.textContent);
-    expect(dots).toEqual(["Rules", "Projects"]);
+    expect(dots).toEqual(["Order", "Rules", "Projects"]);
     expect(sent(fetched)).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "Save" }));
     await within(panel).findByText("Saved. The line follows these rules now.");
@@ -163,13 +163,13 @@ describe("the Order window", () => {
     const panel = await openPanel();
     find(panel, "release/*");
     expect(within(panel).getByRole("heading", { name: 'Found for "release/*"' })).toBeTruthy();
-    expect(within(panel).queryByRole("button", { name: /^Order/ })).toBeTruthy();  // the list stays, none open
+    expect(within(panel).queryAllByRole("button", { name: /^Order/ }).length).toBeTruthy();  // the list stays, none open
     expect(within(panel).queryByRole("button", { current: true })).toBeNull();
     expect(panel.textContent).toContain('No branch or workflow is named "release/*".');
     // What was typed is echoed where it may break anywhere: a long name never widens a phone's window.
     expect(within(panel).getByText(/No branch or workflow is named/).className).toContain("wrap-anywhere");
     expect(within(panel).queryByText(/Nothing here has/)).toBeNull();  // one line says it, not two
-    expect(within(panel).getByRole("status").textContent).toBe("Nothing found across projects, branches and workflows.");
+    expect(within(panel).getAllByRole("status").map((one) => one.textContent)).toContain("Nothing found across projects, branches and workflows.");
     fireEvent.click(within(panel).getByRole("button", { name: "Add as a branch pattern" }));
     expect(within(panel).queryByRole("button", { name: "Add as a branch pattern" })).toBeNull();  // it is in the list now
     const group = within(panel).getByRole("radiogroup", { name: "release/*" });
