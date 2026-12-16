@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.2 - 2026-12-16 - patch
+- mulebox's own CI asks the node first (M34.4, M34.5): a `mulebox-gate` job on the node's isolated runner runs `mulebox passed check`; on a yes the Python 3.12 run, the one the node's full check equals, is skipped (the owner's choice, 2026-12-16), while 3.13 (now its own job, `test-newest`, with the same steps), the Mac, the Rust and the web front end always run; on GitHub's machines (forks, other accounts) there is no mulebox, the answer is no and everything runs
+- a last job, `ci done`, passes only on the gate's yes or a passed 3.12 run, as GitHub counts a skipped job as passed
+
 ## 1.130.1 - 2026-12-16 - patch
 - the helper's test (tests/runners/test_place_gate.py) cleared of GitHub's run variables: under CI the host side's question got a `run_url` the helper's bare environment did not, so the two differed in the test alone
 
