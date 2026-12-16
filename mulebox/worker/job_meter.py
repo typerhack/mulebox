@@ -14,6 +14,11 @@ and runs outside the unit. It counts only through its output.
 
 `busy_at` is None when part of this is unknown, and unknown is never idle (worker/activity.py).
 
+`moved` is which of these moved last, with its figure, and `moved_at` when: of a span where
+several moved, the one furthest past its line (common/quiet_verdicts.py words it: "reading and
+writing 3.1 MB/s", "its db service is busy"). A busy service is named by its compose service
+where the job's containers were listed with their names (Linux). None until anything moved.
+
 Each reading also carries the memory the job holds (`_MEMORY`, a gauge, not a counter), and the
 meter keeps the run's peaks of cores and memory (common/usage.py, docs/design.md, Job usage).
 """
@@ -36,19 +41,27 @@ NET_ACTIVE_KIB_S = 4.0  # about 256 KiB a minute
 IO_ACTIVE_KIB_S = 4.0  # the job's own processes: read and written, sockets included
 _UNIT, _SERVICE, _NET, _IO = "unit", "service:", "net:", "io:"
 _MEMORY = "memory"  # bytes held now; never summed as growth (no other source starts with it)
+_SERVICE_LABEL = "com.docker.compose.service"
 
 Reading = dict[str, float]  # counters by source; a source may come and go
 Reader = Callable[[], Reading | None]
 
 
 class ContainerList(background.Polled[list[str]]):
-    """The job's containers, by label, asked of Docker beside the loop (background.Polled)."""
+    """The job's containers, by label, asked of Docker beside the loop (background.Polled), each
+    with its compose service's name, kept in `names` from the last answer."""
 
     def __init__(self, docker: Docker, job_id: str) -> None:
-        super().__init__(labelled(docker, job_id))
+        super().__init__(labelled(docker, job_id, named=True))
+        self.names: dict[str, str] = {}
 
     def ids(self) -> list[str] | None:
-        return self.value()
+        lines = self.value()
+        if lines is None:
+            return None
+        found = [line.split(None, 1) for line in lines]
+        self.names = {parts[0]: parts[1] for parts in found if len(parts) == 2}
+        return [parts[0] for parts in found if parts]
 
 
 def read_job(job_id: str, containers: ContainerList | None) -> Reading | None:
@@ -86,9 +99,24 @@ def _grown(now: Reading, before: Reading, source: str) -> float:
                for key, value in now.items() if key.startswith(source))
 
 
+def _steady(now: Reading, before: Reading, source: str) -> float:
+    """How much counters of `source` already read before grew; a new one is left out."""
+    return sum(max(0.0, value - before[key]) for key, value in now.items()
+               if key.startswith(source) and key in before)
+
+
+def _busiest(now: Reading, before: Reading, source: str) -> tuple[str, float]:
+    """The container of `source`, read before too, whose counter grew most, and by how much."""
+    grown = {key[len(source):]: max(0.0, value - before[key])
+             for key, value in now.items() if key.startswith(source) and key in before}
+    return max(grown.items(), key=lambda item: item[1], default=("", 0.0))
+
+
 class JobMeter:
-    def __init__(self, read: Reader = lambda: None) -> None:
+    def __init__(self, read: Reader = lambda: None,
+                 names: Callable[[], dict[str, str]] = dict) -> None:
         self._read = read
+        self._names = names  # container id to its compose service, where known
         self._last: Reading | None = None
         self._held = 0
         self._at: float | None = None
@@ -97,6 +125,8 @@ class JobMeter:
         self.cpu_busy_at: float | None = None  # the same, CPU and services only, not bytes
         self.cpu_pct: float | None = None
         self.io_kib_s: float | None = None  # the job's own processes; None where not read
+        self.moved: dict[str, Any] | None = None  # what moved last, with its figure
+        self.moved_at: float | None = None  # agent clock
         self.peaks = Peaks()
 
     @property
@@ -114,7 +144,7 @@ class JobMeter:
         reading = self._read()
         if reading is None:
             self._last, self._at, self.busy_at, self.cpu_pct = None, None, None, None
-            self.cpu_busy_at, self.io_kib_s = None, None
+            self.cpu_busy_at, self.io_kib_s, self.moved, self.moved_at = None, None, None, None
             return
         cores = None
         if self._last is not None and self._at is not None and now > self._at:
@@ -135,8 +165,7 @@ class JobMeter:
         # all it used before into this span (a real job read 10.9 cores on an 8-core node). Its
         # CPU counts from its second reading, as in runners/runner_meter.py; it still counts as
         # activity below.
-        steady = sum(max(0.0, value - last[key]) for key, value in now_read.items()
-                     if key.startswith(_SERVICE) and key in last) / span
+        steady = _steady(now_read, last, _SERVICE) / span
         net_kib_s = _grown(now_read, last, _NET) / 1024.0 / span
         io_kib_s = _grown(now_read, last, _IO) / 1024.0 / span
         self.cpu_pct = round((unit + steady) * 100.0, 1)
@@ -150,11 +179,38 @@ class JobMeter:
             self.busy_at = now
         elif self.busy_at is None:
             self.busy_at = before
+        # What moved, as evidence that a quiet job works: a container seen for the first time
+        # brings its whole past, so its CPU and traffic count from its second reading only.
+        self._note_moved(now_read, last, now, (unit, io_kib_s, steady,
+                                               _steady(now_read, last, _NET) / 1024.0 / span))
         return unit + steady
 
+    def _note_moved(self, now_read: Reading, last: Reading, now: float,
+                    figures: tuple[float, float, float, float]) -> None:
+        """Keep what moved furthest past its line in this span, if anything did."""
+        unit, io_kib_s, services, net_kib_s = figures
+        found: list[tuple[float, dict[str, Any]]] = []
+        if unit >= UNIT_CPU_SHARE:
+            found.append((unit / UNIT_CPU_SHARE, {"signal": "cpu", "cores": round(unit, 2)}))
+        if io_kib_s >= IO_ACTIVE_KIB_S:
+            found.append((io_kib_s / IO_ACTIVE_KIB_S, {"signal": "io", "kib_s": round(io_kib_s, 1)}))
+        for source, figure, line, signal in ((_SERVICE, services, SERVICE_CPU_SHARE, "service"),
+                                             (_NET, net_kib_s, NET_ACTIVE_KIB_S, "traffic")):
+            if figure >= line:
+                container = _busiest(now_read, last, source)[0]
+                name = self._names().get(container)
+                found.append((figure / line, {"signal": signal, "service": name,
+                                              "cores" if signal == "service" else "kib_s":
+                                              round(figure, 2 if signal == "service" else 1)}))
+        if found:
+            self.moved, self.moved_at = max(found, key=lambda item: item[0])[1], now
 
-def labelled(docker: Docker, job_id: str) -> Callable[[], list[str]]:
-    return lambda: docker.lines("ps", "--quiet", "--no-trunc", "--filter",
+
+def labelled(docker: Docker, job_id: str, named: bool = False) -> Callable[[], list[str]]:
+    """The job's containers' ids; `named`: each line also its compose service, if it has one."""
+    shown = (("--format", f'{{{{.ID}}}} {{{{.Label "{_SERVICE_LABEL}"}}}}') if named
+             else ("--quiet",))
+    return lambda: docker.lines("ps", *shown, "--no-trunc", "--filter",
                                 f"label={compose.LABEL_JOB}={job_id}")
 
 
@@ -168,4 +224,5 @@ def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None
         stats = darwin_jobs.ContainerStats(labelled(docker, job_id)) if uses_docker else None
         return JobMeter(darwin_jobs.JobReader(lambda: pgid_of(unit_name(job_id)), stats))
     containers = ContainerList(docker, job_id) if uses_docker else None
-    return JobMeter(lambda: read_job(job_id, containers))
+    return JobMeter(lambda: read_job(job_id, containers),
+                    (lambda: containers.names) if containers is not None else dict)

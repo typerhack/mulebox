@@ -215,3 +215,21 @@ def test_status_gives_the_download_with_only_its_known_keys(store, staging):
 def test_a_queued_job_does_not_check_in(store, staging):
     job_id = queued(store, staging, T0, timeout_min=1)
     assert not any("check_in" in b for b in stream(store, staging, job_id, T0 + 9000, lease=True))
+
+
+def test_status_says_a_quiet_job_still_works_and_drops_a_line_of_dots(store, staging):
+    job = running(store, staging)
+    beat(store, staging, job, T0 + 60, output_idle_s=45.0, idle_s=3.0, compute_idle_s=3.0,
+         last_line="....F.....", moved={"signal": "io", "kib_s": 3027.3, "ago_s": 3.0},
+         progress={"counter": None, "seen": {"dots": 9}, "runner": "dots", "announced": None})
+    body = call(store, staging, "status", T0 + 61, job_id=job["job_id"]).body
+    assert body["activity"]["last_line"] is None  # an older worker's dots: never shown
+    assert body["looks"]["verdict"] == "quiet_working"
+    assert body["looks"]["text"].startswith("Quiet, still working: no output for 46s")
+
+
+def test_dots_with_no_runner_known_stay_the_last_line(store, staging):
+    job = running(store, staging)
+    beat(store, staging, job, T0 + 60, output_idle_s=1.0, idle_s=1.0, last_line="..........")
+    body = call(store, staging, "status", T0 + 61, job_id=job["job_id"]).body
+    assert body["activity"]["last_line"] == ".........."

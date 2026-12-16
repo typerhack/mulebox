@@ -156,3 +156,26 @@ def test_stages_come_in_the_order_a_job_runs_them(store, staging):
     run(store, staging, [("prepare", 1), ("setup", 5), ("command", 10), ("cleanup", 1)])
     assert list(read(store)["stages"]) == ["prepare", "setup", "command", "cleanup"]
     assert list(read(store)["stages"]) == ["prepare", "setup", "command", "cleanup"]
+
+
+def run_with_gaps(store, staging, gaps):
+    """A passed run whose `command` stage had `gaps` as its longest quiet between lines."""
+    claim = claimed(store, staging)
+    ids = {"job_id": claim["job_id"], "attempt_id": claim["attempt_id"]}
+    rows = [{"seq": 0, "stage": "command", "started_at": 100.0, "finished_at": 400.0,
+             "exit_code": 0, "bytes_downloaded": None, "failing_line": None,
+             **({"max_gap_s": gaps} if gaps is not None else {})}]
+    call(store, staging, "steps", steps=rows, **ids)
+    call(store, staging, "result", outcome="passed", exit_code=0, duration_s=1, **ids)
+
+
+def test_the_longest_quiet_of_a_stage_from_three_runs_that_told_it(store, staging):
+    run_with_gaps(store, staging, None)  # a worker before it
+    run_with_gaps(store, staging, 40.0)
+    run_with_gaps(store, staging, 150.0)
+    assert "gaps" not in read(store)
+    run_with_gaps(store, staging, 90.0)
+    assert read(store)["gaps"] == {"command": {"max_s": 150.0, "runs": 3}}
+    with store.read() as conn:
+        assert [row["max_gap_s"] for row in steps.for_job(conn, conn.execute(
+            "SELECT job_id FROM jobs ORDER BY seq DESC").fetchone()[0])] == [90.0]

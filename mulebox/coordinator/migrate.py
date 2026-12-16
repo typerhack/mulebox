@@ -98,6 +98,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   project, and who switched it (coordinator/gate_mode.py, M34.7).
 - 44 -> 45: `jobs.narrows`, the full job a related run stands in for, and `gate_answers.usual_s`,
   that job's usual length when a yes was given, for the time saved (time_saved.py, M34.6).
+- 45 -> 46: `job_steps.max_gap_s`, a stage's longest quiet between lines (worker/steps.py), for
+  "Quiet, as usual" (common/quiet_verdicts.py, M33.13); NULL for older rows.
 """
 
 import sqlite3
@@ -262,6 +264,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     43: gate_answers.MODE_TABLES,
     44: ("ALTER TABLE jobs ADD COLUMN narrows TEXT",
          "ALTER TABLE gate_answers ADD COLUMN usual_s REAL"),
+    45: ("ALTER TABLE job_steps ADD COLUMN max_gap_s REAL",),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

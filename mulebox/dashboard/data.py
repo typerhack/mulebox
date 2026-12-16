@@ -60,15 +60,20 @@ class DashboardData:
                                            if job["state"] != JobState.FINISHED])
             stages = {job["job_id"]: steps.for_job(conn, job["job_id"])
                       for job, _ in rows if job["state"] in ACTIVE}
-            doing = {job_id: _doing(job, stages[job_id],
-                                    progress.for_job(conn, job, stages[job_id], now))
+            # An agent job's history: its progress and its stages' usual quiet (M33.13).
+            history = {job["job_id"]: usual.for_job(conn, job) for job, _ in rows
+                       if job["job_id"] in stages and job["kind"] == "job"}
+            moved = {job_id: progress.for_job(conn, job, stages[job_id], now, history.get(job_id))
+                     for job, _ in rows if (job_id := job["job_id"]) in stages}
+            doing = {job_id: _doing(job, stages[job_id], moved[job_id])
                      for job, _ in rows if (job_id := job["job_id"]) in stages}
             # What an upgrade usually takes on its node, for its card's ticks (M32.4).
             upgraded = {job["job_id"]: upgrade_usual.for_upgrade(conn, job)
                         for job, _ in rows if job["kind"] == "upgrade" and job["job_id"] in stages}
             # Whether a running job looks stuck, with its evidence (common/stuck.py).
             looks = {job_id: seen for job, _ in rows if (job_id := job["job_id"]) in stages
-                     and (seen := attendance.looks(job, stages[job_id], now, limits))}
+                     and (seen := attendance.looks(job, stages[job_id], now, limits,
+                                                   history.get(job_id), moved[job_id]))}
             # The coordinator's own reason (paused, held, behind an upgrade, a paused project,
             # nothing fits), the one `mulebox status` and `queue` give.
             why = {job["job_id"]: reason for job, _ in rows
@@ -183,7 +188,7 @@ class DashboardData:
                   **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),
                   **attendance.fields(job, now, limits), **why,
                   **node_hold.row_fields(job, now), **self._kept(job), **marked,
-                  **{key: attendance.status_fields(job, rows, now, limits, moved)[key]
+                  **{key: attendance.status_fields(job, rows, now, limits, moved, typical)[key]
                      for key in ("activity", "looks")}}
         detail["shown_state"] = shown_state(detail)
         detail["stop_text"] = STOP_TEXT.get(detail.get("stop_reason"))

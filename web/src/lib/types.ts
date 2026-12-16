@@ -84,8 +84,10 @@ export interface Progress {
 
 // What a running job looks like from outside (docs/design.md, A job that looks stuck): one
 // verdict from its output, CPU, I/O, services and log, with the coordinator's own sentence.
-// `since` (epoch seconds) and `quiet_s` come with waiting, asking and stuck.
-export type Verdict = "working" | "slow" | "waiting" | "asking" | "stuck";
+// `since` (epoch seconds) and `quiet_s` come with waiting, asking and stuck, and with the calm
+// verdicts of a quiet job that is fine (common/quiet_verdicts.py, M33.13): `quiet_working` with
+// `figure`, what of its own moves, and `quiet_usual` with the stage's usual longest quiet.
+export type Verdict = "working" | "slow" | "waiting" | "asking" | "stuck" | "quiet_working" | "quiet_usual";
 export interface Looks {
   verdict: Verdict | string;
   text?: string | null;
@@ -94,6 +96,10 @@ export interface Looks {
   limit_s?: number | null;
   since?: number | null;
   quiet_s?: number | null;
+  figure?: string | null;        // quiet_working: "reading and writing 3.1 MB/s"
+  usual_gap_s?: number | null;   // quiet_usual: the stage's longest quiet in its passed runs
+  usual_runs?: number | null;
+  holds_until?: number | null;   // calm verdicts: the coordinator's time their evidence ends
 }
 
 // The tests a finished job ran, as its log's runner summaries say (docs/design.md, Proof that

@@ -125,18 +125,18 @@ class LogTailer:
     def _kept(self, line: str) -> str:
         pieces = self._noise.line(line)
         self.progress.step(self.steps.stage)
-        self.progress.line(line)
+        hidden = self.progress.line(line)  # a runner's dots: counted, never the last line
         fresh = self._noise.take_new_bytes()
         self.steps.add_bytes(fresh)
+        at = self._clock()
         if self.download is not None:
-            at = self._clock()
             self.download.step(self.steps.stage)
             self.download.line(line, at)
             if fresh:
                 self.download.image_bytes(self._noise.total, self._noise.size, at)
             if not self._noise.downloading:
                 self.download.image_done()
-        return "".join(self.steps.line(piece) for piece in pieces)
+        return "".join(self.steps.line(piece, at, hidden) for piece in pieces)
 
     def _queue_text(self, text: str) -> None:
         if not text or self.dropped:

@@ -849,7 +849,9 @@ work); M33.4 also asks Sol.
       the same day (the owner): 1, a verdict on the card's foot ("Quiet, as usual", "Quiet, still
       working"). And a line of a runner's progress dots is never shown as the Output line (the
       owner: not wanted at all); the card says what the dots mean instead ("About 120 tests
-      passed so far"). Open: the build.
+      passed so far"). Built 2026-12-16 (1.134.0), with tests: both
+      verdicts, the stuck limit following the usual gap, the dots, Astra's review fixed; seen in
+      Edge against the dev server's `quiet` scene. Open: the done-when.
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores

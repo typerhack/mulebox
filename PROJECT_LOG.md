@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.134.0 - 2026-12-16 - minor
+- a quiet job that is working says so (M33.13, the owner's pick 1): on a running card's foot, in ink, "Quiet, still working" with what of the job's own moves (its CPU, reads and writes, a service busy; the worker reports which moved last, `activity.moved`) and "Quiet, as usual" with the stage's usual longest gap between lines over 3 or more passed runs (`job_steps.max_gap_s`, schema 46); "Looks stuck" in that stage waits for twice that gap, never less than today; each calm verdict says until when it holds (`holds_until`); the same words in `status`, check-ins and `--json`; the skill tells an agent to let such a job run (contract 46)
+- a test runner's progress dots are never a job's last line: once a runner is known to run, a line of only its progress characters is counted as tests passed ("About 120 tests passed so far"), and the card shows that count with no Output row while only dots come
+- Astra's review fixed: a container seen for the first time is no evidence of work, a calm verdict leaves the page when its evidence ends or the page is not connected, `...` or `END.` stay plain output, pytest's percentage lines keep their count, an old line never carries the dots' age
+
 ## 1.133.5 - 2026-12-16 - patch
 - mockups for M33.13, a quiet job that is working says so, and the owner's pick (a verdict on the card's foot; no progress dots as output)
 

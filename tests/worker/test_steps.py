@@ -276,3 +276,53 @@ def test_a_lost_connection_marks_a_stage_that_fetches():
     steps.begin("command", 2.0)
     steps.line("connection reset, as this test expects\n")
     assert [row["network_lost"] for row in steps.pending()] == [1, 0]
+
+
+def test_a_stages_longest_quiet_between_lines_is_kept_when_it_ends():
+    tracker = StepTracker()
+    tracker.line(mark(tracker, 100.0, "setup"), at=100.5)
+    for at in (110.0, 115.0, 185.0, 190.0):
+        tracker.line("working on it\n", at=at)
+    tracker.line(mark(tracker, 230.0, "command"), at=230.2)
+    setup, command = tracker.pending()
+    assert setup["max_gap_s"] == 70.0 and command["max_gap_s"] is None
+    tracker.close(0, 400.0, failed=False)
+    assert tracker.pending()[-1]["max_gap_s"] == 170.0  # no line at all: the whole stage
+
+
+def test_lines_with_no_time_keep_no_quiet():
+    tracker = StepTracker()
+    tracker.begin("command", 0.0)
+    tracker.line("a line\n")
+    tracker.close(0, 50.0, failed=False)
+    assert tracker.pending()[0]["max_gap_s"] is None
+
+
+
+def test_a_runners_dots_are_never_the_last_line_nor_paired_with_its_age():
+    tracker = StepTracker()
+    tracker.begin("command", 0.0)
+    tracker.line("PHPUnit 11.2 by Sebastian Bergmann\n")
+    assert tracker.last_line == "PHPUnit 11.2 by Sebastian Bergmann"
+    tracker.line("." * 63 + "  63 / 120 ( 52%)\n", hidden=True)
+    tracker.line("....F\n", hidden=True)
+    assert tracker.last_line is None  # only dots since: the old line never takes their age
+    tracker.line("Time: 00:01.2\n")
+    assert tracker.last_line == "Time: 00:01.2"
+    tracker.line(".....\n", hidden=True)
+    tracker.close(1, 9.0, failed=True)
+    assert tracker.pending()[0]["failing_line"] == "Time: 00:01.2"
+
+
+def test_the_tailer_hides_dots_only_once_a_runner_started(tmp_path):
+    log = tmp_path / "out.log"
+    log.write_text("Saving...\n" + "PHPUnit 11.2.1 by Sebastian Bergmann\n" + "." * 30 + "\n")
+    tailer = LogTailer(log, "job-1", "a-1", lambda *a, **k: None)
+    tailer.steps.begin("command", 0.0)
+    tailer.read_new()
+    assert tailer.steps.last_line is None
+    log.write_text("Saving...\n")
+    other = LogTailer(log, "job-2", "a-2", lambda *a, **k: None)
+    other.steps.begin("command", 0.0)
+    other.read_new()
+    assert other.steps.last_line == "Saving..."
