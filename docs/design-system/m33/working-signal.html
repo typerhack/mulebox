@@ -79,7 +79,7 @@ html:not(.frame) .col { display: none; }
 @keyframes blink { to { opacity: 0; } }
 
 /* A: a mark before the age. Filled and breathing while lines come; a ring once it is quiet. */
-.ago.mark { display: inline-flex; align-items: center; gap: var(--space-2); }
+.ago.dotted { display: inline-flex; align-items: center; gap: var(--space-2); }
 .sig { flex: none; width: var(--meter-h); height: var(--meter-h); border-radius: var(--radius-full); background: var(--accent);
   animation: breath var(--breath) var(--ease) infinite alternate; }
 .sig.off { background: none; box-shadow: inset 0 0 0 1px var(--text-3); animation: none; }
@@ -96,7 +96,14 @@ html:not(.frame) .col { display: none; }
 .ticks i { flex: 1; min-width: 0; height: var(--h); background: var(--accent); border-radius: 1px 1px 0 0; }
 .ticks.old i { background: var(--text-3); }
 
-@media (prefers-reduced-motion: reduce) { .spin, .cursor, .sig, .ago.box.hit { animation: none; } }
+/* E and F (Astra's): an icon before the age while the line is under 10 s old. E's pulses once when a
+   line arrives; F's never moves. */
+.ago.iconed { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ago.iconed > svg.hit { animation: pulse var(--settle) var(--ease); }
+@keyframes pulse { from { opacity: 0.35; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+.pick.other { background: none; color: var(--text-1); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+@media (prefers-reduced-motion: reduce) { .spin, .cursor, .sig, .ago.box.hit, .ago.iconed > svg.hit { animation: none; } }
 </style>
 </head>
 <body>
@@ -104,7 +111,7 @@ html:not(.frame) .col { display: none; }
   <div class="doc-top">
     <div>
       <h1>How a card says the job is writing</h1>
-      <p class="doc-lead">M33.9, after real use. The Output row shows the last line and its age; while the line is under 10 seconds old a cursor blinks after it. The cursor follows the text, so on a line that wraps it sits at the end of the second line, far from the "ago" it belongs to, and a thin blinking line there reads as a stray mark. Four other ways to say "writing right now" against "quiet for a while", each on a card 440 px wide, with a short line, a line that wraps, and a line 40 seconds old, in dark and light. The cards are live: ages count and lines arrive, as on the dashboard.</p>
+      <p class="doc-lead">M33.9, after real use. The Output row shows the last line and its age; while the line is under 10 seconds old a cursor blinks after it. The cursor follows the text, so on a line that wraps it sits at the end of the second line, far from the "ago" it belongs to, and a thin blinking line there reads as a stray mark. Six other ways to say "writing right now" against "quiet for a while", each on a card 440 px wide, with a short line, a line that wraps, and a line 40 seconds old, in dark and light. The cards are live: ages count and lines arrive, as on the dashboard.</p>
       <nav class="doc-nav" aria-label="M33 mockups"><a href="live-card.html">M33.9 A card that looks dead</a><a href="working-signal.html" aria-current="page">M33.9 The working signal</a><a href="related-full.html">M33.12 Related or full</a></nav>
     </div>
     <button type="button" class="btn" id="theme"></button>
@@ -115,6 +122,8 @@ html:not(.frame) .col { display: none; }
     <li><a href="#b">B, the age in a box that answers</a><span class="what">Nothing loops: the age's box tints once each time a line arrives.</span></li>
     <li><a href="#c">C, the last minute as ticks</a><span class="what">A small strip, like a meter, of when lines came.</span></li>
     <li><a href="#d">D, the running icon carries it</a><span class="what">The icon by the title turns only while output is fresh.</span></li>
+    <li><a href="#e">E, an activity icon that pulses once</a> <span class="pick other">Astra's pick</span><span class="what">A second opinion: an icon before the age, moving only when a line arrives, gone at 10 seconds.</span></li>
+    <li><a href="#f">F, a still terminal icon</a> <span class="pick other">Astra's quieter one</span><span class="what">The same icon place with no movement at all.</span></li>
   </ul>
   <p class="doc-lead">The same in all: the row keeps its place under Cores, the line still dims from 30 seconds on and the age goes grey, "Looks stuck" stays the coordinator's verdict on the foot, and teal (<code>--accent</code>) is the signal's only colour. The design system allows three things to move by themselves; every option keeps it at three, as each one replaces the cursor.</p>
 
@@ -172,6 +181,30 @@ html:not(.frame) .col { display: none; }
     <div class="pair" data-opt="d"></div>
   </section>
 
+  <section class="opt" id="e">
+    <div class="opt-head"><span class="opt-letter">E</span><h3>An activity icon that pulses once</h3><span class="pick other">Astra's pick</span>
+      <p class="opt-idea">Astra's proposal, a second opinion. A small teal activity icon directly before the age. It pulses once, gently, when a new line arrives, then stays still; it goes away once the line is 10 seconds old, and the row dims at 30 seconds as today. Astra advises against blinking cursors, breathing dots, looping ticks and a second spinner: the title's icon already says the job runs, so this signal should say "it just printed something".</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"It printed something just now", beside the age, wrapped line or not.</b></dd>
+      <dt>Cost</dt><dd>A job printing every second pulses every second, as B's box does; a new glyph to learn, and between 10 and 30 seconds the card says nothing but the age.</dd>
+      <dt>Without motion</dt><dd>The icon there or not there still says fresh or not.</dd>
+      <dt>What Fable thinks</dt><dd>The best of the alternatives, and Astra's argument is fair: a loop says "running", which the title's icon says already. It keeps A's fixed place and B's honesty with less surface than B's box. Against it: the pulse follows the node's reports, not the job's lines, so a steady writer ticks like a clock anyway, and a breathing mark is then the calmer of the two. If the owner wants no loop at all, this one over B.</dd>
+    </dl>
+    <div class="pair" data-opt="e"></div>
+  </section>
+
+  <section class="opt" id="f">
+    <div class="opt-head"><span class="opt-letter">F</span><h3>A still terminal icon</h3><span class="pick other">Astra's quieter one</span>
+      <p class="opt-idea">Astra's second proposal. A small teal terminal icon beside the age while the line is under 10 seconds old, with no animation; gone from 10 seconds, the row dimmed from 30.</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"Output is fresh", with nothing on the card moving but the title's icon.</b></dd>
+      <dt>Cost</dt><dd>The only change on a writing card is the age's digits, so across a queue a writing card and a paused page look alike; the terminal glyph says "output" a second time beside the word Output.</dd>
+      <dt>Without motion</dt><dd>Identical, as it never moves.</dd>
+      <dt>What Fable thinks</dt><dd>The calmest of all and the cheapest, and right if the owner wants no movement. It answers "is the line fresh" but not quite "is it working": the reassurance the owner asked for comes from seeing something happen. A's filled mark and empty ring do the same still job with a quieter shape.</dd>
+    </dl>
+    <div class="pair" data-opt="f"></div>
+  </section>
+
   <section class="verdict" id="pick">
     <h2><span class="pick">Fable's pick</span> A, a mark before the age</h2>
     <p><b>It fixes what was wrong with the cursor without adding anything.</b> The cursor's fault was its place: it followed the text. The mark stays beside the age, which is the figure it explains, so a short line, a wrapped line and a wide card all look the same.</p>
@@ -180,6 +213,7 @@ html:not(.frame) .col { display: none; }
       <li><b>Honest with what the node reports.</b> It needs only "a line came in the last 10 seconds", which the page already has; B pretends to a rhythm the reports do not carry, C needs new data.</li>
       <li><b>Survives without motion.</b> Filled against an empty ring reads at a glance and under reduced motion; D loses its signal there entirely.</li>
     </ul>
+    <p><b>Beside Astra's.</b> E, Astra's pick, is the closest rival: the same fixed place, movement only when a line arrives. Choose E if a loop of any kind is unwelcome; choose A if a steady writer should look steady instead of ticking.</p>
     <p>If the owner later wants the history too, C's strip can be added on the job's page, where there is room and the log is beside it.</p>
   </section>
   <p class="foot">Mockup only. The job, project, branch and machine names are examples.</p>
@@ -193,6 +227,8 @@ const ICONS = {
   "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
   "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
   "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "activity": "<path d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2'/>",
+  "terminal": "<path d='M12 19h8'/><path d='m4 17 6-6-6-6'/>",
   "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
 };
 const icon = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -213,9 +249,11 @@ const ticksHtml = (c) => c.ticks.map((n) => `<i style="--h:${Math.min(n, 3) * 33
 // What each option puts in the Output row: its middle cell, its age cell, and what follows the line.
 const ROW = {
   now: (c, old, fresh) => ({ ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>`, after: fresh ? `<i class="cursor"></i>` : "" }),
-  a: (c, old, fresh) => ({ ago: `<span class="ago mark num${old ? " old" : ""}"><i class="sig${old ? " off" : ""}"${fresh ? "" : ` style="animation:none"`}></i><span data-age>${ageText(c.age)}</span></span>` }),
+  a: (c, old, fresh) => ({ ago: `<span class="ago dotted num${old ? " old" : ""}"><i class="sig${old ? " off" : ""}"${fresh ? "" : ` style="animation:none"`}></i><span data-age>${ageText(c.age)}</span></span>` }),
   b: (c, old) => ({ ago: `<span class="ago box num${old ? " old" : ""}">${ageText(c.age)}</span>` }),
-  c: (c, old) => ({ mid: `<div class="ticks${old ? " old" : ""}" role="img" aria-label="Output over the last minute">${ticksHtml(c)}</div>`, ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>` }),
+  c: (c, old) => ({ mid: `<span class="ticks${old ? " old" : ""}" role="img" aria-label="Output over the last minute">${ticksHtml(c)}</span>`, ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>` }),
+  e: (c, old, fresh) => ({ ago: `<span class="ago iconed num${old ? " old" : ""}">${fresh ? icon("activity", "s c-accent") : ""}${ageText(c.age)}</span>` }),
+  f: (c, old, fresh) => ({ ago: `<span class="ago iconed num${old ? " old" : ""}">${fresh ? icon("terminal", "s c-accent") : ""}${ageText(c.age)}</span>` }),
   d: (c, old) => ({ ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>`, still: old }),
 };
 
@@ -253,7 +291,8 @@ if (Q.get("f")) {
     // The breathing mark keeps its phase: only its text changes. Everything else is drawn again.
     if (opt === "a") col.querySelectorAll("[data-age]").forEach((el, i) => { el.textContent = ageText(cards[i].age); });
     else draw();
-    if (opt === "b") hits.forEach((i) => col.querySelectorAll(".ago.box")[i].classList.add("hit"));
+    const hitSel = { b: ".ago.box", e: ".ago.iconed > svg" }[opt];
+    if (hitSel) hits.forEach((i) => col.children[i].querySelector(hitSel)?.classList.add("hit"));
   }, 1000);
   addEventListener("load", tell); addEventListener("resize", tell);
   document.fonts?.ready.then(tell);
