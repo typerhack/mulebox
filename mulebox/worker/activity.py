@@ -7,6 +7,11 @@
   reads the job's status. They never decide anything: on a real machine a desktop and a VPN kept
   them far above any idle level.
 
+`cpu_waiting_pct` is how much of the last 10 s the job's tasks waited for a core (cgroups.py
+`waiting_pct`), so a boosted job using little can be told from one starved (M16.14). `cpu_split`
+is where the node's CPU went in the last span (cpu_split.py), null off Linux; both shown, never
+judged.
+
 `compute_idle_s` is the same without the bytes the job's own processes read and write
 (`io_kib_s`), so a job moving only a trickle of bytes can be told apart (common/stuck.py).
 
@@ -23,17 +28,22 @@ no output. Null is never read as idle (coordinator/attendance.py).
 from __future__ import annotations
 
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from mulebox.common.download_watch import DownloadWatch
+from mulebox.common.log import get_logger
 from mulebox.common.host import DarwinHost
 from mulebox.common.proc import PROC, busy_seconds
 from mulebox.common.status import IMAGES
 from mulebox.worker.cgroups import net_bytes
+from mulebox.worker.cpu_split import CpuSplit, line
 from mulebox.worker.job_meter import SAMPLE_S, JobMeter
 
+LOG = get_logger("worker.activity")
+SPLIT_LOG_S = 60.0  # the CPU split goes to the worker's log at most this often
 Counters = tuple[float, int]  # busy CPU seconds, network bytes
 Reader = Callable[[], Counters | None]
 
@@ -60,10 +70,15 @@ def machine_counters() -> Counters | None:
 
 
 class MachineMeter:
-    """The machine's last reading; shared by a worker's jobs."""
+    """The machine's last reading; shared by a worker's jobs. On Linux, with the machine's own
+    counters, also where its CPU went (cpu_split.py), logged once a SPLIT_LOG_S."""
 
-    def __init__(self, read: Reader = machine_counters) -> None:
+    def __init__(self, read: Reader = machine_counters, split: CpuSplit | None = None) -> None:
         self._read = read
+        if split is None and read is machine_counters and sys.platform.startswith("linux"):
+            split = CpuSplit()
+        self.split = split
+        self._logged = -SPLIT_LOG_S
         self._last: Counters | None = None
         self._at = 0.0
         self.cpu_pct: float | None = None
@@ -73,6 +88,7 @@ class MachineMeter:
         """Take a sample once SAMPLE_S has passed. A failed read forgets everything."""
         if self._last is not None and now - self._at < SAMPLE_S:
             return
+        self._split(now)
         counters = self._read()
         if counters is None:
             self._last, self.cpu_pct, self.net_kib_s = None, None, None
@@ -82,6 +98,15 @@ class MachineMeter:
             self.cpu_pct = round(max(0.0, counters[0] - self._last[0]) / span * 100.0, 1)
             self.net_kib_s = round(max(0, counters[1] - self._last[1]) / 1024.0 / span, 1)
         self._last, self._at = counters, now
+
+    def _split(self, now: float) -> None:
+        if self.split is None:
+            return
+        self.split.update(now)
+        mono = time.monotonic()
+        if self.split.value is not None and mono - self._logged >= SPLIT_LOG_S:
+            self._logged = mono
+            LOG.info("%s", line(self.split.value))
 
 
 def download(watch: DownloadWatch | None, machine: MachineMeter, job: JobMeter,
@@ -114,7 +139,9 @@ def report(machine: MachineMeter, job: JobMeter, started_at: float, output_at: f
         moved = {**job.moved, "ago_s": round(max(0.0, now - job.moved_at), 1)}
     return {"output_idle_s": round(output_idle, 1), "idle_s": idle, "moved": moved,
             "compute_idle_s": compute_idle, "job_cpu_pct": job.cpu_pct,
-            "io_kib_s": job.io_kib_s, "cpu_pct": machine.cpu_pct,
+            "io_kib_s": job.io_kib_s, "cpu_waiting_pct": job.cpu_waiting_pct,
+            "cpu_pct": machine.cpu_pct,
+            "cpu_split": machine.split.value if machine.split is not None else None,
             "net_kib_s": machine.net_kib_s, "last_line": last_line,
             "usage": job.peaks.as_dict(),
             "download": download(watch, machine, job, stage, now), "progress": progress}

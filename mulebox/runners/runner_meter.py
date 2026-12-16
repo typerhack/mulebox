@@ -13,8 +13,9 @@ group, from one `ps` listing (worker/darwin_jobs.py, as for a job), and its cont
 from the engine's API, asked beside the loop.
 
 Each reading also has the memory the run holds (`MEMORY`, the working set of the same groups and
-containers, a gauge), and the meter keeps each run's peaks (common/usage.py; docs/design.md, Job
-usage), the step it was on kept with a peak.
+containers, a gauge) and how much its tasks waited for a core (`WAITING`, M16.14), and the meter
+keeps each run's peaks (common/usage.py; docs/design.md, Job usage), the step it was on kept
+with a peak.
 
 An isolated runner's job runs in a container with a network of its own (place.py), so its
 traffic is the job's alone and is read too, for its download (common/download_watch.py). A
@@ -44,7 +45,8 @@ WORKDIR_LABEL = "com.docker.compose.project.working_dir"
 _RUNNER = "runner"
 NET = "net:job"  # bytes in and out of an isolated runner's own network
 MEMORY = "memory"  # bytes held now, a gauge: never summed as CPU
-_GAUGES = (NET, MEMORY)
+WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core (M16.14), a gauge
+_GAUGES = (NET, MEMORY, WAITING)
 
 Reading = dict[str, float]  # CPU seconds by source: the runner, and each of its containers
 Reader = Callable[[str], "Reading | None"]  # runner name -> reading
@@ -88,11 +90,7 @@ class CiContainers:
 
 
 class PlaceGroups:
-    """Each reading also has the memory the run holds (`MEMORY`, the working set of the same groups and
-containers, a gauge), and the meter keeps each run's peaks (common/usage.py; docs/design.md, Job
-usage), the step it was on kept with a peak.
-
-An isolated runner's job runs in a container, not a service (place.py): its control
+    """An isolated runner's job runs in a container, not a service (place.py): its control
     group, from the container the runner's marker names, its id asked of Docker once."""
 
     def __init__(self, runners_root: Path, docker: Docker | None = None) -> None:
@@ -124,12 +122,14 @@ def runner_reading(runner: str, containers: CiContainers | None = None,
     if used is None:
         return None
     reading = {_RUNNER: used}
+    groups: list[Path | None] = [group]
     traffic = cgroups.group_net_bytes(group) if isolated else None
     if traffic is not None:
         reading[NET] = float(traffic)
     memory = cgroups.memory_bytes(group)
     for container in containers.of(runner) if containers is not None else []:
         found = cgroups.container_group(container)
+        groups.append(found)  # a container not found leaves its wait unknown
         cpu = cgroups.cpu_seconds(found) if found is not None else None
         if cpu is not None:
             reading[container] = cpu
@@ -138,6 +138,9 @@ def runner_reading(runner: str, containers: CiContainers | None = None,
             memory += held
     if memory is not None:
         reading[MEMORY] = float(memory)
+    waiting = cgroups.waiting_pct(groups)
+    if waiting is not None:
+        reading[WAITING] = waiting
     return reading
 
 
@@ -196,6 +199,7 @@ class RunnerMeter:
         self.read = read or (lambda runner: runner_reading(runner, self.containers, places))
         self._last: dict[str, tuple[Reading, float]] = {}  # job id -> (reading, at)
         self._net: dict[str, float] = {}  # job id -> its own bytes a second, where measured
+        self._waiting: dict[str, float] = {}  # job id -> cgroups.py `waiting_pct`, where read
         self._peaks: dict[str, Peaks] = {}  # job id -> the run's peaks so far
 
     def new_round(self) -> None:
@@ -210,10 +214,13 @@ class RunnerMeter:
         reading = self.read(runner)
         last = self._last.get(job_id)
         self._net.pop(job_id, None)
+        self._waiting.pop(job_id, None)
         if reading is None:
             self._last.pop(job_id, None)
             return None
         self._last[job_id] = (reading, now)
+        if WAITING in reading:
+            self._waiting[job_id] = reading[WAITING]
         peaks = self._peaks.setdefault(job_id, Peaks())
         memory = reading.get(MEMORY)
         held = None if memory is None else int(memory)
@@ -237,9 +244,14 @@ class RunnerMeter:
         """The job's own traffic over the span of its last `cpu_pct`; None where not measured."""
         return self._net.get(job_id)
 
+    def waiting_pct(self, job_id: str) -> float | None:
+        """How much its tasks waited for a core at its last `cpu_pct`; None where not read."""
+        return self._waiting.get(job_id)
+
     def forget(self, keep: set) -> None:
         for job_id in [job_id for job_id in self._last if job_id not in keep]:
             del self._last[job_id]
             self._net.pop(job_id, None)
+            self._waiting.pop(job_id, None)
         for job_id in [job_id for job_id in self._peaks if job_id not in keep]:
             del self._peaks[job_id]

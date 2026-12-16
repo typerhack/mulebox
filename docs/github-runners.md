@@ -116,6 +116,48 @@ Before you install a mulebox older than 1.124.0 (`jit`) or 1.125.0 (`once`) agai
 back to `listen`: an older mulebox does not start the runner on a grant, so a stopped runner would
 take no job.
 
+## A checkout that fetches only what changed (isolated runners)
+
+An isolated runner (`mulebox runner add --isolated`) starts every job in a fresh container, so
+`actions/checkout` would download the repository each time: on a slow line, minutes per job.
+The node keeps one copy of each such repository instead and each job's checkout fetches only
+what the copy lacks. Nothing in the workflow changes.
+
+- The copy is `<runners>/_mirrors/<owner>/<repo>.git`, a bare repository with the whole
+  history. The worker makes it in the background, within seconds of the runner being added
+  (also for a runner added before mulebox 1.138.0): one full download, on the node's time. Until
+  it is whole, jobs check out as before.
+- A container starts with the copy mounted read-only at `/mulebox-mirror` and
+  `GIT_ALTERNATE_OBJECT_DIRECTORIES=/mulebox-mirror/objects` set, only when the copy exists.
+  A job can read the copy's history, as its token can read the repository; it can never write
+  it, and it never sees another repository's.
+- Once the node lets a job in, it fetches the job's commit into the copy, beside the wait for a
+  slot, and checks the copy holds all of it. Once the slot is granted the job waits for that
+  fetch at most 45 s more; then the node stops it, so the two downloads never share the line.
+  The hook prints one line on how it went:
+
+  ```text
+  mulebox: the node fetched this commit into its copy of example-org/example-app in 4 s; checkout downloads nothing more
+  mulebox: build slot granted (job-01kexample)
+  ```
+
+  Anything else (no copy yet, a fetch too slow or failed) is said in that line, and checkout
+  fetches what the copy lacks. A copy missing part of the commit is turned off for that job,
+  whose checkout downloads as before, and made again. A copy never fails a job.
+- A private repository is fetched with the node's `gh` token, the same login that makes its
+  one-job runners. The token never enters a container and is never written in the copy.
+- Host runners keep their checkout folder between runs already, so they get no copy.
+
+```text
+mulebox runner mirror list             # each copy with its size
+mulebox runner mirror reset <runner>   # after a history rewrite (a force push), or a broken copy
+```
+
+A reset takes the copy out of use: a job running now keeps the one it started with, which is
+removed once no container uses it, and the worker makes a fresh copy at once. The copy goes
+with the repository's last isolated runner (`mulebox runner remove`). Its size is in the
+dashboard's Storage, under Caches and tools, as "Checkout copies".
+
 ## Also on this page's subject
 
 - [Node configuration, GitHub runners](install.md#github-runners): registering a runner, labels,

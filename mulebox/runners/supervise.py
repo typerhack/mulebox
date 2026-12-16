@@ -251,7 +251,10 @@ class Supervisor:
         step = follower[0].step if follower else None
         cpu = self.meter.cpu_pct(job_id, runner, now, step if isinstance(step, str) else None)
         rows = follower[0].steps if follower else None
-        return {"job_cpu_pct": cpu, "step": step, "usage": self.meter.usage(job_id),
+        self.machine.update(now)  # its network, and where the node's CPU went (M16.14)
+        split = self.machine.split.value if self.machine.split is not None else None
+        return {"job_cpu_pct": cpu, "cpu_waiting_pct": self.meter.waiting_pct(job_id),
+                "cpu_split": split, "step": step, "usage": self.meter.usage(job_id),
                 "download": self._download(follower[0] if follower else None, job_id, cpu, now),
                 # for its progress (coordinator/ci_progress.py): the job's own count of its
                 # steps, and the open step's test counter
@@ -264,7 +267,6 @@ class Supervisor:
             return None
         net, scope = self.meter.net_bytes_s(job_id), "job"
         if net is None:
-            self.machine.update(now)
             kib = self.machine.net_kib_s
             net, scope = (None, None) if kib is None else (kib * 1024.0, "machine")
         reading = follower.download.reading(now, cpu, net, scope)

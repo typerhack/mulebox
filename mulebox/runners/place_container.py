@@ -8,6 +8,7 @@ What it gets, and only that:
   cache storage over a slow link (roadmap M23.11); it is written only by jobs the guard let in;
 - no Docker socket, no capability (`--cap-drop ALL`), `no-new-privileges` (so the image's
   sudo does nothing), the runner image's own user;
+- the node's copy of its repository, read-only, when there is one (`extra`, mirror_mount.py);
 - its own network, `mulebox-isolated`, which reaches the internet; the node's dashboard is
   closed to it by the firewall mulebox's LAN mode sets (docs/install.md);
 - limits on memory (three quarters of the node's) and processes, and half the CPU weight of
@@ -22,6 +23,7 @@ Containers carry the label `mulebox.place=<name>`, by which any a crash left are
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from mulebox.common import confined
@@ -48,7 +50,8 @@ def tool_volume(place: str) -> str:
 
 
 def run_argv(container: str, place: str, image: str, *, hooks_dir: Path, io_dir: Path,
-             diag_dir: Path, memory_mb: int | None = None) -> list[str]:
+             diag_dir: Path, memory_mb: int | None = None,
+             extra: Sequence[str] = ()) -> list[str]:
     return [
         "docker", "run", "--interactive", "--rm", "--sig-proxy=false", "--name", container,
         "--label", f"{LABEL}={place}",
@@ -61,7 +64,7 @@ def run_argv(container: str, place: str, image: str, *, hooks_dir: Path, io_dir:
         "--env", f"RUNNER_TOOL_CACHE={TOOL_CACHE}",
         "--env", f"AGENT_TOOLSDIRECTORY={TOOL_CACHE}",
         "--env", f"npm_config_cache={PACKAGES}/npm",
-        "--env", f"PIP_CACHE_DIR={PACKAGES}/pip",
+        "--env", f"PIP_CACHE_DIR={PACKAGES}/pip", *extra,
         "--entrypoint", "sh", image, "-c", ENTRY,
     ]
 

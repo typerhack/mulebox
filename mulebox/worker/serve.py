@@ -9,6 +9,7 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.redact import StreamRedactor, secret_values
 from mulebox.runners import layout
+from mulebox.runners.mirror_keeper import MirrorKeeper
 from mulebox.runners.place_keeper import PlaceKeeper
 from mulebox.runners.runner_controls import RunnerControls, RunnerUnit
 from mulebox.runners.runner_meter import CiContainers, PlaceGroups, RunnerMeter
@@ -55,7 +56,8 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
         LOG.warning("could not bring the runners' hook scripts up to this version: %s", exc)
     agent.recover()
     agent.check_now(agent.clock())  # its own health, before it claims (agent_health.py)
-    places = PlaceKeeper(node.name, link, paths)  # isolated runners: a container per CI job
+    places = PlaceKeeper(node.name, link, paths,  # isolated runners: a container per CI job
+                         mirrors=MirrorKeeper(paths))  # and their checkout copies (M23.14)
     github = GhWatch(node.name, link, paths, services)  # GitHub's queue for jit and once runners (M16.12)
     LOG.info("worker %s ready (%d slot(s))", node.name, node.slots)
     while not stop.is_set():

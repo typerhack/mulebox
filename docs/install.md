@@ -556,7 +556,7 @@ gets:
   runner release on the node (the first `add` takes a few minutes; then a job starts in about
   10 s), removed when the job ends. The node asks GitHub for the newest runner release at most
   once a day and keeps the answer, and uses the last one it knows while GitHub does not answer;
-- no folder of the node, no Docker socket, no capabilities, `no-new-privileges` (so `sudo` in a
+- no folder of the node but the copy of its repository below, no Docker socket, no capabilities, `no-new-privileges` (so `sudo` in a
   workflow fails), limits on memory (three quarters of the node's) and processes, half the CPU
   weight of the node's own processes, and a network of its own;
 - one volume per runner for `/opt/hostedtoolcache`, so setup-python and setup-node download a
@@ -564,6 +564,9 @@ gets:
   `PIP_CACHE_DIR`), so a job installs packages from the node rather than from GitHub's cache
   storage; leave `cache:` of setup-node and setup-python off on these runners (mulebox's own
   ci.yml sets it only on GitHub's machines). Only runs the guard let in write to it.
+- the node's copy of the repository, read-only, so `actions/checkout` fetches only what changed
+  since the node last fetched; the worker makes it in the background after `add`, and until then
+  jobs check out as before ([A checkout that fetches only what changed](github-runners.md#a-checkout-that-fetches-only-what-changed-isolated-runners)).
 
 `--count 2` runs two jobs at once, as two places, `mulebox-ci` and `mulebox-ci-2`, each with its
 own container, slot and tool cache (so each downloads a new Python or Node once). Without it the
@@ -579,7 +582,7 @@ The guard above runs on the node before the job's first step, on what the contai
 over; a refused job's container is killed with it. The slot is reserved as for any runner, and
 pause, boost and cancel work from the dashboard. `runner list` shows it as `isolated`, and `runner
 remove` (no token) removes its containers, its leftover one-job runner on GitHub, its tool volume
-and its folder.
+and its folder, and with the repository's last isolated runner its checkout copy.
 
 What it does not cover: the container shares the node's kernel, and can reach the internet and,
 unless the firewall says otherwise, the machines on your network (mulebox's LAN mode closes the

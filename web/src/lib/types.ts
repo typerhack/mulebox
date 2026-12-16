@@ -61,6 +61,7 @@ export interface Doing {
   stage?: string | null;
   step?: string | null;
   cpu_pct?: number | null;
+  cpu_waiting_pct?: number | null;  // its tasks' wait for a core, % of the last 10 s (M16.14)
   last_line?: string | null;   // the last thing it printed, redacted by the worker (M33.9)
   output_at?: number | null;   // the coordinator's time that line came, so its age counts up
   download?: Download | null;

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.139.0 - 2026-12-16 - minor
+- a checkout that fetches only what changed (M23.14): the node keeps one bare copy of each repository its isolated runners serve, made by the worker, fetches a job's commit into it under refs/mulebox once the guard passes, and mounts it whole and read-only into the runner's container with GIT_ALTERNATE_OBJECT_DIRECTORIES, so checkout downloads only what the copy lacks; a broken copy is turned off and made again, every other failure is a normal checkout; `mulebox runner mirror list|reset`; its size under Storage; two reviews by Astra fixed
+- job CPU that adds up and a boost that says why it uses little (M16.14, step 1): the node's CPU split by top control group each round, a job's wait for a core (`cpu_waiting_pct`, from cpu.pressure), "Boosted, using what it asks" in `status` and on the card; Astra's review fixed
+- landed as one train with one full gate, run by a fresh agent with the skill alone (M34.3 done); M16.12 done (a 30-minute run waited 34 minutes in GitHub's queue and passed)
+
 ## 1.138.2 - 2026-12-16 - patch
 - mulebox's own `related` job runs what a change reaches, not the whole suite, for a change to the dashboard, a mockup or a crate (M34.2): a file outside the package that no test names runs the tests that read one of its folders, else none (vitest and cargo test those); a related run had become longer than the full gate (the owner's report)
 

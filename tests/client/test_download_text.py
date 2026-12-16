@@ -1,7 +1,7 @@
 """A download as `mulebox status` says it, and as a card's fingerprint sees it change."""
 
 from mulebox.client.attention import activity_text, status_lines
-from mulebox.common import status
+from mulebox.common import status, view_marks
 
 CACHE = {"what": "cache", "name": "pip cache", "step": "Run actions/setup-python@6d4fd22",
          "done_bytes": 1418315, "total_bytes": 9806923, "rate_bytes_s": 104857.6, "as_of_s": 75.0,
@@ -29,11 +29,11 @@ def test_a_cards_fingerprint_follows_the_download_in_steps():
     def card(**download):
         return [{"job_id": "job-1", "state": "running", "doing": {"download": {**CACHE, **download}}}]
 
-    same = status.fingerprint(card(done_bytes=1418315))
-    assert status.fingerprint(card(done_bytes=1418315 + 1000)) == same  # under 5 % more
-    assert status.fingerprint(card(done_bytes=5612619)) != same
-    assert status.fingerprint(card(done_bytes=1418315, stalled=False)) != same
-    assert status.fingerprint(card(done_bytes=1418315, rate_bytes_s=1.0)) == same
-    assert status.download_mark({"what": "image", "done_bytes": 9 * 1024 * 1024}) == (
+    same = view_marks.fingerprint(card(done_bytes=1418315))
+    assert view_marks.fingerprint(card(done_bytes=1418315 + 1000)) == same  # under 5 % more
+    assert view_marks.fingerprint(card(done_bytes=5612619)) != same
+    assert view_marks.fingerprint(card(done_bytes=1418315, stalled=False)) != same
+    assert view_marks.fingerprint(card(done_bytes=1418315, rate_bytes_s=1.0)) == same
+    assert view_marks.download_mark({"what": "image", "done_bytes": 9 * 1024 * 1024}) == (
         "image", None, 2, None, None)
-    assert status.download_mark(None) is None
+    assert view_marks.download_mark(None) is None

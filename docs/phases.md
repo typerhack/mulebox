@@ -163,73 +163,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [x] M16.16 How many boosts run at once, the owner's to set (2026-12-13, 1.122.2)
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
-- [~] M16.12 A GitHub run's clock starts when there is room (Sol's idea, the user's yes,
-      2026-12-10): GitHub's `timeout-minutes` counts from when a runner accepts the job, so the
-      wait in mulebox's line counts against it (M16.10's cancelled run waited 21 of its 30
-      minutes). The node's runner takes a job from GitHub only once the line can start it, so the
-      wait is GitHub's queue, which does not count. Needs a design note first (fresh one-job
-      runners of M23.6, the reservation hook, several runners, what GitHub shows while it waits,
-      GitHub's own limit on a queued job). Done when: on the real node, with the line full, a
-      CI run of a 30-minute limit waits longer than that and then runs to the end.
-      Design note 2026-12-10 (design.md, A run's clock starts when there is room): one-job
-      runners made only with room, a standby while a slot is free (deleted from GitHub before
-      the slot goes to anything else) and a waiting row per queued GitHub job, read by polling.
-      Open: the owner's answers (host runners as one-job runners, the poll), the trials the note
-      lists, then the build.
-      Decided 2026-12-10 (the user, after Fable's and Sol's opinions on repositories the owner is
-      not admin of, such as a client's): first the workflow side, for every repository: while a
-      run waits its status says GitHub's clock is running; `init` and `doctor` flag a job on the
-      node's runner with a tight job-level `timeout-minutes`; the skill has the project's agent
-      propose step-level limits (a step's timer starts when it runs) and never change the
-      workflow unasked; a troubleshooting entry. Then a trial on the node, with a throwaway
-      repository, of Fable's no-admin way (the registered runner started with `--once` only when
-      the line has room; deprecated by GitHub, a runner offline 14 days is removed): that a job
-      offered to a busy or just stopped runner goes back to GitHub's queue quickly, and that a
-      short connection resets the 14 days. The design note's one-job runners and standby only
-      for repositories the owner is admin of, later and opt-in. Poll every 10 s.
-      The workflow side built 2026-12-10, with tests (design.md, First, the workflow side): the
-      hook's line in the run's log and `github:` in `status` and `queue` (`github_clock`, the
-      run's own limit when the hook can read it from an earlier checkout), `doctor` and `init`
-      warnings, the skill, a troubleshooting entry. Open: seen on the real node with a run
-      waiting behind a full line; then the `--once` trial.
-      Seen 2026-12-12 (1.109.3) on the real node: a drill run waiting behind a full line said
-      "github: GitHub's time limit counts this wait: timeout-minutes 2 for this job" in `queue`
-      and `status`. Found there: the figure starts when the hook reserves, about 20 s after
-      GitHub started the clock; and a run of timeout-minutes 2 that waited in the started hook
-      was cancelled by GitHub only 7m 13s after it was sent.
-      The `--once` trial run 2026-12-12 (1.109.11 to 1.109.13) on the real node with the drill
-      repository's registered runner, its service stopped: a run sent with no runner up waited `queued` in
-      GitHub's own queue (12 minutes once); `run.sh --once` listened within 20 s, took the waiting
-      job 14 s later, ran it through mulebox's hooks and exited 0, the service not restarting it.
-      Stopped while listening (SIGTERM) it exited 143 and lost nothing; killed with -9 while
-      listening, GitHub still showed it online for about a minute but never gave it the job sent
-      then, marked it offline, and the job waited in its queue until the next `--once` took it.
-      Not seen: GitHub's 14-day removal of an offline runner and whether a short connection
-      resets it (GitHub's documentation says it does; 14 days is no drill). Open: the build.
-      Build design 2026-12-15 (design.md, The `--once` build): a `--once` unit started only for a
-      slot granted to a waiting row polled from GitHub's queue, Sol's review taken in. Open:
-      Fable's opinion, the owner's answers, then the build in five steps.
-      Build design 2026-12-15 (1.122.9; design.md, The `--once` build), with Sol's and Fable's
-      reviews; decided by the owner the same day: opt-in per runner first, no standby, a 7-day
-      keep-alive, the runner's version pinned with a tested ceiling. Changed the same day after Fable's and
-      Astra's opinions on what GitHub supports: three runner modes, `jit` (admin repositories),
-      `once` (opt-in, where the owner is only a developer), `listen` (today's, the default and
-      fallback). Step 1 built 1.123.0 (the poll and waiting rows, watch only), seen 2026-12-15 on
-      the node: with the drill runner in `once` and busy, a second run showed in `mulebox queue`
-      under "Waiting in GitHub's queue" within 20 s and left when the runner took it. Step 2,
-      `jit`, built 1.124.0 (Sol's review fixed 1.124.2), seen 2026-12-15 on the node: with the
-      node held, a drill run of `timeout-minutes: 1` waited 2m 13s in GitHub's queue (created
-      11:03:42, started 11:05:55), got a just-in-time runner 3 s after the hold ended, ran and
-      passed; the runner (2.339.0, no self-update) ended, its folder and unit gone 90 s later.
-      Step 3, `once`, built 1.125.0 (Sol's review 1.125.1, Astra's 1.125.2), not yet seen on
-      the node (it lost power). Docs and the website 1.125.3: docs/github-runners.md, a guide page
-      on the site, troubleshooting entries. The skill and contract 45, 1.125.4. Open: `once` on the
-      node (after one full gate); the done-when (a 30-minute limit on the real node).
-      Seen 2026-12-16 (1.137.1) on the node: the drill runner in `once`, a quick run waited in
-      GitHub's queue ("its time limit does not count this wait") for 30 s, `run.sh --once` took it
-      when the line had room, it passed in 12 s and the unit stopped; the runner back in `listen`.
-      Open: the done-when, at a quiet time (the owner, 2026-12-16), as it holds the node about 35
-      minutes.
+- [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
@@ -315,8 +249,11 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       processes, runner and containers) in a slice of its own under mulebox.slice, and a boost
       raises that slice; Linux only, opt-in. Design note written 2026-12-16 (design.md, A boost
       that reaches every part of a job), after two reviews by Astra, then Fable's and Astra's
-      opinions on its size; the owner decided a reduced build the same day. Open: the build in
-      its steps, the done-when.
+      opinions on its size; the owner decided a reduced build the same day. Step 1 built (1.139.0):
+      the node's CPU split by top group, a job's wait for a core (`cpu_waiting_pct`), the card's
+      "Boosted, using what it asks"; Astra's review fixed. Step 2 (the root service,
+      crates/mulebox-slices) built on its branch, Astra's security review fixed; its Linux tests
+      next. Open: steps 2 to 6, the done-when.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
@@ -397,8 +334,10 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       in 7.2 s; a copy holding the commit under a ref 0 B in 5.8 s; only the objects mounted 12.7
       MB (no saving, as Fable found); a copy of another owner used (no dubious-ownership refusal);
       a write refused (read-only); the variable with no copy works but prints "unable to normalize
-      alternate object path" on every git command, so it is set only when a copy exists. Open: the
-      build, the done-when.
+      alternate object path" on every git command, so it is set only when a copy exists. Built
+      2026-12-16 (1.139.0), with tests (design.md, its Built part): a copy per repository made by
+      the worker, fetched under refs/mulebox, mounted whole and read-only into isolated runner
+      places, every failure a normal checkout; two reviews by Astra fixed. Open: the done-when.
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the
@@ -729,11 +668,7 @@ asks the node whether exactly those files passed and skips what that gate covers
 Astra and Sol. Design: design.md, One full gate per change set.
 - [x] M34.1 A pass that can be trusted (2026-12-13, 1.112.0)
 - [x] M34.2 Testing only what changed (2026-12-13, 1.119.3)
-- [~] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
-      the code as it will land, finding the branch to fix (halving when unclear). Done when: an
-      agent following the skill alone runs a train of two real branches to a pass.
-      Written 2026-12-13 (1.114.2): the skill's "Several ready branches" and a contract rule
-      (schema 42). Open: the agent trial with two real branches.
+- [x] M34.3 Trains in the skill (2026-12-16, 1.139.0)
 - [x] M34.4 CI asks the node (2026-12-16, 1.130.7)
 - [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
 - [x] M34.7 Smart or standard (2026-12-16, 1.130.8)

@@ -155,11 +155,12 @@ def read_meta(folder: Path) -> dict[str, Any]:
 
 
 def runner_folders(paths: NodePaths) -> list[Path]:
-    """Runner folders (hidden temporary folders and just-in-time runners' skipped), by name."""
+    """Runner folders (hidden temporary folders, the checkout copies' `_mirrors` and
+    just-in-time runners' skipped), by name. A runner's name never starts with `.` or `_`."""
     if not paths.runners.is_dir():
         return []
     return sorted(p for p in paths.runners.iterdir()
-                  if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")
+                  if p.is_dir() and not p.is_symlink() and not p.name.startswith((".", "_"))
                   and not (p / JIT_INFO).exists())
 
 

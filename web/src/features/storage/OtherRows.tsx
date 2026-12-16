@@ -1,5 +1,5 @@
 // What a node holds beside its branch folders (the Caches and tools tab): package caches,
-// toolchains and browsers, GitHub runners, uploads and job folders, each with its size and its
+// toolchains and browsers, GitHub runners and their checkout copies, uploads and job folders, each with its size and its
 // path to copy. And, on a tab of its own, Docker's totals: all of Docker on the node, not only
 // mulebox's, with what mulebox cleans of it and what its last cleanup freed.
 
@@ -63,8 +63,10 @@ export function OtherRows({ report, retired = [] }: { report: Report; retired?: 
       <Row name="Toolchains" note="pinned Node.js, pnpm and the like" size={shared("toolchains")} says="Kept: installed once per version" path={at?.toolchains} />
       <Row name="Browsers" note="Playwright's" size={shared("browsers")} says="Kept: shared by every job" path={at?.browsers} />
 
-      <Head icon={Workflow} title="Runners and jobs" note={bytes(shared("runners") + shared("staging") + shared("jobs"))} />
+      <Head icon={Workflow} title="Runners and jobs" note={bytes(shared("runners") + shared("checkout_copies") + shared("staging") + shared("jobs"))} />
       <Row name="GitHub runners" size={shared("runners")} says="Kept while a runner is registered" path={at?.runners} />
+      {shared("checkout_copies") > 0 && <Row name="Checkout copies" note="one per repository of an isolated runner" size={shared("checkout_copies")}
+        says="Kept: a CI checkout fetches only what changed" path={at?.checkout_copies} />}
       <Row name="Uploads" note="what dev machines sent" size={shared("staging")} says="One snapshot per project stays" path={at?.staging} />
       <Row name="Job folders" size={shared("jobs")} says="Each goes when its job ends" path={at?.jobs} />
     </>
