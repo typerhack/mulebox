@@ -496,6 +496,16 @@ Drawn in the specimen, in both themes:
   an All meter, the busiest cores by number (six with four to a row, four on narrower screens,
   kept steady until another is 10 points busier) and one line for the rest with their average and
   highest. The switch shows only when compact would hide a core. Neither view scrolls.
+- Time saved on Statistics (M34.6, option A of
+  [design-system/m34/time-saved.html](design-system/m34/time-saved.html)): a band last on the
+  page, after a strong rule (`--border-strong`), "Time saved, apart from job minutes": above the
+  rule every number is wall time that ran, under it counts at usual lengths and an estimate, and
+  none is ever added to the other or summed into one figure. Two tiles, each by project: CI runs
+  not run (the count leads, the time after it as "about X at their usual length", GitHub's ochre
+  for the yes share) and Related runs (two bars on one scale: what they took filled, the full runs
+  soft with an outline and the word "Estimate"). A related run is said never to be a pass. Its
+  own Today or All time switch. In code: `web/src/features/stats/SavedBand.tsx`,
+  `web/src/styles/saved.css`.
 
 ## Rules
 

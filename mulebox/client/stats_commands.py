@@ -89,10 +89,29 @@ def render(found: dict[str, Any], by: str) -> list[str]:
     return lines
 
 
+def saved_lines(saved: dict[str, Any] | None) -> list[str]:
+    """Time saved apart from job minutes (coordinator/time_saved.py), never added to them."""
+    if not saved:
+        return []
+    ci, related = saved["ci"], saved["related"]
+    lines = ["", "time saved, apart from job minutes (runs that did not happen took no time)"]
+    if ci["asked"]:
+        lines.append(f"  CI runs not run   {ci['yes']} of {ci['asked']} asked, about "
+                     f"{format_duration(ci['seconds'])} at their usual length"
+                     + (f"; {ci['no_length']} with no usual length yet" if ci["no_length"] else ""))
+    if related["runs"]:
+        lines.append(f"  related runs      {related['runs']} took "
+                     f"{format_duration(related['seconds'])}; the full runs, an estimate: about "
+                     f"{format_duration(related['estimate_s'])}"
+                     + (f" ({related['no_estimate']} with none)" if related["no_estimate"] else ""))
+        lines.append("                    a related run is never a pass")
+    return lines if len(lines) > 2 else []
+
+
 def _stats(args: argparse.Namespace) -> int:
     found = connect().call(request(MessageType.STATS, **body(args, time.time()))).body
     if args.json:
         sys.stdout.write(json.dumps(found, indent=2) + "\n")
     else:
-        sys.stdout.write("\n".join(render(found, args.by)) + "\n")
+        sys.stdout.write("\n".join(render(found, args.by) + saved_lines(found.get("saved"))) + "\n")
     return 0

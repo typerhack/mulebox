@@ -158,5 +158,22 @@ export function stats(days: number[]) {
     days: days.map((from, index) => ({ from, runs: 20 + index * 3, kinds: { job: 3000 + index * 900, runner: index % 3 ? 1500 + index * 200 : 0 } })),
     choices: { kind: ["job", "runner"], project: ["example-app", "example-api", "docs-site"], client: ["laptop.local", "github"],
                worker: ["build-1", "build-2"] },
+    saved: saved(days.length ? 1 : 0.2),
+  };
+}
+
+// Time saved apart from job minutes (M34.6): all time, or a fifth of it for today.
+function saved(scale: number) {
+  const n = (value: number) => Math.max(1, Math.round(value * scale));
+  return {
+    since: now() - 86400 * 3,
+    ci: { asked: n(40), yes: n(27), seconds: n(27) * 230, no_length: 1, by: [
+      { project: "example-app", job: "check", asked: n(28), yes: n(20), seconds: n(20) * 250, no_length: 0, usual_s: 250 },
+      { project: "example-api", job: "test", asked: n(10), yes: n(6), seconds: n(6) * 780, no_length: 1, usual_s: 780 },
+      { project: "docs-site", job: "check", asked: n(2), yes: 0, seconds: 0, no_length: 0, usual_s: null }] },
+    related: { runs: n(70), seconds: n(70) * 70, estimate_s: n(64) * 300, estimated_s: n(64) * 72, no_estimate: n(6), since: now() - 86400 * 2, by: [
+      { project: "example-app", narrows: "check", runs: n(50), seconds: n(50) * 60, estimate_s: n(50) * 250, estimated_s: n(50) * 60, no_estimate: 0, usual_s: 250 },
+      { project: "example-api", narrows: "test", runs: n(14), seconds: n(14) * 90, estimate_s: n(14) * 780, estimated_s: n(14) * 90, no_estimate: 0, usual_s: 780 },
+      { project: "docs-site", narrows: null, runs: n(6), seconds: n(6) * 40, estimate_s: 0, estimated_s: 0, no_estimate: n(6), usual_s: null }] },
   };
 }

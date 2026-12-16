@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.131.0 - 2026-12-16 - minor
+- M34.6 built, the user's pick A (Fable's): Statistics gain a band under the job minutes, "Time saved, apart from job minutes", with CI runs not run (each yes once per GitHub run and job, at the usual length kept on the answer) and related runs beside an estimate of the full runs they stood in for, by project, with its own Today or All time switch; `mulebox stats` says the same; never summed, nor added to job minutes
+- schema 45: `jobs.narrows` (the full job a related run stands in for, sent by the client) and `gate_answers.usual_s`; the `stats` reply gains `saved` (coordinator/time_saved.py)
+
 ## 1.130.9 - 2026-12-16 - patch
 - mockups for M34.6, time saved in Statistics (design-system/m34/time-saved.html): A, a band of its own under the job minutes (Fable suggests); B, lines in the cards and columns in the table; C, a tab of its own; each at 1432 px and 390 px, dark and light, with the data questions the build must settle
 

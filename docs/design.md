@@ -983,6 +983,16 @@ length", counted only from runs GitHub reports skipped after a "yes", at that jo
 on the node. Waits avoided are not counted. Related runs show their own minutes beside an
 estimate of the full runs they replaced, marked as an estimate.
 
+Built 1.131.0 (coordinator/time_saved.py; on the page, option A of
+design-system/m34/time-saved.html): a band under the job minutes, after a rule, with two tiles by
+project, and the same lines in `mulebox stats`. Settled in the build: a yes is trusted as a skip
+(the node does not ask GitHub afterwards), counted once per GitHub run and job, at the usual
+length of the node job that passed, kept on the answer when it is given (`gate_answers.usual_s`),
+so old days do not move; a yes with no usual length is counted with no time. A related run names
+the full job it stands in for (`jobs.narrows`, sent by the client); the estimate is that job's
+usual length today, and a related run from an older client, or whose full job has no history, gets
+none. Only the Project filter applies. The two are never summed, nor added to job minutes.
+
 Not built: a merge queue in mulebox (trains are the project's branch), any import-graph logic,
 caching results per file, skipping lint or types, small jobs slipping in beside a big one.
 
