@@ -712,23 +712,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
       (schema 42). Open: the agent trial with two real branches.
 - [x] M34.4 CI asks the node (2026-12-16, 1.130.7)
 - [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
-- [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
-      CI job runs, nothing recorded, at once) by a default in node settings and per project on
-      the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to
-      switch. Agents too: `mulebox gate status` (`--json`, and in `contract`) says smart or
-      standard and why, the skill explains it; an agent switches to standard on its own and to
-      smart only on the user's yes; every switch kept with who made it. Done when: an agent
-      following the skill alone reports a project's setting and switches it as allowed, and on
-      the deployed dashboard a project switched to standard runs its whole CI on its next PR,
-      and switched back skips again.
-      Built 2026-12-13 (1.116.0) for the node and the terminal, with tests: the switch and its
-      record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
-      dashboard's switch (mockups first), the done-when.
-      Mockups 2026-12-13 (1.117.2): design-system/m34/smart-ci.html, Fable's pick A (a GitHub
-      CI window). Picked 2026-12-15 (the user): A, Fable's. Built 2026-12-15 (1.129.0), with
-      tests: the window beside Order (GET and POST /api/gate, dashboard/gate_api.py, the same
-      `gate` request the terminal sends, the dashboard as its maker), the node default in it.
-      Open: the done-when.
+- [x] M34.7 Smart or standard (2026-12-16, 1.130.8)
 - [ ] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
