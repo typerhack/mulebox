@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.137.1 - 2026-12-16 - patch
+- Storage's Going next, its Run now line and the overview's project count leave retired projects out, also from a measurement the node took before they were retired (found retiring the example and drill projects on the real node)
+- roadmap: M33.4 done (99 example and drill projects retired on the real node, one brought back by a job); a duplicate M33.15 entry removed
+
 ## 1.137.0 - 2026-12-16 - minor
 - what kind of run, in History, the waiting list and on the job page (M33.14, the owner's pick A): every job is a full gate, related (for which job), ordinary, a CI run, an upgrade or a hold; a CI run the node answered says so ("Skipped: passed on the node in job X", linked, or "Ran in full"), the answer kept with the row that asked (schema 48, `gate_answers.asked_by`; the reservation key in common/run_keys.py); History is a table whose heads line up with its cells, with a Kind filter and its counts and periods (Today, Yesterday, 7 and 30 days, All, a custom range) with the count by result; the waiting list's Kind column replaces the inline Full gate mark; the job page names its kind under the title; `mulebox history --kind --period`, refused against an older node rather than shown unfiltered; Astra's review fixed
 
