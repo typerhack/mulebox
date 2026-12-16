@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Job, Step } from "../../lib/types";
 import { TipProvider } from "../../ui/Tip";
@@ -8,6 +8,9 @@ import { JobCard } from "./JobCard";
 afterEach(cleanup);
 
 const now = Date.now() / 1000;
+// The clock stands still, so a slow machine never turns "30s so far" into "31s".
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now * 1000); });
+afterEach(() => { vi.useRealTimers(); });
 const step = (stage: string, from: number, to: number | null, exit_code: number | null = 0): Step =>
   ({ stage, started_at: now - from, finished_at: to === null ? null : now - to, exit_code });
 
