@@ -199,3 +199,11 @@ def test_a_copy_written_by_mulebox_names_its_version_and_still_counts_as_current
     assert copy.state == si.CURRENT and copy.version
     assert si.written_by(si.skill_path(folder).read_text()) == copy.version
 
+
+
+def test_the_skill_names_no_other_schema_than_its_own():
+    """A number left from an older contract (an update check saying 44 when it was written for
+    47) would have an agent update on every session or never."""
+    import re as _re
+    numbers = {int(n) for n in _re.findall(r"schema (?:higher than )?(\d+)", PACKAGED)}
+    assert numbers == {SCHEMA}

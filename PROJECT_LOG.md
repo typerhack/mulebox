@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.139.1 - 2026-12-16 - patch
+- the skill, from the train trial (M34.3): its update check names no stale schema (it said 44 while written for 47; a test now holds every schema number in it to its own), a train is built in a worktree of its own with an example name, a pass holds for a train squashed into the same files, the train is removed once landed, a subagent given its branches does not ask for them, and a long wait is not reported again when the caller already said to wait
+
 ## 1.139.0 - 2026-12-16 - minor
 - a checkout that fetches only what changed (M23.14): the node keeps one bare copy of each repository its isolated runners serve, made by the worker, fetches a job's commit into it under refs/mulebox once the guard passes, and mounts it whole and read-only into the runner's container with GIT_ALTERNATE_OBJECT_DIRECTORIES, so checkout downloads only what the copy lacks; a broken copy is turned off and made again, every other failure is a normal checkout; `mulebox runner mirror list|reset`; its size under Storage; two reviews by Astra fixed
 - job CPU that adds up and a boost that says why it uses little (M16.14, step 1): the node's CPU split by top control group each round, a job's wait for a core (`cpu_waiting_pct`, from cpu.pressure), "Boosted, using what it asks" in `status` and on the card; Astra's review fixed
