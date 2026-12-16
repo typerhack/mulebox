@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.137.4 - 2026-12-16 - patch
+- design note: a boost that reaches every part of a job (M16.14), the reduced build the owner decided after Astra's two reviews and Fable's and Astra's opinions: a slice per job under mulebox.slice, made by a small root service, containers placed by --cgroup-parent, a permanent slice per listening runner, the weight a node setting (50)
+
 ## 1.137.3 - 2026-12-16 - patch
 - roadmap: M16.12 `once` seen on the node; M16.14 drilled (a boost never crosses user.slice and system.slice) and decided (a slice per job, the owner's pick B); M23.14's trial (a warm copy fetches nothing)
 
