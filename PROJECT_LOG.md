@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.1 - 2026-12-16 - patch
+- the helper's test (tests/runners/test_place_gate.py) cleared of GitHub's run variables: under CI the host side's question got a `run_url` the helper's bare environment did not, so the two differed in the test alone
+
 ## 1.130.0 - 2026-12-16 - minor
 - M34.4: a sealed runner's `mulebox-gate` job can ask whether its files passed (design.md, Asking from an isolated runner): the node writes a read-only helper into the place's hooks folder, mulebox's own `client` and `common` with PyYAML's Python part, and the started hook puts its `mulebox` (only `passed`) on the job's PATH once the node let the job in as `mulebox-gate`
 - the helper computes the question as a host runner does (passed_commands.ask now takes the way to the node) and writes it to its round's `io` folder; the node (runners/place_gate.py) reads at most 4, each a regular file of at most 64 KiB through no link and never blocking, with the request's fields only, for the runner's named project only, never after a handover, and asks through its own link
