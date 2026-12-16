@@ -93,7 +93,7 @@
   --spacing-col-xl: calc(var(--space-7) * 8.25);     /* 330px */
   --spacing-col-2xl: calc(var(--space-7) * 11);      /* 440px */
   --spacing-window: var(--window-width);             /* a window, a token of its own */
-  --spacing-rail: calc(var(--space-7) * 5);          /* 200px: the Order window's list of categories */
+  --spacing-window-wide: var(--window-wide);         /* the Settings window: its list beside a window's width */
   --spacing-read: 76ch;                              /* a line of prose */
 
   /* Three weights only. */

@@ -1,10 +1,11 @@
 // The header: the name and version, the views (Storage with the count of what waits there), the two marks (how the node is
 // reached from away, then the notices: docs/design-system/m33/notices.html, part 2), Queue actions, whether
-// the page is live, the Agents window, and the switches each viewer sets for themselves: meters, theme and logo.
+// the page is live, the meters and theme switches, and the gear that opens the Settings window
+// (M33.11, header 1 of docs/design-system/m33/settings.html).
 //
 // Under 760px it is two lines (docs/design-system/phone-header-mockup.html, option A): the name
 // with what is read and acted on (live, the two marks, Queue actions, three dots), then
-// the views, spread edge to edge. What is set once opens from the three dots (More.tsx).
+// the views, spread edge to edge. Settings, the meters and the theme are in the three dots (More.tsx).
 
 import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type LucideIcon } from "lucide-react";
 
@@ -18,11 +19,11 @@ import { Button } from "../../ui/Button";
 import { cx } from "../../ui/cx";
 import { Tip } from "../../ui/Tip";
 import { useMedia } from "../../ui/useMedia";
-import { AgentsButton } from "../asks/Agents";
 import { QueueActions } from "../jobs/QueueActions";
 import { Logo } from "../../ui/Logo";
 import { More } from "./More";
-import { LogoSwitch, MeterSwitch, ThemeSwitch } from "./Switches";
+import { MeterSwitch, ThemeSwitch } from "./Switches";
+import { SettingsButton } from "../settings/SettingsButton";
 import { NoticesMark } from "../notices/NoticesMark";
 import { routeStore } from "../../state/route";
 import { RouteMark } from "./RouteMark";
@@ -134,10 +135,9 @@ export function Header({ page }: { page: Route["page"] }) {
           <NoticesMark />
           <QueueActions />
           <Live />
-          <AgentsButton />
           <MeterSwitch />
           <ThemeSwitch />
-          <LogoSwitch />
+          <SettingsButton />
           {health.sign_in && (
             <Button tone="ghost" onClick={() => void signOut()}>
               <LogOut aria-hidden className="size-icon-s" /><span className="max-md:sr-only">Sign out</span>

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import { changeText, flowText, makerText, type GateBody, type GateProject } from "../../lib/gate";
 import { TipProvider } from "../../ui/Tip";
-import { GateButton } from "./GateWindow";
+import { SettingsHost } from "../settings/SettingsWindow";
+import { GateButton } from "./GateButton";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); api.tokenStore.set(undefined); });
 
@@ -30,7 +31,9 @@ describe("the words", () => {
   });
 });
 
-describe("the window", () => {
+const shown = () => render(<TipProvider><GateButton /><SettingsHost /></TipProvider>);
+
+describe("GitHub CI in the Settings window", () => {
   const body: GateBody = {
     default: { mode: "smart", from: "default" }, now: NOW,
     projects: [project({}), project({ project: "docs-site", mode: "standard", from: "project",
@@ -38,22 +41,27 @@ describe("the window", () => {
     changes: [{ project: "docs-site", mode: "standard", by: { agent: "claude-code" }, at: NOW - 60 }],
   };
 
-  it("lists the projects and sends a switch as the gate request", async () => {
+  it("opens at GitHub CI from its button, and sends a switch as the gate request only on Save", async () => {
     api.tokenStore.set("t");
-    vi.spyOn(api, "getJson").mockResolvedValue(body);
+    vi.spyOn(api, "getJson").mockImplementation(async (url: string) => (url === "/api/gate" ? body : Promise.reject(new Error("not here"))));
     const post = vi.spyOn(api, "post").mockResolvedValue({});
-    render(<TipProvider><GateButton /></TipProvider>);
+    shown();
     fireEvent.click(screen.getByRole("button", { name: "GitHub CI" }));
     await screen.findByText("docs-site", { selector: "p" });
+    expect(screen.getByRole("button", { name: /^GitHub CI.*Smart, 1 project on Standard/, current: true })).toBeTruthy();
     expect(screen.getByText(/1 of 2 projects follow it/)).toBeTruthy();
     const group = screen.getByRole("radiogroup", { name: "GitHub CI for example-app" });
     fireEvent.click(group.querySelectorAll("[role=radio]")[2]);
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.getByRole("img", { name: "unsaved changes" }).closest("button")?.querySelector("b")?.textContent).toBe("GitHub CI");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/api/gate", { project: "example-app", mode: "standard" }));
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it("cannot switch with no token", async () => {
-    vi.spyOn(api, "getJson").mockResolvedValue(body);
-    render(<TipProvider><GateButton /></TipProvider>);
+    vi.spyOn(api, "getJson").mockImplementation(async (url: string) => (url === "/api/gate" ? body : Promise.reject(new Error("not here"))));
+    shown();
     fireEvent.click(screen.getByRole("button", { name: "GitHub CI" }));
     const group = await screen.findByRole("radiogroup", { name: "GitHub CI, the node default" });
     expect(group.querySelector("[role=radio]")?.hasAttribute("disabled") || group.getAttribute("aria-disabled") === "true").toBe(true);

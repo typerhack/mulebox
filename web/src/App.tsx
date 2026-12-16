@@ -16,6 +16,7 @@ import { JobPage } from "./features/job/JobPage";
 import { JobsBox } from "./features/jobs/JobsBox";
 import { MachinesPage } from "./features/machines/MachinesPage";
 import { LowReviewHost } from "./features/notices/LowReview";
+import { SettingsHost } from "./features/settings/SettingsWindow";
 import { Toasts } from "./features/notices/Toasts";
 import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
@@ -43,6 +44,7 @@ export function App() {
                   : <JobsBox />}
       </main>
       <AskWindowHost />
+      <SettingsHost />
       <LowReviewHost />
       <Toasts />
     </TipProvider>

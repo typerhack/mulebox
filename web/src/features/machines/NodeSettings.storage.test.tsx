@@ -6,6 +6,7 @@ import type { NodeSettings } from "../../lib/nodeSettings";
 import { body, report } from "../../lib/storage.testing";
 import { storageStore } from "../../state/storage";
 import { cell, open, reply, view } from "./testing";
+import { otherReads } from "../../lib/otherReads.testing";
 
 const DISK = { keep_free: "10%", unused_days: 7, keep_latest: true, idle_days: 14 };
 const MORE = { auto_clean: true, docker_clean: true, max_size: "20GB" };
@@ -21,7 +22,8 @@ function serve(first: NodeSettings, after: NodeSettings = first) {
   const posts: unknown[] = [];
   let has = first;
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
-    if (url === "/api/session") return reply({ action_token: "token" });
+    const other = otherReads(url);
+    if (other) return other;
     if (init?.method !== "POST") return reply(has);
     posts.push(JSON.parse(String(init.body)));
     has = after;
@@ -33,7 +35,7 @@ async function openStorage(first: NodeSettings, after?: NodeSettings) {
   const posts = serve(first, after);
   storageStore.set({ body: { ...body(), nodes: [{ node: "build-2", online: true, report: report() }] }, problem: null });
   await open();
-  fireEvent.click(screen.getByRole("tab", { name: "Storage" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Settings, by category" })).getByRole("button", { name: /^Storage/ }));
   return posts;
 }
 
@@ -47,7 +49,7 @@ describe("the Storage tab of a node's settings window", () => {
     expect(cell("Unused branch folders", "Runs with")).toBe("7 days nowas suggested");
     expect(cell("Latest folder", "Runs with")).toBe("Keep nowas suggested");
     expect(cell("Idle projects", "Suggested")).toBe("14 daysthe default for every node");
-    expect(screen.getByRole("status").textContent).toBe(
+    expect(screen.getAllByRole("status")[0].textContent).toBe(
       "With these values the reserve is 49.0 GB and the next cleanup removes nothing. The disk stays 31.0 GB above the reserve.");
   });
 
@@ -57,10 +59,10 @@ describe("the Storage tab of a node's settings window", () => {
     fireEvent.click(within(screen.getByRole("region", { name: "Unused branch folders" })).getByRole("button", { name: "One day fewer" }));
     expect(cell("Disk floor", "Yours")).toContain("98.0 GB; the disk has 80.0 GB free, less than that");
     expect(cell("Disk floor", "Runs with")).toBe("10% now20% unsavedsent to the node when you save");
-    expect(screen.getByRole("status").textContent).toContain("the reserve is 98.0 GB and the next cleanup removes 1 folder and frees 500.0 MB");
-    expect(screen.getByRole("status").textContent).toContain("17.5 GB under the reserve, so mulebox would ask you what else may go");
+    expect(screen.getAllByRole("status")[0].textContent).toContain("the reserve is 98.0 GB and the next cleanup removes 1 folder and frees 500.0 MB");
+    expect(screen.getAllByRole("status")[0].textContent).toContain("17.5 GB under the reserve, so mulebox would ask you what else may go");
     expect(posts).toEqual([]);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts).toEqual([{ keep_free: "20%", unused_days: 6 }]);
     expect(cell("Unused branch folders", "Runs with")).toBe("7 days now6 days pendingDrop itthe node takes it on its next check-in");
   });
@@ -103,9 +105,9 @@ describe("the Storage tab of a node's settings window", () => {
     fireEvent.click(within(screen.getByRole("region", { name: "Clean up on its own" })).getByRole("radio", { name: "Off" }));
     expect(cell("Space it may use", "Runs with")).toBe("20 GB now12 GB unsavedsent to the node when you save");
     expect(cell("Space it may use", "Yours")).toContain("Agents are told from 9.6 GB; mulebox holds 13.0 GB now, more than that");
-    expect(screen.getByRole("status").textContent).toContain("cleanup on its own is off, so the next cleanup removes nothing");
-    expect(screen.getByRole("status").textContent).toContain("mulebox holds 13.0 GB, over its 12.0 GB limit.");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    expect(screen.getAllByRole("status")[0].textContent).toContain("cleanup on its own is off, so the next cleanup removes nothing");
+    expect(screen.getAllByRole("status")[0].textContent).toContain("mulebox holds 13.0 GB, over its 12.0 GB limit.");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts).toEqual([{ auto_clean: false, max_size: "12GB" }]);
   });
 
@@ -116,7 +118,7 @@ describe("the Storage tab of a node's settings window", () => {
     expect(cell("Slim idle folders", "Runs with")).toBe("12 hours nowas suggested");
     fireEvent.change(screen.getByRole("textbox", { name: "Hours before an idle branch folder is slimmed" }), { target: { value: "0" } });
     expect(cell("Slim idle folders", "Runs with")).toContain("Never unsaved");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts).toEqual([{ slim_hours: 0 }]);
     cleanup();
     await openStorage(with126());

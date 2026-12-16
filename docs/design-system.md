@@ -167,10 +167,11 @@ them in light, Gauge in dark, and they want the viewer to choose.
   icon alone; not connected, an amber box, so the change is a shape as well as a colour), the
   out-of-step mark when there is one, Queue actions as a bare icon, and three dots. The views
   keep their own line and span it edge to edge. The three dots open a menu with what is set
-  once: Agents and Logo, each opening its window; Meters and Theme, each a boxed row of its three
+  once: Settings first, opening the Settings window below; Meters and Theme, each a boxed row of its three
   choices with their icons, the chosen one filled (`--surface-3`) and heavier, a pick applied
   at once with the menu left open; Sign out where the dashboard asks for a sign-in; the version
-  at its foot. From 761px the header is as before, every switch in the bar
+  at its foot. From 761px the header is as before, every switch in the bar: Meters, Theme and
+  the Settings gear (`settings`), which took the place of the Agents and Logo buttons (M33.11)
   (web/src/features/header/Header.tsx, More.tsx).
 
 ## Corners
@@ -226,9 +227,9 @@ One radius per level, stepped by size:
 - The drawings live once, in web/src/lib/logos.ts; the header draws them inline so the theme
   colours them. The tab icons are files of the same drawings, `web/public/icons/<letter>.svg`,
   light or dark by the browser's colour scheme, with a 180 px PNG each for a home screen.
-- Each viewer picks theirs in the Logo window, opened by the logo button beside the theme
-  switch over whatever page is in view (a window since 1.58.0, the user's ask), kept per
-  browser like the theme. The sign-in page always shows the default.
+- Each viewer picks theirs in the Settings window, under This browser, over whatever page is in
+  view, kept per browser like the theme and applied at once. The sign-in page always shows the
+  default.
 
 ## Components
 
@@ -243,18 +244,18 @@ Drawn in the specimen, in both themes:
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
-- The GitHub CI window (the user's pick, 2026-12-15, option A of
+- The GitHub CI category of the Settings window (the user's pick, 2026-12-15, option A of
   [design-system/m34/smart-ci.html](design-system/m34/smart-ci.html); M34.7): a "GitHub CI" button
-  (`workflow`) beside Order at the Jobs box's tab row's end. The window says the node default
+  (`workflow`) beside Order at the Jobs box's tab row's end opens it. It says the node default
   once (Smart, Standard, and who set it or "as suggested", with how many projects follow it),
   then a row per project whose CI asked the node or that has a setting of its own: its mode and
   where it comes from ("the project's own", with its maker, or "from the node default"), what its
   workflow does (a `circle-check` in `--status-passed` when it asks, the week's skips; a
   `circle-dashed` and "Its CI does not ask yet, so smart does nothing here", with the command to
   copy, when it has not asked in 30 days), and Default, Smart, Standard. Never "on" and "off";
-  Standard is plain ink, as it checks more. Under the list the recent switches, each with its
-  maker's icon (`bot`, `monitor`, `square-terminal`). Below 40rem a row folds to one column
-  (`web/src/features/gate/GateWindow.tsx`).
+  Standard is plain ink, as it checks more. A switch waits for the window's Save. Under the list
+  the recent switches, each with its maker's icon (`bot`, `monitor`, `square-terminal`). Below
+  40rem a row folds to one column (`web/src/features/gate/GatePane.tsx`).
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the
@@ -394,10 +395,12 @@ Drawn in the specimen, in both themes:
   close button, focus moves in on open and back to the opener on close. A change is "Unsaved" until
   Save, and "Pending" only after Save while a node has yet to take it.
   Their tokens: `--scrim` dims the page under a window (the page colour, part see-through, so it
-  follows the theme), and `--window-width` is the widest a window gets.
+  follows the theme), and `--window-width` is the widest a window gets, `--window-wide` (a 240px
+  list beside that width) the Settings window's.
   In code: `web/src/ui/Stepper.tsx`, `Segmented.tsx` and `Window.tsx`; the page under a window
   cannot be reached while it is open. First used by the
-  node settings window (`web/src/features/machines/NodeSettings.tsx`), whose body is the page's
+  node settings window, now a node's line under Nodes and Storage in the Settings window
+  (`web/src/features/settings/NodePane.tsx`), whose body is the page's
   colour (`--surface-0`) holding panels like the top row's (the user's ask, 2026-11-13, after the
   first table "hurt the eyes"): a panel per setting, with its name and icon, one line on what it
   means, then Suggested, Yours and Runs with as rows with the name on the left and the value on
@@ -405,12 +408,12 @@ Drawn in the specimen, in both themes:
   of what the node reports, as the Disk panel lists its facts. Under them on the Jobs tab, "Room
   for you" (1.39, option A of design-system/owner-room/, the user's pick): one full-width panel
   with two parts, cores and memory kept for the owner, each with the same three rows and a line on
-  what jobs with a size share. Both tabs set their panels two to a
+  what jobs with a size share. Both set their panels two to a
   row, one column under 640px of their own width; the panels of a row are as tall as each other
   and their rows (the meaning, Suggested, Yours, Runs with) line up across the row, each panel's
   rows taken from the grid it sits in (`Panel` with `subgrid`, `.setting-panels`), with the
   controls on the panel's right edge. While a save is on its way its
-  controls take no edit, and an open window reads its node again every few seconds, keeping
+  controls take no edit, and the open window reads its nodes again every few seconds, keeping
   what the viewer has changed and not saved.
   A panel is `--pop-width` (380px) wide or as wide as its host, whichever is less, and at most
   `--pop-height` (640px) tall: its head and foot stay and its body scrolls. It hangs under the
@@ -420,18 +423,38 @@ Drawn in the specimen, in both themes:
   `web/src/ui/Float.tsx` (the panel, the notices' since the Order window below became a
   window), `Switch.tsx`, and the same `Segmented.tsx` (`small`, 28px
   and inline, for dense rows) and `Stepper.tsx` (`step`) as the window.
-- Queue order (the owner's pick, 2026-12-13, option D of
+- The Settings window (M33.11, option B of
+  [design-system/m33/settings.html](design-system/m33/settings.html), header variant 1): every
+  setting of the dashboard in one window, `--window-wide` wide, opened by the gear in the header
+  on the category last open, or by a shortcut where a setting used to be, on its own place: the
+  Jobs box's Order and GitHub CI buttons, a machine row's node settings button (`settings-2`, on
+  that node), the Storage page's cleanup line (Storage of that node). The focus goes back to the
+  button that opened it. Down its left (`--spacing-col-m`, `--surface-2`) the categories, each its
+  icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Agents, This browser.
+  The open category unfolds its parts under it, set in a little: Order's five, and with more
+  than one node a line per node under Nodes and under Storage ("2 slots, Normal", "20 GB, cleans
+  up on its own"). A line holds a `--status-warning` dot while it has an unsaved edit and a
+  `clock` while a saved change waits for its node. The open line is marked by its whole box: a
+  surface step, a full ring (`--border-strong`) and a heavier name, never a stripe on one side.
+  The pane holds settings only, under its name and one sentence that ends with where a change
+  lands ("Saved on build-1: applies to its next job; running jobs keep their slot", "For every
+  node", "in this browser only"). One Save in the foot sends each changed category to its own
+  request; a category refused keeps its dot and says why in the foot, the others save. This
+  browser (theme, meters, the CPU box's view, the logo) applies at once. "Unsaved changes in
+  Order and build-1" says what waits; closing with unsaved changes asks first (Discard and close,
+  Keep editing). One search in the head finds settings by their words across categories and
+  nodes, grouped by category, each changed in place with Open beside it, and still finds
+  projects, branches and workflows. Under 760px the list is the first screen and a category
+  opens over it, with Settings to go back. In code: `web/src/features/settings/`,
+  `web/src/state/settings*.ts`, `styles/settings.css`.
+- Queue order, now the Order category of the Settings window (the owner's pick, 2026-12-13, option D of
   [design-system/m33/order-2.html](design-system/m33/order-2.html), in place of the two-sided
   window of 2026-12-10 and the panel of 2026-11-13): one Order button, at the right end of the
   Jobs box's tab row while the Queue tab is shown (the owner's ask, 2026-12-13: the order is one
   setting for the node, so its button keeps one place, with jobs waiting or none; no lane carries
-  one), opens a window sorted into categories. Down its left (`--spacing-rail`, 200px, `--surface-2`)
-  a list in two groups that follow design.md's own split: "How equals are ordered" (Order,
-  Rules) and "Who goes first" (Projects, Branches, GitHub runs); each entry its icon, its name
-  and its state in words under it ("Quick jobs first", "1 of 3 switches on", "2 set"), a
-  `--status-warning` dot while it holds an unsaved edit; the open one `aria-current`, on
-  `--surface-1` with an accent edge; the list stays in sight down a long pane. One category open
-  on the right, under its name and one sentence; the window keeps one height whichever is open
+  one), opens the Settings window at Order. Its five parts (Order, Rules, Projects, Branches,
+  GitHub runs) unfold under it in the window's list, each with its state in words ("Quick jobs
+  first", "1 of 3 switches on", "2 set"); the window keeps one height whichever is open
   (`--spacing-pop-tall`, as far as the screen allows). Order: the order choice, three radio
   cards side by side with a sentence each (Arrival, Quick jobs first, Custom), so each is read
   before one is picked; under Quick jobs first, set in a little, "Quick means under N seconds"
@@ -460,7 +483,7 @@ Drawn in the specimen, in both themes:
   clears it; the next closes. Each change of screen starts at its top, the focus on the entry
   picked. Under 760px the list is the first screen, the
   search above it and a chevron on each entry; a category opens over it, the window titled by
-  it ("Rules, strongest first"), held to the top, with "Every category" to go back (the focus
+  it ("Rules, strongest first"), held to the top, with "Settings" to go back (the focus
   there, and back on the entry that was open); the list keeps the unsaved dot beside its
   chevrons. A node older than the order choice gets the window with the
   switches alone. A waiting row says why it stands where it does on a second line, in
@@ -537,7 +560,8 @@ Do not:
   No accent, status or thick border on one side of an item, card, quote or group, and no bar
   drawn beside it with `::before`. A chosen item shows as chosen by its whole box: a surface
   step, a full ring and a heavier word. Only a plain 1px divider in `--border` between two
-  areas (a list beside its pane, two lanes) is allowed. A mark inside a chart (a tick, a
+  areas (a list beside its pane, two lanes) is allowed, and the line under the open tab (the
+  owner kept it). A mark inside a chart (a tick, a
   limit) is drawn as a thin filled mark, not as a border. `npm run lint` refuses a stripe.
 
 ## Open before building

@@ -48,6 +48,7 @@
      The scrim follows the theme through --surface-0, so it is not repeated per theme. */
   --scrim: color-mix(in srgb, var(--surface-0) 72%, transparent);  /* dims the page behind a window */
   --window-width: 800px;                                           /* a window, at most */
+  --window-wide: calc(var(--window-width) + var(--space-7) * 6);   /* 1040px: the Settings window, a 240px list beside a window's width */
   --pop-width: 380px;                                              /* a panel opened from a button, at most */
   --pop-height: 640px;                                             /* that panel, before its body scrolls */
 

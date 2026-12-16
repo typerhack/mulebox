@@ -1,0 +1,38 @@
+/* The Settings window (features/settings/; docs/design-system/m33/settings.html, option B, the
+   owner's pick): the list of categories down the left, the open one on the right; on a phone one
+   of them at a time, with a bar above for the search or the way back. No stripe marks the open
+   line: its whole box does, a surface step, a full ring and a heavier word. */
+@layer components {
+  /* One height whichever category is open: the list and the pane scroll each on their own. */
+  .set-split { display: grid; grid-template-columns: var(--spacing-col-m) minmax(0, 1fr);
+    height: var(--spacing-pop-tall); }
+  .set-split > .set-rail, .set-split > .set-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .set-back { grid-column: 1 / -1; padding: var(--space-3) var(--space-4) 0; }
+  .set-rail { padding: var(--space-3) var(--space-2); border-right: 1px solid var(--border); background: var(--surface-2); }
+  .set-rail-in { position: sticky; top: var(--space-3); display: grid; gap: var(--space-1); }  /* stays in sight down a long pane */
+  .set-cat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-2); align-items: center; width: 100%;
+    padding: var(--space-2); border-radius: var(--radius-m); text-align: left;
+    color: var(--text-1); transition: background var(--dur-fast) var(--ease); }
+  .set-cat:hover { background: var(--surface-3); }
+  .set-cat > svg:first-child { grid-row: span 2; align-self: start; margin-top: var(--spacing-hair); color: var(--text-2); }
+  .set-cat > b { font-weight: var(--font-weight-medium); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .set-cat > small { grid-column: 2; overflow: hidden; font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; text-overflow: ellipsis; }
+  .set-cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 1px var(--border-strong); }
+  .set-cat[aria-current="true"] > b, .set-cat[aria-expanded="true"] > b { font-weight: var(--font-weight-semibold); }
+  .set-cat[aria-current="true"] > svg:first-child, .set-cat[aria-expanded="true"] > svg:first-child { color: var(--text-1); }
+  /* A part of the open category: set in under its name, a line lower. */
+  .set-cat.sub { margin-left: var(--space-6); width: calc(100% - var(--space-6)); padding-block: var(--space-1); }
+  .set-cat.sub:not(:has(> svg:first-child)) { grid-template-columns: minmax(0, 1fr) auto; }
+  .set-cat.sub:not(:has(> svg:first-child)) > small { grid-column: 1; }
+  .set-dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--status-warning); }
+  .set-pane { display: grid; gap: var(--space-4); align-content: start; min-width: 0; padding: var(--space-4); }
+  /* A node's panels sit on the page's colour, as under the top row. */
+  .set-pane[data-ground] { background: var(--surface-0); }
+
+  @variant max-md {
+    .set-split { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .set-split > .set-rail, .set-split > .set-pane { overflow-y: visible; }
+    .set-rail { border-right: 0; background: none; }
+    .set-cat { min-height: var(--spacing-ctl-touch); }
+  }
+}

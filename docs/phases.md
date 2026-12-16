@@ -835,7 +835,9 @@ work); M33.4 also asks Sol.
       Mockups 2026-12-16 (1.132.2): design-system/m33/settings.html, an inventory and options A
       to C, Fable's pick B. Picked 2026-12-16 (the owner): B (a list that unfolds: Order's parts
       and one line per node under its category), the gear in place of the Agents and Logo icons,
-      and a token for a wider window. Open: the build.
+      and a token for a wider window. Built 2026-12-16 (1.133.0), with tests: the
+      window, the gear, the shortcuts, one Save, the search, Astra's review fixed; seen in Edge
+      against the dev server. Open: the done-when on the deployed dashboard.
 - [x] M33.12 Related or full, on the card (2026-12-16, 1.132.0)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A clinic-manager-suite `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with

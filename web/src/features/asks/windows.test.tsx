@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { NOW } from "../../lib/storage.testing";
 import { TipProvider } from "../../ui/Tip";
-import { AgentsButton } from "./Agents";
 import { SettingsHistory } from "./SettingsHistory";
 import { group } from "../notices/testing";
 import { asksBody, change, lay, page, request, reset, serve } from "./testing";
@@ -56,31 +55,6 @@ describe("the review window", () => {
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Decline with the note" })); });
     expect(posts).toEqual([{ action: "answer", approve: false, node: "build-1", note: "Clean first", setting: "max_size" }]);
     expect(within(dialog).getByRole("status").textContent).toContain("Declined: the limit stays 20.0 GB.");
-  });
-});
-
-describe("the Agents window", () => {
-  it("shows the option and its sentence, saves a change, and is read only with the controls off", async () => {
-    const posts = serve(asksBody({ agents: "allow" }));
-    render(<TipProvider><AgentsButton /></TipProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Agents: what agents may do" }));
-    const dialog = screen.getByRole("dialog", { name: "Agents" });
-    expect(dialog.textContent).toContain("What agents may do on every node. Saved on the coordinator.");
-    await waitFor(() => expect(within(dialog).getByRole("radio", { name: "Ask me first" }).getAttribute("aria-checked")).toBe("true"));
-    expect(dialog.textContent).toContain("Nothing changes until you answer.");
-    fireEvent.click(within(dialog).getByRole("radio", { name: "Allow, and record it" }));
-    expect(dialog.textContent).toContain("Unsaved");
-    expect(dialog.textContent).toContain("The change is made at once and recorded with who asked and why.");
-    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Save" })); });
-    expect(posts).toEqual([{ action: "agents", option: "allow" }]);
-    expect(dialog.textContent).toContain("Saved.");
-    cleanup();
-    reset();
-    serve(asksBody(), asksBody({ editable: false }));
-    render(<TipProvider><AgentsButton /></TipProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Agents: what agents may do" }));
-    await waitFor(() => expect(screen.getByRole("dialog").textContent).toContain("Read only"));
-    expect((screen.getByRole("radio", { name: "Allow, and record it" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

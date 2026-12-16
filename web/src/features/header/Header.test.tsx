@@ -6,6 +6,9 @@ import { lookStore, setMeters, setTheme } from "../../lib/prefs";
 import { connStore, healthStore } from "../../state/live";
 import { storageStore } from "../../state/storage";
 import { TipProvider } from "../../ui/Tip";
+import { otherReads } from "../../lib/otherReads.testing";
+import { EMPTY_SETTINGS, settingsStore } from "../../state/settings";
+import { SettingsHost } from "../settings/SettingsWindow";
 import { Header } from "./Header";
 
 afterEach(() => {
@@ -17,7 +20,7 @@ afterEach(() => {
   setTheme("system");
   setMeters("auto");
 });
-const show = () => render(<TipProvider><Header page="storage" /></TipProvider>);
+const show = () => render(<TipProvider><Header page="storage" /><SettingsHost /></TipProvider>);
 
 describe("the header's views", () => {
   it("has Storage after Machines, each with its icon", () => {
@@ -59,7 +62,8 @@ describe("the header on a phone", () => {
     healthStore.set({ version: "1.94.0", sign_in: true });
     show();
     expect(screen.queryByRole("button", { name: "Settings and more" })).toBeNull();
-    for (const name of [/^Agents:/, /^Meters:/, /^Theme:/, /^Logo:/, "Sign out"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of [/^Meters:/, /^Theme:/, "Settings", "Sign out"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of [/^Agents/, /^Logo/]) expect(screen.queryByRole("button", { name })).toBeNull();  // in Settings now
     expect(screen.getByRole("banner").textContent).toContain("1.94.0");
   });
 
@@ -68,7 +72,7 @@ describe("the header on a phone", () => {
     const dots = phone();
     expect(dots.getAttribute("aria-expanded")).toBe("false");
     expect(dots.getAttribute("aria-haspopup")).toBe("menu");
-    for (const name of [/^Agents:/, /^Meters:/, /^Theme:/, /^Logo:/, "Sign out"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of [/^Meters:/, /^Theme:/, "Settings", "Sign out"]) expect(screen.queryByRole("button", { name })).toBeNull();
     expect(screen.getByRole("banner").textContent).not.toContain("1.94.0");
     expect(screen.getByRole("status").textContent).toBe("Connecting");
     const views = screen.getByRole("navigation", { name: "Views" });
@@ -76,12 +80,11 @@ describe("the header on a phone", () => {
     expect(views.parentElement).toBe(screen.getByRole("banner"));  // a line of its own, not inside the bar
   });
 
-  it("opens the menu: Agents, Logo, the two choices of three, Sign out and the version", () => {
+  it("opens the menu: Settings first, the two choices of three, Sign out and the version", () => {
     healthStore.set({ version: "1.94.0", sign_in: true });
     const dots = phone(), menu = open(dots);
     expect(dots.getAttribute("aria-expanded")).toBe("true");
-    expect(within(menu).getAllByRole("menuitem").map((item) => item.querySelector("b")?.textContent)).toEqual(["Agents", "Logo", "Sign out"]);
-    expect(within(menu).getByRole("menuitem", { name: /Logo/ }).textContent).toContain("Mule head. Choose another");
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.querySelector("b")?.textContent)).toEqual(["Settings", "Sign out"]);
     const words = (name: string) => within(within(menu).getByRole("group", { name })).getAllByRole("menuitemradio").map((part) => part.textContent);
     expect(words("Meters")).toEqual(["Auto", "Gauge", "Rainbow"]);
     expect(words("Theme")).toEqual(["System", "Light", "Dark"]);
@@ -115,14 +118,19 @@ describe("the header on a phone", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
-  it("opens the Agents and the Logo window from their lines", () => {
+  it("opens the Settings window from its line, where it was last, the focus back on the three dots", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => otherReads(url) ?? Promise.resolve(new Response("{}", { status: 404 }))));
+    settingsStore.set({ ...EMPTY_SETTINGS, last: { cat: "look" } });
     const dots = phone();
-    fireEvent.click(within(open(dots)).getByRole("menuitem", { name: /Agents/ }));
+    fireEvent.click(within(open(dots)).getByRole("menuitem", { name: /Settings/ }));
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(screen.getByRole("dialog", { name: "Agents" })).toBeTruthy();
-    cleanup();
-    fireEvent.click(within(open(phone())).getByRole("menuitem", { name: /Logo/ }));
-    expect(screen.getByRole("dialog", { name: "Logo" })).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect(within(dialog).getByRole("button", { name: /^This browser/ })).toBeTruthy();  // the phone's list first
+    fireEvent.click(within(dialog).getByRole("button", { name: /^This browser/ }));
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe("This browser");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(dots));
   });
 
   it("boxes the live mark while the page is not connected", () => {
