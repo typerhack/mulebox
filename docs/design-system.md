@@ -289,7 +289,7 @@ Drawn in the specimen, in both themes:
   [design-system/m33/live-card.html](design-system/m33/live-card.html); M33.9): under Cores, in the
   meters' three columns, "Output", the last line the job printed (redacted, in code, cut with an
   ellipsis) and how long ago, counting up each second. A line under 10 s old has a cursor
-  blinking after it in `--status-running`; from 30 s on the line takes `--text-3` and the age
+  blinking after it: a thin line in `--accent` (teal, thin and the owner's choice, 2026-12-16); from 30 s on the line takes `--text-3` and the age
   `--text-2`. On a card under 27.5rem wide the line takes a row of its own and wraps. A count with
   no total keeps its line and has the Output row too. A boosted job whose node has a core free
   says above it, with the zap: "Boosted, using what it asks", its cores of the node's, "with

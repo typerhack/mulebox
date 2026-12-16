@@ -51,13 +51,13 @@ it needs no sign-in, and its controls are not gated.
 | A GitHub Actions run, step by step | Every machine at a glance |
 | ![History with search and filters](images/history-light.png) | ![How long jobs ran, today and since the first job, split into mulebox jobs and GitHub Actions, with filters for type, project, source and machine](images/statistics-dark.png) |
 | History, searchable | Job minutes today and since the first job, filtered by type, project, source and machine |
-| ![A node's settings, Jobs tab: slots, priority, dev mode and what the node reports, each setting with mulebox's suggestion beside yours](images/node-settings-dark.png) | ![The Order window in Custom mode: Arrival, Quick jobs first and Custom at the top, the switches strongest first on the left, levels for projects, a branch and a workflow on the right](images/order-light.png) |
+| ![The Settings window on Nodes, build-1: slots, priority, dev mode and boosts, each setting with mulebox's suggestion beside yours, the categories down the left with one line per node](images/node-settings-dark.png) | ![The Settings window on Order's Rules, in Custom mode: the rules strongest first with their switches, Order's parts unfolded on the left with the levels set for projects, a branch and GitHub runs](images/order-light.png) |
 | A node's slots, priority and dev mode, with the suggestion | The order of the line: a mode, switches and levels |
 | ![Holds: build-1 held whole by one dev machine with jobs waiting for it, build-2 with one slot held beside a running job, and a hold waiting in line](images/holds-dark.png) | ![A finished job's Files panel: each keep entry, what was left out and why, when the files go, Download all and the fetch command](images/files-light.png) |
 | A node held for someone, and jobs waiting for it | The files a job kept, with a download |
 | ![Running jobs and GitHub runs with their download meters: a known total, an open track and a stalled download](images/downloads-dark.png) | ![Running jobs on two machines: one working, a slow download, one waiting on purpose, one asking for input and one that looks stuck](images/stuck-dark.png) |
 | Download meters, and one that stalled | A quiet job judged on its evidence |
-| ![The Usage page: per node, each job's usual and highest peak of cores and memory as bars, and the size that fits every run](images/usage-dark.png) | ![A node's settings window: Room for you, with the cores and memory kept for the owner and what jobs with a size share](images/owner-room-light.png) |
+| ![The Usage page: per node, each job's usual and highest peak of cores and memory as bars, and the size that fits every run](images/usage-dark.png) | ![The Settings window on Nodes, build-1: Room for you, with the cores and memory kept for the owner and what jobs with a size share](images/owner-room-light.png) |
 | What jobs really use, and the size that fits | Room kept for you on a node that is also your PC |
 
 A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its
@@ -116,7 +116,7 @@ with one line that says what the values on screen would do before they are saved
 
 | | |
 | --- | --- |
-| ![The Storage page on its Projects tab: a node's disk as one ruler with its reserve, the automatic cleanup and what it last did, then every project and its branch folders with what happens to each](images/storage-dark.png) | ![The Storage tab of a node's settings: the space mulebox may use beside the disk floor, when unused folders go, the latest folder, cleaning up on its own, cleaning Docker too, and idle projects](images/storage-settings-light.png) |
+| ![The Storage page on its Projects tab: a node's disk as one ruler with its reserve, the automatic cleanup and what it last did, then every project and its branch folders with what happens to each](images/storage-dark.png) | ![The Settings window on Storage, build-1: the space mulebox may use beside the disk floor, when unused folders go, the latest folder, cleaning up on its own, cleaning Docker too, and idle projects](images/storage-settings-light.png) |
 | What mulebox holds on a node, and what goes when | A node's disk settings, with what they would do |
 
 From 80% of the space mulebox may use on a node (20 GB by default), every command an agent runs
@@ -141,7 +141,7 @@ under the notices mark, and you decide what goes:
 | --- | --- |
 | ![The line kept in sight: build-1 has 46.0 GB free, 3.0 GB under its reserve of 49.0 GB; the cleanup has nothing left to remove on its own and mulebox can free up to 3.1 GB if you say so, with Review what goes](images/low-space-light.png) | ![The review window: what could go next, oldest first, four of six ticked to free 1.7 GB, which still leaves the node 1.3 GB under its reserve, with Remove and Not now](images/storage-review-dark.png) |
 | A node under its reserve | What could go, for you to decide |
-| ![The review window for an agent's request: its reason, who asked, the space bar with what the yes adds and the 80% mark, and Approve, Another value and Decline](images/ask-review-dark.png) | ![The Agents window: Ask me first or Allow, and record it, with what each does](images/agents-light.png) |
+| ![The review window for an agent's request: its reason, who asked, the space bar with what the yes adds and the 80% mark, and Approve, Another value and Decline](images/ask-review-dark.png) | ![The Settings window on Agents: Ask me first or Allow, and record it, with what each does](images/agents-light.png) |
 | An agent's request, with the space bar | Whether agents must ask |
 | ![The settings history: changes applied without asking, approved at another value, declined with a note, the Agents option and a change by hand, each with who asked and who confirmed](images/settings-history-light.png) | ![The cleanup history: each cleanup with why it ran, the folders it removed and why, what Docker freed, the free space before and after, and an error](images/storage-history-light.png) |
 | Every setting change, with who asked and who confirmed | Every cleanup, and what it freed |

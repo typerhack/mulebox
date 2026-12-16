@@ -34,9 +34,10 @@ export function ScopeMark({ job, className }: { job: Job; className?: string }) 
   const Icon = isRelated ? ListFilter : ShieldCheck;
   return (
     <Tip text={scopeTip(job)}>
-      <span tabIndex={0} className={cx("inline-flex items-center gap-1 text-sm font-medium whitespace-nowrap text-ink-1", className)}>
-        <Icon aria-hidden className="size-icon-s" />
-        {isRelated ? <span>Related<span className="font-normal text-ink-2">, for <code>{fullName(job)}</code></span></span> : "Full gate"}
+      {/* Its text gives the baseline, so beside a job's name it sits on the name's line, not raised by its icon. */}
+      <span tabIndex={0} className={cx("inline-flex items-baseline gap-1 text-sm font-medium whitespace-nowrap text-ink-1", className)}>
+        <Icon aria-hidden className="size-icon-s self-center" />
+        {isRelated ? <span>Related<span className="font-normal text-ink-2">, for <code>{fullName(job)}</code></span></span> : <span>Full gate</span>}
       </span>
     </Tip>
   );
