@@ -9,6 +9,9 @@ import type { HeldBy, Hold } from "./hold";
 import type { Pause } from "./pauses";
 
 import type { Order } from "./orderTypes";
+import type { SmartAnswer } from "./smartTypes";
+
+export type { SmartAnswer } from "./smartTypes";
 
 export type * from "./orderTypes";
 
@@ -278,44 +281,8 @@ export interface MachinesPanel {
   allowed?: Change[];    // changes applied without asking in the last day
 }
 
-export interface Disk {
-  roots: string[];
-  total: number;
-  used: number;
-  free: number;
-}
-
-export interface Sample {
-  t: number;
-  cpu?: number[] | null;
-  memory?: { total: number; available: number; used: number } | null;
-  swap?: { total: number; used: number } | null;
-  jobs_memory?: number | null;
-  docker_disk?: number | null;
-  self?: { cpu: number; rss: number } | null;
-  disk?: Disk[] | null;
-  docker?: number | null;
-  viewers?: number | null;
-}
-
-export interface MachineMetrics {
-  machine?: string;
-  host?: boolean;
-  last_seen?: number | null;
-  history: Sample[];
-}
-
+export type { Disk, MachineMetrics, Sample } from "./metricTypes";
 export type { Saved, SavedCi, SavedRelated, StatDay, StatRow, Stats } from "./statTypes";
 
 // What kind of run a job is (coordinator/run_kinds.py, M33.14).
 export type RunKind = "gate" | "related" | "ordinary" | "ci" | "upgrade" | "hold";
-// What the node answered a smart CI run (coordinator/smart_answers.py).
-export interface SmartAnswer {
-  passed: boolean;
-  why: string;
-  job: string;                 // the mulebox job CI asked about, such as check
-  job_id: string | null;       // the run the answer rests on
-  asked_at: number;
-  usual_s: number | null;      // that job's usual length when the node said yes
-  passed_at?: number | null;   // a yes: when the run it rests on finished
-}

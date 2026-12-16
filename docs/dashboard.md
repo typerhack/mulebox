@@ -27,7 +27,8 @@ it needs no sign-in, and its controls are not gated.
   lists it carries its icon until that tab is opened, for a person who looked away.
 - **A job's page**: a line under its title naming its kind and what that means for it ("Full gate
   for main.", "Related, for check.", a smart CI run's "skipped" with the job its skip rested on and
-  the time saved); its stages as a waterfall with where each usually ends, its log as it happens,
+  the time saved; on a CI run's Steps the node's answer under the step that asked, and "Skipped:
+  passed on the node" on each step the node can show it skipped); its stages as a waterfall with where each usually ends, its log as it happens,
   a note when it is quiet but still working, its tests per runner, its peaks of cores and memory
   under the stage they came in, and the files it kept, with a download.
 - **Progress**: a running job's card has one bar and its percentage, solid when the test runner
@@ -40,7 +41,7 @@ it needs no sign-in, and its controls are not gated.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
   and a button per node opening its settings: slots, priority, dev mode, room kept for you, the
   least free space and its disk rules), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
-  run with what the node answered a smart CI run, Upgrade; a period, Today to Last 30 days or two
+  run with what the node answered a smart CI run and the time a skip saved, Upgrade; a period, Today to Last 30 days or two
   dates, with its count; search and filters you can share as a link), Statistics
   (job minutes today, by day and since the first job, by kind, project, source and machine; also
   `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and

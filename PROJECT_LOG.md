@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.138.0 - 2026-12-16 - minor
+- why a CI step was skipped (M34.8, the owner's picks C and 1): the step that asked the node holds the answer (asked, what the node said, the job that passed with a link, when, how long, the time saved), each step the answer skipped says "Skipped: passed on the node" with its usual time, a step skipped for another reason stays plain; the card says "Tests skipped: passed on the node in job X" and History "saved about" only when a skip is proven; the node proves it from the runner's diary (each step's id, its script and its condition as written: one `steps.<asker>.outputs.passed != 'true'` term with only success()-like terms beside it, the asker running when the node was asked, nothing failed before), kept in ci_steps (schema 49) and given as `asked_in` and `skipped` on each answer; a no says only what the node answered; two reviews by Astra fixed
+
 ## 1.137.4 - 2026-12-16 - patch
 - design note: a boost that reaches every part of a job (M16.14), the reduced build the owner decided after Astra's two reviews and Fable's and Astra's opinions: a slice per job under mulebox.slice, made by a small root service, containers placed by --cgroup-parent, a permanent slice per listening runner, the weight a node setting (50)
 

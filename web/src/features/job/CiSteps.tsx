@@ -1,17 +1,20 @@
 // The Steps panel of a GitHub job: how far the job is while it runs (CiProgress.tsx), every step
 // as it starts with what it took and what it usually takes, and a step's output once the runner
 // writes it, often only when the step ends (lib/cilog.ts). GitHub has it second by second, and
-// the result.
+// the result. With smart CI, the node's answer under the step that asked it, and "Skipped: passed
+// on the node" on each step it skipped, only where that is shown (AnswerBlock.tsx, lib/skipWhy.ts).
 
 import { Clock } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { parseCiLog, stepKeys, stepSeconds, type CiStep } from "../../lib/cilog";
 import { duration } from "../../lib/format";
+import { skipWhy } from "../../lib/skipWhy";
 import type { JobDetail, Progress } from "../../lib/types";
 import { LinkButton } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
+import { AnswerBlock } from "./AnswerBlock";
 import { CiProgress } from "./CiProgress";
 import { LOG_BOX, StreamState } from "./LogPanel";
 import { useLog } from "./useLog";
@@ -38,6 +41,9 @@ export function CiSteps({ job, now, progress, onState, onEnd }: Props) {
   const usual = job.ci_usual?.stages ?? {};
   const running = job.state !== "finished";
   const failedStep = job.ci_result?.step;
+  // Every answer of the row, each under the step that asked it, or above the list (M34.8).
+  const why = useMemo(() => skipWhy(job.smart, steps), [job.smart, steps]);
+  const blocks = (answers: typeof job.smart = []) => answers.map((answer) => <AnswerBlock key={answer.asked_at} answer={answer} />);
   // The step's own result once the log has it; before that (or in a log from before step
   // results), the job's failed step, the last step while the job runs, else passed.
   const stateOf = (step: CiStep, index: number): string => step.result
@@ -53,17 +59,20 @@ export function CiSteps({ job, now, progress, onState, onEnd }: Props) {
         </span>
       )}>
       {running && <CiProgress progress={progress} />}
-      <ol className="divide-y divide-line">
+      {blocks(why.loose)}
+      <ol className="ci-steps divide-y divide-line">
         {steps.map((step, index) => {
           const state = stateOf(step, index);
           const took = state === "skipped" ? null : stepSeconds(step, now);
-          const word = step.result || state !== "passed" ? WORDS[state] : running ? "Started" : "Done";
+          const byAnswer = step.result === "skipped" && why.byAnswer.has(index);
+          const word = byAnswer ? "Skipped: passed on the node" : step.result || state !== "passed" ? WORDS[state] : running ? "Started" : "Done";
           const usually = typeof usual[keys[index]] === "number" ? `, usually ${duration(usual[keys[index]])}` : "";
           const head = (
             <>
-              <Status state={state} word={word} iconOnly />
+              <Status state={state} word={word} iconOnly decorative={byAnswer} />
               <span className="min-w-0 flex-1 break-words">{step.name}</span>
               {step.output && <span className="text-sm text-ink-3">output</span>}
+              {byAnswer && <span className="ci-skip-tag">Skipped: passed on the node<span className="num">{usually}</span></span>}
               <span className="num whitespace-nowrap text-right text-sm text-ink-2"
                     title={took === null ? undefined : `${word}: ${duration(took)}${step.endedAt === null && state === "running" ? " so far" : ""}${usually}`}>
                 {took === null ? "" : duration(took)}
@@ -77,7 +86,8 @@ export function CiSteps({ job, now, progress, onState, onEnd }: Props) {
                   <summary className="flex min-h-tab touch:min-h-ctl-touch cursor-pointer items-center gap-2">{head}</summary>
                   <pre className={`${LOG_BOX} mb-2`}>{step.output}</pre>
                 </details>
-              ) : <div className="flex min-h-tab touch:min-h-ctl-touch items-center gap-2">{head}</div>}
+              ) : <div className="flex min-h-tab touch:min-h-ctl-touch flex-wrap items-center gap-x-2">{head}</div>}
+              {blocks(why.at.get(index))}
             </li>
           );
         })}

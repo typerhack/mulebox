@@ -1,6 +1,7 @@
 // A running job's card: its state as an icon, name, branch and id, where it came from, what
 // it is doing, the time so far beside the usual, the cores the job alone uses, how far it is
-// (ProgressRow.tsx) or, with no bar, its last output (OutputRow.tsx), what it downloads while it does, and, across its foot, what it looks like
+// (ProgressRow.tsx) or, with no bar, its last output (OutputRow.tsx), what it downloads while it does,
+// for a GitHub run that the node's answer let skip its tests (SkipLine.tsx), and, across its foot, what it looks like
 // when it is not working. A card whose job just ended (EndedCard.tsx) is drawn by the same code,
 // with `end`: its icon closes to the result and its facts say it (EndBits.tsx).
 
@@ -15,6 +16,7 @@ import { Status } from "../../ui/Status";
 import { EndMark, EndWords, type EndView } from "./EndBits";
 import { Branch, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
 import { ScopeMark } from "./ScopeBits";
+import { SkipLine } from "./SkipLine";
 import { DownloadMeter } from "./DownloadMeter";
 import { JobMenu } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
@@ -48,6 +50,7 @@ export function JobCard({ job, cores, total, end }: CardProps) {
             <OfUsual job={job} />
           </>}
         </span>
+        <SkipLine job={job} />
         {job.doing && !upgrade && (typeof pct === "number" && cores ? (
           <Meter name="Cores" value={(pct / cores)} text={coresText(pct)}
             label={`Cores this job uses: ${coresText(pct)} of ${cores}`} />

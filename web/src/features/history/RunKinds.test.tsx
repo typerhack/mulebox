@@ -19,7 +19,8 @@ const done = (id: string, more: Partial<Job> = {}): Job => ({
   outcome: "passed", shown_state: "passed", finished_at: NOW - 600, duration_s: 372, client_os: "macOS", ...more,
 });
 const yes: SmartAnswer = { passed: true, why: "these files passed the full job", job: "check", job_id: "job-01EXAMPLE7F3K2A",
-                           asked_at: NOW - 400, usual_s: 360, passed_at: new Date(2026, 11, 16, 14, 47).getTime() / 1000 };
+                           asked_at: NOW - 400, usual_s: 360, passed_at: new Date(2026, 11, 16, 14, 47).getTime() / 1000,
+                           asked_in: { name: "Ask the node", started_at: 100 }, skipped: [{ name: "Test", started_at: 101 }] };
 const no: SmartAnswer = { passed: false, why: "no full pass of exactly these files in the last 24 hours", job: "check", job_id: null,
                           asked_at: NOW - 400, usual_s: null };
 const ROWS = [
@@ -68,7 +69,7 @@ describe("History's table", () => {
     render(<TipProvider><HistoryTable jobs={ROWS} now={NOW} /></TipProvider>);
     const kinds = screen.getAllByRole("cell").filter((cell) => cell.classList.contains("hist-kind")).map((cell) => cell.textContent);
     expect(kinds).toEqual(["CI run, smartSkipped: passed on the node in job 7F3K2A", "Full gate", "Related, for check",
-      "CI run, smartRan in full: the node had no pass of these files", "Upgrade", "Ordinary"]);
+      "CI run, smartThe node said no: the node had no pass of these files", "Upgrade", "Ordinary"]);
     expect(screen.getByRole("link", { name: "job 7F3K2A" }).getAttribute("href")).toBe("#/job/job-01EXAMPLE7F3K2A");
   });
 });
@@ -76,11 +77,16 @@ describe("History's table", () => {
 describe("the job page's line", () => {
   it("names the kind on every job, a skip with the job it rested on", () => {
     const { container, rerender } = render(<KindLine job={ROWS[0]} />);
-    expect(container.textContent).toMatch(/^CI run, smart: skipped\. It asked the node, and these files had already passed the full gate in job 7F3K2A at \d\d:47( [AP]M)?\. Its test steps were skipped, about 6m saved\.$/);
+    expect(container.textContent).toMatch(/^CI run, smart: skipped\. It asked the node, and these files had already passed the full gate in job 7F3K2A at \d\d:47( [AP]M)?\. Steps that wait on the answer were skipped, about 6m saved\.$/);
+    rerender(<KindLine job={{ ...ROWS[0], smart: [{ ...yes, skipped: [] }] }} />);  // a yes the node cannot show skipped anything
+    expect(container.textContent).toMatch(/^CI run, smart: the node said yes\. It asked the node, and these files had already passed the full gate in job 7F3K2A at [^.]+\.$/);
     rerender(<KindLine job={ROWS[1]} />);
     expect(container.textContent).toMatch(/^Full gate for main\. It ran every test\./);
     rerender(<KindLine job={ROWS[2]} />);
     expect(container.textContent).toMatch(/^Related, for check\. Only the tests/);
+    const no = { ...yes, passed: false, why: "no full pass of exactly these files in the last 24 hours", skipped: [] };
+    rerender(<KindLine job={{ ...ROWS[0], smart: [no] }} />);  // a no: only what the node said, never what then ran
+    expect(container.textContent).toBe("CI run, smart: the node said no. It asked the node: the node had no pass of these files.");
     rerender(<KindLine job={ROWS[5]} />);
     expect(container.textContent).toMatch(/^Ordinary job\./);
   });

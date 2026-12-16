@@ -13,6 +13,11 @@ compared with past second checkouts, not summed with the first, so the first one
 done. The key is the name and that place joined by a newline (`key`), which no step's name holds:
 the diary gives a name on one line, and `_row` turns any newline into a space. So a step really
 named "Build (2)" is never taken for a second "Build". The name stays apart, for people.
+
+Since schema 49 a row may also keep the step's `id:` (`step_id`), `asks` (1 when the job's
+message gives it a script that runs `mulebox passed`) and, for a step the runner skipped on its
+`if:`, that `condition` as written (runners/ci_steps.py), for what the node's
+answer skipped (skip_proof.py, M34.8); NULL from an older worker, which sends neither.
 """
 
 from __future__ import annotations
@@ -38,9 +43,14 @@ CREATE TABLE IF NOT EXISTS ci_steps (
 """
 MAX_ROWS = 200  # in one report; a GitHub job has far fewer steps
 MAX_NAME = 200  # as runners/diary.py MAX_STEP
+MAX_STEP_ID = 100
+MAX_CONDITION = 2000  # as runners/ci_steps.py MAX_CONDITION
 RESULTS = frozenset({"passed", "failed", "cancelled", "skipped"})
 RUNS = 20  # as usual.py: recent enough to follow a workflow as it changes
-COLUMNS = ("seq", "name", "started_at", "finished_at", "result")
+COLUMNS = ("seq", "name", "started_at", "finished_at", "result", "step_id", "asks", "condition")
+NEW_COLUMNS = ("ALTER TABLE ci_steps ADD COLUMN step_id TEXT",
+               "ALTER TABLE ci_steps ADD COLUMN asks INTEGER",
+               "ALTER TABLE ci_steps ADD COLUMN condition TEXT")  # migrate.py, 48 -> 49
 
 _RECENT = ("SELECT j.job_id FROM jobs j WHERE j.project = ? AND j.job = ? AND j.kind = 'runner' "
            "AND j.outcome = 'passed' AND j.seq < ? "
@@ -57,7 +67,15 @@ def _row(raw: Any) -> dict[str, Any]:
     return {"seq": v.integer(raw, "seq", low=0, high=MAX_ROWS - 1),
             "name": " ".join(v.text(raw, "stage").splitlines())[:MAX_NAME] or "a step",
             "started_at": v.number(raw, "started_at"),
-            "finished_at": v.number(raw, "finished_at", None), "result": result}
+            "finished_at": v.number(raw, "finished_at", None), "result": result,
+            "step_id": _short(raw, "step_id", MAX_STEP_ID), "asks": 1 if raw.get("asks") is True else None,
+            "condition": _short(raw, "condition", MAX_CONDITION)}
+
+
+def _short(raw: dict[str, Any], name: str, limit: int) -> str | None:
+    """An optional text field on one line, cut at `limit`; None when absent."""
+    value = v.text(raw, name, None)
+    return " ".join(value.split())[:limit] or None if value is not None else None
 
 
 def rows_from(body: dict[str, Any]) -> list[dict[str, Any]]:

@@ -325,9 +325,13 @@ pass counts (gate_mark.py); `related`; `ordinary`, any other agent job; `ci`, a 
 `upgrade` (a restart too); `hold`. A GitHub run the node answered has `smart`, its answers oldest
 first (`coordinator/smart_answers.py`): `passed`, `why`, `job` (the mulebox job asked about),
 `job_id` (the run it rests on, or null), `asked_at`, `usual_s` (that job's usual length at a yes)
-and at a yes `passed_at`, shown only on the row that asked (gate_answers.py `asked_by`; design.md,
+and at a yes `passed_at` and, since 1.138, `took_s` (how long the run it rests on took); since
+1.138 also `asked_in`, the step that asked, and `skipped`, the steps it skipped, each step as
+`{name, started_at}` (the runner's diary's second it started), only where proven (coordinator/skip_proof.py; design.md,
+Why a CI step was skipped); shown only on the row that asked (gate_answers.py `asked_by`; design.md,
 CI asks the node). A job's detail has both too, and the queue's rows have `run_kind` (the
-waiting line's Kind column). A page from a node without them works the kind out from `kind`,
+waiting line's Kind column) and, since 1.138, `smart` on a GitHub run the node answered (its
+card's line, M34.8). A page from a node without them works the kind out from `kind`,
 `scope` and `gate`, and shows no answer.
 
 ## Processes and access

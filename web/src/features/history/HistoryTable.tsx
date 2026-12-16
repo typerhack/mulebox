@@ -2,9 +2,12 @@
 // Source, Tests, Ended, Took. The heads and every row are one grid: each row is a subgrid of the
 // table's columns (styles/history.css), so a head stands over its cells whatever they hold. In a
 // narrow box the heads go and a row folds as the mockup's phone does: result and end, the job
-// with its source, the kind, then tests and time.
+// with its source, the kind, then tests and time. A smart CI run whose answer the node proved
+// skipped steps (coordinator/skip_proof.py) says under what it took about how long that saved
+// (M34.8), from the full job's usual length.
 
-import { dayTime, stateOf } from "../../lib/format";
+import { dayTime, roughly, stateOf } from "../../lib/format";
+import { provenSkip } from "../../lib/skipWhy";
 import { testsView } from "../../lib/tests";
 import type { Job } from "../../lib/types";
 import { Status } from "../../ui/Status";
@@ -24,6 +27,12 @@ export function endedText(seconds: number | null | undefined, now: number): stri
   return said.startsWith("today ") ? said.slice(6) : said;
 }
 
+export function SavedLine({ job }: { job: Job }) {
+  const answer = provenSkip(job.smart);
+  if (!answer?.usual_s) return null;
+  return <span className="block" title="The full job's usual length when the node said yes">saved about {roughly(answer.usual_s)}</span>;
+}
+
 function Row({ job, now }: { job: Job; now: number }) {
   const reason = why(job), tests = testsView(job), end = relatedEnd(job);
   return (
@@ -41,7 +50,7 @@ function Row({ job, now }: { job: Job; now: number }) {
       <span role="cell" className="hist-src text-sm text-ink-2"><Source job={job} /></span>
       <span role="cell" className="hist-tests hist-fig"><TestCount view={tests} /></span>
       <span role="cell" className="hist-end hist-fig">{endedText(job.finished_at, now)}</span>
-      <span role="cell" className="hist-took hist-fig"><Elapsed job={job} /></span>
+      <span role="cell" className="hist-took hist-fig"><Elapsed job={job} /><SavedLine job={job} /></span>
     </li>
   );
 }

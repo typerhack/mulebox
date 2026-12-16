@@ -476,6 +476,11 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   isolated runner of its own (a label only it asks for, such as `mulebox-gate`): the node's
   quick place orders jobs that have a runner, so a gate job waiting for one behind the same
   push's heavy jobs waits minutes (seen 2026-12-16).
+- The run's page on the dashboard says which steps the answer skipped only where it can prove
+  it: a step in the job that asked, whose `if:` is `steps.<id>.outputs.passed != 'true'` (or
+  `== 'false'`), joined only by `&&` to `success()`, `!cancelled()`, `!failure()` or
+  `always()`, `<id>` being the asking step's own. Any other condition, and a heavy job of its own
+  that GitHub skips, shows only what the node answered.
 - Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
   deploy) keep no condition and always run. A pull request checks out the branch merged with
   today's main, so a moved main gives other files and the answer no.

@@ -264,6 +264,21 @@ Drawn in the specimen, in both themes:
   ended (a reload, another tab of the Jobs box) is not shown. In a lane whose cards sit side by
   side, the cards after a leaving one move into its place when it is gone.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
+- Why a CI step was skipped (the owner's pick, 2026-12-16, option C, card variant 1 and History's
+  row of [design-system/m34/skipped-why.html](design-system/m34/skipped-why.html); M34.8): under the
+  step that asked the node, a whole box (`--surface-2`, a `--border-strong` outline, `--radius-m`)
+  holding "Asked", "The node said" and "So" as a two-column list, the answer's word and the time
+  saved in `--text-1` semibold, the rest `--text-2`; it folds to one column in a list under the
+  `@md` container. A step the answer skipped keeps the grey skipped icon, hidden from readers as
+  its words say it, and says "Skipped: passed on the node, usually 41s" at its right, no link
+  (under it when the list is narrow). A yes and a no take the same place and shape; each answer
+  of a job that asked twice under its own step; one whose step is not known above the list. "So"
+  only where the node proved a skip (design.md, Why a CI step was skipped); a step skipped for
+  another reason, and a run with no answer, stay as before. A run's card whose answer skipped
+  steps says "Tests skipped: passed on the node in job 7F3K2A" as a line of its facts, a yes
+  with no proven skip "The node said these files passed in job 7F3K2A"; History's Took cell adds
+  "saved about 6m" under the time, only with a proven skip
+  (`web/src/features/job/AnswerBlock.tsx`, `web/src/lib/skipWhy.ts`, `styles/skipped.css`).
 - The GitHub CI category of the Settings window (the user's pick, 2026-12-15, option A of
   [design-system/m34/smart-ci.html](design-system/m34/smart-ci.html); M34.7): a "GitHub CI" button
   (`workflow`) beside Order at the Jobs box's tab row's end opens it. It says the node default
@@ -605,8 +620,8 @@ Drawn in the specimen, in both themes:
   one grid, each row a subgrid of the table's columns, so a head always stands over its cells
   (never a grid per row). Tests, Ended and Took to the right; Ended is the time alone today, else
   with its day. A smart CI run's Kind cell has one more line, in `--text-2`: "Skipped: passed on
-  the node in job 7F3K2A" (the job underlined, a link) or "Ran in full: the node had no pass of
-  these files". Under the large container width Source goes into the Job cell; under the medium
+  the node in job 7F3K2A" (the job underlined, a link) or "The node said no: the node had no pass
+  of these files" (only what the node answered, never what the workflow then ran). Under the large container width Source goes into the Job cell; under the medium
   one the heads go and a row folds as the mockup's phone does: result and end, the job with its
   source, the kind, then tests and time. Above the table the period as the segmented choice
   (Today, Yesterday, Last 7 days, Last 30 days, All, Custom with two dates) and its count at the

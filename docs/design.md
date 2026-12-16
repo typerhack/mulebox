@@ -890,6 +890,59 @@ either way. docs/agents.md, CI asks the node, has the workflow jobs (the questio
 job's condition, a last confirming job); mulebox never edits a workflow, and `mulebox gate
 status` says whether the workflow asks.
 
+### Why a CI step was skipped (M34.8, the owner's pick 2026-12-16)
+Picture: design-system/m34/skipped-why.html, option C, card variant 1 and History's time saved.
+A run's page puts each of the node's answers under the step that asked it (what was asked, what
+the node said with the job, when it passed and how long it took, and what followed), each step
+an answer skipped says "Skipped: passed on the node" with its usual time, the card of a run whose
+answer skipped steps says "Tests skipped: passed on the node in job X", and History's Took cell
+adds "saved about 6m" (the full job's usual length at the yes, `usual_s`).
+
+Rule: nothing is claimed that is not proven; when unsure, a plain "Skipped" and no "So". Astra's
+review (2026-12-16) moved the proof from the page to the node, so the job page, the card,
+History and the job's line say the same thing, and the log carries nothing new.
+
+What the runner writes, seen in its diaries on the node (2026-12-12 and 2026-12-15): the job's
+message first, whose `steps` array gives each step's `contextName` (its `id:`) and a script
+step's text; each step's `if:` as written (`Evaluating: <expression>`, then `Expanded:` with its
+values, `Result:`), `Skipping step due to condition evaluation.` for a step skipped on it, and,
+as a step that ran ends, a telemetry block with its `stage`, `stepId` (the GUID the job's
+message gives the step as `id`) and `stepContextName`. The worker keeps with each step row
+(runners/ci_steps.py, ci_plan.py, ci_telemetry.py, live_log.py) its `step_id`, only from a block
+at stage `Main` whose `stepId` is a top-level step of that name (a composite action's inner steps
+have GUIDs the message does not list), `asks` (its script runs `mulebox passed` as a command,
+shell comments left out) and the `condition` it was skipped on, never the expanded values; a
+condition over 2000 characters keeps its start and end. A message of any other shape is unknown,
+never an error. The coordinator keeps them in `ci_steps`
+(schema 49; an older worker sends none, an older coordinator ignores them).
+
+The proof (coordinator/skip_proof.py), from the skipped step:
+- its condition is `&&` terms (no `||`) of which every one is `success()`, `!cancelled()`,
+  `!failure()` or `always()` but exactly one, `steps.<id>.outputs.passed != 'true'` or
+  `== 'false'` (either side). `!steps.<id>.outputs.passed` does not count: the output is the
+  text "true" or "false", both true;
+- exactly one earlier step has that `<id>`, and it ran (not skipped) while the node got the
+  question (`asked_at` within its times, to the diary's second); the last answer in its window
+  (its output is its last) was yes; that step is the answer's `asked_in`;
+- no step anywhere before the skipped one failed or was cancelled (a step that asks on
+  `always()` after a failure proves nothing: `success()` alone skipped what follows).
+
+An answer with nothing proven is placed only on the one step in its window, not the runner's own
+Set up, Post or Complete steps, whose script runs `mulebox passed`; names and times alone never
+place it, and it stands above the list (also when the log has no steps yet).
+
+Each answer then has `asked_in` and `skipped`, steps named by `name` and `started_at` (the
+diary's second): the page keeps only the last 1 MiB of a log, where a name's place among
+namesakes shifts, but a step's start does not. Two steps of one name in one second are named by
+neither. "So" is said only with proven skips:
+the steps and the time saved. A no, and a yes with nothing proven, have no "So": what a
+workflow does with the answer elsewhere is not known here. The documented workflow's gate job
+of its own (docs/agents.md) is such a yes: GitHub skips the heavy job, which never comes to the
+node, and saying so would need GitHub's own list of the run's jobs, which mulebox does not read
+yet. The card then says "The node said these files passed in job X", History's Kind cell "The
+node said yes: passed in job X", and no time saved is shown. A no says only what the node said
+("The node said no: the node had no pass of these files"), never that the steps then ran.
+
 ### Asking from an isolated runner (M34.4, design note 2026-12-15)
 Why. A repository whose CI runs on isolated runners (design.md, Runners for public repositories:
 one sealed container per GitHub job), mulebox's own among them, cannot ask today. The question

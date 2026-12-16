@@ -2,6 +2,8 @@
 
 import calendar
 
+import pytest
+
 from mulebox.common.protocol import Message, MessageType
 from mulebox.runners.ci_steps import PlanCount, StepRows
 from mulebox.runners.diary import line_time
@@ -210,3 +212,47 @@ def test_an_earlier_steps_page_does_not_feed_a_later_step_of_the_same_name(tmp_p
     log.poll(0)
     assert log.steps.progress.reading()["counter"]["done"] == 20
     log.close()
+
+
+def test_a_long_condition_keeps_its_start_and_its_end():
+    """M34.8: the term that reads the answer is often last; a long `if:` keeps it."""
+    from mulebox.runners.ci_steps import MAX_CONDITION, cut_condition
+    long = "success() && " + " && ".join(f"env.X{n} != 'a'" for n in range(400)) + \
+        " && steps.ask.outputs.passed != 'true'"
+    cut = cut_condition(long)
+    assert len(cut) <= MAX_CONDITION
+    assert cut.startswith("success() && ") and cut.endswith("steps.ask.outputs.passed != 'true'")
+    assert cut_condition("a  &&\n b") == "a && b"
+
+
+def script(name, text, guid="g"):
+    return {"contextName": name, "id": guid, "inputs": {"map": [{"key": "script", "value": {"lit": text}}]}}
+
+
+def test_the_message_names_the_steps_that_ask_the_node_by_a_command_never_a_comment():
+    from mulebox.runners.ci_plan import asking_ids, step_ids
+    steps = [script("ask", "set -e\nmulebox passed check", "g1"), script("tests", "pytest -q  # not mulebox passed", "g2"),
+             script("note", "# mulebox passed check\necho hi"), script("echo", "echo 'mulebox passedcheck'"),
+             script("sub", "out=$(mulebox passed check --json)"),
+             {"contextName": "co", "id": "g3", "reference": {"name": "actions/checkout"}}, "not a step"]
+    assert asking_ids(steps) == {"ask", "sub"}
+    assert step_ids(steps)["g1"] == "ask" and step_ids(steps)["g3"] == "co"
+    assert asking_ids(None) == frozenset() and step_ids(None) == {}
+
+
+@pytest.mark.parametrize("junk", [
+    [{"contextName": "a", "inputs": "x"}], [{"contextName": "a", "inputs": {"map": "x"}}],
+    [{"contextName": "a", "inputs": {"map": [1, None, {"key": "script", "value": 3}]}}],
+    [{"contextName": "a", "inputs": {"map": [{"key": "script", "value": {"lit": ["x"]}}]}}],
+    [{"contextName": 5, "id": 7}], [None, 1, "s", []], {"steps": 1},
+])
+def test_a_malformed_message_is_unknown_never_an_error(junk):
+    from mulebox.runners.ci_plan import asking_ids, step_ids
+    assert asking_ids(junk) == frozenset() and step_ids(junk) == {}
+
+
+def test_a_message_that_is_not_json_is_unknown():
+    count = PlanCount()
+    for line in ('  "steps": [', '    {"contextName": "ask", "inputs": {not json}}', "  ],"):
+        count.feed(line)
+    assert count.total == 1 and count.asking == frozenset() and count.ids == {}

@@ -1,5 +1,7 @@
 """A runner job's steps and output, read from files laid out as the runner writes them."""
 
+import pytest
+
 from mulebox.common.protocol import Message, MessageType
 from mulebox.runners.live_log import RunnerLog
 from mulebox.worker.link import request as make
@@ -80,6 +82,67 @@ def test_every_step_ends_with_its_result_and_time_as_the_diary_says(tmp_path):
         "mulebox: step skipped at 2026-11-11T07:26:33Z: Post Run x\n"
         "mulebox: step at 2026-11-11T07:26:33Z: count\n"
         "mulebox: step cancelled at 2026-11-11T07:31:17Z: count\n")
+
+
+ASK_GUID = "de1eeb24-e235-49c4-8ac7-10fc7bd24c48"
+
+
+def telemetry(step_id, name, stage="Main"):
+    return ["[2026-12-15 08:10:45Z INFO ExecutionContext] Publish step telemetry for current step {",
+            '  "action": "sh",', f'  "stage": "{stage}",', f'  "stepId": "{step_id}",',
+            f'  "stepContextName": "{name}",', '  "result": "succeeded"', "}."]
+
+
+def diary_with(tmp_path, ask_block):
+    folder, diag = runner(tmp_path)
+    t = "[2026-12-15 08:10:44Z INFO StepsRunner]"
+    (diag / "Worker_20261215-081020-utc.log").write_text("\n".join([
+        f'    "planId": "{PLAN}",',
+        '  "steps": [',
+        '    {', '      "contextName": "ask",', f'      "id": "{ASK_GUID}",',
+        '      "inputs": {"type": 2, "map": [{"key": "script", "value": {"type": 0, "lit": "mulebox passed check"}}]}',
+        '    },', '    {"contextName": "__run", "id": "x", "inputs": {"map": [{"key": "script", "value": {"lit": "pytest"}}]}}',
+        '  ],',
+        f"{t} Processing step: DisplayName='Run mulebox passed check'",
+        f"{t} Evaluating: success()",
+        f"{t} Result: true",
+        *ask_block,
+        "[2026-12-15 08:10:45Z INFO StepsRunner] No need for updating job result with current step result 'Succeeded'.",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] Processing step: DisplayName='Test'",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] Evaluating: (success() && (steps.ask.outputs.passed != 'true'))",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] Expanded: (true && ('true' != 'true'))",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] Result: false",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] Skipping step due to condition evaluation.",
+        "[2026-12-15 08:10:45Z INFO StepsRunner] No need for updating job result with current step result 'Skipped'.",
+        ""]))
+    log = RunnerLog("job-1", folder, make)
+    log.poll(0)
+    return log
+
+
+def test_a_step_keeps_its_id_and_the_condition_it_was_skipped_on_never_its_values(tmp_path):
+    """Lines as the node's runner wrote them on 2026-12-12 and 2026-12-15 (M34.8): the job's
+    message gives a step `ask` that runs `mulebox passed`; its top-level telemetry names its id;
+    a step whose `if:` was false keeps the expression as written, never the `Expanded:` values;
+    the log gets no line of either."""
+    log = diary_with(tmp_path, telemetry(ASK_GUID, "ask"))
+    asked, test = log.steps.due()
+    assert asked["step_id"] == "ask" and asked["asks"] is True and "condition" not in asked
+    assert test["result"] == "skipped" and "asks" not in test
+    assert test["condition"] == "(success() && (steps.ask.outputs.passed != 'true'))"
+    assert "condition" not in sent_text(log) and "Expanded" not in sent_text(log)
+
+
+@pytest.mark.parametrize("block", [
+    telemetry("c0ffee00-0000-4000-8000-000000000000", "ask"),  # a composite action's inner step
+    telemetry(ASK_GUID, "other"),                              # an id the message gives no step
+    telemetry(ASK_GUID, "ask", stage="Post"),
+    telemetry(ASK_GUID, "ask")[:-1],                           # cut short: no end
+])
+def test_an_id_only_from_the_top_level_steps_own_telemetry(tmp_path, block):
+    log = diary_with(tmp_path, block)
+    asked, _ = log.steps.due()
+    assert "step_id" not in asked
 
 
 def test_pages_of_an_earlier_job_and_an_older_diary_are_left_alone(tmp_path):
