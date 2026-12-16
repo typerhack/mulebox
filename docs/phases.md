@@ -225,6 +225,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       the node (it lost power). Docs and the website 1.125.3: docs/github-runners.md, a guide page
       on the site, troubleshooting entries. The skill and contract 45, 1.125.4. Open: `once` on the
       node (after one full gate); the done-when (a 30-minute limit on the real node).
+      Seen 2026-12-16 (1.137.1) on the node: the drill runner in `once`, a quick run waited in
+      GitHub's queue ("its time limit does not count this wait") for 30 s, `run.sh --once` took it
+      when the line had room, it passed in 12 s and the unit stopped; the runner back in `listen`.
+      Open: the done-when, at a quiet time (the owner, 2026-12-16), as it holds the node about 35
+      minutes.
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
       Today a waiting job says its place, the jobs ahead and how long it usually runs
@@ -300,6 +305,15 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       `--cgroup-parent`); and the card says "boosted, using what it asks" when a boosted job is
       not short of CPU. Done when: on the real node, of two CPU-bound jobs the boosted one gets
       most of the cores, a GitHub run included, and the card says why a boosted job uses little.
+      Drilled 2026-12-16 (1.137.1) on the real node: a GitHub run burning every core on the host,
+      boosted from the dashboard, got 2.7 then 2.3 cores while an unboosted isolated job burning
+      every core in its container got 3.8 then 4.9 of 8. Read on the node: Docker's systemd driver
+      puts containers in system.slice, the runner and job units are in user.slice, both weigh 100,
+      so a boost never crosses them. Also: the container job read 6.0 cores of a machine at 7.8
+      with nothing else running (container CPU undercounted). Decided the same day (the owner,
+      Astra's pick B): a small root service installed once by setup puts each job (its host
+      processes, runner and containers) in a slice of its own under mulebox.slice, and a boost
+      raises that slice; Linux only, opt-in. Open: the design note, the build, the done-when.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
@@ -375,6 +389,13 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       Decided 2026-12-15 (the owner): every recommendation of the note, B as Fable corrects it
       (the whole bare copy mounted read-only, the job's commit under a ref). Open: the trial on
       the drill repository's isolated runner, the build, the done-when.
+      Trial 2026-12-16 on the node, in the isolated runners' own image as their user, with
+      checkout's exact fetch of mulebox: no copy 12.7 MB in 14 s; a copy 30 commits behind 3.3 MB
+      in 7.2 s; a copy holding the commit under a ref 0 B in 5.8 s; only the objects mounted 12.7
+      MB (no saving, as Fable found); a copy of another owner used (no dubious-ownership refusal);
+      a write refused (read-only); the variable with no copy works but prints "unable to normalize
+      alternate object path" on every git command, so it is set only when a copy exists. Open: the
+      build, the done-when.
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the
