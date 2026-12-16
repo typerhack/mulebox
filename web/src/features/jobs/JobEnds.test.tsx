@@ -97,6 +97,15 @@ describe("a card whose job ended", () => {
     expect(slot("a")!.className).toContain("ended-leaving");
   });
 
+  it("holds no end that came while the page was hidden; its tab is marked", () => {
+    start(["a", "b"]);
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    show(snap([], [ended("a", "passed"), ended("b", "failed")]));
+    expect(heldStore.get()).toHaveLength(0);
+    expect(slot("a")).toBeNull();
+    expect(screen.getByRole("tab", { name: /^Failed/ }).querySelector("[data-mark]")).not.toBeNull();
+  });
+
   it("leaves one after another when several are due together", () => {
     start(["a", "b"]);
     show(snap([], [ended("a", "passed"), ended("b", "passed")]));

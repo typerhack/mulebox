@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.138.1 - 2026-12-16 - patch
+- a job that ends while the dashboard's tab is hidden is not held on its card (M33.15): coming back no longer finds every end of the while waiting in line to leave, which made the Queue look stale (the owner's report); its result tab is still marked
+
 ## 1.138.0 - 2026-12-16 - minor
 - why a CI step was skipped (M34.8, the owner's picks C and 1): the step that asked the node holds the answer (asked, what the node said, the job that passed with a link, when, how long, the time saved), each step the answer skipped says "Skipped: passed on the node" with its usual time, a step skipped for another reason stays plain; the card says "Tests skipped: passed on the node in job X" and History "saved about" only when a skip is proven; the node proves it from the runner's diary (each step's id, its script and its condition as written: one `steps.<asker>.outputs.passed != 'true'` term with only success()-like terms beside it, the asker running when the node was asked, nothing failed before), kept in ci_steps (schema 49) and given as `asked_in` and `skipped` on each answer; a no says only what the node answered; two reviews by Astra fixed
 
