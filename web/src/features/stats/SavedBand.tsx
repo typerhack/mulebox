@@ -27,7 +27,7 @@ function CiTile({ ci, when }: { ci: Saved["ci"]; when: string }) {
         <>
           <div>
             <p className="num text-lg leading-tight font-semibold">{runsText(ci.yes)} not run</p>
-            <p className="text-sm text-ink-2">{about(ci.seconds)} at their usual length, {when}</p>
+            <p className="text-sm text-ink-2">{ci.seconds ? `${about(ci.seconds)} at their usual length` : "no usual length known yet"}, {when}</p>
           </div>
           <div className="grid gap-1">
             <div role="img" className="share-bar" aria-label={`${ci.yes} of ${ci.asked} questions answered yes`}>

@@ -83,3 +83,12 @@ def test_the_stats_reply_carries_saved_apart_from_the_totals(store, staging):
     found = answer(store, {"from": 0.0}, T0 + 10)
     assert found["saved"]["ci"]["seconds"] == 240.0
     assert found["total"]["seconds"] == 0.0
+
+
+def test_an_old_yes_with_no_kept_length_takes_todays(store, staging):
+    job = ran(store, staging)
+    steps(store, job["job_id"], 120)
+    answered(store, usual_s=None)  # given before 1.131.0
+    answered(store, job="lint", usual_s=None)  # and a job with no history at all
+    ci = saved(store)["ci"]
+    assert (ci["yes"], ci["seconds"], ci["no_length"]) == (2, 120.0, 1)
