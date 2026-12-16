@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: related or full, on the card (M33.12)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained: every colour, size, space, corner and duration is a token of ../tokens.css or
+   derived from one here, once. The only typed sizes are the phone drawn (390px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px */
+  --meter-h: calc(var(--space-1) * 1.5);       /* 6px */
+  --meter-r: calc(var(--space-1) * 0.75);      /* 3px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-l: calc(var(--icon) + var(--space-1));/* 20px: a card's state icon, a page's state */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --page-w: calc(var(--space-7) * 34.5);       /* 1380px: the page inside its gutters at 1432 */
+  --read: 76ch;
+  --turn: calc(var(--dur-base) * 8);           /* the running icon */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2 { color: var(--text-2); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+svg.i.status { stroke-width: 1.75; }
+.c-running { color: var(--status-running); }
+.c-queued { color: var(--status-queued); }
+.c-passed { color: var(--status-passed); }
+.c-failed { color: var(--status-failed); }
+.c-ink { color: var(--text-1); }
+.spin { animation: turn var(--turn) linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: calc(var(--page-w) + var(--gutter) * 2); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; }
+.btn:hover { background: var(--surface-3); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.same { margin-top: var(--space-6); }
+.same h2 { font-size: var(--text-lg); font-weight: 600; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex: 0 0 100%; padding-right: max(0px, calc(100% - var(--read))); color: var(--text-2); }
+.shot { display: grid; gap: var(--space-2); margin-top: var(--space-5); min-width: 0; }
+figcaption { font-size: var(--text-sm); color: var(--text-2); }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.phone { width: 390px; max-width: 100%; }
+
+/* ---------- The dashboard's own parts, as web/src/features/jobs and /job draw them ---------- */
+.frame { container-type: inline-size; display: grid; gap: var(--app-gap); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-0); }
+.panel { min-width: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); }
+.panel h4 { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); margin-bottom: var(--space-2); }
+.jobs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4) var(--space-5); align-items: start; }
+.cards { display: grid; gap: var(--space-2); }
+
+.name { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.name:hover { text-decoration: underline; }
+.name i { font-style: normal; font-weight: 400; color: var(--text-3); }
+.bits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.bit { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; white-space: nowrap; }
+.bit b { color: var(--text-1); font-weight: 600; }
+.mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.id { color: var(--text-3); }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); flex: none; }
+.ib:hover { background: var(--surface-3); color: var(--text-1); }
+
+/* The new piece: a mark in ink, as Boosted and Frozen are. Never a status colour, never a box. */
+.mark { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; color: var(--text-1); white-space: nowrap; cursor: help; }
+.mark .for { font-weight: 400; color: var(--text-2); }
+.said { font-size: var(--text-sm); color: var(--text-1); font-weight: 500; white-space: nowrap; }  /* B: the words alone */
+
+.state { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; white-space: nowrap; }
+
+/* A running card. */
+.card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.card > .i.l { margin-top: 1px; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); flex: 1; min-width: 0; }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.title .mark { align-self: center; }
+.meter-row { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 9ch; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.meter-row > :first-child { color: var(--text-2); }
+.meter-row > :last-child { text-align: right; font-weight: 500; }
+.meter { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: var(--v); border-radius: var(--meter-r); background: var(--meter-fill); }
+.meter.est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
+.out { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 9ch; gap: 0 var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+.out > :first-child { color: var(--text-2); }
+.out code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out .ago { text-align: right; font-weight: 500; }
+
+/* A waiting row. */
+.rows { border-top: 1px solid var(--border); }
+.wait { display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.wait .pos { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.wait .main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.wait .main .mark { align-self: center; }
+.wait .side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+
+/* A finished row. */
+.done { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.done .state { align-self: center; min-width: var(--status-w, 9ch); }
+.done .main { display: flex; flex: 1 1 28ch; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.done .main .mark { align-self: center; }
+.done .side { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.done .side .took { min-width: 7ch; text-align: right; }
+.wide-status { --status-w: 16ch; }
+
+/* A job's page, its head only. */
+.head { display: grid; gap: var(--space-2); padding: var(--space-3) 0; }
+.head + .head { border-top: 1px solid var(--border); }
+.head .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); max-width: 100%; }
+.head .state { font-size: var(--text-lg); font-weight: 600; }
+.head h5 { margin: 0; font-size: var(--text-xl); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.head h5 i { font-style: normal; font-weight: 400; color: var(--text-3); }
+.head .mark { font-size: var(--text-base); }
+.head p { font-size: var(--text-sm); color: var(--text-2); max-width: var(--read); }
+.head p b { color: var(--text-1); font-weight: 600; }
+
+@container (max-width: 700px) {
+  .jobs { grid-template-columns: minmax(0, 1fr); }
+  .wait { grid-template-columns: 2ch minmax(0, 1fr) auto; }
+  .wait .side { grid-column: 2; grid-row: 2; }
+  .wait .ib { grid-column: 3; grid-row: 1; }
+  .wait .side .fold { display: none; }
+  .done .state { min-width: 0; flex-basis: 100%; }
+  .done .side { flex-basis: 100%; }
+  .done .side .took { margin-left: auto; }
+  .mark .for { display: none; }
+  .out { grid-template-columns: 8ch minmax(0, 1fr); }
+  .out code { grid-column: 1 / -1; grid-row: 2; }
+}
+@container (min-width: 701px) { .wait .side { display: contents; } .wait { grid-template-columns: 2ch minmax(0, 1fr) 17ch 13ch 9ch auto; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Related or full, on the card</h1>
+      <p class="doc-lead">M33.12. While coding, an agent runs <code>mulebox check related</code>: only the tests its change reaches. The full <code>mulebox check</code> is the gate, the one run whose pass counts and the one CI asks the node about. Today both look the same in the Jobs box, in History and on their pages, so a related run that passed reads as the gate's pass. Three ways to tell them apart, each drawn on running cards, waiting rows, finished rows and the head of a job's page, at 1432 px and on a phone. The theme button switches every drawing.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="usual-time.html">M33.1 Usual time</a><a href="order.html">M33.2 Order window</a><a href="storage.html">M33.3 Storage in parts</a><a href="notices.html">M33.6 Notices</a><a href="live-card.html">M33.9 A card that looks dead</a><a href="related-full.html" aria-current="page">M33.12 Related or full</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a mark beside the name</a><span class="what">An icon and a word after the job's name, everywhere. The result stays as it is.</span></li>
+    <li><a href="#b">B, the result says it</a><span class="what">"Related passed" in ink against "Gate passed" in green. No mark.</span></li>
+    <li><a href="#c">C, the mark until it ends, then the result</a> <span class="pick">Fable suggests</span><span class="what">A's mark on running and waiting jobs, B's result for a related run once it ends.</span></li>
+  </ul>
+
+  <section class="same">
+    <h2>The same in all three</h2>
+    <dl class="facts">
+      <dt>Icons</dt><dd>Related: Lucide <code>list-filter</code>, a list narrowed. Full gate: <code>shield-check</code>, the check that guards what lands. A badge was tried and read as the passed circle at this size. Both outline, both in ink like Boosted and Frozen, so neither competes with a state's colour.</dd>
+      <dt>Tip, related</dt><dd>"Ran only the tests this change reaches. Not a pass of the gate: the full <code>check</code> is."</dd>
+      <dt>Tip, full gate</dt><dd>"Ran everything. Its pass is the one that counts, and the one CI asks this node about."</dd>
+      <dt>On the page</dt><dd>A job's page has the room, so the tip's sentence is written out under the head, with the name of the full job a related run stands in for.</dd>
+      <dt>The name is no help</dt><dd>mulebox calls its related job <code>related</code>; example-app calls its own <code>quick</code>. The project picks the name, so the page cannot lean on it.</dd>
+      <dt>Not touched</dt><dd>The top panels, the three dots, the meters, the order of a row's facts, and every job that is neither (a <code>lint</code>, a <code>mulebox run</code>, a CI run): those stay exactly as today, with no mark.</dd>
+    </dl>
+  </section>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A mark beside the name</h3>
+      <p class="opt-idea">Right after the job's name, on cards, rows and the page: "Related, for check" or "Full gate", icon and word. One place to look, the same in every state.</p></div>
+    <dl class="facts">
+      <dt>Gain</dt><dd>One rule to learn and one small component. Works before a job has any result, so two running cards are already told apart.</dd>
+      <dt>Cost</dt><dd><b>A related run that passed still gets the green check and the word "Passed".</b> The mark sits a column away from it; down a long History the green column reads as a row of gate passes. This is the risk the task was opened for.</dd>
+    </dl>
+    <div data-opt="a"></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The result says it</h3>
+      <p class="opt-idea">No mark. The state's own word and icon change: a related run ends "Related passed" with a list-and-check in ink, never the green circle; a full check ends "Gate passed" with a green shield. While it runs or waits there is no result yet, so the card says it in words.</p></div>
+    <dl class="facts">
+      <dt>Gain</dt><dd>The green is kept for the gate alone. Down the status column a related pass cannot be taken for one, without reading anything.</dd>
+      <dt>Cost</dt><dd>Before the end the only sign is a few plain words among the card's facts: two running cards look alike. "Gate passed" also changes the look of every full check, the commonest row there is, and the wider words need a wider status column.</dd>
+    </dl>
+    <div data-opt="b"></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The mark until it ends, then the result</h3><span class="pick">Fable suggests</span>
+      <p class="opt-idea">Each part where it is strongest. Running and waiting jobs carry A's mark beside the name. When a related run ends, its result is B's: "Related passed" in ink, no green. A full check keeps today's green "Passed" and gets the "Full gate" mark beside its name, so the two together read as the gate's pass.</p></div>
+    <dl class="facts">
+      <dt>Why this one</dt><dd><b>The green check goes back to meaning one thing, and a job is told apart from its first second.</b> A full check's row changes by one quiet mark, not by a new result; only the related run, the one that can mislead, looks different.</dd>
+      <dt>Per part</dt><dd>Running card: A's mark. Waiting row: A's mark. Finished row: B's result for a related run, A's mark for a full check. Page head: both, and the sentence.</dd>
+      <dt>A failed related run</dt><dd>Stays the red circle: a failure is real whichever tests ran. Its word is "Related failed".</dd>
+      <dt>No test reached</dt><dd>A related run whose change reaches no test (verdict <code>unreached</code>) says "No test reached" with a list-and-dash, in place of a pass.</dd>
+      <dt>Cost</dt><dd>Two pieces to build, the mark and a second set of result words. The status column grows to fit "Related passed".</dd>
+    </dl>
+    <div data-opt="c"></div>
+  </section>
+</div>
+
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m9 12 2 2 4-4'/>",
+  "circle-x": "<circle cx='12' cy='12' r='10'/><path d='m15 9-6 6'/><path d='m9 9 6 6'/>",
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "list-filter": "<path d='M3 6h18'/><path d='M7 12h10'/><path d='M10 18h4'/>",
+  "list-check": "<path d='M11 18H3'/><path d='m15 18 2 2 4-4'/><path d='M16 12H3'/><path d='M16 6H3'/>",
+  "list-minus": "<path d='M11 12H3'/><path d='M16 6H3'/><path d='M16 18H3'/><path d='M21 12h-6'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+  "timer": "<line x1='10' x2='14' y1='2' y2='2'/><line x1='12' x2='15' y1='14' y2='11'/><circle cx='12' cy='14' r='8'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+};
+const icon = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+const TIP = {
+  related: (j) => `Ran only the tests this change reaches. Not a pass of the gate: the full ${j.narrows} is.`,
+  gate: () => "Ran everything. Its pass is the one that counts, and the one CI asks this node about.",
+};
+
+// The sample: two projects, each with a related job (named by the project) and its full check.
+const J = (project, job, narrows, branch, id, more) => ({ project, job, narrows, branch, id, scope: narrows ? "related" : "gate", ...more });
+const RUNNING = [
+  J("mulebox", "related", "check", "m33-12-scope-mark", "7d31", { t: "22s", usual: "48s", cores: 2.6, line: "tests/coordinator/test_views.py::test_scope_in_queue PASSED", ago: "1s" }),
+  J("example-app", "check", null, "fix/login-redirect", "7d2e", { t: "2m 10s", usual: "6m", cores: 5.8, pct: 38 }),
+];
+const WAITING = [
+  J("example-app", "quick", "check", "fix/login-redirect", "7d33", { pos: 1, starts: "4m", usual: "31s", waited: "12s" }),
+  J("mulebox", "check", null, "m33-12-scope-mark", "7d34", { pos: 2, starts: "4m", usual: "3m 50s", waited: "5s" }),
+];
+const DONE = [
+  J("mulebox", "related", "check", "m33-12-scope-mark", "7d29", { state: "passed", tests: "212 tests", took: "48s" }),
+  J("mulebox", "check", null, "m33-12-scope-mark", "7d2a", { state: "passed", tests: "7,997 tests", took: "3m 51s" }),
+  J("mulebox", "check", null, "queue-order", "7d21", { state: "failed", tests: "3 of 7,997 failed", took: "2m 12s" }),
+  J("example-app", "quick", "check", "fix/login-redirect", "7d1c", { state: "passed", tests: "64 tests", took: "31s" }),
+  J("example-app", "quick", "check", "docs/readme", "7d1a", { state: "unreached", tests: "no tests", took: "9s" }),
+  J("example-app", "quick", "check", "cart-totals", "7d17", { state: "failed", tests: "2 of 41 failed", took: "27s" }),
+  J("example-app", "check", null, "fix/login-redirect", "7d15", { state: "passed", tests: "1,230 tests", took: "6m 04s" }),
+  J("example-app", "check", null, "cart-totals", "7d12", { state: "failed", tests: "2 of 1,230 failed", took: "5m 40s" }),
+];
+const PAGES = [DONE[0], DONE[1], { ...RUNNING[0], state: "running" }];
+
+// ----- What each option changes -----
+const mark = (j) => (j.scope === "related"
+  ? `<span class="mark" title="${TIP.related(j)}">${icon("list-filter")}Related<span class="for">for <code>${j.narrows}</code></span></span>`
+  : `<span class="mark" title="${TIP.gate()}">${icon("shield-check")}Full gate</span>`);
+const said = (j) => `<span class="said" title="${j.scope === "related" ? TIP.related(j) : TIP.gate()}">${j.scope === "related" ? "related tests only" : "the full gate"}</span>`;
+
+// Whether a job shows the mark beside its name, in this option and this state.
+const marked = (opt, j, ended) => opt === "a" || (opt === "c" && !(ended && j.scope === "related"));
+
+// A state's icon, colour and word. A and a full check in C keep today's; B renames both kinds.
+const BASE = {
+  running: ["loader-circle", "c-running spin", "Running"], queued: ["clock", "c-queued", "Waiting"],
+  passed: ["circle-check", "c-passed", "Passed"], failed: ["circle-x", "c-failed", "Failed"], unreached: ["circle-check", "c-passed", "Passed"],
+};
+const RELATED = {
+  running: ["loader-circle", "c-running spin", "Running related tests"], queued: BASE.queued,
+  passed: ["list-check", "c-ink", "Related passed"], failed: ["circle-x", "c-failed", "Related failed"], unreached: ["list-minus", "c-ink", "No test reached"],
+};
+const GATE = { ...BASE, running: ["loader-circle", "c-running spin", "Running the gate"], passed: ["shield-check", "c-passed", "Gate passed"], failed: ["circle-x", "c-failed", "Gate failed"] };
+// C renames only a related run that has ended: until then its mark says it.
+const ENDED = new Set(["passed", "failed", "unreached"]);
+const look = (opt, j, state) => (opt === "a" || (opt === "c" && !ENDED.has(state)) ? BASE : j.scope === "related" ? RELATED : opt === "b" ? GATE : BASE)[state];
+function status(opt, j, state, { size = "", alone = false } = {}) {
+  const [name, tone, word] = look(opt, j, state);
+  const svg = icon(name, `${size} status ${tone}`.trim());
+  return alone ? svg.replace("aria-hidden=\"true\"", `role="img" aria-label="${word}"`) : `<span class="state">${svg}<span>${word}</span></span>`;
+}
+
+const jobName = (j) => `<a class="name" href="#">${j.project} <i>/</i> ${j.job}</a>`;
+const branch = (j) => `<span class="bit mono">${icon("git-branch")}${j.branch}</span>`;
+const id = (j) => `<span class="mono id">${j.id}</span>`;
+const source = `<span class="bit">${icon("laptop")}macOS</span>`;
+const dots = `<button type="button" class="ib" aria-label="More for this job">${icon("ellipsis", "")}</button>`;
+const meter = (name, v, text, est) => `<div class="meter-row"><span>${name}</span><div class="meter${est ? " est" : ""}" style="--v:${v}%"><i></i></div><span class="num">${text}</span></div>`;
+
+function card(opt, j) {
+  return `<article class="card">${status(opt, j, "running", { size: "l", alone: true })}
+    <div class="body">
+      <p class="title">${jobName(j)}${marked(opt, j) ? mark(j) : ""}</p>
+      <p class="bits">${branch(j)}${id(j)}</p>
+      <p class="bits">${source}<span>command</span>${opt === "b" ? said(j) : ""}<span class="num">${j.t} of usually ${j.usual}</span></p>
+      ${meter("Cores", j.cores / 8 * 100, j.cores.toFixed(1))}
+      ${j.pct ? meter("Progress", j.pct, `about ${j.pct}%`, true) : `<div class="out"><span>Output</span><code>${j.line}</code><span class="ago num">${j.ago} ago</span></div>`}
+    </div>
+    ${dots}
+  </article>`;
+}
+
+function waitRow(opt, j) {
+  return `<li class="wait"><span class="pos">${j.pos}</span>
+    <div class="main">${jobName(j)}${marked(opt, j) ? mark(j) : ""}${branch(j)}<span class="bits">${source}</span>${opt === "b" ? said(j) : ""}</div>
+    <div class="side"><span class="num">starts in about <b class="c-ink">${j.starts}</b></span>
+      <span class="bit num">${icon("timer")}<span class="fold">usually</span> <b>${j.usual}</b></span>
+      <span class="num"><span class="fold">waiting</span> ${j.waited}</span></div>
+    ${dots}</li>`;
+}
+
+function doneRow(opt, j) {
+  return `<li class="done">${status(opt, j, j.state)}
+    <div class="main">${jobName(j)}${marked(opt, j, true) ? mark(j) : ""}${branch(j)}${id(j)}<span class="bits">${source}</span></div>
+    <span class="side num"><span>${j.tests}</span><span>build-1</span><span class="took">${j.took}</span></span></li>`;
+}
+
+// The sentence under a page's head: the tip written out.
+function sentence(j, state) {
+  if (j.scope === "gate") return `<b>The full gate.</b> Everything ran, ${j.tests}. This pass is the one that counts for these files, and the one CI asks this node about.`;
+  if (state === "running") return `<b>Related tests only.</b> It runs the tests this change reaches, standing in for <code>${j.narrows}</code> while the work goes on. Whatever it ends as, the gate is still the full <code>mulebox check</code>.`;
+  return `<b>Related tests only.</b> The ${j.tests} this change reaches ran, standing in for <code>${j.narrows}</code>. Not a pass of the gate: run the full <code>mulebox check</code> before this counts.`;
+}
+function head(opt, j) {
+  const state = j.state ?? "running";
+  return `<div class="head"><div class="top">${status(opt, j, state, { size: "l" })}<h5>${j.project} <i>/</i> ${j.job}</h5>${marked(opt, j, state !== "running") ? mark(j) : ""}</div>
+    <p>${sentence(j, state)}</p>
+    <p class="bits">${branch(j)}${id(j)}${source}<span class="bit">${icon("server")}build-1</span><span class="num">started 14:02:${j.id === "7d29" ? "11" : "58"}</span>${j.took ? `<span class="num">took ${j.took}</span>` : ""}</p></div>`;
+}
+
+function board(opt, phone) {
+  const done = phone ? [DONE[0], DONE[1], DONE[4], DONE[5]] : DONE;
+  const pages = phone ? PAGES.slice(0, 2) : PAGES;
+  return `<div class="frame${opt === "a" ? "" : " wide-status"}">
+    <div class="panel"><div class="jobs">
+      <div><h4>Running</h4><div class="cards">${(phone ? RUNNING.slice(0, 1) : RUNNING).map((j) => card(opt, j)).join("")}</div></div>
+      <div><h4>Waiting</h4><ol class="rows">${WAITING.map((j) => waitRow(opt, j)).join("")}</ol></div>
+    </div></div>
+    <div class="panel"><h4>Recent</h4><ol class="rows">${done.map((j) => doneRow(opt, j)).join("")}</ol></div>
+    <div class="panel"><h4>The head of a job's page${phone ? "" : ", three jobs"}</h4>${pages.map((j) => head(opt, j)).join("")}</div>
+  </div>`;
+}
+
+for (const box of document.querySelectorAll("[data-opt]")) {
+  const opt = box.dataset.opt;
+  box.innerHTML = `<figure class="shot"><figcaption><b>Desktop, a 1432 px page.</b> The Jobs box with running cards and waiting rows, finished rows, and the head of three job pages.</figcaption>${board(opt, false)}</figure>
+    <figure class="shot phone"><figcaption><b>Phone, 390 px.</b></figcaption>${board(opt, true)}</figure>`;
+}
+
+const root = document.documentElement, theme = document.getElementById("theme");
+const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+say();
+</script>
+</body>
+</html>

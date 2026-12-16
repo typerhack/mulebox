@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.131.2 - 2026-12-16 - patch
+- mockups for M33.12, related or full on the card (design-system/m33/related-full.html): A, a mark beside the name; B, the result says it; C, the mark until it ends, then the result (Fable suggests); each on running and waiting cards, finished rows and the job page, at 1432 px and 390 px, dark and light
+
 ## 1.131.1 - 2026-12-16 - patch
 - time saved, seen on the real node: the yes answers given before 1.131.0 kept no usual length and read "about 0s"; they now take the job's usual length today, and a total with no length known says so in words (`mulebox stats`, the band)
 
