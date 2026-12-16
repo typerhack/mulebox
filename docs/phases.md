@@ -832,6 +832,19 @@ work); M33.4 also asks Sol.
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [x] M33.11 One place for settings (2026-12-16, 1.133.1)
 - [x] M33.12 Related or full, on the card (2026-12-16, 1.132.0)
+- [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
+      and print a line only every minute or two, so a card looks dead and feels stuck though the
+      job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of
+      the job's own moves (its CPU, its containers' traffic, its reads and writes: "Quiet, still
+      working: reading and writing 3.1 MB/s"), or that this quiet is usual for the stage from 3 or
+      more passed runs (a new figure per stage, the longest gap between lines: "Quiet 1m 10s.
+      Usual here: up to 2m 30s between lines"); "Looks stuck" then follows that usual gap. A
+      runner's progress dots (PHPUnit, Pest, pytest) counted as tests passed so far. Never a bare
+      "Working"; nothing while output is fresh, a progress bar shows, evidence is missing or
+      another verdict applies; the same words in `status` and `--json`. Fable's and Astra's
+      opinions taken (2026-12-16); mockups of both places (the card's foot with the verdicts, or a
+      line under Output) first. Done when: on the deployed dashboard in Edge a real quiet stage
+      says why it is fine, and a really stuck job still says "Looks stuck".
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores
