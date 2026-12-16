@@ -210,6 +210,15 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 - **Who**: the owner (`mulebox setup <node> --when-idle`); the project's workflow, on the user's
   yes.
 
+### `mulebox passed` on an isolated runner: `no, the runner names no project`
+- **Why**: a sealed runner's `mulebox-gate` job is answered only for the project the owner named
+  for that runner (1.130.0); its metadata holds the repository, not the project's name.
+- **Confirm**: the `mulebox-gate` job's log; on the node, `mulebox runner list` shows the runner
+  `isolated`.
+- **Fix**: `mulebox runner caches <runner> --project <project>` on the node, with the name in
+  the project's `.mulebox.yml`. On an isolated runner it names the project only.
+- **Who**: the owner.
+
 ### A GitHub job in a slot shows no progress
 - **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
   list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.
@@ -375,6 +384,14 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   interrupts running jobs; [install.md, Restarting the services](install.md#restarting-the-services)).
 - **Fix**: run it again once.
 - **Who**: you.
+
+### `interrupted in 2h 02m` for a job that ran seconds, after a power cut
+- **Why**: before 1.130.4, a job whose node lost power was ended when the coordinator noticed,
+  hours later when the power came back, so its time counted the whole outage.
+- **Confirm**: `mulebox status <job-id>`; `uptime` on the node shows the boot after the cut.
+- **Fix**: none needed from 1.130.4: such a job ends when its worker was last heard. Older
+  records keep their long times.
+- **Who**: nobody; the owner upgrades the node (`mulebox setup <node> --when-idle`).
 
 ### Exit 76, `stopped: stuck`
 - **Why**: the job did nothing and nobody answered its question. It says nothing about the code.
