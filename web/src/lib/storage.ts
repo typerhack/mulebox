@@ -166,10 +166,11 @@ export const TRIGGERS: Record<Trigger, string> = {
 
 // What goes next on its own, soonest first: the list behind "Show". With `body`, less what the
 // viewer kept since the report was made (a project, or a branch), so a keep shows at once.
+// A retired project's folders are its cleanup's, never listed here, also from a measurement taken before it.
 export function goingNext(report: Report, body?: StorageBody | null): CouldGo[] {
   const all = report.projects.flatMap((p) => p.folders.map((f) => ({ ...f, project: p.project })));
   const due = (f: Folder) => (f.fate === "remove" ? -1 : f.removed_in ?? Infinity);
-  return all.filter((f) => (f.fate === "remove" || f.fate === "stays")
+  return all.filter((f) => (f.fate === "remove" || f.fate === "stays") && !retiredHere(body, f.project)
     && !(body && (keptProject(body, f.project) || keptBranch(body, f.project, branchOf(body, f.project, f.folder)))))
     .sort((a, b) => due(a) - due(b));
 }

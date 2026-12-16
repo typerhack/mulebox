@@ -2106,6 +2106,45 @@ Open tasks in [phases.md](phases.md).
       Done 2026-12-12 (1.109.3): on the deployed dashboard in Edge, each tab (Overview, Projects,
       Caches and tools, Docker, History) opened in one click with its own address, and each part of
       the legend led to its tab.
+- [x] M33.4 Retired projects: a project the owner no longer watches (examples, drills, finished
+      work) keeps its record but leaves the everyday views: Usage, Storage's lists, Statistics,
+      the Order window, the filters and pickers. Retired by the owner or an agent (`mulebox
+      project retire`, from the dashboard), or by itself after a time without jobs the owner sets
+      (such as 15 or 30 days; off by default); a new job brings it back by itself. A Retired page
+      lists them, with when and why, and brings one back. Retiring frees its space (the user's
+      decision, 2026-12-09): its branch folders, its own caches and images and its kept files go,
+      the job history and logs stay; the Retired page says what was freed, and a project brought
+      back starts cold. To decide in the design: what counts as its own (a cache shared with
+      another project stays), what agents see.
+      Fable's and Sol's opinions first.
+      The owner on the mockups (2026-12-13, design-system/m33/retired.html): no view of its own
+      for retired projects; not one option but a mix of them: a Retired tab on Storage, a Retire
+      button in front of a project's rows on Usage (and wherever a project is listed, such as
+      History), the confirmation and the automatic retiring as drawn. To build after M33.11, so
+      its settings land there. Done when: on the deployed dashboard the example and drill
+      projects are retired, gone from Usage, Storage and the Order window, their space freed and
+      listed on the Retired page, and a job from one brings it back.
+      Mockups 2026-12-13 (1.117.2): design-system/m33/retired.html, Fable's pick A (a part of
+      Storage). Decided 2026-12-13 (the owner): agents may retire projects too (`mulebox
+      project retire`). Picked 2026-12-15 (the user): A, Fable's design, and also a page of its own
+      for retired projects, where the owner sees the history of the ones retired long ago and
+      brings one back (the actions stay where A puts them too). Astra's opinion 2026-12-16 (in
+      place of Sol, the owner's rule): retiring is a decision that can be undone, the cleanup
+      of its own files is not; refused while a job of it runs, waits or is paused anywhere, or a
+      hold or pin keeps it; cleanup tracked per node, an offline node's pending, and a project
+      brought back is never touched by a late cleanup (a generation per retirement); automatic
+      retiring last, from the last job on any node, with three days' warning. Decided the same
+      day (the owner): images stay for now (mulebox cannot yet prove an image is one project's
+      own); an agent retires alone when all that goes can be made again, and asks the owner
+      first when kept files would go. Built 2026-12-16 (1.135.0), with tests (design.md, Retired
+      projects): two reviews by Astra fixed; seen in Edge against the dev server's `retired`
+      scene. Open: the done-when.
+      Done 2026-12-16 (1.137.1) on the real node, the owner's yes: 99 example and drill projects
+      retired (robin, secret-client-portal and mulebox-setup-check kept), about 31 MB freed, their
+      node cleanup done for all 99; in Edge gone from Usage and its filter, Storage's Projects and
+      the Order window's Projects, 99 under Retired; a job of drill-line brought it back cold and
+      it was retired again. Found there and fixed 1.137.1: Storage's Going next and its Run now
+      line still listed a retired project's folders from a measurement taken before it.
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (the user, 2026-12-11). In the Order
       window's levels, the GitHub row ("Every GitHub run against jobs from dev machines") is
       squeezed by its High, Normal, Low marks so the name breaks inside a word ("ru" / "n"); the

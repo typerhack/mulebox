@@ -6,7 +6,7 @@ import { ChevronRight, Folder, History, Layers, Package, Workflow, Wrench, type 
 import type { ReactNode } from "react";
 
 import { ago, bytes, plural } from "../../lib/format";
-import { branchOf, fateText, goingNext, parts, type Report, type StorageBody, type Sweep } from "../../lib/storage";
+import { branchOf, fateText, goingNext, parts, retiredHere, type Report, type StorageBody, type Sweep } from "../../lib/storage";
 import { storageQuestions } from "../../lib/storageQuestions";
 import { storageHref, type StorageTab } from "../../lib/storageTabs";
 import { useAsksBody } from "../../state/asks";
@@ -35,7 +35,7 @@ interface Line { tab: StorageTab; icon: LucideIcon; name: string; size: number |
 
 function lines(body: StorageBody, report: Report, sweeps: Sweep[], changes: number | null, now: number): Line[] {
   const size = Object.fromEntries(parts(report).map((part) => [part.key, part.size]));
-  const shown = report.projects.filter((p) => p.folders.length || p.home);
+  const shown = report.projects.filter((p) => (p.folders.length || p.home) && !retiredHere(body, p.project));
   const folders = shown.reduce((a, p) => a + p.folders.length, 0);
   const due = goingNext(report, body).filter((f) => f.fate === "remove").length;
   const goes = !due ? "" : report.policy.auto_clean === false ? `; ${plural(due, "folder")} would go, with the cleanup on`
