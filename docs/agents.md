@@ -258,6 +258,12 @@ is there or not.
   warning, and `mulebox status` a line; `moving` says it works again. It stops nothing. For
   `asking` and `stuck`, read `mulebox logs <job-id>`, then cancel it or keep waiting; never send
   the same job again while it runs.
+- **A quiet job that is fine says so.** After 30 s without output, `mulebox status`, a check-in
+  and `--json` give `quiet_working` ("Quiet, still working: ... reading and writing 3.1 MB/s",
+  when the job's own CPU, reads and writes or services moved just now) or `quiet_usual` ("Quiet,
+  as usual", when its passed runs were as quiet in that stage; that stage then looks stuck only at
+  twice that quiet). Leave such a job running. A line of a test runner's dots is never its
+  `last_line`; its dots are counted as tests passed so far.
 - **A queued job is never stopped, and a job goes on if its client goes away**, however that
   happens. Ctrl-C and `mulebox cancel` stop it.
 - **Three ways to wait:** follow it (`mulebox check`, or `mulebox events --job <job-id> --json`), be

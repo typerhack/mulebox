@@ -39,3 +39,13 @@ def test_status_shows_it_only_when_it_is_not_working():
     assert stuck_lines.status_line(JOB, STUCK).startswith("  stuck (after 2m 00s with nothing")
     lines = attention.status_lines({"job_id": JOB, "looks": STUCK})
     assert any("Looks stuck" in line for line in lines)
+
+
+def test_a_calm_verdict_says_it_works_and_never_how_to_stop_it():
+    calm = {"verdict": "quiet_working", "limit_s": 120,
+            "text": "Quiet, still working: no output for 45s, and reading and writing 3.1 MB/s."}
+    line = stuck_lines.status_line(JOB, calm)
+    assert line.startswith("  quiet_working: job ") and "let it run" in line
+    assert "cancel" not in line and "nothing moving" not in line
+    check_in = {"elapsed_s": 300, "stage": "command", "looks": calm}
+    assert "Quiet, still working" in attention.check_in_line(JOB, check_in)

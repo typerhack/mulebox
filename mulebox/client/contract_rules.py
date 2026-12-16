@@ -18,7 +18,9 @@ TIME_LIMITS = (
     "evidence; slow (only a slow download or a trickle of data moves) and waiting (its last line "
     "says it waits) go on by themselves; asking (its last line wants input it never gets) and "
     "stuck do not: read mulebox logs <job-id>, then cancel it or keep waiting, and never send "
-    "the same job again while it runs; it is a hint and stops nothing",
+    "the same job again while it runs; it is a hint and stops nothing; quiet_working (its own "
+    "CPU, reads and writes or services moved just now) and quiet_usual (its passed runs were as "
+    "quiet in that stage) say a quiet job is fine: never cancel it for its quiet",
     "mulebox status shows the activity and any waiting question at any time",
     "any mulebox command in the project prints waiting questions and the results of jobs that "
     "finished while you were away, on stderr; --json stays clean; mulebox contract does not, as "

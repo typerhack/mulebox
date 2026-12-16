@@ -121,7 +121,8 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
 
     last: tuple[str, int | None, str | None] | None = None
     with store.read() as conn:
-        teller = stuck_notices.Teller(attendance.read_limits(conn))
+        typical = usual.for_job(conn, found)
+        teller = stuck_notices.Teller(attendance.read_limits(conn), typical)
     mover = progress.Teller()
     checked_in = 0
     stage_seq: int | None = None
@@ -150,9 +151,11 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
             checked_in = number
             with store.read() as conn:
                 rows = steps.for_job(conn, job_id)
-                moved = progress.for_job(conn, job, rows, now)
+                moved = progress.for_job(conn, job, rows, now, typical)
+            seen = attendance.looks(job, rows, now, teller.limits, typical, moved)
             send(MessageType.STATUS_OK, status_body(job, check_in={
-                **attendance.activity(job, rows, now, moved), "number": number}))
+                **attendance.activity(job, rows, now, moved), "number": number,
+                **({"looks": seen} if seen and seen["verdict"] != "working" else {})}))
         if not with_log and job["state"] != JobState.FINISHED:
             with store.read() as conn:
                 rows = steps.for_job(conn, job_id)

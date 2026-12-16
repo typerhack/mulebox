@@ -291,7 +291,13 @@ Drawn in the specimen, in both themes:
   ellipsis) and how long ago, counting up each second. A line under 10 s old has a cursor
   blinking after it: a thin line in `--accent` (teal, thin and the owner's choice, 2026-12-16); from 30 s on the line takes `--text-3` and the age
   `--text-2`. On a card under 27.5rem wide the line takes a row of its own and wraps. A count with
-  no total keeps its line and has the Output row too. A boosted job whose node has a core free
+  no total keeps its line and has the Output row too. While a calm verdict holds ("Quiet, as
+  usual", "Quiet, still working", below) the line keeps its ink: dimming says fading, the
+  opposite of what the foot says. A line made only of a test runner's progress characters
+  (PHPUnit's, Pest's or pytest's dots, perhaps with a count) is never the Output line: the
+  worker counts the dots, and while only dots come it sends no line, so the row is hidden and
+  an older line never takes their age; the count line above says what they mean, "About 120 tests passed so far, counted from the
+  runner's dots" (M33.13). A boosted job whose node has a core free
   says above it, with the zap: "Boosted, using what it asks", its cores of the node's, "with
   cores free beside it" (`web/src/features/jobs/OutputRow.tsx`).
 - Warning strip (amber) and danger strip (red), each with its fix.
@@ -320,11 +326,21 @@ Drawn in the specimen, in both themes:
   level's colour, its name in words and one figure: `snail` in `--status-warning` for "Slow
   download" with the rate, `hourglass` in `--status-queued` for "Waiting on purpose",
   `text-cursor-input` and `octagon-alert` in `--status-danger` for "Asks for input" and "Looks
-  stuck", each with how long the job has been quiet, counting on. A working job shows nothing,
+  stuck", each with how long the job has been quiet, counting on. A quiet job that is fine has
+  the same line in ink (the owner's pick, 2026-12-16, placement 1 of
+  [design-system/m33/quiet-working.html](design-system/m33/quiet-working.html); M33.13): `activity`
+  for "Quiet, still working" with what of its own moves ("reading and writing 3.1 MB/s"),
+  `timer` for "Quiet, as usual" with how long and the stage's usual ("1m 10s, up to 2m 30s is
+  usual here"); outline icons in `--text-2`, the label in regular weight, no colour, so from
+  fine to stuck only this line changes, to red and bold. It opens like the others. Never a bare
+  "Working": nothing while output is fresh (under 30 s), a progress bar or download meter shows,
+  or nothing proves it; the page drops a calm verdict when its evidence ends (`holds_until`) or
+  while it does not hear the node. A working job shows nothing,
   and the state icon keeps turning, as the job still runs. The line is a button (28px, 44px on
   touch): pressed, it opens in place to the coordinator's sentence, "Open its log" and, where
   the page has controls, the two-step "Cancel job". On the job's page the same verdict is a
-  strip under the header, in the danger, warning or plain colours of its level, with "Go to its
+  strip under the header, in the danger, warning or plain colours of its level (plain for the
+  calm ones, their label in regular weight), with "Go to its
   last line" (`web/src/features/jobs/LooksLine.tsx`, `web/src/features/job/LooksNote.tsx`).
 - The tests a finished job ran (the user's pick of three, 2026-11-15;
   [design-system/tests/](design-system/tests/index.html), option B; design.md, Proof that tests

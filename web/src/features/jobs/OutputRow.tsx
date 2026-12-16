@@ -1,24 +1,28 @@
 // A running card with no progress bar says the job is alive (M33.9, the user's pick: option A of
 // docs/design-system/m33/live-card.html): under Cores, in the meters' three columns, "Output",
 // the last line it printed and how long ago, counting up once a second. A fresh line has a
-// cursor blinking after it; a quiet one dims. A boosted job using little while its node has
+// cursor blinking after it; a quiet one dims, unless the card's foot says its quiet is fine
+// (a calm verdict, M33.13). A boosted job using little while its node has
 // cores free says so above it, so a low figure is not read as a boost doing nothing (M16.14).
 
 import { Zap } from "lucide-react";
 
 import { coresText } from "../../lib/doing";
+import { isCalm } from "../../lib/looks";
 import { boostedLittle, freeCores, outputView } from "../../lib/output";
 import { progressView } from "../../lib/progress";
 import type { Job } from "../../lib/types";
 import { useMachines, useNodeNow } from "../../state/live";
 import { cx } from "../../ui/cx";
+import { useLooks } from "./LooksLine";
 
 export function OutputRow({ job, cores }: { job: Job; cores: number | null | undefined }) {
   const now = useNodeNow();  // the node's clock, never this machine's
   const machine = (useMachines()?.machines ?? []).find((m) => m.name === job.worker);
+  const calm = isCalm(useLooks(job));
   const doing = job.doing;
   if (!doing || progressView(doing.progress, doing.stage)) return null;
-  const view = outputView(doing, now);
+  const view = outputView(doing, now, calm);
   const little = boostedLittle(job.boost, freeCores(cores, machine?.cpu_pct));
   return (
     <>

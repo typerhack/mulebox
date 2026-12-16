@@ -12,7 +12,13 @@ reading into a percentage (common/progress.py), as only it knows the job's histo
 - `seen`: per runner, tests whose own line has come (cargo's `test x ... ok`, pytest's `-v`
   `::test PASSED`, Go's `--- PASS:`, XCTest's `Test Case '...' passed`, Playwright's list
   lines), or a test file's count as it ends (vitest's `✓ a.test.ts (6 tests)`), for comparing
-  with the count of the last passing run.
+  with the count of the last passing run. A line of a runner's progress characters alone
+  (`progress_only`: PHPUnit's, Pest's or pytest's dots, a character per test) adds its dots, the
+  tests that passed: `phpunit` when it ends in PHPUnit's count (`  63 / 120 ( 52%)`, also its
+  `counter`), `pytest` when it ends in its percentage, else `dots`. With no count of its own, a
+  line is read so only while a runner is known to run (its banner came, or a reading of its) and
+  with at least MIN_DOTS characters, so a shell's `...` or `END.` stays plain output. `line`
+  says whether the line was one: such a line is never shown as a job's last line (M33.13).
 - `runner`: the runner whose line came last, so a gate running two suites is read for the one
   running now.
 
@@ -31,7 +37,7 @@ MAX_NAME = 40
 MAX_COUNT = 10_000_000
 # runners: test_counts.py's names, so a count compares with the last pass's
 WHOLE_RUN = ("pytest", "playwright")  # whose counter covers the whole run
-SEEN = ("cargo", "pytest", "go", "xctest", "playwright", "vitest")
+SEEN = ("cargo", "pytest", "go", "xctest", "playwright", "vitest", "phpunit", "dots")
 
 _PYTEST_PCT = re.compile(r"\S.*\s\[\s?(\d{1,3})%\]\s*$|\[gw\d+\] \[\s?(\d{1,3})%\] ")  # or xdist
 _PYTEST_TEST = re.compile(r"::\S+ (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
@@ -43,6 +49,32 @@ _XC_TEST = re.compile(r"^Test Case '.+' (passed|failed|skipped)")
 # vitest's line for a test file that ended: mark, its project's label if any, the file, the count
 _VITEST_FILE = re.compile(r"^\s?[✓×↓❯]\s+(?:\S+\s+)?\S+\.(?:test|spec)\.[cm]?[jt]sx?\s+"
                           r"\((\d+) tests?\b")
+# a runner's progress characters alone, one per test (PHPUnit and Pest: . F E W S R I D N !;
+# pytest: . F E s x X), perhaps with PHPUnit's count or pytest's percentage at the end
+_DOTS = re.compile(r"^\s*([.FEWSRIDNsxX!]+)\s*"
+                   r"(?:(\d+)\s*/\s*(\d+)\s*\(\s*\d{1,3}%\)|(\[\s?\d{1,3}%\]))?\s*$")
+MIN_DOTS = 5  # with no count of the runner's own, a shorter run ("...", "END.") is plain output
+# a test runner starting: PHPUnit's banner, Pest's, pytest's session line
+_RUNNER_START = re.compile(r"^(?:PHPUnit \d+\.\d+|\s*Pest(?:PHP)?\b|=+ test session starts =+$)")
+
+
+def _dots(line: str, known: bool) -> re.Match[str] | None:
+    """The line as a test runner's progress characters, None when it may be anything else. One
+    ending in the runner's own count is; a bare run of them only while a runner is known to run
+    (`known`), with at least MIN_DOTS of them and a dot among them."""
+    match = _DOTS.match(line)
+    if match is None:
+        return None
+    if match[2] or match[4]:
+        return match
+    chars = match[1]
+    return match if known and len(chars) >= MIN_DOTS and "." in chars else None
+
+
+def progress_only(raw: str, known: bool) -> bool:
+    """Whether a line is only a runner's progress characters, never a job's last line. `known`:
+    a test runner is known to run (its banner or a reading of its came)."""
+    return _dots(test_counts.plain(raw), known) is not None
 
 
 class ProgressLines:
@@ -56,6 +88,7 @@ class ProgressLines:
         self.runner: str | None = None
         self.announced = 0
         self._pw_total: int | None = None
+        self._started = False  # a test runner's banner came
 
     def step(self, stage: str | None) -> None:
         """The stage the next lines belong to; a new one forgets the last one's readings."""
@@ -63,12 +96,23 @@ class ProgressLines:
             self._stage = stage
             self._reset()
 
-    def line(self, raw: str) -> None:
+    @property
+    def known(self) -> bool:
+        """Whether a test runner is known to run in this stage."""
+        return self._started or self.runner is not None
+
+    def line(self, raw: str) -> bool:
+        """Read one line; True when it is only a runner's progress characters (never shown)."""
         line = test_counts.plain(raw)
+        if _RUNNER_START.match(line):
+            self._started = True
         if match := _PYTEST_PCT.match(line):
             self.counter = {"runner": "pytest", "done": min(100, int(match[1] or match[2])),
                             "total": 100}
             self.runner = "pytest"
+        if match := _dots(line, self.known):
+            self._dot_line(match)
+            return True
         if match := _PW_LINE.match(line):
             self._count("playwright", int(match[1]), int(match[2]))
         elif match := test_counts.PW_START.match(line):
@@ -88,6 +132,15 @@ class ProgressLines:
             self._saw("xctest")
         elif match := _VITEST_FILE.match(line):
             self._saw("vitest", int(match[1]))
+        return False
+
+    def _dot_line(self, match: re.Match[str]) -> None:
+        """PHPUnit's line ends in its count of the whole run, pytest's in its percentage (its
+        counter, read above); Pest's compact dots have none."""
+        runner = "phpunit" if match[2] else "pytest" if match[4] else "dots"
+        if match[2]:
+            self._count(runner, int(match[2]), int(match[3]))
+        self._saw(runner, match[1].count("."))
 
     def _count(self, runner: str, done: int, total: int) -> None:
         if 0 < total and 0 <= done <= total:

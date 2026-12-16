@@ -62,7 +62,11 @@ it needs no sign-in, and its controls are not gated.
 
 A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its
 processes read and write, its services and its downloads. Its card says which it is: a slow
-download, waiting on purpose, asking for input it will never get, or stuck. The size the Usage page
+download, waiting on purpose, asking for input it will never get, or stuck. A quiet job that is
+fine says so on the same line, in ink: "Quiet, still working" with what of its own moves, or
+"Quiet, as usual" when its passed runs were as quiet in that stage; its Output row then keeps its
+ink. A line of a test runner's dots is never shown as the Output line: the card counts them as
+tests passed so far. The size the Usage page
 suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
 Room for you panel of a node's settings (Settings, Nodes) or with `mulebox machine config`.
 

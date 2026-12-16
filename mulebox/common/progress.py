@@ -38,7 +38,8 @@ from mulebox.common.status import number
 MIN_RUNS = 3  # as coordinator/usual.py: fewer say too little
 MOST = 99  # while it runs, an estimate is never done
 NAMES = {"pytest": "pytest", "playwright": "Playwright", "cargo": "cargo", "go": "go test",
-         "xctest": "XCTest", "vitest": "vitest"}
+         "xctest": "XCTest", "vitest": "vitest", "phpunit": "PHPUnit",
+         "dots": "the runner's dots"}
 SOURCES = ("counter", "tests", "stages", "count")
 
 
@@ -128,6 +129,10 @@ def _count(reading: dict[str, Any]) -> dict[str, Any] | None:
     seen = (reading.get("seen") or {}).get(runner)
     if not runner or not isinstance(seen, int) or seen <= 0:
         return None
+    if runner == "dots":  # a dot is a test that passed (common/progress_lines.py)
+        return {"pct": None, "source": "count", "runner": runner, "done": seen, "total": None,
+                "text": f"about {seen} tests passed so far (counted from the runner's dots; "
+                        "nothing earlier to measure against, so no percentage)"}
     return {"pct": None, "source": "count", "runner": runner, "done": seen, "total": None,
             "text": f"{seen} tests so far ({_name(runner)}; nothing earlier to measure "
                     "against, so no percentage)"}

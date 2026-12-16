@@ -10,6 +10,11 @@
 `compute_idle_s` is the same without the bytes the job's own processes read and write
 (`io_kib_s`), so a job moving only a trickle of bytes can be told apart (common/stuck.py).
 
+`moved` is which of the job's own signals moved last (job_meter.py), with its figure and
+`ago_s`, the seconds since; null until anything moved. Only the job's own: never the machine's
+CPU or network, never a process that is merely alive. The coordinator lets it expire
+(common/quiet_verdicts.py), so a stale reading never says a quiet job works.
+
 `idle_s` is null whenever part of this is unknown: no reading of the job's unit, its containers
 not known yet, or the `images` stage, which is often quiet and can spend its CPU on a build with
 no output. Null is never read as idle (coordinator/attendance.py).
@@ -104,7 +109,10 @@ def report(machine: MachineMeter, job: JobMeter, started_at: float, output_at: f
         idle = round(min(output_idle, now - job.busy_at), 1)
     if job.cpu_busy_at is not None and stage != IMAGES:
         compute_idle = round(min(output_idle, now - job.cpu_busy_at), 1)
-    return {"output_idle_s": round(output_idle, 1), "idle_s": idle,
+    moved = None
+    if job.moved is not None and job.moved_at is not None and stage != IMAGES:
+        moved = {**job.moved, "ago_s": round(max(0.0, now - job.moved_at), 1)}
+    return {"output_idle_s": round(output_idle, 1), "idle_s": idle, "moved": moved,
             "compute_idle_s": compute_idle, "job_cpu_pct": job.cpu_pct,
             "io_kib_s": job.io_kib_s, "cpu_pct": machine.cpu_pct,
             "net_kib_s": machine.net_kib_s, "last_line": last_line,

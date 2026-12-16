@@ -1,6 +1,8 @@
 // What a running card with no progress bar says about its output (M33.9, option A of
 // docs/design-system/m33/live-card.html): the last line and how long ago it came. A line within
-// FRESH_S is fresh (a cursor blinks after it); from QUIET_S on it dims, as the job has gone quiet.
+// FRESH_S is fresh (a cursor blinks after it); from QUIET_S on it dims, as the job has gone quiet,
+// unless a calm verdict holds (`calm`, M33.13): the job is fine, so its line keeps its ink. A line
+// of a runner's dots never comes here: the worker counts them and sends the last other line.
 // A boosted job using little while cores sit free says why, so a low figure is not read as a
 // boost that does nothing (M16.14).
 
@@ -18,12 +20,12 @@ export interface OutputView {
   old: boolean;
 }
 
-export function outputView(doing: Doing | null | undefined, now: number): OutputView | null {
+export function outputView(doing: Doing | null | undefined, now: number, calm = false): OutputView | null {
   const line = doing?.last_line?.trim();
   const at = doing?.output_at;
   if (!line || typeof at !== "number") return null;
   const age = Math.max(0, now - at);
-  return { line, ago: `${duration(age)} ago`, fresh: age < FRESH_S, old: age >= QUIET_S };
+  return { line, ago: `${duration(age)} ago`, fresh: age < FRESH_S, old: age >= QUIET_S && !calm };
 }
 
 // Cores free on the job's node, from the node's CPU in percent of the whole machine; null when

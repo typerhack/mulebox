@@ -22,6 +22,9 @@ Verdicts, in the order they are tried:
   delay). Past WAITING_FOR times the limit with nothing since, it is `stuck`.
 - `stuck`: nothing moved for the limit, and the log gives no reason.
 - `slow`: something moves, but only a download or data below SLOW_BYTES_S.
+- `quiet_working`, `quiet_usual`: quiet for a while, with evidence that it is fine
+  (common/quiet_verdicts.py). With the stage's usual quiet known, the limit for the three above
+  is twice that quiet when it is longer than the node's (`quiet_verdicts.stuck_limit`).
 - `working`: anything else.
 
 `text` is the sentence the CLI prints and the dashboard shows, so both say the same.
@@ -32,14 +35,16 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from mulebox.common import quiet_verdicts
 from mulebox.common.units import duration, rate, size
 
 STUCK_AFTER_MIN = 2  # the node's default; a project may raise it, never lower it
 SLOW_BYTES_S = 50 * 1000.0
 BOTH_WAYS = 2.0  # a download is read from its socket and written to its file
 WAITING_FOR = 5  # times the limit a job that said it waits may stay still before it is stuck
-VERDICTS = ("working", "slow", "waiting", "asking", "stuck")
+VERDICTS = ("working", "slow", "waiting", "asking", "stuck", *quiet_verdicts.FINE)
 QUIET = ("waiting", "asking", "stuck")  # nothing moved: these have `since`
+FINE = ("working", *quiet_verdicts.FINE)  # nothing to look at
 
 _ASKING = re.compile(
     r"(\[\s*(y/n|y/N|Y/n|yes/no)\s*\]|\(\s*(y/n|yes/no)\s*\))\s*[:?]?\s*$"
@@ -120,15 +125,19 @@ def _quiet(report: dict[str, Any], idle: float, stage: str | None, limit: float
 
 
 def verdict(job: dict[str, Any], report: dict[str, Any] | None, stage: str | None,
-            limit_s: float, now: float) -> dict[str, Any] | None:
+            limit_s: float, now: float, typical: dict[str, Any] | None = None,
+            progress: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """The verdict of a running agent job, or None when there is none to give: not running,
-    paused, cancelled, a GitHub run, or no reading yet. `since` is when it went still."""
+    paused, cancelled, a GitHub run, or no reading yet. `since` is when it went still.
+    `typical` is usual.py's for the job (its stages' usual quiet), `progress` progress.py's."""
     if (job.get("kind") != "job" or job.get("state") not in ("starting", "running")
             or job.get("paused") or job.get("cancel_requested") or not report):
         return None
     at = _number(report.get("at"))
     age = max(0.0, now - at) if at is not None else 0.0
     idle, compute_idle = _aged(report, "idle_s", age), _aged(report, "compute_idle_s", age)
+    gap = quiet_verdicts.usual_gap(typical, stage)
+    limit_s = quiet_verdicts.stuck_limit(limit_s, gap)
     found: dict[str, Any] | None
     if idle is not None and idle >= limit_s:
         found = {**_quiet(report, idle, stage, limit_s), "since": round(now - idle, 1),
@@ -138,6 +147,7 @@ def verdict(job: dict[str, Any], report: dict[str, Any] | None, stage: str | Non
         if found is None:
             if idle is None:
                 return None  # cannot tell, and nothing says slow
-            found = {"verdict": "working", "text": ""}
+            found = (quiet_verdicts.calm(report, age, stage, gap, progress, now)
+                     or {"verdict": "working", "text": ""})
     return {**found, "stage": stage, "last_line": report.get("last_line"),
             "limit_s": limit_s}

@@ -540,6 +540,41 @@ dashboard. It is a judgement with its evidence, and stops nothing: the rules abo
   only its output and the `docker` client's own I/O count (worker/job_meter.py); a long silent
   build of its own can read as `stuck`. The verdict shows its evidence, so an agent can tell.
 
+## A quiet job that is working (M33.13, the owner's pick 2026-12-16)
+
+Some stages use no cores and print a line only every minute or two, so a card reads as dead and
+"Looks stuck" had no counterpart. Two calm verdicts join those above (common/quiet_verdicts.py),
+told only with evidence and never as a bare "Working":
+
+- `quiet_working`, "Quiet, still working": no output for 30 s or more, and one of the job's own
+  signals moved within the last 30 s (three missed samples): its CPU, its reads and writes, its
+  compose services' CPU or traffic. The worker says which moved last, with its figure (`moved`,
+  worker/job_meter.py): "reading and writing 3.1 MB/s", "using 0.3 cores", "its db service is
+  busy". Never the machine's CPU or network, never a process that is merely alive.
+- `quiet_usual`, "Quiet, as usual": no output for 30 s or more, within the longest quiet between
+  lines this stage had in 3 or more passed runs of the same job and command. The worker keeps a
+  stage's longest quiet with its row (`job_steps.max_gap_s`, schema 46); usual.py gives the
+  longest of the runs that told it as `gaps`. With it, the stage looks stuck only at twice that
+  quiet when that is longer than the node's limit (history never lowers a limit), so the two
+  verdicts never contradict. Without history, today's limit stays.
+- **Nothing** while output is fresh, a progress bar or a download shows, another verdict applies,
+  the job is paused or cancelling, or for a GitHub run. The words are the coordinator's, so
+  `status`, check-ins, `--json` and the dashboard say the same and an agent does not cancel a
+  healthy job; a watch stream never tells a calm verdict, and `moving` ends a spell into one.
+- **Evidence first, on the page too.** A container seen for the first time brings its whole past
+  in its counters, so it is no evidence until its second reading. Each calm verdict carries
+  `holds_until`, when its evidence ends (30 s after the move, or the end of the usual quiet); the
+  dashboard drops it then, and while it does not hear the node, so it never outlives its evidence.
+- **A runner's dots.** A line made only of a test runner's progress characters (PHPUnit's, Pest's
+  or pytest's dots) is output but never a job's last line. It is read so when it ends in the
+  runner's own count (PHPUnit's `63 / 120 ( 52%)`, pytest's `[ 45%]`), or, with none, while a
+  runner is known to run in that stage (its banner, or a reading of its) and with at least 5 such
+  characters, so a shell's `...` or `END.` stays a line. The worker counts its dots as tests that
+  passed (common/progress_lines.py; PHPUnit's count and pytest's percentage are counters too).
+  While only dots come, it sends no last line at all, so the line before them never takes their
+  age: the card shows the count line, "About 120 tests passed so far", and no Output row; the
+  output's age, for quiet and stuck, still counts the dots.
+
 ## Proof that tests ran (M24.1, agreed 2026-11-15)
 
 A command that exits 0 says nothing about how many tests ran. A renamed folder, a filter left in,

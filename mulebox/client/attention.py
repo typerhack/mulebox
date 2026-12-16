@@ -127,8 +127,9 @@ def download_text(download: dict[str, Any]) -> str:
 
 def check_in_line(job_id: str, check_in: dict[str, Any]) -> str:
     took = format_duration(number(check_in.get("elapsed_s")))
-    return (f"{WARNING}check-in: job {job_id} has run {took}; {activity_text(check_in)}. "
-            f"Is everything OK? Yes: mulebox ok {job_id}. No: mulebox cancel {job_id}")
+    return (f"{WARNING}check-in: job {job_id} has run {took}; {activity_text(check_in)}."
+            f"{stuck_lines.check_in_text(check_in)} Is everything OK? Yes: mulebox ok {job_id}. "
+            f"No: mulebox cancel {job_id}")
 
 
 def notice(job_id: str, body: dict[str, Any]) -> tuple[Any, str] | None:
