@@ -110,8 +110,10 @@ export function watchEnded(openTab: () => string): () => void {
     const live = new Set([...after.running, ...after.queued].map((job) => job.job_id));
     const back = heldStore.get().filter((card) => live.has(card.id));
     if (back.length) drop(new Set(back.map((card) => card.id)));
-    // Only the Queue tab shows the lanes; on another tab the end is told by the marks alone.
-    if (ended.length && openTab() === "queue") {
+    // Only the Queue tab shows the lanes; on another tab the end is told by the marks alone. Nor
+    // is an end held while the page is hidden: no one saw it end, and a return would find every
+    // end of the while waiting in line to leave.
+    if (ended.length && openTab() === "queue" && !document.hidden) {
       const held = heldStore.get();
       const placed = ended.map((one) => {
         const running = (before?.running ?? []).filter((job) => (job.worker ?? "?") === one.worker && job.place !== "quick")
