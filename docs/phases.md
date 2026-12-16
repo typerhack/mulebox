@@ -730,14 +730,22 @@ Astra and Sol. Design: design.md, One full gate per change set.
       code from a read-only helper, the node checking and forwarding it; Astra's review taken
       in. The owner's yes 2026-12-15. Built 2026-12-16 (1.130.0), with tests: the helper in
       the place's hooks, the node's side for an admitted `mulebox-gate` job of the runner's
-      named project (`runner caches --project`), its answer equal to a host checkout's. Open:
-      the drill on the node's isolated runner, then mulebox's own workflow, the done-when.
+      named project (`runner caches --project`), its answer equal to a host checkout's.
+      Seen 2026-12-16 (1.130.1 on the node) with mulebox's own pull request #17 (1.130.2, the
+      gate job in ci.yml, the 3.12 run skipped on a yes, the owner's choice): after a full
+      `mulebox check` of the branch, the gate job on the sealed runner got its slot 1 s after
+      asking and answered "yes, these files passed the full job" 1 s into its step (65 s for
+      the whole job, mostly the container and checkout); the 3.12 run was skipped, `ci done`
+      and every other check green; merged. Open: the no half (main moved with a change, the
+      3.12 run runs), seen on the next code change pushed without a full check.
 - [~] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.
       Decided 2026-12-13 (the owner): no watch-only phase; smart skips at once, a node default
       with each project's own setting winning. Built 1.118.0: the workflow jobs in agents.md
-      (the heavy job's condition and a last confirming job). Open: the done-when.
+      (the heavy job's condition and a last confirming job). Seen 2026-12-16 on mulebox's own
+      pull request #17: the heavy 3.12 run skipped after the branch's full check, the PR green
+      (M34.4). Open: with main moved, it runs.
 - [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
       the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to

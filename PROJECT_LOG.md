@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.3 - 2026-12-16 - patch
+- roadmap: M34.4 and M34.5 seen on mulebox's own pull request #17, the sealed runner's gate answering yes in about a second and the 3.12 run skipped; the no half still open
+
 ## 1.130.2 - 2026-12-16 - patch
 - mulebox's own CI asks the node first (M34.4, M34.5): a `mulebox-gate` job on the node's isolated runner runs `mulebox passed check`; on a yes the Python 3.12 run, the one the node's full check equals, is skipped (the owner's choice, 2026-12-16), while 3.13 (now its own job, `test-newest`, with the same steps), the Mac, the Rust and the web front end always run; on GitHub's machines (forks, other accounts) there is no mulebox, the answer is no and everything runs
 - a last job, `ci done`, passes only on the gate's yes or a passed 3.12 run, as GitHub counts a skipped job as passed
