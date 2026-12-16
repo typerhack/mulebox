@@ -858,6 +858,17 @@ said), within 24 hours; each answer is kept in `gate_answers` (schema 43) with t
 command writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever the answer. Allowed
 to the owner, LAN devices and workers (a CI job on the node's runner); not from away.
 
+History and the job page say what the node answered a run (M33.14, coordinator/smart_answers.py).
+A run's jobs and attempts share one URL, and a job of the run may run on a runner this node does
+not reserve, so neither the URL nor the time says which row asked. The question names the
+reservation key of the job that asks (common/run_keys.py): a host runner's `mulebox passed` from
+GitHub's own values, an isolated runner's from the node itself, which adds the round's key after
+reading the question (the job cannot name one). The coordinator keeps, as `gate_answers.asked_by`,
+the row of that key when it is a runner of the same URL holding its slot now (on the asking
+worker, when a worker asks), else "" and the answer is shown nowhere. An answer from an older
+mulebox, which named no key, is shown only when this node ever had exactly one runner row of its
+URL; with two or more nothing is said rather than a guess.
+
 Found 2026-12-15 on the node with the drill repository's real pull request: the job could not
 find `mulebox` (the runner's PATH is the one it was configured with) and, once found, asked
 through a dev machine's client config, which a node lacks. Fixed 1.122.5: the started hook, once
@@ -948,7 +959,8 @@ code, so the answer is the one a host runner gets, and the node only checks and 
      `limit + 1` bytes read so an overflow is seen, JSON of a bounded depth and size, the fields
      the `passed` request has and no others;
    - then it sends that request through the node's own link, as a host runner's question goes,
-     and records the answer in `gate_answers` as today (nothing for a project set to standard).
+     with the round's reservation key added by the node (M33.14), and records the answer in
+     `gate_answers` as today (nothing for a project set to standard).
 5. The answer file, written atomically, holds only `passed` and the reason, nothing of other
    runs. The script writes `passed=true|false` to `$GITHUB_OUTPUT` and exits 0 whatever
    happened: any doubt or timeout is "no", and CI runs as before.

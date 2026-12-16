@@ -1,7 +1,7 @@
 // A line of waiting jobs. A long one shows its first few rows and a control that opens the
 // rest in place; the rows keep their real positions either way. The list is a container, so
 // a row folds by the width it really has (styles/components.css, `.wait-row`). With room, the
-// rows share one grid: when each job starts (M16.13), how long it usually runs and how long it has waited stand in
+// rows share one grid: its kind (M33.14), when each job starts (M16.13), how long it usually runs and how long it has waited stand in
 // columns of their own, under headings, so the costs compare down the line (M33.1, option A of
 // design-system/m33/usual-time.html; styles/order.css, `.wait-list`). A row is dragged to its
 // place by its handle (DragOrder.tsx, M33.5).
@@ -13,7 +13,7 @@ import { WAIT_SHOWN, shownWaiting } from "../../lib/lanes";
 import type { Job } from "../../lib/types";
 import { Button } from "../../ui/Button";
 import { BoostRule, DragProvider, useDragLine } from "./DragOrder";
-import { WaitRow } from "./JobCard";
+import { WaitRow } from "./WaitRow";
 
 interface Props { jobs: Job[]; total: number; machineCount: number | null; label: string }
 
@@ -29,7 +29,7 @@ export function WaitList({ jobs, total, machineCount, label }: Props) {
   return (
     <div className="@container grid min-w-0 justify-items-start gap-2">
       <div className="wait-list w-full border-t border-line">
-        <div aria-hidden className="wait-heads"><span>Starts in about</span><span>Usually runs</span><span>Waited</span><span /></div>
+        <div aria-hidden className="wait-heads"><span>Kind</span><span>Starts in about</span><span>Usually runs</span><span>Waited</span><span /></div>
         <DragProvider line={line}>
           <ol ref={listRef} id={id} aria-label={label} className={held ? "dragging" : undefined}>
             {shown.map((job, index) => (

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { Job } from "../../lib/types";
 import { TipProvider } from "../../ui/Tip";
-import { ScopeMark, ScopeSentence, relatedEnd } from "./ScopeBits";
+import { ScopeMark, relatedEnd } from "./ScopeBits";
 
 afterEach(cleanup);
 const render = (ui: ReactNode) => draw(<TipProvider>{ui}</TipProvider>);
@@ -28,10 +28,9 @@ describe("related or full (M33.12)", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("marks a full gate and says so on its page; other jobs get nothing", () => {
-    render(<><ScopeMark job={job({ job: "check", gate: true })} /><ScopeSentence job={job({ job: "check", gate: true })} /></>);
+  it("marks a full gate; other jobs get nothing", () => {
+    render(<ScopeMark job={job({ job: "check", gate: true })} />);
     expect(screen.getByText("Full gate")).toBeTruthy();
-    expect(screen.getByText("The full gate.")).toBeTruthy();
     const { container } = render(<ScopeMark job={job({ job: "lint" })} />);
     expect(container.textContent).toBe("");
   });

@@ -62,7 +62,7 @@ describe("the Usage page", () => {
     expect(cores.style.getPropertyValue("--hi")).toBe("76.25%");
     expect(cores.style.getPropertyValue("--at")).toBe("87.50%");   // the size that fits, 7 of 8
     expect(cores.style.getPropertyValue("--unit")).toBe("12.50%"); // ruled core by core
-    expect(within(check).getByRole("link").getAttribute("href")).toBe("#/history?kind=job&project=example-app&job=check");
+    expect(within(check).getByRole("link").getAttribute("href")).toBe("#/history?run_kind=job&project=example-app&job=check&period=all");
     expect(rowOf("build-1", "e2e").textContent).toContain("12 passed runs, GitHub run");
   });
 

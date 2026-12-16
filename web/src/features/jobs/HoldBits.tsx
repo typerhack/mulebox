@@ -21,6 +21,7 @@ function HoldIcon({ job, className }: { job: Job; className: string }) {
   return <Icon aria-hidden className={className} />;
 }
 import { JobMenu, MoveButtons } from "./JobMenu";
+import { KindMark } from "./KindBits";
 
 const FACTS = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2";
 
@@ -88,7 +89,7 @@ export function HoldRow({ job, total }: { job: Job; total: number }) {
         {quiet && <span className="basis-full"><Quiet text={quiet} /></span>}
       </div>
       <div className="wait-side">
-        <span />
+        <span className="wait-kind"><KindMark job={job} /></span><span /><span />
         <span className="wait-time wait-fig text-sm text-ink-2"><span className="wait-fold">waiting</span> <Elapsed job={job} /></span>
         <span className="wait-ctl"><MoveButtons job={job} total={total} /><JobMenu job={job} total={total} /></span>
       </div>

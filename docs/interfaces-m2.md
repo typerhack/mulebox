@@ -299,18 +299,36 @@ says how old.
   go, as `storage_rules.trim`), how mulebox then stands against that limit, and, with cleanup on
   its own off, that nothing goes and what would.
 
-## History page (`web/src/features/history/`, `web/src/lib/history.ts`, `dashboard/history_query.py`)
+## History page (`web/src/features/history/`, `web/src/lib/history.ts`, `coordinator/history_query.py`)
 
-`#/history`: every finished job, newest first, 50 at a time with "Load more". A search box
-("Search project, job or branch") searches about 300 ms after typing stops, or at once on
-Enter; its cross or Escape clears it. Below it the dropdowns Type, Project, Source and Machine,
-the Statistics page's own with its wording and labels, then Job name and Result (passed,
+`#/history`: the finished jobs of a period, newest first, 50 at a time with "Load more", as a
+table (M33.14, design-system.md, History table): Result, Kind, Job, Source, Tests, Ended, Took.
+A search box ("Search project, job or branch") searches about 300 ms after typing stops, or at
+once on Enter; its cross or Escape clears it. Under it the period: Today (the default), Yesterday,
+Last 7 days, Last 30 days, All and Custom (two dates, both days whole), in this browser's own days,
+sent as `from` and `to`; beside it the count for the period, "38 jobs today: 31 passed, 4 failed,
+3 other". Then the dropdowns Kind (Agent jobs, every full gate, related and ordinary job, sent
+as the older `kind=job` filter every node applies, then each kind; each with its count for the
+period), Project, Source and
+Machine, the Statistics page's own with its wording and labels, then Job name and Result (passed,
 failed, cancelled). The values come from the `choices` of the first page, the Statistics page's
 list (`coordinator/stats.py` `choices`). The filters live in the hash, such as
-`#/history?project=example-app&q=main`, swapped in place (no browser history step), so a reload
-or a shared link keeps them. A request a newer one replaced is ignored when it answers. With
-nothing found the page says so and offers "Clear filters"; with filters set the same control
-sits beside the search.
+`#/history?project=example-app&q=main&period=7d`, swapped in place (no browser history step), so
+a reload or a shared link keeps them; an older link's `kind=runner` reads as the CI run kind and
+`kind=job` as Agent jobs. Each page is asked for one set of filters: a change of them drops the
+cursor at once (Load more never pages them with another's), and an answer for other filters, or
+one a newer request replaced, is ignored. With nothing found the page says so and
+offers "Clear filters" (the period stays), or "Show all" when only the period is set.
+
+A row's kind is `run_kind` (`coordinator/run_kinds.py`): `gate`, a full run of a gate job whose
+pass counts (gate_mark.py); `related`; `ordinary`, any other agent job; `ci`, a GitHub run;
+`upgrade` (a restart too); `hold`. A GitHub run the node answered has `smart`, its answers oldest
+first (`coordinator/smart_answers.py`): `passed`, `why`, `job` (the mulebox job asked about),
+`job_id` (the run it rests on, or null), `asked_at`, `usual_s` (that job's usual length at a yes)
+and at a yes `passed_at`, shown only on the row that asked (gate_answers.py `asked_by`; design.md,
+CI asks the node). A job's detail has both too, and the queue's rows have `run_kind` (the
+waiting line's Kind column). A page from a node without them works the kind out from `kind`,
+`scope` and `gate`, and shows no answer.
 
 ## Processes and access
 
@@ -560,7 +578,7 @@ What the protection below keeps out is other web pages in the same browser.
 | `POST /api/retired/retire`, `/back`, `/keep`, `/auto` | bodies `{project, reason?}`, `{project}`, `{project}` ("Keep it": its clock for retiring by itself restarts), `{days: 0\|15\|30\|60, include_kept}`: the `retire` request with the dashboard as its maker; its reply. Controls on only, protected like them; 409 with the coordinator's words (`retire.blocked`), 400 on a bad body |
 | `GET /api/asks?history=N` | `asks_ok`'s body (interfaces-m1.md, `asks`) plus `editable`: `asks` (requests that wait), `changes` (the settings history, newest first, N rows, 50 by default) and `agents` (`ask` or `allow`), from the store (1.32) |
 | `POST /api/asks` | body `{action: "answer", approve, node?, value?, note?}`, `{action: "undo", change}` or `{action: "agents", option}`; the new body plus `change_id`. Who answered is recorded as "the dashboard, from <address>". Controls on only, protected like them; 409 or 404 with the coordinator's words |
-| `GET /api/history?limit=&before=&project=&job=&client=&worker=&kind=&result=&q=` | `{jobs, next_before}`, finished jobs newest first, and on the first page (no `before`) `choices`, every value of each filter as `/api/stats` gives it; `limit` 1..200, default 50; page with `before = next_before`, which keeps the filters. `project`, `job`, `client`, `worker` and `kind` (job or runner) are exact values; `result` is passed, failed (timed out and interrupted too) or cancelled (stopped as stuck too), as `shown_state` shows them, a GitHub run with no result of its own matching none; `q` is part of the project, job name or branch in any case, `%` and `_` taken as typed. Values up to 200 characters; 400 on a bad value |
+| `GET /api/history?limit=&before=&from=&to=&project=&job=&client=&worker=&kind=&run_kind=&result=&q=` | `{jobs, next_before}`, finished jobs newest first, each with `run_kind` and a GitHub run the node answered with `smart` (History page, above), and on the first page (no `before`) `choices`, every value of each filter as `/api/stats` gives it, `counts` (`total`, `passed`, `failed`, `cancelled`, `other`) and `kinds` (how many of each `run_kind`), each count keeping every other filter but its own; `from` and `to` (epoch seconds) keep jobs that finished at or after `from` and before `to`, either left out for an open side, 400 when `to` is before `from` or a bound (or `before`) is no finite number; `run_kind` is gate, related, ordinary, ci, upgrade or hold; `limit` 1..200, default 50; page with `before = next_before`, which keeps the filters. `project`, `job`, `client`, `worker` and `kind` (job or runner) are exact values; `result` is passed, failed (timed out and interrupted too) or cancelled (stopped as stuck too), as `shown_state` shows them, a GitHub run with no result of its own matching none; `q` is part of the project, job name or branch in any case, `%` and `_` taken as typed. Values up to 200 characters; 400 on a bad value |
 | `GET /api/jobs/{id}` | job detail with redacted `command`, `cancel_requested`, `log_size`, while it runs `activity` and `looks` as in a `status` reply, and while it waits under an order rule `place_reason` and `order`; 404 if unknown |
 | `GET /api/jobs/{id}/log.txt` | the stored log as plain text |
 | `GET /api/jobs/{id}/files.tar.gz` | the job's kept files, the pack `mulebox fetch` gets (`<staging>/files/<job_id>.tar.gz`), as `application/gzip` with `Content-Disposition: attachment; filename="mulebox-files-<job_id>.tar.gz"`. Read-only: the id is checked, the pack opened inside the staging folder with no symlink followed (`coordinator/files.py` `pack`), nothing unpacked. 404 for an unknown or unfinished job, one that kept nothing, and a pack gone after `files_days` (`dashboard/files_api.py`) |

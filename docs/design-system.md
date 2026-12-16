@@ -591,9 +591,31 @@ Drawn in the specimen, in both themes:
   name, an icon and a word in ink, with a tip: "Related, for `check`" on a related run until it
   ends, "Full gate" on a full run of a gate job (one CI asks about, or one a related run stands in
   for) throughout. A related run that ended says it in its result: "Related passed" and "No test
-  reached" in ink, "Related failed" with the failed circle. On a job's page the tip is written out
-  under the head. Jobs that are neither get no mark. In code:
-  `web/src/features/jobs/ScopeBits.tsx`, `mulebox/coordinator/gate_mark.py`.
+  reached" in ink, "Related failed" with the failed circle. Jobs that are neither get no mark.
+  Where a Kind column stands (History, the waiting line; M33.14, below) the column says it and the
+  mark beside the name goes. In code: `web/src/features/jobs/ScopeBits.tsx`,
+  `mulebox/coordinator/gate_mark.py`.
+- Kinds of run (M33.14, the owner's pick, 2026-12-16, option A of
+  [design-system/m33/run-kinds.html](design-system/m33/run-kinds.html)): every job is one of Full
+  gate (`shield-check`), Related, for `check` (`list-filter`), Ordinary (`terminal`), CI run
+  (`workflow`), Upgrade (`circle-arrow-up`; a restart `rotate-cw`) or Hold (`hand`), an outline
+  icon and a word in ink, never a status colour: a kind is not a state. A smart CI run adds ",
+  smart". One mark for all (`web/src/features/jobs/KindBits.tsx`).
+- History table (M33.14): Result, Kind, Job, Source, Tests, Ended, Took. The heads and the rows are
+  one grid, each row a subgrid of the table's columns, so a head always stands over its cells
+  (never a grid per row). Tests, Ended and Took to the right; Ended is the time alone today, else
+  with its day. A smart CI run's Kind cell has one more line, in `--text-2`: "Skipped: passed on
+  the node in job 7F3K2A" (the job underlined, a link) or "Ran in full: the node had no pass of
+  these files". Under the large container width Source goes into the Job cell; under the medium
+  one the heads go and a row folds as the mockup's phone does: result and end, the job with its
+  source, the kind, then tests and time. Above the table the period as the segmented choice
+  (Today, Yesterday, Last 7 days, Last 30 days, All, Custom with two dates) and its count at the
+  right, the number in bold: "38 jobs today: 31 passed, 4 failed, 3 other"; the Kind filter's
+  choices carry their counts, "Full gate (4)". A job's page says its kind in one line under the
+  title, the kind in bold, then what it means for this job. The waiting line has a Kind column
+  before "Starts in about" on the same grid as its heads; folded, the kind leads the figures. In
+  code: `web/src/features/history/`, `web/src/features/job/KindLine.tsx`,
+  `web/src/styles/history.css`.
 
 ## Rules
 

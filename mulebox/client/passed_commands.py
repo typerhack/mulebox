@@ -23,6 +23,7 @@ from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.guard import UsageError
 from mulebox.client.job_body import job_env, job_request
 from mulebox.client.remote import request
+from mulebox.common import run_keys
 from mulebox.common.config import ProjectConfig, client_config_path, node_config_path
 from mulebox.common.config_jobs import for_job
 from mulebox.common.errors import MuleboxError
@@ -75,9 +76,12 @@ Call = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def call_node(body: dict[str, Any]) -> dict[str, Any]:
-    """Ask through a link (a host runner, a dev machine). A sealed runner asks through its
-    round's `io` folder instead (passed_sealed.py)."""
-    return link().call(request(MessageType.PASSED, **body)).body
+    """Ask through a link (a host runner, a dev machine), naming the runner's reservation when
+    GitHub's values say which job this is (M33.14). A sealed runner asks through its round's
+    `io` folder instead (passed_sealed.py), and the node names its reservation there."""
+    key = run_keys.of_env(os.environ)
+    return link().call(request(MessageType.PASSED, **body,
+                               **({"reservation": key} if key else {}))).body
 
 
 def ask(project: ProjectConfig, name: str, root: Path, call: Call | None = None) -> dict[str, Any]:

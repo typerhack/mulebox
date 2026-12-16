@@ -78,7 +78,9 @@ def read_question(io_dir: Path, n: int, paths: NodePaths) -> dict[str, Any] | st
 
 
 def answer_of(question: dict[str, Any] | str, project: str | None, place: str,
-              link: CoordinatorLink) -> dict[str, Any]:
+              link: CoordinatorLink, reservation: str | None = None) -> dict[str, Any]:
+    """The answer for the job; the node names the round's reservation (`reservation`) itself,
+    so the coordinator knows which row asked (M33.14): never a value the job wrote."""
     if isinstance(question, str):
         return {"passed": False, "why": question}
     if not project:
@@ -88,7 +90,8 @@ def answer_of(question: dict[str, Any] | str, project: str | None, place: str,
     if question["project"] != project:
         return {"passed": False, "why": f"this runner answers only for project {project}"}
     try:
-        reply = link.call(request(MessageType.PASSED, **question))
+        reply = link.call(request(MessageType.PASSED, **question,
+                                  **({"reservation": reservation} if reservation else {})))
     except MuleboxError as exc:
         return {"passed": False, "why": f"the node could not answer ({exc})"}
     if reply.type is MessageType.ERROR:
@@ -98,7 +101,7 @@ def answer_of(question: dict[str, Any] | str, project: str | None, place: str,
 
 def serve(io_dir: Path, *, meta: dict[str, Any], place: str, link: CoordinatorLink,
           paths: NodePaths, ended: Callable[[], bool],
-          wait: Callable[[float], Any]) -> int:
+          wait: Callable[[float], Any], reservation: str | None = None) -> int:
     """Answer the round's questions until it ended (`ended`) or 4 were read; how many were.
     `wait(seconds)` pauses between looks (the round's own end event)."""
     project = meta.get("caches_of") if isinstance(meta.get("caches_of"), str) else None
@@ -111,7 +114,7 @@ def serve(io_dir: Path, *, meta: dict[str, Any], place: str, link: CoordinatorLi
             if question is None:
                 continue
             seen.add(n)
-            found = answer_of(question, project, place, link)
+            found = answer_of(question, project, place, link, reservation)
             if ended():
                 return len(seen)  # a handed over or ended round answers nothing more
             try:

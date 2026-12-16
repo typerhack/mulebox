@@ -74,7 +74,7 @@ export function RetiredRow({ r, now, editable }: { r: Retirement; now: number; e
             </li>
           ))}
         </ul>
-        <a className="text-sm font-medium underline" href={historyHash({ project: r.project })}>{plural(r.jobs, "job")} in History</a>
+        <a className="text-sm font-medium underline" href={historyHash({ project: r.project, period: "all" })}>{plural(r.jobs, "job")} in History</a>
       </div>
       {ended ? (
         <p className="text-sm text-ink-2">{ended}{r.ended_at !== null && <>, <span className="num">{dayTime(r.ended_at, now)}</span></>}</p>

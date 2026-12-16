@@ -13,7 +13,7 @@ import { FileCount } from "./FilesBits";
 import { TestCount, TestsWhy } from "./TestsBits";
 
 // Where a GitHub job failed, as its completed hook read it from the runner (runners/diary.py).
-function why(job: Job): string | null {
+export function why(job: Job): string | null {
   const ci = job.ci_result, state = stateOf(job);
   if (!ci?.step || !(FAILED.has(state) || state === "cancelled")) return null;
   return `In ${ci.step}${ci.message ? `: ${ci.message.replace(/\.$/, "")}` : ""}`;
@@ -22,7 +22,7 @@ function why(job: Job): string | null {
 // An upgrade's ending in its own words (design.md, An upgrade you can watch, Endings): a passed
 // row was checked by the node's waiter, version and health, before it passed.
 const UPGRADE_WORDS: Record<string, string> = { passed: "Upgraded", failed: "Not upgraded", interrupted: "Lost contact" };
-const wordOf = (job: Job) => (job.kind === "upgrade" && job.job !== "restart" ? UPGRADE_WORDS[stateOf(job)] : undefined);
+export const wordOf = (job: Job) => (job.kind === "upgrade" && job.job !== "restart" ? UPGRADE_WORDS[stateOf(job)] : undefined);
 
 export function DoneRow({ job, last }: { job: Job; last: "machine" | "finished" }) {
   const reason = why(job), tests = testsView(job), end = relatedEnd(job);

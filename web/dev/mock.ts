@@ -31,8 +31,8 @@ const queue: ReturnType<typeof makeQueue> & { pauses?: MockPause[] } = scene?.qu
 let machines = makeMachines(queue, scene?.machines);
 const viewers = new Set<ServerResponse>();
 // A scene with no finished jobs of its own: the History page then shows the default queue's.
-// The `tests` scene's finished jobs are the history as they are, each once.
-const history = process.env.MULEBOX_MOCK_SCENE === "tests" ? queue.recent
+// The `tests` and `kinds` scenes' finished jobs are the history as they are, each once.
+const history = ["tests", "kinds"].includes(process.env.MULEBOX_MOCK_SCENE ?? "") ? queue.recent
   : historyRows(queue.recent.length ? queue.recent : makeQueue().recent, now());
 const logOf = (row: MockJob) => TEST_LOGS[row.job_id] ?? (row.kind === "runner" ? CI_LOG : AGENT_LOG);
 

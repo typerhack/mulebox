@@ -5,7 +5,7 @@ import { parseRoute } from "./router";
 
 describe("history filters in the hash", () => {
   it("round-trip through the hash, odd characters included", () => {
-    const filters = { kind: "runner", project: "example-app", job: "e2e", result: "failed", q: "fix/50% & co" };
+    const filters = { run_kind: "ci", project: "example-app", job: "e2e", result: "failed", q: "fix/50% & co", period: "7d" };
     const hash = historyHash(filters);
     expect(hash.startsWith("#/history?")).toBe(true);
     expect(parseHistoryHash(hash)).toEqual(filters);
@@ -18,11 +18,23 @@ describe("history filters in the hash", () => {
     expect(parseHistoryHash("#/history")).toEqual({});
   });
 
-  it("keep the filters when paging", () => {
-    const url = new URL(historyUrl({ project: "example-app", q: "main" }, 1700000000.5), "http://x");
+  it("keep the filters when paging, the period sent as a range", () => {
+    const now = new Date(2026, 11, 16, 15, 30);
+    const url = new URL(historyUrl({ project: "example-app", q: "main" }, 1700000000.5, 50, now), "http://x");
     expect(url.pathname).toBe("/api/history");
     expect(Object.fromEntries(url.searchParams)).toEqual(
-      { project: "example-app", q: "main", limit: "50", before: "1700000000.5" });
+      { project: "example-app", q: "main", limit: "50", before: "1700000000.5",
+        from: String(new Date(2026, 11, 16).getTime() / 1000), to: String(new Date(2026, 11, 17).getTime() / 1000) });
+    const all = new URL(historyUrl({ period: "all", run_kind: "gate" }, null, 50, now), "http://x");
+    expect(Object.fromEntries(all.searchParams)).toEqual({ run_kind: "gate", limit: "50" });
+  });
+
+  it("read an older link's Type filter as its kind, and drop a period it does not know", () => {
+    expect(parseHistoryHash("#/history?kind=runner&period=week")).toEqual({ run_kind: "ci" });
+    expect(parseHistoryHash("#/history?kind=job&project=a")).toEqual({ project: "a", run_kind: "job" });
+    // Every agent job: the older filter every node applies, in place of a kind it would not know.
+    const agents = new URL(historyUrl({ run_kind: "job", period: "all" }, null), "http://x");
+    expect(Object.fromEntries(agents.searchParams)).toEqual({ kind: "job", limit: "50" });
   });
 
   it("swap the hash in place and tell the router", () => {

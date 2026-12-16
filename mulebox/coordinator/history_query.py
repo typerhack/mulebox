@@ -7,22 +7,29 @@ worker, kind), each an exact value, plus:
   cancelled counts a job stopped as stuck (on the wire a cancelled outcome). A GitHub run
   released by an older mulebox, with no result of its own (`released`), matches none.
 - `q`: part of the project, job name or branch, any case; `%`, `_` and `\\` are taken as typed.
+- `run_kind`: what kind of run (run_kinds.py: gate, related, ordinary, ci, upgrade, hold).
+- a period, `span` = (from, to) in epoch seconds: finished at or after `from`, before `to`;
+  either may be left out.
 Every filter is in the where clause, so paging with `before` keeps them.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 
 from mulebox.common.protocol import JobState
 from mulebox.common.status import ENDED_BADLY, RUNNER_KIND
+from mulebox.coordinator import run_kinds
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.stats import GROUPS, KINDS
 
 RESULTS = ("passed", "failed", "cancelled")
+NAMES = (*GROUPS, "result", "q", "run_kind")  # every filter, as the request names it
+Span = tuple[float | None, float | None]
 MAX_TEXT = 200
 _RELEASED = f"(kind = '{RUNNER_KIND}' AND ci_result = '{{}}')"  # status.shown_state: released
-_RESULT_SQL = {
+RESULT_SQL = {
     "passed": (f"outcome = 'passed' AND NOT {_RELEASED}", ()),
     "failed": (f"outcome IN ({', '.join('?' * len(ENDED_BADLY))}) "
                f"AND NOT (outcome = 'failed' AND {_RELEASED})", ENDED_BADLY),
@@ -34,7 +41,7 @@ _SEARCHED = ("project", "job", "branch")
 def filters(query: Mapping[str, str]) -> dict[str, str]:
     """The filters asked for, empty ones left out; BadRequest on a value it cannot take."""
     found = {}
-    for name in (*GROUPS, "result", "q"):
+    for name in NAMES:
         value = query.get(name, "").strip() if name == "q" else query.get(name, "")
         if not value:
             continue
@@ -44,6 +51,8 @@ def filters(query: Mapping[str, str]) -> dict[str, str]:
             raise BadRequest(f"kind must be one of {', '.join(KINDS)}")
         if name == "result" and value not in RESULTS:
             raise BadRequest(f"result must be one of {', '.join(RESULTS)}")
+        if name == "run_kind" and value not in run_kinds.KINDS:
+            raise BadRequest(f"run_kind must be one of {', '.join(run_kinds.KINDS)}")
         found[name] = value
     return found
 
@@ -53,18 +62,38 @@ def _like(text: str) -> str:
     return f"%{escaped}%"
 
 
-def where(chosen: Mapping[str, str], before: float | None = None) -> tuple[str, tuple]:
-    """The where clause and its parameters for finished jobs matching `chosen` (`filters`)."""
+def span(start: float | None, end: float | None) -> Span:
+    """A period checked: BadRequest for a bound that is no finite number (nan or inf, which
+    SQLite would read as no bound or every row) and when it ends before it starts."""
+    if any(bound is not None and not math.isfinite(bound) for bound in (start, end)):
+        raise BadRequest("from and to must be finite numbers")
+    if start is not None and end is not None and end < start:
+        raise BadRequest("to must not be before from")
+    return start, end
+
+
+def where(chosen: Mapping[str, str], before: float | None = None,
+          period: Span = (None, None)) -> tuple[str, tuple]:
+    """The where clause and its parameters for finished jobs matching `chosen` (`filters`)
+    in `period` (`span`)."""
     sql, params = "state = ?", [JobState.FINISHED.value]
     if before is not None:
         sql += " AND finished_at < ?"
         params.append(before)
+    if period[0] is not None:
+        sql += " AND finished_at >= ?"
+        params.append(period[0])
+    if period[1] is not None:
+        sql += " AND finished_at < ?"
+        params.append(period[1])
+    if chosen.get("run_kind"):
+        sql += f" AND ({run_kinds.clause(chosen['run_kind'])})"
     for name in GROUPS:  # constant column names; the values go as parameters
         if chosen.get(name):
             sql += f" AND {name} = ?"
             params.append(chosen[name])
     if chosen.get("result"):
-        clause, extra = _RESULT_SQL[chosen["result"]]
+        clause, extra = RESULT_SQL[chosen["result"]]
         sql += f" AND {clause}"
         params.extend(extra)
     if chosen.get("q"):
