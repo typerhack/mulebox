@@ -16,6 +16,7 @@ import { LinkButton } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { Branch, JobId, Marks, Source } from "../jobs/JobBits";
+import { ScopeMark, ScopeSentence, relatedEnd } from "../jobs/ScopeBits";
 import { CiSteps } from "./CiSteps";
 import { FilesPanel } from "./FilesPanel";
 import { CancelControl, SteerButtons, cancellable, said, steers } from "./JobControls";
@@ -51,6 +52,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
   const node = machines?.machines.find((m) => m.name === job.worker);
   const cores = node?.cores, used = useRunUsage(job);
   const shown = job.state === "finished" ? stateOf(job) : state ?? stateOf(job);
+  const end = relatedEnd(job);  // a related run's own ending (M33.12)
   const [project, name] = nameParts(job);
   const run = safeUrl(job.run_url);
   const result = resultText(job), line = problem ?? said(job);
@@ -70,11 +72,13 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
       <Crumb />
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex max-w-full flex-auto flex-wrap items-center gap-x-3 gap-y-1">
-          <Status state={shown} size="xl" still={Boolean(job.paused)} className="text-lg font-semibold" />
+          <Status state={end?.state ?? shown} word={end?.word} size="xl" still={Boolean(job.paused)} className="text-lg font-semibold" />
           <h1 className="text-xl leading-tight font-semibold tracking-tight">
             {ci && "CI "}{project}{name && <> <span className="font-normal text-ink-3">/</span> {name}</>}
           </h1>
+          <ScopeMark job={job} />
           {job.state !== "finished" && <Marks job={job} words />}
+          <ScopeSentence job={job} />
         </div>
         {token && (
           <div role="group" aria-label="Job controls" className="flex min-w-0 flex-wrap gap-2">

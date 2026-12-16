@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.132.0 - 2026-12-16 - minor
+- M33.12 built, the user's pick C (Fable's): a related run is marked "Related, for check" while it runs or waits and ends as "Related passed", "Related failed" or "No test reached", never the pass's green; a full run of a gate job is marked "Full gate"; a job's page writes the meaning out under its head. The dashboard's queue rows, history rows and job page carry `scope`, `narrows` and `gate` (coordinator/gate_mark.py)
+
 ## 1.131.2 - 2026-12-16 - patch
 - mockups for M33.12, related or full on the card (design-system/m33/related-full.html): A, a mark beside the name; B, the result says it; C, the mark until it ends, then the result (Fable suggests); each on running and waiting cards, finished rows and the job page, at 1432 px and 390 px, dark and light
 

@@ -9,6 +9,7 @@ import { plural, stateOf } from "../../lib/format";
 import type { Job, Machine } from "../../lib/types";
 import { Status } from "../../ui/Status";
 import { Branch, JobName, Marks, OfUsual, QuestionMark } from "./JobBits";
+import { ScopeMark } from "./ScopeBits";
 import { JobMenu } from "./JobMenu";
 
 export function BesideRow({ job, machine, total }: { job: Job; machine: Machine | null; total: number }) {
@@ -17,7 +18,7 @@ export function BesideRow({ job, machine, total }: { job: Job; machine: Machine 
     <div data-beside className="on-card flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-m border border-line bg-surface-2 px-3 py-2">
       <Status state={stateOf(job)} iconOnly still={Boolean(job.paused)} />
       <div className="flex min-w-0 flex-1 basis-col-m flex-wrap items-baseline gap-x-3">
-        <JobName job={job} /><Branch name={job.branch} />
+        <JobName job={job} /><ScopeMark job={job} /><Branch name={job.branch} />
         <span className="flex basis-full items-start gap-1 text-sm text-ink-2">
           <Rabbit aria-hidden className="mt-hair size-icon-s flex-none" />
           <span>in the quick place{full ? `, beside ${plural(full, "full slot")}` : ", beside the slots"}</span>

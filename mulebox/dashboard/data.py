@@ -25,7 +25,7 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
-from mulebox.coordinator import history_api, pauses
+from mulebox.coordinator import gate_mark, history_api, pauses
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
@@ -81,7 +81,8 @@ class DashboardData:
                       if (name := node_hold.agent(conn, job))}  # holds an agent asked for
             # When each waiting row starts, and what would bring it forward (M16.13).
             starts = estimates.for_rows(conn, order, now, self.cluster_slots)
-        return [{**reservation_dict(job, pos), **placement(fleet, job, now),
+            seen = gate_mark.gates(conn)  # related or full on the card (M33.12)
+        return [{**reservation_dict(job, pos), **placement(fleet, job, now), **gate_mark.mark(job, seen),
                  **attendance.fields(job, now, limits), **order.explain(job),
                  **node_hold.row_fields(job, now, agents.get(job["job_id"])), **files.row_hint(job),
                  # 0 is a usual length too: a run of under a second (M33.1)
@@ -176,11 +177,12 @@ class DashboardData:
             moved = progress.for_job(conn, job, rows, now, typical)
             # a GitHub job's usual length of each step, for its Steps panel (ci_steps.py)
             ci_usual = ci_steps.usual(conn, job) if job["kind"] == "runner" else None
+            marked = gate_mark.mark(job, gate_mark.gates(conn))
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),
                   **attendance.fields(job, now, limits), **why,
-                  **node_hold.row_fields(job, now), **self._kept(job),
+                  **node_hold.row_fields(job, now), **self._kept(job), **marked,
                   **{key: attendance.status_fields(job, rows, now, limits, moved)[key]
                      for key in ("activity", "looks")}}
         detail["shown_state"] = shown_state(detail)

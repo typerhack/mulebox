@@ -153,6 +153,9 @@ export interface Job {
   doing?: Doing | null;
   looks?: Looks | null;
   tests?: Tests | null;
+  scope?: string | null;                     // "related": only the tests a change reaches (M33.12)
+  narrows?: string | null;                   // the full job a related run stands in for
+  gate?: boolean;                            // a full run of the project's gate job
   hold?: Hold | null;             // a person's hold on a node (lib/hold.ts)
   keep?: string[];                // the `keep:` entries it asked for (its page only)
   files?: FilesKept | null;       // what it kept (lib/files.ts); a row has the counts only
