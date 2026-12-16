@@ -12,9 +12,10 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from mulebox.common.gate_files import GATE_JOB
 from mulebox.coordinator import queue, quick_lane, upgrades, workers
 
-JOB_ID = "mulebox-gate"
+JOB_ID = GATE_JOB
 
 
 def is_gate(job: dict[str, Any]) -> bool:

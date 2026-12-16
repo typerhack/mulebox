@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.0 - 2026-12-16 - minor
+- M34.4: a sealed runner's `mulebox-gate` job can ask whether its files passed (design.md, Asking from an isolated runner): the node writes a read-only helper into the place's hooks folder, mulebox's own `client` and `common` with PyYAML's Python part, and the started hook puts its `mulebox` (only `passed`) on the job's PATH once the node let the job in as `mulebox-gate`
+- the helper computes the question as a host runner does (passed_commands.ask now takes the way to the node) and writes it to its round's `io` folder; the node (runners/place_gate.py) reads at most 4, each a regular file of at most 64 KiB through no link and never blocking, with the request's fields only, for the runner's named project only, never after a handover, and asks through its own link
+- `mulebox runner caches <runner> --project <project>` on an isolated runner names the project only: no .env, no restart, no cache for its containers
+- common/safefile.read_bytes reads `limit + 1` bytes so an oversized file is seen; the decision on an isolated runner's job moved from place.py to place_bridge.decide (place.py back under 300 lines)
+
 ## 1.129.2 - 2026-12-15 - patch
 - CI runs its Rust jobs (four machines, two of them GitHub's scarce Macs) only when a push or pull request touches the Rust: crates/, the Cargo files, rust-toolchain.toml, deny.toml or ci.yml; any doubt runs them, and the release still builds every target every time (the owner's ask, after a release waited hours for an arm64 Mac)
 

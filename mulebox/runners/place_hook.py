@@ -9,7 +9,9 @@ GitHub shows it, and kills that process (`Runner.Worker`), as a failed hook alon
 cancelled while it waited is let end, as on the host (layout.CANCELLED_EXIT).
 
 The scripts are written into the place's `hooks` folder, mounted read-only, each time a
-container starts, so an upgrade of mulebox reaches the next job.
+container starts, so an upgrade of mulebox reaches the next job. So is the helper a
+`mulebox-gate` job asks with (gate_helper.py), whose `bin` this hook puts on the job's PATH
+when the node says it answers the job's questions.
 """
 
 from __future__ import annotations
@@ -18,12 +20,11 @@ import os
 from pathlib import Path
 
 from mulebox.common import gh_clock
+from mulebox.common.gate_files import ADMITTED, HELPER, HOOKS_MOUNT, IO_MOUNT
 from mulebox.common.safepath import ensure_dir
-from mulebox.runners import layout
+from mulebox.runners import gate_helper, layout
 from mulebox.worker.paths import NodePaths
 
-HOOKS_MOUNT = "/mulebox-hooks"
-IO_MOUNT = "/mulebox-io"
 REQUEST = "request.json"
 ANSWER = "answer.json"
 EVENT = "event.json"
@@ -64,6 +65,12 @@ message = str(answer.get("message") or "")
 if message:
     print(message, flush=True)
 if answer.get("ok") is True:
+    if answer.get("{ADMITTED}") is True and os.environ.get("GITHUB_PATH"):
+        try:  # `mulebox passed`, for the mulebox-gate job (gate_helper.py)
+            with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as fh:
+                fh.write("{HOOKS_MOUNT}/{HELPER}/bin\\n")
+        except OSError:
+            pass
     sys.exit(0)
 if answer.get("cancelled") is True:
     sys.exit(1)  # GitHub cancelled the job: its runner process is ending it, let it report so
@@ -101,4 +108,5 @@ def write_hooks(paths: NodePaths, folder: Path) -> Path:
     os.chmod(hooks, 0o755)  # the container's own user is not the node's: it reads, never writes
     layout.write_file(paths, hooks / "started.sh", STARTED_SH, 0o755)
     layout.write_file(paths, hooks / "started.py", STARTED_PY, 0o644)
+    gate_helper.write(paths, hooks)
     return hooks

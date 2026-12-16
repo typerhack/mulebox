@@ -263,7 +263,7 @@ def _remove(args: argparse.Namespace) -> int:
 
 
 def _caches(args: argparse.Namespace) -> int:
-    from mulebox.runners import runner_caches
+    from mulebox.runners import place_manage, runner_caches
 
     if args.off == bool(args.project):
         raise RunnerUsageError("give --project <name>, or --off")
@@ -272,6 +272,11 @@ def _caches(args: argparse.Namespace) -> int:
                               tools)
     for name, value in env.items():
         print(f"{name}={value}")
+    if place_manage.is_isolated(_machine(args), args.runner):
+        print(f"isolated runner {args.runner}: " + (
+            "it names no project now" if args.off else
+            f"its mulebox-gate job asks about {args.project}; its containers get no cache"))
+        return 0
     print(f"runner {args.runner} restarted; " + (
         "it no longer uses mulebox's caches" if args.off else
         f"its jobs now use {args.project}'s caches"))

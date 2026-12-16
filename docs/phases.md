@@ -728,7 +728,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       Design note 2026-12-15 (design.md, Asking from an isolated runner; the owner's ask): the
       question through the round's own `io` folder, computed in the container by mulebox's own
       code from a read-only helper, the node checking and forwarding it; Astra's review taken
-      in. Open: the owner's yes, the build.
+      in. The owner's yes 2026-12-15. Built 2026-12-16 (1.130.0), with tests: the helper in
+      the place's hooks, the node's side for an admitted `mulebox-gate` job of the runner's
+      named project (`runner caches --project`), its answer equal to a host checkout's. Open:
+      the drill on the node's isolated runner, then mulebox's own workflow, the done-when.
 - [~] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.

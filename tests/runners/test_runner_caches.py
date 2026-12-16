@@ -50,3 +50,15 @@ def test_a_busy_or_unknown_runner_or_a_bad_name_is_refused(machine, paths, runne
     (runner / layout.RESERVATION_FILE).write_text("job-1\n")
     with pytest.raises(RunnerUsageError, match="job running"):
         runner_caches.share(machine, NAME, "example-app")
+
+
+def test_an_isolated_runner_only_names_its_project(machine, fakes, paths):
+    folder = paths.runners / "place-1"
+    folder.mkdir()
+    layout.write_meta(paths, folder, {"repo": "example-org/example-app", "isolated": True})
+    calls = len(fakes.systemctl_calls)
+    assert runner_caches.share(machine, "place-1", "example-app") == {}
+    assert layout.read_meta(folder)["caches_of"] == "example-app"
+    assert not (folder / ".env").exists() and len(fakes.systemctl_calls) == calls
+    runner_caches.share(machine, "place-1", None)
+    assert layout.read_meta(folder)["caches_of"] is None
