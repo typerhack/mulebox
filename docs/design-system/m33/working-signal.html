@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: how a card says the job is writing (M33.9)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<script>
+// One file, two uses (as mock.css says): opened plainly it is the page of options; opened with
+// ?f=<option>&t=<theme> it is one column of cards, which the page shows in iframes, so dark and
+// light stand side by side although a theme is set on <html>.
+const Q = new URLSearchParams(location.search);
+if (Q.get("f")) { document.documentElement.classList.add("frame"); document.documentElement.dataset.theme = Q.get("t") || "dark"; }
+</script>
+<style>
+/* Every colour, size, space, corner and duration is a token of ../tokens.css or derived from one
+   here, once. The only typed sizes are the card drawn (440px, a card in a lane on the real page)
+   and 1px hairlines. */
+:root {
+  --icon-l: calc(var(--icon) + var(--space-1));   /* 20px: a card's state icon */
+  --card-w: 440px;
+  --turn: calc(var(--dur-base) * 8);              /* the running icon, as today */
+  --blink: calc(var(--dur-base) * 6);             /* today's cursor */
+  --breath: calc(var(--dur-base) * 10);           /* A: one way of the mark's breath, 1.8 s */
+  --settle: calc(var(--dur-base) * 5);            /* B: the age's box settling after a line came */
+  --accent-wash: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-hit: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+
+/* ---------- The page ---------- */
+.pair { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; margin-top: var(--space-5); }
+.pair figure { display: grid; gap: var(--space-2); max-width: 100%; }
+.pair figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.pair figcaption b { color: var(--text-1); font-weight: 600; }
+.pair iframe { display: block; width: calc(var(--card-w) + var(--space-3) * 2 + 2px); max-width: 100%; height: 640px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.opt.picked { padding: var(--space-5) var(--space-4) var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); }
+
+/* ---------- One column of cards (the iframe) ---------- */
+html:not(.frame) .col { display: none; }
+.col { display: grid; gap: var(--space-4); padding: var(--space-3); width: calc(var(--card-w) + var(--space-3) * 2); max-width: 100%; }
+.col figure { display: grid; gap: var(--space-2); min-width: 0; }
+.col figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.col figcaption b { color: var(--text-1); font-weight: 600; }
+
+/* The card, as web/src/features/jobs/JobCard.tsx draws it. */
+.card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.card > .i.l { margin-top: 1px; }
+.spin { animation: turn var(--turn) linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); flex: 1; min-width: 0; }
+.card .name span { font-weight: 400; color: var(--text-2); }
+.bits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.bits > span:has(svg) { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.bits b { color: var(--text-1); font-weight: 600; }
+.card .meter-row { grid-template-columns: 8ch minmax(0, 1fr) 9ch; }
+.card .meter-row > :last-child { text-align: right; font-weight: 500; }
+.card .ib { color: var(--text-2); }
+
+/* The Output row on a card this narrow: the label and the age on one line, the line under them,
+   wrapping (web/src/styles/progress.css, .output-row under 27.5rem). */
+.out { display: grid; grid-template-columns: 8ch minmax(0, 1fr) max-content; gap: 0 var(--space-2); align-items: center; font-size: var(--text-sm); }
+.out > .lbl { color: var(--text-2); }
+.out > .ago { grid-column: 3; font-weight: 500; }
+.out > .ago.old { color: var(--text-2); font-weight: 400; }
+.out > .last { grid-column: 1 / -1; display: flex; align-items: baseline; min-width: 0; color: var(--text-1); }
+.out > .last > code { min-width: 0; overflow-wrap: anywhere; }
+.out > .last.old { color: var(--text-3); }
+
+/* Today: a thin line after the text, blinking. It ends up wherever the line ends. */
+.cursor { flex: none; display: inline-block; width: var(--hair); height: 1em; margin-left: var(--space-1); align-self: flex-end;
+  background: var(--accent); animation: blink var(--blink) steps(2, jump-none) infinite; }
+@keyframes blink { to { opacity: 0; } }
+
+/* A: a mark before the age. Filled and breathing while lines come; a ring once it is quiet. */
+.ago.mark { display: inline-flex; align-items: center; gap: var(--space-2); }
+.sig { flex: none; width: var(--meter-h); height: var(--meter-h); border-radius: var(--radius-full); background: var(--accent);
+  animation: breath var(--breath) var(--ease) infinite alternate; }
+.sig.off { background: none; box-shadow: inset 0 0 0 1px var(--text-3); animation: none; }
+@keyframes breath { from { opacity: 1; } to { opacity: 0.35; } }
+
+/* B: the age in a box of its own. A line arriving tints the whole box once; it settles to a wash. */
+.ago.box { padding: 0 var(--space-2); border-radius: var(--radius-s); background: var(--accent-wash); }
+.ago.box.hit { animation: settle var(--settle) var(--ease); }
+.ago.box.old { background: none; padding-right: 0; }
+@keyframes settle { from { background: var(--accent-hit); } to { background: var(--accent-wash); } }
+
+/* C: the last minute as ticks, where a meter's bar would be: one tick per three seconds. */
+.ticks { display: flex; align-items: flex-end; gap: 1px; height: var(--space-3); border-bottom: 1px solid var(--border-strong); }
+.ticks i { flex: 1; min-width: 0; height: var(--h); background: var(--accent); border-radius: 1px 1px 0 0; }
+.ticks.old i { background: var(--text-3); }
+
+@media (prefers-reduced-motion: reduce) { .spin, .cursor, .sig, .ago.box.hit { animation: none; } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>How a card says the job is writing</h1>
+      <p class="doc-lead">M33.9, after real use. The Output row shows the last line and its age; while the line is under 10 seconds old a cursor blinks after it. The cursor follows the text, so on a line that wraps it sits at the end of the second line, far from the "ago" it belongs to, and a thin blinking line there reads as a stray mark. Four other ways to say "writing right now" against "quiet for a while", each on a card 440 px wide, with a short line, a line that wraps, and a line 40 seconds old, in dark and light. The cards are live: ages count and lines arrive, as on the dashboard.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="live-card.html">M33.9 A card that looks dead</a><a href="working-signal.html" aria-current="page">M33.9 The working signal</a><a href="related-full.html">M33.12 Related or full</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#today">Today</a><span class="what">The cursor after the line, for comparison.</span></li>
+    <li><a href="#a">A, a mark before the age</a> <span class="pick">Fable's pick</span><span class="what">Filled and breathing while lines come, a ring when quiet; always in the same place.</span></li>
+    <li><a href="#b">B, the age in a box that answers</a><span class="what">Nothing loops: the age's box tints once each time a line arrives.</span></li>
+    <li><a href="#c">C, the last minute as ticks</a><span class="what">A small strip, like a meter, of when lines came.</span></li>
+    <li><a href="#d">D, the running icon carries it</a><span class="what">The icon by the title turns only while output is fresh.</span></li>
+  </ul>
+  <p class="doc-lead">The same in all: the row keeps its place under Cores, the line still dims from 30 seconds on and the age goes grey, "Looks stuck" stays the coordinator's verdict on the foot, and teal (<code>--accent</code>) is the signal's only colour. The design system allows three things to move by themselves; every option keeps it at three, as each one replaces the cursor.</p>
+
+  <section class="opt" id="today">
+    <div class="opt-head"><span class="opt-letter">0</span><h3>Today</h3>
+      <p class="opt-idea">A thin teal line after the text, blinking twice a second or so. On the middle card it is at the far end of the second line.</p></div>
+    <div class="pair" data-opt="now"></div>
+  </section>
+
+  <section class="opt picked" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A mark before the age</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">A small round mark, as tall as a meter's bar, directly before "6s ago". While lines are fresh it is filled teal and breathes slowly (1.8 s out, 1.8 s back, never fully off). From 10 seconds it holds still; from 30 seconds it is an empty grey ring.</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"Lines are coming now", in one fixed place beside the figure it explains, however long the line is.</b></dd>
+      <dt>Cost</dt><dd>Still one small thing that moves on every writing card, though slower and softer than the cursor; a row of ten cards has ten marks breathing in step.</dd>
+      <dt>Without motion</dt><dd>Filled against empty still says it, so reduced motion and a glance from across the room both work. Shape carries it, not colour alone.</dd>
+      <dt>To build</dt><dd>No new data: the same <code>fresh</code> and <code>old</code> the row has today. The cursor goes; the mark is one element in the age's cell, on wide cards too.</dd>
+    </dl>
+    <div class="pair" data-opt="a"></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The age in a box that answers</h3>
+      <p class="opt-idea">While output is fresh the age sits in a small teal-washed box. Nothing loops; each time a new line arrives the whole box tints stronger once and settles within a second. Quiet, the box is gone and the age is plain grey.</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"A line came just now", exactly when it did: the movement is the job's own rhythm, not a clock's.</b></dd>
+      <dt>Cost</dt><dd>A job printing every second makes the box tint every second, which is busier than a slow breath; a job printing every 8 seconds looks no different from a quiet one between lines except for the wash. The page learns of lines only when the node reports, so the rhythm is the report's, not truly the job's.</dd>
+      <dt>Without motion</dt><dd>The wash against no wash remains; that is colour alone.</dd>
+      <dt>To build</dt><dd>No new data. The box's tint is a fourth kind of surface on the card.</dd>
+    </dl>
+    <div class="pair" data-opt="b"></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The last minute as ticks</h3>
+      <p class="opt-idea">Between "Output" and the age, where a meter has its bar: twenty ticks, one per three seconds, taller when more lines came. A writing job keeps the right end filled; a quiet one shows its ticks sliding away to the left, grey, and the strip is bare after a minute.</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"How it has been writing", a steady stream against one burst 40 seconds ago, which an age alone cannot say.</b></dd>
+      <dt>Cost</dt><dd>The node reports only when the last line came, not how many came when: the worker needs a new figure, or the page draws only what it saw since it was opened. A third graph on a card that has two bars, and the most ink of the four.</dd>
+      <dt>Without motion</dt><dd>Unchanged: it steps every three seconds, as a meter changes.</dd>
+      <dt>To build</dt><dd>A new field from the worker (a schema change), kept per job. This was option B of the first mockups, not picked then for the same cost.</dd>
+    </dl>
+    <div class="pair" data-opt="c"></div>
+  </section>
+
+  <section class="opt" id="d">
+    <div class="opt-head"><span class="opt-letter">D</span><h3>The running icon carries it</h3>
+      <p class="opt-idea">Nothing is added to the row. The icon beside the job's name, which turns today for every running job, turns only while output is fresh and stands still once the job has been quiet for 30 seconds.</p></div>
+    <dl class="facts">
+      <dt>Tells a person</dt><dd><b>"Turning means writing", with nothing new on the card at all.</b></dd>
+      <dt>Cost</dt><dd>The icon changes its meaning on every card: today it says "running", and a still icon on a job that is compiling quietly reads as hung, a false alarm ahead of "Looks stuck". The signal is far from the line and the age. With reduced motion there is no signal left.</dd>
+      <dt>Without motion</dt><dd>Nothing tells fresh from quiet but the dimmed line.</dd>
+      <dt>To build</dt><dd>Small, but it touches every running card and the job page, not only cards without a progress bar.</dd>
+    </dl>
+    <div class="pair" data-opt="d"></div>
+  </section>
+
+  <section class="verdict" id="pick">
+    <h2><span class="pick">Fable's pick</span> A, a mark before the age</h2>
+    <p><b>It fixes what was wrong with the cursor without adding anything.</b> The cursor's fault was its place: it followed the text. The mark stays beside the age, which is the figure it explains, so a short line, a wrapped line and a wide card all look the same.</p>
+    <ul>
+      <li><b>Calm.</b> A slow breath that never goes fully off, the size of a meter's bar, draws less of the eye than a blink or a tint that fires every second.</li>
+      <li><b>Honest with what the node reports.</b> It needs only "a line came in the last 10 seconds", which the page already has; B pretends to a rhythm the reports do not carry, C needs new data.</li>
+      <li><b>Survives without motion.</b> Filled against an empty ring reads at a glance and under reduced motion; D loses its signal there entirely.</li>
+    </ul>
+    <p>If the owner later wants the history too, C's strip can be added on the job's page, where there is room and the log is beside it.</p>
+  </section>
+  <p class="foot">Mockup only. The job, project, branch and machine names are examples.</p>
+</div>
+
+<div class="col" id="col"></div>
+
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "loader-circle": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+};
+const icon = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const LONG = "#19 unpacking to docker.io/library/mulebox-job-01m9zdhqekwcy4wdzc9rwx3d5d-1-api:latest";
+
+// Three cards per column. gaps: seconds between lines arriving, repeated; none for the quiet one.
+const CARDS = [
+  { cap: "<b>Writing, a short line.</b> About a line a second.", job: "guards", branch: "fix/path-guards", id: "4c20", t: "3m 35s", usual: "5m", cores: 0.0,
+    line: "ok 212 - refuses a path outside its root", age: 1, gaps: [1, 1, 2, 1, 3, 1, 1, 4], ticks: [2, 3, 2, 2, 3, 2, 1, 2, 3, 2, 2, 2, 3, 2, 2, 1, 2, 3, 2, 2] },
+  { cap: "<b>Writing, a line that wraps.</b> A line every few seconds.", job: "build", branch: "main", id: "4c31", t: "1m 12s", usual: "4m", cores: 2.4,
+    line: LONG, age: 6, gaps: [3, 7, 4, 8, 2, 6], ticks: [0, 1, 0, 0, 1, 1, 0, 0, 2, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0] },
+  { cap: "<b>Quiet for 40 seconds.</b> Not yet \"Looks stuck\".", job: "build", branch: "main", id: "4c31", t: "1m 52s", usual: "4m", cores: 0.1,
+    line: LONG, age: 40, gaps: null, ticks: [1, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+];
+
+const ageText = (n) => `${n}s ago`;
+const ticksHtml = (c) => c.ticks.map((n) => `<i style="--h:${Math.min(n, 3) * 33}%"></i>`).join("");
+// What each option puts in the Output row: its middle cell, its age cell, and what follows the line.
+const ROW = {
+  now: (c, old, fresh) => ({ ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>`, after: fresh ? `<i class="cursor"></i>` : "" }),
+  a: (c, old, fresh) => ({ ago: `<span class="ago mark num${old ? " old" : ""}"><i class="sig${old ? " off" : ""}"${fresh ? "" : ` style="animation:none"`}></i><span data-age>${ageText(c.age)}</span></span>` }),
+  b: (c, old) => ({ ago: `<span class="ago box num${old ? " old" : ""}">${ageText(c.age)}</span>` }),
+  c: (c, old) => ({ mid: `<div class="ticks${old ? " old" : ""}" role="img" aria-label="Output over the last minute">${ticksHtml(c)}</div>`, ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>` }),
+  d: (c, old) => ({ ago: `<span class="ago num${old ? " old" : ""}">${ageText(c.age)}</span>`, still: old }),
+};
+
+function card(opt, c) {
+  const old = c.age >= 30, fresh = c.age < 10;
+  const r = ROW[opt](c, old, fresh);
+  return `<article class="card">${icon("loader-circle", `l status c-running${r.still ? "" : " spin"}`)}
+    <div class="body">
+      <p class="name">${c.job} <span>example-app</span></p>
+      <p class="bits"><span>${icon("git-branch")}${c.branch}</span><code>${c.id}</code></p>
+      <p class="bits"><span>${icon("bot")}Claude Code on alice-dev</span><span>Running</span><span><b class="num">${c.t}</b> of usually ${c.usual}</span></p>
+      <div class="meter-row"><span>Cores</span><div class="meter" style="--v:${c.cores / 8 * 100}%"><i></i></div><span class="num">${c.cores.toFixed(1)}</span></div>
+      <p class="out"><span class="lbl">Output</span>${r.mid ?? "<span></span>"}${r.ago}<span class="last${old ? " old" : ""}"><code>${c.line}</code>${r.after ?? ""}</span></p>
+    </div>
+    <button type="button" class="ib" aria-label="More for this job">${icon("ellipsis", "")}</button>
+  </article>`;
+}
+
+if (Q.get("f")) {
+  // One column of cards, alive: ages count up each second, and lines arrive at each card's gaps.
+  const opt = Q.get("f"), col = document.getElementById("col");
+  const cards = CARDS.map((c) => ({ ...c, ticks: [...c.ticks], left: c.gaps ? c.gaps[0] : Infinity, at: 0, got: 0 }));
+  const draw = () => { col.innerHTML = cards.map((c) => `<figure><figcaption>${c.cap}</figcaption>${card(opt, c)}</figure>`).join(""); };
+  draw();
+  const tell = () => parent.postMessage({ workingSignal: Q.get("id"), h: document.documentElement.scrollHeight }, "*");
+  let n = 0;
+  setInterval(() => {
+    n += 1;
+    const hits = [];
+    cards.forEach((c, i) => {
+      c.age += 1; c.left -= 1;
+      if (c.left <= 0) { c.age = 0; c.got += 1; c.at = (c.at + 1) % c.gaps.length; c.left = c.gaps[c.at]; hits.push(i); }
+      if (n % 3 === 0) { c.ticks.shift(); c.ticks.push(c.got); c.got = 0; }
+    });
+    // The breathing mark keeps its phase: only its text changes. Everything else is drawn again.
+    if (opt === "a") col.querySelectorAll("[data-age]").forEach((el, i) => { el.textContent = ageText(cards[i].age); });
+    else draw();
+    if (opt === "b") hits.forEach((i) => col.querySelectorAll(".ago.box")[i].classList.add("hit"));
+  }, 1000);
+  addEventListener("load", tell); addEventListener("resize", tell);
+  document.fonts?.ready.then(tell);
+} else {
+  const root = document.documentElement, theme = document.getElementById("theme");
+  for (const box of document.querySelectorAll(".pair")) {
+    box.innerHTML = ["dark", "light"].map((t) => {
+      const id = `${box.dataset.opt}-${t}`;
+      return `<figure><figcaption><b>${t === "dark" ? "Dark" : "Light"}</b>, cards 440 px wide</figcaption><iframe id="${id}" title="Option ${box.dataset.opt}, ${t}" src="?f=${box.dataset.opt}&t=${t}&id=${id}" loading="lazy"></iframe></figure>`;
+    }).join("");
+  }
+  addEventListener("message", (e) => {
+    const f = e.data && e.data.workingSignal && document.getElementById(e.data.workingSignal);
+    if (f) f.style.height = `${e.data.h}px`;
+  });
+  const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+  theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+  say();
+}
+</script>
+</body>
+</html>

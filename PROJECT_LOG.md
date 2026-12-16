@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.133.2 - 2026-12-16 - patch
+- a running card's output cursor is a thin teal line, not a thick blue block (the owner's ask)
+- "Full gate" and "Related, for ..." sit on the job name's line, no longer raised by their icon (the owner saw it)
+- the screenshots of the Settings window retaken (nodes, room for you, order, storage, agents, and the running cards); the old health tab's picture gone
+
 ## 1.133.1 - 2026-12-16 - patch
 - roadmap: M33.11 done, seen on the deployed dashboard
 

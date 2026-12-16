@@ -46,6 +46,14 @@ class Shot:
 
 CLEAN = {"MULEBOX_MOCK_CLEAN": "1", "MULEBOX_MOCK_ASKS": "none"}  # no agent request but where shown
 ASKS = {**CLEAN, "MULEBOX_MOCK_ASKS": "two"}
+# The Settings window (M33.11): open it, then a category (and a part of it) by its words.
+def settings(*cats: str, then: str = "") -> str:
+    clicks = "".join(f" [...document.querySelectorAll('.set-cat')].find(b => b.textContent.startsWith('{c}')).click();"
+                     " await new Promise(r => setTimeout(r, 500));" for c in cats)
+    return ("(async () => { document.querySelector('button[aria-label=\"Settings\"]').click();"
+            f" await new Promise(r => setTimeout(r, 1200));{clicks} {then} }})()")
+
+
 JOBS = ("[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
         "?.scrollIntoView(); window.scrollBy(0, -60)")  # the Jobs box at the top
 SHOTS = [
@@ -60,16 +68,15 @@ SHOTS = [
          prefs={"mulebox-cpu-view": "compact"}),
     Shot("phone-dark", "#/", width=390, height=844, env=CLEAN),
     Shot("node-settings-dark", "#/", env=CLEAN,
-         script="document.querySelector('[aria-label=\"Settings of build-1\"]').click()"),
+         script=settings("Nodes", "build-1")),
     Shot("owner-room-light", "#/", "light", height=1300, env=CLEAN,
-         script="(async () => { document.querySelector('[aria-label=\"Settings of build-1\"]').click();"
-                " await new Promise(r => setTimeout(r, 1200));"
-                " document.querySelector('section[aria-label=\"Room for you\"]').scrollIntoView({block: 'center'}); })()"),
+         script=settings("Nodes", "build-1",
+                         then="document.querySelector('section[aria-label=\"Room for you\"]')?.scrollIntoView({block: 'center'});")),
     Shot("usage-dark", "#/usage", height=900, env=CLEAN,
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Usage')"
                 "?.scrollIntoView(); window.scrollBy(0, -76)"),
     Shot("order-light", "#/", "light", height=1700, env={**CLEAN, "MULEBOX_MOCK_SCENE": "order"},
-         script="[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Order')).click()"),
+         script=settings("Rules")),
     Shot("downloads-dark", "#/", height=700, env={**CLEAN, "MULEBOX_MOCK_SCENE": "downloads"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -88)"),
@@ -103,12 +110,8 @@ SHOTS = [
                 " const rows = h.querySelectorAll('button[aria-expanded]'); rows[0].click(); rows[5].click();"
                 " await new Promise(r => setTimeout(r, 300)); h.scrollIntoView(); window.scrollBy(0, -60); })()"),
     Shot("storage-settings-light", "#/", "light", height=1640, env=CLEAN,
-         script="(async () => { document.querySelector('[aria-label=\"Settings of build-1\"]').click();"
-                " await new Promise(r => setTimeout(r, 1200)); document.getElementById('tab-storage').click(); })()"),
+         script=settings("Storage", "build-1")),
     Shot("resting-dark", "#/", height=1180, env={**CLEAN, "MULEBOX_MOCK_SCENE": "resting", "MULEBOX_MOCK_MACHINES": "3"}),
-    Shot("health-tab-light", "#/", "light", height=1240, env={**CLEAN, "MULEBOX_MOCK_SCENE": "resting"},
-         script="(async () => { document.querySelector('[aria-label=\"Settings of build-1\"]').click();"
-                " await new Promise(r => setTimeout(r, 1200)); document.getElementById('tab-health').click(); })()"),
     Shot("low-space-light", "#/", "light", height=560, env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"}),
     Shot("storage-review-dark", "#/", env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"},
          script="[...document.querySelectorAll('button')].find(b => b.textContent === 'Review what goes').click()"),
@@ -123,7 +126,7 @@ SHOTS = [
                 " await new Promise(r => setTimeout(r, 600));"
                 " [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Review').click(); })()"),
     Shot("agents-light", "#/", "light", height=640, env=CLEAN,
-         script="document.querySelector('[aria-label=\"Agents: what agents may do\"]').click()"),
+         script=settings("Agents")),
     Shot("settings-history-light", "#/storage/history", "light", height=760, env=ASKS,
          script="(async () => { await new Promise(r => setTimeout(r, 800));"
                 " const h = document.querySelector('section[aria-label=\"Settings history\"]');"
