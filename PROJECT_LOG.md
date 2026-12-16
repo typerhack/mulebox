@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.138.2 - 2026-12-16 - patch
+- mulebox's own `related` job runs what a change reaches, not the whole suite, for a change to the dashboard, a mockup or a crate (M34.2): a file outside the package that no test names runs the tests that read one of its folders, else none (vitest and cargo test those); a related run had become longer than the full gate (the owner's report)
+
 ## 1.138.1 - 2026-12-16 - patch
 - a job that ends while the dashboard's tab is hidden is not held on its card (M33.15): coming back no longer finds every end of the while waiting in line to leave, which made the Queue look stale (the owner's report); its result tab is still marked
 

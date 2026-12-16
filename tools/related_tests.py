@@ -10,8 +10,13 @@ name and by what the tests read, never an import graph:
   `mulebox.<pkg>.<mod>`; `tools/<name>.py` runs the tests that name `<name>.py`;
 - any other file runs the tests that name it (`errors.md`, `SKILL.md`), and a `.md` also runs
   tests/test_docs.py; VERSION, bumped by every commit, reaches none;
-- a Python file no test reaches, or any other file none names, runs the whole suite, said so;
-  so do more than MAX_FILES picked test files, where a related run saves little.
+- a file outside the package and tests that none names (the dashboard's sources, a mockup, a
+  crate) runs the tests that read one of its folders, quoted (`"web"`, `"web/src"`), as a test
+  that walks a folder names the folder, not the file; none reading them, it reaches no test, as
+  vitest and cargo test those files, not pytest;
+- a Python file no test reaches, or a file of the package or at the top none names, runs the
+  whole suite, said so; so do more than MAX_FILES picked test files, where a related run saves
+  little.
 
 A change that reaches no test (a `.md` no test reads) runs nothing and says so. A related run is
 never the gate: the full `mulebox check` still runs before a commit.
@@ -42,6 +47,14 @@ class _Tests:
 
     def naming(self, needle: str) -> set[str]:
         return {path for path, text in self.texts.items() if needle in text}
+
+    def reading_folders(self, path: PurePosixPath) -> set[str]:
+        """Tests that name one of the path's folders as a quoted path or path part."""
+        found: set[str] = set()
+        for folder in [p.as_posix() for p in path.parents if p.as_posix() != "."]:
+            for quote in ('"', "'"):
+                found |= self.naming(f"{quote}{folder}{quote}") | self.naming(f"{quote}{folder}/")
+        return found
 
     def importing(self, module: str) -> set[str]:
         """Tests that import `module` (dotted), as `import a.b.c`, `a.b.c.x` or `from a.b import c`."""
@@ -89,6 +102,8 @@ def pick(paths: list[str], root: Path | None = None) -> tuple[list[str] | None, 
             found = tests.naming(path.name)
             if path.suffix == ".md":
                 found |= set(DOC_TESTS)
+            elif not found and len(path.parts) > 1 and path.parts[0] not in ("mulebox", "tests"):
+                found = tests.reading_folders(path)
             elif not found:
                 return None, f"{raw} is named by no test, so the whole suite runs"
         chosen |= found
