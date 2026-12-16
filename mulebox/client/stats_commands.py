@@ -96,13 +96,15 @@ def saved_lines(saved: dict[str, Any] | None) -> list[str]:
     ci, related = saved["ci"], saved["related"]
     lines = ["", "time saved, apart from job minutes (runs that did not happen took no time)"]
     if ci["asked"]:
-        lines.append(f"  CI runs not run   {ci['yes']} of {ci['asked']} asked, about "
-                     f"{format_duration(ci['seconds'])} at their usual length"
+        length = (f"about {format_duration(ci['seconds'])} at their usual length"
+                  if ci["seconds"] else "no usual length known")
+        lines.append(f"  CI runs not run   {ci['yes']} of {ci['asked']} asked, {length}"
                      + (f"; {ci['no_length']} with no usual length yet" if ci["no_length"] else ""))
     if related["runs"]:
         lines.append(f"  related runs      {related['runs']} took "
-                     f"{format_duration(related['seconds'])}; the full runs, an estimate: about "
-                     f"{format_duration(related['estimate_s'])}"
+                     f"{format_duration(related['seconds'])}; the full runs, an estimate: "
+                     + (f"about {format_duration(related['estimate_s'])}"
+                        if related["estimate_s"] else "none yet")
                      + (f" ({related['no_estimate']} with none)" if related["no_estimate"] else ""))
         lines.append("                    a related run is never a pass")
     return lines if len(lines) > 2 else []

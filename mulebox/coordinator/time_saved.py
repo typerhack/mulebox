@@ -4,7 +4,8 @@ and the two kinds are never added into one figure.
 
 - CI runs not run: every yes the node gave CI's question (gate_answers.py), one per GitHub run
   and job (a re-run asks again), each at the job's usual length when the yes was given
-  (`usual_s`). A yes with no usual length yet is counted, with no time (`no_length`). Waits
+  (`usual_s`; an answer from before 1.131.0 kept none and takes the usual length today). A yes
+  with no usual length at all is counted, with no time (`no_length`). Waits
   avoided are not counted.
 - Related runs (`scope = 'related'`, M34.2): their own minutes, measured, beside an estimate of
   the full runs they stood in for, each at the full job's (`narrows`) usual length today, set
@@ -36,12 +37,19 @@ def _runs(conn: sqlite3.Connection, start: float, end: float,
     """One entry per GitHub run and job (an answer with no run URL is its own): `yes` if any
     answer was, with the `usual_s` of the first yes."""
     runs: dict[tuple, dict[str, Any]] = {}
+    today: dict[tuple[str, str], float | None] = {}
     for row in conn.execute(_CI, (start, end, project, project)):
         key = (row["project"], row["job"], row["run_url"] or row["seq"])
         run = runs.setdefault(key, {"project": row["project"], "job": row["job"], "yes": False,
                                     "usual_s": None})
         if row["passed"] and not run["yes"]:
             run["yes"], run["usual_s"] = True, row["usual_s"]
+            if row["usual_s"] is None:  # an answer from before 1.131.0 kept none: today's
+                job = (row["project"], row["job"])
+                if job not in today:
+                    typical = usual.usual(conn, *job)
+                    today[job] = typical["job_s"] if typical else None
+                run["usual_s"] = today[job]
     return list(runs.values())
 
 
