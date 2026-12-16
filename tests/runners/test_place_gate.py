@@ -202,9 +202,11 @@ def ask_sealed(helper, hooks, repo, io_dir, tmp_path):
     return proc.stderr, output.read_text()
 
 
-def test_the_helper_asks_what_a_host_runner_asks(paths, tmp_path):
+def test_the_helper_asks_what_a_host_runner_asks(paths, tmp_path, monkeypatch):
     """The built helper against a fake node answering in the round's folder: its question is
     the host's, its no for a link outside the host's, and GitHub's output gets the answer."""
+    for name in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID"):
+        monkeypatch.delenv(name, raising=False)  # under CI the host would add a run_url
     folder, io_dir = place_folder(paths)
     hooks = folder / "hooks"
     hooks.mkdir()
