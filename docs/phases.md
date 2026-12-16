@@ -717,8 +717,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
       week of real use.
       Mockups 2026-12-16 (1.130.9): design-system/m34/time-saved.html, options A to C, Fable's
-      pick A (a band of its own under the job minutes, two tiles by project). Open: the user's
-      pick, the build.
+      pick A (a band of its own under the job minutes, two tiles by project). Picked 2026-12-16
+      (the user): A. Built 2026-12-16 (1.131.0), with tests: coordinator/time_saved.py, the band
+      and `mulebox stats`; seen in Edge against the dev server at 1432 and 390, dark and light.
+      Open: the done-when (a week of real use on the deployed dashboard).
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

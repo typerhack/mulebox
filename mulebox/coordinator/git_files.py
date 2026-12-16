@@ -24,11 +24,15 @@ MAX_LEFT_OUT = 10_000_000
 
 
 def scope(body: dict[str, Any]) -> dict[str, Any]:
-    """`scope` of a submit: `related` for a run of only the tests a change touches (M34.2)."""
+    """`scope` of a submit: `related` for a run of only the tests a change touches (M34.2),
+    with `narrows`, the full job it stands in for (M34.6; null from an older client)."""
     said = v.text(body, "scope", None)
     if said is not None and said != related_jobs.SCOPE:
         raise BadRequest(f"scope must be {related_jobs.SCOPE!r}")
-    return {"scope": said}
+    narrows = v.text(body, "narrows", None) if said else None
+    if narrows is not None and len(narrows) > 200:
+        raise BadRequest("narrows must be a job name")
+    return {"scope": said, "narrows": narrows}
 
 
 def echo(job: dict[str, Any]) -> dict[str, Any]:

@@ -36,3 +36,15 @@ def test_render():
 def test_a_kind_filter_reaches_the_body():
     from mulebox.client.remote import request
     assert request(sc.MessageType.STATS, kind="runner").body == {"kind": "runner"}
+
+
+def test_time_saved_is_said_apart_and_the_estimate_named():
+    from mulebox.client.stats_commands import saved_lines
+    saved = {"ci": {"asked": 4, "yes": 3, "seconds": 720.0, "no_length": 1, "by": []},
+             "related": {"runs": 2, "seconds": 80.0, "estimate_s": 480.0, "no_estimate": 0, "by": []},
+             "since": 1.0}
+    text = "\n".join(saved_lines(saved))
+    assert "apart from job minutes" in text and "3 of 4 asked" in text
+    assert "an estimate" in text and "never a pass" in text
+    none = {"ci": {"asked": 0}, "related": {"runs": 0}, "since": None}
+    assert saved_lines(none) == [] and saved_lines(None) == []

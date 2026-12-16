@@ -73,7 +73,8 @@ def check(args: argparse.Namespace, project: Any, root: Path, options: JobOption
         **project.jobs, name: related.command(project.jobs[name], change.files)})
     try:
         return run_job(narrowed, name, root, connect(code=args.code), detach=args.detach,
-                       again=True, on=args.on, keep=tuple(args.keep), extra={"scope": SCOPE})
+                       again=True, on=args.on, keep=tuple(args.keep),
+                       extra={"scope": SCOPE, "narrows": options.narrows})
     except CoordinatorError as exc:
         if exc.error_code != "node.too_old":
             raise

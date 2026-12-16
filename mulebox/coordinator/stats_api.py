@@ -2,13 +2,14 @@
 
 Body: `from` and `to` in epoch seconds (`to` defaults to now, `from` to the first job),
 optional filters named as stats.GROUPS, `by` (breakdowns, default all) and `day_starts`.
-The reply also lists every value each filter can take, so a caller can offer them.
+The reply also lists every value each filter can take, so a caller can offer them, and `saved`,
+the time saved apart from job minutes (time_saved.py, M34.6).
 """
 
 from __future__ import annotations
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import stats
+from mulebox.coordinator import stats, time_saved
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -37,7 +38,9 @@ def answer(store: Store, body: dict, now: float) -> dict:
     """The reply body; the dashboard's `/api/stats` gives the same (dashboard/data.py)."""
     asked = ask(body, now)
     with store.read() as conn:
-        return {**stats.summary(conn, **asked), "choices": stats.choices(conn)}
+        return {**stats.summary(conn, **asked), "choices": stats.choices(conn),
+                "saved": time_saved.summary(conn, asked["start"], asked["end"],
+                                            asked["filters"].get("project"))}
 
 
 def summary(req: Request) -> Message:

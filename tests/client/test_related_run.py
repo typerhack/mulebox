@@ -47,7 +47,7 @@ def test_the_changed_files_run_marked_related(monkeypatch, ran, capsys):
     assert code == 0 and not fulls
     [(command, kw)] = ran
     assert command == "vitest related --run src/a.ts 'src/b c.ts'"
-    assert kw["extra"] == {"scope": "related"} and kw["again"] is True
+    assert kw["extra"] == {"scope": "related", "narrows": "check"} and kw["again"] is True
     assert "never a pass of `check`" in capsys.readouterr().err
 
 
