@@ -2172,6 +2172,45 @@ Design: design.md, One full gate per change set.
       fresh agent with the skill alone, given a coding task, ran `mulebox check related` (its test
       picked), then the full `mulebox check` before reporting, and reported the related run only
       as related.
+- [x] M34.4 CI asks the node: `mulebox passed <job>` (the checkout fingerprinted the git way,
+      answered from the coordinator's records), the quick place from a CI question's first run,
+      `mulebox gate on` proposing the workflow change, watch-only first. Done when: on a real
+      project's PR, the question answers in seconds with every slot busy, and records what it
+      would have skipped while CI still runs.
+      Built 2026-12-13 (1.115.0), with tests: `mulebox passed`, the node's answer and its record,
+      the workflow jobs in agents.md. Decided 2026-12-13 (the owner): the question job is
+      `mulebox-gate` and takes the quick place from its first run in any order mode (built
+      1.118.0, coordinator/gate_job.py); no watch-only phase, smart skips at once (M34.5).
+      Open: the done-when on a real project's PR (records kept; skipping is now M34.5's).
+      Drilled 2026-12-15 (1.122.5) with the drill repository's real pull request on the node's
+      host runner: first `mulebox: command not found`, then `client.toml: file not found`
+      (fixed 1.122.5: the hook puts mulebox on the job's PATH, the node's own link asks). Then
+      the gate job answered in 8 s: yes after a full check of the branch (the heavy job skipped,
+      the confirming job green), no once main had moved (the heavy job ran, green). Not yet on
+      an isolated runner (mulebox's own CI): its container has no way to the node, next.
+      Design note 2026-12-15 (design.md, Asking from an isolated runner; the owner's ask): the
+      question through the round's own `io` folder, computed in the container by mulebox's own
+      code from a read-only helper, the node checking and forwarding it; Astra's review taken
+      in. The owner's yes 2026-12-15. Built 2026-12-16 (1.130.0), with tests: the helper in
+      the place's hooks, the node's side for an admitted `mulebox-gate` job of the runner's
+      named project (`runner caches --project`), its answer equal to a host checkout's.
+      Seen 2026-12-16 (1.130.1 on the node) with mulebox's own pull request #17 (1.130.2, the
+      gate job in ci.yml, the 3.12 run skipped on a yes, the owner's choice): after a full
+      `mulebox check` of the branch, the gate job on the sealed runner got its slot 1 s after
+      asking and answered "yes, these files passed the full job" 1 s into its step (65 s for
+      the whole job, mostly the container and checkout); the 3.12 run was skipped, `ci done`
+      and every other check green; merged. The no half seen the same day on #18 (1.130.4, no
+      full check): "no, no full pass of exactly these files in the last 24 hours", the 3.12 run
+      ran, green. With the slots full (#17's gate job run again, a sleep job waiting): once the
+      hook asked, its slot came in 1 s and the answer was yes, but GitHub gave the job a runner
+      only 4.5 minutes after it was sent, as both of the node's isolated runners ran main's CI
+      jobs: the quick place cannot help a gate job that has no runner. The owner's call the
+      same day: a runner kept for gate jobs (`mulebox-gate`, an isolated runner with that label
+      alone; ci.yml's gate job asks for it, 1.130.6). Seen on its own pull request #19 with
+      both slots held by two sleep jobs and the PR's web job waiting: the gate job got its
+      runner 26 s after the PR was opened, its slot through the quick place 1 s after asking,
+      and "yes, these files passed the full job" 20 s later (checkout); the 3.12 run skipped.
+      Done 2026-12-16 (1.130.7).
 - [x] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
       jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
       heavy job is skipped and the PR is green; with main moved, it runs.
