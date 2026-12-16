@@ -96,6 +96,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   (coordinator/passed.py, M34.4).
 - 43 -> 44: `gate_modes` and `gate_mode_changes`, smart or standard CI for the node and per
   project, and who switched it (coordinator/gate_mode.py, M34.7).
+- 44 -> 45: `jobs.narrows`, the full job a related run stands in for, and `gate_answers.usual_s`,
+  that job's usual length when a yes was given, for the time saved (time_saved.py, M34.6).
 """
 
 import sqlite3
@@ -258,6 +260,8 @@ _STEPS: dict[int, tuple[str, ...]] = {
     41: ("ALTER TABLE jobs ADD COLUMN scope TEXT",),
     42: (gate_answers.TABLE,),
     43: gate_answers.MODE_TABLES,
+    44: ("ALTER TABLE jobs ADD COLUMN narrows TEXT",
+         "ALTER TABLE gate_answers ADD COLUMN usual_s REAL"),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

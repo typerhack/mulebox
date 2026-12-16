@@ -292,4 +292,4 @@ export interface MachineMetrics {
   history: Sample[];
 }
 
-export type { StatDay, StatRow, Stats } from "./statTypes";
+export type { Saved, SavedCi, SavedRelated, StatDay, StatRow, Stats } from "./statTypes";

@@ -54,7 +54,8 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
                 detach: bool = False, reuse: bool = False, take: tuple[str, ...] = (),
                 on: str | None = None, fewer_tests: str | None = None,
                 from_stage: str | None = None, group: str | None = None,
-                folder: str | None = None, scope: str | None = None) -> dict:
+                folder: str | None = None, scope: str | None = None,
+                narrows: str | None = None) -> dict:
     me = dev_machine.said()
     return {
         "project": project.project,
@@ -93,4 +94,5 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         **({"group": group} if group else {}),  # a shard (client/shards.py)
         **({"folder": folder} if folder else {}),
         **({"scope": scope} if scope else {}),  # a related run (common/related_jobs.py)
+        **({"narrows": narrows} if scope and narrows else {}),  # the full job it stands in for
     }

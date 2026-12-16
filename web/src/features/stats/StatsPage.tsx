@@ -1,5 +1,5 @@
 // The Statistics page (`#/stats`): how long jobs ran, today and since the first job, with
-// filters, the last 14 days and one breakdown table. Asked again each minute while open.
+// filters, the last 14 days and one breakdown table, then the time saved apart from them. Asked again each minute while open.
 
 import { CircleHelp, Clock, Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -15,11 +15,12 @@ import { Tabs } from "../../ui/Tabs";
 import { Tip } from "../../ui/Tip";
 import { Breakdown } from "./Breakdown";
 import { DayChart, Legend } from "./DayChart";
+import { SavedBand } from "./SavedBand";
 
 const REFRESH_MS = 60_000;
 type Range = "today" | "all";
 // Kept between visits to the page, not between reloads.
-const kept = { filters: {} as Partial<Record<Dim, string>>, by: "project" as Dim, range: "all" as Range };
+const kept = { filters: {} as Partial<Record<Dim, string>>, by: "project" as Dim, range: "all" as Range, saved: "today" as Range };
 
 function Apart({ total }: { total: Stats["total"] }) {
   return (
@@ -84,6 +85,7 @@ export function StatsPage() {
   const [filters, setFilters] = useState(kept.filters);
   const [by, setBy] = useState<Dim>(kept.by);
   const [range, setRange] = useState<Range>(kept.range);
+  const [savedRange, setSavedRange] = useState<Range>(kept.saved);
   const [open, setOpen] = useState(false);
   const choosing = useRef(false);
 
@@ -149,6 +151,8 @@ export function StatsPage() {
             open={open} onToggle={() => setOpen((was) => !was)} />
         </section>
       </div>
+      <SavedBand today={today.saved} all={all.saved} range={savedRange}
+        onRange={(next) => { kept.saved = next; setSavedRange(next); }} />
     </Panel>
   );
 }

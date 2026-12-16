@@ -38,7 +38,14 @@ MODE_TABLES = ("""CREATE TABLE IF NOT EXISTS gate_modes (
 
 def record(conn: sqlite3.Connection, fields: dict[str, Any], found: dict[str, Any],
            now: float) -> None:
+    """Keep the answer; a yes with the job's usual length now (`usual_s`, null with no
+    history), so the time it saved stays what it was when later runs change the usual."""
+    from mulebox.coordinator import usual  # usual -> store
+
+    typical = usual.usual(conn, fields["project"], fields["job"], fields["argv"]) \
+        if found["passed"] else None
     conn.execute("INSERT INTO gate_answers (project, job, tree, passed, why, job_id, run_url, "
-                 "asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                 "asked_at, usual_s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (fields["project"], fields["job"], fields["tree"], int(found["passed"]),
-                  found["why"], found["job_id"], fields.get("run_url"), now))
+                  found["why"], found["job_id"], fields.get("run_url"), now,
+                  typical["job_s"] if typical else None))
