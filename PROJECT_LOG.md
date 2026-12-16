@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.9 - 2026-12-16 - patch
+- mockups for M34.6, time saved in Statistics (design-system/m34/time-saved.html): A, a band of its own under the job minutes (Fable suggests); B, lines in the cards and columns in the table; C, a tab of its own; each at 1432 px and 390 px, dark and light, with the data questions the build must settle
+
 ## 1.130.8 - 2026-12-16 - patch
 - roadmap: M34.7 done: an agent with the skill alone reported smart CI and switched mulebox to standard on its own, leaving smart to the user's yes; on the dashboard the switch showed with its maker, a gate run said no in standard (the 3.12 run ran) and yes once switched back (skipped)
 
