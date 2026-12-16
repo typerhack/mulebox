@@ -12,6 +12,7 @@ import type { Machine } from "../../lib/types";
 import { orderStore } from "../../state/order";
 import { GatePane } from "../gate/GatePane";
 import { OrderPane } from "../order/OrderPane";
+import { RetiringPane } from "../retired/RetiringPane";
 import { AgentsPane } from "./AgentsPane";
 import { BrowserPane } from "./BrowserPane";
 import { NodePane } from "./NodePane";
@@ -54,7 +55,7 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
       </header>
       {node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
-        : at.cat === "ci" ? <GatePane /> : at.cat === "agents" ? <AgentsPane /> : <BrowserPane />}
+        : at.cat === "ci" ? <GatePane /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>
   );
 }

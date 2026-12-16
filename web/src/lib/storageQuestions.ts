@@ -36,5 +36,5 @@ export function questionText(question: StorageQuestionItem): string {
   const since = question.days === null ? `has no job on record on ${question.node}`
     : `has run no job on ${question.node} for ${plural(question.days, "day")}`;
   const also = question.others.length ? ` (idle on ${question.others.join(", ")} too)` : "";
-  return `${question.project} ${since}${also}. Clean it?`;
+  return `${question.project} ${since}${also}. Clean or retire it?`;
 }

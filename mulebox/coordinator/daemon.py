@@ -1,5 +1,7 @@
 """`mulebox coordinator serve`: recovery first, then a lease sweep every 5 s, and retention
-(old logs, retention.py) at the start and once an hour.
+(old logs, retention.py), projects that retire by themselves (retire_auto.py) and a retired
+project's files the coordinator could not remove at first (retire_here.py) at the start and once
+an hour.
 
 Requests over SSH do not go through this process (each `mulebox rpc` opens the store itself);
 the service applies time-based rules, and holds the remote entry where remote access is set up
@@ -15,7 +17,8 @@ from mulebox.common.config import DEFAULT_LOG_DAYS, DEFAULT_STEP_DAYS, NodeConfi
 from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.log import get_logger
 from mulebox.common.stuck import STUCK_AFTER_MIN
-from mulebox.coordinator import attendance, leases, recovery, remote_entry, retention, workers
+from mulebox.coordinator import (attendance, leases, recovery, remote_entry, retention, retire_auto,
+                                 retire_here, workers)
 from mulebox.coordinator.node import open_local
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -59,6 +62,15 @@ def _keep_tidy(store: Store, staging: Staging, now: float, log_days: int, step_d
             _log.info("retention removed %d log(s) and %d stage row(s)", logs, rows)
     except Exception:  # noqa: BLE001 - tidying up must never stop the service
         _log.exception("retention failed")
+    try:  # projects that retire by themselves (retire_auto.py), off unless the owner set it
+        if retired := retire_auto.run(store, staging, now):
+            _log.info("retired by itself: %s", ", ".join(retired))
+    except Exception:  # noqa: BLE001 - tidying up must never stop the service
+        _log.exception("retiring by itself failed")
+    try:  # a retired project's files the coordinator could not remove the first time
+        retire_here.retry(store, staging, now)
+    except Exception:  # noqa: BLE001 - tidying up must never stop the service
+        _log.exception("removing a retired project's files failed")
 
 
 def limits_of(node: NodeConfig) -> attendance.Limits:

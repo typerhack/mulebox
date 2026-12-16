@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  holds, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, fresh_day, gate_mode, gh_queue, gh_waiting, git_files, passed, project_orders, project_pause, projects, queue, rerun, reuse,
+                                 files, fresh_day, gate_mode, gh_queue, gh_waiting, git_files, passed, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof,
@@ -130,6 +130,7 @@ def submit(req: Request) -> Message:
                 "created_at": req.now, "client_lease_until": req.now + leases.CLIENT_LEASE_S,
             })
             job_marks.set_sender(conn, job["job_id"], steer_rules.sender(req.caller))
+        back = retired.brought_back(conn, job["job_id"])  # a retired project starts cold
         news = _news(conn, fields["project"], req.now)
     # `detached` is echoed: a client must not leave a job behind that a coordinator too old to
     # know the flag would cancel 5 minutes later.
@@ -138,6 +139,7 @@ def submit(req: Request) -> Message:
                                              **({"on": job["pinned_worker"]}
                                                 if job["pinned_worker"] else {}),
                                              **({"rerun": again} if again else {}),
+                                             **({"brought_back": back} if back else {}),
                                              **groups.echo(job), **git_files.echo(job),
                                              "dashboard": req.dashboard})
 
@@ -255,8 +257,11 @@ def queue_list(req: Request) -> Message:
 
 
 def project_list(req: Request) -> Message:
+    show = v.text(req.body, "retired", None)  # `all` or `only`; without them by default
+    if show not in (None, *projects.SHOWS):
+        raise BadRequest(f"field 'retired' must be one of {', '.join(projects.SHOWS)}")
     with req.store.read() as conn:
-        rows = projects.listing(conn)
+        rows = projects.listing(conn, retired.names(conn), show)
     return req.reply(MessageType.PROJECTS_OK, {"projects": rows})
 
 
@@ -306,6 +311,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.STATUS: status,
     MessageType.PASSED: passed.handle,
     MessageType.GATE: gate_mode.handle,
+    MessageType.RETIRE: retire_api.handle,
     MessageType.GH_QUEUE: gh_queue.handle,
     MessageType.CANCEL: cancel,
     MessageType.JOB_OK: job_ok,

@@ -30,7 +30,7 @@ const show = (shown: StorageBody, tab: StorageTab = "projects") => {
   return render(<TipProvider><OpenNotices /><LowReviewHost /><StoragePage /></TipProvider>);
 };
 const rowOf = (text: string) => screen.getAllByText(text)[0].closest(".keep-row") as HTMLElement;
-const openProject = (name: string) => fireEvent.click(within(rowOf(name)).getByRole("button", { expanded: false }));
+const openProject = (name: string) => fireEvent.click(within(rowOf(name)).getAllByRole("button", { expanded: false })[0]);
 
 afterEach(() => {
   cleanup(); vi.unstubAllGlobals(); tokenStore.set(undefined); window.location.hash = "";
@@ -47,7 +47,7 @@ describe("the Storage page", () => {
     expect(page.textContent).toContain("removed 13 branch folders, 4.3 GB.");
     expect(rowOf("example-app").textContent).toContain("2.7 GB");  // its folders and repository; caches have their own row
     expect(rowOf("example-app").textContent).toContain("1 folder goes within a day");
-    expect(rowOf("example-docs").textContent).toContain("No job for 16 days. Clean it?");
+    expect(rowOf("example-docs").textContent).toContain("No job for 16 days. Clean or retire it?");
     expect(page.textContent).not.toContain("all of Docker on this node");  // each part on its own tab
     unmount();
     show(body(), "docker");

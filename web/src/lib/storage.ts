@@ -60,6 +60,7 @@ export interface StorageBody {
   keeps: Keep[];
   branches: Record<string, Record<string, string>>;
   history?: (Sweep & { node: string })[];  // the newest cleanups of every node, newest first (1.26)
+  retired?: string[];                      // projects retired now (M33.4): out of the lists, in the totals
   editable: boolean;
 }
 
@@ -193,8 +194,9 @@ export function nextLine(report: Report, now: number, body?: StorageBody | null)
 
 // Idle projects that wait for the owner's word, per project once. A kept one asks nothing: as
 // the node's report says, or by a keep mark made since (`body`), so an answer shows at once.
+export const retiredHere = (body: StorageBody | null | undefined, project: string) => Boolean(body?.retired?.includes(project));
 export const suggestions = (report: Report | null, body?: StorageBody | null) =>
-  (report?.idle ?? []).filter((idle) => !idle.kept && !(body && keptProject(body, idle.project)));
+  (report?.idle ?? []).filter((idle) => !idle.kept && !(body && keptProject(body, idle.project)) && !retiredHere(body, idle.project));
 export const suggestionCount = (body: StorageBody | null) =>
   new Set((body?.nodes ?? []).flatMap((node) => suggestions(node.report, body).map((idle) => idle.project))).size;
 // Nodes under their reserve with nothing left for the rules to remove: the owner decides.

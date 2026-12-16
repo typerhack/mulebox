@@ -15,6 +15,8 @@ printed. The client reads the group (`project_order` with `group`) until every n
 - `sweep` is the storage cleanup run now (worker/storage_sweep.py), on every online node or on
   `node` alone, with `docker` to remove Docker's unused build cache and images too; it runs
   even with the node's `auto_clean` off, as the user asked for it.
+- `retire` is a retired project's cleanup on one node (retire_cleanup.py, M33.4): handed out
+  with the others, its answer's `freed` kept per node and generation.
 - An order no node answered in `ANSWER_S` counts as lost: the node may be on an older mulebox.
   Orders go out only on replies the worker reads: its claims and its own jobs' heartbeats.
 """
@@ -27,7 +29,7 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import holds, projects, workers
+from mulebox.coordinator import holds, projects, retire_cleanup, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -89,8 +91,9 @@ def hand_out(conn: sqlite3.Connection, worker: str | None, now: float) -> dict[s
     for row in rows:
         conn.execute("UPDATE project_orders SET taken_at = ? WHERE order_id = ?",
                      (now, row["order_id"]))
-    return {"orders": [{"order_id": row["order_id"], **json.loads(row["body"])}
-                       for row in rows]} if rows else {}
+    orders = [{"order_id": row["order_id"], **json.loads(row["body"])} for row in rows]
+    orders += retire_cleanup.hand_out(conn, worker, now)  # a retired project's (M33.4)
+    return {"orders": orders} if orders else {}
 
 
 def done(req: Request) -> Message:
@@ -105,6 +108,8 @@ def done(req: Request) -> Message:
                      "WHERE order_id = ? AND done_at IS NULL",
                      (req.now, v.integer(req.body, "exit_code", 0), str(req.body.get("output")
                                                                        or "")[:65536], order_id))
+        if json.loads(row["body"]).get("action") == retire_cleanup.ACTION:
+            retire_cleanup.finish(conn, order_id, req.body, req.now)
     group = read(req.store, row["grp"], req.now)  # the last answer ends a hold
     body = json.loads(row["body"])
     if group["done"] and body["action"] == "reset" and body["yes"] and not body["branch"]:

@@ -157,6 +157,10 @@ class FakeCanceller:
         if msg.type is MessageType.ASKS:
             return self._answer((msg.type.value, msg.body), MessageType.ASKS_OK,
                                 {"asks": [], "changes": [], "agents": "ask", "change_id": "chg-1"})
+        if msg.type is MessageType.RETIRE:
+            return self._answer((msg.type.value, msg.body), MessageType.RETIRE_OK,
+                                {"retirement": {"project": msg.body.get("project")},
+                                 "features": ["retire"]})
         kind = {MessageType.STORAGE_KEEP: MessageType.STORAGE_KEEP_OK,
                 MessageType.PROJECT_ORDER: MessageType.PROJECT_ORDER_OK}[msg.type]
         return self._answer((msg.type.value, msg.body), kind,

@@ -320,6 +320,25 @@ Drawn in the specimen, in both themes:
   21:30" in ink, `unplug` and "Relay unreachable" in the warning strip's colours; the whole
   sentence from 1361px, one word under it, the icon alone on a phone; absent with no route
   (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).
+- Retired projects (M33.4; the owner's pick, 2026-12-15, of
+  [design-system/m33/retired.html](design-system/m33/retired.html): A, a part of Storage, with a
+  page of its own besides). The action is `archive`, an outline icon button in the row's actions
+  (Storage's project rows take a fourth place, `.keep-four`; Usage's rows after the name) or a
+  plain button with words (the idle question's "Retire it", History filtered to a project). It
+  never retires at once: the confirmation opens under the row on Storage, in a Window elsewhere,
+  and says in one bold lead what retiring does, then what goes and what stays side by side
+  (`.ret-goes`, `.ret-list`: words left, figures right in `--text-2`), kept files flagged with
+  `triangle-alert` in `--status-warning`, what blocks it as an alert in place of the reason field
+  and the button, then ghost "Keep it here" and a danger "Retire and free 1.2 GB". The rule that
+  retires by itself is one box above the list (`.ret-auto`, `--surface-1`, a hairline,
+  `--radius-l`) with "Change in Settings" and the next project with "Keep it here". A retirement
+  is a row in four columns (`.ret-rows`, `.ret-row`: the project and its reason; who, with
+  `bot`, `monitor`, `square-terminal` or `timer`, and when; what was freed and each node's part,
+  `circle-check` in `--status-passed` when freed, `clock` in `--status-queued` while it waits for
+  the node, `triangle-alert` when the node runs an older mulebox; Bring back with
+  `archive-restore`), one column under 640px. An ended retirement is the same row in `--text-2`,
+  how it ended in place of the button. A retired project's job says "Retired" with `archive` in
+  `--text-2` beside its name (`web/src/features/retired/`, `web/src/styles/retired.css`).
 - A running job's verdict (the user's pick of three, 2026-11-15;
   [design-system/stuck/](design-system/stuck/index.html), option B; design.md, A job that looks
   stuck): one line across the foot of its card, above a hairline, with the verdict's icon in its

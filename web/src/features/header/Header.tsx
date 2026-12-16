@@ -103,7 +103,7 @@ function Views({ current, className }: { current: Route["page"]; className: stri
 export function Header({ page }: { page: Route["page"] }) {
   const health = useStore(healthStore), route = useStore(routeStore);
   const phone = useMedia(PHONE, false);
-  const current = page === "job" ? "queue" : page;
+  const current = page === "job" ? "queue" : page === "retired" ? "storage" : page;
   if (phone) {
     return (
       <header className="sticky top-0 z-10 border-b border-line bg-surface-0">

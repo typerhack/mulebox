@@ -1,7 +1,7 @@
 // The small pieces a job is shown with, wherever it appears: its name and link, branch, where
 // it came from, the marks its owner set, the waiting question and its ticking times.
 
-import { Download, GitBranch, Laptop, Pause, RotateCw, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
+import { Archive, Download, GitBranch, Laptop, Pause, RotateCw, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
 
 import { RUNNING, duration, isCI, jobHref, nameParts, roughly, shortId, timeLeft } from "../../lib/format";
 import type { Job } from "../../lib/types";
@@ -17,6 +17,14 @@ export function JobName({ job, className }: { job: Job; className?: string }) {
     </a>
   );
 }
+
+// Its project is retired (M33.4): said beside the name; the job and its links stay as they were.
+export const RetiredMark = ({ on }: { on?: boolean }) => (on ? (
+  <a href="#/storage/retired" title="This project is retired: out of the everyday views, its history kept. A new job brings it back."
+    className="inline-flex items-center gap-1 text-sm font-medium text-ink-2 no-underline hover:underline">
+    <Archive aria-hidden className="size-icon-s" />Retired
+  </a>
+) : null);
 
 export const Branch = ({ name }: { name: string | null | undefined }) => (name ? (
   <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-ink-2">

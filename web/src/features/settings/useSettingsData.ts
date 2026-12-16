@@ -12,12 +12,13 @@ import { useAsksBody } from "../../state/asks";
 import { loadGate } from "../../state/gateEdits";
 import { isReadingNode, readNode } from "../../state/nodeEdits";
 import { isReading, loadRules } from "../../state/order";
+import { refreshRetired } from "../../state/retired";
 
 const rowOf = (m: Machine) => [m.name, m.settings_pending, m.slots, m.priority, m.state, m.version, m.jobs.length].join("|");
 
 export function useSettingsData(machines: Machine[]): void {
   useAsksBody();
-  useEffect(() => { void loadRules(); void loadGate(); }, []);
+  useEffect(() => { void loadRules(); void loadGate(); void refreshRetired(); }, []);
   const rows = machines.map(rowOf).join(" ");
   useEffect(() => {
     for (const row of rows.split(" ").filter(Boolean)) void readNode(row.split("|")[0]);

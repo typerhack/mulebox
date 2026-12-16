@@ -182,6 +182,13 @@ class Staging:
                 return None
         return os.fdopen(fd, "rb")
 
+    def base_size(self, project: str) -> int:
+        """Bytes of the project's last snapshot, 0 when there is none."""
+        try:
+            return (self.bases_dir / self._base_name(project)).lstat().st_size
+        except OSError:
+            return 0
+
     def remove_base(self, project: str) -> None:
         remove_tree(self.bases_dir / self._base_name(project), self.roots)
 

@@ -3,13 +3,15 @@
 Body: `from` and `to` in epoch seconds (`to` defaults to now, `from` to the first job),
 optional filters named as stats.GROUPS, `by` (breakdowns, default all) and `day_starts`.
 The reply also lists every value each filter can take, so a caller can offer them, and `saved`,
-the time saved apart from job minutes (time_saved.py, M34.6).
+the time saved apart from job minutes (time_saved.py, M34.6). A retired project is left out of
+the project breakdown and the choices unless asked by name or with `retired: true`; the totals
+keep its minutes (retired_views.py), and so does the time saved, whose rows leave it out too.
 """
 
 from __future__ import annotations
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import stats, time_saved
+from mulebox.coordinator import retired_views, stats, time_saved
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -38,9 +40,17 @@ def answer(store: Store, body: dict, now: float) -> dict:
     """The reply body; the dashboard's `/api/stats` gives the same (dashboard/data.py)."""
     asked = ask(body, now)
     with store.read() as conn:
-        return {**stats.summary(conn, **asked), "choices": stats.choices(conn),
-                "saved": time_saved.summary(conn, asked["start"], asked["end"],
-                                            asked["filters"].get("project"))}
+        found = stats.summary(conn, **asked)
+        chosen = asked["filters"].get("project")
+        # retired projects (M33.4), but for the one the filter names
+        left_out = retired_views.gone(conn, body) - {chosen}
+        found["by"] = {group: (retired_views.without(rows, left_out, "key") if group == "project"
+                               else rows) for group, rows in found["by"].items()}
+        saved = time_saved.summary(conn, asked["start"], asked["end"], chosen)
+        for part in ("ci", "related"):  # its rows, not the totals, as for the minutes
+            saved[part]["by"] = retired_views.without(saved[part]["by"], left_out)
+        return {**found, "choices": retired_views.choices(stats.choices(conn), left_out),
+                "saved": saved}
 
 
 def summary(req: Request) -> Message:

@@ -7,7 +7,7 @@ import { FAILED, branchOf, clock, stateOf } from "../../lib/format";
 import { testsView } from "../../lib/tests";
 import type { Job } from "../../lib/types";
 import { Status } from "../../ui/Status";
-import { Branch, Elapsed, JobId, JobName, Source } from "./JobBits";
+import { Branch, Elapsed, JobId, JobName, RetiredMark, Source } from "./JobBits";
 import { ScopeMark, relatedEnd, scopeTip } from "./ScopeBits";
 import { FileCount } from "./FilesBits";
 import { TestCount, TestsWhy } from "./TestsBits";
@@ -31,7 +31,7 @@ export function DoneRow({ job, last }: { job: Job; last: "machine" | "finished" 
       <Status state={end?.state ?? stateOf(job)} word={end?.word ?? wordOf(job)} tip={end ? scopeTip(job) : undefined}
         className="min-w-col-s self-center max-touch:min-w-0" />
       <div className="flex min-w-0 flex-1 basis-col-l flex-wrap items-baseline gap-x-3">
-        <JobName job={job} /><ScopeMark job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
+        <JobName job={job} /><RetiredMark on={job.retired} /><ScopeMark job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
         <Source job={job} className="text-sm text-ink-2" />
         {reason && <span className="basis-full text-sm break-words text-ink-2">{reason}</span>}
         <TestsWhy view={tests} />

@@ -29,7 +29,8 @@ from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import health as node_health
 from mulebox.coordinator import (boosts, groups, holds, line, node_choice, project_pause, quick_lane,
-                                 quick_place, rerun, sizes, upgrades, workers)
+                                 quick_place, rerun, retire_cleanup, sizes, upgrades,
+                                 workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.attendance import LIMITS_BY_COORDINATOR
 from mulebox.coordinator.leases import WORKER_LEASE_S
@@ -86,7 +87,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
             return None  # a slot here, held back by the cluster: no place either
         order = line.read(conn, now)
         blocker = oldest_reservation(conn, worker, order)
-        on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
+        on_hold = (holds.held(conn, now) | set(project_pause.paused(conn, now))
+                   | retire_cleanup.busy(conn, worker, now))  # a retired project's cleanup here
         upgrading = upgrades.pending(conn, worker)
         busy = {groups.folder_key(job) for job in active_jobs(conn)
                 if job["kind"] == JOB_KIND}  # a folder on a node holds one job at a time

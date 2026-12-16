@@ -1038,7 +1038,8 @@ There is no project registry. What a project needs lives in its `.mulebox.yml`, 
 projects exist is already in the job history, so a registry would be a second copy of both.
 `mulebox projects` lists what the coordinator has seen, worked out from its jobs. The cost:
 a project appears only after its first job, and nothing can be stored about one. Add a
-table only when real adoption shows something that belongs in neither place.
+table only when real adoption shows something that belongs in neither place. Retiring a project
+is such a thing, kept as a record of its own, never as a project table (Retired projects).
 
 ## Job minutes
 
@@ -1447,6 +1448,88 @@ setting: the agent asks for them, and every change is recorded.
 - **What it does not do**: the commands have no sign-in either, so "Ask me first" keeps an
   honest agent waiting for its user, not a rogue one; the skill tells agents never to answer a
   request. A worker needs no change: the answer reaches it as any setting from afar.
+
+### Retired projects (M33.4, the owner's decisions, 2026-12-16)
+
+A project nobody watches any more (an example, a drill, finished work) leaves the everyday views
+and gives its space back, and keeps its record. Retiring is a decision that can be undone; the
+cleanup of its files is not.
+
+- **A record of its own.** `retirements` (schema 47, `coordinator/retired.py`): one row per
+  retirement, its id the generation, with the project, why, who (`by`, as the client said) and
+  the origin (`dashboard`, `owner`, `device <name>`, or `auto`), when, and, once it ends, when
+  and how it was brought back (by hand, or `job <id>`). The project list is still worked out from
+  the jobs; a project is retired while it has a row with no end. Ordinary reads never end one.
+- **Bringing back.** `mulebox project unretire`, the dashboard's Bring back, or any new job or
+  GitHub run of it: `store.insert_job` ends the retirement in the transaction that adds the job,
+  and the submit's answer carries `brought_back`, which the client says ("it starts cold").
+- **Refused while anything holds it** (`retire_checks.py`), checked in the same write
+  transaction that takes the retirement: a job of it that is not finished (waiting, paused,
+  uploading, running, a GitHub run's reservation), a paused project, a `reset` holding it, a
+  keep mark (the pin on Storage). Names are compared case-folded: on a case-insensitive disk (a
+  Mac's) `Example` and `example` share their folders, so a project is refused while another
+  whose name differs only in case has a job not finished or a cleanup under way, and a job of
+  that other name sent later calls the cleanup off. A twin with only history is no reason:
+  retiring one frees the shared folders for both, and the preview names the twins. The error is `retire.blocked` and names what holds it.
+- **What goes**, on each node (`worker/retire.py`, reusing `project_disk.remove_project` and
+  `caches.clear`, so every removal goes through safepath inside the node's roots): the project
+  home (every branch folder, the newest too, the repository mirror and its state), its own
+  package caches and its job folders. On the coordinator: its last snapshot (the upload base)
+  and the kept files (`keep:` packs) of its jobs, listed in the record so their job pages say
+  "removed when the project was retired". Which packs go is decided once, inside the write that
+  takes the retirement, and the coordinator's removals are made there before it commits: no job
+  of the project can be sent meanwhile, so a project brought back at once never loses a snapshot
+  or files of its own, and a pack that appeared after a first look still needs the code. Only
+  what was really removed is recorded and counted as freed; what could not go stays in the
+  record (`left_here`, with its reason), shown on the Retired views and tried again by the
+  hourly tidy while the project is retired (`retire_here.py`). **What stays**: job history, logs, measurements, its
+  settings (order level, smart CI, keep marks), the shared browsers and toolchains, and Docker
+  images (the owner, 2026-12-16: mulebox cannot prove an image is one project's own; the
+  preview and the Retired views say so). What is not known to be its own stays.
+- **Cleanup per node, with a generation.** `retire_cleanups` (schema 47) holds one row per
+  retirement and node: `pending`, `running` (handed out), `done` (with bytes freed), `failed`,
+  or `cancelled` (brought back first), and `handed` (sent, not started: shown pending, holding
+  nothing, as a reply can be lost; the worker's first `current` for that order starts it, and
+  one not started within a minute goes out again under a new order id). A worker that announces the capability `project-retire`
+  (`common/retire_feature.py`) gets its order with its next claim or heartbeat as a project
+  order (`action: retire`, with the generation), and answers `order_done` with `freed`. An
+  offline node's row stays `pending` until it is back; a node that does not announce the feature
+  is shown `unsupported` and is never counted as freed, and gets the order once an upgrade makes
+  it announce the feature, while the project is still retired. Bringing back cancels every `pending`
+  row of the generation in the same transaction, so a node that comes back later gets no order;
+  a `running` row holds the project's jobs off that node (`queue.claim`) until it answers,
+  however long that takes, once the worker started it; only a node that restarted (its first claim says so: it runs none of
+  the orders it held) or one offline past its heartbeat's timeout gives the row back. The worker
+  checks again before it removes anything (no job of the project on it, and it takes no job while
+  an order runs, orders.py), and right before each removal asks whether its order is still the
+  one in force (`retire`, action `current`, the one action a worker's key may send): a project
+  brought back meanwhile keeps what is left, and the order answers as skipped, recorded
+  `cancelled`.
+- **Who.** The owner (dashboard, ssh) retires and brings back freely. A dev machine's key
+  (an agent) may retire alone when all that goes can be made again; when kept files would go,
+  `retire.code_needed` stops it and names them, and the owner confirms on the dashboard, or
+  runs the command with `--code` (code_check.py, as the order rules). Bringing back is free to
+  all. Each change is kept in `steer_log` under the target `project:<name>` with its origin.
+- **Views.** Retired projects leave Usage, Statistics' breakdown and pickers, Storage's
+  ordinary lists, the Order window and `mulebox projects` (`--retired` lists them, `--all`
+  both). History keeps every job, marked retired. Storage's totals stay true; its Retired tab and
+  the `/retired` page list every retirement with what each node freed, what was kept and which
+  nodes are pending: every one in force always, past ones 200 a page (`next_before`), with
+  totals of every retirement from the node (`totals`), never only of the pages read. The time
+  saved on Statistics leaves a retired project's rows out too; its totals stay. The project's order level is kept, hidden while it is retired.
+- **By itself** (`retire_auto.py`, built last). Off by default; the owner sets 15, 30 or 60 days
+  in the settings window (Retiring), counted from the project's last finished job on any node.
+  A project with kept files is skipped, and never named as next, unless the owner's setting
+  includes them; a kept (pinned) project never retires by itself. Three days before, a notice
+  under "To know" with "Keep it", which restarts the clock (`retire_keep:<project>` in meta);
+  every project warned is shown, none hidden by a cap. A warning holds only for the idle spell
+  and the period it was given under: a new finished job, a Keep it, or any change of the
+  period (turning it off too) clears it, and a fresh three-day warning is needed. The coordinator's hourly
+  tidy checks everything again inside the retirement's own write (the rule still on, no Keep it
+  since the warning, the kept files allowed) and retires with origin `auto`.
+- **Versions.** The message `retire` is new; an older coordinator refuses it (its reader does not
+  know the type, or its list of requests lacks it), and the client says the node is too old. An older worker ignores nothing it does not get: orders go only to
+  workers that announce `project-retire`.
 
 ## Package caches
 

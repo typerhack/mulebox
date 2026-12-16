@@ -52,13 +52,14 @@ LAN_DEVICE_MESSAGES = DEVICE_MESSAGES | _LATER_FOR_DEVICES | frozenset({
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
-    MessageType.GATE,
+    MessageType.GATE, MessageType.RETIRE,
 })
 # Messages a role may send with only some actions; any other action is refused.
 _ACTIONS = {
     (DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),  # never answer an ask
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
+    (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
 }
 _DEFAULT_ACTION = {MessageType.ASKS: "read"}
 _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,

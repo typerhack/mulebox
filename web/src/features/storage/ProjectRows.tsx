@@ -1,21 +1,24 @@
 // The projects of a node's report: a row each, opening to its branch folders. Every row says
 // its size, its last job and what happens to it, and has its three actions: copy its path,
 // keep it (no automatic rule removes it, on any node), clean it (CleanConfirm first; on a
-// project, only the folders that would go by themselves). An idle project's row asks whether
-// to clean all of it. With the controls off only the copy stays.
+// project, only the folders that would go by themselves), and on a project's row retire it
+// (RetireConfirm first, M33.4). An idle project's row asks whether to clean or retire it. A
+// retired project is not listed. With the controls off only the copy stays.
 
-import { ChevronRight, Clock, Flag, GitBranch, Lightbulb, LoaderCircle, Pin, Timer, Trash2, type LucideIcon } from "lucide-react";
+import { Archive, ChevronRight, Clock, Flag, GitBranch, Lightbulb, LoaderCircle, Pin, Timer, Trash2, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { ago, bytes, plural } from "../../lib/format";
-import { branchOf, fateText, goingNext, keptBranch, keptProject, projectSize, suggestions,
+import { branchOf, fateText, goingNext, keptBranch, keptProject, projectSize, retiredHere, suggestions,
          type Fate, type Folder, type Policy, type Project, type Report, type StorageBody } from "../../lib/storage";
 import { IconButton } from "../../ui/Button";
 import { CopyButton } from "../../ui/Copy";
 import { cx } from "../../ui/cx";
+import { RetireConfirm } from "../retired/RetireConfirm";
 import { CleanConfirm } from "./CleanConfirm";
 
-export interface Asking { project: string; folder: string | null; reset?: boolean }  // `reset`: the whole project
+// `reset`: the whole project; `retire`: retire it (RetireConfirm in place of CleanConfirm)
+export interface Asking { project: string; folder: string | null; reset?: boolean; retire?: boolean }
 export interface Controls {
   editable: boolean;
   open: Set<string>;
@@ -38,10 +41,11 @@ export function FateLine({ icon: Icon, strong, tone, children }: { icon: LucideI
   );
 }
 
-interface ActsProps { path: string | null; what: string; kept?: boolean; locked?: string; onKeep?: () => void; onClean?: () => void }
-// Copy, keep, clean; a missing one leaves its place empty so the columns stay in line. `locked`
-// says why this row can be neither kept nor cleaned.
-export function RowActs({ path, what, kept, locked, onKeep, onClean }: ActsProps) {
+interface ActsProps { path: string | null; what: string; kept?: boolean; locked?: string; onKeep?: () => void; onClean?: () => void;
+                    four?: boolean; retiring?: boolean; onRetire?: () => void }
+// Copy, keep, clean, and with `four` a fourth place, retire; a missing one leaves its place empty
+// so the columns stay in line. `locked` says why this row can be neither kept nor cleaned.
+export function RowActs({ path, what, kept, locked, onKeep, onClean, four, retiring, onRetire }: ActsProps) {
   return (
     <span className="keep-acts">
       {path ? <CopyButton text={path} label={`Copy the path of ${what}`} /> : <span className="size-ctl-s" />}
@@ -57,6 +61,12 @@ export function RowActs({ path, what, kept, locked, onKeep, onClean }: ActsProps
           <Trash2 aria-hidden className="size-icon-s" />
         </IconButton>
       ) : <span className="size-ctl-s max-touch:hidden" />}
+      {four && (onRetire ? (
+        <IconButton small label={`Retire ${what}`} aria-expanded={Boolean(retiring)} onClick={onRetire} className={retiring ? "bg-surface-3" : undefined}
+          tip="Retire: leaves the everyday views and frees its space. Lists what goes first">
+          <Archive aria-hidden className="size-icon-s" />
+        </IconButton>
+      ) : <span className="size-ctl-s max-touch:hidden" />)}
     </span>
   );
 }
@@ -67,10 +77,14 @@ function projectFate(project: Project, report: Report, body: StorageBody, ctl: C
     return (
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <FateLine icon={Lightbulb} strong tone="text-warning">
-          {idle.days === null ? "No job seen here" : `No job for ${plural(idle.days, "day")}`}. Clean it?</FateLine>
+          {idle.days === null ? "No job seen here" : `No job for ${plural(idle.days, "day")}`}. Clean or retire it?</FateLine>
         {ctl.editable && (
-          <button type="button" onClick={() => ctl.ask({ project: project.project, folder: null, reset: true })}
-            className="font-medium underline touch:min-h-ctl-touch">Clean it</button>
+          <>
+            <button type="button" onClick={() => ctl.ask({ project: project.project, folder: null, reset: true })}
+              className="font-medium underline touch:min-h-ctl-touch">Clean it</button>
+            <button type="button" onClick={() => ctl.ask({ project: project.project, folder: null, retire: true })}
+              className="font-medium underline touch:min-h-ctl-touch">Retire it</button>
+          </>
         )}
       </span>
     );
@@ -119,7 +133,7 @@ function Folders({ body, project, policy, home, now, ctl, asked }: FoldersProps)
                 <FateLine icon={FATE_ICON[folder.fate]} strong={folder.fate === "remove"}
                   tone={folder.fate === "kept" ? "text-accent" : folder.fate === "running" ? "text-running" : undefined}>{fateText(folder, policy)}</FateLine>
               </span>
-              <RowActs path={home && `${home}/trees/${folder.folder}`} what={branch ?? folder.folder}
+              <RowActs four path={home && `${home}/trees/${folder.folder}`} what={branch ?? folder.folder}
                 kept={mine} locked={branch === null ? NO_BRANCH : undefined}
                 onKeep={ctl.editable ? () => ctl.keep(name, branch, !mine) : undefined}
                 onClean={ctl.editable && !busy ? () => ctl.ask({ project: name, folder: folder.folder }) : undefined} />
@@ -148,7 +162,8 @@ export function ProjectRows({ body, report, now, ctl }: Props) {
   const home = (project: string) => (report.paths ? `${report.paths.projects}/${project}` : null);
   return (
     <>
-      {[...report.projects].sort((a, b) => projectSize(b) - projectSize(a)).filter((p) => p.folders.length || p.home).map((project) => {
+      {[...report.projects].sort((a, b) => projectSize(b) - projectSize(a))
+        .filter((p) => (p.folders.length || p.home) && !retiredHere(body, p.project)).map((project) => {
         const name = project.project, open = ctl.open.has(name), kept = keptProject(body, name);
         const asked = ctl.asking?.project === name ? ctl.asking : null;
         return (
@@ -165,11 +180,13 @@ export function ProjectRows({ body, report, now, ctl }: Props) {
                 <span className="text-ink-2">{ago(lastJob(project.folders), now)}</span>
                 {projectFate(project, report, body, ctl)}
               </span>
-              <RowActs path={home(name)} what={name} kept={kept}
+              <RowActs four path={home(name)} what={name} kept={kept} retiring={Boolean(asked?.retire)}
                 onKeep={ctl.editable ? () => ctl.keep(name, null, !kept) : undefined}
-                onClean={ctl.editable ? () => ctl.ask({ project: name, folder: null }) : undefined} />
+                onClean={ctl.editable ? () => ctl.ask({ project: name, folder: null }) : undefined}
+                onRetire={ctl.editable ? () => ctl.ask(asked?.retire ? null : { project: name, folder: null, retire: true }) : undefined} />
             </div>
-            {asked && asked.folder === null && (
+            {asked?.retire && <RetireConfirm project={name} onCancel={() => ctl.ask(null)} onDone={() => ctl.ask(null)} />}
+            {asked && asked.folder === null && !asked.retire && (
               <CleanConfirm body={body} project={project} folder={null} reset={asked.reset} busy={ctl.busy} problem={ctl.problem}
                 onRemove={ctl.remove} onCancel={() => ctl.ask(null)} />
             )}

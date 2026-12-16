@@ -47,20 +47,20 @@ def test_a_tampered_file_list_is_refused(value):
 
 def test_a_worker_reports_compose_by_itself_only_with_docker():
     assert compose.worker_capabilities(("docker", "node"), "darwin") == [
-        "docker", "node", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
+        "docker", "node", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", "project-retire", *TOOLCHAINS, "macos"]
     assert compose.worker_capabilities(("node",), "darwin") == [
-        "node", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
-    assert compose.worker_capabilities((), "darwin") == ["unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
+        "node", "unisolated", *PACKAGE_CACHES, "fresh-v1", "project-retire", *TOOLCHAINS, "macos"]
+    assert compose.worker_capabilities((), "darwin") == ["unisolated", *PACKAGE_CACHES, "fresh-v1", "project-retire", *TOOLCHAINS, "macos"]
 
 
 def test_saying_it_twice_changes_nothing():
     assert compose.worker_capabilities(("docker", "compose-v1"), "darwin") == [
-        "docker", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "macos"]
+        "docker", "compose-v1", "unisolated", *PACKAGE_CACHES, "fresh-v1", "project-retire", *TOOLCHAINS, "macos"]
 
 
 def test_a_linux_worker_with_docker_offers_isolated_jobs_by_itself():
     assert compose.worker_capabilities(("docker",), "linux") == [
-        "docker", "compose-v1", "isolated", "walled", "walled-compose", "unisolated", *PACKAGE_CACHES, "fresh-v1", *TOOLCHAINS, "linux"]
+        "docker", "compose-v1", "isolated", "walled", "walled-compose", "unisolated", *PACKAGE_CACHES, "fresh-v1", "project-retire", *TOOLCHAINS, "linux"]
     assert "isolated" not in compose.worker_capabilities(("node",), "linux")
     assert "isolated" not in compose.worker_capabilities(("docker",), "darwin")
 

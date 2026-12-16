@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useRoute } from "./lib/router";
 import { startLive } from "./state/live";
 import { startStorage } from "./state/storage";
+import { startRetired } from "./state/retired";
 import { startAsks } from "./state/asks";
 import { followHidden } from "./state/notices";
 import { AskWindowHost } from "./features/asks/AskWindow";
@@ -21,6 +22,8 @@ import { Toasts } from "./features/notices/Toasts";
 import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
 import { UsagePage } from "./features/usage/UsagePage";
+import { RetiredPage } from "./features/retired/RetiredPage";
+import { RetireWindowHost } from "./features/retired/RetireWindow";
 import { TopRow } from "./features/top/TopRow";
 import { TipProvider } from "./ui/Tip";
 
@@ -28,6 +31,7 @@ export function App() {
   const route = useRoute();
   useEffect(() => startLive(), []);
   useEffect(() => startStorage(), []);
+  useEffect(() => startRetired(), []);
   useEffect(() => startAsks(), []);
   useEffect(() => followHidden(), []);
   return (
@@ -41,11 +45,13 @@ export function App() {
             : route.page === "history" ? <HistoryPage />
               : route.page === "stats" ? <StatsPage />
                 : route.page === "usage" ? <UsagePage />
+                  : route.page === "retired" ? <RetiredPage />
                   : <JobsBox />}
       </main>
       <AskWindowHost />
       <SettingsHost />
       <LowReviewHost />
+      <RetireWindowHost />
       <Toasts />
     </TipProvider>
   );

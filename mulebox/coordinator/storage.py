@@ -23,7 +23,8 @@ from typing import Any
 from mulebox.common import storage_policy
 from mulebox.common.branch_folder import base, slug
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import branch_lists, projects, setting_asks, storage_history, workers
+from mulebox.coordinator import (branch_lists, projects, retired, setting_asks, storage_history,
+                                 workers)
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 
@@ -81,6 +82,7 @@ def body(conn: sqlite3.Connection, now: float, history: int = 50) -> dict[str, A
               "report": json.loads(stored[row["worker"]]) if stored.get(row["worker"]) else None}
              for row in workers.listing(conn)]
     return {"nodes": nodes, "keeps": keeps(conn), "branches": _names(conn, nodes),
+            "retired": sorted(retired.names(conn)),  # left out of the lists, not the totals
             "history": storage_history.recent(conn, history)}
 
 

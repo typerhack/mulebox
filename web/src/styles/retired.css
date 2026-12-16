@@ -1,0 +1,35 @@
+/* Retired projects (docs/design-system/m33/retired.html, option A; design-system.md, Retired
+   projects): the confirmation's goes and stays side by side, the rule that retires by itself,
+   and a row per retirement. Values are tokens or sizes named in theme.css. */
+
+@layer components {
+  /* A project row on Storage with a fourth action, retire. */
+  .keep-four .keep-head, .keep-four .keep-row {
+    grid-template-columns: minmax(0, 1fr) calc(var(--space-7) * 11) calc(var(--spacing-ctl-s) * 4 + var(--space-1) * 3); }
+  @variant @max-md {
+    .keep-four .keep-head, .keep-four .keep-row { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+
+  /* What goes and what stays, side by side while there is room. */
+  .ret-goes { display: grid; gap: var(--space-3) var(--space-6);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--spacing-col-m)), 1fr)); }
+  .ret-list { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+  .ret-list > li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .ret-list > li > :last-child { color: var(--text-2); white-space: nowrap; }
+
+  /* The rule that retires by itself, above the list it fills. */
+  .ret-auto { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border);
+    border-radius: var(--radius-l); background: var(--surface-1); }
+
+  /* A retirement: what and why, who and when, what was freed where, and Bring back. */
+  .ret-rows { container-type: inline-size; display: grid; border-top: 1px solid var(--border); }
+  .ret-row { display: grid; gap: var(--space-1) var(--space-4); align-items: start; padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.5fr) var(--spacing-col-s); }
+  .ret-row > div { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+  .ret-row > :last-child { justify-self: end; text-align: right; }
+  @variant @max-sm {
+    .ret-row { grid-template-columns: minmax(0, 1fr); }
+    .ret-row > :last-child { justify-self: start; text-align: left; }
+  }
+}

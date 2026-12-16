@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 46. Keep it current, in every session, before
+This skill was written for contract schema 47. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than 44, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -422,6 +422,17 @@ different versions, tell the user.
   --yes` for folders, `mulebox project keep ...` for ones to keep, `mulebox storage clean` to
   run the cleanup now, `mulebox storage ask` for more space (above). Report a
   cleanup that removed the wrong thing as a mulebox problem (below).
+- A project the user is done with (an example, a drill, finished work) can be retired: it leaves
+  the everyday lists and its files on every node go; its history stays, and its next job brings
+  it back, starting cold. Only when the user asks: `mulebox project retire <project>` lists what
+  goes and what stays, and what holds it now (a waiting or paused job, a pause, the pin); with
+  their yes, `--yes --reason "<why>"`. When kept files would go, the node answers
+  `retire.code_needed`: tell the user which project and files, and ask them to retire it on the
+  dashboard or run the command at their terminal, which asks their code; never ask for the code
+  in the chat. `mulebox projects --retired` shows each retirement and each node's cleanup
+  (`unsupported`: that node's mulebox is too old, its files stay). A job you send to a retired
+  project says it brought it back: tell the user it starts cold. Retiring by itself is the
+  user's setting (`retire.owner_only`).
 
 ## When something goes wrong
 

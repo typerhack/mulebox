@@ -67,3 +67,10 @@ export function ciWords(body: GateBody | null, draft: Record<string, string>): s
   const own = body.projects.filter((p) => (draft[p.project] ?? (p.from === "project" ? p.mode : "default")) === other).length;
   return `${MODE_WORD[base]}${own ? `, ${plural(own, "project")} on ${MODE_WORD[other]}` : ""}`;
 }
+
+// Retiring by itself: "After 30 days", or "Off"; an unsaved choice is what the line says.
+export function retiringWords(auto: { days: number; include_kept: boolean } | null, draft: { days?: number; include_kept?: boolean }): string {
+  if (!auto) return "Reading";
+  const days = draft.days ?? auto.days, include = draft.include_kept ?? auto.include_kept;
+  return days ? `After ${days} days${include ? ", kept files too" : ""}` : "Off";
+}
