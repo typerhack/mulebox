@@ -2220,3 +2220,27 @@ Design: design.md, One full gate per change set.
       pull request #17: the heavy 3.12 run skipped after the branch's full check, the PR green
       (M34.4); on #18, whose files had no full check, the gate said no and the 3.12 run ran,
       green (the case of a moved main: other merged files). Done 2026-12-16 (1.130.5).
+- [x] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
+      CI job runs, nothing recorded, at once) by a default in node settings and per project on
+      the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to
+      switch. Agents too: `mulebox gate status` (`--json`, and in `contract`) says smart or
+      standard and why, the skill explains it; an agent switches to standard on its own and to
+      smart only on the user's yes; every switch kept with who made it. Done when: an agent
+      following the skill alone reports a project's setting and switches it as allowed, and on
+      the deployed dashboard a project switched to standard runs its whole CI on its next PR,
+      and switched back skips again.
+      Built 2026-12-13 (1.116.0) for the node and the terminal, with tests: the switch and its
+      record, `mulebox gate`, related runs following it, the skill (contract 43). Open: the
+      dashboard's switch (mockups first), the done-when.
+      Mockups 2026-12-13 (1.117.2): design-system/m34/smart-ci.html, Fable's pick A (a GitHub
+      CI window). Picked 2026-12-15 (the user): A, Fable's. Built 2026-12-15 (1.129.0), with
+      tests: the window beside Order (GET and POST /api/gate, dashboard/gate_api.py, the same
+      `gate` request the terminal sends, the dashboard as its maker), the node default in it.
+      Seen 2026-12-16 (1.130.1 on the node): a fresh agent with the skill alone,
+      asked by the user to have CI run every job, reported smart (the node's default), ran `mulebox
+      gate off`, told the user, and said smart comes back only on the user's yes. The dashboard's
+      GitHub CI window showed mulebox "Standard, the project's own" by Claude Code on the dev
+      machine, under Recent switches. Pull request #17's gate job run again (its files passed a
+      full check) answered "no, standard CI for this project" and the 3.12 run ran, green; switched
+      back on the dashboard (Smart, then Default, each listed with the dashboard as its maker),
+      run again it answered yes and the 3.12 run was skipped. Done 2026-12-16 (1.130.8).
