@@ -742,9 +742,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       ran, green. With the slots full (#17's gate job run again, a sleep job waiting): once the
       hook asked, its slot came in 1 s and the answer was yes, but GitHub gave the job a runner
       only 4.5 minutes after it was sent, as both of the node's isolated runners ran main's CI
-      jobs: the quick place cannot help a gate job that has no runner. Open: the owner's call
-      on that (such as a runner kept for gate jobs), then the done-when "in seconds with every
-      slot busy".
+      jobs: the quick place cannot help a gate job that has no runner. The owner's call the
+      same day: a runner kept for gate jobs (`mulebox-gate`, an isolated runner with that label
+      alone; ci.yml's gate job asks for it, 1.130.6). Open: the done-when "in seconds with every
+      slot busy" with it.
 - [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
 - [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
