@@ -42,6 +42,7 @@ from typing import Any, TextIO
 REFUSED_FIX = ("nothing on this runner: a run from a fork or another account runs on GitHub's "
                "machines; `mulebox runner register` names the accounts it serves")
 
+from mulebox.common import safefile
 from mulebox.runners import layout
 from mulebox.runners.supervise import PROC_ROOT, WORKER_NAMES, worker_pids
 
@@ -70,8 +71,7 @@ def read_event(path: str | None) -> dict[str, Any] | None:
     if not path:
         return None
     try:  # never through a symlink: an isolated runner's copy sits in a folder its job can write
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fh:
-            data = fh.read(MAX_EVENT_BYTES + 1)
+        data = safefile.read_regular(path, MAX_EVENT_BYTES)  # nor a FIFO: never blocks
     except OSError:
         return None
     if len(data) > MAX_EVENT_BYTES:

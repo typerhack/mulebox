@@ -36,7 +36,10 @@ Each runner has a mode, set on the node:
 | GitHub's support | supported | GitHub's recommended way | warned as going away; falls back to `listen` |
 
 Isolated runners (`--isolated`, for public repositories) already make a new runner per job in a
-container of their own, and keep their own way.
+container of their own, and keep their own way. Their `mulebox-gate` job asks the node whether
+its files passed (agents.md, CI asks the node) once the owner names the runner's project:
+`mulebox runner caches <runner> --project <project>`. On an isolated runner that names the
+project only; its containers never get a cache folder of the node.
 
 ### `listen`
 

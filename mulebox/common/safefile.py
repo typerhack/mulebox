@@ -52,6 +52,13 @@ def write_text(path: Path, text: str, roots: safepath.Roots, mode: int = 0o640) 
 def read_text(path: Path, roots: safepath.Roots, limit: int = 1 << 20) -> str | None:
     """The text of `path` (at most `limit` bytes), or None when it does not exist. A symlink
     or anything but a regular file is refused (UnsafePath)."""
+    data = read_bytes(path, roots, limit)
+    return None if data is None else data[:limit].decode("utf-8", errors="replace")
+
+
+def read_bytes(path: Path, roots: safepath.Roots, limit: int) -> bytes | None:
+    """At most `limit + 1` bytes of `path`, so a caller sees a file over its limit; None when
+    it does not exist. Opened non-blocking: a FIFO in its place is refused, never waited on."""
     try:
         folder = safepath.open_dir(path.parent, roots)
     except safepath.UnsafePath:
@@ -68,6 +75,15 @@ def read_text(path: Path, roots: safepath.Roots, limit: int = 1 << 20) -> str | 
         with os.fdopen(fd, "rb") as handle:
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
                 raise safepath.UnsafePath(f"{path} is not a regular file")
-            return handle.read(limit).decode("utf-8", errors="replace")
+            return handle.read(limit + 1)
     finally:
         os.close(folder)
+
+
+def read_regular(path: str | Path, limit: int) -> bytes:
+    """At most `limit + 1` bytes of the regular file at `path`, never through a symlink and never
+    waiting on a FIFO a writer of its folder put there (OSError for anything but a file)."""
+    with os.fdopen(os.open(path, _READ), "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise OSError(f"{path} is not a regular file")
+        return handle.read(limit + 1)

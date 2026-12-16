@@ -12,29 +12,32 @@ from __future__ import annotations
 
 import io as _io
 import json
-import os
 import re
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from mulebox.runners import guard, hooks, layout
+from mulebox.common import safefile
+from mulebox.common.errors import MuleboxError
+from mulebox.common.gate_files import ADMITTED
+from mulebox.common.log import get_logger
+from mulebox.runners import guard, hooks, layout, place_container, place_gate
 from mulebox.runners.place_hook import ANSWER, EVENT, REQUEST
 from mulebox.worker.link import CoordinatorLink
 from mulebox.worker.paths import NodePaths
 
+LOG = get_logger("runners.place")
 MAX_REQUEST_BYTES = 256 * 1024
 _NAME = re.compile(r"(GITHUB_[A-Z0-9_]{1,60}|RUNNER_NAME)")
 
 
 def read_request(io_dir: Path) -> dict[str, str] | None:
     """The request, or None while there is none (or it is not one JSON object of strings)."""
-    try:
-        fd = os.open(io_dir / REQUEST, os.O_RDONLY | os.O_NOFOLLOW)
+    try:  # nor a FIFO the job put there: a read that blocked would hold the worker's stop
+        data = safefile.read_regular(io_dir / REQUEST, MAX_REQUEST_BYTES)
     except OSError:
         return None
-    with os.fdopen(fd, "rb") as fh:
-        data = fh.read(MAX_REQUEST_BYTES + 1)
     if len(data) > MAX_REQUEST_BYTES:
         return {}
     try:
@@ -48,9 +51,11 @@ def read_request(io_dir: Path) -> dict[str, str] | None:
 
 
 def answer(paths: NodePaths, io_dir: Path, ok: bool, message: str,
-           cancelled: bool = False) -> None:
-    """Write the answer the container waits for (0o644: its user is not the node's)."""
-    body = {"ok": ok, "message": message} | ({"cancelled": True} if cancelled and not ok else {})
+           cancelled: bool = False, questions: bool = False) -> None:
+    """Write the answer the container waits for (0o644: its user is not the node's).
+    `questions`: the node answers this job's `mulebox passed` (place_gate.py)."""
+    body = ({"ok": ok, "message": message} | ({"cancelled": True} if cancelled and not ok else {})
+            | ({ADMITTED: True} if questions and ok else {}))
     layout.write_file(paths, io_dir / ANSWER, json.dumps(body), 0o644)
 
 
@@ -80,3 +85,37 @@ def handle(request: dict[str, str], *, folder: Path, io_dir: Path, worker: str,
     code = reserve(env, worker, link, paths, out=out)
     lines = [line for line in out.getvalue().splitlines() if line.strip()]
     return code == 0, lines[-1] if lines else "", code == layout.CANCELLED_EXIT
+
+
+def decide(place: Any, request: dict[str, str], io_dir: Path, gone: threading.Event) -> None:
+    """A place's decision on its round's job, in a thread of its own (place.py): the guard and
+    the slot, given up when the container ends first (`gone`), then the answer; for a job let
+    in as `mulebox-gate`, its questions until the round ends (place_gate.py, M34.4)."""
+    def sleep(seconds: float) -> None:
+        if gone.wait(seconds):
+            raise place_container.PlaceError("its container ended before it got a slot")
+
+    def reserve(env: Any, worker: str, link: Any, paths: Any, *, out: Any) -> int:
+        return hooks.started(env, worker, link, paths, sleep=sleep, out=out)
+
+    try:
+        ok, message, cancelled = handle(request, folder=place.folder, io_dir=io_dir,
+                                        worker=place.worker, link=place.link,
+                                        paths=place.paths, reserve=reserve)
+    except Exception as exc:  # noqa: BLE001 - the job must get an answer, a refusal
+        ok, cancelled = False, False
+        message = f"mulebox: the node could not decide on this job: {exc}"
+    if place.handed_over:
+        return  # the next worker decides on it again, with the same reservation key
+    if gone.is_set():
+        ok = False  # its container is gone: nothing may be allowed after it
+    asks = ok and not place.taken_over and place_gate.asks(request)
+    try:
+        answer(place.paths, io_dir, ok, message, cancelled, asks)
+    except (MuleboxError, OSError) as exc:
+        LOG.warning("isolated runner %s: could not answer its job: %s", place.name, exc)
+        return
+    if asks:
+        place_gate.serve(io_dir, meta=guard.runner_meta(place.folder) or {}, place=place.name,
+                         link=place.link, paths=place.paths, wait=gone.wait,
+                         ended=lambda: gone.is_set() or place.handed_over)

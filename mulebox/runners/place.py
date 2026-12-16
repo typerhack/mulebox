@@ -68,6 +68,7 @@ class Place:
         self.popen = popen
         self._version: tuple[float, str] | None = None
         self.handed_over = False  # this round's container is left running for the next worker
+        self.taken_over = False  # this round's container came from an earlier worker
 
     @property
     def name(self) -> str:
@@ -134,7 +135,7 @@ class Place:
 
     def _round(self) -> None:
         meta = self._meta()
-        self.handed_over = False
+        self.handed_over = self.taken_over = False
         if self._take_over(meta):
             return
         self._left_over()
@@ -175,6 +176,7 @@ class Place:
         if found is None:
             return False
         container, io_dir = found
+        self.taken_over = True  # its admission facts are not this worker's: no questions
         LOG.info("isolated runner %s: taking over %s from the last worker", self.name, container)
         asked = False
         try:
@@ -252,28 +254,7 @@ class Place:
         return answered or decide is not None
 
     def _decide(self, request: dict[str, str], io_dir: Path, gone: threading.Event) -> None:
-        def sleep(seconds: float) -> None:
-            if gone.wait(seconds):
-                raise place_container.PlaceError("its container ended before it got a slot")
-
-        def reserve(env: Any, worker: str, link: Any, paths: Any, *, out: Any) -> int:
-            return hooks.started(env, worker, link, paths, sleep=sleep, out=out)
-
-        try:
-            ok, message, cancelled = place_bridge.handle(
-                request, folder=self.folder, io_dir=io_dir, worker=self.worker, link=self.link,
-                paths=self.paths, reserve=reserve)
-        except Exception as exc:  # noqa: BLE001 - the job must get an answer, a refusal
-            ok, cancelled = False, False
-            message = f"mulebox: the node could not decide on this job: {exc}"
-        if self.handed_over:
-            return  # the next worker decides on it again, with the same reservation key
-        if gone.is_set():
-            ok = False  # its container is gone: nothing may be allowed after it
-        try:
-            place_bridge.answer(self.paths, io_dir, ok, message, cancelled)
-        except (MuleboxError, OSError) as exc:
-            LOG.warning("isolated runner %s: could not answer its job: %s", self.name, exc)
+        place_bridge.decide(self, request, io_dir, gone)
 
     def _release_left(self) -> None:
         """Release a reservation this place still holds (its job ended, or the worker did)."""

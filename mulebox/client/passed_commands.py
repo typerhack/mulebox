@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -70,19 +71,28 @@ def link() -> Any:
     return open_link(node, NodePaths.from_config(node.roots))
 
 
-def ask(project: ProjectConfig, name: str, root: Path) -> dict[str, Any]:
+Call = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+def call_node(body: dict[str, Any]) -> dict[str, Any]:
+    """Ask through a link (a host runner, a dev machine). A sealed runner asks through its
+    round's `io` folder instead (passed_sealed.py)."""
+    return link().call(request(MessageType.PASSED, **body)).body
+
+
+def ask(project: ProjectConfig, name: str, root: Path, call: Call | None = None) -> dict[str, Any]:
     body, why = question(project, name, root)
     if body is None:
         return {"passed": False, "why": why, "job_id": None}
     try:
-        reply = link().call(request(MessageType.PASSED, **body))
+        found = (call or call_node)(body)
     except MuleboxError as exc:
         return {"passed": False, "why": f"the node could not answer ({exc})", "job_id": None}
-    return {"passed": reply.body.get("passed") is True, "why": str(reply.body.get("why") or ""),
-            "job_id": reply.body.get("job_id")}
+    return {"passed": found.get("passed") is True, "why": str(found.get("why") or ""),
+            "job_id": found.get("job_id")}
 
 
-def answer_here(job: str) -> dict[str, Any]:
+def answer_here(job: str, call: Call | None = None) -> dict[str, Any]:
     """The answer for the checkout here; any error before or while asking is a no, so CI runs
     as before and never fails or skips on it."""
     try:
@@ -90,21 +100,25 @@ def answer_here(job: str) -> dict[str, Any]:
         options = project.job_options.get(job)
         if job not in project.jobs or (options is not None and options.narrows):
             raise UsageError(f"no full job {job!r} in .mulebox.yml")
-        return ask(project, job, root)
+        return ask(project, job, root, call)
     except (MuleboxError, OSError, ValueError) as exc:
         return {"passed": False, "why": f"could not ask ({exc})", "job_id": None}
 
 
 def _passed(args: argparse.Namespace) -> int:
-    found = answer_here(args.job)
+    return report(answer_here(args.job), args.job, args.json)
+
+
+def report(found: dict[str, Any], job: str, as_json: bool) -> int:
+    """`passed=true|false` to `$GITHUB_OUTPUT`, the answer to the terminal; always 0."""
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as out:
             out.write(f"passed={'true' if found['passed'] else 'false'}\n")
-    if args.json:
+    if as_json:
         print(json.dumps(found, sort_keys=True))
     else:
         verdict = "yes" if found["passed"] else "no"
         rests = f" (job {found['job_id']})" if found["passed"] and found["job_id"] else ""
-        sys.stderr.write(f"mulebox: passed {args.job}: {verdict}, {found['why']}{rests}\n")
+        sys.stderr.write(f"mulebox: passed {job}: {verdict}, {found['why']}{rests}\n")
     return 0

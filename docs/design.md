@@ -937,6 +937,17 @@ a round not admitted as `mulebox-gate`, or after a handover, gets no answer; the
 equals a host checkout's for the same files, LFS, a link outside and an excluded tracked file
 among them.
 
+Built 1.130.0, with tests: common/gate_files.py (names and limits of the channel),
+runners/gate_helper.py (the helper, rebuilt only when mulebox's files or version change; 210
+files, about 1.2 MB, PyYAML's Python part with no compiled module), client/passed_sealed.py (the
+container's side; passed_commands.ask takes the way to the node as a `call`), runners/
+place_gate.py (the node's side, served from the round's decide thread, now
+place_bridge.decide), common/safefile.read_bytes (`limit + 1` bytes, non-blocking). The runner
+image's python3 is 3.12.3 (Ubuntu 24.04, runner 2.339.0), as mulebox needs. `mulebox runner
+caches` on an isolated runner names the project only (its containers get no cache folder). The
+helper's answer was checked against a host checkout's for a clean commit (yes) and for a link
+outside plus an excluded tracked file (the same no); LFS is the same walk and was not drilled.
+
 ### Smart or standard, the owner's switch (the owner's decision, 2026-12-12)
 Smart CI is the default, and standard CI (today's behaviour) is one switch away: a default for
 every project in node settings on the dashboard, and per project on the dashboard or with
