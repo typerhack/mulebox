@@ -669,9 +669,9 @@ html.embed .mock-bar { display: none; }
 .rail { position: sticky; top: 0; height: calc(100vh - var(--mock-h, 0px)); display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3); background: var(--surface-1); border-right: 1px solid var(--border); }
 .rail .brand { padding: 6px 10px; }
 .rail-links { display: grid; gap: 2px; }
-.rail-links a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--radius-m); border-left: 2px solid transparent; color: var(--text-2); font-weight: 500; text-decoration: none; }
+.rail-links a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: var(--radius-m); color: var(--text-2); font-weight: 500; text-decoration: none; }
 .rail-links a:hover { background: var(--surface-2); color: var(--text-1); }
-.rail-links a[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 600; border-left-color: var(--accent); }
+.rail-links a[aria-current="page"] { background: var(--surface-2); color: var(--text-1); font-weight: 600; }
 .rail-foot { margin-top: auto; display: grid; gap: var(--space-2); padding: 0 6px; }
 .rail-row { display: flex; align-items: center; justify-content: space-between; }
 .main { min-width: 0; padding: 0 var(--gutter) var(--space-7); display: grid; gap: var(--app-gap); align-content: start; }
@@ -721,8 +721,8 @@ html.embed .mock-bar { display: none; }
   .rail { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 11; height: 56px; flex-direction: row; padding: 0; border-right: 0; border-top: 1px solid var(--border); }
   .rail .brand, .rail-foot { display: none; }
   .rail-links { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-  .rail-links a { flex-direction: column; justify-content: center; gap: 2px; height: 56px; padding: 0; border-radius: 0; border-left: 0; border-top: 2px solid transparent; font-size: var(--text-xs); }
-  .rail-links a[aria-current="page"] { border-top-color: var(--accent); background: none; }
+  .rail-links a { flex-direction: column; justify-content: center; gap: 2px; height: 56px; padding: 0; border-radius: 0; font-size: var(--text-xs); }
+  .rail-links a[aria-current="page"] { background: var(--surface-2); }
   .topbar h2 { display: none; }
 }
 

@@ -263,9 +263,11 @@
   .ruler { position: relative; display: flex; height: var(--space-5); overflow: hidden;
     border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface-1); }
   .ruler > i { flex: 0 0 auto; width: var(--v); min-width: var(--spacing-hair); box-shadow: inset -1px 0 0 var(--surface-1); }
-  .ruler > .reserve { position: absolute; top: 0; bottom: 0; right: 0; min-width: 0; box-shadow: none;
-    border-left: var(--spacing-hair) solid var(--text-1); }
-  .ruler[data-short] > .reserve { border-left-color: var(--status-danger); }
+  /* The reserve's start is a mark drawn in its background, not a border on one side. */
+  .ruler > .reserve { position: absolute; top: 0; bottom: 0; right: 0; min-width: 0; box-shadow: none; --edge: var(--text-1);
+    background-image: linear-gradient(to right, var(--edge) 0 var(--spacing-hair), transparent var(--spacing-hair)),
+      repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px var(--space-1)); }
+  .ruler[data-short] > .reserve { --edge: var(--status-danger); }
   .hatch { background-image: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px var(--space-1)); }
   .ruler > .would { box-shadow: inset 0 0 0 1px var(--status-passed); }
   .legend { display: grid; gap: var(--space-1) var(--space-4);

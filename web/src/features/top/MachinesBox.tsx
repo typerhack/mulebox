@@ -32,14 +32,12 @@ function PickName({ machine, picked, children }: { machine: Machine; picked: boo
   );
 }
 
-const pickedLine = "before:absolute before:inset-y-2 before:left-0 before:w-hair before:rounded-hair before:bg-accent";
-
 function FullRow({ machine, panel, picked, now }: RowProps) {
   const alone = soonest(machine.jobs);
   const readings = [["CPU", machine.cpu_pct], ["Mem", machine.mem_pct]]
     .filter((pair): pair is [string, number] => typeof pair[1] === "number");
   return (
-    <div className={cx("relative grid gap-2 py-3 first:pt-0", picked && pickedLine, picked && "pl-3")}>
+    <div className={cx("relative grid gap-2 py-3 first:pt-0", picked && "rounded-m bg-surface-2 px-3 first:pt-3")}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="inline-flex min-w-0 items-center gap-2">
           <PickName machine={machine} picked={picked} /><PauseMark name={machine.name} /><HostMark machine={machine} />
@@ -71,7 +69,7 @@ function FullRow({ machine, panel, picked, now }: RowProps) {
 function SlimRow({ machine, panel, picked }: RowProps) {
   return (
     <div className={cx("relative flex min-h-ctl-touch items-center justify-between gap-2 border-b border-line pl-2",
-                       picked && pickedLine, picked && "bg-surface-2")}>
+                       picked && "bg-surface-2")}>
       <span className="inline-flex min-w-0 items-center gap-2">
         <PickName machine={machine} picked={picked}><MachineState machine={machine} iconOnly /></PickName>
         <PauseMark name={machine.name} /><HostMark machine={machine} /><StepMark machine={machine} notices={panel.notices} /><HealthMark machine={machine} />
