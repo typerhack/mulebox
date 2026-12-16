@@ -140,6 +140,7 @@ class FakePlace:
     def __init__(self, folder, paths, link, taken_over=False):
         self.folder, self.paths, self.link, self.worker = folder, paths, link, "build-1"
         self.name, self.handed_over, self.taken_over = folder.name, False, taken_over
+        self.mirror_gen, self.gh = None, None  # no checkout copy (M23.14)
 
 
 def decide(paths, monkeypatch, job, taken_over=False):

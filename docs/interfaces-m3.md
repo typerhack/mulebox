@@ -155,8 +155,10 @@ line (common/gh_clock.py). Absent for any other row, a granted reservation inclu
   `<runners>/<runner>/`, found through `/proc`, or by argv in `ps` on a Mac; injectable for
   tests), send a worker
   heartbeat; if it has been gone for 60 s, `release` with outcome `interrupted`. The heartbeat's
-  `activity` carries the step it is on, `steps_total` (the steps the job's message listed) and
-  the open step's test-counter reading, for its progress.
+  `activity` carries the step it is on, `steps_total` (the steps the job's message listed),
+  the open step's test-counter reading, for its progress, and `cpu_waiting_pct`, how much the
+  runner's tasks and its containers waited for a core, and `cpu_split`, where the node's CPU
+  went (M16.14, as in interfaces-m1.md's `status`).
 - Every second: the job's steps as rows, read from the runner's diary (`runners/ci_steps.py`),
   in a `steps` message whenever one changed: `seq`, `stage` (the step's name as GitHub gives
   it), `started_at` and `finished_at` (the diary's times), `result` (`passed`, `failed`,

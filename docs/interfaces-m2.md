@@ -74,7 +74,10 @@ Input is a public job dict; every function tolerates missing or malformed fields
 - `fingerprint(jobs)`: what changes when a view must redraw. Elapsed time is left out, so a
   ticking clock never causes an event. Where a waiting job may go (below) is in, so a
   capable machine going offline redraws the queue. So is a card's activity (`doing`: stage,
-  step, CPU in steps of 10% of a core): before 0.75.2 it was not, and a long job's card kept
+  step, CPU in steps of 10% of a core, and `cpu_waiting_pct` as the card's boosted line words
+  it: never, the whole percent under 10, or short; M16.14, common/view_marks.py;
+  `doing.cpu_waiting_pct` is null from an older worker): before
+  0.75.2 it was not, and a long job's card kept
   what it showed at its start until something else in the queue changed or the page reloaded.
   A running job's `looks` (1.33.0) is its verdict, as in a `status` reply: `verdict` (`working`,
   `slow`, `waiting`, `asking`, `stuck`, and the calm `quiet_working` and `quiet_usual` of M33.13),
@@ -219,7 +222,8 @@ says how old.
     project, soonest first); and a line per part with its size and what stands out in it, leading
     to its tab.
   - **Projects**: a row per project that opens to its branch folders. **Caches and tools**:
-    package caches, toolchains, browsers, runners, uploads and job folders. **Docker**: its
+    package caches, toolchains, browsers, runners and their checkout copies (`shared.checkout_copies`,
+    M23.14; none from an older node), uploads and job folders. **Docker**: its
     totals, said as all of Docker on the node. **History**: the node's cleanups, then every
     node's settings changes, the last 10 of each and all on demand.
 - **Storage's questions** (`lib/storageQuestions.ts`, `features/storage/StorageQuestion.tsx`): an

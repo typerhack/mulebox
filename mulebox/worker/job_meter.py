@@ -19,13 +19,15 @@ several moved, the one furthest past its line (common/quiet_verdicts.py words it
 writing 3.1 MB/s", "its db service is busy"). A busy service is named by its compose service
 where the job's containers were listed with their names (Linux). None until anything moved.
 
-Each reading also carries the memory the job holds (`_MEMORY`, a gauge, not a counter), and the
-meter keeps the run's peaks of cores and memory (common/usage.py, docs/design.md, Job usage).
+Each reading also carries the memory the job holds (`_MEMORY`, a gauge, not a counter) and how
+much its tasks waited for a core (`_WAITING`, `cpu.pressure`, M16.14), and the meter keeps
+the run's peaks of cores and memory (common/usage.py, docs/design.md, Job usage).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from mulebox.common import compose
@@ -41,6 +43,7 @@ NET_ACTIVE_KIB_S = 4.0  # about 256 KiB a minute
 IO_ACTIVE_KIB_S = 4.0  # the job's own processes: read and written, sockets included
 _UNIT, _SERVICE, _NET, _IO = "unit", "service:", "net:", "io:"
 _MEMORY = "memory"  # bytes held now; never summed as growth (no other source starts with it)
+_WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core: a gauge too
 _SERVICE_LABEL = "com.docker.compose.service"
 
 Reading = dict[str, float]  # counters by source; a source may come and go
@@ -74,11 +77,13 @@ def read_job(job_id: str, containers: ContainerList | None) -> Reading | None:
     if ids is None:
         return None
     reading = {_UNIT: used}
+    groups: list[Path | None] = [unit]
     memory = cgroups.memory_bytes(unit)
     for pid, value in (cgroups.io_bytes(unit) or {}).items():
         reading[f"{_IO}{pid}"] = float(value)
     for container in ids:
         group = cgroups.container_group(container)
+        groups.append(group)  # a container not found leaves its wait unknown
         cpu = cgroups.cpu_seconds(group) if group else None
         net = cgroups.group_net_bytes(group) if group else None
         held = cgroups.memory_bytes(group) if group else None
@@ -90,6 +95,9 @@ def read_job(job_id: str, containers: ContainerList | None) -> Reading | None:
             memory += held
     if memory is not None:
         reading[_MEMORY] = float(memory)
+    waiting = cgroups.waiting_pct(groups)
+    if waiting is not None:
+        reading[_WAITING] = waiting
     return reading
 
 
@@ -125,6 +133,7 @@ class JobMeter:
         self.cpu_busy_at: float | None = None  # the same, CPU and services only, not bytes
         self.cpu_pct: float | None = None
         self.io_kib_s: float | None = None  # the job's own processes; None where not read
+        self.cpu_waiting_pct: float | None = None  # cgroups.py `waiting_pct`; None where not read
         self.moved: dict[str, Any] | None = None  # what moved last, with its figure
         self.moved_at: float | None = None  # agent clock
         self.peaks = Peaks()
@@ -145,7 +154,9 @@ class JobMeter:
         if reading is None:
             self._last, self._at, self.busy_at, self.cpu_pct = None, None, None, None
             self.cpu_busy_at, self.io_kib_s, self.moved, self.moved_at = None, None, None, None
+            self.cpu_waiting_pct = None
             return
+        self.cpu_waiting_pct = reading.get(_WAITING)
         cores = None
         if self._last is not None and self._at is not None and now > self._at:
             cores = self._judge(reading, self._last, now - self._at, now, self._at)

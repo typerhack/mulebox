@@ -1,0 +1,107 @@
+"""What of a queue's rows redraws a view (the dashboard's stream, `mulebox events`): `fingerprint`
+and the marks it is made of, each coarse enough that a ticking figure is not an event. Moved out
+of common/status.py, which keeps what a row is.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from mulebox.common import boost_use
+from mulebox.common.status import number
+
+
+def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
+    """What changes when a view must redraw: ids, states, outcomes, positions, for a
+    waiting job where it may go (`can_run_on`, `waiting_for`, when the rows carry them), a
+    waiting question's reason and whole minutes left, what a job in a slot is doing
+    (`doing_mark`, its download too), or its card would keep what it showed when the job
+    started, the owner's controls (paused, boost, priority, moved), or a frozen job would not say
+    so, and why a waiting row is where it is (`place_reason`), which aging can change with nothing
+    else changing; it is said in whole aging steps (coordinator/line_why.py), so this does not
+    redraw every minute. A hold whose dev machine went quiet says since when (`hold.quiet_since`,
+    coordinator/node_hold.py). A waiting row's start estimate to the minute (`estimate_mark`,
+    dashboard/estimates.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
+    only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`).
+
+    Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
+    """
+    return tuple(
+        (j.get("job_id"), j.get("state"), j.get("outcome"), j.get("position"),
+         j.get("worker"), j.get("started_at"), j.get("finished_at"),
+         j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
+         bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
+         j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
+         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j))
+        for j in jobs
+    )
+
+
+def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
+    """What of a waiting row's estimate redraws a view (dashboard/estimates.py): its start and end
+    to the minute, why there is none, who ahead is not known, the choices and the warning."""
+    found = job.get("estimate")
+    if not isinstance(found, dict):
+        return None
+
+    def minute(value: Any) -> int | None:
+        return int(value // 60) if number(value) is not None else None
+
+    return (minute(found.get("start_at")), minute(found.get("end_at")), found.get("none"),
+            tuple(found.get("unknown_ahead") or ()), bool(found.get("likely_cancelled")),
+            tuple((c.get("kind"), c.get("node"), minute(c.get("start_at")))
+                  for c in found.get("choices") or () if isinstance(c, dict)))
+
+
+def upgrade_mark(job: dict[str, Any]) -> tuple[Any, ...]:
+    """An upgrade's steps, each started, ended and its result, so its card hears each one (M32.3)."""
+    return tuple((row.get("stage"), row.get("finished_at") is not None, row.get("exit_code"))
+                 for row in job.get("upgrade_steps") or ())
+
+
+DOING_CPU_STEP = 10.0  # percent of one core; a finer change is not worth an event
+DOWNLOAD_PCT_STEP = 5.0  # of a download's total
+DOWNLOAD_BYTES_STEP = 4 * 1024 * 1024  # of one with no total
+PROGRESS_PCT_STEP = 5  # of a running job's progress
+PROGRESS_COUNT_STEP = 50  # tests, of a count with no percentage (common/progress.py, 5.)
+
+
+def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
+    """A card's stage, step and CPU in steps of DOING_CPU_STEP, its download, its progress
+    in steps of PROGRESS_PCT_STEP with its source (coordinator/progress.py), and its wait for a
+    core as the boosted line words it (common/boost_use.py `shown`), for a view's fingerprint."""
+    doing = job.get("doing")
+    if not isinstance(doing, dict):
+        return None
+    cpu = number(doing.get("cpu_pct"))
+    moved = doing.get("progress") if isinstance(doing.get("progress"), dict) else {}
+    return (doing.get("stage"), doing.get("step"),
+            None if cpu is None else int(cpu // DOING_CPU_STEP),
+            download_mark(doing.get("download")), moved.get("source"),
+            None if number(moved.get("pct")) is None else int(moved["pct"] // PROGRESS_PCT_STEP),
+            None if number(moved.get("pct")) is not None or number(moved.get("done")) is None
+            else int(moved["done"] // PROGRESS_COUNT_STEP),
+            boost_use.shown(doing.get("cpu_waiting_pct")))
+
+
+def download_mark(download: Any) -> tuple[Any, ...] | None:
+    """What is downloading, how far in steps (DOWNLOAD_PCT_STEP of its total, else
+    DOWNLOAD_BYTES_STEP), and whether it waits on the network or stalled; a finer change is not
+    worth an event, and the card's rate waits for the next one."""
+    if not isinstance(download, dict):
+        return None
+    done, total = number(download.get("done_bytes")), number(download.get("total_bytes"))
+    if done is not None and total:
+        amount: int | None = int(done / total * 100 // DOWNLOAD_PCT_STEP)
+    else:
+        amount = None if done is None else int(done // DOWNLOAD_BYTES_STEP)
+    return (download.get("what"), download.get("name"), amount,
+            download.get("waiting_on_network"), download.get("stalled"))
+
+
+def left_mark(job: dict[str, Any]) -> tuple[Any, int] | None:
+    """A waiting question's reason and whole minutes left, for a view's fingerprint."""
+    view = job.get("question")
+    if not isinstance(view, dict):
+        return None
+    return view.get("stop_reason"), int((number(view.get("left_s")) or 0.0) // 60)

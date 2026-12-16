@@ -24,7 +24,7 @@ from mulebox.common.config import (
 from mulebox.common.errors import MuleboxError
 from mulebox.common.network_errors import LOST
 from mulebox.common.protocol import MessageType
-from mulebox.common import disk, status
+from mulebox.common import boost_use, disk, status
 from mulebox.common.status import FETCHING, number
 
 WARNING = "warning: "
@@ -85,6 +85,9 @@ def activity_text(activity: dict[str, Any]) -> str:
     job_cpu = number(activity.get("job_cpu_pct"))
     if job_cpu is not None:
         parts.append(f"job CPU {job_cpu:.0f}% of a core")
+    waiting = number(activity.get("cpu_waiting_pct"))
+    if waiting is not None:
+        parts.append(f"waiting for a core {waiting:.0f}% of the time")
     cpu, net = number(activity.get("cpu_pct")), number(activity.get("net_kib_s"))
     if cpu is not None:
         parts.append(f"machine CPU {cpu:.0f}% of a core")
@@ -166,6 +169,9 @@ def status_lines(body: dict[str, Any]) -> list[str]:
         if network_trouble(activity):
             lines.append("  warning: its last line reads as a lost connection; downloads may be "
                          "retrying, and this is the machine's network, not the project")
+    boosted = boost_use.status_line(body)
+    if boosted:
+        lines.append(boosted)
     looks = stuck_lines.status_line(job_id, body.get("looks"))
     if looks:
         lines.append(looks)

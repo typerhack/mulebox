@@ -17,7 +17,7 @@ from mulebox.common.download_watch import clean as clean_download
 from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
-from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, shown_state, snapshot
+from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, line, line_rules, node_hold,
                                  node_settings, progress, queue, quick_lane, quick_place, setting_asks,
                                  stats, stats_api, steps, storage, upgrade_usual, usual, workers)
@@ -283,9 +283,10 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
     downloading (common/download_watch.py), null when nothing is, and how far it is
     (coordinator/progress.py), null when nothing tells. `last_line` is the last thing it printed,
     redacted by the worker, and `output_at` the coordinator's time that output came, so the card
-    counts its age up between reports; both null when not reported."""
+    counts its age up between reports; both null when not reported. `cpu_waiting_pct` is how much
+    its tasks waited for a core (common/boost_use.py), null from a worker that does not read it."""
     report = job.get("activity") or {}
-    cpu = report.get("job_cpu_pct")
+    cpu, waiting = report.get("job_cpu_pct"), number(report.get("cpu_waiting_pct"))
     step, line = report.get("step"), report.get("last_line")
     at, idle = report.get("at"), report.get("output_idle_s")
     output_at = at - idle if all(isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -293,6 +294,7 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
     return {"stage": current_stage(job, rows),
             "step": step if isinstance(step, str) else None,
             "cpu_pct": cpu if isinstance(cpu, (int, float)) else None,
+            "cpu_waiting_pct": waiting,
             "last_line": line if isinstance(line, str) and line.strip() else None,
             "output_at": output_at,
             "download": clean_download(report.get("download")), "progress": moved}

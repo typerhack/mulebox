@@ -149,12 +149,14 @@ def test_limits_come_from_what_the_service_saved(store, staging, node):
 
 def test_status_has_the_activity_and_the_question(store, staging):
     job = running(store, staging)
-    beat(store, staging, job, T0 + 40, output_idle_s=12.5, idle_s=2.0, cpu_pct=180.0, net_kib_s=1.5)
+    beat(store, staging, job, T0 + 40, output_idle_s=12.5, idle_s=2.0, cpu_pct=180.0, net_kib_s=1.5,
+         cpu_waiting_pct=4.0, cpu_split={"busy": 7.8})
     body = call(store, staging, "status", T0 + 42, job_id=job["job_id"]).body
     assert body["question"] is None
     assert body["activity"] == {"elapsed_s": 42.0, "stage": None, "output_idle_s": 12.5,
                                 "idle_s": 2.0, "compute_idle_s": None, "job_cpu_pct": None,
-                                "io_kib_s": None, "cpu_pct": 180.0,
+                                "io_kib_s": None, "cpu_pct": 180.0, "cpu_waiting_pct": 4.0,
+                                "cpu_split": {"busy": 7.8},
                                 "net_kib_s": 1.5, "last_line": None, "download": None,
                                 "progress": None}
     assert call(store, staging, "status", ASKED, job_id=job["job_id"]).body["question"]["reason"]
@@ -197,7 +199,7 @@ def test_a_running_job_checks_in_every_timeout_min(store, staging):
              if "check_in" in b]
     assert found == [{"number": 2, "elapsed_s": 1500.0, "stage": None, "output_idle_s": 30.0,
                       "idle_s": 1.0, "compute_idle_s": None, "job_cpu_pct": None,
-                      "io_kib_s": None, "cpu_pct": 99.0,
+                      "io_kib_s": None, "cpu_pct": 99.0, "cpu_waiting_pct": None,
                       "net_kib_s": 2.0, "last_line": None, "download": None, "progress": None}]
 
 

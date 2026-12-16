@@ -8,7 +8,9 @@ writes the folder and its `.mulebox-runner.json`; the worker starts the place wi
 with its own container, reservation and tool cache, and its metadata names the group. Adding a
 group that exists adds only its missing members, so `mulebox-ci` keeps its warm cache when it
 grows to two. `remove_isolated` removes every member: its containers, the one-job runner
-GitHub still holds for it, its tool cache volume and its folder.
+GitHub still holds for it, its tool cache volume and its folder; with the repository's last
+isolated runner, the node's checkout copy of it goes too (mirror_mount.drop). The worker makes
+that copy itself, in the background, once a place exists (mirror_keeper.py).
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
 from mulebox.common.safepath import ensure_dir, remove_tree
-from mulebox.runners import jit, layout, place_container, place_image
+from mulebox.runners import jit, layout, mirror_mount, place_container, place_image
 from mulebox.runners.github import GhRun, run_gh
 from mulebox.runners.manage import Machine, RunnerError
 from mulebox.runners.names import RunnerUsageError, check_repo
@@ -90,6 +92,8 @@ def add_isolated(m: Machine, repo: str, *, name: str, labels: Sequence[str],
     m.say(f"Isolated runner {name} for {repo} ({visibility}): {', '.join(missing)} added, "
           f"{count} job(s) at once; the worker starts them within 10 s, a fresh container "
           "for each job")
+    m.say(f"The worker makes the node's copy of {repo} in the background (one full download); "
+          "from then on a job's checkout fetches only what changed")
     return made
 
 
@@ -138,3 +142,12 @@ def _remove_one(m: Machine, name: str, *, gh: GhRun, docker: Docker, wait_s: flo
         reclaim.reclaim_runner_dir(docker, m.paths, folder, m.node)
         remove_tree(folder, m.paths.roots)
     m.say(f"Removed {folder}; the worker stops its thread within 10 s")
+    if repo and not any(layout.read_meta(f).get("repo") == repo
+                        and layout.read_meta(f).get("isolated") is True
+                        for f in layout.runner_folders(m.paths)):
+        try:
+            if mirror_mount.drop(docker, m.paths, repo):
+                m.say(f"Removed the node's checkout copy of {repo}")
+        except (MuleboxError, OSError) as exc:
+            m.say(f"The node's checkout copy of {repo} could not be removed ({exc}); "
+                  "the worker removes a retired copy once no container uses it")

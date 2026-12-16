@@ -1,4 +1,4 @@
-from mulebox.common.status import estimate_mark, fingerprint
+from mulebox.common.view_marks import estimate_mark, fingerprint
 from mulebox.coordinator import start_estimate
 
 from .conftest import NOW

@@ -172,6 +172,7 @@ def test_a_released_slot_gets_its_runner_log_read_to_the_end(gh_env, link, paths
 
 def test_a_heartbeat_carries_the_runner_jobs_cpu_and_step(gh_env, link, paths, store):
     from mulebox.runners.runner_meter import RunnerMeter
+    from mulebox.worker.activity import MachineMeter
     job_id = grant(gh_env, link, paths)
     diag = paths.runners / RUNNER / "_diag"
     diag.mkdir(parents=True)
@@ -179,13 +180,15 @@ def test_a_heartbeat_carries_the_runner_jobs_cpu_and_step(gh_env, link, paths, s
         "[x INFO StepsRunner] Processing step: DisplayName='Run pnpm check'\n")
     used = iter([{"runner": 5.0}, {"runner": 25.0}])
     supervisor = Supervisor("build-1", paths.runners, alive=lambda folder: True,
-                            meter=RunnerMeter(read=lambda runner: next(used)))
+                            meter=RunnerMeter(read=lambda runner: next(used)),
+                            machine=MachineMeter(lambda: None))
     supervisor.tick(T0, link.call)
     supervisor.tick(T0 + SUPERVISE_S, link.call)
     activity = store.get_job(job_id)["activity"]
     assert activity.pop("at") > 0  # when the coordinator heard it (common/stuck.py ages it)
     assert activity == {"job_cpu_pct": 200.0, "step": "Run pnpm check", "download": None,
-                        "progress": None, "steps_total": None}
+                        "progress": None, "steps_total": None, "cpu_waiting_pct": None,
+                        "cpu_split": None}
     usage = store.get_job(job_id)["usage"]  # kept apart from the activity, for after the run
     assert usage["peak_cores"] == 2.0 and usage["peak_cores_stage"] == "Run pnpm check"
 
@@ -231,3 +234,30 @@ def test_runner_alive_on_a_mac_reads_the_arguments_from_ps(paths):
 def test_runner_alive_on_a_mac_with_a_space_in_the_folder(tmp_path):
     folder = tmp_path / "Mac HD" / "runners" / "app-1"
     assert runner_alive_ps(folder, lambda: [f"  {folder}/bin/Runner.Worker spawnclient 1 2"])
+
+
+def test_a_runs_heartbeat_carries_where_the_nodes_cpu_went(gh_env, link, paths, store):
+    """Every round, also when the run's own traffic is measured (M16.14)."""
+    from mulebox.runners import runner_meter
+    from mulebox.runners.runner_meter import RunnerMeter
+    from mulebox.worker.activity import MachineMeter
+
+    class Split:
+        value = {"span_s": 10.0, "busy": 7.8, "kinds": {}, "groups": {}, "outside": 0.0}
+
+        def __init__(self):
+            self.rounds = 0
+
+        def update(self, now):
+            self.rounds += 1
+
+    job_id = grant(gh_env, link, paths)
+    used = iter([{"runner": 5.0, runner_meter.NET: 0.0}, {"runner": 25.0, runner_meter.NET: 10.0}])
+    split = Split()
+    supervisor = Supervisor("build-1", paths.runners, alive=lambda folder: True,
+                            meter=RunnerMeter(read=lambda runner: next(used)),
+                            machine=MachineMeter(lambda: None, split))
+    supervisor.tick(T0, link.call)
+    supervisor.tick(T0 + SUPERVISE_S, link.call)
+    assert store.get_job(job_id)["activity"]["cpu_split"]["busy"] == 7.8
+    assert split.rounds == 2

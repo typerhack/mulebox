@@ -1,4 +1,4 @@
-from mulebox.common import status
+from mulebox.common import status, view_marks
 
 
 def job(state, **extra):
@@ -56,29 +56,29 @@ def test_sections_are_ordered():
 
 def test_fingerprint_ignores_the_passing_of_time():
     first = job("running", started_at=1.0)
-    assert status.fingerprint([first]) == status.fingerprint([dict(first)])
-    assert status.fingerprint([first]) != status.fingerprint([job("cleaning", started_at=1.0)])
+    assert view_marks.fingerprint([first]) == view_marks.fingerprint([dict(first)])
+    assert view_marks.fingerprint([first]) != view_marks.fingerprint([job("cleaning", started_at=1.0)])
 
 
 def test_fingerprint_sees_where_a_waiting_job_may_go_change():
     waiting = job("queued", position=1, can_run_on=["build-1"])
-    assert status.fingerprint([waiting]) != status.fingerprint([{**waiting, "can_run_on": []}])
-    assert status.fingerprint([waiting]) != status.fingerprint(
+    assert view_marks.fingerprint([waiting]) != view_marks.fingerprint([{**waiting, "can_run_on": []}])
+    assert view_marks.fingerprint([waiting]) != view_marks.fingerprint(
         [{**waiting, "waiting_for": "no node for this job is online"}])
-    assert status.fingerprint([waiting]) == status.fingerprint([{**waiting, "elapsed_s": 5.0}])
+    assert view_marks.fingerprint([waiting]) == view_marks.fingerprint([{**waiting, "elapsed_s": 5.0}])
 
 
 def test_fingerprint_sees_a_new_reason_for_a_place_and_a_move():
     waiting = job("queued", position=2, place_reason="project example-app -1; then by arrival")
     aged = {**waiting, "place_reason": "project example-app -1; waited 30m or more +1; then by "
                                        "arrival", "order": {"level": 0}}
-    assert status.fingerprint([waiting]) != status.fingerprint([aged])
-    assert status.fingerprint([waiting]) != status.fingerprint([{**waiting, "moved": "front"}])
-    assert status.fingerprint([waiting]) == status.fingerprint([{**waiting, "order": {"x": 1}}])
+    assert view_marks.fingerprint([waiting]) != view_marks.fingerprint([aged])
+    assert view_marks.fingerprint([waiting]) != view_marks.fingerprint([{**waiting, "moved": "front"}])
+    assert view_marks.fingerprint([waiting]) == view_marks.fingerprint([{**waiting, "order": {"x": 1}}])
 
 
 def test_an_upgrades_step_ending_or_failing_redraws_its_card():
-    from mulebox.common.status import fingerprint
+    from mulebox.common.view_marks import fingerprint
     base = {"job_id": "u", "state": "running", "kind": "upgrade"}
     open_ = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": None, "exit_code": None}]}
     ended = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": 5.0, "exit_code": 0}]}

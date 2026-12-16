@@ -26,7 +26,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from mulebox.common.log import get_logger
-from mulebox.common.status import fingerprint, snapshot
+from mulebox.common.status import snapshot
+from mulebox.common.view_marks import fingerprint
 from mulebox.coordinator import fresh_day
 from mulebox.dashboard import docker, machines
 from mulebox.dashboard.data import DashboardData

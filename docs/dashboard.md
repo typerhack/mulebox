@@ -75,7 +75,9 @@ download, waiting on purpose, asking for input it will never get, or stuck. A qu
 fine says so on the same line, in ink: "Quiet, still working" with what of its own moves, or
 "Quiet, as usual" when its passed runs were as quiet in that stage; its Output row then keeps its
 ink. A line of a test runner's dots is never shown as the Output line: the card counts them as
-tests passed so far. The size the Usage page
+tests passed so far. A boosted job whose tasks hardly wait for a core says "Boosted, using
+what it asks", with how much they waited in the last 10 s, so a low CPU figure is not read as a
+boost that does nothing; `mulebox status` says the same. The size the Usage page
 suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
 Room for you panel of a node's settings (Settings, Nodes) or with `mulebox machine config`.
 

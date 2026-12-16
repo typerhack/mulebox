@@ -33,7 +33,7 @@ from mulebox.common.config import ConfigError, load_client_config, load_node_con
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ssh import RemoteTimeout, SSHUnavailable
-from mulebox.runners import runner_size
+from mulebox.runners import commands_mirror, runner_size
 from mulebox.runners.names import RunnerUsageError, default_name, parse_actors, parse_labels
 
 EXIT_FAILED = 1
@@ -86,6 +86,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     moded.add_argument("mode", choices=("listen", "jit", "once"))
     moded.add_argument("--config", help="node config file")
     moded.set_defaults(func=_guarded(_moded))
+    commands_mirror.register(actions, _guarded)  # `runner mirror list|reset` (M23.14)
 
     reg = actions.add_parser("register", help="from the dev machine: add a runner for a repo")
     _options(reg, labels=True, config=False)

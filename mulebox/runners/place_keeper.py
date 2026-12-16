@@ -4,6 +4,7 @@
 by `mulebox runner add --isolated`, or found at the worker's start) and stops the thread of a
 folder that is gone or no longer isolated. `shutdown` stops them all and waits a little: each
 removes its container and releases its slot, as a worker that stops ends its jobs.
+`mirrors` (mirror_keeper.py), given by the worker, makes the places' checkout copies.
 """
 
 from __future__ import annotations
@@ -37,9 +38,10 @@ def place_folders(paths: NodePaths) -> list[Path]:
 
 class PlaceKeeper:
     def __init__(self, worker: str, link: CoordinatorLink, paths: NodePaths, *,
-                 make: Callable[..., Any] = Place, clock: Callable[[], float] = time.monotonic):
+                 make: Callable[..., Any] = Place, clock: Callable[[], float] = time.monotonic,
+                 mirrors: Any = None):
         self.worker, self.link, self.paths = worker, link, paths
-        self.make, self.clock = make, clock
+        self.make, self.clock, self.mirrors = make, clock, mirrors
         self.running: dict[str, tuple[threading.Thread, threading.Event]] = {}
         self.stopping: dict[str, threading.Thread] = {}  # told to stop, not ended yet
         self.next_at = 0.0
@@ -57,6 +59,11 @@ class PlaceKeeper:
             thread = self.running.get(name)
             if (thread is None or not thread[0].is_alive()) and name not in self.stopping:
                 self._start(name, folder)
+        if self.mirrors is not None:
+            try:
+                self.mirrors.sync(wanted.values())
+            except Exception as exc:  # noqa: BLE001 - the copies never stop the places
+                LOG.warning("checkout copies: %s", exc)
 
     def _start(self, name: str, folder: Path) -> None:
         stop = threading.Event()

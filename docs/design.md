@@ -2410,6 +2410,23 @@ in the design system.
 1. **Usage and the card**: the split, the cause fixed, `cpu_waiting_pct`, the card's line and
    `status`, on today's layout. Unit tests over cgroup files in a temporary tree, the dashboard's
    tests, `npm run lint`.
+   Built 2026-12-16, with tests: worker/cpu_split.py (each machine sample: /proc/stat's kinds,
+   the top groups, all read or no split, and task time outside them; every 30 s the 8 busiest
+   leaf groups, walked breadth-first within 600 groups and 50 ms, cgroup_leaves.py, marked
+   partial when cut; cgroup v2 only; in `status`'s activity as `cpu_split`, for agent jobs and
+   GitHub runs, and in the worker's log once a minute), `cpu_waiting_pct` (cgroups.py
+   `waiting_pct`, the most of the unit's and the containers' `some avg10`, unknown when any
+   part is; for agent jobs and GitHub runs), common/boost_use.py and the card's line (web/src/lib/output.ts), with the
+   cores-free reading kept for a worker that does not send the wait. The cause of 6.0 against 7.8
+   is not fixed: the code shows no cap and nothing that lowers the job's figure (no `--cpus`, no
+   CPU quota; the meter's gaps lose spans, they do not shrink one), and of the candidates only a
+   reading tells them apart: iowait (which activity.py's machine figure counts as busy, the
+   dashboard's per-core figure does not), irq and softirq (a VPN's traffic), dockerd and
+   containerd-shim carrying the job's output (`system.slice/docker.service`,
+   `containerd.service`), or the desktop in `user.slice` winning against a container at weight
+   20. The next drill reads `mulebox status <job> --json` (`activity.cpu_split`) or the
+   worker's log while an isolated job burns alone, and the fix follows what it names
+   (`--log-driver none` if dockerd's share is the gap).
 2. **The service** (`crates/mulebox-slices`): protocol v1, the uid check, the slot cap, the fixed
    properties, the launcher, the audit; Rust tests of every refusal (another uid, a bad slot, a
    level or weight not allowed, an `argv` too long, an environment too large) against a fake
@@ -3298,6 +3315,80 @@ repository's isolated runner, then the build.
 4. Private repositories: the node's `gh` fetches the copy. Recommended: yes, as it already makes
    their one-job runners; a repository whose admin the owner is not (a client's) gets no copy
    until asked.
+
+#### Built (2026-12-16)
+As decided, B as Fable corrects it; the trial on the node the same day (phases.md, M23.14)
+confirmed each figure the note relied on. Modules in runners/: mirror.py (the copy: make, the
+job's fetch and its check, refs, retire and sweep), mirror_lock.py (its two locks),
+mirror_git.py (git with no prompt, no user config, a group killed at its limit or on a cancel,
+the token only in its environment), mirror_mount.py (the container's mount and label, the
+sweep), mirror_use.py (the job's fetch and its line), mirror_keeper.py (the worker makes
+copies), commands_mirror.py (`mulebox runner mirror list|reset`); place.py, place_bridge.py,
+place_hook.py, place_container.py, place_manage.py and storage_scan.py use them. Astra's review
+the same day fixed 1.
+
+Decided while building:
+- **Made by the worker, not by `runner add`.** "Made with the runner" became: the worker's
+  place keeper starts a background make for every isolated runner's repository that has no
+  copy, within its 10-second sync. `runner add` stays quick, the download is on the node's
+  time, a runner made before this version gets a copy after the upgrade, and a failed make is
+  tried again (10 minutes, an hour, then every 6 hours). The copy is fetched with every branch
+  (`+refs/heads/*:refs/heads/*`, `--no-tags`), so the haves a checkout sends start broad. Just
+  before a new copy is put in place the keeper asks again whether an isolated runner of the
+  repository is still on the node, under the copy's `use` lock, so a runner removed during the
+  first download leaves no copy behind.
+- **Two locks per copy** (mirror_lock.py, files beside it). `fetch`, exclusive: one git writes
+  at a time, a make included; its descriptor is handed to git, so the lock lasts as long as git
+  and its helpers do, also when the worker that started them is gone. `use`: shared while a
+  container starts (from reading the generation until the container runs, at most 60 s, after
+  which a container not running is removed), exclusive to retire a copy or put one in place. So
+  a container's label always names the copy Docker really mounted.
+- **Replaced whole, never changed in place.** A copy is only ever added to (fetches; gc off;
+  pruning old job refs removes refs, never objects; a half-written pack of a killed fetch is
+  removed under the fetch lock). A reset renames it to `.retired-<repo>.git-<generation>`; the
+  bind mount of a running container follows the folder, not the name, so a job keeps what it
+  started with. Each container carries its copy's generation as the label `mulebox.mirror`,
+  and a retired copy is removed only when no container (`docker ps --all`, so idle and
+  handed-over ones count) carries it: by the next round of a place of that repository, by the
+  keeper every 5 minutes, or by the reset itself. The retired copies are listed before
+  Docker's labels are read, and only those listed may go, so one retired in between waits for
+  the next sweep. So "removed only when no container runs" needed no wait for an idle node: a
+  place always has an idle container waiting for GitHub, and the old copy simply outlives it.
+  Docker that does not answer removes nothing.
+- **The rebuild is the reset.** `mulebox runner mirror reset <runner>` retires the copy and the
+  worker makes a new one at once; jobs between check out as before.
+- **The job's fetch.** After the guard passes, a thread fetches `GITHUB_SHA` (checked as 40
+  lower-case hex; the URL from the runner's metadata) into the copy the container mounts, only
+  if that is still the current generation (checked again under the lock). The token of a
+  private repository is asked for inside the fetch, after the lock. The ref is
+  `refs/mulebox/<ms>-<sha>`, named by when it was written; a commit the copy had already gets a
+  new one, and beyond 50 the oldest written go, never the one just written. Fetched or had, the
+  commit's whole tree is then read from the copy (`git rev-list --objects --missing=error -n 1`):
+  a copy holding the commit without a blob under it is broken, retired, and made again.
+- **The wait is short.** The fetch runs beside the slot wait, up to 10 minutes from its start;
+  once the slot is granted the answer waits for it at most 45 s more, then stops it (git
+  killed as a group; a token not yet asked for never asked), so the job's own checkout never
+  shares the line with it and a short job's time limit is not spent waiting. git also gives up
+  a fetch that moves under 1 KB/s for a minute. The hook prints its line before the slot's.
+- **A copy known broken is turned off for the job.** When the copy holds the commit without
+  all under it (`BrokenCopy`), or was renewed after the container started, the answer says
+  `copy_off`, and the hook writes `GIT_ALTERNATE_OBJECT_DIRECTORIES=/tmp/mulebox-no-copy/objects`
+  (an empty folder it makes; git uses it with no warning) to `$GITHUB_ENV`: checkout then
+  downloads everything, as before. A fetch that failed, ran out of time or was stopped after the
+  slot keeps the copy on (the owner, 2026-12-16): the copy is as it was before the fetch, git's
+  alternates supply only objects it really has, and checkout fetches the rest, so the partial
+  saving stays. A container started with no copy gets no
+  fetch (it has no mount, and its own checkout would share the line).
+- **No symlink followed.** Every folder of a copy is reached through safepath (no symlink below
+  the runners root), the locks opened through a descriptor of the owner folder.
+- **Permissions.** The copy is made with `--shared=0644`, so the container's user reads it;
+  the folders above it stay the node user's own (0750), as a bind mount needs no way through
+  them. No `safe.directory`: alternates do not check ownership (trial).
+- **Storage.** The copies are `checkout_copies` among a report's shared parts, apart from
+  `runners` (which no longer counts them); the dashboard adds them to "GitHub runners" in the
+  ruler and lists "Checkout copies" under Caches and tools. An older node sends no such key.
+- **No new error code**: nothing the copy does fails a command a user runs, but the reset's
+  usage (`runner.usage`); its own failures are `runner.failed` in the worker's log.
 
 ## Isolation per job (M23.1, decided by the user 2026-11-14)
 

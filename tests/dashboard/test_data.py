@@ -204,6 +204,7 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     job_id, ids = run_job()
     api.handle(store, staging, request("heartbeat", lease="worker", **ids,
                                        activity={"job_cpu_pct": 310.0, "idle_s": 0.0,
+                                                 "cpu_waiting_pct": 2.5,
                                                  "output_idle_s": 4.0, "last_line": "ok 12",
                                                  "download": {"what": "image", "done_bytes": 5}}),
                NOW)
@@ -216,13 +217,13 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     doing = rows.pop(job_id)["doing"]
     assert doing.pop("download")["done_bytes"] == 5
     assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0, "last_line": "ok 12",
-                     "output_at": NOW - 4.0, "progress": None}
+                     "cpu_waiting_pct": 2.5, "output_at": NOW - 4.0, "progress": None}
     assert ["doing" in row for row in rows.values()] == [False]
 
 
 
 def test_queue_rows_carry_the_coordinators_reason_and_controls(store, staging, data):
-    from mulebox.common.status import fingerprint
+    from mulebox.common.view_marks import fingerprint
 
     job_id = queued(store, staging, now=NOW, project="example-app")
     before = fingerprint(data.queue_jobs(NOW + 1))

@@ -20,6 +20,14 @@ describe("a node's storage report", () => {
     expect(headroom(low()) / GB).toBe(-5);
   });
 
+  it("counts the checkout copies with the GitHub runners, and an older node's report without them", () => {
+    const copies = report();
+    copies.shared = { ...copies.shared, checkout_copies: 1.5 * GB };
+    expect(parts(copies).find((part) => part.key === "runners")?.size).toBe(5.5 * GB);
+    expect(held(copies) / GB).toBeCloseTo(14.5);
+    expect(parts(report()).find((part) => part.key === "runners")?.size).toBe(4 * GB);
+  });
+
   it("says what happens to a folder in the report's own words", () => {
     expect(fateText({ fate: "remove", removed_in: null })).toBe("Goes at the next cleanup");
     expect(fateText({ fate: "stays", removed_in: 0.5 })).toBe("Removed within a day");

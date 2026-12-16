@@ -2,7 +2,7 @@
 // verdict of "A job that looks stuck" (docs/design.md), with the coordinator's sentences:
 // working (nothing shown), slow, waiting on purpose, asking for input and stuck, and a job
 // with no verdict at all. One waits behind them. With M33.9's Output row: a job writing a line
-// every 2 s with no CPU, the same boosted, a count with no total, and the quiet ones' last lines
+// every 2 s with no CPU, the same boosted and never waiting for a core (M16.14), a count with no total, and the quiet ones' last lines
 // aged with them (looksTick moves the writers' lines on).
 
 import { job, type MockJob } from "./fixtures.ts";
@@ -44,7 +44,7 @@ export function looksScene() {
     run("G0A711", "build-1", 215, { project: "example-clinic", job: "guards", branch: "fix/path-guards", usual_s: 300,
       doing: { stage: "command", cpu_pct: 0, writes: "guards/path.sh" } }),
     run("H1B822", "build-1", 215, { project: "example-clinic", job: "guards", branch: "fix/upload-guards", usual_s: 300, boost: true,
-      doing: { stage: "command", cpu_pct: 40, writes: "guards/upload.sh" } }),
+      doing: { stage: "command", cpu_pct: 40, cpu_waiting_pct: 0.4, writes: "guards/upload.sh" } }),
     run("J7C933", "build-2", 300, { project: "example-web", job: "run", branch: "feat/ui-tests", usual_s: null,
       doing: { stage: "command", cpu_pct: 180, writes: "src/features/jobs/OutputRow.test.tsx with a very long name that goes past the card",
                progress: { pct: null, source: "count", runner: "vitest", done: 466, total: null,

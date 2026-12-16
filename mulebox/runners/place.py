@@ -7,8 +7,9 @@ worker keeps one thread per place (place_keeper.py), which loops:
 1. the image (place_image.py), built once per runner version;
 2. a one-job runner from GitHub (jit.py), its configuration on the container's stdin;
 3. a container from that image (place_container.py): no folder of the node but the place's
-   `hooks` (read-only), this round's own `io-<id>` and `_diag`, no Docker socket, no
-   capabilities, no new privileges, a network of its own, limits on memory and processes;
+   `hooks` (read-only), this round's own `io-<id>` and `_diag`, and the node's copy of its
+   repository read-only when there is one (mirror_mount.py), no Docker socket, no capabilities,
+   no new privileges, a network of its own, limits on memory and processes;
 4. the job's hook asks through `io-<id>`; the node runs the guard and reserves the slot
    (place_bridge.py) in a thread of its own, as the slot can take a while. Each round has its
    own `io` folder, so an answer meant for one job can never reach the next;
@@ -39,7 +40,7 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_ulid
 from mulebox.common.log import get_logger
 from mulebox.common.safepath import ensure_dir, remove_tree
-from mulebox.runners import guard, hooks, jit, layout, place_bridge, place_container
+from mulebox.runners import guard, hooks, jit, layout, mirror_mount, place_bridge, place_container
 from mulebox.runners import place_handover, place_hook, place_image, runner_version
 from mulebox.runners.github import GhRun, run_gh
 from mulebox.runners.supervise import PLACE_MARKER as MARKER
@@ -69,6 +70,7 @@ class Place:
         self._version: tuple[float, str] | None = None
         self.handed_over = False  # this round's container is left running for the next worker
         self.taken_over = False  # this round's container came from an earlier worker
+        self.mirror_gen: str | None = None  # the copy this round's container mounts, if any
 
     @property
     def name(self) -> str:
@@ -140,6 +142,7 @@ class Place:
             return
         self._left_over()
         self._release_left()
+        _quietly(lambda: mirror_mount.sweep(self.docker, self.paths, [meta["repo"]]), "old copy")
         image = place_image.ensure(self.docker, self.paths, self.version())
         place_container.ensure_network(self.docker)
         hooks_dir = place_hook.write_hooks(self.paths, self.folder)
@@ -148,16 +151,20 @@ class Place:
         diag = self._fresh(self.folder / "_diag")
         container = place_handover.container_name(self.name, suffix)
         runner: jit.JitRunner | None = None
-        asked = False
+        asked, copy = False, None
         meta = self._meta()  # once more: the image can take minutes, and removal may have begun
         try:
             runner = jit.create(meta["repo"], jit.runner_name(self.name, suffix),
                                 [jit.arch_label(), *(meta.get("labels") or ())], self.gh)
             layout.write_file(self.paths, self.folder / MARKER, container + "\n")
+            copy = mirror_mount.Mount(self.paths, meta["repo"])  # holds the copy till it runs
+            self.mirror_gen = copy.gen
             argv = place_container.run_argv(container, self.name, image, hooks_dir=hooks_dir,
-                                            io_dir=io_dir, diag_dir=diag)
-            asked = self._start_and_watch(argv, runner, container, io_dir, meta["repo"])
+                                            io_dir=io_dir, diag_dir=diag, extra=copy.args)
+            asked = self._start_and_watch(argv, runner, container, io_dir, meta["repo"], copy)
         finally:
+            if copy is not None:
+                copy.release()
             if not self.handed_over:
                 self._end_round(meta["repo"], container,
                                 [runner.id] if runner is not None and not asked else None)
@@ -177,6 +184,7 @@ class Place:
             return False
         container, io_dir = found
         self.taken_over = True  # its admission facts are not this worker's: no questions
+        self.mirror_gen = mirror_mount.gen_of(self.docker, container)
         LOG.info("isolated runner %s: taking over %s from the last worker", self.name, container)
         asked = False
         try:
@@ -194,12 +202,16 @@ class Place:
                             runner_id)
 
     def _start_and_watch(self, argv: list[str], runner: jit.JitRunner, container: str,
-                         io_dir: Path, repo: str) -> bool:
+                         io_dir: Path, repo: str, copy: mirror_mount.Mount) -> bool:
         with open(self.folder / "container.log", "wb") as log:
             proc = self.popen(argv, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT)
             try:
                 proc.stdin.write((runner.config + "\n").encode())
                 proc.stdin.close()
+                if not copy.started(lambda: place_container.running(self.docker, container),
+                                    lambda: proc.poll() is not None):
+                    place_container.remove(self.docker, container)  # its label may name no copy
+                copy.release()
                 return self._watch(proc, container, io_dir, repo, [runner.id])
             finally:
                 if proc.poll() is None and self.handed_over:

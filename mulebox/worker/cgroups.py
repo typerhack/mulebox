@@ -84,6 +84,30 @@ def cpu_seconds(group: Path) -> float | None:
     return None
 
 
+def cpu_waiting_pct(group: Path) -> float | None:
+    """How much of the last 10 s any task in `group` waited for a core (`cpu.pressure`, `some
+    avg10`, in percent): a job short of CPU waits, one using what it asks does not. None where the
+    kernel has no pressure files or the group is gone."""
+    try:
+        for line in (group / "cpu.pressure").read_text(encoding="ascii").splitlines():
+            kind, _, rest = line.partition(" ")
+            if kind == "some":
+                fields = dict(part.split("=", 1) for part in rest.split() if "=" in part)
+                return float(fields["avg10"])
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def waiting_pct(groups: list[Path | None]) -> float | None:
+    """The most any of a job's groups waited (its unit, its containers): they sit in different
+    places, so the one that waited most says whether the job is short. None when any part could
+    not be read, or was not found (None in `groups`): a starved container unread would leave a
+    calm unit speaking for the job."""
+    found = [cpu_waiting_pct(group) if group is not None else None for group in groups]
+    return None if not found or None in found else max(v for v in found if v is not None)
+
+
 def group_net_bytes(group: Path, proc: Path = PROC) -> int | None:
     """Traffic of the network namespace of the first process in `group`."""
     try:
