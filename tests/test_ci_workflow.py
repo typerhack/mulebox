@@ -289,3 +289,20 @@ def test_the_rust_machines_run_only_when_the_rust_changed():
     # The release builds every target every time, whatever changed.
     binaries = load(REPO / ".github" / "workflows" / "binaries.yml")
     assert "if" not in binaries["jobs"]["build"]
+
+
+def test_ci_asks_the_node_and_skips_only_what_its_check_covers():
+    """M34.4: the question job, the 3.12 run skipped on its yes, 3.13 always, one last check."""
+    jobs = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]
+    gate = jobs["mulebox-gate"]  # the id the node's quick place knows (coordinator/gate_job.py)
+    assert gate["runs-on"] == OWNER_ROUTE and gate["outputs"]["passed"]
+    assert "mulebox passed check" in gate["steps"][-1]["run"]
+    assert 'echo "passed=false"' in gate["steps"][-1]["run"]  # GitHub's machines: no mulebox
+    assert jobs["test"]["needs"] == "mulebox-gate"
+    assert jobs["test"]["if"] == ("${{ !cancelled() && needs.mulebox-gate.outputs.passed "
+                                  "!= 'true' }}")
+    assert jobs["test-newest"]["strategy"]["matrix"]["python"] == ["3.13"]
+    assert "if" not in jobs["test-newest"] and "needs" not in jobs["test-newest"]
+    assert jobs["test-newest"]["steps"] == jobs["test"]["steps"]
+    done = jobs["ci-done"]
+    assert done["needs"] == ["mulebox-gate", "test"] and done["if"] == "${{ always() }}"
