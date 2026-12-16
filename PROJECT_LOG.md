@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.5 - 2026-12-16 - patch
+- roadmap: M34.5 done (#17 skipped the 3.12 run after a full check, #18 without one ran it); M34.4's drill with the slots full: the slot came in 1 s, but the gate job waited 4.5 minutes for one of the node's two isolated runners, both busy with main's CI
+
 ## 1.130.4 - 2026-12-16 - patch
 - a job whose worker lease ran out ends when its worker was last heard (leases.last_heard: the lease minus its 120 s), not when the coordinator noticed: after the power cut of 2026-12-13 a job that ran about 10 s read "interrupted in 2h 02m" (M23.12); never before its start, and rows with another lease length unchanged
 - troubleshooting: that entry, and `mulebox passed` on an isolated runner with no project named
