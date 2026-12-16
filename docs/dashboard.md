@@ -150,6 +150,30 @@ under the notices mark, and you decide what goes:
 | ![The settings history: changes applied without asking, approved at another value, declined with a note, the Agents option and a change by hand, each with who asked and who confirmed](images/settings-history-light.png) | ![The cleanup history: each cleanup with why it ran, the folders it removed and why, what Docker freed, the free space before and after, and an error](images/storage-history-light.png) |
 | Every setting change, with who asked and who confirmed | Every cleanup, and what it freed |
 
+### Retired projects
+
+A project you no longer watch (an example, a drill, finished work) can be retired: it leaves the
+everyday views (Usage, Storage's lists, Statistics, the Order window, the filters and pickers) and
+its space is freed on every node: its branch folders and repository, its own package caches, its
+kept files and its last snapshot. Its job history and logs stay, and so do its Docker images. The Retire button (an archive icon) is on each project's row on Storage and Usage, beside
+Keep it and Clean it on an idle project's question, and above History when it is filtered to one
+project; it lists what goes on each node and what stays, warns when kept files would go (they
+cannot be made again), says what stops it (a job of the project in the line or running), and takes
+an optional reason. A node that is offline frees the space when it is back; a node on an older
+mulebox keeps its files, and the row says so.
+
+Storage's Retired tab lists the projects retired now, with who retired them (you, an agent with
+`mulebox project retire`, or mulebox by itself), when and why, what each node freed, a link to
+their jobs in History and Bring back. The Retired page (`#/retired`) lists every retirement, the
+ended ones too, with how each ended: brought back by hand, or by a new job, which brings a project
+back by itself and starts it cold. A retired project's jobs stay in History, marked Retired, and a
+job's page says when its kept files went with the project.
+
+A project can also retire by itself after 15, 30 or 60 days with no job, set under Retiring in the
+Settings window (off as installed); projects with kept files are left out unless you include them,
+and a project you keep never retires by itself. Three days before, a notice under To know names the
+project and when, with Keep it, which starts its count again.
+
 ## Proof that tests ran
 
 A finished job shows how many tests it ran. A pass with fewer tests than the last pass, or none, is

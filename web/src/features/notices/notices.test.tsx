@@ -59,7 +59,7 @@ describe("the notices mark", () => {
     expect(mark().getAttribute("aria-label")).toBe("Notices: 4 need you; 1 stops work");
     expect(mark().textContent).toBe("4");
     expect(group("Stops work").textContent).toContain("build-2 is resting and takes no job.");
-    expect(group("To answer").textContent).toContain("example-docs has run no job on build-1 for 16 days. Clean it?");
+    expect(group("To answer").textContent).toContain("example-docs has run no job on build-1 for 16 days. Clean or retire it?");
     const know = within(group("To know")).getAllByRole("listitem");
     expect(know.map((row) => row.textContent)).toEqual([expect.stringContaining("Worker build-3"), expect.stringContaining("Dev machine dev-2")]);
     expect(within(know[1]).getByRole("button", { name: "Copy the command" }).getAttribute("title")).toBe("uv tool upgrade mulebox");

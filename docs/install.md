@@ -1220,7 +1220,23 @@ mulebox project pause <name>... [--minutes 60]  # none of these projects' jobs o
                                 # starts; the rest go on; ends by itself
 mulebox project resume <name>...   # and `mulebox project paused` lists them
 mulebox machine resume <name>
+mulebox project retire <name>      # what retiring would free and keep; --yes retires it
+mulebox project unretire <name>    # back in every list; a new job of it does this by itself
+mulebox projects --retired         # each retirement and each node's cleanup; --all lists both
 ```
+
+A retired project (docs/design.md, Retired projects) leaves Usage, Statistics, Storage's lists,
+the Order window and `mulebox projects`; its history and logs stay, and History marks its jobs.
+Its files go on every node: branch folders (the newest too), its repository copy, its package
+caches and job folders, and on the coordinator its last snapshot and the kept files of its jobs.
+Docker images, the shared browsers and toolchains stay. A node that is offline cleans up when it
+is back; one on a mulebox older than this shows `unsupported` and keeps its files until it is
+upgraded, then cleans up with its first contact while the project is still retired. Retiring is refused while a job of the project waits,
+runs or is paused, the project is paused or you keep it (the pin). Its next job brings it back
+and starts cold. An agent may retire a project alone when all that goes can be made again; when
+kept files would go it needs your code (`--code -`) or the dashboard. On the dashboard: Storage's
+Retired tab, a project's Retire action, and the settings window's Retiring, where a project with
+no job for 15, 30 or 60 days retires by itself (off unless you set it; three days' notice first).
 
 Every pause says who made it and why (docs/design.md, Pauses say who and why). `--reason` is
 required when an agent pauses a job, a project or a machine, or holds a node; a person may leave

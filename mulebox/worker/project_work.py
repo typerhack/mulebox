@@ -26,7 +26,7 @@ Hold = Callable[[str, Callable[[], None]], None]  # (project, work): run work wi
 DEFAULT_DAYS = 14
 
 
-def _reclaimer(node: NodeConfig, paths: NodePaths) -> project_disk.Reclaim:
+def reclaimer(node: NodeConfig, paths: NodePaths) -> project_disk.Reclaim:
     return lambda tree: reclaim.reclaim_tree(Docker(), paths, tree, new_id("job"), node.name)
 
 
@@ -54,7 +54,7 @@ def clean(node: NodeConfig, paths: NodePaths, used: dict[str, dict[str | None, f
             say(f"{project}: {name}, {_size(paths.project_home(project) / 'trees' / name)}")
             if yes:
                 hold(project, lambda p=project, n=name: project_disk.remove_worktree(
-                    paths, p, n, _reclaimer(node, paths)))
+                    paths, p, n, reclaimer(node, paths)))
     say(f"{'removed' if yes else 'would remove'} {count} branch folders; each is set up "
         "again by its next job")
     return count
@@ -80,12 +80,12 @@ def reset(node: NodeConfig, paths: NodePaths, project: str, branch: str | None,
         return
 
     def work() -> None:
-        reclaimer = _reclaimer(node, paths)
+        reclaim = reclaimer(node, paths)
         if branch:
             for tree in [target, *shards] if target.is_dir() else shards:
-                project_disk.remove_worktree(paths, project, tree.name, reclaimer)
+                project_disk.remove_worktree(paths, project, tree.name, reclaim)
         elif not branch:
-            project_disk.remove_project(paths, project, reclaimer)
+            project_disk.remove_project(paths, project, reclaim)
             if after is not None:
                 after()
         if with_caches:

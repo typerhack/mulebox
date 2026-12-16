@@ -3,7 +3,7 @@
 // out past the cap by name, how long the pack stays, one download of all of it and the
 // command that fetches it on the dev machine. A job that named nothing to keep has no panel.
 
-import { CalendarClock, CircleDashed, Download, FileX, Info, Link2, Paperclip, type LucideIcon } from "lucide-react";
+import { Archive, CalendarClock, CircleDashed, Download, FileX, Info, Link2, Paperclip, type LucideIcon } from "lucide-react";
 
 import { filesView, untilText, type FilesView, type LeftKind, type LeftOut } from "../../lib/files";
 import { bytes, day, plural } from "../../lib/format";
@@ -50,6 +50,9 @@ function Foot({ view, job, now }: { view: FilesView; job: JobDetail; now: number
   }
   if (view.pack === "gone") {
     return <Line Icon={CalendarClock}>Its {kept} were removed{view.until ? ` on ${day(view.until, now)}` : ""}.{stay(view)}</Line>;
+  }
+  if (view.pack === "retired") {
+    return <Line Icon={Archive}>Its {kept} were removed when the project was retired{view.retiredAt ? `, ${day(view.retiredAt, now)}` : ""}. Bringing the project back does not bring them back.</Line>;
   }
   if (view.pack === "lost") return <Line Icon={Info}>Its {kept} are not on this node: the pack did not arrive from the job's node.</Line>;
   const until = view.until ? untilText(view.until, now) : null;

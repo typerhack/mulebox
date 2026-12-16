@@ -49,7 +49,7 @@ describe("Storage's parts", () => {
     expect(storageTab("#/storage/nothing")).toBe("overview");
     expect(storageHref("history")).toBe("#/storage/history");
     show(withHistory());
-    expect(tabs().getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview1", "Projects2", "Caches and tools", "Docker", "History"]);
+    expect(tabs().getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview1", "Projects2", "Caches and tools", "Docker", "History", "Retired"]);
     expect(tabs().getByRole("tab", { selected: true }).textContent).toBe("Overview1");
     expect(screen.getByRole("region", { name: "Automatic cleanup" })).toBeTruthy();  // the cleanup line stays on top
   });
@@ -86,7 +86,7 @@ describe("Storage's questions", () => {
     two.nodes.push({ node: "build-2", online: true, report: report({ idle: [{ project: "example-docs", days: 30, size: 0.2 * GB, kept: false }] }) });
     const asked = storageQuestions(two, "build-2");
     expect(asked).toHaveLength(suggestionCount(two));
-    expect(questionText(asked[0])).toBe("example-docs has run no job on build-2 for 30 days (idle on build-1 too). Clean it?");
+    expect(questionText(asked[0])).toBe("example-docs has run no job on build-2 for 30 days (idle on build-1 too). Clean or retire it?");
     expect(questionText(storageQuestions(two)[0])).toContain("on build-1 for 16 days");
     expect(storageQuestions(body({ keeps: [{ project: "example-docs", branch: null }] }))).toEqual([]);
   });
@@ -95,7 +95,7 @@ describe("Storage's questions", () => {
     show(body());
     expect(screen.getByRole("img", { name: "1 to decide" })).toBeTruthy();
     expect(panel().firstElementChild?.firstElementChild?.getAttribute("aria-label")).toBe("To decide, 1");
-    expect(question().textContent).toContain("example-docs has run no job on build-1 for 16 days. Clean it?");
+    expect(question().textContent).toContain("example-docs has run no job on build-1 for 16 days. Clean or retire it?");
     expect(question().textContent).toContain("It holds 800.0 MB in 1 branch folder.");
   });
 
@@ -176,7 +176,7 @@ describe("the page around its parts", () => {
     show(made);
     expect(screen.getByRole("region", { name: "Storage" }).textContent).toContain("build-1 has sent no report yet");
     expect(screen.getByRole("img", { name: "1 to decide" })).toBeTruthy();
-    expect(question().textContent).toContain("example-docs has run no job on build-2 for 16 days. Clean it?");
+    expect(question().textContent).toContain("example-docs has run no job on build-2 for 16 days. Clean or retire it?");
     fireEvent.click(tabs().getByRole("tab", { name: "History" }));
     await waitFor(() => expect(within(panel()).getByRole("region", { name: "Settings history" })).toBeTruthy());
     fireEvent.click(tabs().getByRole("tab", { name: "Docker" }));

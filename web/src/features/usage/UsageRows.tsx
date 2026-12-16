@@ -1,8 +1,9 @@
 // The rows of the Usage page (docs/design-system/usage/, option A): a node's heading, then a
 // row per job with its cores and its memory as ranges on that node, and the size that fits
 // every run. Heaviest first. A gap is said in words after a dashed circle, never drawn as zero.
+// Each row can retire its project (M33.4): the archive button opens the Retire window.
 
-import { ArrowDownWideNarrow, CircleDashed, Cpu, Laptop, MemoryStick, Server, Workflow } from "lucide-react";
+import { Archive, ArrowDownWideNarrow, CircleDashed, Cpu, Laptop, MemoryStick, Server, Workflow } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { bytes, nameParts, plural } from "../../lib/format";
@@ -10,6 +11,10 @@ import { historyHash } from "../../lib/history";
 import type { Job, Machine } from "../../lib/types";
 import { coreUnit, coresWord, memoryUnit, one, part, whyNot, sendsNoUsage, type NodeGroup, type NodeSize, type Spread,
          type UsageJob } from "../../lib/usage";
+import { tokenStore } from "../../lib/api";
+import { useStore } from "../../lib/store";
+import { askRetire } from "../../state/retired";
+import { IconButton } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 
 interface RangeProps { spread: Spread; whole: number; unit: number; fit: number | null; label: string }
@@ -63,6 +68,7 @@ function Row({ job, node, size, version, all }: { job: UsageJob; node: string; s
           className="min-w-0 font-semibold break-words no-underline hover:underline">
           {project}{name && <> <span className="font-normal text-ink-3">/</span> {name}</>}
         </a>
+        {job.project && <RetireButton project={job.project} />}
         <small className="num text-sm text-ink-2">{counted}</small>
       </div>
       {!job.measured || (!job.cores && !job.memory) ? (
@@ -89,14 +95,29 @@ function Row({ job, node, size, version, all }: { job: UsageJob; node: string; s
   );
 }
 
+// Retire the row's project: leaves the everyday views and frees its space, after a confirmation.
+function RetireButton({ project }: { project: string }) {
+  const can = Boolean(useStore(tokenStore));
+  if (!can) return null;
+  return (
+    <IconButton small label={`Retire ${project}`} aria-haspopup="dialog" className="border-transparent bg-transparent"
+      tip="Retire the project: it leaves the everyday views and frees its space. Lists what goes first"
+      onClick={(event) => askRetire(project, event.currentTarget)}>
+      <Archive aria-hidden className="size-icon-s" />
+    </IconButton>
+  );
+}
+
 const SYSTEMS: Record<string, string> = { linux: "Linux", macos: "macOS" };
 
 export const measured = (job: UsageJob) => job.measured > 0 && Boolean(job.cores || job.memory);
 
 // A node's heading, its column names, and its jobs: the measured ones, then the rest folded into
 // one line, as most jobs have no measured run until their node runs 1.36.0 and they run again.
-export function NodeRows({ group, machine, all }: { group: NodeGroup; machine: Machine | undefined; all: boolean }) {
-  const { name, size, jobs } = group;
+// `retired`: projects retired now, left out (the server leaves them out too).
+export function NodeRows({ group, machine, all, retired = [] }: { group: NodeGroup; machine: Machine | undefined; all: boolean; retired?: string[] }) {
+  const { name, size } = group;
+  const jobs = group.jobs.filter((job) => !retired.includes(job.project ?? ""));
   const shown = jobs.filter(measured);
   const rest = jobs.filter((job) => !measured(job));
   const row = (job: UsageJob) => <Row key={`${job.kind}/${job.project}/${job.job}`} job={job} node={name} size={size} version={machine?.version} all={all} />;

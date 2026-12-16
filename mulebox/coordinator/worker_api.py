@@ -13,8 +13,8 @@ from mulebox.common import progress_lines, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
 from mulebox.coordinator import (ci_steps, files, health, leases, line_rules, node_settings,
-                                 project_orders, queue, recovery, reservations, steps, storage,
-                                 test_proof, workers)
+                                 project_orders, queue, recovery, reservations, retire_cleanup,
+                                 steps, storage, test_proof, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -29,6 +29,8 @@ def claim(req: Request) -> Message:
     free_slots = v.integer(req.body, "free_slots", low=0)
     if req.body.get("restarted") is True:  # first claim after a worker (re)start
         recovery.release_worker(req.store, worker, req.now)
+        with req.store.write() as conn:  # the orders it held died with it
+            retire_cleanup.restarted(conn, worker, req.now)
     settings = node_settings.reported(req.body)
     job = queue.claim(req.store, worker, capabilities, free_slots, req.cluster_slots,
                       now=req.now, toolchains=v.versions_by_name(req.body, "toolchains"),

@@ -2,7 +2,9 @@
 // the index, its automatic cleanup (what it does, what the last one did, Run now), then the
 // page's parts as tabs (the user's pick, M33.3; lib/storageTabs.ts): the Overview, where the page
 // opens, with what waits for a word first; Projects and their branch folders; Caches and tools;
-// Docker's totals; History, the node's cleanups and every node's settings changes.
+// Docker's totals; History, the node's cleanups and every node's settings changes; Retired, the
+// projects retired now and the rule that retires one by itself (M33.4). A retired project is
+// left out of the lists, never out of the totals.
 // The numbers are the node's last report, an hour old at most; the page measures nothing.
 
 import { Folder, HardDrive, Lock } from "lucide-react";
@@ -18,6 +20,9 @@ import { PART_TAB, STORAGE_TABS, STORAGE_TAB_NAMES, storageHref, storageTab } fr
 import { tickStore, useMachines } from "../../state/live";
 import { hostOf, pick, pickStore } from "../../state/picked";
 import { removeFolders, setKeeps, useStorage } from "../../state/storage";
+import { useRetired } from "../../state/retired";
+import { current as retiredNow } from "../../lib/retired";
+import { RetiredTab } from "../retired/RetiredTab";
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 import { Panel } from "../../ui/Panel";
@@ -36,6 +41,7 @@ const DAYS = 14;  // the days a cleanup's reason names when the node in view sen
 
 export function StoragePage() {
   const { body, problem: unread } = useStorage();
+  const retired = useRetired().body;
   const panel = useMachines();
   const picked = useStore(pickStore);
   const tab = storageTab(useHash());
@@ -107,7 +113,8 @@ export function StoragePage() {
   const unreported = !node ? "" : node.online
     ? `${name} has sent no report yet. A node sends one after each sweep, the first a minute after it starts; a node on a mulebox older than 1.24 sends none: upgrade it with \`mulebox setup ${name}\`.`
     : `${name} is offline and never sent a report.`;
-  const shown = report?.projects.filter((p) => p.folders.length || p.home) ?? [];
+  const gone = body.retired ?? [];
+  const shown = report?.projects.filter((p) => (p.folders.length || p.home) && !gone.includes(p.project)) ?? [];
   // A removal that failed on another node while its row left this one: said on top, as its list is gone.
   const asked = asking && shown.find((p) => p.project === asking.project);
   const orphan = Boolean(problem && asking && (!asked || (asking.folder !== null && !asked.folders.some((f) => f.folder === asking.folder))));
@@ -117,6 +124,7 @@ export function StoragePage() {
   // The count on Overview is the header's count on Storage: the questions its first block asks.
   const counts: Partial<Record<(typeof STORAGE_TABS)[number], number>> = {
     overview: storageQuestions(body, name).length || undefined, projects: shown.length || undefined,
+    retired: retiredNow(retired).length || undefined,
   };
 
   return (
@@ -157,18 +165,19 @@ export function StoragePage() {
             <SettingsHistory now={now} />
           </>
         )}
-        {!report && tab !== "overview" && tab !== "history" && (
+        {tab === "retired" && <RetiredTab body={retired} now={now} />}
+        {!report && tab !== "overview" && tab !== "history" && tab !== "retired" && (
           <p className="text-sm text-ink-2">{name ? `Nothing to list: ${name} has sent no report.` : "Nothing to list yet."}</p>
         )}
         {report && tab === "projects" && (
-          <div className="keep-list">
+          <div className="keep-list keep-four">
             <Head icon={Folder} title="Projects" columns={["Size", "Last job", "What happens"]}
               note={`${plural(folders, "branch folder")}${asks ? `, ${plural(asks, "idle project")} to decide on` : ""}`} />
             <ProjectRows body={body} report={report} now={now} ctl={ctl} />
             {!shown.length && <p className="py-2 text-sm text-ink-2">No project has run a job on this node yet.</p>}
           </div>
         )}
-        {report && tab === "caches" && <div className="keep-list"><OtherRows report={report} /></div>}
+        {report && tab === "caches" && <div className="keep-list"><OtherRows report={report} retired={gone} /></div>}
         {report && tab === "docker" && <div className="keep-list"><DockerRows report={report} /></div>}
       </div>
       {showNext && node && report && (

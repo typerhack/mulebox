@@ -66,12 +66,16 @@ export const isDefault = (body: RulesBody) => !isDirty(body.defaults, body.rules
 // rules were read has its row at once). In two groups: those with a job or a GitHub run in the
 // last seven days (or one waiting now), by name, then the rest, the latest run first and one
 // that never ran last. `flat` when the answer does not say how the projects were used: then
-// there is one group, as before. Names are looked up in Maps, so any name is only a name.
+// there is one group, as before. Names are looked up in Maps, so any name is only a name. A
+// retired project (`body.retired`, M33.4) is not listed: its level is kept, hidden, and saved as
+// it was, and shows again once the project is back.
 export interface ProjectRow { name: string; last_run: number | null; runs_7d: number; waiting: number }
 
 export function projectGroups(body: RulesBody, draft: Rules, waiting: ReadonlyMap<string, number> = new Map()) {
   const used = new Map((body.project_activity ?? []).map((entry) => [entry.name, entry]));
-  const names = [...new Set([...body.projects, ...used.keys(), ...Object.keys(body.rules.projects), ...Object.keys(draft.projects), ...waiting.keys()])];
+  const gone = new Set(body.retired ?? []);
+  const names = [...new Set([...body.projects, ...used.keys(), ...Object.keys(body.rules.projects), ...Object.keys(draft.projects), ...waiting.keys()])]
+    .filter((name) => !gone.has(name));
   const rows: ProjectRow[] = names.map((name) =>
     ({ name, last_run: used.get(name)?.last_run ?? null, runs_7d: used.get(name)?.runs_7d ?? 0, waiting: waiting.get(name) ?? 0 }));
   if (!body.project_activity) return { flat: true, active: rows, other: [] };

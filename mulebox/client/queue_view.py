@@ -74,7 +74,8 @@ def render_projects(projects: list[dict[str, Any]]) -> list[str]:
     """Lines of the `mulebox projects` table, newest first as the coordinator sent them."""
     if not projects:
         return ["No projects have run on this coordinator yet."]
-    rows = [[_cell(p.get("project"), None), str(p.get("jobs", "-")),
+    rows = [[_cell(p.get("project"), None) + (" (retired)" if p.get("retired") else ""),
+             str(p.get("jobs", "-")),
              time.strftime("%Y-%m-%d %H:%M", time.localtime(p.get("last_run") or 0)),
              _cell(shown_state(p), None), _megabytes(p.get("size")),
              _cell(p.get("folder"), None)] for p in projects]

@@ -35,7 +35,7 @@ from typing import Any
 
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import code_check, steer_log
+from mulebox.coordinator import code_check, retired, steer_log
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -261,14 +261,15 @@ def project_activity(conn: sqlite3.Connection, now: float) -> list[dict[str, Any
 def body(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     """The `queue_rules_ok` body, and the dashboard's `GET /api/queue/rules`. `projects` stays
     the plain list of names it was; `project_activity` says the same projects with their use."""
-    activity = project_activity(conn, now)
+    gone = retired.names(conn)  # hidden in the Order window, their levels kept (M33.4)
+    activity = [entry for entry in project_activity(conn, now) if entry["name"] not in gone]
     rules = read(conn)
     return {"rules": rules.as_dict(), "defaults": Rules().as_dict(),
             "in_force": rules.effective().as_dict(), "modes": list(MODES),
             "quick_limit": {"min": MIN_QUICK_S, "max": MAX_QUICK_S},
             "levels": {"min": LEVEL_MIN, "max": LEVEL_MAX, "words": LEVEL_WORDS},
             "projects": [entry["name"] for entry in activity],
-            "project_activity": activity, "now": now}
+            "project_activity": activity, "retired": sorted(gone), "now": now}
 
 
 def control(req: Request) -> Message:

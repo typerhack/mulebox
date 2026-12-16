@@ -12,7 +12,7 @@ from typing import Any
 
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.status import shown_state
-from mulebox.coordinator import files, gate_mark, history_query, stats
+from mulebox.coordinator import files, gate_mark, history_query, retired, retired_views, stats
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -32,9 +32,12 @@ def page(conn: sqlite3.Connection, chosen: dict[str, str], before: float | None,
     rows = [{**reservation_dict(job), "duration_s": job["duration_s"], **files.row_hint(job),
              **gate_mark.mark(job, seen)} for job in jobs]
     rows = [{**row, "shown_state": shown_state(row)} for row in rows]
+    names = retired.names(conn)  # kept, each marked, and left out of the pickers (M33.4)
+    rows = retired_views.mark(rows, names)
     more = len(rows) == limit
     return {"jobs": rows, "next_before": rows[-1]["finished_at"] if more else None,
-            **({"choices": stats.choices(conn)} if before is None else {})}
+            **({"choices": retired_views.choices(stats.choices(conn), names)}
+               if before is None else {})}
 
 
 def history(req: Request) -> Message:

@@ -7,13 +7,13 @@
 import { HEALTH_KEYS, ROOM_KEYS, STORAGE_KEYS, type SettingKey } from "./nodeSettings";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "ci" | "agents" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "agents" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "ci", "agents", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "agents", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", ci: "GitHub CI", agents: "Agents", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", agents: "Agents", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
@@ -21,6 +21,7 @@ export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches
 export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
   nodes: (node) => `What ${node} takes on. Saved on ${node}: applies to its next job; running jobs keep their slot.`,
   storage: (node) => `How ${node} keeps its disk in check. Saved on ${node}: applies from its next cleanup; what you marked to keep is exempt from all of it.`,
+  retiring: () => "A project with no finished job on any node for this long retires by itself: it leaves the everyday views and gives its space back, its history stays. Saved on the coordinator.",
   ci: () => "Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs. For every node.",
   agents: () => "What agents may do on every node. Saved on the coordinator.",
   look: () => "How this dashboard looks to you. Applies at once, in this browser only; nothing here waits for Save.",

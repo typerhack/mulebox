@@ -129,6 +129,7 @@ export interface CiResult {
 export interface Job {
   job_id: string;
   project?: string | null;
+  retired?: boolean;               // its project is retired now (a History row, M33.4)
   job?: string | null;
   branch?: string | null;
   client?: string | null;
@@ -216,6 +217,7 @@ export interface JobDetail extends Job {
   activity?: Activity | null;
   log_size?: number;
   files_pack?: FilesPack | null;
+  project_retired?: boolean;       // its project is retired now (M33.4)
 }
 
 export interface QueueSnapshot {

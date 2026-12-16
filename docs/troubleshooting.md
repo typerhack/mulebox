@@ -484,6 +484,23 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   Docker's images are not mulebox's to remove.
 - **Who**: you may list; removing is the user's call.
 
+### A retired project's node says `unsupported`, `pending` or `running`, and its space is not freed
+- **Why**: each node removes a retired project's files itself, with its next contact.
+  `pending`: the node is offline, or a job of the project was on it; it cleans up when it is
+  back. `unsupported`: the node runs a mulebox older than retired projects, which does not know
+  the order; its files stay, and are not counted as freed. `running`: the node is removing them;
+  a job of the project (or of a name that differs only in case) waits on that node until it
+  answers, however long; a node whose worker restarted gets the order again. An order the node
+  never got stays `pending` and goes out again within a minute. A line "not removed on the
+  coordinator" names a file the coordinator could not remove, with why; it is tried again
+  within the hour and is not counted as freed.
+- **Confirm**: `mulebox projects --retired` (each node's state); `mulebox machine list` for the
+  node's version and whether it is online.
+- **Fix**: bring an offline node back; upgrade an old one (`mulebox setup <node>`): while the
+  project is still retired, the node gets its order with its first claim after the upgrade. A
+  `running` node that never answers: restart its worker's service, and the order goes out again.
+- **Who**: the user; an agent may say what it found.
+
 ### `pip` inside the node's venv fails
 - **Why**: the venv is built in a temp folder and moved, so its `bin/pip` script may point at the
   old path.

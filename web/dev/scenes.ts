@@ -29,6 +29,8 @@
 //   upgrade, upgraded: build-1 upgrading at Restart services, then passed (dev/upgrade.ts).
 //   pauses: one pause of every kind in the strip, whole-node stop first; pause: one paused
 //          project with nothing waiting (dev/pauses.ts).
+//   retired: the default queue, with four retirements and the rule that retires by itself on at
+//          30 days, example-docs due in two days (dev/retired.ts, M33.4).
 //   notices: one notice of every group for the notices panel (M33.6): build-2 rests, so one line
 //          stays in sight; with the default data's two requests, idle project, dev machine out of
 //          step and allowed change; example-app is paused; build-1 runs two jobs, one boosted, so

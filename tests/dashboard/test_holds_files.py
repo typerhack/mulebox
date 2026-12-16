@@ -85,7 +85,8 @@ def test_a_finished_row_has_the_counts_and_its_page_the_rest(store, staging):
     assert data.history()["jobs"][0]["files"]["count"] == 3
     page = data.job(job_id, T0 + 60)
     assert page["keep"] == KEEP and page["files"]["left_out"] == SAID["left_out"]
-    assert page["files_pack"] == {"days": 3, "until": T0 + 50 + 3 * 86400.0, "bytes": len(PACK)}
+    assert page["files_pack"] == {"days": 3, "until": T0 + 50 + 3 * 86400.0, "bytes": len(PACK),
+                                  "retired_at": None}
 
 
 def test_a_pack_that_is_gone_reads_as_null(store, staging, data):
