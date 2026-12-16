@@ -11,6 +11,8 @@ name: ci
 # - `pull_request`, never `pull_request_target`, so a fork's code gets no secrets.
 # - Read-only token, not stored in the checkout; actions pinned to a full commit.
 # - A change to docs alone runs nothing (paths-ignore below, the user's call, 2026-11-11).
+# - The node is asked first whether exactly these files passed `mulebox check` (mulebox-gate);
+#   on a yes the Python 3.12 run is skipped (the owner's choice, 2026-12-16).
 
 on:
   push:
@@ -44,9 +46,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mulebox-gate:
+    # CI asks the node whether exactly these files passed `mulebox check` (docs/agents.md, CI
+    # asks the node; M34.4). On a yes the Python 3.12 run below, the one that equals that check
+    # (the node's own Python), is skipped; 3.13, the Mac and the web front end always run. The
+    # job id matters: its run takes the node's quick place, so it answers in seconds with every
+    # slot busy. On GitHub's machines (a fork, another account) there is no mulebox: the answer
+    # is no and everything runs. `mulebox passed` always exits 0; any doubt is a no.
+    name: mulebox gate
+    # The owner's own runs on the node's isolated runner, every other run on GitHub's machines.
+    runs-on: >-
+      ${{ github.triggering_actor == github.repository_owner
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
+      || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.ask.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ask
+        name: Did these files pass on the node?
+        run: |
+          if command -v mulebox >/dev/null; then
+            mulebox passed check
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+            echo "no mulebox on this machine: every job runs"
+          fi
+
   test:
     name: test (Python ${{ matrix.python }})
-    # The owner's own runs on the node's isolated runner, every other run on GitHub's machines.
+    needs: mulebox-gate
+    # Skipped only when the node said these exact files passed the full check, which runs this
+    # suite on Python 3.12; `!cancelled()` runs it when the gate job itself failed.
+    if: ${{ !cancelled() && needs.mulebox-gate.outputs.passed != 'true' }}
     runs-on: >-
       ${{ github.triggering_actor == github.repository_owner
       && (github.event_name != 'pull_request'
@@ -55,11 +92,10 @@ jobs:
       || 'ubuntu-24.04' }}
     timeout-minutes: 20
     strategy:
-      fail-fast: false
       matrix:
-        # The first is the minimum, requires-python in pyproject.toml.
-        python: ["3.12", "3.13"]
-    steps:
+        # The minimum, requires-python in pyproject.toml.
+        python: ["3.12"]
+    steps: &python-suite
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
@@ -76,6 +112,36 @@ jobs:
         run: python tools/check_line_counts.py
       - name: Tests
         run: python -m pytest -n auto
+
+  test-newest:
+    # The newest Python, always: the node's check does not cover it.
+    name: test (Python ${{ matrix.python }})
+    runs-on: >-
+      ${{ github.triggering_actor == github.repository_owner
+      && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository)
+      && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
+      || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        python: ["3.13"]
+    steps: *python-suite
+
+  ci-done:
+    # One check that says the suite passed: by the node's full check (the gate's yes) or by the
+    # 3.12 run here. GitHub counts a skipped job as passed, so this is the one to rely on.
+    name: ci done
+    needs: [mulebox-gate, test]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The gate's yes, or the 3.12 run passed
+        env:
+          PASSED: ${{ needs.mulebox-gate.outputs.passed }}
+          RESULT: ${{ needs.test.result }}
+        run: test "$PASSED" = true || test "$RESULT" = success
 
   macos:
     # A Mac can be a node (docs/install.md, A Mac as a node): the suite runs there too, on the
