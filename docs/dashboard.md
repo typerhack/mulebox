@@ -3,8 +3,17 @@
 Live, in the browser: the line of jobs with each machine's lane, every job's stages and log as
 they happen, and controls to pause, freeze, boost, reorder or cancel. It has a dark and a light
 theme and follows the system's by default. Its mark is a mule's shoe drawn as a gauge; three
-other marks can be picked on its Logo page, per browser. It is the owner's: through the ssh tunnel
+other marks can be picked in Settings, per browser. It is the owner's: through the ssh tunnel
 it needs no sign-in, and its controls are not gated.
+
+- **Settings**: every setting is in one window, opened by the gear in the header: the queue's
+  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Agents, and
+  This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
+  with a line per node, each saying its state in words; one search finds a setting by its words
+  across all of them. One Save sends what changed, each to where it is kept, and says where a
+  change lands (a node takes it on its next job); what is set for this browser applies at once.
+  The buttons where settings used to be (Order and GitHub CI on the Jobs box, a node's settings
+  button on Machines, Settings on the Storage page's cleanup line) open the window at that place.
 
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the
   busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;
@@ -23,8 +32,8 @@ it needs no sign-in, and its controls are not gated.
 - **Download meters** on a job's or a CI run's card: bytes, total and speed, and a warning when no
   bytes arrive for a while.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
-  and a settings window per node for its slots, priority, dev mode, room kept for you, disk rules
-  and health checks), Storage, History (search and filters you can share as a link), Statistics
+  and a button per node opening its settings: slots, priority, dev mode, room kept for you, the
+  least free space and its disk rules), Storage, History (search and filters you can share as a link), Statistics
   (job minutes today, by day and since the first job, by kind, project, source and machine; also
   `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
   memory, with the stage they came in; the page shows each job's usual and highest peak of cores and memory on its node's
@@ -55,7 +64,7 @@ A running job that has gone quiet is judged on its evidence: its output, its own
 processes read and write, its services and its downloads. Its card says which it is: a slow
 download, waiting on purpose, asking for input it will never get, or stuck. The size the Usage page
 suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
-Room for you panel of a node's settings window or with `mulebox machine config`.
+Room for you panel of a node's settings (Settings, Nodes) or with `mulebox machine config`.
 
 A related run (`mulebox check related`, only the tests a change reaches) is marked "Related, for
 check" while it runs or waits, and ends as "Related passed", "Related failed" or "No test reached",
@@ -87,10 +96,8 @@ node offline. No notice is drawn above the page, so nothing moves the page down.
 
 A node checks itself: free space, its folders, `git`, the job runner, Docker and Xcode. While a
 check fails it rests and takes no job, or holds back only Docker or Xcode jobs; its line says so
-with the node's own fix and Check now, a waiting job says which node holds it, and the Health tab
-of the node's settings window lists every check and sets the least free space.
-
-![The Health tab of a node's settings: resting since a time, each check passing or failing with its fix, and the least free space](images/health-tab-light.png)
+with the node's own fix and Check now, and a waiting job says which node holds it. The least free
+space is a node's setting, under Settings, Nodes, where its line says whether its checks pass.
 
 ## Storage and space
 
@@ -103,7 +110,7 @@ what the last one removed and what mulebox holds against the space it may use; R
 how much it removes and slims. The cleanup history lists every cleanup with why it ran, each folder
 it removed and why, what it freed in Docker, the free space before and after, and any error. A
 project with no job for two weeks is asked about, in the notices panel and at the top of Storage:
-Keep it or Clean it. The rules are a node's settings, in the Storage tab of its settings window,
+Keep it or Clean it. The rules are a node's settings, under Storage in the Settings window,
 with one line that says what the values on screen would do before they are saved. All of them:
 [install.md, Disk use](install.md#disk-use).
 
@@ -120,10 +127,10 @@ yes would add, with a sentence that follows another value as you change it, incl
 disk would stay above its floor. Several requests for one node get one answer. The agent hears the
 answer in its next command, and while a request waits it is told not to ask again.
 
-Whether a request needs your yes is your choice, in the Agents window in the header (or `mulebox
+Whether a request needs your yes is your choice, under Agents in the Settings window (or `mulebox
 agents ask|allow`): Ask me first, as installed, or Allow, and record it, which applies a request
 at once and tells you in the notices panel, with Undo. Every change of a node's setting, asked by
-an agent or made by you in the settings window or with `mulebox machine config`, goes into the
+an agent or made by you in the Settings window or with `mulebox machine config`, goes into the
 settings history on the Storage page and `mulebox storage changes`: the old and new value, who
 asked and why, who confirmed, when the node took it, and Undo for a node's latest change.
 

@@ -34,7 +34,7 @@ async function openPanel() {
   tokenStore.set("tok");
   render(<OrderHarness />);
   fireEvent.click(screen.getByRole("button", { name: "Order" }));
-  const panel = await screen.findByRole("dialog", { name: "Order of the line" });
+  const panel = await screen.findByRole("dialog", { name: "Settings" });
   await within(panel).findByRole("navigation", { name: /by category/ });
   go(panel, "Projects");
   fireEvent.click(within(panel).getByRole("radio", { name: "All" }));

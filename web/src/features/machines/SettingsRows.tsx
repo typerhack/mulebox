@@ -1,4 +1,4 @@
-// The body of a node's settings window, in the panels of the top row: a panel per setting with
+// A node's settings in the Settings window's Nodes category, in the panels of the top row: a panel per setting with
 // what mulebox suggests and why, what the viewer set, and what the node runs with now, where an
 // edit reads "unsaved" until Save and a saved change "pending" until the node took it. Beside
 // them, what the node itself reports, locked.
@@ -15,6 +15,7 @@ import { Fact, Panel } from "../../ui/Panel";
 import { Segmented } from "../../ui/Segmented";
 import { Stepper } from "../../ui/Stepper";
 import { OwnerRoom } from "./OwnerRoom";
+import { ChecksLink } from "./ChecksLink";
 import { Offers } from "./parts";
 
 interface Props {
@@ -25,6 +26,7 @@ interface Props {
   busy: boolean;                            // a save is on its way: no edit until it is back
   onEdit: (change: Draft) => void;
   onDrop: (key: SettingKey) => void;        // take a pending change back
+  children?: ReactNode;                     // more panels, before what the node reports (the least free space)
 }
 
 // One fact of a setting, as the top panels write theirs: its name on the left, its value on the
@@ -71,7 +73,7 @@ export function RunsWith({ now, yours, mark, online, same, drop, busy }: RunsPro
 export const ROWS = "divide-y divide-line";
 export const meaning = (text: string) => <p className="pb-3 text-sm text-ink-2">{text}</p>;
 
-export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDrop }: Props) {
+export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDrop, children }: Props) {
   const says = useId(), devSays = useId();
   const range = view.choices?.slots ?? SLOTS_RANGE;
   const known = view.choices?.priority ?? PRIORITIES.map((choice) => choice.value);
@@ -140,6 +142,11 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
           <Boosts view={view} draft={draft} slots={mine} off={locked || busy} busy={busy}
             onEdit={onEdit} drop={drop("boosts")} />
         )}
+        {typeof view.current?.keep_cores === "number" && (  /* a node older than 1.38 has none */
+          <OwnerRoom view={view} draft={draft} cores={typeof machine.cores === "number" ? machine.cores : null}
+            off={locked || busy} busy={busy} onEdit={onEdit} drop={drop} />
+        )}
+        {children}
         <Panel subgrid title="Reported by the node" label="Reported by the node" icon={<Lock aria-hidden className="size-icon" />}>
           {meaning("Set in its node.toml")}
           <div className="row-span-3 flex flex-col gap-2 border-t border-line pt-3">
@@ -150,12 +157,9 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
             </Fact>
             {typeof machine.cores === "number" && <Fact name="System">{plural(machine.cores, "core")}</Fact>}
             {machine.capabilities.length ? <Offers machine={machine} word /> : <Fact name="Offers">nothing named</Fact>}
+            <Fact name="Its checks"><ChecksLink machine={machine} /></Fact>
           </div>
         </Panel>
-        {typeof view.current?.keep_cores === "number" && (  /* a node older than 1.38 has none */
-          <OwnerRoom view={view} draft={draft} cores={typeof machine.cores === "number" ? machine.cores : null}
-            off={locked || busy} busy={busy} onEdit={onEdit} drop={drop} />
-        )}
       </div>
     </div>
   );

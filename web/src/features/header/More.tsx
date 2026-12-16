@@ -1,23 +1,20 @@
 // The three dots of the phone header (docs/design-system/phone-header-mockup.html, option A,
-// the user's pick): what is set once leaves the bar for one menu. Agents and Logo open their
-// windows over the page; Meters and Theme show their three choices at once, in place of the
+// the user's pick): what is set once leaves the bar for one menu. Its first line opens the
+// Settings window (M33.11) where it was last; Meters and Theme show their three choices at once, in place of the
 // buttons that step through them on a wide screen, and a pick keeps the menu open so the change
 // is seen; then Sign out, where the dashboard asks for a sign-in, and the version at the foot.
 // A menu: Escape or a press outside closes it and the focus goes back to the button; the
 // arrow keys move through its lines.
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { Bot, Ellipsis, LogOut, type LucideIcon } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { Ellipsis, LogOut, Settings, type LucideIcon } from "lucide-react";
+import { useRef, type ReactNode } from "react";
 
-import { logoOf } from "../../lib/logos";
-import { METER_MODES, THEME_MODES, setMeters, setTheme, useLogo, useLook } from "../../lib/prefs";
+import { METER_MODES, THEME_MODES, setMeters, setTheme, useLook } from "../../lib/prefs";
 import { useStore } from "../../lib/store";
 import { healthStore, signOut } from "../../state/live";
 import { Button } from "../../ui/Button";
-import { Logo } from "../../ui/Logo";
-import { AgentsWindow } from "../asks/Agents";
-import { LogoWindow } from "../logo/LogoWindow";
+import { openSettings, settingsStore } from "../../state/settings";
 import { METER_ICON, THEME_ICON } from "./Switches";
 
 const LABEL = "Settings and more";
@@ -66,10 +63,8 @@ function Choice<T extends string>({ name, modes, icons, value, onChange }: Choic
 
 export function More() {
   const health = useStore(healthStore);
-  const { mode, meters } = useLook(), logo = useLogo();
-  const [shown, setShown] = useState<"agents" | "logo" | null>(null);
+  const { mode, meters } = useLook();
   const button = useRef<HTMLButtonElement>(null);
-  const close = () => setShown(null);
   return (
     <>
       <Dropdown.Root modal={false}>
@@ -81,12 +76,10 @@ export function More() {
         <Dropdown.Portal>
           {/* A window takes the focus as it opens and gives it back to the button when it closes. */}
           <Dropdown.Content align="end" sideOffset={4} collisionPadding={8} aria-label={LABEL}
-            onCloseAutoFocus={(event) => { if (shown) event.preventDefault(); }}
+            onCloseAutoFocus={(event) => { if (settingsStore.get().at) event.preventDefault(); }}
             className="z-20 w-menu max-w-full rounded-l border border-line-strong bg-surface-1 p-1 shadow-menu dark:bg-surface-2">
-            <Line icon={<Bot aria-hidden className="size-icon" />} name="Agents" hint="What agents may do on every node"
-              onSelect={() => setShown("agents")} />
-            <Line icon={<Logo tab className="size-icon" />} name="Logo" hint={`${logoOf(logo).name}. Choose another`}
-              onSelect={() => setShown("logo")} />
+            <Line icon={<Settings aria-hidden className="size-icon" />} name="Settings"
+              hint="Order, nodes, storage, GitHub CI, agents, logo" onSelect={() => openSettings(null, button.current)} />
             <Dropdown.Separator className="my-1 border-t border-line" />
             <Choice name="Meters" modes={METER_MODES} icons={METER_ICON} value={meters} onChange={setMeters} />
             <Choice name="Theme" modes={THEME_MODES} icons={THEME_ICON} value={mode} onChange={setTheme} />
@@ -98,8 +91,6 @@ export function More() {
           </Dropdown.Content>
         </Dropdown.Portal>
       </Dropdown.Root>
-      {shown === "agents" && <AgentsWindow opener={button} onClose={close} />}
-      {shown === "logo" && <LogoWindow opener={button} onClose={close} />}
     </>
   );
 }

@@ -1,5 +1,6 @@
-// The Order window's categories (design-system/m33/order-2.html, option D): the list down the
-// left with each category's state, the one search across them, and the phone's list then pane.
+// The Order category of the Settings window (design-system/m33/settings.html, B; its parts as
+// order-2.html, D, listed them): the parts under Order with each one's state, the one search,
+// and the phone's list then pane.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,10 +31,10 @@ async function open() {
   await within(panel).findByRole("navigation", { name: /by category/ });
   return panel;
 }
-const entries = (panel: HTMLElement) => within(within(panel).getByRole("navigation", { name: /by category/ })).getAllByRole("button")
+const entries = (panel: HTMLElement) => within(within(panel).getByRole("group", { name: "Order, its parts" })).getAllByRole("button")
   .map((entry) => [entry.querySelector("b")?.textContent, entry.querySelector("small")?.textContent]);
 const find = (panel: HTMLElement, text: string) =>
-  fireEvent.change(within(panel).getByRole("searchbox", { name: "Find a project, branch or workflow" }), { target: { value: text } });
+  fireEvent.change(within(panel).getByRole("searchbox", { name: "Find a setting, project, branch or workflow" }), { target: { value: text } });
 
 afterEach(() => {
   cleanup();
@@ -42,12 +43,11 @@ afterEach(() => {
   orderStore.set(EMPTY_ORDER);
 });
 
-describe("the Order window's categories", () => {
-  it("lists the categories in their two groups, each with its state, and opens on Order", async () => {
+describe("the Order category of the Settings window", () => {
+  it("lists its five parts under it, each with its state, and opens on Order", async () => {
     serve(rules({ mode: "quick", projects: { "example-app": 1 }, branches: { main: 1, "release/*": -1 }, workflows: { "Nightly build": -1 } }));
     const panel = await open();
-    expect(within(panel).getAllByRole("heading", { level: 3 }).slice(0, 2).map((one) => one.textContent))
-      .toEqual(["How equals are ordered", "Who goes first"]);
+    expect(within(panel).getByRole("button", { name: /^Order.*Quick jobs first, 4 levels set/, expanded: true })).toBeTruthy();
     expect(entries(panel)).toEqual([["Order", "Quick jobs first"], ["Rules", "1 of 3 switches on"], ["Projects", "1 set"],
                                     ["Branches", "2 set"], ["GitHub runs", "1 set"]]);
     expect(within(panel).getByRole("button", { current: true }).querySelector("b")?.textContent).toBe("Order");
@@ -76,7 +76,7 @@ describe("the Order window's categories", () => {
     const panel = await open();
     find(panel, "doc");
     expect(within(panel).getByRole("heading", { name: 'Found for "doc"' })).toBeTruthy();
-    expect(within(panel).getByRole("status").textContent).toBe("2 found across projects, branches and workflows.");
+    expect(within(panel).getAllByRole("status").map((one) => one.textContent)).toContain("2 found across projects, branches and workflows.");
     const list = within(panel).getByRole("list", { name: 'Found for "doc"' });
     expect(within(list).getAllByRole("heading").map((one) => one.textContent)).toEqual(["Projects", "Branches"]);
     expect(within(list).getByRole("radiogroup", { name: /^docs-site/ })).toBeTruthy();
@@ -91,7 +91,7 @@ describe("the Order window's categories", () => {
     const panel = await open();
     fireEvent.click(within(panel).getByRole("button", { name: "The rules" }));
     expect(document.activeElement?.querySelector("b")?.textContent).toBe("Rules");
-    const box = within(panel).getByRole("searchbox", { name: "Find a project, branch or workflow" });
+    const box = within(panel).getByRole("searchbox", { name: "Find a setting, project, branch or workflow" });
     fireEvent.change(box, { target: { value: "doc" } });
     fireEvent.keyDown(box, { key: "Escape" });
     expect((box as HTMLInputElement).value).toBe("");
@@ -109,15 +109,15 @@ describe("the Order window's categories", () => {
     go(panel, "Rules");
     expect(within(panel).queryByRole("navigation", { name: /by category/ })).toBeNull();
     expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Rules, strongest first");
-    expect(document.activeElement?.textContent).toBe("Every category");  // the focus on the way back
+    expect(document.activeElement?.textContent).toBe("Settings");  // the focus on the way back
     expect(within(panel).getByRole("switch", { name: "Fair turns" })).toBeTruthy();
     fireEvent.click(within(panel).getByRole("switch", { name: "Fair turns" }));
-    fireEvent.click(within(panel).getByRole("button", { name: "Every category" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Settings" }));
     expect(entries(panel).map(([name]) => name)).toEqual(["Order", "Rules", "Projects", "Branches", "GitHub runs"]);
     expect(document.activeElement?.querySelector("b")?.textContent).toBe("Rules");  // the entry that was open
-    // The phone's list carries the unsaved dot too, beside the chevron.
+    // The phone's list carries the unsaved dot too, beside the chevron: on Order and on its part.
     expect(within(panel).getAllByRole("img", { name: "unsaved changes" }).map((dot) => dot.closest("button")?.querySelector("b")?.textContent))
-      .toEqual(["Rules"]);
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Order of the line");
+      .toEqual(["Order", "Rules"]);
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Settings");
   });
 });

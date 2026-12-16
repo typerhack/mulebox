@@ -1,12 +1,15 @@
-// What the tests of a node's settings window share: a machine's row, the server's answer, and
-// the window opened from its button.
+// What the tests of a node's settings share: a machine's row, the server's answer, and the
+// Settings window opened from the row's button, at Nodes of that node.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 
 import type { NodeSettings } from "../../lib/nodeSettings";
 import type { Machine } from "../../lib/types";
+import { machinesStore } from "../../state/live";
 import { TipProvider } from "../../ui/Tip";
-import { NodeSettingsButton } from "./NodeSettings";
+import { SettingsHost } from "../settings/SettingsWindow";
+import { NodeSettingsButton } from "./NodeSettingsButton";
 
 export const machine = (more: Partial<Machine> = {}): Machine =>
   ({ name: "build-2", state: "available", slots: 2, free_slots: 2, capabilities: ["docker"], jobs: [], cores: 16,
@@ -19,7 +22,15 @@ export const view = (more: Partial<NodeSettings> = {}): NodeSettings => ({
 });
 export { reply } from "../../lib/heldServer.testing";
 
-export const row = (shown: Machine) => <TipProvider><NodeSettingsButton machine={shown} /></TipProvider>;
+// The live stream's machines panel, holding the row shown, as the page's stream would.
+function Feed({ shown }: { shown: Machine }) {
+  useLayoutEffect(() => { machinesStore.set({ machines: [shown], total: 1, online: 1, free_slots: shown.free_slots }); }, [shown]);
+  return null;
+}
+
+export const row = (shown: Machine) => (
+  <TipProvider><Feed shown={shown} /><NodeSettingsButton machine={shown} /><SettingsHost /></TipProvider>
+);
 
 export async function open(shown = machine()) {
   const made = render(row(shown));

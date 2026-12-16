@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tokenStore } from "../../lib/api";
 import type { NodeSettings } from "../../lib/nodeSettings";
 import { cell, machine, open, reply, row, view } from "./testing";
+import { otherReads } from "../../lib/otherReads.testing";
 
 // The server: GET answers `first`, and `after` once a POST was taken; a POST is kept and
 // answered with `after`. A refused POST ([status, text]) changes nothing.
@@ -11,7 +12,8 @@ function serve(first: NodeSettings, after: NodeSettings | [number, string] = fir
   const posts: { body: unknown; token: string | null }[] = [];
   let has = first;
   vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
-    if (url === "/api/session") return reply({ action_token: "token" });
+    const other = otherReads(url);
+    if (other) return other;
     expect(url).toBe("/api/machines/build-2/settings");
     if (init?.method !== "POST") return reply(has);
     posts.push({ body: JSON.parse(String(init.body)), token: new Headers(init.headers).get("X-Mulebox-Token") });
@@ -28,13 +30,13 @@ describe("a node's settings window", () => {
   it("shows what is suggested and why, the viewer's value, what runs, and the node's facts", async () => {
     serve(view());
     await open();
-    expect(screen.getByRole("dialog", { name: "build-2" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
     expect(cell("Slots", "Suggested")).toContain("4from 16 cores and 34.4 GB");
     expect(cell("Slots", "Runs with")).toBe("2 now");
     expect(cell("Priority", "Runs with")).toBe("Normal nowas suggested");
     expect(screen.getByRole("radio", { name: "Normal" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("Offers").textContent).toBe("Offersdocker");
-    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("lays the Jobs tab's panels two to a row, each on the grid's rows, so a row's panels line up", async () => {
@@ -51,11 +53,11 @@ describe("a node's settings window", () => {
     fireEvent.click(screen.getByRole("button", { name: "One slot more" }));
     expect(cell("Slots", "Runs with")).toBe("2 now3 unsavedsent to the node when you save");
     expect(posts).toEqual([]);
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts).toEqual([{ body: { slots: 3 }, token: "token" }]);
     expect(cell("Slots", "Runs with")).toBe("2 now3 pendingDrop itthe node takes it on its next check-in");
     expect((screen.getByRole("textbox", { name: "Slots" }) as HTMLInputElement).value).toBe("3");
-    expect((screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("sends both settings in one Save, and a taken suggestion as a fixed value", async () => {
@@ -64,7 +66,7 @@ describe("a node's settings window", () => {
     fireEvent.click(screen.getByRole("button", { name: "All as suggested" }));
     expect(cell("Slots", "Runs with")).toContain("4 unsaved");
     expect(cell("Priority", "Runs with")).toContain("Normal unsaved");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts[0].body).toEqual({ slots: 4, priority: "normal" });
   });
 
@@ -78,7 +80,7 @@ describe("a node's settings window", () => {
     expect(screen.getByText("Takes a job only when better nodes cannot within 30 s.")).toBeTruthy();
     fireEvent.keyDown(fallback, { key: "ArrowRight" });
     expect(screen.getByRole("radio", { name: "Preferred" }).getAttribute("aria-checked")).toBe("true");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts[0].body).toEqual({ priority: "preferred" });
   });
 
@@ -100,7 +102,7 @@ describe("a node's settings window", () => {
     expect(screen.getByText(/runs an older mulebox \(1.14.0\)/).closest("[role=status]")?.textContent).toContain("mulebox setup build-2");
     expect((screen.getByRole("textbox", { name: "Slots" }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("is read only with the dashboard's controls off", async () => {
@@ -108,7 +110,7 @@ describe("a node's settings window", () => {
     await open();
     expect(screen.getByText(/this dashboard's controls are off/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "One slot more" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Drop it" })).toBeNull();
     expect(cell("Slots", "Runs with")).toContain("3 pending");
   });
@@ -134,7 +136,7 @@ describe("a node's settings window", () => {
     serve(view(), [409, "build-2 has not reported its settings\n"]);
     await open();
     fireEvent.click(screen.getByRole("button", { name: "One slot more" }));
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(screen.getByRole("alert").textContent).toBe("Not saved. build-2 has not reported its settings");
     expect(cell("Slots", "Runs with")).toContain("3 unsaved");
   });
@@ -145,7 +147,7 @@ describe("a node's settings window", () => {
     const dialog = screen.getByRole("dialog");
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Close" })[0]);
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Find a setting, project, branch or workflow" }));
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
     expect(dialog.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
@@ -171,7 +173,7 @@ describe("a node's settings window", () => {
     fireEvent.click(screen.getByRole("radio", { name: "On" }));
     expect(cell("Dev mode", "Yours")).toContain("Takes only jobs sent to it with --on");
     expect(cell("Dev mode", "Runs with")).toContain("On unsaved");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
     expect(posts[0].body).toEqual({ dev: true });
     expect(cell("Dev mode", "Runs with")).toContain("On pending");
   });

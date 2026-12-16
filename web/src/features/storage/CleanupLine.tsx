@@ -1,7 +1,7 @@
 // The automatic cleanup of a node, at the top of the Storage page: whether it is on and what
 // it does, as the node's settings stand; what its last cleanup did and what goes next; what
 // mulebox holds against the sizes at which it warns and stops. With the controls on, Settings
-// opens the node's settings window on its Storage tab, and Run now runs the cleanup at once,
+// opens the Settings window at Storage of this node, and Run now runs the cleanup at once,
 // Docker too, and shows each node's own answer.
 
 import { CircleCheck, CirclePause, OctagonAlert, Play, Settings2, TriangleAlert } from "lucide-react";
@@ -15,25 +15,9 @@ import type { Machine } from "../../lib/types";
 import { refreshStorage } from "../../state/storage";
 import { Button } from "../../ui/Button";
 import { cx } from "../../ui/cx";
-import { NodeSettingsWindow } from "../machines/NodeSettings";
+import { useOpener } from "../settings/useOpener";
 
 const REREAD_MS = [3000, 12000, 30000];  // the node's next report follows its cleanup by seconds
-
-// The settings window opens on its first tab; the Storage tab is pressed for the viewer once the
-// window has read the node's settings and drawn its tabs.
-function useStorageTab(open: boolean) {
-  useEffect(() => {
-    if (!open) return undefined;
-    let tries = 0;
-    const timer = setInterval(() => {
-      const tab = document.getElementById("tab-storage");
-      tries += 1;
-      if (tab) tab.click();
-      if (tab || tries > 40) clearInterval(timer);
-    }, 100);
-    return () => clearInterval(timer);
-  }, [open]);
-}
 
 function Size({ report }: { report: Report }) {
   const size = sizeState(report);
@@ -58,7 +42,7 @@ interface Props {
   online: boolean;
   report: Report;
   editable: boolean;
-  machine: Machine | null;      // the node's row, for its settings window
+  machine: Machine | null;      // the node's row: Settings shows only for a node with one
   now: number;
   body?: StorageBody | null;    // for the keep marks made since the report: what is kept is not said to go
   children?: ReactNode;         // more buttons beside these (what goes next)
@@ -67,13 +51,11 @@ interface Props {
 export function CleanupLine({ node, online, report, editable, machine, now, body, children }: Props) {
   const { on, rules } = policyLines(report.policy);
   const last = report.sweep ?? null;
-  const [settings, setSettings] = useState(false);
+  const settings = useOpener({ cat: "storage", part: node });
   const [running, setRunning] = useState(false);
   const [answers, setAnswers] = useState<SweepAnswer[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const opener = useRef<HTMLButtonElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useStorageTab(settings);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const run = async () => {
@@ -103,7 +85,7 @@ export function CleanupLine({ node, online, report, editable, machine, now, body
         <span className="flex flex-wrap gap-2">
           {children}
           {editable && machine && (
-            <Button ref={opener} aria-haspopup="dialog" onClick={() => setSettings(true)}>
+            <Button ref={settings.ref} aria-haspopup="dialog" aria-expanded={settings.expanded} onClick={settings.open}>
               <Settings2 aria-hidden className="size-icon-s" />Settings
             </Button>
           )}
@@ -148,7 +130,6 @@ export function CleanupLine({ node, online, report, editable, machine, now, body
           <li className="text-ink-2">The page follows with the node's next report, in a few seconds.</li>
         </ul>
       )}
-      {settings && machine && <NodeSettingsWindow machine={machine} opener={opener} onClose={() => setSettings(false)} />}
     </section>
   );
 }

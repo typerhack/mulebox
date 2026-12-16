@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.133.0 - 2026-12-16 - minor
+- one place for settings (M33.11, the owner's pick B): a gear in the header, in place of the Agents and Logo icons, opens one Settings window with Order, Nodes, Storage, GitHub CI, Agents and This browser down the left, the open category unfolding its parts (one line per node), one search across all of them and one Save; the Order, node settings, GitHub CI and Agents windows are gone, their bodies now its panes, and every button that opened one opens the window at its place; GitHub CI now waits for Save; a wider window token, `--window-wide`
+- every check of each node, passing ones too, now under the table on the Machines page, as checks are not settings
+- Astra's review fixed: an edit put back is no edit (it never overwrites another viewer's change), Save waits for a node's change on its way, a Save from before the window closed cannot overwrite a later one, and Order's Reset question is taken back on any move or edit
+
 ## 1.132.3 - 2026-12-16 - patch
 - no stripe on one side of a box (the owner's strict rule): the Order window's chosen category, the picked machine, an agent's quoted reason and the Quick jobs settings lose their side bars and show by their whole box; Storage's and the space bar's marks are drawn as thin filled marks; `npm run lint` refuses a one-sided stripe; the rule in design-system.md, and the stripes taken out of the mockups
 - roadmap: M33.11's mockups and the owner's picks (B, the gear in place of the Agents and Logo icons, a wider window token)

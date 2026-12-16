@@ -5,7 +5,7 @@
 // node starts in a day, those are today's alone (`fresh_since`, docs/design.md, A fresh start each day).
 
 import { Radio, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { FAILED, clockSeconds, stateOf } from "../../lib/format";
 import { remembered } from "../../lib/prefs";
@@ -13,9 +13,8 @@ import type { Job, QueueSnapshot } from "../../lib/types";
 import { useHeard, useMachines, useQueue } from "../../state/live";
 import { Empty, Panel } from "../../ui/Panel";
 import { Tabs, type TabItem } from "../../ui/Tabs";
-import { GateButton } from "../gate/GateWindow";
+import { GateButton } from "../gate/GateButton";
 import { OrderButton } from "../order/OrderButton";
-import { OrderWindow } from "../order/OrderWindow";
 import { DoneList } from "./DoneList";
 import { Lanes } from "./Lanes";
 import { UpgradeEnd } from "./UpgradeEnd";
@@ -66,7 +65,6 @@ function Unheard({ at }: { at: number }) {
 export function JobsBox() {
   const snapshot = useQueue(), machines = useMachines(), heard = useHeard();
   const [tab, setTab] = useState<TabId>(saved.read);
-  const home = useRef<HTMLDivElement>(null);  // the focus's way back if the Order button is gone
   const choose = (id: TabId) => { saved.write(id); setTab(id); };
   const current = TABS.find((item) => item.id === tab) ?? TABS[0];
   const asked = snapshot ? TABS[0].pick(snapshot).filter((job) => job.question).length : 0;
@@ -82,13 +80,12 @@ export function JobsBox() {
   return (
     <Panel title="Jobs" label="Jobs" strong head={snapshot && heard !== null ? <Unheard at={heard} /> : null}>
       {/* The order of the line and smart CI (M34.7) are settings for the node, so their buttons
-          keep one place: the tab row's end, while the queue is shown. The windows are mounted
-          here, not in a lane. */}
+          keep one place: the tab row's end, while the queue is shown. Each opens the one Settings
+          window at its own category (features/settings/). */}
       <Tabs items={items} value={tab} onChange={choose} label="Job views" panelId={PANEL_ID} className="mb-3"
         end={tab === "queue" && snapshot ? <span className="flex flex-wrap gap-2"><GateButton /><OrderButton /></span> : null} />
-      {tab === "queue" && <OrderWindow home={home} />}
       {snapshot && <UpgradeEnd snapshot={snapshot} />}
-      <div ref={home} role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`} tabIndex={-1} className="focus:outline-none">
+      <div role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`} tabIndex={-1} className="focus:outline-none">
         {!snapshot ? <Empty title="Loading the queue" hint="It shows as soon as the dashboard answers. If this stays, a browser extension may be blocking the page's scripts; `mulebox queue` shows the same in a terminal." />
           : tab === "queue" ? <Lanes snapshot={snapshot} machines={machines} />
             : <Finished tab={tab} jobs={current.pick(snapshot)} kept={snapshot.recent.length}

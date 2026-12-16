@@ -10,10 +10,10 @@ import { heldServer } from "../../lib/heldServer.testing";
 import { cell, machine, open, reply, row, view } from "./testing";
 
 // Until `hold()`, every request is answered at once with `first`.
-const server = (first: NodeSettings) => heldServer(() => first);
+const server = (first: NodeSettings) => heldServer(() => first, "/api/machines/");
 
 const disabled = (role: string, name: string) => (screen.getByRole(role, { name }) as HTMLButtonElement).disabled;
-const save = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save changes" })); });
+const save = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
 const PENDING = view({ pending: { slots: 3 }, pending_since: 1 });
 const TAKEN = view({ current: { slots: 3, priority: "normal" } });
 
