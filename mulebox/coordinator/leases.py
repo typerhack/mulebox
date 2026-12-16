@@ -16,6 +16,9 @@ Clock: the coordinator's `time.time()`, passed in as `now` so tests control it.
   subject to the client lease: a client cannot heartbeat while it streams a large upload.
 - Runner reservations (`kind = 'runner'`) have no client; their worker lease is
   renewed by the worker's supervision heartbeats and expires like any other.
+- A job whose worker lease ran out ends when its worker was last heard (`last_heard`), not
+  when the coordinator noticed: after a power cut the coordinator starts hours later, and a
+  job that ran 10 s must not read "interrupted in 2h 02m".
 """
 
 import sqlite3
@@ -88,7 +91,7 @@ def expire(store: Store, now: float, staging: Staging | None = None) -> list[str
                 finished.append(job["job_id"])
                 continue
             lost = Outcome.CANCELLED if job["stop_reason"] else Outcome.INTERRUPTED
-            st.finish(conn, job, lost, now)
+            st.finish(conn, job, lost, last_heard(job, now))
             finished.append(job["job_id"])
         from mulebox.coordinator import upgrades  # upgrades -> views -> leases
 
@@ -149,3 +152,16 @@ def request_cancel(conn: sqlite3.Connection, job: dict[str, Any], now: float
         st.update_job(conn, job["job_id"], cancel_requested=True)
         return st.require_job(conn, job["job_id"])
     return job
+
+
+def last_heard(job: dict[str, Any], now: float) -> float:
+    """When the worker was last heard about a job whose lease ran out: every message sets the
+    lease to then plus WORKER_LEASE_S. Never before the job started nor after `now`; `now` for
+    rows whose lease has another length (an upgrade, a node hold) or none."""
+    from mulebox.coordinator.queue import RUNNER_KIND  # queue -> leases
+
+    until, started = job.get("worker_lease_until"), job.get("started_at")
+    if job.get("kind") not in ("job", RUNNER_KIND) or not isinstance(until, (int, float)):
+        return now
+    heard = until - WORKER_LEASE_S
+    return min(now, max(heard, started) if isinstance(started, (int, float)) else heard)

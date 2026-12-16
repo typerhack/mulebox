@@ -8,6 +8,7 @@ jobs, and temp uploads no longer being written, are removed.
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Outcome
+from mulebox.coordinator import leases
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.staging import Staging
@@ -31,7 +32,7 @@ def recover(store: Store, now: float, staging: Staging | None = None) -> list[st
             if gh_rows.is_unbound(job):  # a slot for a `jit` run that never came: no history
                 gh_rows.drop(conn, job)
                 continue
-            st.finish(conn, job, Outcome.INTERRUPTED, now)
+            st.finish(conn, job, Outcome.INTERRUPTED, leases.last_heard(job, now))
             interrupted.append(job["job_id"])
     for job_id in interrupted:
         _log.warning("job %s interrupted: worker lease expired before restart", job_id)
