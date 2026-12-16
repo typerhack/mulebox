@@ -313,7 +313,10 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       with nothing else running (container CPU undercounted). Decided the same day (the owner,
       Astra's pick B): a small root service installed once by setup puts each job (its host
       processes, runner and containers) in a slice of its own under mulebox.slice, and a boost
-      raises that slice; Linux only, opt-in. Open: the design note, the build, the done-when.
+      raises that slice; Linux only, opt-in. Design note written 2026-12-16 (design.md, A boost
+      that reaches every part of a job), after two reviews by Astra, then Fable's and Astra's
+      opinions on its size; the owner decided a reduced build the same day. Open: the build in
+      its steps, the done-when.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on

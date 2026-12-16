@@ -2156,6 +2156,262 @@ start. Now every waiting row gets a start and an end estimate ("starts in about 
   `choices` (`kind`, `start_s`, `node` for `elsewhere`) and `likely_cancelled`. An older client
   ignores it; an older coordinator sends none, and the client says nothing.
 
+## A boost that reaches every part of a job (M16.14, decided 2026-12-16)
+
+Why. A boost sets a weight, and cgroup v2 weighs a group only against its siblings. A job's
+parts sit in different places: an agent job's own processes in a user unit
+(`user.slice/user-<uid>.slice/user@<uid>.service/app.slice/mulebox-job-<id>.service`, CPUWeight
+50, worker/systemd.py), a GitHub run's in its runner's user unit (`.../app.slice/
+app-mulebox\x2drunner.slice/mulebox-runner@<name>.service`, services/systemd.py), and every
+container (an isolated job, Compose services, a runner's workflow containers) in Docker's
+`system.slice/docker-<id>.scope`, isolated ones with `--cpu-shares 512` (cpu.weight 20,
+common/confined.py). A boost raises the unit to 10000 (worker/systemd.py, services/systemd.py)
+and the containers' shares (worker/controls.py, runners/runner_controls.py), each inside its own
+parent. Where two jobs meet is the top: `user.slice` and `system.slice`, both cpu.weight 100, so a
+boost there changes nothing.
+
+Measured 2026-12-16 on the real node (cgroup v2, Docker's `systemd` cgroup driver): a GitHub run
+burning every core on the host, boosted from the dashboard, got 2.7 then 2.3 of 8 cores, while an
+isolated agent job burning every core in its container, not boosted, got 3.8 then 4.9. Also, a job
+with ten containers has ten weights in `system.slice`, and an agent job's boost never reached its
+Compose services at all. And the isolated job, alone on the node, read 6.0 cores as job CPU while
+the machine read 7.8 (Usage, below).
+
+So every job goes in a slice of its own under one slice of mulebox's, made by a small root service
+installed once. Not polkit: a rule letting the owner's user start system units cannot check a
+unit's properties, and a transient unit with `User=root` would be root for anyone who can reach it.
+
+### The layout
+- `mulebox.slice`, a unit file of mulebox's (`/etc/systemd/system/mulebox.slice`), a sibling of
+  `user.slice` and `system.slice`. Its CPUWeight and IOWeight are a node setting (`slice_weight`,
+  node settings on the dashboard and `mulebox machine config`), 50 by default, so all jobs
+  together yield to the owner's own session as a job unit does today; 100 suits a node with no
+  desktop.
+- One slice per job under it, `mulebox-<ULID>.slice` (the job id's ULID, 26 characters with no
+  dash; systemd reads every dash in a slice's name as a level, so `job-` is left out). It holds
+  the job's host unit and its containers.
+- Weights in a job's slice are 100 normal and 10000 boosted (cpu.weight and io.weight). A boost
+  raises that one slice: under load the boosted job wins its siblings, idle cores still go to
+  whoever wants them, and a job of ten containers weighs as one job. A container placed there gets
+  no `--cpu-shares`; the slice carries the job's weight.
+- IOWeight acts only where the disk's scheduler honours it (BFQ, or io.cost); not in the done-when.
+
+### The service
+`mulebox-slices`, a Rust program (`crates/mulebox-slices`, no `unsafe`, in lockstep with VERSION),
+in `/usr/local/lib/mulebox-slices/<version>/` behind `/usr/local/sbin/mulebox-slices`.
+- **Units.** `mulebox-slices.socket` and `mulebox-slices.service`, system units. The service runs
+  as root with no capability beyond what systemd asks of a caller that manages units (step 0 says
+  which), `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=yes`,
+  `RestrictAddressFamilies=AF_UNIX`, a system call filter. It opens no file of the owner's and runs
+  nothing itself, never a shell: it only asks systemd, over D-Bus (zbus, if `cargo deny` passes
+  it), to start, set, freeze and stop units in `mulebox.slice`.
+- **Configuration.** `/etc/mulebox/slices.toml`, root's, written at install: the owner's uid (the
+  one identity every unit runs as) and the protocol versions. No request changes it.
+- **Who may call.** `/run/mulebox-slices/socket`, the owner's, mode 0600, and the peer's uid by
+  `SO_PEERCRED`: the owner's only. Nothing finer: a job already runs as the owner, who is in
+  Docker's group, and can rewrite the worker itself, so telling the worker from a job of the same
+  uid would protect nothing. Instead any caller of the owner's uid gets only what the fixed
+  properties below allow: units that run as the owner in `mulebox.slice`, and their weights.
+- **Requests.** One JSON object a line, at most 1 MiB, `v` in each. Answers `{"ok": true, ...}` or
+  `{"ok": false, "code": "slices.<name>", "message": ...}`. A slot is a job's or a round's ULID
+  (`[0-9A-HJKMNP-TV-Z]{26}`) or a listening runner's name.
+  - `hello`: its version, protocol versions, features, the owner's uid.
+  - `open {slot, level}`: makes the slot's slice with the level's weights; at most 64 open.
+  - `start {slot, kind, argv, cwd, runtime_s}`, with three files passed by `SCM_RIGHTS`: the job's
+    environment, its stdout and its stderr. A transient system service named by the service from
+    `kind` (`mulebox-job-<slot>.service`, `mulebox-run-<slot>.service` for a runner's round,
+    `mulebox-listen-<name>.service` for a listening runner), `Slice=` the slot's, and fixed
+    properties: `User=` and `Group=` the owner's (systemd adds their groups),
+    `KillMode=control-group`, `TimeoutStopSec=10s`, stdout and stderr the passed files, so root
+    never opens a path of the owner's (`StandardOutput=append:` would).
+  - `level {slot, level}`: `normal` or `boosted`; `share {weight}`: `mulebox.slice`'s, 10 to 100.
+    No other number crosses the socket.
+  - `freeze {slot, on}` (pause, as today), `close {slot}` (stops the slot's units and its slice,
+    and resets a failed unit once the worker read it), `list`.
+- **No secret in a unit's properties.** A system unit's `Environment=` and `ExecStart=` are
+  readable by every local user over D-Bus (`systemctl show`); a user unit's only by the owner. So
+  no unit has an `Environment=`: the worker writes the job's environment to a sealed memfd passed
+  as the unit's stdin, and `argv` begins with mulebox's launcher (`mulebox-slices exec-env`, from
+  the same root-owned folder), which reads it, puts `/dev/null` on stdin and runs the rest. `argv`
+  carries only the launcher, the job's script path and mulebox's own words, never a value of
+  `[job_env]`. Other local users can still see unit names, the working folder's path and the
+  command's path. Checked: `argv` non-empty, no NUL, at most 256 KiB; the environment at most 512
+  names (as worker/systemd.py checks them) and 512 KiB, by the launcher before it runs anything;
+  `cwd` absolute with no `..`, entered by systemd as the owner (step 0 confirms); `runtime_s` 1 s
+  to 7 days or none.
+- **Audit.** One journal line (`SYSLOG_IDENTIFIER=mulebox-slices`) per request that changed
+  something or was refused: the peer's pid, the request, slot, unit, outcome, code. Never an
+  `argv` past its first word, nor anything of the environment.
+- **Absent or older.** The worker asks `hello` at its start and after a lost connection. No
+  socket, a refused uid, or no protocol in common: today's layout, said once in the worker's log,
+  in `doctor` and in node settings. A newer service speaks the versions before it for a while
+  (Versions); a feature is used only when `hello` names it.
+
+### Placing each kind of job
+- **An agent job's host unit.** A third executor beside systemd.py and darwin_exec.py
+  (worker/slice_exec.py, the same interface): `open`, then `start` with its `out.log` opened by
+  the worker. Its state is read with `systemctl show` at the system level, which needs no
+  privilege; `freeze` and `close` go through the service.
+- **What a job unit lacks.** A system unit with `User=` has no login session: no
+  `XDG_RUNTIME_DIR`, no session bus, so no credential helpers that use it and no `systemctl
+  --user`. Step 0 lists what today's user unit gives a job (`systemd-run --user env`) and checks
+  that jobs still find every tool the owner has (M16.7, tool_path.py); what the worker can pass in
+  (such as `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` while the owner's manager runs) goes in
+  the environment, and docs/troubleshooting.md says what does not.
+- **An isolated job's container.** `docker create --cgroup-parent mulebox-<slot>.slice` in
+  isolated.py, with confined.py's options but `--cpu-shares`. Docker makes its scope there.
+- **Compose services.** The model compose_file.py makes for the job gives every service
+  `cgroup_parent: mulebox-<slot>.slice`; a service's own `cgroup_parent` is replaced, said in the
+  log. An image built by `build:` runs in Docker's builder, outside the slice: not boosted and not
+  counted, as today.
+- **A listening runner.** A system unit, `mulebox-listen-<name>.service`, in a permanent slice of
+  its own, `mulebox-runner-<name>.slice` (the name systemd-escaped, so a dash in it adds no
+  level), in place of the user unit `mulebox-runner@<name>`; the worker starts it at its own start
+  when it is not running. It runs one job at a time, so while a run goes the whole slice is
+  boosted, and set back when it ends. No process moves.
+- **`jit` and `once` rounds** (jit_host.py, once_host.py) start with `open` and `start` (`kind`
+  run) in a slice of the round's own; the worker keeps which job a round serves.
+- **An isolated runner's place** (place_container.py) is made before GitHub gives it a job, so
+  each round gets a slice of its own at creation, mapped to its job once the bridge reserves.
+- **A host runner's workflow containers** (`container:`, `services:`, Compose from a step) are made
+  by the runner's own Docker calls, with no place for mulebox to name a parent. They stay where
+  Docker puts them, boosted by their shares as today, and the run's activity says `boost_reach`
+  `partial` with how many containers are outside. A job's own `docker run` with no label is
+  outside the same way.
+- **A macOS node** has no cgroups: its boost stays what it is (darwin_exec.py, the containers'
+  shares), `boost_reach` `best-effort`.
+
+### Boost and unboost
+The coordinator decides as today: M16.9's one boost per node, M16.16's `boosts` setting, a GitHub
+run one boost, equal weights between boosts (coordinator/boosts.py, job_control.py). Only the
+worker's means change: JobControls (worker/controls.py) sends `level` for a job with a slot, and
+docker update and set-property only for one without. Every round sets each slot to the level the
+coordinator says, so a reply missed, or a level changed by anything else, is put right at the
+next. A worker with slots announces the capability `job-slices` (as `project-retire`,
+common/retire_feature.py), and a running job's activity says `boost_reach`: `full`, `partial`
+(with `outside`, a count) or `best-effort`.
+
+### Cleanup, a crash, a power cut, going back
+- **A job's end.** The worker reads the result, removes the job's containers by label as today,
+  then `close`s the slot.
+- **A worker crash.** The next worker reads the units under `mulebox.slice` from systemd and
+  closes those of jobs and rounds it no longer holds, as cleaner.py sweeps orphan units today.
+- **A power cut** (Sudden power loss). Transient units live in `/run`: none survive a boot. A
+  container Docker restarts at boot by a `restart:` policy brings its slice back at the default
+  weight; the label cleanup removes it as today, and the sweep the empty slice.
+- **Upgrades.** The service ships in the signed release manifest and is installed and upgraded by
+  `mulebox-gateway-upgrade` (Upgrading the gateway with no password), which learns its second
+  program: verified from the same manifest, forward only, switched back by itself if the service
+  is not steady 30 s after its restart. An upgrade on trial (M23.7) goes back as today.
+- **Off.** `mulebox machine slices off` sets `slices = false` (node.toml, M23.9): new jobs and
+  rounds take today's layout, and listening runners go back to their user units when idle. A
+  downgrade to a version from before slices: turn them off first, as setup reminds.
+
+### Installed once, opt-in
+`mulebox setup <node> --slices` (and `mulebox machine slices on|off|status`) does what needs no
+root and writes the rest as one script with one sudo line, as remote setup does
+(client/remote_setup_script.py): the binary checked against the manifest's SHA-256, the units,
+`mulebox.slice`, the configuration, the socket enabled. Each step looks first, so the line runs
+again safely. A node without it keeps today's weights.
+
+### Usage: job CPU that adds up
+The isolated job's 6.0 cores against the machine's 7.8 is not explained by the code alone. What
+the code shows:
+- The machine's figure (activity.py, proc.busy_seconds) counts iowait, irq, softirq and steal as
+  busy and everything on the node besides the job: its desktop, dockerd, the worker. A container
+  at cpu.weight 20 in `system.slice` yields at once to anything in `user.slice` that wants CPU.
+- Work done for a container outside its scope is never charged to it: dockerd and
+  containerd-shim carrying its output (an attached `docker start -a`, and Docker's json-file log
+  of the same lines), kernel threads.
+- The job's figure (job_meter.py) sums the unit and each container listed by a `docker ps` asked
+  beside the loop: a list late under load gives no reading and forgets the last one, and a
+  container counts only from its second reading. These lose spans; they do not lower a figure.
+So step 1 measures before it fixes: each round, beside the job's figure, the node's CPU split by
+its top groups (`cpu.stat` of `user.slice`, `system.slice`, `mulebox.slice`, `init.scope`, and
+what `/proc/stat` has beyond them), in the worker's log and in its machine report
+(`cpu_split`), which names where the 1.8 cores went. The fix follows what it shows: for example
+`--log-driver none` on an isolated job's container, whose output already reaches the job's log
+through the attached client. With slices, the job's CPU is one counter, the job slice's
+`cpu.stat`, made at the job's start, so it counts every part from the first second, needs no
+container list, and is read in the same instant as the machine's.
+
+### The card: "Boosted, using what it asks"
+A boosted job using little looks like a boost that failed. Whether it is short of CPU is read,
+not guessed: the pressure of its group (`cpu.pressure`, `some avg10`: the share of time any of its
+tasks waited for a core), of the job slice, or of today's unit and containers without one.
+Reported in the activity as `cpu_waiting_pct`. Under 10 %, the card's boosted line (M33.9) says
+"Boosted, using what it asks"; with partial reach, "Boosted; 2 containers out of its reach"; on a
+Mac nothing new. `mulebox status` says the same words, `--json` carries the fields. Works on
+today's layout too, so it ships first. The card is built with the frontend-design skill loaded,
+in the design system.
+
+### Steps, each shipped on its own, with tests
+0. **Trial on the node, by hand** (throwaway units, cleaned after): a transient slice under
+   `mulebox.slice` with weights (or one made by naming it, its weights set at runtime, if this
+   systemd refuses a transient slice); a system service `User=` the owner in it with stdin, stdout
+   and stderr passed as files; a container with `--cgroup-parent`; the capability systemd asks of
+   the service; `WorkingDirectory` entered as the owner; what such a unit lacks against today's
+   user unit (no session, no `XDG_RUNTIME_DIR`, no session bus, credential helpers, `systemctl
+   --user`) and that a job there still finds every tool the owner has (M16.7); two burners, one
+   slice at 10000. And the node's CPU split while an isolated job burns alone.
+1. **Usage and the card**: the split, the cause fixed, `cpu_waiting_pct`, the card's line and
+   `status`, on today's layout. Unit tests over cgroup files in a temporary tree, the dashboard's
+   tests, `npm run lint`.
+2. **The service** (`crates/mulebox-slices`): protocol v1, the uid check, the slot cap, the fixed
+   properties, the launcher, the audit; Rust tests of every refusal (another uid, a bad slot, a
+   level or weight not allowed, an `argv` too long, an environment too large) against a fake
+   systemd, and a test that no unit it makes has an `Environment=`; `cargo deny` for zbus.
+3. **Install and upgrade**: the sudo line, `machine slices`, the upgrader's second program,
+   `doctor`, the `slice_weight` setting; tried in a throwaway Ubuntu container with systemd, as
+   M27.15's line was.
+4. **Agent jobs**: slice_exec.py, isolated and Compose placement, `level`, the sweep, the
+   capability and `boost_reach`, the fallback; new error codes regenerate errors.md.
+5. **GitHub runs**: listening runners as system units in their own slices, `jit` and `once`
+   rounds, isolated places, partial reach on the card.
+6. **Docs**: docs/github-runners.md and install.md, troubleshooting entries (a boost that seems to
+   do nothing: the slices with `systemd-cgls`; what a job unit lacks), the skill's words for
+   `boost_reach`.
+
+### Done when
+On the real node with slices on, each part about 2 minutes:
+1. Two CPU-bound agent jobs, one isolated (every core in its container) and one on the host:
+   the boosted one gets at least 6 of 8 cores within 30 s, whichever it is; boosting the other
+   moves them within a round (M16.9).
+2. A GitHub run burning on the host, on a listening runner and on a `jit` one, boosted, against
+   an unboosted isolated job: the run gets at least 6 of 8.
+3. The boosted job goes quiet (a `sleep`): the other gets at least 7 cores within 20 s.
+4. A boosted job using one core says "Boosted, using what it asks" on its card in Edge and in
+   `mulebox status`.
+5. An isolated job alone: its job CPU within 0.3 cores of what the node's split gives it.
+6. `systemctl show` of a job's unit, as another local user, shows none of its `[job_env]` values.
+7. After the drills, and after a worker killed with `kill -9` mid-job and started again, no
+   `mulebox-*` unit or slice of an ended job is left, and the store shows the job `interrupted`.
+
+### Weighed and left out
+A first version of this note, after two reviews by Astra, held a boundary between the worker and
+jobs of the same uid (the peer's cgroup, `ptrace_scope`, `InaccessiblePaths`), generations with
+leases and claims, quotas, a version floor, moving a listening runner's run into a scope by pid,
+and `NoNewPrivileges` on job units. All dropped. Fable: a job already runs as the owner, in
+Docker's group, and can rewrite the worker, so telling them apart protects nothing; what keeps a
+caller harmless is what the service will do, not who asks. Astra: give each listening runner a
+permanent slice of its own and boost the whole slice while its run goes, so no process moves.
+`NoNewPrivileges` would break `sudo apt-get` in host workflows and setuid helpers such as
+Chromium's sandbox, and today's job units do not set it.
+
+### Decided by the owner (2026-12-16)
+- Kept: `mulebox.slice` with one slice per job; `--cgroup-parent` for isolated and Compose jobs;
+  a boost raises that one slice; step 1 as written; the socket service with files passed, the
+  sealed-memfd launcher and fixed unit properties (no `Environment=`); the peer's uid as the only
+  caller check; the audit line; opt-in install; crash cleanup by the worker reading systemd.
+- Dropped: what Weighed and left out names. An upgrade on trial (M23.7) goes back as today.
+- Listening runners: a system unit each, in a permanent slice of its own, boosted whole while its
+  run goes. `jit` and `once` rounds and isolated places: a slice per round. A host runner's own
+  workflow containers: partial reach, said on the card.
+- `mulebox.slice`'s weight: a node setting, 50 by default; 100 suits a node with no desktop.
+- Jobs keep running as the owner; an identity of their own is a later task of its own.
+- Step 0 also checks what a system unit with `User=` lacks against today's user unit, and that
+  jobs still find every tool the owner has (M16.7).
+
 ## Node settings (M23.9, M23.4, the user's ask, 2026-11-13)
 
 mulebox suggests how a node is set up and does that by default, and the owner decides: a node
