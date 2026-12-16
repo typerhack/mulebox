@@ -20,6 +20,7 @@
 //          rows in the quick lane, a long one passed once, and two that say why they are not quick.
 //   starts: when each waiting job starts, as in the start mockup's option A (dev/starts.ts).
 //   looks: a running job in each verdict of "A job that looks stuck" (dev/looks.ts).
+//   quiet: the five cases of a quiet job that is working (M33.13, dev/quiet.ts).
 //   resting: a node that rests, one that holds back Docker, one low on disk (dev/resting.ts).
 //   tests: nothing running; a finished job in each situation of "Proof that tests ran"
 //          (dev/tests.ts), on the Failed, Passed and Recent tabs, the History page and its own page.
@@ -37,6 +38,7 @@ import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
+import { quietScene } from "./quiet.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
 import { quickScene } from "./quick.ts";
 import { startsScene } from "./starts.ts";
@@ -145,6 +147,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
+    : name === "quiet" ? quietScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
     : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : null;

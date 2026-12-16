@@ -116,19 +116,24 @@ def stuck_limit_s(job: dict[str, Any], limits: Limits) -> float:
     return max(limits.stuck_s, float(job.get("stuck_after_min") or 0) * 60.0)
 
 
-def looks(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
-          limits: Limits) -> dict[str, Any] | None:
-    """The job's verdict, working or not (common/stuck.py); None when there is none to give."""
+def looks(job: dict[str, Any], rows: list[dict[str, Any]], now: float, limits: Limits,
+          typical: dict[str, Any] | None = None,
+          progress: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """The job's verdict, working or not (common/stuck.py); None when there is none to give.
+    `typical` (usual.py's) gives its stages' usual quiet, `progress` (progress.py's) whether a
+    bar shows, for the calm verdicts (common/quiet_verdicts.py)."""
     return stuck.verdict(job, job.get("activity"), current_stage(job, rows),
-                         stuck_limit_s(job, limits), now)
+                         stuck_limit_s(job, limits), now, typical, progress)
 
 
 def status_fields(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
-                  limits: Limits, progress: dict[str, Any] | None = None) -> dict[str, Any]:
+                  limits: Limits, progress: dict[str, Any] | None = None,
+                  typical: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a `status` reply adds."""
+    running = job["state"] in _RUNNING
     return {"question": question(job, now, limits),
-            "activity": activity(job, rows, now, progress) if job["state"] in _RUNNING else None,
-            "looks": looks(job, rows, now, limits) if job["state"] in _RUNNING else None}
+            "activity": activity(job, rows, now, progress) if running else None,
+            "looks": looks(job, rows, now, limits, typical, progress) if running else None}
 
 
 def check_in_number(job: dict[str, Any], now: float) -> int:

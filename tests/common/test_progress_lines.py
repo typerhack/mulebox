@@ -82,3 +82,48 @@ def test_vitest_counts_each_test_file_as_it_ends_not_its_nested_lines():
                " ↓ src/d.test.mts (3 tests | 3 skipped)")
     assert got["seen"] == {"vitest": 22} and got["runner"] == "vitest"
     assert read("✓ built in 1.2s (12 tests of patience)") is None
+
+
+
+def test_a_runners_dots_count_the_tests_that_passed_once_a_runner_started():
+    got = read("Pest 3.1", "." * 40, "..F..S..E.")
+    assert got["seen"] == {"dots": 47} and got["runner"] == "dots" and got["counter"] is None
+
+
+def test_dots_with_no_runner_known_are_plain_output():
+    assert read("...", "....................", "END.") is None
+    found = ProgressLines()
+    found.step("command")
+    assert found.line("Waiting for the database......\n") is False
+    assert found.line("..........\n") is False  # nothing says a runner runs
+
+
+def test_short_runs_are_plain_output_even_with_a_runner():
+    found = ProgressLines()
+    found.step("command")
+    found.line("PHPUnit 11.2.1 by Sebastian Bergmann and contributors.\n")
+    assert found.line("...\n") is False and found.line("END.\n") is False
+    assert found.line(".....\n") is True
+
+
+def test_phpunits_dots_with_its_count_are_its_counter_too():
+    got = read("." * 61 + "F.  63 / 120 ( 52%)")
+    assert got["counter"] == {"runner": "phpunit", "done": 63, "total": 120}
+    assert got["seen"] == {"phpunit": 62} and got["runner"] == "phpunit"
+
+
+def test_pytests_dots_with_its_percentage_count_both():
+    got = read("....F.s.x [ 45%]")
+    assert got["counter"] == {"runner": "pytest", "done": 45, "total": 100}
+    assert got["seen"] == {"pytest": 6}
+
+
+def test_only_a_line_of_progress_characters_is_progress_only():
+    from mulebox.common.progress_lines import progress_only
+    for line in ("..F..   63 / 120 ( 52%)", "....F.s.x [ 45%]", "\x1b[32m.....\x1b[0m"):
+        assert progress_only(line, True), line
+    assert progress_only("..F..   63 / 120 ( 52%)", False)  # the runner's own count says it
+    for line in ("E", "FAILED", "Loading...", "...", "END.", "tests/test_a.py ... [ 45%]", "",
+                 "OK (12 tests)"):
+        assert not progress_only(line, True), line
+    assert not progress_only(".....", False)

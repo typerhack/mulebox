@@ -3,6 +3,8 @@
 A row is replaced whole, by (job_id, seq), so a report sent twice changes nothing and a stage
 is written when it starts and again when it ends. Raw logs stay in files (staging.py). A
 job that ended without its worker, by a lease or a restart, keeps its last row open.
+`max_gap_s` is the stage's longest quiet between lines (worker/steps.py), null from a worker
+before it (M33.13) and while the stage runs.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from mulebox.coordinator.errors import BadRequest
 
 MAX_ROWS = 64  # in one report; far more than a job has stages
 COLUMNS = ("seq", "stage", "started_at", "finished_at", "exit_code", "bytes_downloaded",
-           "failing_line", "network_lost")
+           "failing_line", "network_lost", "max_gap_s")
 
 
 def _row(raw: Any) -> dict[str, Any]:
@@ -35,6 +37,7 @@ def _row(raw: Any) -> dict[str, Any]:
         "bytes_downloaded": v.integer(raw, "bytes_downloaded", None, 0),
         "failing_line": line[:MAX_FAILING_LINE] if line else None,
         "network_lost": 1 if raw.get("network_lost") else 0,
+        "max_gap_s": v.number(raw, "max_gap_s", None),
     }
 
 
@@ -50,7 +53,8 @@ def save(conn: sqlite3.Connection, job_id: str, rows: list[dict[str, Any]]) -> N
     names = ", ".join(COLUMNS)
     marks = ", ".join("?" for _ in COLUMNS)
     conn.executemany(f"INSERT OR REPLACE INTO job_steps (job_id, {names}) VALUES (?, {marks})",
-                     [(job_id, *({"network_lost": 0, **row}[name] for name in COLUMNS)) for row in rows])
+                     [(job_id, *({"network_lost": 0, "max_gap_s": None, **row}[name] for name in COLUMNS))
+                      for row in rows])
 
 
 def for_job(conn: sqlite3.Connection, job_id: str) -> list[dict[str, Any]]:

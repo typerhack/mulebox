@@ -121,7 +121,8 @@ added by `migrate.py` with no change to `jobs`). `seq` orders them. Raw logs sta
 | `started_at`, `finished_at` | epoch seconds on the worker; `finished_at` empty while it runs, and for good if the job ended without its worker |
 | `exit_code` | 0 for a stage followed by another; the job's code for its last; empty if stopped |
 | `bytes_downloaded` | image layers, at least this much (see Image pulls in a log); empty if none were seen |
-| `failing_line` | last line the stage printed, redacted, at most 500 characters, for `failed` or `timed_out` only |
+| `failing_line` | last line the stage printed (never a line of a runner's progress dots), redacted, at most 500 characters, for `failed` or `timed_out` only |
+| `max_gap_s` | schema 46 (M33.13): the stage's longest quiet, the most seconds between two lines of its output, from its start and to its end counted too; set when the stage ends, empty from an older worker. coordinator/usual.py keeps the longest of 3 or more passed runs per stage as `gaps`, for "Quiet, as usual" and the stage's stuck limit |
 
 - `prepare`: snapshot and workspace. `environment`: what mulebox provides, today toolchains,
   caches and the compose file; an install step run by mulebox belongs here too, separate from

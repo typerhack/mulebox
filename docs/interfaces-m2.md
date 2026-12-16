@@ -77,8 +77,11 @@ Input is a public job dict; every function tolerates missing or malformed fields
   step, CPU in steps of 10% of a core): before 0.75.2 it was not, and a long job's card kept
   what it showed at its start until something else in the queue changed or the page reloaded.
   A running job's `looks` (1.33.0) is its verdict, as in a `status` reply: `verdict` (`working`,
-  `slow`, `waiting`, `asking`, `stuck`), `text`, `stage`, `last_line`, `limit_s`, and `since` and
-  `quiet_s` when nothing moved; absent when there is none. It counts by its verdict only.
+  `slow`, `waiting`, `asking`, `stuck`, and the calm `quiet_working` and `quiet_usual` of M33.13),
+  `text`, `stage`, `last_line`, `limit_s`, and `since` and `quiet_s` when nothing moved or a calm
+  verdict holds; `quiet_working` adds `figure` (what of the job's own moves, in words),
+  `quiet_usual` adds `usual_gap_s` and `usual_runs` (the stage's longest quiet between lines in
+  that many passed runs); both add `holds_until`, the coordinator's time their evidence ends; absent when there is none. It counts by its verdict only.
   `doing.download` (1.15.0) is what the job is downloading, null when nothing is, in the shape
   of interfaces.md, download_watch.py; it counts in steps of 5% of its total (4 MiB with no
   total), and when it starts or stops waiting on the network or stalling. A rate alone changes

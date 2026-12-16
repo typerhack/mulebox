@@ -96,7 +96,9 @@ from mulebox.common.status import STAGES
 #     the time limit does not count (`github_waiting` in queue --json, a row in the line once
 #     the node names a runner); the agent proposes `runner mode` to the user for a run cancelled
 #     for its limit, and never sets a runner's mode itself
-SCHEMA = 45
+# 46: calm verdicts (M33.13): `looks` may be quiet_working (with figure) or quiet_usual (with
+#     usual_gap_s, usual_runs), a quiet job that is fine; a check-in carries `looks`; leave it be
+SCHEMA = 46
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -223,7 +225,8 @@ EVENTS = (
     "usual length, or steps, counted against the steps the job lists, both estimates",
     "stuck comes when a running job starts to look stuck, with verdict (slow, waiting, asking "
     "or stuck), text, stage, last_line and limit_s, and since and quiet_s when nothing moved; "
-    "moving comes when it works again",
+    "moving comes when it works again; status and a check-in's looks may also be quiet_working "
+    "or quiet_usual: quiet, with evidence that it is fine, so leave it running",
     "after finished, read mulebox logs <job-id> --summary if the job failed",
 )
 

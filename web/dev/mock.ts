@@ -8,6 +8,7 @@ import type { Plugin } from "vite";
 
 import { makeScene } from "./scenes.ts";
 import { looksTick } from "./looks.ts";
+import { quietTick } from "./quiet.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
@@ -57,6 +58,7 @@ function panel() {
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
+if (process.env.MULEBOX_MOCK_SCENE === "quiet") setInterval(() => { quietTick(queue.running); publish(); }, 2000);
 const find = (id: string) => [...queue.running, ...queue.queued, ...queue.recent].find((row) => row.job_id === id);
 
 // A held row's line, for the drag (M33.5): the starts the rows have, given out again in the new

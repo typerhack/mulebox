@@ -13,6 +13,11 @@ commands, which share one job name, do not mix. Only runs before it count, so `s
 job says what was usual then, and a job is never compared with itself. `estimate` is the same
 figure for a job still in the queue, once there are enough runs. It says nothing about how long
 the jobs ahead take.
+
+`gaps` (only when there is one) is, per stage, the longest quiet between output lines in those runs (`max_gap_s` of
+worker/steps.py) and how many runs told it, only for a stage MIN_RUNS or more runs told: a quiet
+stage within it is "Quiet, as usual", and it "looks stuck" only at twice it
+(common/quiet_verdicts.py, M33.13). Runs from a worker before it tell nothing.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ _RECENT = ("SELECT j.job_id FROM jobs j WHERE j.project = ? AND j.job = ? AND j.
 def _rows(conn: sqlite3.Connection, project: str, job: str, argv: str | None,
           before: int | None) -> dict[str, list[sqlite3.Row]]:
     runs: dict[str, list[sqlite3.Row]] = defaultdict(list)
-    sql = ("SELECT job_id, stage, started_at, finished_at FROM job_steps "
+    sql = ("SELECT job_id, stage, started_at, finished_at, max_gap_s FROM job_steps "
            f"WHERE job_id IN ({_RECENT}) AND finished_at IS NOT NULL")
     for row in conn.execute(sql, (project, job, argv, argv, before, before, RUNS)):
         runs[row["job_id"]].append(row)
@@ -70,8 +75,24 @@ def usual(conn: sqlite3.Connection, project: str, job: str,
         lengths.append(max(r["finished_at"] for r in rows) - min(r["started_at"] for r in rows))
         for stage, seconds in _per_stage(rows).items():
             stages[stage].append(seconds)
+    gaps = _gaps(runs)
     return {"runs": len(runs), "job_s": round(median_low(lengths), 3),
-            "stages": {stage: round(median_low(stages[stage]), 3) for stage in _in_order(stages)}}
+            "stages": {stage: round(median_low(stages[stage]), 3) for stage in _in_order(stages)},
+            **({"gaps": gaps} if gaps else {})}
+
+
+def _gaps(runs: dict[str, list[sqlite3.Row]]) -> dict[str, dict[str, Any]]:
+    """`{stage: {"max_s", "runs"}}`: the longest quiet of each stage that MIN_RUNS runs told."""
+    told: dict[str, list[float]] = defaultdict(list)
+    for rows in runs.values():
+        longest: dict[str, float] = {}
+        for row in rows:
+            if row["max_gap_s"] is not None:
+                longest[row["stage"]] = max(longest.get(row["stage"], 0.0), row["max_gap_s"])
+        for stage, seconds in longest.items():
+            told[stage].append(seconds)
+    return {stage: {"max_s": round(max(told[stage]), 1), "runs": len(told[stage])}
+            for stage in _in_order(told) if len(told[stage]) >= MIN_RUNS}
 
 
 def _in_order(stages: dict[str, list[float]]) -> list[str]:

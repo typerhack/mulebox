@@ -75,6 +75,10 @@ def _activity(conn: Any, req: Request, job: dict[str, Any]) -> None:
     report = dict(report)
     peaks = usage.clean(report.pop("usage", None))  # kept apart: it outlives the run
     report["progress"] = progress_lines.clean(report.get("progress"))  # a worker before 1.80: null
+    line = report.get("last_line")
+    known = bool((report["progress"] or {}).get("runner"))  # a runner is known to run
+    if isinstance(line, str) and progress_lines.progress_only(line, known):
+        report["last_line"] = None  # an older worker sends a runner's dots (M33.13)
     idle = v.number(report, "idle_s", None)
     st.update_job(conn, job["job_id"], activity={**report, "at": req.now},  # stuck.py ages it
                   active_at=None if idle is None else req.now - max(0.0, idle),

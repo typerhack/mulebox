@@ -226,3 +226,35 @@ def test_a_container_seen_for_the_first_time_adds_no_cores():
     meter = judged({"unit": 0.0}, {"unit": SAMPLE_S, "service:new": 500.0})
     assert meter.cpu_pct == 100.0 and meter.peaks.as_dict()["peak_cores"] == 1.0
     assert meter.busy_at == SAMPLE_S
+
+
+def test_what_moved_last_is_the_signal_furthest_past_its_line():
+    meter = judged({"unit": 0.0, "io:1": 0.0}, {"unit": SAMPLE_S * 0.3, "io:1": 0.0})
+    assert meter.moved == {"signal": "cpu", "cores": 0.3} and meter.moved_at == SAMPLE_S
+    meter = judged({"unit": 0.0, "io:1": 0.0},
+                   {"unit": SAMPLE_S * 0.3, "io:1": SAMPLE_S * 3 * 1024 * 1024})
+    assert meter.moved == {"signal": "io", "kib_s": 3072.0}
+    assert judged({"unit": 1.0}, {"unit": 1.001}).moved is None
+
+
+def test_a_busy_service_is_named_when_its_name_is_known():
+    values = iter(({"unit": 0.0, "service:abc": 0.0, "service:def": 0.0},
+                   {"unit": 0.0, "service:abc": SAMPLE_S * 0.05, "service:def": SAMPLE_S * 0.4}))
+    meter = JobMeter(lambda: next(values), lambda: {"def": "db"})
+    meter.update(0.0)
+    meter.update(SAMPLE_S)
+    assert meter.moved == {"signal": "service", "service": "db", "cores": 0.45}
+
+
+def test_a_failed_read_forgets_what_moved():
+    values = iter(({"unit": 0.0}, {"unit": SAMPLE_S * 0.3}, None))
+    meter = JobMeter(lambda: next(values))
+    for at in (0.0, SAMPLE_S, 2 * SAMPLE_S):
+        meter.update(at)
+    assert meter.moved is None and meter.moved_at is None
+
+
+def test_a_container_seen_for_the_first_time_is_no_evidence_that_the_job_works():
+    meter = judged({"unit": 0.0}, {"unit": 0.0, "service:a": 500.0, "net:a": 9e9})
+    assert meter.busy_at == SAMPLE_S  # still activity, as before
+    assert meter.moved is None  # but its past is not what moved now

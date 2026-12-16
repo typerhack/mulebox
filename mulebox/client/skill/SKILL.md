@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 45. Keep it current, in every session, before
+This skill was written for contract schema 46. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than 44, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -246,6 +246,10 @@ No job has a hard time limit while someone watches it. You decide what is stuck.
   `slow` and `waiting` go on by themselves. `asking` (it wants input it will never get) and
   `stuck` do not: read `mulebox logs <job-id>`, then cancel it or keep waiting. Never send the
   same job again while it runs. `moving` says it works again.
+- A quiet job that is fine says so, with its evidence, in `mulebox status`, a check-in and
+  `--json` (`looks`): `quiet_working` ("Quiet, still working": its own CPU, reads and writes or
+  services moved just now) or `quiet_usual` ("Quiet, as usual": its passed runs were as quiet in
+  that stage). Leave such a job running; never cancel it for its quiet.
 - A job that is working always finishes, whether you are there or not. If you went away, your
   next `mulebox` command in the project prints the result: do not retest.
 - Every `timeout_min` a running job asks if all is well. Look at the activity, then answer:

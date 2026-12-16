@@ -8,7 +8,7 @@ import type { JobDetail, Progress } from "./types";
 
 const NAMES: Record<string, string> = {
   pytest: "pytest", playwright: "Playwright", cargo: "cargo", go: "go test", xctest: "XCTest",
-  vitest: "vitest",
+  vitest: "vitest", phpunit: "PHPUnit", dots: "the runner's dots",
 };
 const nameOf = (runner: string | null | undefined) => NAMES[runner ?? ""] ?? runner ?? "its runner";
 
@@ -69,6 +69,8 @@ export function countView(p: Progress | null | undefined): CountView | null {
   if (!p || p.source !== "count" || typeof p.done !== "number" || p.done <= 0) return null;
   const runner = nameOf(p.runner);
   const tests = p.done === 1 ? "1 test" : `${p.done} tests`;
+  // A runner's dots, one per test that passed (PHPUnit, Pest, pytest; M33.13): what they mean.
+  if (p.runner === "dots") return { done: p.done, runner, line: `About ${tests} passed so far, counted from the runner's dots` };
   return { done: p.done, runner, line: `${tests} so far by ${runner}, nothing earlier to measure against` };
 }
 

@@ -76,3 +76,11 @@ def test_samples_only_every_so_often():
     for at in (0.0, 1.0, 2.0, SAMPLE_S, SAMPLE_S + 1):
         meter.update(at)
     assert len(calls) == 2
+
+
+def test_what_moved_last_goes_with_its_age_and_never_in_images():
+    job = job_with({"unit": 0.0}, {"unit": SAMPLE_S * 0.3}, {"unit": SAMPLE_S * 0.3})
+    got = report(job, 2 * SAMPLE_S + 1)
+    assert got["moved"] == {"signal": "cpu", "cores": 0.3, "ago_s": SAMPLE_S + 1}
+    assert report(job, 2 * SAMPLE_S, stage=IMAGES)["moved"] is None
+    assert report(job_with({"unit": 0.0}), 1.0)["moved"] is None

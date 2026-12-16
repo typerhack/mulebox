@@ -196,7 +196,7 @@ def status(req: Request) -> Message:
         **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
-        **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved), **kept,
+        **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
         **({"steered": steered} if steered else {}), "dashboard": req.dashboard})
 
 
