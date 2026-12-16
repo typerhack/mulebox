@@ -96,3 +96,24 @@ def test_the_route_filters_and_answers_400(call, jobs):
     assert [row["outcome"] for row in found["jobs"]] == ["timed_out"]
     assert "job" in found["choices"]
     assert bad == [400, 400, 400]
+
+
+def test_the_route_takes_a_kind_and_a_period_and_counts_it(call, jobs):
+    async def go(client):
+        found = await (await client.get(f"/api/history?run_kind=ordinary&from={NOW + 101}"
+                                        f"&to={NOW + 104}")).json()
+        bad = [(await client.get(f"/api/history?{q}")).status
+               for q in ("run_kind=runner", "from=x", f"from={NOW}&to={NOW - 1}", "from=nan",
+                         "to=inf", "from=-inf", "before=nan")]
+        return found, bad
+    found, bad = call(go)
+    assert [row["finished_at"] for row in found["jobs"]] == [NOW + 103, NOW + 102, NOW + 101]
+    assert {row["run_kind"] for row in found["jobs"]} == {"ordinary"}
+    assert found["counts"] == {"total": 3, "passed": 0, "failed": 2, "cancelled": 1, "other": 0}
+    assert found["kinds"]["ordinary"] == 3 and found["kinds"]["ci"] == 0
+    assert bad == [400] * 7
+
+
+def test_a_job_page_names_its_kind(data, jobs):
+    _, ids = jobs
+    assert data.job(ids["a"])["run_kind"] == "ordinary"

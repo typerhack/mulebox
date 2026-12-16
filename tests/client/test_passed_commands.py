@@ -106,3 +106,30 @@ def test_a_dev_machine_asks_through_its_client_config(monkeypatch, tmp_path):
     monkeypatch.setattr(pc, "node_config_path", lambda: tmp_path / "node.toml")
     monkeypatch.setattr(pc, "connect", lambda: "client-link")
     assert pc.link() == "client-link"
+
+
+BODY = {"project": "example-app", "job": "check", "argv": ["make"], "tree": "d" * 64}
+
+
+def test_a_host_runner_names_its_reservation_and_a_dev_machine_none(monkeypatch):
+    """The key the started hook reserved the slot under, so the node knows which row asked
+    (M33.14)."""
+    sent = []
+
+    class Link:
+        def call(self, message):
+            sent.append(message.body)
+            return type("Reply", (), {"body": {"passed": False, "why": "no"}})()
+
+    monkeypatch.setattr(pc, "link", Link)
+    for name in ("GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB",
+                 "RUNNER_NAME"):
+        monkeypatch.delenv(name, raising=False)
+    pc.call_node(BODY)
+    for name, value in (("GITHUB_REPOSITORY", "example-org/example-app"), ("GITHUB_RUN_ID", "7"),
+                        ("GITHUB_RUN_ATTEMPT", "2"), ("GITHUB_JOB", "gate"),
+                        ("RUNNER_NAME", "build-1-example-app")):
+        monkeypatch.setenv(name, value)
+    pc.call_node(BODY)
+    assert "reservation" not in sent[0]
+    assert sent[1]["reservation"] == "gh-example-org/example-app-7-2-gate-build-1-example-app"

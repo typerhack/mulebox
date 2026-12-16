@@ -7,7 +7,7 @@ import type { Pause } from "../../lib/pauses";
 import type { Job, Machine } from "../../lib/types";
 import { machinesStore, queueStore } from "../../state/live";
 import { TipProvider } from "../../ui/Tip";
-import { WaitRow } from "../jobs/JobCard";
+import { WaitRow } from "../jobs/WaitRow";
 import { MachinesBox } from "../top/MachinesBox";
 import { OpenNotices, group, resetNotices } from "../notices/testing";
 

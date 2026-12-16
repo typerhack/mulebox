@@ -19,13 +19,15 @@ it needs no sign-in, and its controls are not gated.
   busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;
   every machine with its slots and what it offers.
 - **Jobs**: tabs for Queue, Failed, Passed and Recent, with live counts. After the node's first
-  boot of a day they start empty; older jobs are in History. Each waiting row shows its usual time
-  and why it stands where it does. When a running job ends, its card's turning ring closes into
-  the passed, failed or cancelled icon and its card says the result and time, then holds a moment
-  (5 s, a failure 8 s, a cancel 4 s; longer while the pointer or the focus is on it, and only while
-  the page is in view) before it leaves its lane. The tab that lists it carries its icon until
-  that tab is opened, for a person who looked away.
-- **A job's page**: its stages as a waterfall with where each usually ends, its log as it happens,
+  boot of a day they start empty; older jobs are in History. Each waiting row shows its kind (as in
+  History), its usual time and why it stands where it does. When a running job ends, its card's
+  turning ring closes into the passed, failed or cancelled icon and its card says the result and
+  time, then holds a moment (5 s, a failure 8 s, a cancel 4 s; longer while the pointer or the
+  focus is on it, and only while the page is in view) before it leaves its lane. The tab that
+  lists it carries its icon until that tab is opened, for a person who looked away.
+- **A job's page**: a line under its title naming its kind and what that means for it ("Full gate
+  for main.", "Related, for check.", a smart CI run's "skipped" with the job its skip rested on and
+  the time saved); its stages as a waterfall with where each usually ends, its log as it happens,
   a note when it is quiet but still working, its tests per runner, its peaks of cores and memory
   under the stage they came in, and the files it kept, with a download.
 - **Progress**: a running job's card has one bar and its percentage, solid when the test runner
@@ -37,7 +39,9 @@ it needs no sign-in, and its controls are not gated.
   bytes arrive for a while.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
   and a button per node opening its settings: slots, priority, dev mode, room kept for you, the
-  least free space and its disk rules), Storage, History (search and filters you can share as a link), Statistics
+  least free space and its disk rules), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
+  run with what the node answered a smart CI run, Upgrade; a period, Today to Last 30 days or two
+  dates, with its count; search and filters you can share as a link), Statistics
   (job minutes today, by day and since the first job, by kind, project, source and machine; also
   `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
   memory, with the stage they came in; the page shows each job's usual and highest peak of cores and memory on its node's

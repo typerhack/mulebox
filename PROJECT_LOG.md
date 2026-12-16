@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.137.0 - 2026-12-16 - minor
+- what kind of run, in History, the waiting list and on the job page (M33.14, the owner's pick A): every job is a full gate, related (for which job), ordinary, a CI run, an upgrade or a hold; a CI run the node answered says so ("Skipped: passed on the node in job X", linked, or "Ran in full"), the answer kept with the row that asked (schema 48, `gate_answers.asked_by`; the reservation key in common/run_keys.py); History is a table whose heads line up with its cells, with a Kind filter and its counts and periods (Today, Yesterday, 7 and 30 days, All, a custom range) with the count by result; the waiting list's Kind column replaces the inline Full gate mark; the job page names its kind under the title; `mulebox history --kind --period`, refused against an older node rather than shown unfiltered; Astra's review fixed
+
 ## 1.136.0 - 2026-12-16 - minor
 - a card shows how its job ended before it leaves (M33.15, the owner's pick A): the turning ring closes into the result's colour and the check, cross or ban draws itself; the card holds 5 s (a failure 8 s, a cancel 4 s), paused while the pointer or focus is on it or the page is hidden, then gives its place back; the Passed, Failed or Recent tab marks the end until opened; with reduced motion the icon swaps at once; a fourth thing that moves by itself in the design system; Astra's review fixed
 

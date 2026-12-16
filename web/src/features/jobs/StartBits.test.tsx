@@ -5,7 +5,7 @@ import { choiceText, inAbout, startView } from "../../lib/estimate";
 import { jobGroups } from "../../lib/menu";
 import type { Estimate, Job } from "../../lib/types";
 import { TipProvider } from "../../ui/Tip";
-import { WaitRow } from "./JobCard";
+import { WaitRow } from "./WaitRow";
 
 afterEach(cleanup);
 
