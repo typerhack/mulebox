@@ -57,6 +57,12 @@ download, waiting on purpose, asking for input it will never get, or stuck. The 
 suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
 Room for you panel of a node's settings window or with `mulebox machine config`.
 
+A related run (`mulebox check related`, only the tests a change reaches) is marked "Related, for
+check" while it runs or waits, and ends as "Related passed", "Related failed" or "No test reached",
+never the green of a pass: it is not a pass of the gate. A full run of the job CI asks about is
+marked "Full gate" throughout; its pass is the one that counts. A job's page says so in a sentence
+under its name.
+
 ## Notices in one place
 
 Warnings, agents' requests, pauses, holds, a machine on another mulebox version and Storage's

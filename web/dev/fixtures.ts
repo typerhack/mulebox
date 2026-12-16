@@ -25,7 +25,7 @@ export const job = (id: string, more: Record<string, unknown>): MockJob => ({
 export function makeQueue() {
   const running: MockJob[] = [
     job("A41F9C", { state: "running", worker: "build-1", branch: "feature/login", boost: true, started_at: now() - 134,
-                    elapsed_s: 134, usual_s: 240, section: "running",
+                    elapsed_s: 134, usual_s: 240, section: "running", gate: true,
                     // pytest's own counter at 45% of the command; with the stages done, about 55% of the whole job
                     doing: { stage: "command", cpu_pct: 320, progress: { pct: 45, source: "counter", runner: "pytest", done: 45,
                              total: 100, text: "45% (pytest's own counter)", whole: 55 } } }),
@@ -37,11 +37,15 @@ export function makeQueue() {
                     client_os: "Linux", paused: true, started_at: now() - 362, elapsed_s: 362, usual_s: 300,
                     doing: { stage: "services", cpu_pct: 0 }, section: "running",
                     question: { reason: "no output and no CPU for 20 min", left_s: 540 } }),
+    job("R00001", { state: "running", worker: "build-1", job: "related", scope: "related", narrows: "check",
+                    branch: "fix/cart", started_at: now() - 22, elapsed_s: 22, usual_s: 48, section: "running",
+                    doing: { stage: "command", cpu_pct: 260 } }),
   ];
   const wait = (id: string, position: number, more: Record<string, unknown>) =>
     job(id, { position, elapsed_s: 30 * position, section: "queued", can_run_on: ["build-1", "build-2"], needs: [], ...more });
   const queued: MockJob[] = [
-    wait("W00001", 1, { branch: "feature/login", branch_busy: "job-01EXAMPLEA41F9C" }),
+    wait("W00001", 1, { job: "related", scope: "related", narrows: "check", branch: "feature/login",
+                        branch_busy: "job-01EXAMPLEA41F9C" }),
     wait("W00002", 2, { project: "example-worker", branch: "chore/deps" }),
     wait("W00003", 3, { project: "docs-site", job: "build", branch: "draft/pricing", client_os: "Linux", paused: true,
                         waiting_for: "The project docs-site is paused. Resume it with `mulebox project resume docs-site`" }),
@@ -56,7 +60,12 @@ export function makeQueue() {
               finished_at: now() - 700, elapsed_s: 200, duration_s: 200, exit_code: outcome === "passed" ? 0 : 1,
               section: "recent", ...more });
   const recent: MockJob[] = [
-    done("D00001", "passed"),
+    done("D00001", "passed", { gate: true }),
+    // Related runs (M33.12): their own ends, never the pass's green.
+    done("D00005", "passed", { job: "related", scope: "related", narrows: "check", elapsed_s: 48, duration_s: 48 }),
+    done("D00006", "passed", { job: "quick", scope: "related", narrows: "check", branch: "docs/readme",
+                               tests: { verdict: "unreached", runners: { vitest: { ran: 0 } } } }),
+    done("D00007", "failed", { job: "related", scope: "related", narrows: "check", branch: "cart-totals" }),
     done("D00002", "failed", { project: "example-api", job: "test", branch: "fix/timeouts" }),
     done("D00003", "failed", { kind: "runner", project: "example-org__docs-site", job: "build", client: "github",
                                client_os: null, exit_code: null,

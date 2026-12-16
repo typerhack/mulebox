@@ -271,6 +271,10 @@ _INDEXES = (
     # every finished job to keep 20 (9.7 ms on 1273 jobs, 1.5 ms with it).
     "CREATE INDEX IF NOT EXISTS jobs_finished ON jobs (state, finished_at, seq)",
     "CREATE INDEX IF NOT EXISTS jobs_group ON jobs (group_id)",
+    # The gate jobs, read with every dashboard snapshot (gate_mark.py, M33.12): related runs
+    # are a few of the jobs, and each project asks CI about one or two jobs.
+    "CREATE INDEX IF NOT EXISTS jobs_related ON jobs (project, narrows) WHERE scope IS NOT NULL",
+    "CREATE INDEX IF NOT EXISTS gate_answers_job ON gate_answers (project, job)",
 )
 
 
