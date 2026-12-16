@@ -4,9 +4,14 @@
 // two it takes the whole width. Stuck jobs come first: they are the
 // one thing here that needs a person. Slots, offers and readings are the Machines box's job.
 // The order of the line is one setting for the node: its button is on the Jobs box's tab row
-// (JobsBox.tsx), never on a lane.
+// (JobsBox.tsx), never on a lane. A card whose job just ended holds at its place for a moment
+// before it leaves (EndedCard.tsx, M33.15), and keeps its lane for as long.
 
 import type { ReactNode } from "react";
+
+import { placeHeld } from "../../lib/ended";
+import { useStore } from "../../lib/store";
+import { heldStore, type HeldCard } from "../../state/ended";
 
 import { ago, plural } from "../../lib/format";
 import { holdWhat, isHold } from "../../lib/hold";
@@ -16,6 +21,7 @@ import { Empty } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { MachineState } from "../machines/parts";
 import { BesideRow } from "./BesideRow";
+import { EndedCard } from "./EndedCard";
 import { HoldCard } from "./HoldBits";
 import { JobCard } from "./JobCard";
 import { WaitList } from "./WaitList";
@@ -50,27 +56,30 @@ function laneNote(lane: Lane): string {
 
 const lineNote = (jobs: Job[]) => [`${jobs.length} waiting`, usualNote(jobs)].filter(Boolean).join(", ");
 
-function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: number }) {
+function MachineLane({ lane, held, total, now }: { lane: Lane; held: HeldCard[]; total: number; now: number }) {
   const m = lane.machine;
   const offline = m?.state === "offline";
-  const both = lane.running.length > 0 && lane.waiting.length > 0;
-  const cards = lane.running.map((job) => (isHold(job) ? <HoldCard key={job.job_id} job={job} total={total} />
+  const running = lane.running.map((job) => (isHold(job) ? <HoldCard key={job.job_id} job={job} total={total} />
     : <JobCard key={job.job_id} job={job} cores={m?.cores} total={total} />));
-  const onlyHeld = lane.running.every(isHold);
+  const cards = placeHeld(running, held, (one) => <EndedCard key={one.id} held={one} cores={m?.cores} total={total} />);
+  const both = cards.length > 0 && lane.waiting.length > 0;
+  const onlyHeld = lane.running.every(isHold) && !held.length;
   const line = <WaitList jobs={lane.waiting} total={total} machineCount={null} label={`Waiting for ${lane.name}`} />;
   return (
     <LaneBox title={lane.name} note={laneNote(lane)}
       state={m ? <MachineState machine={m} /> : <Status state="unknown" word="Not listed yet" />}
       sub={offline ? `Offline, last seen ${ago(m.last_seen, now)}. What waits for it starts when it is back.` : null}>
       {lane.beside.map((job) => <BesideRow key={job.job_id} job={job} machine={m} total={total} />)}
-      {both ? (
-        <div className="lane-split">
-          <div><h3 className={COLUMN}>{onlyHeld ? "Held" : "Running"}</h3><div className="run-cards">{cards}</div></div>
-          <div className="lane-wait"><h3 className={COLUMN}>Waiting in line</h3>{line}</div>
+      {/* One tree for both layouts, so a change in the line never draws the cards anew (a held
+          card's reveal and hold go on, EndedCard.tsx): split, the cards on the left and the line
+          on the right; whole, both straight in the lane (`contents`). */}
+      <div className={both ? "lane-split" : "contents"}>
+        <div className={both ? undefined : "contents"}>
+          {both && <h3 className={COLUMN}>{onlyHeld ? "Held" : "Running"}</h3>}
+          {cards.length > 0 && <div className={both ? "run-cards" : "auto-cards"}>{cards}</div>}
         </div>
-      ) : (
-        <>{cards.length > 0 && <div className="auto-cards">{cards}</div>}{line}</>
-      )}
+        {both ? <div className="lane-wait"><h3 className={COLUMN}>Waiting in line</h3>{line}</div> : line}
+      </div>
     </LaneBox>
   );
 }
@@ -78,7 +87,8 @@ function MachineLane({ lane, total, now }: { lane: Lane; total: number; now: num
 interface Props { snapshot: QueueSnapshot; machines: MachinesPanel | null }
 
 export function Lanes({ snapshot, machines }: Props) {
-  const { lanes, quiet, shared, stuck, total } = groupLanes(snapshot, machines);
+  const held = useStore(heldStore);
+  const { lanes, quiet, shared, stuck, total } = groupLanes(snapshot, machines, held.map((one) => one.worker));
   const now = Date.now() / 1000;
   const count = (machines?.machines ?? []).length;
   if (!lanes.length && !quiet.length && !shared.length && !stuck.length) {
@@ -93,7 +103,8 @@ export function Lanes({ snapshot, machines }: Props) {
           <WaitList jobs={stuck} total={total} machineCount={null} label="Waiting, no machine fits" />
         </LaneBox>
       )}
-      {lanes.map((lane) => <MachineLane key={lane.name} lane={lane} total={total} now={now} />)}
+      {lanes.map((lane) => <MachineLane key={lane.name} lane={lane} total={total} now={now}
+        held={held.filter((one) => one.worker === lane.name)} />)}
       {shared.length > 0 && (
         <LaneBox title="Next free machine" note={lineNote(shared)}
           sub="Whichever machine is free first takes these, in this order.">

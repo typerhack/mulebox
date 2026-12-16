@@ -1,7 +1,8 @@
 // A running job's card: its state as an icon, name, branch and id, where it came from, what
 // it is doing, the time so far beside the usual, the cores the job alone uses, how far it is
 // (ProgressRow.tsx) or, with no bar, its last output (OutputRow.tsx), what it downloads while it does, and, across its foot, what it looks like
-// when it is not working.
+// when it is not working. A card whose job just ended (EndedCard.tsx) is drawn by the same code,
+// with `end`: its icon closes to the result and its facts say it (EndBits.tsx).
 
 import { Bed, CircleDashed, Pause, Repeat, Timer } from "lucide-react";
 
@@ -20,6 +21,7 @@ import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
 import { cx } from "../../ui/cx";
 import { Status } from "../../ui/Status";
+import { EndMark, EndWords, type EndView } from "./EndBits";
 import { Branch, Elapsed, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
 import { ScopeMark } from "./ScopeBits";
 import { DownloadMeter } from "./DownloadMeter";
@@ -32,7 +34,9 @@ import { ProgressRow } from "./ProgressRow";
 import { StartCell, StartReasons } from "./StartBits";
 import { UpgradeSteps } from "./UpgradeSteps";
 
-export function JobCard({ job, cores, total }: { job: Job; cores: number | null | undefined; total: number }) {
+interface CardProps { job: Job; cores: number | null | undefined; total: number; end?: EndView }
+
+export function JobCard({ job, cores, total, end }: CardProps) {
   const state = stateOf(job);
   const frozen = Boolean(job.paused);
   const pct = job.doing?.cpu_pct;
@@ -41,16 +45,20 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
   const unheard = useHeard() !== null && upgrade;  // as last heard while not connected (M32.5)
   return (
     <article className="on-card job-card flex min-w-0 flex-wrap items-start gap-3 rounded-m border border-line bg-surface-2 p-3">
-      <Status state={state} word={frozen ? `${stateText(state)}, frozen` : unheard ? `${stateText(state)}, when last heard` : undefined}
-        iconOnly still={frozen || unheard}
-        size="l" className="mt-px" />
+      {end ? <EndMark end={end} /> : (
+        <Status state={state} word={frozen ? `${stateText(state)}, frozen` : unheard ? `${stateText(state)}, when last heard` : undefined}
+          iconOnly still={frozen || unheard}
+          size="l" className="mt-px" />
+      )}
       <div className="job-body grid min-w-0 flex-1 gap-1">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"><JobName job={job} /><ScopeMark job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"><Branch name={job.branch} /><JobId job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
           <Source job={job} />
-          {job.doing && !upgrade && <CopyText text={word} title={job.kind === "runner" ? "GitHub step" : "Stage"} />}
-          <OfUsual job={job} />
+          {end?.phase === "told" ? <EndWords job={job} state={end.state} /> : <>
+            {job.doing && !upgrade && <CopyText text={word} title={job.kind === "runner" ? "GitHub step" : "Stage"} />}
+            <OfUsual job={job} />
+          </>}
         </span>
         {job.doing && !upgrade && (typeof pct === "number" && cores ? (
           <Meter name="Cores" value={(pct / cores)} text={coresText(pct)}

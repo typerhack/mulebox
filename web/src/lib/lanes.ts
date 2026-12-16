@@ -27,8 +27,9 @@ export interface Lanes {
 }
 
 // `machines` may lag the queue by an event, so a worker the panel does not list yet still
-// gets a lane, with what is known about it.
-export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPanel | null): Lanes {
+// gets a lane, with what is known about it. `keep`: machines that get a lane whatever they run,
+// as one still shows the card of a job that just ended there (M33.15, state/ended.ts).
+export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPanel | null, keep: string[] = []): Lanes {
   const all = new Map<string, Lane>((machines?.machines ?? []).map((m) =>
     [m.name, { name: m.name, machine: m, running: [], beside: [], waiting: [] }]));
   const get = (name: string) => {
@@ -37,6 +38,7 @@ export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPan
     return lane;
   };
   const shared: Job[] = [], stuck: Job[] = [];
+  const kept = new Set(keep.map((name) => get(name).name));
   for (const job of snapshot?.running ?? []) {
     const lane = get(job.worker ?? "?");
     (job.place === "quick" ? lane.beside : lane.running).push(job);
@@ -49,7 +51,7 @@ export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPan
     else stuck.push(job);
   }
   const rows = [...all.values()];
-  const busy = (lane: Lane) => lane.running.length > 0 || lane.beside.length > 0 || lane.waiting.length > 0;
+  const busy = (lane: Lane) => kept.has(lane.name) || lane.running.length > 0 || lane.beside.length > 0 || lane.waiting.length > 0;
   return { lanes: rows.filter(busy), quiet: rows.filter((lane) => !busy(lane)), shared, stuck,
            total: (snapshot?.queued ?? []).filter((job) => job.position).length };
 }

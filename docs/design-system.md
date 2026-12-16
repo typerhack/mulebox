@@ -196,9 +196,16 @@ One radius per level, stepped by size:
 
 - `--dur-fast` for hover and press, `--dur-base` for a meter moving to a new value and a menu
   opening.
-- Only three things move by themselves: the running icon turns, meters glide, and the cursor
-  after a fresh output line blinks (`--dur-base` times 6, M33.9). With reduced motion the icon
-  stands still, the cursor does not blink and values change at once. Nothing fades in on load.
+- Only four things move by themselves: the running icon turns, meters glide, the cursor after a
+  fresh output line blinks (`--dur-base` times 6, M33.9), and a job's end on its card, once (the
+  owner's agreement, 2026-12-16; M33.15, below). With reduced motion the icon stands still, the
+  cursor does not blink, a job's end swaps its icon at once and values change at once. Nothing
+  fades in on load.
+- A job's end, once (`web/src/styles/ended.css`): the turning ring closes into a whole circle
+  while it takes the result's colour (`--dur-base` times 2, 360ms), then the check, cross or ban
+  line draws itself (`--dur-base` times 1.5, 270ms; a cross's second stroke starts 0.6 of that
+  later). The card leaves by fading and giving its height and its gap back together (`--dur-base`
+  times 2), so the cards under it glide up; cards that are due together leave one after another.
 
 ## Icons
 
@@ -243,6 +250,19 @@ Drawn in the specimen, in both themes:
 - Meter (6px high), live line graph, machine row with slot boxes.
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
+- A card whose job just ended (the owner's pick, 2026-12-16, option A of
+  [design-system/m33/job-ends.html](design-system/m33/job-ends.html); M33.15): it keeps today's
+  content, as last heard (cores go to 0.0, the Output row stays, its cursor gone; a bar, a
+  download, a question and a quiet verdict go), its icon closes to the result (Motion) and its
+  stage word becomes the result in `--text-1` semibold, with "in 3m 06s, usually 6m" ("after
+  1m 12s" for a cancel). It holds 5 s after a pass, 8 s after a failure, 4 s after a cancel (an
+  end with no drawn mark, such as timed out, swaps to its own icon and holds as the nearest of
+  the three), counted only while the page is visible and stopped while the pointer or the focus
+  is on the card or its menu is open, with at least 1.5 s left when they go. The Failed or Passed
+  tab (Recent for a cancel) shows the end's icon beside its count until that tab is opened. The
+  hold is the page's own, never the node's queue: a card that was not on the page when its job
+  ended (a reload, another tab of the Jobs box) is not shown. In a lane whose cards sit side by
+  side, the cards after a leaving one move into its place when it is gone.
 - Waiting row: position, name, branch, time waited, the four move arrows as one group, three dots.
 - The GitHub CI category of the Settings window (the user's pick, 2026-12-15, option A of
   [design-system/m34/smart-ci.html](design-system/m34/smart-ci.html); M34.7): a "GitHub CI" button

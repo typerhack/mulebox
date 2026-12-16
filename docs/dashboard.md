@@ -20,7 +20,11 @@ it needs no sign-in, and its controls are not gated.
   every machine with its slots and what it offers.
 - **Jobs**: tabs for Queue, Failed, Passed and Recent, with live counts. After the node's first
   boot of a day they start empty; older jobs are in History. Each waiting row shows its usual time
-  and why it stands where it does.
+  and why it stands where it does. When a running job ends, its card's turning ring closes into
+  the passed, failed or cancelled icon and its card says the result and time, then holds a moment
+  (5 s, a failure 8 s, a cancel 4 s; longer while the pointer or the focus is on it, and only while
+  the page is in view) before it leaves its lane. The tab that lists it carries its icon until
+  that tab is opened, for a person who looked away.
 - **A job's page**: its stages as a waterfall with where each usually ends, its log as it happens,
   a note when it is quiet but still working, its tests per runner, its peaks of cores and memory
   under the stage they came in, and the files it kept, with a download.
