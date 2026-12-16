@@ -832,17 +832,7 @@ work); M33.4 also asks Sol.
       pages keep only shortcuts into it. Fable's opinion and mockups to pick from first. Done
       when: on the deployed dashboard every setting of today is reached from the one icon, and
       none is left only where it was.
-- [~] M33.12 Related or full, on the card (the owner, 2026-12-13): a job's card, its row and its
-      page say with an icon and a word whether it ran only the related tests (`scope: related`,
-      M34.2) or is a full gate (a full `check`, the one that counts as a pass), so a related run
-      is never read as the gate; the tip says what each means. Fable's opinion and mockups first.
-      Done when: on the deployed dashboard a related run and a full check side by side are told
-      apart at a glance, in the Jobs box and on their pages.
-      Mockups 2026-12-16 (1.131.2): design-system/m33/related-full.html, options A to C, Fable's
-      pick C (a mark while it runs or waits, then a result of its own for a related run).
-      Picked 2026-12-16 (the user): C. Built 2026-12-16 (1.132.0), with tests: gate_mark.py, the
-      mark, the related ends and the page's sentence; seen in Edge against the dev server. Open:
-      the done-when on the deployed dashboard.
+- [x] M33.12 Related or full, on the card (2026-12-16, 1.132.0)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A clinic-manager-suite `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores

@@ -2126,6 +2126,22 @@ Open tasks in [phases.md](phases.md).
       on one line, none cut, no sideways scroll, at 1452 and in a 390-wide window; waiting rows at
       390 fold to "usually 8m 52s" and "waiting 22m 27s" with nothing overflowing.
 
+- [x] M33.12 Related or full, on the card (the owner, 2026-12-13): a job's card, its row and its
+      page say with an icon and a word whether it ran only the related tests (`scope: related`,
+      M34.2) or is a full gate (a full `check`, the one that counts as a pass), so a related run
+      is never read as the gate; the tip says what each means. Fable's opinion and mockups first.
+      Done when: on the deployed dashboard a related run and a full check side by side are told
+      apart at a glance, in the Jobs box and on their pages.
+      Mockups 2026-12-16 (1.131.2): design-system/m33/related-full.html, options A to C, Fable's
+      pick C (a mark while it runs or waits, then a result of its own for a related run).
+      Picked 2026-12-16 (the user): C. Built 2026-12-16 (1.132.0), with tests: gate_mark.py, the
+      mark, the related ends and the page's sentence; seen in Edge against the dev server. Open:
+      the done-when on the deployed dashboard.
+      Seen 2026-12-16 (1.132.0) on the deployed dashboard in Edge: a real related run of mulebox
+      read "Related passed" in ink in the Jobs box's Recent tab and History, beside full checks
+      marked "Full gate" with the green "Passed"; its page wrote out that it is not a pass of the
+      gate. A project whose CI has never asked the node, and which has no related job, gets no
+      mark (by design: the node has not seen its gate). Done 2026-12-16.
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
 optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
