@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.133.1 - 2026-12-16 - patch
+- roadmap: M33.11 done, seen on the deployed dashboard
+
 ## 1.133.0 - 2026-12-16 - minor
 - one place for settings (M33.11, the owner's pick B): a gear in the header, in place of the Agents and Logo icons, opens one Settings window with Order, Nodes, Storage, GitHub CI, Agents and This browser down the left, the open category unfolding its parts (one line per node), one search across all of them and one Save; the Order, node settings, GitHub CI and Agents windows are gone, their bodies now its panes, and every button that opened one opens the window at its place; GitHub CI now waits for Save; a wider window token, `--window-wide`
 - every check of each node, passing ones too, now under the table on the Machines page, as checks are not settings
