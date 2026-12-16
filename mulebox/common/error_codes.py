@@ -88,6 +88,19 @@ _ALL = (
          "change from a dev machine's key needs their 2FA code", "propose the change to your "
          "user; they make it on the dashboard, or run the command at their terminal, where it "
          "asks the code unshown"),
+    Code("retire.blocked", REFUSED, "something still holds the project: a job of it waits, "
+         "runs or is paused, a GitHub run is reserved, the project is paused or kept (the pin), "
+         "or a failed job of it is kept for a rerun", "wait for what the message names to end, "
+         "or ask your user to resume or stop keeping the project; then retire it again"),
+    Code("retire.code_needed", REFUSED, "retiring this project removes kept files, which cannot "
+         "be made again, so it is your user's call", "tell your user which project and the kept "
+         "files the preview names; they retire it on the dashboard, or run `mulebox project "
+         "retire <project> --yes` at their terminal, where it asks their code unshown"),
+    Code("retire.already", REFUSED, "the project is retired already",
+         "`mulebox projects --retired` shows it and each node's cleanup"),
+    Code("retire.owner_only", REFUSED, "retiring by itself is the owner's setting, not a "
+         "device key's", "tell your user what you would set; they set it in the dashboard's "
+         "settings window, under Retiring"),
     Code("node.unknown", REFUSED, "no node has that name",
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",

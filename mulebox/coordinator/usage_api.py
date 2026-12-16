@@ -1,7 +1,8 @@
 """The `usage` request: what jobs really used (usage_report.py has the measure).
 
 Body: `job_id` for one run; else the filters named as usage_report.FILTERS, `runs` (the last N
-finished runs of each job, default 20) and `all` (failed and cancelled runs too). The reply
+finished runs of each job, default 20), `all` (failed and cancelled runs too) and `retired`
+(retired projects too; they are left out unless named, retired_views.py). The reply
 always carries `machines`, each machine's cores and memory.
 """
 
@@ -10,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import usage_report
+from mulebox.coordinator import retired_views, usage_report
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -31,8 +32,9 @@ def answer(store: Store, body: dict[str, Any], now: float) -> dict[str, Any]:
         if job_id is not None:
             found["run"] = usage_report.run(conn, job_id, now)
         else:
-            found.update(jobs=usage_report.summary(conn, filters, runs, every), runs=runs,
-                         all=every)
+            left_out = set() if filters["project"] else retired_views.gone(conn, body)
+            jobs = usage_report.summary(conn, filters, runs, every)
+            found.update(jobs=retired_views.without(jobs, left_out), runs=runs, all=every)
     return found
 
 

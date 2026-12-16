@@ -14,7 +14,8 @@ export interface FilesKept {
   left_out_count?: number | null;
   packed?: boolean | null;
 }
-export interface FilesPack { days: number; until: number; bytes: number | null }
+// `retired_at`: the pack was removed when the project was retired (M33.4).
+export interface FilesPack { days: number; until: number; bytes: number | null; retired_at?: number | null }
 
 export type LeftKind = "cap" | "none" | "link" | "other";
 export interface LeftOut { path: string; why: string; kind: LeftKind }
@@ -30,7 +31,8 @@ export interface FilesView {
   entries: EntryRow[];
   others: LeftOut[];             // left out, of no entry this page can tell
   unnamed: number;               // left out past the 50 the result names
-  pack: "wait" | "here" | "gone" | "lost" | "none";
+  pack: "wait" | "here" | "gone" | "lost" | "none" | "retired";  // retired: removed with its project (M33.4)
+  retiredAt?: number | null;
   until: number | null;
   days: number | null;
   href: string;
@@ -85,12 +87,12 @@ export function filesView(job: JobDetail, now: number): FilesView | null {
   });
   const finished = job.state === "finished";
   const state: FilesView["pack"] = !finished ? "wait" : !count ? "none"
-    : pack && pack.bytes !== null ? "here" : pack && now >= pack.until ? "gone" : "lost";
+    : pack && pack.bytes !== null ? "here" : pack?.retired_at ? "retired" : pack && now >= pack.until ? "gone" : "lost";
   return {
     count, size: bytes(files?.bytes ?? 0), entries, unnamed,
     note: !finished ? "when it ends" : count ? `${count} kept, ${bytes(files?.bytes ?? 0)}` : "none kept",
     others: named.filter((one) => !taken.has(one)),
-    pack: state, until: pack?.until ?? null, days: pack?.days ?? null,
+    pack: state, until: pack?.until ?? null, days: pack?.days ?? null, retiredAt: pack?.retired_at ?? null,
     href: `/api/jobs/${encodeURIComponent(job.job_id)}/files.tar.gz`,
     command: `mulebox fetch ${job.job_id}`,
   };

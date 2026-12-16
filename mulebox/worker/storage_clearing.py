@@ -21,7 +21,7 @@ class Clearing:
                 errors: list[str]) -> list[storage_rules.Folder]:
         state["removing"] = True  # the loop claims nothing from its next step on
         time.sleep(SETTLE_S)
-        reclaim = project_work._reclaimer(self.node, self.paths)
+        reclaim = project_work.reclaimer(self.node, self.paths)
         done = []
         for folder in planned:
             running, unsure = self._in_use()
@@ -46,7 +46,7 @@ class Clearing:
         """Slim the folders planned (slim.py), each unless a job took it meanwhile."""
         state["removing"] = True
         time.sleep(SETTLE_S)
-        reclaim = project_work._reclaimer(self.node, self.paths)
+        reclaim = project_work.reclaimer(self.node, self.paths)
         done = []
         for folder in planned:
             running, unsure = self._in_use()

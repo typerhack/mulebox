@@ -66,5 +66,6 @@ export interface RulesBody {
   levels: { min: number; max: number; words: Record<string, number> };
   projects: string[];
   project_activity?: ProjectActivity[];  // absent from a coordinator before 1.17.7
+  retired?: string[];                    // projects retired now (M33.4): their levels stay, not listed
   now?: number;
 }

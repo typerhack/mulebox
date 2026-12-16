@@ -10,6 +10,8 @@ import { decidedStore, useAllowed, useWaiting } from "../../state/asks";
 import { tickStore, useMachines, useQueue } from "../../state/live";
 import { doneStore, hiddenStore } from "../../state/notices";
 import { useStorage } from "../../state/storage";
+import { useRetired } from "../../state/retired";
+import { retireNotices } from "../retired/retireNotices";
 import { askNotices } from "../asks/AskNotices";
 import { doneNotices } from "../asks/DoneNotices";
 import { healthNotices } from "../machines/Health";
@@ -23,13 +25,14 @@ export function useNotices(): Notices {
   const panel = useMachines(), machines = panel?.machines ?? [];
   const snapshot = useQueue();
   const { body } = useStorage();
+  const retired = useRetired().body;
   const waiting = useWaiting(), allowed = useAllowed();
   const decided = useStore(decidedStore), said = useStore(doneStore), hidden = useStore(hiddenStore);
   useStore(tickStore);   // a hidden notice comes back when its day comes
   const all = [
     ...healthNotices(machines), ...offlineNotices(machines), ...lowNotices(lowNodes(body)),
     ...askNotices(waiting), ...idleNotices(body),
-    ...stepNotices(panel?.notices ?? []), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
+    ...stepNotices(panel?.notices ?? []), ...retireNotices(retired?.auto, Boolean(retired?.editable)), ...pauseNotices(pausesOf(snapshot), snapshot, machines),
     ...doneNotices(decided, allowed, said),
   ];
   const order = GROUPS.map((group) => group.id);

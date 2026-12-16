@@ -101,6 +101,11 @@ def register(sub: argparse._SubParsersAction) -> None:
 
     known = sub.add_parser("projects", help="list every project that has run here")
     known.add_argument("--json", action="store_true", help="stable keys for tools")
+    shown = known.add_mutually_exclusive_group()
+    shown.add_argument("--retired", action="store_const", const="only", dest="retired",
+                       help="only the retired projects (mulebox project retire)")
+    shown.add_argument("--all", action="store_const", const="all", dest="retired",
+                       help="retired projects too, marked")
     known.set_defaults(func=guarded(_projects, notices=True))
 
     cancel = sub.add_parser("cancel", help="cancel a job")
@@ -280,7 +285,11 @@ def _with_folders(remote: Remote, rows: list[dict[str, Any]]) -> list[dict[str, 
 
 def _projects(args: argparse.Namespace) -> int:
     remote = connect()
-    rows = remote.call(request(MessageType.PROJECTS)).body.get("projects")
+    if getattr(args, "retired", None) == "only":  # each retirement, with its nodes' cleanup
+        from mulebox.client import retire_commands  # it imports this module
+        return retire_commands.listing(args)
+    asked = {"retired": args.retired} if getattr(args, "retired", None) else {}
+    rows = remote.call(request(MessageType.PROJECTS, **asked)).body.get("projects")
     if not isinstance(rows, list):
         raise CoordinatorError("the projects reply has no project list")
     rows = _with_folders(remote, rows)

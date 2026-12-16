@@ -25,7 +25,7 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
-from mulebox.coordinator import gate_mark, history_api, pauses
+from mulebox.coordinator import gate_mark, history_api, pauses, retire_api, retire_checks, retired
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
@@ -166,6 +166,21 @@ class DashboardData:
         with self.store.read() as conn:
             return storage.body(conn, now)
 
+    def retired(self, now: float, before: int | None = None) -> dict[str, Any]:
+        """Every retirement in force, past ones a page at a time, and the rule that retires by
+        itself (retire_api)."""
+        with self.store.read() as conn:
+            return retire_api.listing(conn, self.staging, now, ended=True, before=before)
+
+    def retire_preview(self, project: str, now: float) -> dict[str, Any] | None:
+        """What retiring `project` would remove and keep; None when no job of it ran."""
+        with self.store.read() as conn:
+            if conn.execute("SELECT 1 FROM jobs WHERE project = ? LIMIT 1",
+                            (project,)).fetchone() is None:
+                return None
+            return {**retire_checks.preview(conn, self.staging, project, now),
+                    "retired": retired.current(conn, project) is not None}
+
     def job(self, job_id: str, now: float | None = None) -> dict[str, Any] | None:
         """The detail view of one job, or None when the id is malformed or unknown."""
         raw = self._raw(job_id)
@@ -183,11 +198,13 @@ class DashboardData:
             # a GitHub job's usual length of each step, for its Steps panel (ci_steps.py)
             ci_usual = ci_steps.usual(conn, job) if job["kind"] == "runner" else None
             marked = gate_mark.mark(job, gate_mark.gates(conn))
+            gone = retired.current(conn, job["project"]) is not None
+            kept = self._kept(job, conn)
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),
                   **attendance.fields(job, now, limits), **why,
-                  **node_hold.row_fields(job, now), **self._kept(job), **marked,
+                  **node_hold.row_fields(job, now), **kept, **marked, "project_retired": gone,
                   **{key: attendance.status_fields(job, rows, now, limits, moved, typical)[key]
                      for key in ("activity", "looks")}}
         detail["shown_state"] = shown_state(detail)
@@ -219,15 +236,19 @@ class DashboardData:
     def log_size(self, job_id: str) -> int:
         return self.staging.log_size(check_job_id(job_id))
 
-    def _kept(self, job: dict[str, Any]) -> dict[str, Any]:
+    def _kept(self, job: dict[str, Any], conn: Any) -> dict[str, Any]:
         """A job's `keep` and `files` (coordinator/files.py), and once it finished `files_pack`:
-        how many `days` packs stay, `until` when this one does, and its `bytes` on disk, null
-        when it is gone or was never made."""
+        how many `days` packs stay, `until` when this one does, its `bytes` on disk, null
+        when it is gone or was never made, and `retired_at` when retiring its project removed
+        it (retired.py)."""
         found = files.status_fields(job)
         if found and job["state"] == JobState.FINISHED and job["finished_at"]:
+            size = files.pack_size(self.staging, job["job_id"])
             found["files_pack"] = {"days": self.files_days,
                                    "until": job["finished_at"] + self.files_days * 86400.0,
-                                   "bytes": files.pack_size(self.staging, job["job_id"])}
+                                   "bytes": size,
+                                   "retired_at": None if size is not None else
+                                   retired.files_removed(conn, job["project"], job["job_id"])}
         return found
 
     def kept_job(self, job_id: str) -> bool:

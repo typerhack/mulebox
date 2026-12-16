@@ -6,6 +6,8 @@
     mulebox project resume <project>...
     mulebox project paused
     mulebox project priority <project> [LEVEL]   its level in the line (order_commands.py)
+    mulebox project retire <project> [--yes]     it leaves the lists, its files go (retire_commands.py)
+    mulebox project unretire <project>
 
 Clean and reset reach every online node: the coordinator hands each an order and the client
 prints every node's answer (coordinator/project_orders.py, M25.4); a coordinator older than
@@ -24,7 +26,7 @@ import time
 from typing import Any
 
 from mulebox.client import actor, order_commands
-from mulebox.client import storage_commands
+from mulebox.client import retire_commands, storage_commands
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import CoordinatorError, request
 from mulebox.common import pause_text
@@ -57,6 +59,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     listing.add_argument("--json", action="store_true", help="each pause with who, why and its end")
     listing.set_defaults(func=guarded(_pause), action="list", projects=[], minutes=None)
     order_commands.add_priority(actions)
+    retire_commands.register(actions)
 
 
 POLL_S = 1.0

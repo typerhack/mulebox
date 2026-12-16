@@ -1,11 +1,13 @@
 // The Usage page (`#/usage`; docs/design-system/usage/, option A): what each job really used,
 // a row per project and job under the node it ran on, each measure a bar whose whole length is
-// that node. Read only: nothing here changes a node. Asked again each minute while open.
+// that node. Nothing here changes a node but retiring a project (M33.4), which leaves it out of
+// this page. Asked again each minute while open.
 
 import { CircleDashed } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useMachines } from "../../state/live";
+import { useRetiredNames } from "../../state/retired";
 import { label } from "../../lib/stats";
 import { askUsage, type UsageFilters, type UsageView } from "../../lib/usage";
 import { FilterSelect } from "../../ui/FilterSelect";
@@ -29,6 +31,7 @@ const Key = () => (
 
 export function UsagePage() {
   const panel = useMachines();
+  const retired = useRetiredNames();
   const [view, setView] = useState<UsageView | null | undefined>(undefined);  // null: this server keeps no usage
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState(kept.filters);
@@ -75,7 +78,7 @@ export function UsagePage() {
     <Panel title="Usage" label="Usage" strong note={<span className="font-normal whitespace-normal text-ink-2">{NOTE}</span>} bodyClassName="grid gap-3">
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <FilterSelect title="Project" everything="All projects" value={filters.project ?? ""} {...hold}
-          options={projects.map((key) => [key, label("project", key)])} onChange={(value) => pick("project", value)} />
+          options={projects.filter((key) => !retired.includes(key)).map((key) => [key, label("project", key)])} onChange={(value) => pick("project", value)} />
         <FilterSelect title="Node" everything="All nodes" value={filters.worker ?? ""} {...hold}
           options={view.machines.map((key) => [key, key])} onChange={(value) => pick("worker", value)} />
         <FilterSelect title="Type" everything="Agent jobs and GitHub runs" value={filters.kind ?? ""} {...hold}
@@ -88,7 +91,7 @@ export function UsagePage() {
       {view.nodes.length ? (
         <div className="use-list">
           {view.nodes.map((group) => (
-            <NodeRows key={group.name} group={group} all={view.all} machine={panel?.machines.find((m) => m.name === group.name)} />
+            <NodeRows key={group.name} group={group} all={view.all} retired={retired} machine={panel?.machines.find((m) => m.name === group.name)} />
           ))}
         </div>
       ) : (

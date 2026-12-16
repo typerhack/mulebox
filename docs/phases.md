@@ -731,7 +731,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
-work); M33.4 also asks Sol.
+work); M33.4 also asks Astra.
 - [x] M33.1 Usual time on a waiting row (2026-12-12, 1.109.3)
 - [x] M33.2 The Order window, redesigned, with the order choice (2026-12-12, 1.109.3)
 - [x] M33.3 The Storage page in parts (2026-12-12, 1.109.3)
@@ -757,7 +757,17 @@ work); M33.4 also asks Sol.
       Storage). Decided 2026-12-13 (the owner): agents may retire projects too (`mulebox
       project retire`). Picked 2026-12-15 (the user): A, Fable's design, and also a page of its own
       for retired projects, where the owner sees the history of the ones retired long ago and
-      brings one back (the actions stay where A puts them too). Open: Sol's opinion, its build.
+      brings one back (the actions stay where A puts them too). Astra's opinion 2026-12-16 (in
+      place of Sol, the owner's rule): retiring is a decision that can be undone, the cleanup
+      of its own files is not; refused while a job of it runs, waits or is paused anywhere, or a
+      hold or pin keeps it; cleanup tracked per node, an offline node's pending, and a project
+      brought back is never touched by a late cleanup (a generation per retirement); automatic
+      retiring last, from the last job on any node, with three days' warning. Decided the same
+      day (the owner): images stay for now (mulebox cannot yet prove an image is one project's
+      own); an agent retires alone when all that goes can be made again, and asks the owner
+      first when kept files would go. Built 2026-12-16 (1.135.0), with tests (design.md, Retired
+      projects): two reviews by Astra fixed; seen in Edge against the dev server's `retired`
+      scene. Open: the done-when.
 - [ ] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
       to its place in its machine's line, beside First, Up and Down in the three dots, with the
       usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs
@@ -832,6 +842,24 @@ work); M33.4 also asks Sol.
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
 - [x] M33.11 One place for settings (2026-12-16, 1.133.1)
 - [x] M33.12 Related or full, on the card (2026-12-16, 1.132.0)
+- [ ] M33.14 What kind of run, in History and on the job page (the owner, 2026-12-16: "currently I
+      cannot understand how it is going"). History gets a Kind column and filter: Full gate,
+      Related, Ordinary, CI run (with smart CI what the node answered: skipped, passed on the node
+      in job X, or ran in full), Upgrade; and a time filter (Today, Yesterday, Last 7 days, Last
+      30 days, a custom range) with the count for the period. The job page's head names its kind
+      the same way, with a link to the job a smart-CI run relied on (with M34.8). Fable's mockups
+      first (design-system/m33/run-kinds.html). Done when: on the deployed dashboard in Edge the
+      owner follows a day of smart CI from History alone.
+      Picked 2026-12-16 (the owner): A, Fable's (a Kind column, a row of periods with the count,
+      the kind in a line under the job page's title). The column heads must line up with the
+      cells, as one grid (the mockup's did not). Open: the build, after M33.4.
+- [ ] M33.15 A card shows how its job ended before it leaves (the owner, 2026-12-16): when a
+      running job ends, the turning ring by its title becomes the passed or failed icon with a
+      short reveal, and the card holds a moment, with its result and time, before it leaves the
+      lane, so the owner sees what happened; with reduced motion the icon swaps without animation.
+      Adds one thing that moves by itself to the design system's motion rules (the owner's ask).
+      Fable's mockups first (design-system/m33/job-ends.html). Done when: on the deployed
+      dashboard in Edge a real job's card is seen passing and another failing this way.
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of

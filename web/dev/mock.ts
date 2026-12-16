@@ -12,6 +12,7 @@ import { quietTick } from "./quiet.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
+import { answerRetired, retiredNames, withRetired } from "./retired.ts";
 import { answerHistory, historyRows } from "./history.ts";
 import { TEST_LOGS } from "./tests.ts";
 import { asksBody, asksLive, asksPost } from "./asks.ts";
@@ -165,9 +166,9 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   }
   if (path === "/api/queue/preview") return json(res, previewStarts(url.searchParams.get("job") ?? "", Number(url.searchParams.get("place"))));
   if (path === "/api/queue/rules") {
-    if (!post) return json(res, rulesBody());
+    if (!post) return json(res, { ...rulesBody(), retired: retiredNames() });
     const refusal = changeRules(await body(req));
-    return refusal ? text(res, refusal, 409) : json(res, rulesBody());
+    return refusal ? text(res, refusal, 409) : json(res, { ...rulesBody(), retired: retiredNames() });
   }
   if (path === "/api/asks") {
     const editable = CONTROLS, history = Number(url.searchParams.get("history") ?? 50);
@@ -179,13 +180,18 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   }
   if (path === "/api/queue") return json(res, snapshot());
   if (path === "/api/machines") return json(res, panel());
-  if (path === "/api/storage") return json(res, storageBody(machines, CONTROLS));
+  if (path === "/api/storage") return json(res, { ...storageBody(machines, CONTROLS), retired: retiredNames() });
+  if (path.startsWith("/api/retired")) {
+    const answer = answerRetired(path, url.searchParams, post ? await body(req) : null, machines, storageBody(machines, CONTROLS).nodes,
+      [...queue.running, ...queue.queued].map((row) => String(row.project)), CONTROLS);
+    return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
+  }
   if (path === "/api/storage/keep" && post) return json(res, keepMark(await body(req)));
   if (path === "/api/storage/remove" && post) return json(res, removeStart(await body(req), machines.filter((m) => m.state !== "offline").map((m) => m.name)));
   if (path === "/api/storage/sweep" && post) return json(res, sweepStart(await body(req)));
   if (path.startsWith("/api/storage/remove/")) return json(res, removeRead(path.slice(20)) ?? { done: true, answers: [] });
   if (path === "/api/history") {
-    const { status, body } = answerHistory(history, url.searchParams);
+    const { status, body } = withRetired(answerHistory(history, url.searchParams));
     await new Promise((done) => setTimeout(done, 100 + Math.random() * 400));
     return status === 200 ? json(res, body) : text(res, String(body), status);
   }
@@ -234,7 +240,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (jobMatch) {
     const row = find(decodeURIComponent(jobMatch[1]));
     if (!row) return text(res, "no such job", 404);
-    if (!jobMatch[2]) return json(res, detail(row));
+    if (!jobMatch[2]) return json(res, { ...detail(row), project_retired: retiredNames().includes(String(row.project)) });
     if (jobMatch[2] === "log.txt") return text(res, logOf(row).join("\n"));
     if (jobMatch[2] === "log") return logStream(res, row);
     if (jobMatch[2] === "files.tar.gz") {

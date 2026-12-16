@@ -100,11 +100,13 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   that job's usual length when a yes was given, for the time saved (time_saved.py, M34.6).
 - 45 -> 46: `job_steps.max_gap_s`, a stage's longest quiet between lines (worker/steps.py), for
   "Quiet, as usual" (common/quiet_verdicts.py, M33.13); NULL for older rows.
+- 46 -> 47: `retirements` and `retire_cleanups`, retired projects and their cleanup on each
+  node (coordinator/retired.py, M33.4). Only tables: an older mulebox ignores them.
 """
 
 import sqlite3
 
-from mulebox.coordinator import ci_steps, clients, gate_answers
+from mulebox.coordinator import ci_steps, clients, gate_answers, retired
 
 from mulebox.common.errors import MuleboxError
 
@@ -265,6 +267,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     44: ("ALTER TABLE jobs ADD COLUMN narrows TEXT",
          "ALTER TABLE gate_answers ADD COLUMN usual_s REAL"),
     45: ("ALTER TABLE job_steps ADD COLUMN max_gap_s REAL",),
+    46: retired.TABLES,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

@@ -98,7 +98,10 @@ from mulebox.common.status import STAGES
 #     for its limit, and never sets a runner's mode itself
 # 46: calm verdicts (M33.13): `looks` may be quiet_working (with figure) or quiet_usual (with
 #     usual_gap_s, usual_runs), a quiet job that is fine; a check-in carries `looks`; leave it be
-SCHEMA = 46
+# 47: retired projects (M33.4): `mulebox project retire` (preview, `--yes`, `--reason`),
+#     `unretire`, `projects --retired`; kept files need the user (retire.code_needed); a submit's
+#     `brought_back` says a retired project came back and starts cold
+SCHEMA = 47
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

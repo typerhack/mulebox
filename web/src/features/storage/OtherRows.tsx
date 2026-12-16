@@ -43,10 +43,12 @@ const DOCKER: [string, string, string][] = [
   ["volumes", "Volumes", "volume"], ["build_cache", "Build cache", "entry"],
 ];
 
-export function OtherRows({ report }: { report: Report }) {
+// `retired`: projects retired now, left out of the rows; the total counts what is on disk.
+export function OtherRows({ report, retired = [] }: { report: Report; retired?: string[] }) {
   const at = report.paths, shared = (name: string) => report.shared[name] ?? 0;
-  const caches = report.projects.filter((p) => p.caches > 0).sort((a, b) => b.caches - a.caches);
-  const cacheTotal = caches.reduce((a, p) => a + p.caches, 0) + shared("caches_other");
+  const all = report.projects.filter((p) => p.caches > 0);
+  const caches = all.filter((p) => !retired.includes(p.project)).sort((a, b) => b.caches - a.caches);
+  const cacheTotal = all.reduce((a, p) => a + p.caches, 0) + shared("caches_other");
   return (
     <>
       <Head icon={Package} title="Package caches" note={bytes(cacheTotal)} />

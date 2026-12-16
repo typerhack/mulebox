@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: what kind of run, and when (History and the job page)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained, as the other m33 mockups: every colour, size, space, corner and duration is a
+   token of ../tokens.css or derived from one here, once. The only typed sizes are the two widths
+   drawn (a page of 1432 gives a panel of 1380; a phone of 390) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-l: calc(var(--icon) + var(--space-1));/* 20px */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --page-w: calc(var(--space-7) * 34.5);       /* 1380px */
+  --phone-w: 390px;
+  --read: 76ch;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-2); }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+svg.i.status { stroke-width: 1.75; }
+.c-passed { color: var(--status-passed); }
+.c-failed { color: var(--status-failed); }
+.c-cancelled { color: var(--status-cancelled); }
+.c-ink { color: var(--text-1); }
+.c-ink2 { color: var(--text-2); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: calc(var(--page-w) + var(--gutter) * 2); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-lead b { color: var(--text-1); font-weight: 600; }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.legend { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-5);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.legend dt { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.legend dd { color: var(--text-2); }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.say { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 14ch); }
+.say h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.say p { color: var(--text-2); margin-top: var(--space-2); }
+.say b { color: var(--text-1); font-weight: 600; }
+.shot { display: grid; gap: var(--space-2); margin-top: var(--space-5); min-width: 0; }
+.shot > figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.shot > figcaption b { color: var(--text-1); font-weight: 600; }
+.pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.pair > .shot { margin-top: var(--space-5); flex: 1 1 calc(var(--phone-w) + var(--space-7)); }
+.pair > .shot.narrow { flex: 0 1 var(--phone-w); }
+.frame { container-type: inline-size; width: 100%; max-width: var(--page-w); min-width: 0; }
+.frame.phone { width: var(--phone-w); max-width: 100%; }
+.frame.bare { padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-l); }
+
+/* ---------- Shared dashboard pieces ---------- */
+.panel { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); min-width: 0; }
+.panel-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); }
+.panel-top h4 { font-size: var(--text-lg); font-weight: 600; }
+.panel-top span { font-size: var(--text-sm); color: var(--text-2); }
+.search { display: flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2); flex: 1 1 28ch; max-width: 44ch; min-width: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-3); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.filters label { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.filters select, .dates input { height: var(--ctl); padding: 0 var(--space-2); min-width: 15ch; max-width: 100%; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-base); }
+.filters select.on { border-color: var(--accent); }
+.dates input { min-width: 0; font-family: var(--font-ui); }
+/* A chosen item is its whole box: a surface step, a full ring, a heavier word. */
+.seg { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.seg button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); color: var(--text-2); white-space: nowrap; }
+.seg button:hover { background: var(--surface-3); }
+.seg button[aria-pressed="true"] { background: var(--surface-3); border-color: var(--border-strong); color: var(--text-1); font-weight: 600; }
+.seg button .n { font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.period .count { margin-left: auto; font-size: var(--text-sm); color: var(--text-2); }
+.period .count b { color: var(--text-1); font-weight: 600; font-size: var(--text-base); }
+.dates { display: none; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.dates.open { display: inline-flex; flex-wrap: wrap; }
+.st { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; white-space: nowrap; }
+.kind { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; white-space: nowrap; }
+.kind i { font-style: normal; font-weight: 400; color: var(--text-2); }
+.ans { display: block; font-size: var(--text-sm); color: var(--text-2); }
+.ans a, .jname { color: var(--text-1); }
+.jname { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.jname:hover { text-decoration: underline; }
+.jname span { font-weight: 400; color: var(--text-3); }
+.br { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-2); }
+.jobcell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.jobcell .br svg { align-self: center; }
+.why { flex-basis: 100%; font-size: var(--text-sm); color: var(--text-2); }
+.soft { font-size: var(--text-sm); color: var(--text-2); }
+.more { margin-top: var(--space-3); }
+.rows { margin-top: var(--space-4); border-top: 1px solid var(--border); }
+
+/* ---------- A: a Kind column ---------- */
+.ha .r { display: grid; grid-template-columns: 17ch 31ch minmax(0, 1fr) 10ch 14ch 6ch 7ch; gap: 0 var(--space-4); align-items: baseline;
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.ha .r.h { font-size: var(--text-sm); color: var(--text-2); }
+.ha .r > .st, .ha .r > .kindcell > .kind { align-self: start; }
+.ha .right { text-align: right; }
+.ha .src-in { display: none; }
+@container (max-width: 760px) {
+  .ha .r.h, .ha .src { display: none; }
+  .ha .r { grid-template-columns: minmax(0, 1fr) max-content; gap: var(--space-1) var(--space-3); }
+  .ha .st { order: 1; } .ha .end { order: 2; }
+  .ha .jobcell { order: 3; grid-column: 1 / -1; } .ha .kindcell { order: 4; grid-column: 1 / -1; }
+  .ha .tests { order: 5; text-align: left; } .ha .took { order: 6; }
+  .ha .src-in { display: inline; }
+  .period .count { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- B: kinds as the way in ---------- */
+.hb .day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-4) 0 var(--space-2); border-bottom: 1px solid var(--border); }
+.hb .day b { font-weight: 600; }
+.hb .r { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.hb .r > .st { min-width: 17ch; }
+.hb .mid { display: grid; gap: var(--space-1); flex: 1 1 36ch; min-width: 0; }
+.hb .kline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--text-sm); }
+.hb .kline .ans { display: inline; }
+.hb .tail { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+@container (max-width: 760px) { .hb .r > .st { min-width: 0; flex-basis: 100%; } .hb .seg button { padding: 0 var(--space-2); } }
+
+/* ---------- C: by change ---------- */
+.strip { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.bars { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: var(--hair); align-items: end; height: var(--space-7); }
+.bars button { height: var(--h); min-height: var(--space-1); border-radius: var(--hair); background: var(--meter-track); }
+.bars button.in { background: var(--meter-fill); }
+.strip-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); color: var(--text-2); }
+.strip-foot b { color: var(--text-1); font-weight: 600; }
+.hc .rows { border-top: 0; display: grid; gap: var(--space-3); }
+.grp { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.grp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.grp-head b { font-weight: 600; }
+.grp-sum { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); }
+.grp-sum svg { margin-top: var(--hair); }
+.grp ol { margin-top: var(--space-2); border-top: 1px solid var(--border); }
+.grp li { display: grid; grid-template-columns: 22ch 17ch minmax(0, 1fr) max-content; gap: 0 var(--space-4); align-items: baseline;
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-sm); }
+.grp li:last-child { border-bottom: 0; padding-bottom: 0; }
+.grp li.me { background: var(--surface-3); outline: 1px solid var(--border-strong); border-radius: var(--radius-s); padding: var(--space-2); border-bottom: 0; }
+.grp li .tail { color: var(--text-2); text-align: right; }
+@container (max-width: 760px) {
+  .grp li { grid-template-columns: minmax(0, 1fr) max-content; gap: var(--space-1) var(--space-3); }
+  .grp li .detail { grid-column: 1 / -1; order: 3; } .grp li .tail { grid-column: 1 / -1; order: 4; text-align: left; }
+}
+
+/* ---------- The job page's head ---------- */
+.jp { display: grid; gap: var(--space-2); min-width: 0; }
+.crumb { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; color: var(--text-2); }
+.jp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.jp-head .st { font-size: var(--text-lg); font-weight: 600; }
+.jp-head h4 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+.jp-head h4 span { font-weight: 400; color: var(--text-3); }
+.jp-head .btn { margin-left: auto; }
+.jp-kind { display: flex; align-items: flex-start; gap: var(--space-2); max-width: var(--read); color: var(--text-2); }
+.jp-kind svg { margin-top: calc(var(--hair) + 1px); color: var(--text-1); }
+.jp-kind b { color: var(--text-1); font-weight: 600; }
+.jp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.jp-meta > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.jp-meta .kind { color: var(--text-1); }
+.jp-sep { height: 1px; background: var(--border); margin: var(--space-3) 0; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>What kind of run, and when</h1>
+      <p class="doc-lead">The owner, 2026-12-16: History should say whether a row is a full gate, a related run, an ordinary job or a smart CI run, and filter by time; the job page should name the kind too. Today the kind is a mark inside the name line, and most rows have none. Three ways to do it, each drawn as the History panel at a page of 1432 and on a phone of 390, and as the head of a job's page in three cases. Every period button, kind button and day bar below can be pressed.</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="live-card.html">M33.9 A card that looks dead</a><a href="related-full.html">M33.12 Related or full</a><a href="quiet-working.html">M33.13 Quiet and working</a><a href="run-kinds.html" aria-current="page">Kinds and periods</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a Kind column and a row of periods</a> <span class="pick">Fable's pick</span><span class="what">Every row names its kind in one fixed place; a CI run says what the node answered.</span></li>
+    <li><a href="#b">B, kinds as buttons with counts</a> <span class="what">The kinds sit above the list with how many of each; rows keep today's shape, grouped by day.</span></li>
+    <li><a href="#c">C, runs grouped by change</a> <span class="what">One box per branch tells its story: related runs, the gate, and the CI run that skipped because of it.</span></li>
+  </ul>
+
+  <dl class="legend" id="legend"></dl>
+  <p class="doc-lead">The same in all three: the five kinds, their words and icons (the two existing marks keep theirs); the icons are in ink, as a kind is not a state; a related run still ends in its own words, never the pass's green. <b>The node must say more than it does today:</b> a kind for every job, the gate's answer on a CI run's row (kept already in <code>gate_answers</code>, with the job it named), and a time range in the history request.</p>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A Kind column and a row of periods</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">History becomes a table with named columns. Kind is the second one, on every row, with its icon and word; a smart CI run adds one line with the node's answer and a link to the job that passed. The period is a row of buttons above the filters, with the count for it beside them. The Type filter becomes Kind.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Puts the kind in one fixed column you can read down, and the period one press away with its count.</b></dd>
+      <dt>Cost</dt><dd>The column takes about 250 px from the name on a wide page, and column heads are new to this list; on a phone the kind becomes a line of its own under the name, so each row is one line taller.</dd>
+      <dt>Job page</dt><dd>One line under the title, on every job, starting with the kind in bold and saying in a sentence what that means for this job. It replaces today's separate mark and sentence.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>History, page 1432 wide.</b> Today chosen.</figcaption><div class="frame" data-h="a"></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>History, phone 390.</b></figcaption><div class="frame phone" data-h="a" data-few></div></figure>
+      <figure class="shot"><figcaption><b>The job page's head</b>, three jobs: a full gate, a related run, a smart CI run that skipped.</figcaption><div class="frame bare" data-j="a"></div></figure>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>Kinds as buttons with counts</h3>
+      <p class="opt-idea">The five kinds are a row of buttons above the list, each with how many ran in the period, so the top of the page already says how the day went. Rows keep today's shape; the kind is a second line under the name. The period is one more dropdown among the filters, and a longer period is split by day, each day with its totals.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Answers "how many of each" before any row is read, and filters to one kind with one press.</b></dd>
+      <dt>Cost</dt><dd>Every row is two lines on a wide page too, so fewer fit; the kind is not in a column, so it cannot be read down at a glance; the period hides in a dropdown, and Custom needs two more fields.</dd>
+      <dt>Job page</dt><dd>The kind is the first item of the facts line under the title, before the branch. The smallest change; easy to miss, and no room to say what the kind means.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>History, page 1432 wide.</b> Last 7 days chosen, so days have heads.</figcaption><div class="frame" data-h="b"></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>History, phone 390.</b></figcaption><div class="frame phone" data-h="b" data-few></div></figure>
+      <figure class="shot"><figcaption><b>The job page's head</b>, the same three jobs.</figcaption><div class="frame bare" data-j="b"></div></figure>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>Runs grouped by change</h3>
+      <p class="opt-idea">Runs of one branch of one project sit in one box, newest first, with a sentence on top that says where the change stands: gate passed, CI skipped, or no gate yet. The period is picked on a strip of the last 30 days, one bar per day.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Shows the story the owner asked about: which related runs led to which gate, and which CI run trusted it.</b></dd>
+      <dt>Cost</dt><dd>The largest build: the node must group runs and write the sentence, "Load more" pages by group, and sorting or scanning plain rows by time is gone. A strip of bars is harder to use for "yesterday" than a button, and needs a keyboard way.</dd>
+      <dt>Job page</dt><dd>A list of the change's runs under the title, this job marked by its whole row. Worth having later whichever option is built.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>History, page 1432 wide.</b> Today chosen on the strip.</figcaption><div class="frame" data-h="c"></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>History, phone 390.</b></figcaption><div class="frame phone" data-h="c" data-few></div></figure>
+      <figure class="shot"><figcaption><b>The job page's head</b>, the smart CI run (the other two read the same way).</figcaption><div class="frame bare" data-j="c"></div></figure>
+    </div>
+  </section>
+
+  <div class="say">
+    <h2>What I suggest <span class="pick">Fable's pick</span></h2>
+    <p><b>Option A.</b> The owner asked for a column and a time filter, and the trouble today is that the kind has no fixed place: a column fixes exactly that, and the same words then work in <code>mulebox history</code> and in the docs. The period buttons cost one row and show the count the owner asked for. The job page's one line says the kind and what it means, which is what a stranger needs.</p>
+    <p>Two things worth taking from the others, if the owner likes them: <b>B's counts</b> can sit in A's Kind filter ("Full gate, 4"), at no cost in space; <b>C's list of a change's runs</b> fits the job page later, as a panel of its own. B alone leaves the kind out of a column, and C alone is a new page to learn for a question a column already answers.</p>
+  </div>
+</div>
+
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "list-filter": "<path d='M2 5h20'/><path d='M6 12h12'/><path d='M9 19h6'/>",
+  "terminal": "<path d='M12 19h8'/><path d='m4 17 6-6-6-6'/>",
+  "workflow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "circle-arrow-up": "<circle cx='12' cy='12' r='10'/><path d='m16 12-4-4-4 4'/><path d='M12 16V8'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m9 12 2 2 4-4'/>",
+  "circle-x": "<circle cx='12' cy='12' r='10'/><path d='m15 9-6 6'/><path d='m9 9 6 6'/>",
+  "ban": "<circle cx='12' cy='12' r='10'/><path d='M4.929 4.929 19.07 19.071'/>",
+  "list-checks": "<path d='M13 5h8'/><path d='M13 12h8'/><path d='M13 19h8'/><path d='m3 17 2 2 4-4'/><path d='m3 7 2 2 4-4'/>",
+  "list-minus": "<path d='M16 5H3'/><path d='M11 12H3'/><path d='M16 19H3'/><path d='M21 12h-6'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "search": "<path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/>",
+  "arrow-left": "<path d='m12 19-7-7 7-7'/><path d='M19 12H5'/>",
+  "external-link": "<path d='M15 3h6v6'/><path d='M10 14 21 3'/><path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+};
+const icon = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+const KINDS = {
+  gate: ["shield-check", "Full gate", "A full run of the project's gate job. Its pass is the one GitHub CI trusts."],
+  related: ["list-filter", "Related", "<code>mulebox check related</code>: only the tests a change reaches. Never stands for the gate."],
+  ordinary: ["terminal", "Ordinary", "Any other job an agent or the owner sent, such as a build or one command."],
+  ci: ["workflow", "CI run", "A GitHub Actions run on the node's runner. With smart CI it asked the node first, and the row says what the node answered."],
+  upgrade: ["circle-arrow-up", "Upgrade", "mulebox upgrading or restarting a node."],
+};
+const COUNTS = { gate: 4, related: 17, ordinary: 6, ci: 9, upgrade: 2 };
+const STATES = {
+  passed: ["circle-check", "c-passed", "Passed"], failed: ["circle-x", "c-failed", "Failed"], cancelled: ["ban", "c-cancelled", "Cancelled"],
+  rpassed: ["list-checks", "c-ink", "Related passed"], rfailed: ["circle-x", "c-failed", "Related failed"],
+  unreached: ["list-minus", "c-ink", "No test reached"], upgraded: ["circle-check", "c-passed", "Upgraded"],
+};
+const job = (id) => `<a href="#">job ${id}</a>`;
+// Made-up rows of one day, newest first. `more`: the kind's own words; `ans`: what the node answered a smart CI run.
+const ROWS = [
+  { st: "passed", kind: "ci", more: "smart", ans: `Skipped: passed on the node in ${job("7F3K2A")}`, ci: 1, p: "example-app", j: "mulebox-gate", br: "chore/ci-smart-gate", id: "K2M9QD", src: "CI", tests: "", end: "14:52", took: "9s", g: 1 },
+  { st: "passed", kind: "gate", p: "example-app", j: "check", br: "chore/ci-smart-gate", id: "7F3K2A", src: "macOS", tests: "412 tests", end: "14:47", took: "6m 12s", g: 1 },
+  { st: "rpassed", kind: "related", more: "for <code>check</code>", p: "example-app", j: "check", br: "chore/ci-smart-gate", id: "5D1PXA", src: "macOS", tests: "38 tests", end: "14:31", took: "48s", g: 1 },
+  { st: "rfailed", kind: "related", more: "for <code>check</code>", p: "example-app", j: "check", br: "chore/ci-smart-gate", id: "3B8TQE", src: "macOS", tests: "3 of 41 failed", end: "14:22", took: "52s", g: 1 },
+  { st: "passed", kind: "ordinary", p: "example-clinic", j: "run", br: "fix/upload-guards", id: "H1B822", src: "macOS", tests: "64 tests", end: "13:58", took: "2m 04s", g: 2 },
+  { st: "failed", kind: "ci", more: "smart", ans: "Ran in full: the node had no pass of these files", ci: 1, p: "example-clinic", j: "test", br: "fix/upload-guards", id: "G0A711", src: "CI", tests: "2 of 318 failed", end: "13:40", took: "8m 31s", why: "In Run tests: 2 tests failed", g: 2 },
+  { st: "passed", kind: "ci", ci: 1, p: "example-api", j: "lint", br: "main", id: "D7R2MN", src: "CI", tests: "", end: "12:15", took: "1m 10s", g: 3 },
+  { st: "upgraded", kind: "upgrade", p: "mulebox", j: "upgrade to 1.134.0", br: "", id: "U4C1ZK", src: "Upgrade", tests: "", end: "11:02", took: "1m 44s" },
+  { st: "passed", kind: "gate", p: "example-api", j: "check", br: "main", id: "9QW4LB", src: "macOS", tests: "207 tests", end: "10:48", took: "4m 20s", g: 3 },
+  { st: "cancelled", kind: "ordinary", p: "example-api", j: "build", br: "feature/rate-limit", id: "F5C310", src: "macOS", tests: "", end: "10:20", took: "1m 02s" },
+  { st: "unreached", kind: "related", more: "for <code>check</code>", p: "example-clinic", j: "check", br: "docs/readme", id: "A41F9C", src: "macOS", tests: "0 tests", end: "09:41", took: "12s" },
+];
+const YESTERDAY = [
+  { st: "passed", kind: "gate", p: "example-clinic", j: "check", br: "main", id: "W8E3RT", src: "macOS", tests: "318 tests", end: "18:05", took: "7m 40s" },
+  { st: "passed", kind: "ci", more: "smart", ans: `Skipped: passed on the node in ${job("W8E3RT")}`, ci: 1, p: "example-clinic", j: "mulebox-gate", br: "main", id: "X2Y6UV", src: "CI", tests: "", end: "18:11", took: "8s" },
+];
+
+const state = (r, cls = "s") => { const [i, c, w] = STATES[r.st]; return `<span class="st">${icon(i, `${cls} status ${c}`)}${w}</span>`; };
+const kind = (r) => { const [i, w] = KINDS[r.kind]; return `<span class="kind">${icon(i)}<span>${w}${r.more ? `<i>, ${r.more}</i>` : ""}</span></span>`; };
+const name = (r) => `<a class="jname" href="#">${r.ci ? "CI " : ""}${r.p} <span>/</span> ${r.j}</a>`;
+const branch = (r) => (r.br ? `<span class="br">${icon("git-branch")}<code>${r.br}</code></span>` : "");
+const search = `<div class="search">${icon("search", "")}<span>Search jobs, branches, ids</span></div>`;
+const select = (title, value, on) => `<label>${title}<select${on ? ' class="on"' : ""}><option>${value}</option></select></label>`;
+const OTHER = [["Project", "All projects"], ["Source", "All sources"], ["Machine", "All machines"], ["Job name", "All job names"], ["Result", "All results"]];
+const others = OTHER.map(([t, v]) => select(t, v)).join("");
+
+// Periods: what the button says, the count's words, how many jobs.
+const PERIODS = [["today", "Today", "today", 38, "31 passed, 4 failed, 3 other"], ["yesterday", "Yesterday", "yesterday", 52, "44 passed, 5 failed, 3 other"],
+  ["7", "Last 7 days", "in the last 7 days", 311, "268 passed, 29 failed, 14 other"], ["30", "Last 30 days", "in the last 30 days", 1284, "1,102 passed, 131 failed, 51 other"],
+  ["custom", "Custom", "from 12 to 14 December", 121, "103 passed, 13 failed, 5 other"]];
+const countText = ([, , words, n, split]) => `<b class="num">${n.toLocaleString("en")} jobs</b> ${words}: ${split}`;
+
+function historyA(few) {
+  const rows = (few ? ROWS.slice(0, 4) : ROWS).map((r) => `<li class="r">${state(r)}
+    <div class="kindcell">${kind(r)}${r.ans ? `<span class="ans">${r.ans}</span>` : ""}</div>
+    <div class="jobcell">${name(r)}${branch(r)}<code>${r.id}</code><span class="soft src-in">${r.src}</span>${r.why ? `<span class="why">${r.why}</span>` : ""}</div>
+    <span class="soft src">${r.src}</span><span class="soft num right tests">${r.tests}</span><span class="soft num right end">${r.end}</span><span class="soft num right took">${r.took}</span></li>`).join("");
+  return `<div class="panel ha"><div class="panel-top"><h4>History</h4><span>${few ? 4 : ROWS.length} shown, more below</span></div>
+    <div class="tools">${search}</div>
+    <div class="period"><div class="seg" role="group" aria-label="Period">${PERIODS.map((p, n) => `<button type="button" aria-pressed="${n === 0}" data-p="${n}">${p[1]}</button>`).join("")}</div>
+      <span class="dates">from <input type="date" value="2026-12-12" aria-label="From"> to <input type="date" value="2026-12-14" aria-label="To"></span>
+      <span class="count" role="status">${countText(PERIODS[0])}</span></div>
+    <div class="filters">${select("Kind", "All kinds")}${others}</div>
+    <ol class="rows"><li class="r h"><span>Result</span><span>Kind</span><span>Job</span><span>Source</span><span class="right">Tests</span><span class="right">Ended</span><span class="right">Took</span></li>${rows}</ol>
+    <button type="button" class="btn more">Load more</button></div>`;
+}
+
+function historyB(few) {
+  const row = (r) => `<li class="r" data-k="${r.kind}">${state(r)}
+    <div class="mid"><div class="jobcell">${name(r)}${branch(r)}<code>${r.id}</code><span class="soft">${r.src}</span></div>
+      <div class="kline">${kind(r)}${r.ans ? `<span class="ans">${r.ans}</span>` : ""}${r.why ? `<span class="soft">${r.why}</span>` : ""}</div></div>
+    <span class="tail num"><span>${r.tests}</span><span>${r.end}</span><span>${r.took}</span></span></li>`;
+  const total = Object.values(COUNTS).reduce((a, b) => a + b);
+  const chips = `<button type="button" aria-pressed="true" data-k="">All <span class="n">${total}</span></button>`
+    + Object.entries(KINDS).map(([k, [i, w]]) => `<button type="button" aria-pressed="false" data-k="${k}">${icon(i)}${w} <span class="n">${COUNTS[k]}</span></button>`).join("");
+  return `<div class="panel hb"><div class="panel-top"><h4>History</h4><span>311 jobs in the last 7 days</span></div>
+    <div class="tools">${search}</div>
+    <div class="filters">${select("Period", "Last 7 days", true)}${others}</div>
+    <div class="period"><div class="seg" role="group" aria-label="Kind">${chips}</div></div>
+    <ol class="rows"><li class="day"><b>Today, Wednesday 16 December</b><span class="soft">38 jobs: 31 passed, 4 failed, 3 other</span></li>${(few ? ROWS.slice(0, 3) : ROWS).map(row).join("")}
+      ${few ? "" : `<li class="day"><b>Yesterday, Tuesday 15 December</b><span class="soft">52 jobs: 44 passed, 5 failed, 3 other</span></li>${YESTERDAY.map(row).join("")}`}</ol>
+    <button type="button" class="btn more">Load more</button></div>`;
+}
+
+const GROUPS = {
+  1: ["example-app", "chore/ci-smart-gate", "circle-check", "c-passed", "The gate passed at 14:47. CI asked the node and skipped its tests, about 6m saved."],
+  2: ["example-clinic", "fix/upload-guards", "circle-x", "c-failed", "No full gate for these files yet. CI ran in full and failed."],
+  3: ["example-api", "main", "circle-check", "c-passed", "The gate passed at 10:48. CI ran as usual: this project is on Standard."],
+};
+const chain = (r, me) => `<li${me ? ' class="me"' : ""}>${kind(r)}${state(r)}
+  <span class="detail">${r.ci ? "CI " : ""}<a href="#" class="jname">${r.j}</a> <code>${r.id}</code>${me ? " <span class=\"soft\">this job</span>" : ""}${r.ans ? `<span class="ans">${r.ans}</span>` : ""}${r.why ? `<span class="ans">${r.why}</span>` : ""}</span>
+  <span class="tail num">${[r.tests, r.end, r.took].filter(Boolean).join(", ")}</span></li>`;
+const DAYS = [22, 31, 40, 12, 8, 44, 51, 38, 47, 29, 9, 6, 41, 55, 49, 36, 58, 14, 7, 43, 39, 62, 48, 33, 11, 10, 45, 57, 52, 38];
+function historyC(few) {
+  const group = (g) => { const [p, br, i, c, sum] = GROUPS[g];
+    return `<li class="grp"><div class="grp-head"><b>${p}</b><span class="br">${icon("git-branch")}<code>${br}</code></span></div>
+      <p class="grp-sum">${icon(i, "s status " + c)}<span>${sum}</span></p><ol>${ROWS.filter((r) => r.g === g).map((r) => chain(r)).join("")}</ol></li>`; };
+  const single = (r) => `<li class="grp"><div class="grp-head"><b>${r.p}</b>${branch(r)}</div><ol>${chain(r)}</ol></li>`;
+  const bars = DAYS.map((n, d) => `<button type="button" class="${d === 29 ? "in" : ""}" style="--h:${Math.round(n / 62 * 100)}%" aria-label="${d === 29 ? "Today" : `${29 - d} days ago`}, ${n} jobs" data-n="${n}"></button>`).join("");
+  return `<div class="panel hc"><div class="panel-top"><h4>History</h4><span>${few ? "1 change" : "3 changes and 3 other runs"} shown, more below</span></div>
+    <div class="tools">${search}</div>
+    <div class="strip"><div class="bars" role="group" aria-label="Jobs per day, the last 30 days">${bars}</div>
+      <p class="strip-foot"><span>17 November</span><span role="status"><b class="num">38 jobs</b> on 1 day chosen. Press a day; press a second to choose a range.</span><span>Today</span></p></div>
+    <div class="filters">${select("Kind", "All kinds")}${others}</div>
+    <ol class="rows">${few ? group(1) : group(1) + group(2) + single(ROWS[7]) + group(3) + single(ROWS[9]) + single(ROWS[10])}</ol>
+    <button type="button" class="btn more">Load more</button></div>`;
+}
+
+// The job page's head: three jobs. `line`: A's sentence after the kind; `word`: the kind in full.
+const HEADS = [
+  { r: ROWS[8], word: "Full gate for <code>main</code>.", line: "It ran every test. Its pass is the one that counts for these files, and the one CI asks this node about." },
+  { r: ROWS[2], word: "Related, for <code>check</code>.", line: "Only the tests this change reaches ran. Not a pass of the gate: the full <code>mulebox check</code> is." },
+  { r: ROWS[0], word: "CI run, smart: skipped.", line: `It asked the node, and these files had already passed the full gate in ${job("7F3K2A")} at 14:47. Its test steps were skipped, about 6m saved.`, gh: 1 },
+];
+const crumb = `<span class="crumb">${icon("arrow-left", "")}Back to the queue</span>`;
+const gh = (h) => (h.gh ? `<span class="btn">${icon("external-link")}Open the GitHub run</span>` : "");
+const meta = (r, first = "") => `<p class="jp-meta">${first}${branch(r)}<code>${r.id}</code><span>${icon(r.ci ? "workflow" : "laptop")}${r.ci ? "CI" : "alice-dev, macOS"}</span><span>${icon("server")}build-1</span><span class="num">ended ${r.end}, took ${r.took}</span></p>`;
+const title = (h) => `<div class="jp-head">${state(h.r, "l")}<h4>${h.r.ci ? "CI " : ""}${h.r.p} <span>/</span> ${h.r.j}</h4>${gh(h)}</div>`;
+const JOBHEAD = {
+  a: (h) => `${title(h)}<p class="jp-kind">${icon(KINDS[h.r.kind][0], "")}<span><b>${h.word}</b> ${h.line}</span></p>${meta(h.r)}`,
+  b: (h) => `${title(h)}${meta(h.r, kind(h.r))}${h.r.ans ? `<p class="soft">${h.r.ans}.</p>` : ""}`,
+  c: (h) => `${title(h)}${meta(h.r)}<div class="grp"><div class="grp-head"><b>This change</b><span class="soft">${GROUPS[1][4]}</span></div>
+    <ol>${ROWS.filter((r) => r.g === 1).map((r) => chain(r, r === h.r)).join("")}</ol></div>`,
+};
+const jobPage = (opt) => (opt === "c" ? [HEADS[2]] : HEADS).map((h) => `<div class="jp">${crumb}${JOBHEAD[opt](h)}</div>`).join('<div class="jp-sep"></div>');
+
+const HISTORY = { a: historyA, b: historyB, c: historyC };
+document.getElementById("legend").innerHTML = Object.values(KINDS).map(([i, w, what]) => `<dt>${icon(i, "")}${w}</dt><dd>${what}</dd>`).join("");
+for (const box of document.querySelectorAll("[data-h]")) box.innerHTML = HISTORY[box.dataset.h]("few" in box.dataset);
+for (const box of document.querySelectorAll("[data-j]")) box.innerHTML = jobPage(box.dataset.j);
+
+// A: a period pressed changes the count; Custom opens its two dates. B: a kind pressed filters the rows.
+const press = (button) => { for (const b of button.parentElement.children) b.setAttribute("aria-pressed", String(b === button)); };
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const panel = button.closest(".panel");
+  if (button.dataset.p) {
+    const p = PERIODS[button.dataset.p];
+    press(button);
+    panel.querySelector(".count").innerHTML = countText(p);
+    panel.querySelector(".dates").classList.toggle("open", p[0] === "custom");
+  } else if ("k" in button.dataset) {
+    press(button);
+    for (const row of panel.querySelectorAll("li.r")) row.hidden = Boolean(button.dataset.k) && row.dataset.k !== button.dataset.k;
+  } else if (button.dataset.n) {
+    for (const b of button.parentElement.children) b.classList.toggle("in", b === button);
+    panel.querySelector(".strip-foot b").textContent = `${button.dataset.n} jobs`;
+  }
+});
+
+const root = document.documentElement, theme = document.getElementById("theme");
+const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+say();
+</script>
+</body>
+</html>

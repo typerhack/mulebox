@@ -99,7 +99,7 @@ def test_passed_job(agent, fake_link, paths):
     assert free > 0 and load["disk"]["free"] == free  # the fullest of its roots, read once
     assert set(load["disk"]["roots"]) <= set(agent.node.roots)
     assert claim == {"worker": "build-1", "capabilities": ["node", "unisolated", *PACKAGE_CACHES,
-                                                           "fresh-v1", *TOOLCHAINS, *systems.offered()],
+                                                           "fresh-v1", "project-retire", *TOOLCHAINS, *systems.offered()],
                      "free_slots": 1,
                      "toolchains": {}, "version": get_version(),
                      "restarted": True,  # the first claim after a start

@@ -1,5 +1,5 @@
 // One Save for the Settings window: each category with an unsaved edit is sent to its own
-// request (the order rules, each node's settings, GitHub CI's switches, the Agents option), all
+// request (the order rules, each node's settings, GitHub CI's switches, the Agents option, retiring), all
 // at once; a category that fails keeps its edits and its dot and says why, the others save.
 // This browser's choices are not here: they apply at once.
 
@@ -13,8 +13,9 @@ import { asksStore } from "./asks";
 import { discardGate, gateChanges, gateStore, saveGate } from "./gateEdits";
 import { discardNodes, nodeEditsStore, saveNode } from "./nodeEdits";
 import { discardRules, orderStore, saveRules } from "./order";
+import { discardRetire, retireChange, retireDraftStore, retiredStore, saveRetire } from "./retired";
 
-// What failed, by where: "order", "ci", "agents", or "node:<name>" (its Nodes and Storage both).
+// What failed, by where: "order", "ci", "agents", "retiring", or "node:<name>" (its Nodes and Storage both).
 export interface SaveState { saving: boolean; failed: Record<string, string>; said: string | null }
 export const EMPTY_SAVE: SaveState = { saving: false, failed: {}, said: null };
 export const saveStore = createStore<SaveState>(EMPTY_SAVE);
@@ -27,7 +28,7 @@ export function forgetSave(): void {
   saveStore.set(EMPTY_SAVE);
 }
 
-// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "storage:<node>", "ci", "agents".
+// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "storage:<node>", "ci", "agents", "retiring".
 export function unsavedPlaces(): Set<string> {
   const found = new Set<string>();
   const { body, draft } = orderStore.get();
@@ -41,12 +42,14 @@ export function unsavedPlaces(): Set<string> {
   }
   if (Object.keys(gateChanges()).length) found.add("ci");
   if (agentsChange()) found.add("agents");
+  if (retireChange()) found.add("retiring");
   return found;
 }
 
 // The same, read again whenever any of the stores it reads changes.
 export function useUnsaved(): Set<string> {
   useStore(orderStore); useStore(nodeEditsStore); useStore(gateStore); useStore(agentsPickStore); useStore(asksStore);
+  useStore(retireDraftStore); useStore(retiredStore);
   return unsavedPlaces();
 }
 
@@ -79,6 +82,7 @@ export async function saveAll(): Promise<void> {
   for (const name of nodes) jobs.push([`node:${name}`, name, () => saveNode(name)]);
   if (places.has("ci")) jobs.push(["ci", "GitHub CI", saveGate]);
   if (places.has("agents")) jobs.push(["agents", "Agents", saveAgentsPick]);
+  if (places.has("retiring")) jobs.push(["retiring", "Retiring", saveRetire]);
   if (!jobs.length) return;
   const mine = ++run;
   saveStore.set({ saving: true, failed: {}, said: null });
@@ -98,6 +102,7 @@ export function discardAll(): void {
   discardNodes();
   discardGate();
   discardAgents();
+  discardRetire();
   forgetSave();
 }
 

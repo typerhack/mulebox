@@ -1,6 +1,8 @@
 // Every finished job, newest first, 50 at a time, with the Statistics page's filters, the job
 // name, the result and a live search (lib/history.ts). The filters live in the hash, so a
 // reload or a shared link keeps them; an answer to a request a newer one replaced is dropped.
+// Filtered to one project, the page can retire it (M33.4), or says it is retired; a retired
+// project's jobs stay here, marked, and its name is not offered in the picker.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -10,7 +12,11 @@ import { HISTORY_FILTERS, RESULTS, anyFilter, historyUrl, parseHistoryHash, setH
 import { useHash } from "../../lib/router";
 import { label, type Dim } from "../../lib/stats";
 import type { Job } from "../../lib/types";
+import { tokenStore } from "../../lib/api";
+import { useStore } from "../../lib/store";
+import { askRetire, useRetiredNames } from "../../state/retired";
 import { Button } from "../../ui/Button";
+import { Archive } from "lucide-react";
 import { FilterSelect } from "../../ui/FilterSelect";
 import { Panel } from "../../ui/Panel";
 import { DoneList } from "../jobs/DoneList";
@@ -18,9 +24,9 @@ import { HistorySearch } from "./HistorySearch";
 
 interface Page { jobs: Job[]; next_before: number | null; choices?: Record<string, string[]> }
 
-function optionsFor(key: Dim | "result", choices: Record<string, string[]>, chosen?: string): [string, string][] {
+function optionsFor(key: Dim | "result", choices: Record<string, string[]>, chosen?: string, retired: string[] = []): [string, string][] {
   if (key === "result") return RESULTS;
-  const keys = choices[key] ?? [];
+  const keys = (choices[key] ?? []).filter((value) => key !== "project" || !retired.includes(value));
   const all = chosen && !keys.includes(chosen) ? [chosen, ...keys] : keys;  // a value from a link
   return all.map((value) => [value, label(key, value)]);
 }
@@ -57,6 +63,8 @@ export function HistoryPage() {
   const pick = (key: HistoryKey, value: string) => setHistoryHash({ ...latest.current, [key]: value });
   const clear = () => setHistoryHash({});
   const filtered = anyFilter(filters);
+  const retired = useRetiredNames(), can = Boolean(useStore(tokenStore));
+  const project = filters.project;
 
   return (
     <Panel title="History" label="History" strong
@@ -65,11 +73,20 @@ export function HistoryPage() {
         <div className="flex flex-wrap items-center gap-2">
           <HistorySearch value={filters.q ?? ""} onSearch={(text) => pick("q", text)} />
           {filtered && note !== "empty" && <Button tone="ghost" onClick={clear}>Clear filters</Button>}
+          {project && (retired.includes(project) ? (
+            <a href="#/storage/retired" className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-ink-2">
+              <Archive aria-hidden className="size-icon-s" />{project} is retired
+            </a>
+          ) : can && (
+            <Button className="ml-auto" aria-haspopup="dialog" onClick={(event) => askRetire(project, event.currentTarget)}>
+              <Archive aria-hidden className="size-icon-s" />Retire {project}
+            </Button>
+          ))}
         </div>
         <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap">
           {HISTORY_FILTERS.map(([key, title, everything]) => (
             <FilterSelect key={key} title={title} everything={everything} value={filters[key] ?? ""}
-              options={optionsFor(key, choices, filters[key])} onChange={(value) => pick(key, value)} />
+              options={optionsFor(key, choices, filters[key], retired)} onChange={(value) => pick(key, value)} />
           ))}
         </div>
       </div>

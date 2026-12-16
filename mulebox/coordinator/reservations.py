@@ -17,7 +17,8 @@ from mulebox.common import systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (boosts, gate_job, groups, holds, line, project_pause, queue, quick_place, sizes, upgrades,
+from mulebox.coordinator import (boosts, gate_job, groups, holds, line, project_pause, queue, quick_place,
+                                 retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
@@ -115,6 +116,8 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return job
     if upgrades.blocks(conn, worker, job, order) or job["project"] in project_pause.paused(conn, now):
         return job
+    if job["project"] in retire_cleanup.busy(conn, worker, now):
+        return job  # a retired project's cleanup runs there (retire_cleanup.py)
     known = workers.get(conn, worker)
     here = quick_place.spot(conn, worker,
                             set(known["capabilities"] if known else systems.inferred(())),

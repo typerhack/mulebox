@@ -15,7 +15,7 @@ import { tickStore, useMachines, useQueue } from "../../state/live";
 import { LinkButton } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
-import { Branch, JobId, Marks, Source } from "../jobs/JobBits";
+import { Branch, JobId, Marks, RetiredMark, Source } from "../jobs/JobBits";
 import { ScopeMark, ScopeSentence, relatedEnd } from "../jobs/ScopeBits";
 import { CiSteps } from "./CiSteps";
 import { FilesPanel } from "./FilesPanel";
@@ -76,6 +76,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
           <h1 className="text-xl leading-tight font-semibold tracking-tight">
             {ci && "CI "}{project}{name && <> <span className="font-normal text-ink-3">/</span> {name}</>}
           </h1>
+          <RetiredMark on={job.project_retired} />
           <ScopeMark job={job} />
           {job.state !== "finished" && <Marks job={job} words />}
           <ScopeSentence job={job} />

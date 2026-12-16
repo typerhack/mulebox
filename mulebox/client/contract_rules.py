@@ -101,6 +101,8 @@ RULES = (
     "higher project level the fix names, which they set; never ask for a code in the chat",
     "the order rules and project levels are your user's: propose a change, they make it on the "
     "dashboard or at their terminal (order.code_needed)",
+    "retire a project (mulebox project retire) only when your user asks; show them the preview "
+    "first; when kept files would go they retire it themselves (retire.code_needed)",
     "the dashboard is your user's and has no sign-in: never steer jobs or change the order rules "
     "through it; every steering is kept with its origin",
     "when your user asks you to pause a job, a project or a node, or to hold one, give "

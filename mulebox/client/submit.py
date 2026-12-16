@@ -33,7 +33,7 @@ from mulebox.client.remote import CoordinatorError, StreamEnded, request
 from mulebox.client.snapshot import current_fingerprint, make_snapshot
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import JobOptions, for_job
-from mulebox.common import units
+from mulebox.common import retire_feature, units
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.ssh import RemoteError, SSHUnavailable
@@ -117,8 +117,10 @@ def run_job(
         watcher.job_id = reply.body["job_id"]
         if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
             send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
-        if said := rerun_lines.submitted(reply.body, from_stage):
-            report.status(io.err, said)
+        for said in (rerun_lines.submitted(reply.body, from_stage),
+                     retire_feature.brought_back_line(reply.body)):
+            if said:
+                report.status(io.err, said)
         already = reply.body.get("already")
         if not isinstance(already, dict):
             report.status(io.err, f"job {watcher.job_id} ({project.project} {job}) submitted")

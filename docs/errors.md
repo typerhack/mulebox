@@ -89,6 +89,15 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `order.code_needed` | 4 | the order rules and project levels are your user's: a change from a dev machine's key needs their 2FA code | propose the change to your user; they make it on the dashboard, or run the command at their terminal, where it asks the code unshown | you, then the user |
 
+## Retire
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `retire.blocked` | 4 | something still holds the project: a job of it waits, runs or is paused, a GitHub run is reserved, the project is paused or kept (the pin), or a failed job of it is kept for a rerun | wait for what the message names to end, or ask your user to resume or stop keeping the project; then retire it again | you, then the user |
+| `retire.code_needed` | 4 | retiring this project removes kept files, which cannot be made again, so it is your user's call | tell your user which project and the kept files the preview names; they retire it on the dashboard, or run `mulebox project retire <project> --yes` at their terminal, where it asks their code unshown | you, then the user |
+| `retire.already` | 4 | the project is retired already | `mulebox projects --retired` shows it and each node's cleanup | you |
+| `retire.owner_only` | 4 | retiring by itself is the owner's setting, not a device key's | tell your user what you would set; they set it in the dashboard's settings window, under Retiring | you, then the user |
+
 ## Setting up a node
 
 | Code | Exit | What it means | Fix | Who |
