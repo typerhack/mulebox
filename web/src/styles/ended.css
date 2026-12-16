@@ -1,0 +1,40 @@
+/* A job's end, seen on its card (M33.15, design-system.md, Motion): the open ring closes into a
+   whole circle while it takes the result's colour, then the result's mark draws itself; the card
+   holds, then fades and gives its height and its gap back. Every time is from --dur-base, so with
+   reduced motion (tokens.css) it is all at once: the icon swaps, the card holds as long, it goes. */
+
+@layer components {
+  .ended-slot, .end-mark {
+    --end-close: calc(var(--dur-base) * 2);       /* the ring closes: 360ms */
+    --end-draw: calc(var(--dur-base) * 1.5);      /* the mark draws itself: 270ms */
+    --end-leave: calc(var(--dur-base) * 2);       /* the card gives its place back: 360ms */
+  }
+
+  /* The cards of a lane keep their space as margins, not a grid gap, so a card leaving gives its
+     gap back as it goes and the cards under it glide up, never jump. */
+  .run-cards, .auto-cards { row-gap: 0; margin-bottom: calc(-1 * var(--space-2)); }
+  .run-cards > *, .auto-cards > * { margin-bottom: var(--space-2); }
+
+  .ended-slot { display: grid; grid-template-rows: 1fr; min-width: 0;
+    transition: grid-template-rows var(--end-leave) var(--ease), margin-bottom var(--end-leave) var(--ease),
+                opacity var(--end-leave) var(--ease); }
+  .ended-clip { min-height: 0; min-width: 0; }
+  .ended-slot.ended-leaving { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; }
+  .ended-leaving > .ended-clip { overflow: hidden; }
+  .ended-slot .output-cursor { display: none; }  /* no more output comes */
+
+  .end-mark { color: var(--status-running); transition: color var(--end-close) var(--ease); }
+  .end-mark[data-end="passed"] { color: var(--status-passed); }
+  .end-mark[data-end="failed"] { color: var(--status-failed); }
+  .end-mark[data-end="cancelled"] { color: var(--status-cancelled); }
+  .end-turn { transform-origin: center; transform-box: view-box; animation: var(--animate-spin); }
+  .end-mark[data-told] .end-turn { animation: none; }  /* a whole circle: turning shows nothing */
+  /* Drawn at the result circle's radius (10) and shown at the running ring's (9) until it closes. */
+  .end-ring { stroke-dasharray: 1; stroke-dashoffset: 0.24; transform: scale(0.9); transform-origin: center; transform-box: view-box;
+    transition: stroke-dashoffset var(--end-close) var(--ease), transform var(--end-close) var(--ease); }
+  .end-mark[data-end] .end-ring { stroke-dashoffset: 0; transform: none; }
+  .end-glyph { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+  .end-mark[data-end] .end-glyph { --end-at: var(--end-close); stroke-dashoffset: 0; opacity: 1;
+    transition: stroke-dashoffset var(--end-draw) var(--ease) var(--end-at), opacity 0s linear var(--end-at); }
+  .end-mark[data-end] .end-second { --end-at: calc(var(--end-close) + var(--end-draw) * 0.6); }
+}

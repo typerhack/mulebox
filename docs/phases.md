@@ -860,6 +860,17 @@ work); M33.4 also asks Astra.
       Adds one thing that moves by itself to the design system's motion rules (the owner's ask).
       Fable's mockups first (design-system/m33/job-ends.html). Done when: on the deployed
       dashboard in Edge a real job's card is seen passing and another failing this way.
+- [ ] M33.15 A card shows how its job ended before it leaves (the owner, 2026-12-16): when a
+      running job ends, the turning ring by its title becomes the passed or failed icon with a
+      short reveal, and the card holds a moment, with its result and time, before it leaves the
+      lane, so the owner sees what happened; with reduced motion the icon swaps without animation.
+      Adds one thing that moves by itself to the design system's motion rules (the owner's ask).
+      Mockups: design-system/m33/job-ends.html. Picked 2026-12-16 (the owner): A, the ring
+      closes into the result's colour and its mark draws itself; the card holds (5 s, a failure
+      8 s, a cancel 4 s) and then gives its place back (C, Fable's pick, too much). Built
+      2026-12-16 (1.136.0), with tests: the hold, its pauses, the tab marks, Astra's review
+      fixed; seen in Edge against the dev server's `ends` scene. Done when: on the deployed
+      dashboard in Edge a real job's card is seen passing and another failing this way.
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of

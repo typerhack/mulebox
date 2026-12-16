@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.136.0 - 2026-12-16 - minor
+- a card shows how its job ended before it leaves (M33.15, the owner's pick A): the turning ring closes into the result's colour and the check, cross or ban draws itself; the card holds 5 s (a failure 8 s, a cancel 4 s), paused while the pointer or focus is on it or the page is hidden, then gives its place back; the Passed, Failed or Recent tab marks the end until opened; with reduced motion the icon swaps at once; a fourth thing that moves by itself in the design system; Astra's review fixed
+
 ## 1.135.0 - 2026-12-16 - minor
 - retired projects (M33.4, the owner's pick A and a page of its own): `mulebox project retire` (a preview, then `--yes`; an agent asks the owner first when kept files would go, `retire.code_needed`), `unretire`, `projects --all|--retired`; retiring frees a project's branch folders, mirror, private caches, last snapshot and kept files on every node (images and shared caches stay), refused while a job of it runs, waits or is paused, a hold or pin keeps it; each node cleans up when it can, asking the coordinator before each removal, so a project brought back is never touched by a late cleanup; a new job brings a project back by itself, cold; retired projects leave Usage, Statistics, Storage's lists, the Order window and the pickers, History marks their jobs; a Retired tab on Storage, a Retire action on Usage, Storage and History, a Retired page; retiring by itself after 15, 30 or 60 days without a job (off by default, a Retiring category in Settings) with three days' warning and Keep it; schema 47, contract 47, worker capability `project-retire`; two reviews by Astra fixed
 - roadmap: M33.14 (what kind of run, picked A) and M33.15 (how a job ended, on its card), with their mockups

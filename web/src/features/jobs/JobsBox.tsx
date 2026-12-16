@@ -3,13 +3,17 @@
 // other, GitHub jobs included; Recent is the last finished jobs the queue keeps (a cancelled
 // job is neither a pass nor a failure, so only Recent and History list it). The first time the
 // node starts in a day, those are today's alone (`fresh_since`, docs/design.md, A fresh start each day).
+// A job that ends while the box is open marks the tab that lists it until that tab is opened
+// (TabMark.tsx, M33.15), and its card holds a moment in its lane (EndedCard.tsx).
 
 import { Radio, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { FAILED, clockSeconds, stateOf } from "../../lib/format";
 import { remembered } from "../../lib/prefs";
 import type { Job, QueueSnapshot } from "../../lib/types";
+import { useStore } from "../../lib/store";
+import { marksStore, seenTab, watchEnded } from "../../state/ended";
 import { useHeard, useMachines, useQueue } from "../../state/live";
 import { Empty, Panel } from "../../ui/Panel";
 import { Tabs, type TabItem } from "../../ui/Tabs";
@@ -17,6 +21,7 @@ import { GateButton } from "../gate/GateButton";
 import { OrderButton } from "../order/OrderButton";
 import { DoneList } from "./DoneList";
 import { Lanes } from "./Lanes";
+import { TabMark } from "./TabMark";
 import { UpgradeEnd } from "./UpgradeEnd";
 
 type TabId = "queue" | "failed" | "passed" | "recent";
@@ -65,6 +70,10 @@ function Unheard({ at }: { at: number }) {
 export function JobsBox() {
   const snapshot = useQueue(), machines = useMachines(), heard = useHeard();
   const [tab, setTab] = useState<TabId>(saved.read);
+  const open = useRef(tab);
+  useEffect(() => watchEnded(() => open.current), []);
+  useEffect(() => { open.current = tab; seenTab(tab); }, [tab]);
+  const marks = useStore(marksStore);
   const choose = (id: TabId) => { saved.write(id); setTab(id); };
   const current = TABS.find((item) => item.id === tab) ?? TABS[0];
   const asked = snapshot ? TABS[0].pick(snapshot).filter((job) => job.question).length : 0;
@@ -75,7 +84,7 @@ export function JobsBox() {
         <TriangleAlert aria-hidden className="status-icon size-icon-s text-warning" />
         <span className="sr-only">{asked} waiting for an answer</span>
       </span>
-    ) : null,
+    ) : item.id !== "queue" ? <TabMark marks={marks[item.id]} /> : null,
   }));
   return (
     <Panel title="Jobs" label="Jobs" strong head={snapshot && heard !== null ? <Unheard at={heard} /> : null}>
