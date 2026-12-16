@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: time saved in Statistics (M34.6)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained: every colour, size, space, corner and duration is a token of ../tokens.css or
+   derived from one here, once. The only typed sizes are the phone drawn (390px) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);             /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));    /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);            /* 28px */
+  --ctl: calc(var(--space-1) * 8);              /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);       /* 44px */
+  --meter: calc(var(--space-1) + var(--hair));  /* 6px, the app's share bar */
+  --graph: calc(var(--space-7) * 3.5);          /* 140px, the app's day chart */
+  --page-w: calc(var(--space-7) * 34.5);        /* 1380px */
+  --col-s: calc(var(--space-7) * 3);            /* 120px */
+  --col-m: calc(var(--space-7) * 6);            /* 240px */
+  --col-l: calc(var(--space-7) * 8);            /* 320px */
+  --read: 76ch;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); white-space: nowrap; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t2 { color: var(--text-2); }
+.sm { font-size: var(--text-sm); }
+.b { font-weight: 600; color: var(--text-1); }
+.grow { flex: 1; min-width: 0; }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: var(--page-w); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-2);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h2 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex: 0 0 100%; padding-inline-end: max(0px, 100% - var(--read)); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.shots { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+.shots figure, .phones figure { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { font-size: var(--text-sm); color: var(--text-2); max-width: var(--read); }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.shot { container: shot / inline-size; display: grid; gap: var(--app-gap); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-5) var(--space-4); align-items: flex-start; margin-top: var(--space-5); }
+.phones figure { width: 390px; max-width: 100%; }
+.verdict { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 16ch); }
+.verdict + .verdict { margin-top: var(--space-4); border-color: var(--border-strong); }
+.verdict h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.verdict p, .verdict li { color: var(--text-2); margin-top: var(--space-2); }
+.verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { list-style: disc; padding-left: var(--space-5); }
+.foot { margin-top: var(--space-7); color: var(--text-3); font-size: var(--text-sm); max-width: var(--read); }
+
+/* ---------- The dashboard's own parts, as web/src draws them ---------- */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: var(--text-1); }
+.link { font-size: var(--text-sm); font-weight: 500; color: var(--accent); text-decoration: underline; text-underline-offset: var(--space-1); }
+.link:hover { color: var(--accent-hover); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-1); }
+.seg > button { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-s); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.seg > button:hover { background: var(--surface-3); }
+.seg > button::before { content: ""; width: var(--icon-s); height: var(--icon-s); padding: var(--hair); border: calc(var(--icon-stroke) * 1px) solid var(--border-strong);
+  border-radius: var(--radius-full); background-clip: content-box; flex: none; }
+.seg > button[aria-checked="true"] { color: var(--text-1); font-weight: 600; }
+.seg > button[aria-checked="true"]::before { border-color: var(--accent); background-color: var(--accent); }
+.select { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2) 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-size: var(--text-sm); white-space: nowrap; }
+.select small { font-size: inherit; color: var(--text-2); }
+.panel { min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); }
+.panel-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-3) 0; }
+.panel-h h3 { font-size: var(--text-base); font-weight: 600; }
+.panel-b { display: grid; gap: var(--space-4); padding: var(--space-3); min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--border); }
+.tab { display: inline-flex; align-items: center; gap: var(--space-2); height: calc(var(--space-1) * 9); margin-bottom: -1px;
+  border-bottom: var(--hair) solid transparent; color: var(--text-2); font-weight: 500; white-space: nowrap; }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.hd { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) 0;
+  padding: 0 var(--space-3); border-bottom: 1px solid var(--border); }
+.hd .brand { font-size: var(--text-lg); font-weight: 600; }
+.hd a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-touch); border-block: var(--hair) solid transparent;
+  color: var(--text-2); font-weight: 500; text-decoration: none; }
+.hd a[aria-current="page"] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-1); }
+.fact { display: inline-flex; align-items: flex-start; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.fact svg { margin-top: var(--hair); }
+.fact b { color: var(--text-1); font-weight: 600; }
+.facts-row { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+
+/* The Statistics page as built (features/stats, styles/components.css). */
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.heads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--app-gap); }
+.head { display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.figure { font-size: var(--text-xl); line-height: 1.25; font-weight: 600; }
+.split-bar { display: flex; gap: var(--hair); height: var(--space-5); }
+.split-bar > i { display: block; flex: var(--n) 0 0; min-width: var(--space-1); border-radius: var(--hair); }
+.legend-list { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.legend-list li { display: flex; align-items: center; gap: var(--space-2); }
+.legend-list .pct { min-width: calc(var(--space-1) * 7); text-align: right; color: var(--text-2); }
+.dot { display: block; width: var(--space-3); height: var(--space-3); border-radius: var(--hair); flex: none; }
+.c1 { background: var(--chart-1); }
+.c2 { background: var(--chart-2); }
+.fill { background: var(--meter-fill); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.sec { display: grid; gap: var(--space-3); min-width: 0; }
+.sec-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sec-h h3, .sec-h h4 { font-size: var(--text-base); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.day-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-2); }
+.day-ticks { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: var(--text-xs); line-height: 1; color: var(--text-3); }
+.day-plot { position: relative; height: var(--graph); border-bottom: 1px solid var(--border-strong);
+  background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px); background-size: 100% 50%; }
+.day-cols { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--hair); align-items: end; }
+.day-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.day-col:hover { background: var(--surface-2); }
+.day-stack { display: flex; flex-direction: column; gap: var(--hair); width: 100%; height: var(--h); }
+.day-stack > i { display: block; flex: var(--n) 0 0; min-height: 1px; border-radius: var(--hair); }
+.day-axis { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: center; font-size: var(--text-xs); color: var(--text-3); }
+.day-axis .now { font-weight: 600; color: var(--text-1); }
+.share-bar { height: var(--meter); min-width: var(--col-s); border-radius: var(--hair); background: var(--meter-track); }
+.share-bar > i { display: block; height: 100%; width: var(--v); border-radius: var(--hair); }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { text-align: left; padding: var(--space-2) var(--space-4) var(--space-2) 0; border-bottom: 1px solid var(--border-strong);
+  color: var(--text-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.data-table td { padding: var(--space-1) var(--space-4) var(--space-1) 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table th:first-child, .data-table td:first-child { padding-left: var(--space-3); }
+.data-table th:last-child, .data-table td:last-child { padding-right: var(--space-3); }
+.data-table .end { text-align: right; }
+.data-table .wide { width: 100%; }
+.data-table td:first-child { white-space: nowrap; }
+.data-table td small { display: block; font-size: var(--text-xs); color: var(--text-2); }
+.data-table th.wraps { white-space: normal; }
+
+/* ---------- This page: what is new ---------- */
+/* An estimate is the system's soft fill with an outline (design-system.md, Meters), and says
+   "estimate" in words beside it, so neither colour nor shape carries it alone. */
+.est { background: var(--meter-fill-soft); border: 1px solid var(--meter-fill); }
+.est-tag { display: inline-flex; align-items: center; padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-full);
+  font-size: var(--text-xs); font-weight: 500; line-height: 1.6; color: var(--text-2); white-space: nowrap; }
+/* Ran against the full runs: two bars on one scale. */
+.pair { display: grid; gap: var(--hair); min-width: var(--col-s); }
+.pair > i { display: block; height: var(--meter); width: var(--v); min-width: var(--hair); border-radius: var(--hair); }
+.pair.big { gap: var(--space-2); }
+.pair.big > div { display: grid; gap: var(--space-1); }
+.pair.big i { display: block; height: var(--space-3); width: var(--v); min-width: var(--hair); border-radius: var(--hair); }
+.pair.big p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.pair.big p b { font-size: var(--text-lg); font-weight: 600; color: var(--text-1); }
+/* A: the band and its two tiles. */
+.band { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-strong); min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--app-gap); align-items: start; }
+.tile { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); min-width: 0; }
+.tile-h { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
+.tile .data-table th:first-child, .tile .data-table td:first-child { padding-left: 0; }
+.tile .data-table th:last-child, .tile .data-table td:last-child { padding-right: 0; }
+.tile .data-table tr:last-child td { border-bottom: 0; }
+.tile .share-bar { min-width: calc(var(--col-s) / 2); }
+.yes { display: grid; gap: var(--space-1); }
+/* B: the lines in a head card, and the two columns set apart in the table. */
+.apart { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px dashed var(--border-strong); }
+.apart h4 { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.data-table .grp { border-left: 1px solid var(--border-strong); padding-left: var(--space-4); }
+.data-table .grp-h th { border-bottom: 0; padding-bottom: 0; color: var(--text-1); }
+.data-table .sub { display: none; }
+.data-table .sub td { padding-top: 0; padding-bottom: var(--space-2); }
+/* C: the answers the node gave. */
+.answers > li { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--space-1) var(--space-3); align-items: baseline;
+  padding: var(--space-2) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.answers > li:first-child { border-top: 0; }
+.answers .ans { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; }
+.yes-c { color: var(--status-passed); }
+
+@container shot (max-width: 760px) {
+  .heads, .two, .tiles { grid-template-columns: minmax(0, 1fr); }
+  .hide-s { display: none; }
+  .data-table .sub { display: table-row; }
+  .data-table tr:has(+ .sub) td { border-bottom: 0; }
+  .hd { gap: 0 var(--space-3); } .hd a svg, .hd .brand { display: none; }
+  .seg > button, .btn, .select { min-height: var(--ctl-touch); }
+  .answers > li { grid-template-columns: max-content minmax(0, 1fr); }
+  .answers > li > :last-child { grid-column: 1 / -1; }
+  .share-bar, .pair { min-width: calc(var(--col-s) / 2); }
+  .data-table td small { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Time saved, on the Statistics page</h1>
+      <p class="doc-lead">M34.6. Two things mulebox now avoids, and the page should say how much: CI runs GitHub did not run because the node answered "yes, exactly these files passed", and related runs, where an agent ran only the tests a change reaches in place of the full job. Neither is job minutes. A run that was not run took no time, and the full runs a related run stood in for are an estimate. So none of it is ever added to the totals the page has today, and the estimate looks like one. The question here is where it sits. The CPU, memory, disk and machines panels above the page stay as they are and are not drawn.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#same">The same in all three</a><span class="what">The words, how an estimate looks, what is never added up.</span></li>
+    <li><a href="#a">A, a band of its own</a> <span class="pick">Fable suggests</span><span class="what">Under the job minutes, one section with two tiles, each by project.</span></li>
+    <li><a href="#b">B, in the cards and the table</a><span class="what">Two lines in each card, two columns in the project table. No new section.</span></li>
+    <li><a href="#c">C, a tab of its own</a><span class="what">"Job minutes" and "Time saved" as two tabs, with a day chart and the node's answers.</span></li>
+    <li><a href="#mix">Mixing them, and what the build must settle</a><span class="what">Which part I suggest from which option, and five data questions.</span></li>
+  </ul>
+
+  <section class="opt" id="same">
+    <div class="opt-head"><h2>The same in all three</h2>
+      <p class="opt-idea">The sample is this node on 16 Dec: three projects, smart CI and related runs in use since 13 Dec. Today and All time in every drawing are real switches; press one and all the drawings follow.</p></div>
+    <dl class="facts">
+      <dt>CI runs not run</dt><dd>The count leads, as it is a fact: "8 runs not run". The time follows in smaller type, always with "about" and "at their usual length". Beside it, how many questions were asked, so 8 of 12 reads as a rate. GitHub's colour on this page, the ochre.</dd>
+      <dt>Related runs</dt><dd>Two bars on one scale. The filled one is what the related runs took, measured. The soft outlined one is the full runs they stood in for, with the word "Estimate" beside it. Soft with an outline is how the design system already draws an estimate (a job's Progress), so nothing new is learned.</dd>
+      <dt>Never a pass</dt><dd>The related tile says once, in plain words, that a related run is never a pass. No check mark and no pass green anywhere near related runs.</dd>
+      <dt>Never added up</dt><dd>No figure joins skipped time to job minutes, and none joins the two kinds of saving into one "time saved" total: one is a count at usual lengths, the other an estimate. The related runs' own minutes are job minutes already and are in the totals above; the page says so rather than counting them twice.</dd>
+      <dt>Left out</dt><dd>A yes whose job has no usual length yet is counted as a run not run but gets no time, said apart, as the page does today for a run with no recorded length. Waits avoided are not counted, and one line says so.</dd>
+    </dl>
+  </section>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h2>A band of its own</h2><span class="pick">Fable suggests</span>
+      <p class="opt-idea">Everything the page has today stays where it is. Under it, after a strong rule, one section: "Time saved, apart from job minutes". Two tiles, one per kind, each with its summary on top and its projects under it. It follows the same Today or All time choice as the table above it.</p></div>
+    <dl class="facts">
+      <dt>Where</dt><dd>Last on the page. Above the rule every number is measured wall time; under it, counts at usual lengths and an estimate. The rule is the meaning.</dd>
+      <dt>By project</dt><dd>Inside each tile: for CI the job, yes of asked, and the time; for related runs the two bars per project, so a project whose related runs save little shows at once.</dd>
+      <dt>Filters</dt><dd>The page's Project filter narrows the band too. Type, Source and Machine do not apply to a run that never ran, so the band says "all sources and machines" when one of them is set.</dd>
+      <dt>Why this one</dt><dd><b>It is the only option where the two savings are seen together, by project, without a click, and still cannot be mistaken for job minutes.</b> It is also the smallest honest build: one more part of the same answer, two small tables.</dd>
+      <dt>Cost</dt><dd>The page grows by about a third. On a phone it is a long scroll to reach.</dd>
+    </dl>
+    <div class="shots"><figure><figcaption><b>Statistics at 1432 px.</b> The band is the last section.</figcaption><div class="shot" data-screen="a"></div></figure></div>
+    <div class="phones"><figure><figcaption><b>Phone, 390 px, the band only.</b> The tiles stack; the per-project bars keep their place.</figcaption><div class="shot" data-screen="a-band"></div></figure></div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h2>In the cards and the table</h2>
+      <p class="opt-idea">No new section. Each of the two cards gains a block under a dashed rule, "Not in these minutes", with one line per kind. The table, when it is broken down by project, gains two columns set apart by a rule and a heading of their own.</p></div>
+    <dl class="facts">
+      <dt>Where</dt><dd>Where the eye already is: Today's savings in the Today card, all of them in the All time card, a project's on its row.</dd>
+      <dt>By project</dt><dd>Only under the Project tab. Type, Source, Machine and Job name have no such columns, so they come and go as the tab changes.</dd>
+      <dt>Gain</dt><dd>Least to build and nothing to find. Today and All time are both in sight at once.</dd>
+      <dt>Cost</dt><dd>The saving sits inches from the job minutes it must not be added to, in the same card and the same row; the dashed rule and a heading are all that keep them apart. No room for the two bars, so the estimate is carried by words alone. The table gets wide, and on a phone the two columns fall under each project's name.</dd>
+    </dl>
+    <div class="shots"><figure><figcaption><b>Statistics at 1432 px.</b></figcaption><div class="shot" data-screen="b"></div></figure></div>
+    <div class="phones"><figure><figcaption><b>Phone, 390 px, a card and the table.</b> The two columns become a second line per project.</figcaption><div class="shot" data-screen="b-phone"></div></figure></div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h2>A tab of its own</h2>
+      <p class="opt-idea">Statistics gets two tabs, "Job minutes" (the page as it is, untouched) and "Time saved". The second has room for more: the same two tiles, the last 14 days as columns, one table by project, and the answers the node gave with the reason for each no.</p></div>
+    <dl class="facts">
+      <dt>Where</dt><dd>One click from the page as it is today. The job minutes page does not change by a pixel.</dd>
+      <dt>By project</dt><dd>One table with both kinds side by side.</dd>
+      <dt>More</dt><dd>The day chart shows whether smart CI is paying off over time. The answers list shows why CI still ran ("main moved since the pass"), which is what the owner needs to make it skip more.</dd>
+      <dt>Cost</dt><dd>Hidden until someone presses the tab; an owner who never does never learns that anything was saved. Most to build: a per-day series and the answers with their reasons. The day chart stacks a count at usual lengths on an estimate, the one place two unlike things share an axis.</dd>
+    </dl>
+    <div class="shots"><figure><figcaption><b>Statistics, the Time saved tab, at 1432 px.</b></figcaption><div class="shot" data-screen="c"></div></figure></div>
+    <div class="phones"><figure><figcaption><b>Phone, 390 px.</b></figcaption><div class="shot" data-screen="c"></div></figure></div>
+  </section>
+
+  <section id="mix">
+    <div class="verdict">
+      <h2>Mixing them <span class="pick">Fable suggests</span></h2>
+      <p>The parts can be mixed. Per part:</p>
+      <ul>
+        <li><b>Where it sits: A.</b> A band under the job minutes, after a rule.</li>
+        <li><b>The summary: A's two tiles.</b> The count first for CI, the two bars for related runs.</li>
+        <li><b>By project: A's small tables inside the tiles.</b> Not B's columns: they put the saving in the same row as the minutes it is not part of.</li>
+        <li><b>From B, nothing now.</b> If the band proves too far down the page, one line in the Today card that jumps to it is enough.</li>
+        <li><b>From C, later: the answers with their reasons,</b> behind a "Show the answers" link in A's CI tile. It is the most useful thing in C and needs no tab. The day chart can wait until there are weeks to show.</li>
+      </ul>
+    </div>
+    <div class="verdict">
+      <h2>What the build must settle</h2>
+      <ul>
+        <li><b>How a skipped GitHub job's usual length is known.</b> A <code>gate_answers</code> row names the project and the job that passed on the node (such as <code>check</code>), not the GitHub job that was skipped. Simplest: use the usual length of that node job (usual.py), as drawn here. Closer to the truth: the usual length of the project's GitHub runs on the node's runner, which needs the workflow job's name kept with the answer. The page should say which it uses.</li>
+        <li><b>Whether a yes means the run was skipped.</b> The design says "runs GitHub reports skipped after a yes"; the table holds only the yes and the run's address. Either a yes is trusted as a skip (what is drawn), or the node asks GitHub afterwards and keeps the result. A re-run of the same workflow asks again: count one per run and job.</li>
+        <li><b>Usual length as of when.</b> The usual length now, or the one at the time of the answer. Now is simpler but makes old days change; keeping the seconds on the answer row when it is written makes All time stable.</li>
+        <li><b>Which full job a related run stood in for.</b> The same job name without <code>scope: related</code>, at its usual length. A related run that fell back to the full job (a standard project, or a change that reaches everything) replaced nothing and must not be counted.</li>
+        <li><b>Ranges and filters.</b> The page has Today and All time, with 14 days in the chart; a "this week" would be new for the whole page, not only here. "All time" for savings starts at the first answer, and says its date. Type, Source and Machine do not apply to a run that never ran.</li>
+      </ul>
+    </div>
+  </section>
+  <p class="foot">Drawn from web/src/features/stats and styles/components.css as built at 1.130.8. Sample data only: mulebox, example-app and mulebox-drill on build-1.</p>
+</div>
+
+<script>
+const ICONS = {
+  "list": "<path d='M3 5h.01'/><path d='M3 12h.01'/><path d='M3 19h.01'/><path d='M8 5h13'/><path d='M8 12h13'/><path d='M8 19h13'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "hard-drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "history": "<path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/><path d='M12 7v5l4 2'/>",
+  "chart-column": "<path d='M3 3v16a2 2 0 0 0 2 2h16'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>",
+  "cpu": "<path d='M12 20v2'/><path d='M12 2v2'/><path d='M17 20v2'/><path d='M17 2v2'/><path d='M2 12h2'/><path d='M2 17h2'/><path d='M2 7h2'/><path d='M20 12h2'/><path d='M20 17h2'/><path d='M20 7h2'/><path d='M7 20v2'/><path d='M7 2v2'/><rect x='4' y='4' width='16' height='16' rx='2'/><rect x='8' y='8' width='8' height='8' rx='1'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "circle-help": "<circle cx='12' cy='12' r='10'/><path d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/><path d='M12 17h.01'/>",
+  "info": "<circle cx='12' cy='12' r='10'/><path d='M12 16v-4'/><path d='M12 8h.01'/>",
+  "chevron-down": "<path d='m6 9 6 6 6-6'/>",
+  "workflow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "list-filter": "<path d='M3 6h18'/><path d='M7 12h10'/><path d='M10 18h4'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m16 9-5.5 5.5L8 12'/>",
+  "circle-minus": "<circle cx='12' cy='12' r='10'/><path d='M8 12h8'/>",
+  "arrow-up-right": "<path d='M7 7h10v10'/><path d='M7 17 17 7'/>",
+};
+const ic = (name, cls = "s") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const fact = (icon, text) => `<span class="fact">${ic(icon)}<span>${text}</span></span>`;
+const VIEWS = [["Queue", "list"], ["Machines", "server"], ["Storage", "hard-drive"], ["History", "history"], ["Statistics", "chart-column"], ["Usage", "cpu"]];
+const hd = () => `<nav class="hd" aria-label="Views"><span class="brand">mulebox</span>${VIEWS.map(([word, icon]) =>
+  `<a href="#"${word === "Statistics" ? ' aria-current="page"' : ""}>${ic(icon, "")}${word}</a>`).join("")}</nav>`;
+
+// Lengths as the page says them (lib/format.ts), and an "about" rounded to the minute.
+const pad = (n) => String(n).padStart(2, "0");
+const dur = (s) => { const m = Math.round(s / 60); return s >= 3600 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : s >= 600 ? `${m}m` : Math.round(s % 60) ? `${Math.floor(s / 60)}m ${pad(Math.round(s % 60))}s` : `${Math.floor(s / 60)}m`; };
+const about = (s) => { const m = Math.max(1, Math.round(s / 60)); return `about ${m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m}m`}`; };
+const int = (n) => n.toLocaleString("en-US");
+const pct = (a, b) => `${Math.round((100 * a) / b)}%`;
+const runs = (n) => `${int(n)} ${n === 1 ? "run" : "runs"}`;
+
+// Sample data. Per project and period: job minutes (seconds, runs), CI questions (asked, yes),
+// related runs (count, their seconds). `usual` is the full job's usual length on the node.
+const PROJECTS = [
+  { name: "mulebox", job: "check", usual: 250 },
+  { name: "example-app", job: "test", usual: 780 },
+  { name: "mulebox-drill", job: "check", usual: 90 },
+];
+const DATA = {
+  today: { title: "Today", when: ", Wednesday 16 Dec", since: "today", kinds: [8880, 4440], running: "1 still running, 3m 10s so far", unknown: "Every length recorded", noUsual: 0,
+    rows: [[7560, 24, 7, 5, 14, 960], [4920, 11, 3, 2, 6, 660], [840, 6, 2, 1, 0, 0]] },
+  all: { title: "All time", when: ", since the first job on 2 Nov 2026", since: "since 13 Dec, when smart CI and related runs began", kinds: [905400, 578880], running: "1 still running, 3m 10s so far", unknown: "7 runs with no recorded length", noUsual: 2,
+    rows: [[892800, 2410, 31, 19, 52, 3480], [545400, 1320, 12, 7, 21, 2220], [46080, 234, 9, 4, 3, 120]] },
+};
+for (const d of Object.values(DATA)) {
+  d.rows = d.rows.map(([seconds, n, asked, yes, rel, ran], i) => ({ ...PROJECTS[i], seconds, n, asked, yes, rel, ran, saved: yes * PROJECTS[i].usual, full: rel * PROJECTS[i].usual }));
+  for (const key of ["seconds", "n", "asked", "yes", "rel", "ran", "saved", "full"]) d[key] = d.rows.reduce((sum, row) => sum + row[key], 0);
+}
+let period = "today";
+
+const seg = (label) => `<span class="seg" role="radiogroup" aria-label="${label}">${[["today", "Today"], ["all", "All time"]].map(([key, word]) =>
+  `<button type="button" role="radio" data-period="${key}" aria-checked="${key === period}">${word}</button>`).join("")}</span>`;
+const filters = (only) => `<div class="filters">${[["Type", "All types"], ["Project", "All projects"], ["Source", "All sources"], ["Machine", "All machines"]]
+  .filter(([title]) => !only || only.includes(title)).map(([title, all]) => `<span class="select"><small>${title}</small>${all}${ic("chevron-down")}</span>`).join("")}</div>`;
+
+// The page as built: the two cards, the note, the 14 days and the table.
+const head = (key, extra = "") => { const d = DATA[key];
+  return `<div class="head"><p class="sm t2"><b class="b">${d.title}</b>${d.when}</p>
+    <p class="figure num">${dur(d.seconds)}</p><p class="sm t2 num">${int(Math.round(d.seconds / 60))} minutes in ${runs(d.n)}</p>
+    <div class="split-bar" role="img" aria-label="mulebox jobs ${pct(d.kinds[0], d.seconds)}, GitHub Actions ${pct(d.kinds[1], d.seconds)}"><i class="c1" style="--n: ${d.kinds[0]}"></i><i class="c2" style="--n: ${d.kinds[1]}"></i></div>
+    <ul class="legend-list">${[["c1", "mulebox jobs"], ["c2", "GitHub Actions"]].map(([tone, name], i) =>
+      `<li><i class="dot ${tone}"></i><span class="grow">${name}</span><span class="num b" style="font-weight: 500">${dur(d.kinds[i])}</span><span class="num pct">${pct(d.kinds[i], d.seconds)}</span></li>`).join("")}</ul>
+    <p class="facts-row">${fact("clock", d.running)}${fact("circle-help", d.unknown)}</p>${extra}</div>`; };
+const heads = (extra = () => "") => `<div class="heads">${head("today", extra("today"))}${head("all", extra("all"))}</div>`;
+const note = `<p class="fact">${ic("info")}<span>Run time is added up: two jobs side by side for ten minutes count as twenty.</span></p>`;
+
+// A day chart: [day of the month, lower series, upper series], in minutes.
+const chart = (days, tones, ticks, label) => { const max = ticks[0];
+  return `<div class="day-chart" role="group" aria-label="${label}"><div class="day-ticks num" aria-hidden="true">${ticks.map((t) => `<span>${t ? `${t / 60}h` : "0"}</span>`).join("")}</div>
+    <div class="day-plot"><div class="day-cols">${days.map(([, low, up]) => `<span class="day-col">${low + up ? `<span class="day-stack" style="--h: ${Math.max(1.5, (100 * (low + up)) / max)}%">
+      ${up ? `<i class="${tones[1]}" style="--n: ${up}"></i>` : ""}${low ? `<i class="${tones[0]}" style="--n: ${low}"></i>` : ""}</span>` : ""}</span>`).join("")}</div></div>
+    <span></span><div class="day-axis num">${days.map(([day], i) => `<span${i === days.length - 1 ? ' class="now"' : ""}>${day}</span>`).join("")}</div></div>`; };
+const JOB_DAYS = [[3, 310, 190], [4, 280, 150], [5, 120, 60], [6, 40, 0], [7, 340, 210], [8, 420, 260], [9, 390, 200], [10, 450, 240], [11, 300, 170], [12, 90, 70], [13, 20, 0], [14, 260, 180], [15, 330, 150], [16, 148, 74]];
+const days14 = () => `<section class="sec" aria-label="Last 14 days"><div class="sec-h"><h3>Last 14 days</h3>
+    <p class="legend"><span><i class="dot c1"></i>mulebox jobs</span><span><i class="dot c2"></i>GitHub Actions</span></p></div>
+  ${chart(JOB_DAYS, ["c1", "c2"], [720, 360, 0], "Run time per day, last 14 days")}</section>`;
+
+const TABS = ["Project", "Type", "Source", "Machine", "Job name"];
+const tabs = (items, on) => `<div class="tabs" role="tablist">${items.map((word) => `<button type="button" role="tab" class="tab" aria-selected="${word === on}">${word}</button>`).join("")}</div>`;
+const ciCell = (row) => row.asked ? `<span class="num">${row.yes} of ${row.asked}</span>, <span class="num">${about(row.saved)}</span>` : `<span class="t2">Not asked</span>`;
+const relCell = (row) => row.rel ? `<span class="num">${dur(row.ran)}</span> in place of <span class="num">${about(row.full)}</span>` : `<span class="t2">None</span>`;
+const table = (withSaved) => { const d = DATA[period], max = Math.max(...d.rows.map((row) => row.seconds));
+  return `<section class="sec" style="gap: var(--space-2)" aria-label="Where the time went"><div class="sec-h"><h3>Where the time went</h3>${seg("Period for the table")}</div>
+    ${tabs(TABS, "Project")}
+    <table class="data-table"><thead>${withSaved ? `<tr class="grp-h hide-s"><th colspan="5"></th><th colspan="2" class="grp">Not in the run time</th></tr>` : ""}
+      <tr><th scope="col">Project</th><th scope="col" class="hide-s"></th><th scope="col" class="end">Run time</th><th scope="col" class="end">Runs</th><th scope="col" class="end hide-s">Average</th>
+        ${withSaved ? `<th scope="col" class="grp hide-s">CI runs not run</th><th scope="col" class="hide-s wraps">Related runs, and the full runs (estimate)</th>` : ""}</tr></thead>
+      <tbody>${d.rows.map((row) => `<tr><td>${row.name}</td><td class="wide hide-s"><div class="share-bar"${withSaved ? ' style="min-width: var(--space-7)"' : ""}><i class="fill" style="--v: ${(100 * row.seconds) / max}%"></i></div></td>
+        <td class="num end">${dur(row.seconds)}</td><td class="num end t2">${int(row.n)}</td><td class="num end t2 hide-s">${dur(row.seconds / row.n)}</td>
+        ${withSaved ? `<td class="grp hide-s" style="white-space: nowrap">${ciCell(row)}</td><td class="hide-s" style="min-width: calc(var(--col-s) * 1.75)">${relCell(row)}</td>` : ""}</tr>
+        ${withSaved ? `<tr class="sub"><td colspan="5"><small>CI runs not run: ${ciCell(row)}</small><small>Related runs: ${relCell(row)}${row.rel ? " (estimate)" : ""}</small></td></tr>` : ""}`).join("")}</tbody></table></section>`; };
+
+// The two tiles (A and C). CI: the count leads. Related: two bars on one scale.
+const leftOut = (d) => d.noUsual ? fact("circle-help", `${d.noUsual} more had no usual length yet: counted as not run, given no time`) : "";
+const tileCI = (byProject) => { const d = DATA[period];
+  return `<div class="tile"><h4 class="tile-h">${ic("workflow")}CI runs not run</h4>
+    <div><p class="figure num">${runs(d.yes)} not run</p><p class="sm t2">${about(d.saved)} at their usual length, ${d.since}</p></div>
+    <div class="yes"><div class="share-bar" role="img" aria-label="${d.yes} of ${d.asked} questions answered yes"><i class="c2" style="--v: ${(100 * d.yes) / d.asked}%"></i></div>
+      <p class="sm t2">GitHub CI asked the node <span class="num">${d.asked}</span> times; <b class="b num">${d.yes}</b> got a yes, and the other <span class="num">${d.asked - d.yes}</span> ran as usual.</p></div>
+    ${byProject ? `<table class="data-table"><thead><tr><th scope="col">Project and job</th><th scope="col">Yes, of asked</th><th scope="col" class="end">At the usual length</th></tr></thead>
+      <tbody>${d.rows.map((row) => `<tr><td>${row.name}<small><code>${row.job}</code>, usually ${dur(row.usual)}</small></td>
+        <td><div class="yes"><span class="num sm">${row.yes} of ${row.asked}</span><div class="share-bar"><i class="c2" style="--v: ${(100 * row.yes) / row.asked}%"></i></div></div></td>
+        <td class="num end">${about(row.saved)}</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="facts-row">${leftOut(d)}${fact("info", "Waits avoided are not counted.")}</p>
+    ${byProject ? `<p><a href="#c" class="link">Show the answers</a></p>` : ""}</div>`; };
+const tileRel = (byProject) => { const d = DATA[period], max = Math.max(...d.rows.map((row) => row.full));
+  return `<div class="tile"><h4 class="tile-h">${ic("list-filter")}Related runs</h4>
+    <div class="pair big" role="img" aria-label="Related runs took ${dur(d.ran)}; the full runs would have taken ${about(d.full)}, an estimate">
+      <div><p><b class="num">${dur(d.ran)}</b><span>in ${int(d.rel)} related runs, ${d.since}</span></p><i class="fill" style="--v: ${(100 * d.ran) / d.full}%"></i></div>
+      <div><p><b class="num">${about(d.full)}</b><span>if each had been the full run</span><span class="est-tag">Estimate</span></p><i class="est" style="--v: 100%"></i></div></div>
+    ${byProject ? `<table class="data-table"><thead><tr><th scope="col">Project</th><th scope="col" class="end">Ran</th><th scope="col" class="hide-s"></th><th scope="col" class="end">Full runs, estimate</th></tr></thead>
+      <tbody>${d.rows.map((row) => row.rel ? `<tr><td>${row.name}<small>${int(row.rel)} related, full <code>${row.job}</code> usually ${dur(row.usual)}</small></td><td class="num end">${dur(row.ran)}</td>
+        <td class="wide hide-s"><div class="pair"><i class="fill" style="--v: ${(100 * row.ran) / max}%"></i><i class="est" style="--v: ${(100 * row.full) / max}%"></i></div></td>
+        <td class="num end">${about(row.full)}</td></tr>` : `<tr><td>${row.name}</td><td class="end t2" colspan="3">No related runs</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="facts-row">${fact("info", "<b>A related run is never a pass.</b> The full check still runs before a commit.")}${fact("clock", `Their ${dur(d.ran)} is job minutes, already in the totals above.`)}</p></div>`; };
+
+// A: the band.
+const band = () => `<section class="band" aria-label="Time saved"><div class="sec-h"><div><h3 class="b">Time saved, apart from job minutes</h3>
+    <p class="sm t2">Runs that did not happen took no time, so nothing here is in the totals above.</p></div>${seg("Period for time saved")}</div>
+  <div class="tiles">${tileCI(true)}${tileRel(true)}</div></section>`;
+const panel = (body, title = `<h3>Statistics</h3>`) => `<section class="panel" aria-label="Statistics"><header class="panel-h">${title}</header><div class="panel-b">${body}</div></section>`;
+const screenA = () => `${hd()}${panel(`${filters()}${heads()}${note}<div class="two">${days14()}${table(false)}</div>${band()}`)}`;
+
+// B: lines in the cards, columns in the table.
+const apart = (key) => { const d = DATA[key];
+  return `<div class="apart"><h4>Not in these minutes</h4>
+    ${fact("workflow", `<b class="num">${runs(d.yes)}</b> of CI not run, ${about(d.saved)} at their usual length`)}
+    ${fact("list-filter", `<b class="num">${int(d.rel)} related runs</b> took ${dur(d.ran)}; the full runs would have taken ${about(d.full)} <span class="est-tag">Estimate</span>`)}</div>`; };
+const screenB = () => `${hd()}${panel(`${filters()}${heads(apart)}${note}<div class="two" style="grid-template-columns: minmax(0, 1fr) minmax(0, 2fr)">${days14()}${table(true)}</div>`)}`;
+const screenBPhone = () => panel(`<div class="heads">${head(period, apart(period))}</div>${table(true)}`);
+
+// C: a tab of its own.
+const SAVED_DAYS = [[3, 0, 0], [4, 0, 0], [5, 0, 0], [6, 0, 0], [7, 0, 0], [8, 0, 0], [9, 0, 0], [10, 0, 0], [11, 0, 0], [12, 0, 0], [13, 36, 84], [14, 54, 112], [15, 38, 92], [16, 48, 109]];
+const ANSWERS = [
+  ["14:52", "mulebox", "check", true, "These files passed <code>check</code> at 14:31, from alice-dev.", "not run, about 4m"],
+  ["13:20", "example-app", "test", false, "main moved since the pass at 12:58.", "ran, 12m 41s"],
+  ["11:47", "mulebox", "check", true, "These files passed <code>check</code> at 11:02, from alice-dev.", "not run, about 4m"],
+  ["10:05", "mulebox-drill", "check", false, "No full run of exactly these files.", "ran, 1m 34s"],
+];
+const screenC = () => { const d = DATA[period];
+  return `${hd()}${panel(`<div class="sec-h">${filters(["Project"])}${seg("Period for time saved")}</div>
+    <div class="tiles">${tileCI(false)}${tileRel(false)}</div>
+    <div class="two"><section class="sec" aria-label="Last 14 days"><div class="sec-h"><h4>Last 14 days</h4>
+        <p class="legend"><span><i class="dot c2"></i>CI not run, at usual lengths</span><span><i class="dot est"></i>Related runs, less than the full runs (estimate)</span></p></div>
+      ${chart(SAVED_DAYS, ["c2", "est"], [180, 90, 0], "Time saved per day, last 14 days")}
+      ${fact("info", "Nothing before the 13th: smart CI and related runs began then.")}</section>
+    <section class="sec" style="gap: var(--space-2)" aria-label="By project"><div class="sec-h"><h4>By project</h4></div>
+      <table class="data-table"><thead><tr><th scope="col">Project</th><th scope="col" class="wraps">CI runs not run</th><th scope="col" class="wraps">Related runs, and the full runs (estimate)</th></tr></thead>
+        <tbody>${d.rows.map((row) => `<tr><td>${row.name}</td><td>${ciCell(row)}</td><td>${relCell(row)}</td></tr>`).join("")}</tbody></table></section></div>
+    <section class="sec" style="gap: var(--space-1)" aria-label="The node's answers"><div class="sec-h"><h4>The node's answers, newest first</h4></div>
+      <ul class="answers">${ANSWERS.map(([at, project, job, yes, why, what]) => `<li><span class="num t2">${at}</span>
+        <span><b class="b">${project}</b> <code>${job}</code> <span class="ans ${yes ? "yes-c" : "t2"}">${ic(yes ? "circle-check" : "circle-minus")}${yes ? "Yes" : "No"}</span> <span class="t2">${why}</span></span>
+        <span class="num t2" style="display: inline-flex; align-items: center; gap: var(--space-2)">${what}<a href="#c" class="link" style="display: inline-flex; align-items: center">The run${ic("arrow-up-right")}</a></span></li>`).join("")}</ul>
+      <p><a href="#c" class="link">Show all ${DATA.today.asked} of today</a></p></section>`,
+    `<div class="tabs grow" role="tablist" aria-label="Statistics"><button type="button" role="tab" class="tab" aria-selected="false">Job minutes</button><button type="button" role="tab" class="tab" aria-selected="true">Time saved</button></div>`)}`; };
+
+const SCREENS = { "a": screenA, "a-band": () => panel(band()), "b": screenB, "b-phone": screenBPhone, "c": screenC };
+function draw() { for (const box of document.querySelectorAll("[data-screen]")) box.innerHTML = SCREENS[box.dataset.screen](); }
+document.addEventListener("click", (event) => {
+  const picked = event.target.closest("[data-period]");
+  if (picked) { period = picked.dataset.period; draw(); }
+});
+const root = document.documentElement, theme = document.getElementById("theme");
+const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+say();
+draw();
+</script>
+</body>
+</html>
