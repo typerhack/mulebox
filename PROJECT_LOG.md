@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.132.1 - 2026-12-16 - patch
+- roadmap: M33.12 done, seen on the deployed dashboard with a real related run beside full checks
+
 ## 1.132.0 - 2026-12-16 - minor
 - M33.12 built, the user's pick C (Fable's): a related run is marked "Related, for check" while it runs or waits and ends as "Related passed", "Related failed" or "No test reached", never the pass's green; a full run of a gate job is marked "Full gate"; a job's page writes the meaning out under its head. The dashboard's queue rows, history rows and job page carry `scope`, `narrows` and `gate` (coordinator/gate_mark.py)
 
