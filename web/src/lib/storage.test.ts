@@ -34,6 +34,12 @@ describe("a node's storage report", () => {
     expect(nextLine(report({ projects: [] }), NOW)).toBe("Nothing is due to go on its own.");
   });
 
+  it("never lists a retired project's folders, also from a measurement taken before it was retired", () => {
+    const gone = body({ retired: ["example-app"] });
+    expect(goingNext(report(), gone)).toEqual([]);
+    expect(nextLine(report(), NOW, gone)).toBe("Nothing is due to go on its own.");
+  });
+
   it("says what Run now removes, and when the node does it by itself", () => {
     const due = (more = {}) => report({ ...more, projects: [{ project: "example-app", home: 0, caches: 0, folders: [
       { folder: "a", size: 2 * GB, last_used: NOW, fate: "remove", removed_in: null, why: "gone" },

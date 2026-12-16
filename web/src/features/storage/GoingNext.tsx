@@ -6,7 +6,7 @@ import { HardDrive } from "lucide-react";
 import type { RefObject } from "react";
 
 import { ago, bytes, plural } from "../../lib/format";
-import { branchOf, fateText, goingNext, keptBranch, keptProject, type Report, type StorageBody } from "../../lib/storage";
+import { branchOf, fateText, goingNext, keptBranch, keptProject, retiredHere, type Report, type StorageBody } from "../../lib/storage";
 import { Button } from "../../ui/Button";
 import { Window } from "../../ui/Window";
 import { RowActs } from "./ProjectRows";
@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function GoingNextWindow({ node, body, report, now, opener, onKeep, onClose }: Props) {
-  const next = goingNext(report).filter((folder) => !keptProject(body, folder.project));  // a branch kept here stays, to be unkept
+  const next = goingNext(report).filter((folder) => !keptProject(body, folder.project) && !retiredHere(body, folder.project));  // a branch kept here stays, to be unkept
   const total = next.reduce((a, f) => a + f.size, 0);
   return (
     <Window title={node} icon={<HardDrive aria-hidden className="size-icon" />} opener={opener} onClose={onClose}
