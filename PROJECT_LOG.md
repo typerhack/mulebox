@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.133.3 - 2026-12-16 - patch
+- roadmap: M34.8, why a CI step was skipped (the owner's ask)
+
 ## 1.133.2 - 2026-12-16 - patch
 - a running card's output cursor is a thin teal line, not a thick blue block (the owner's ask)
 - "Full gate" and "Related, for ..." sit on the job name's line, no longer raised by their icon (the owner saw it)

@@ -721,6 +721,13 @@ Astra and Sol. Design: design.md, One full gate per change set.
       (the user): A. Built 2026-12-16 (1.131.0), with tests: coordinator/time_saved.py, the band
       and `mulebox stats`; seen in Edge against the dev server at 1432 and 390, dark and light.
       Open: the done-when (a week of real use on the deployed dashboard).
+- [ ] M34.8 Why a CI step was skipped (the owner, 2026-12-16): a GitHub run that skipped its tests
+      because the node said they had already passed shows those steps on its page only as
+      "Skipped", without why, so smart CI is invisible where it saves time. The run's page (and
+      its card or row) says it: "Skipped: passed on the node in job X", with a link to that job,
+      and a step skipped for another reason stays as today. Fable's opinion and mockups first.
+      Done when: on the deployed dashboard in Edge, a real smart-CI run's skipped steps say they
+      passed on the node and link to the job that passed.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
