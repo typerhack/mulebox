@@ -15,7 +15,7 @@ from mulebox.client import passed_commands
 from mulebox.common import gate_files
 from mulebox.common.config import load_project_config
 from mulebox.common.protocol import Message, MessageType
-from mulebox.runners import gate_helper, layout, place_bridge, place_gate
+from mulebox.runners import gate_helper, hooks, layout, place_bridge, place_gate
 
 from .test_place_parts import REPO, place_folder, request, run_hook
 
@@ -45,12 +45,12 @@ def answered(io_dir, n):
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def serve(paths, io_dir, link, project="example-app", rounds=1):
+def serve(paths, io_dir, link, project="example-app", rounds=1, **extra):
     """`rounds` looks over the folder, then the round ends."""
     waits = []
     return place_gate.serve(io_dir, meta={"caches_of": project} if project else {},
                             place="place-1", link=link, paths=paths,
-                            ended=lambda: len(waits) >= rounds, wait=waits.append)
+                            ended=lambda: len(waits) >= rounds, wait=waits.append, **extra)
 
 
 def test_a_question_for_its_project_is_asked_through_the_node(paths):
@@ -60,6 +60,17 @@ def test_a_question_for_its_project_is_asked_through_the_node(paths):
     assert serve(paths, io_dir, link) == 1
     assert link.calls[0].type is MessageType.PASSED and link.calls[0].body == GOOD
     assert answered(io_dir, 1) == {"passed": True, "why": "these files passed the full job"}
+
+
+def test_the_node_names_the_round_s_reservation_and_the_job_cannot(paths):
+    """Which row asked comes from the node, never from the question (M33.14)."""
+    _, io_dir = place_folder(paths)
+    put(io_dir, 1, GOOD)
+    put(io_dir, 2, {**GOOD, "reservation": "gh-another-job"})
+    link = Link()
+    serve(paths, io_dir, link, reservation="gh-the-round")
+    assert [c.body for c in link.calls] == [{**GOOD, "reservation": "gh-the-round"}]
+    assert answered(io_dir, 2)["passed"] is False
 
 
 def test_another_project_or_none_named_is_no_without_asking(paths):
@@ -136,24 +147,27 @@ def decide(paths, monkeypatch, job, taken_over=False):
     layout.write_meta(paths, folder, {**layout.read_meta(folder), "caches_of": "example-app"})
     monkeypatch.setattr(place_bridge, "handle", lambda *a, **k: (True, "granted", False))
     served = []
-    monkeypatch.setattr(place_gate, "serve", lambda io, **kw: served.append(kw["meta"]))
+    monkeypatch.setattr(place_gate, "serve", lambda io, **kw: served.append(kw))
     place = FakePlace(folder, paths, Link(), taken_over)
     place_bridge.decide(place, {**request(), "GITHUB_JOB": job}, io_dir, threading.Event())
-    return json.loads((io_dir / "answer.json").read_text()), served
+    return json.loads((io_dir / "answer.json").read_text()), [kw["meta"] for kw in served], served
 
 
 def test_only_a_job_let_in_as_mulebox_gate_may_ask(paths, monkeypatch):
-    said, served = decide(paths, monkeypatch, "mulebox-gate")
+    said, served, kw = decide(paths, monkeypatch, "mulebox-gate")
     assert said["ok"] is True and said[gate_files.ADMITTED] is True
     assert served == [{"repo": REPO, "actors": ["alice"], "isolated": True,
                        "caches_of": "example-app"}]
+    # The key the round's slot was reserved under (place_bridge.job_env), for which row asked.
+    assert kw[0]["reservation"] == place_bridge.job_env(
+        {**request(), "GITHUB_JOB": "mulebox-gate"}, Path("io"), "place-1")[hooks.KEY_ENV]
 
 
 def test_another_job_or_a_round_taken_over_may_not(paths, monkeypatch):
-    said, served = decide(paths, monkeypatch, "tests")
+    said, served, _ = decide(paths, monkeypatch, "tests")
     assert gate_files.ADMITTED not in said and served == []
     shutil.rmtree(paths.runners / "place-1")
-    said, served = decide(paths, monkeypatch, "mulebox-gate", taken_over=True)
+    said, served, _ = decide(paths, monkeypatch, "mulebox-gate", taken_over=True)
     assert gate_files.ADMITTED not in said and served == []
 
 

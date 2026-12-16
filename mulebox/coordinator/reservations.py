@@ -13,7 +13,7 @@ import re
 import sqlite3
 from typing import Any
 
-from mulebox.common import systems
+from mulebox.common import run_keys, systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
@@ -41,7 +41,7 @@ def project_name(repository: str) -> str:
 
 def default_key(repository: str, run_id: str, run_attempt: str, job: str, runner: str) -> str:
     """One key per GitHub job attempt on one runner, so a retried hook finds its row."""
-    return f"gh-{repository}-{run_id}-{run_attempt}-{job}-{runner}"
+    return run_keys.job_key(repository, run_id, run_attempt, job, runner)
 
 
 def create(conn: sqlite3.Connection, fields: dict[str, Any], now: float) -> dict[str, Any]:

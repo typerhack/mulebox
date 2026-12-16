@@ -55,7 +55,7 @@ def old_db(staging):
 
 def test_version_one_store_is_migrated(old_db, staging):
     with Store(old_db).open() as store:
-        assert store.schema_version() == st.SCHEMA_VERSION == 47
+        assert store.schema_version() == st.SCHEMA_VERSION == 48
         with store.read() as conn:
             assert {"kind", "pinned_worker", "runner", "run_url", "detached", "pin_side",
                     "pin_job", "pin_order", "workflow", "git_commit", "git_tree",
@@ -254,7 +254,7 @@ def test_readable_from_is_decided_with_each_new_version():
     """A new schema version decides whether the version before may still use the store: keep
     READABLE_FROM for a step that only adds (a column with a default, a table), else raise it
     to the new version, then add the pair here."""
-    decided = {40: 40, 41: 40, 42: 40, 43: 40, 44: 40, 45: 40, 46: 40, 47: 40}
+    decided = {40: 40, 41: 40, 42: 40, 43: 40, 44: 40, 45: 40, 46: 40, 47: 40, 48: 40}
     assert decided.get(st.SCHEMA_VERSION) == migrate.READABLE_FROM
 
 

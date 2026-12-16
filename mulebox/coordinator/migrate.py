@@ -102,6 +102,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   "Quiet, as usual" (common/quiet_verdicts.py, M33.13); NULL for older rows.
 - 46 -> 47: `retirements` and `retire_cleanups`, retired projects and their cleanup on each
   node (coordinator/retired.py, M33.4). Only tables: an older mulebox ignores them.
+- 47 -> 48: `gate_answers.asked_by`, the runner row that asked (gate_answers.py, M33.14); NULL
+  for older answers and from an older mulebox, which ignores the column.
 """
 
 import sqlite3
@@ -268,6 +270,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
          "ALTER TABLE gate_answers ADD COLUMN usual_s REAL"),
     45: ("ALTER TABLE job_steps ADD COLUMN max_gap_s REAL",),
     46: retired.TABLES,
+    47: ("ALTER TABLE gate_answers ADD COLUMN asked_by TEXT",),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

@@ -42,24 +42,3 @@ export function ScopeMark({ job, className }: { job: Job; className?: string }) 
     </Tip>
   );
 }
-
-// The tip written out, under a job page's head.
-export function ScopeSentence({ job }: { job: Job }) {
-  if (related(job)) {
-    const name = <code>{fullName(job)}</code>;
-    return (
-      <p className="basis-full text-sm text-ink-2">
-        <b className="font-semibold text-ink-1">Related tests only.</b>{" "}
-        {job.state === "finished"
-          ? <>The tests this change reaches ran, standing in for {name}. Not a pass of the gate: run the full <code>mulebox check</code> before this counts.</>
-          : <>It runs the tests this change reaches, standing in for {name} while the work goes on. Whatever it ends as, the gate is still the full <code>mulebox check</code>.</>}
-      </p>
-    );
-  }
-  if (!job.gate) return null;
-  return (
-    <p className="basis-full text-sm text-ink-2">
-      <b className="font-semibold text-ink-1">The full gate.</b> It runs every test. Its pass is the one that counts for these files, and the one CI asks this node about.
-    </p>
-  );
-}

@@ -852,7 +852,12 @@ work); M33.4 also asks Astra.
       owner follows a day of smart CI from History alone.
       Picked 2026-12-16 (the owner): A, Fable's (a Kind column, a row of periods with the count,
       the kind in a line under the job page's title). The column heads must line up with the
-      cells, as one grid (the mockup's did not). Open: the build, after M33.4.
+      cells, as one grid (the mockup's did not). The owner the same day: the Jobs box's waiting
+      list gets the Kind column too, in place of the inline mark. Built 2026-12-16 (1.137.0),
+      with tests: the kind of every run, the smart answer on the row that asked (schema 48), the
+      periods with their counts, the Kind columns in History and the waiting list on one grid,
+      the job page's line, `mulebox history --kind --period`; Astra's review fixed; seen in Edge
+      against the dev server's `kinds` scene. Open: the done-when.
 - [ ] M33.15 A card shows how its job ended before it leaves (the owner, 2026-12-16): when a
       running job ends, the turning ring by its title becomes the passed or failed icon with a
       short reveal, and the card holds a moment, with its result and time, before it leaves the

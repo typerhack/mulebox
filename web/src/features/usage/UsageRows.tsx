@@ -7,7 +7,7 @@ import { Archive, ArrowDownWideNarrow, CircleDashed, Cpu, Laptop, MemoryStick, S
 import type { CSSProperties, ReactNode } from "react";
 
 import { bytes, nameParts, plural } from "../../lib/format";
-import { historyHash } from "../../lib/history";
+import { AGENT_JOBS, historyHash } from "../../lib/history";
 import type { Job, Machine } from "../../lib/types";
 import { coreUnit, coresWord, memoryUnit, one, part, whyNot, sendsNoUsage, type NodeGroup, type NodeSize, type Spread,
          type UsageJob } from "../../lib/usage";
@@ -64,7 +64,7 @@ function Row({ job, node, size, version, all }: { job: UsageJob; node: string; s
     <li className="use-row">
       <div className="use-name flex min-w-0 flex-wrap items-center gap-x-2" title={ci ? "A GitHub run's job" : "An agent's job"}>
         <Icon aria-hidden className="size-icon-s flex-none text-ink-2" />
-        <a href={historyHash({ project: job.project ?? "", job: job.job ?? "", kind: job.kind })}
+        <a href={historyHash({ project: job.project ?? "", job: job.job ?? "", run_kind: ci ? "ci" : AGENT_JOBS, period: "all" })}
           className="min-w-0 font-semibold break-words no-underline hover:underline">
           {project}{name && <> <span className="font-normal text-ink-3">/</span> {name}</>}
         </a>

@@ -163,6 +163,8 @@ export interface Job {
   scope?: string | null;                     // "related": only the tests a change reaches (M33.12)
   narrows?: string | null;                   // the full job a related run stands in for
   gate?: boolean;                            // a full run of the project's gate job
+  run_kind?: RunKind;                        // what kind of run (M33.14, lib/runKinds.ts)
+  smart?: SmartAnswer[];                     // a GitHub run's answers from the node (smart CI)
   hold?: Hold | null;             // a person's hold on a node (lib/hold.ts)
   keep?: string[];                // the `keep:` entries it asked for (its page only)
   files?: FilesKept | null;       // what it kept (lib/files.ts); a row has the counts only
@@ -304,3 +306,16 @@ export interface MachineMetrics {
 }
 
 export type { Saved, SavedCi, SavedRelated, StatDay, StatRow, Stats } from "./statTypes";
+
+// What kind of run a job is (coordinator/run_kinds.py, M33.14).
+export type RunKind = "gate" | "related" | "ordinary" | "ci" | "upgrade" | "hold";
+// What the node answered a smart CI run (coordinator/smart_answers.py).
+export interface SmartAnswer {
+  passed: boolean;
+  why: string;
+  job: string;                 // the mulebox job CI asked about, such as check
+  job_id: string | null;       // the run the answer rests on
+  asked_at: number;
+  usual_s: number | null;      // that job's usual length when the node said yes
+  passed_at?: number | null;   // a yes: when the run it rests on finished
+}

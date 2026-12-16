@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import safefile
+from mulebox.common import run_keys, safefile
 from mulebox.common.errors import MuleboxError
 from mulebox.common.gate_files import ADMITTED
 from mulebox.common.log import get_logger
@@ -63,9 +63,8 @@ def job_env(request: dict[str, str], io_dir: Path, place: str) -> dict[str, str]
     """The job's values as the guard and the slot see them: the event read from the node's
     copy, the place's name, not the one-job runner's, as the runner, and a reservation key of
     this one job's own, from the one-job runner's name (hooks.KEY_ENV)."""
-    key = "-".join(["gh", *(request.get(k, "") for k in (
-        "GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB")),
-        request.get("RUNNER_NAME", "")])
+    key = run_keys.job_key(*(request.get(k, "") for k in (
+        "GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "RUNNER_NAME")))
     return {**request, "GITHUB_EVENT_PATH": str(io_dir / EVENT), "RUNNER_NAME": place,
             hooks.KEY_ENV: key}
 
@@ -118,4 +117,5 @@ def decide(place: Any, request: dict[str, str], io_dir: Path, gone: threading.Ev
     if asks:
         place_gate.serve(io_dir, meta=guard.runner_meta(place.folder) or {}, place=place.name,
                          link=place.link, paths=place.paths, wait=gone.wait,
+                         reservation=job_env(request, io_dir, place.name)[hooks.KEY_ENV],
                          ended=lambda: gone.is_set() or place.handed_over)

@@ -20,7 +20,8 @@ from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import gate_mode, reuse
-from mulebox.coordinator.gate_answers import record
+from mulebox.coordinator.gate_answers import asker, record
+from mulebox.coordinator.principal import WORKER_ROLE
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -40,7 +41,8 @@ def asked(body: dict[str, Any]) -> dict[str, Any]:
             "toolchain": v.string_map(body, "toolchain"), "env": v.string_map(body, "env"),
             "tests": {"mode": (body.get("tests") or {}).get("mode") or "auto"}
             if isinstance(body.get("tests"), (dict, type(None))) else {"mode": "auto"},
-            "run_url": (v.text(body, "run_url", None) or "")[:300] or None}
+            "run_url": (v.text(body, "run_url", None) or "")[:300] or None,
+            "reservation": (v.text(body, "reservation", None) or "")[:300] or None}
 
 
 def unverified(job: dict[str, Any]) -> str | None:
@@ -89,5 +91,6 @@ def handle(req: Request) -> Message:
                 "passed": False, "job_id": None, "mode": mode,
                 "why": f"standard CI for this project ({came}): every job runs"})
         found = answer(conn, fields, req.now)
-        record(conn, fields, found, req.now)
+        worker = req.caller.name if req.caller.role == WORKER_ROLE else None
+        record(conn, fields, found, req.now, asker(conn, fields, worker))
     return req.reply(MessageType.PASSED_OK, found)

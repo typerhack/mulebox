@@ -16,7 +16,8 @@ import { LinkButton } from "../../ui/Button";
 import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { Branch, JobId, Marks, RetiredMark, Source } from "../jobs/JobBits";
-import { ScopeMark, ScopeSentence, relatedEnd } from "../jobs/ScopeBits";
+import { relatedEnd } from "../jobs/ScopeBits";
+import { KindLine } from "./KindLine";
 import { CiSteps } from "./CiSteps";
 import { FilesPanel } from "./FilesPanel";
 import { CancelControl, SteerButtons, cancellable, said, steers } from "./JobControls";
@@ -77,9 +78,8 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
             {ci && "CI "}{project}{name && <> <span className="font-normal text-ink-3">/</span> {name}</>}
           </h1>
           <RetiredMark on={job.project_retired} />
-          <ScopeMark job={job} />
           {job.state !== "finished" && <Marks job={job} words />}
-          <ScopeSentence job={job} />
+          <KindLine job={job} />
         </div>
         {token && (
           <div role="group" aria-label="Job controls" className="flex min-w-0 flex-wrap gap-2">

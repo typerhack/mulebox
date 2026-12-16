@@ -15,6 +15,7 @@ that says how to build it; no CDN.
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -152,13 +153,17 @@ async def _history(request: web.Request) -> web.Response:
     try:
         limit = int(query.get("limit", HISTORY_DEFAULT))
         before = float(query["before"]) if query.get("before") else None
+        start, end = (float(query[name]) if query.get(name) else None for name in ("from", "to"))
+        if not all(math.isfinite(value) for value in (before, start, end) if value is not None):
+            raise ValueError("not finite")  # nan and inf parse as floats
     except ValueError:
-        raise web.HTTPBadRequest(text="limit and before must be numbers\n") from None
+        raise web.HTTPBadRequest(text="limit, before, from and to must be finite numbers\n") from None
     try:
         chosen = history_query.filters(query)
+        period = history_query.span(start, end)
     except BadRequest as exc:
         raise web.HTTPBadRequest(text=f"{exc}\n") from None
-    body = await asyncio.to_thread(request.app[keys.DATA].history, limit, before, chosen)
+    body = await asyncio.to_thread(request.app[keys.DATA].history, limit, before, chosen, period)
     return web.json_response(body)
 
 

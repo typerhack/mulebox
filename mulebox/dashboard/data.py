@@ -26,6 +26,7 @@ from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
 from mulebox.coordinator import gate_mark, history_api, pauses, retire_api, retire_checks, retired
+from mulebox.coordinator import run_kinds, smart_answers
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
@@ -88,6 +89,7 @@ class DashboardData:
             starts = estimates.for_rows(conn, order, now, self.cluster_slots)
             seen = gate_mark.gates(conn)  # related or full on the card (M33.12)
         return [{**reservation_dict(job, pos), **placement(fleet, job, now), **gate_mark.mark(job, seen),
+                 "run_kind": run_kinds.of(job, seen),  # the waiting list's Kind column (M33.14)
                  **attendance.fields(job, now, limits), **order.explain(job),
                  **node_hold.row_fields(job, now, agents.get(job["job_id"])), **files.row_hint(job),
                  # 0 is a usual length too: a run of under a second (M33.1)
@@ -197,7 +199,10 @@ class DashboardData:
             moved = progress.for_job(conn, job, rows, now, typical)
             # a GitHub job's usual length of each step, for its Steps panel (ci_steps.py)
             ci_usual = ci_steps.usual(conn, job) if job["kind"] == "runner" else None
-            marked = gate_mark.mark(job, gate_mark.gates(conn))
+            seen = gate_mark.gates(conn)
+            smart = smart_answers.for_rows(conn, [job]).get(job["job_id"])
+            marked = {**gate_mark.mark(job, seen), "run_kind": run_kinds.of(job, seen),
+                      **({"smart": smart} if smart else {})}  # what kind of run (M33.14)
             gone = retired.current(conn, job["project"]) is not None
             kept = self._kept(job, conn)
         detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
@@ -215,12 +220,13 @@ class DashboardData:
         return detail
 
     def history(self, limit: int = HISTORY_DEFAULT, before: float | None = None,
-                chosen: dict[str, str] | None = None) -> dict[str, Any]:
-        """Finished jobs matching `chosen` (history_query.filters), newest first; page with
-        `before` = the last `finished_at` seen. The first page also lists every value each
-        filter can take, the Statistics page's list (coordinator/stats.py `choices`)."""
+                chosen: dict[str, str] | None = None,
+                period: tuple[float | None, float | None] = (None, None)) -> dict[str, Any]:
+        """Finished jobs matching `chosen` (history_query.filters) in `period`, newest first;
+        page with `before` = the last `finished_at` seen. The first page also has the period's
+        counts and every value each filter can take (coordinator/history_api.py `page`)."""
         with self.store.read() as conn:
-            return history_api.page(conn, chosen or {}, before, limit)
+            return history_api.page(conn, chosen or {}, before, limit, period)
 
     def stats(self, body: dict[str, Any], now: float) -> dict[str, Any]:
         """Job minutes, as `mulebox stats` gets them (coordinator/stats_api.py)."""
