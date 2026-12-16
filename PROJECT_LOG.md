@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.132.2 - 2026-12-16 - patch
+- mockups for M33.11, one place for settings (design-system/m33/settings.html): an inventory of every setting today, then A, a flat list; B, a list that unfolds (Fable suggests); C, by what it applies to; the header's settings icon, search across categories and the pages' shortcuts, at 1432 px and 390 px, dark and light
+
 ## 1.132.1 - 2026-12-16 - patch
 - roadmap: M33.12 done, seen on the deployed dashboard with a real related run beside full checks
 
