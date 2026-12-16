@@ -737,16 +737,15 @@ Astra and Sol. Design: design.md, One full gate per change set.
       `mulebox check` of the branch, the gate job on the sealed runner got its slot 1 s after
       asking and answered "yes, these files passed the full job" 1 s into its step (65 s for
       the whole job, mostly the container and checkout); the 3.12 run was skipped, `ci done`
-      and every other check green; merged. Open: the no half (main moved with a change, the
-      3.12 run runs), seen on the next code change pushed without a full check.
-- [~] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
-      jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
-      heavy job is skipped and the PR is green; with main moved, it runs.
-      Decided 2026-12-13 (the owner): no watch-only phase; smart skips at once, a node default
-      with each project's own setting winning. Built 1.118.0: the workflow jobs in agents.md
-      (the heavy job's condition and a last confirming job). Seen 2026-12-16 on mulebox's own
-      pull request #17: the heavy 3.12 run skipped after the branch's full check, the PR green
-      (M34.4). Open: with main moved, it runs.
+      and every other check green; merged. The no half seen the same day on #18 (1.130.4, no
+      full check): "no, no full pass of exactly these files in the last 24 hours", the 3.12 run
+      ran, green. With the slots full (#17's gate job run again, a sleep job waiting): once the
+      hook asked, its slot came in 1 s and the answer was yes, but GitHub gave the job a runner
+      only 4.5 minutes after it was sent, as both of the node's isolated runners ran main's CI
+      jobs: the quick place cannot help a gate job that has no runner. Open: the owner's call
+      on that (such as a runner kept for gate jobs), then the done-when "in seconds with every
+      slot busy".
+- [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
 - [~] M34.7 Smart or standard: smart CI and related tests on by default, switched to standard (every
       CI job runs, nothing recorded, at once) by a default in node settings and per project on
       the dashboard or `mulebox gate on|off`, the project's setting winning; no workflow edit to

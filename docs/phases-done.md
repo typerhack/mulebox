@@ -2172,3 +2172,12 @@ Design: design.md, One full gate per change set.
       fresh agent with the skill alone, given a coding task, ran `mulebox check related` (its test
       picked), then the full `mulebox check` before reporting, and reported the related run only
       as related.
+- [x] M34.5 Skipping turned on: the equal heavy jobs skipped after a yes, a final confirming job,
+      jobs the gate does not cover still run. Done when: on a real PR after a train's gate, CI's
+      heavy job is skipped and the PR is green; with main moved, it runs.
+      Decided 2026-12-13 (the owner): no watch-only phase; smart skips at once, a node default
+      with each project's own setting winning. Built 1.118.0: the workflow jobs in agents.md
+      (the heavy job's condition and a last confirming job). Seen 2026-12-16 on mulebox's own
+      pull request #17: the heavy 3.12 run skipped after the branch's full check, the PR green
+      (M34.4); on #18, whose files had no full check, the gate said no and the 3.12 run ran,
+      green (the case of a moved main: other merged files). Done 2026-12-16 (1.130.5).
