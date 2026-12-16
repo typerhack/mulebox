@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.137.2 - 2026-12-16 - patch
+- an upgrade card's test stops the clock, so a slow CI runner no longer reads "31s so far" for 30 (it failed CI's web job on 1.137.1)
+
 ## 1.137.1 - 2026-12-16 - patch
 - Storage's Going next, its Run now line and the overview's project count leave retired projects out, also from a measurement the node took before they were retired (found retiring the example and drill projects on the real node)
 - roadmap: M33.4 done (99 example and drill projects retired on the real node, one brought back by a job); a duplicate M33.15 entry removed
