@@ -40,6 +40,10 @@ OWNER_ROUTE = (
     "|| 'ubuntu-24.04' }}")
 
 
+GATE_ROUTE = OWNER_ROUTE.replace("CI_RUNS_ON", "CI_GATE_RUNS_ON").replace(
+    '"mulebox-ci"', '"mulebox-gate"')  # the runner kept for the question job
+
+
 GITHUB_MACHINE = re.compile(r"(ubuntu|macos)-[\d.]+(-arm|-intel)?")
 RELEASES = {"release.yml", "binaries.yml"}
 RERUN = "ci-rerun.yml"  # the one workflow_run, held to its own rules below
@@ -61,6 +65,8 @@ def test_self_hosted_only_for_the_owners_own_runs():
             machine = job["runs-on"]
             if path.name in RELEASES or "self-hosted" not in str(machine):
                 assert all(GITHUB_MACHINE.fullmatch(m) for m in machines(job)), (path, name)
+            elif name == "mulebox-gate":
+                assert machine == GATE_ROUTE, (path, name)
             else:
                 assert machine == OWNER_ROUTE, (path, name)
 
@@ -295,7 +301,7 @@ def test_ci_asks_the_node_and_skips_only_what_its_check_covers():
     """M34.4: the question job, the 3.12 run skipped on its yes, 3.13 always, one last check."""
     jobs = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]
     gate = jobs["mulebox-gate"]  # the id the node's quick place knows (coordinator/gate_job.py)
-    assert gate["runs-on"] == OWNER_ROUTE and gate["outputs"]["passed"]
+    assert gate["runs-on"] == GATE_ROUTE and gate["outputs"]["passed"]
     assert "mulebox passed check" in gate["steps"][-1]["run"]
     assert 'echo "passed=false"' in gate["steps"][-1]["run"]  # GitHub's machines: no mulebox
     assert jobs["test"]["needs"] == "mulebox-gate"
