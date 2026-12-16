@@ -2126,6 +2126,23 @@ Open tasks in [phases.md](phases.md).
       on one line, none cut, no sideways scroll, at 1452 and in a 390-wide window; waiting rows at
       390 fold to "usually 8m 52s" and "waiting 22m 27s" with nothing overflowing.
 
+- [x] M33.11 One place for settings (the owner, 2026-12-13): settings are scattered (the order
+      rules in the Order window, storage choices on Storage, node settings in a window of their
+      own, smart CI only in the CLI), hard to find even for the owner. One settings icon in the
+      header opens one settings window laid out like the Order window (categories down the left,
+      one open on the right, one search, Save with "Unsaved changes"): Order, Nodes, Storage,
+      Smart CI, Retiring, and what else is set today, each moved there from where it is now; the
+      pages keep only shortcuts into it. Fable's opinion and mockups to pick from first. Done
+      when: on the deployed dashboard every setting of today is reached from the one icon, and
+      none is left only where it was.
+      Mockups 2026-12-16 (1.132.2): design-system/m33/settings.html, an inventory and options A
+      to C, Fable's pick B. Picked 2026-12-16 (the owner): B (a list that unfolds: Order's parts
+      and one line per node under its category), the gear in place of the Agents and Logo icons,
+      and a token for a wider window. Built 2026-12-16 (1.133.0), with tests: the
+      window, the gear, the shortcuts, one Save, the search, Astra's review fixed; seen in Edge
+      against the dev server. Open: the done-when on the deployed dashboard.
+      Seen 2026-12-16 (1.133.0) on the deployed dashboard in Edge: the gear opens every
+      category, Storage on the node with its real values. Done.
 - [x] M33.12 Related or full, on the card (the owner, 2026-12-13): a job's card, its row and its
       page say with an icon and a word whether it ran only the related tests (`scope: related`,
       M34.2) or is a full gate (a full `check`, the one that counts as a pass), so a related run
