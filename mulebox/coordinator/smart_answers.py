@@ -17,6 +17,8 @@ import sqlite3
 from collections.abc import Iterable
 from typing import Any
 
+from mulebox.coordinator import ci_steps, skip_proof
+
 
 def _marks(n: int) -> str:
     return ", ".join("?" * n)
@@ -26,7 +28,9 @@ def for_rows(conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]) -> dict[s
     """{job_id: [answer, ...]} for the GitHub runs among `rows`, each answer oldest first:
     `passed`, `why`, `job` (the mulebox job asked about), `job_id` (the run it rests on, or
     None), `asked_at`, `usual_s` (that job's usual length when the yes was given), and for a yes
-    `passed_at`, when the run it rests on finished."""
+    `passed_at`, when the run it rests on finished, and `took_s`, how long that run took (M34.8),
+    None when not known. Since 1.138 each also has `asked_in` and `skipped`, the step that asked
+    and the steps it skipped as ci_steps keys, only where proven (skip_proof.py, M34.8)."""
     urls = sorted({row["run_url"] for row in rows if row.get("kind") == "runner" and row.get("run_url")})
     if not urls:
         return {}
@@ -35,7 +39,8 @@ def for_rows(conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]) -> dict[s
                             f"AND run_url IN ({_marks(len(urls))})", urls):
         runs.setdefault(run["run_url"], []).append(run["job_id"])
     asked = conn.execute(f"SELECT a.run_url, a.job, a.passed, a.why, a.job_id, a.asked_at, a.usual_s, "
-                         f"a.asked_by, j.finished_at AS passed_at FROM gate_answers a "
+                         f"a.asked_by, j.finished_at AS passed_at, j.duration_s AS took_s "
+                         f"FROM gate_answers a "
                          f"LEFT JOIN jobs j ON j.job_id = a.job_id "
                          f"WHERE a.run_url IN ({_marks(len(urls))}) ORDER BY a.seq", urls).fetchall()
     found: dict[str, list[dict]] = {}
@@ -48,8 +53,15 @@ def for_rows(conn: sqlite3.Connection, rows: Iterable[dict[str, Any]]) -> dict[s
         found.setdefault(homes[0], []).append({
             "passed": yes, "why": answer["why"], "job": answer["job"], "job_id": answer["job_id"],
             "asked_at": answer["asked_at"], "usual_s": answer["usual_s"],
-            **({"passed_at": answer["passed_at"]} if yes else {})})
-    return found
+            **({"passed_at": answer["passed_at"], "took_s": answer["took_s"]} if yes else {})})
+    steps: dict[str, list[dict]] = {}
+    if found:
+        for row in conn.execute(f"SELECT job_id, {', '.join(ci_steps.COLUMNS)} FROM ci_steps "
+                                f"WHERE job_id IN ({_marks(len(found))}) ORDER BY job_id, seq",
+                                list(found)):
+            steps.setdefault(row["job_id"], []).append(dict(row))
+    return {job_id: skip_proof.prove(steps.get(job_id, []), answers)
+            for job_id, answers in found.items()}
 
 
 def mark(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

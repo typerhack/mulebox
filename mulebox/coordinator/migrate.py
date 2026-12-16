@@ -104,6 +104,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   node (coordinator/retired.py, M33.4). Only tables: an older mulebox ignores them.
 - 47 -> 48: `gate_answers.asked_by`, the runner row that asked (gate_answers.py, M33.14); NULL
   for older answers and from an older mulebox, which ignores the column.
+- 48 -> 49: `ci_steps.step_id`, `asks` and `condition`: a GitHub step's `id:`, whether its script
+  runs `mulebox passed`, and the `if:` it was skipped on (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores them.
 """
 
 import sqlite3
@@ -112,87 +114,10 @@ from mulebox.coordinator import ci_steps, clients, gate_answers, retired
 
 from mulebox.common.errors import MuleboxError
 
-JOB_STEPS = """
-CREATE TABLE IF NOT EXISTS job_steps (
-    job_id TEXT NOT NULL,
-    seq INTEGER NOT NULL,
-    stage TEXT NOT NULL,
-    started_at REAL NOT NULL,
-    finished_at REAL,
-    exit_code INTEGER,
-    bytes_downloaded INTEGER,
-    failing_line TEXT,
-    PRIMARY KEY (job_id, seq)
-)
-"""
-PROJECT_ORDERS = """
-CREATE TABLE IF NOT EXISTS project_orders (
-    order_id TEXT PRIMARY KEY,
-    grp TEXT NOT NULL,
-    worker TEXT NOT NULL,
-    body TEXT NOT NULL,
-    created_at REAL NOT NULL,
-    taken_at REAL,
-    done_at REAL,
-    exit_code INTEGER,
-    output TEXT
-)
-"""
-STORAGE_KEEPS = """
-CREATE TABLE IF NOT EXISTS storage_keeps (
-    project TEXT NOT NULL,
-    branch TEXT NOT NULL DEFAULT '',
-    created_at REAL NOT NULL,
-    PRIMARY KEY (project, branch)
-)
-"""
-PROJECT_BRANCHES = """
-CREATE TABLE IF NOT EXISTS project_branches (
-    project TEXT NOT NULL,
-    client TEXT NOT NULL,
-    branches TEXT NOT NULL,
-    seen_at REAL NOT NULL,
-    PRIMARY KEY (project, client)
-)
-"""
-STORAGE_SWEEPS = """
-CREATE TABLE IF NOT EXISTS storage_sweeps (
-    worker TEXT NOT NULL,
-    started REAL NOT NULL,
-    body TEXT NOT NULL,
-    PRIMARY KEY (worker, started)
-)
-"""
-SETTING_ASKS = """
-CREATE TABLE IF NOT EXISTS setting_asks (
-    ask_id TEXT PRIMARY KEY,
-    node TEXT NOT NULL,
-    setting TEXT NOT NULL,
-    value TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    project TEXT,
-    job_id TEXT,
-    client TEXT,
-    asked_at REAL NOT NULL,
-    state TEXT NOT NULL,
-    answer TEXT,
-    change_id TEXT,
-    told_at REAL
-)"""
-SETTING_CHANGES = """
-CREATE TABLE IF NOT EXISTS setting_changes (
-    change_id TEXT PRIMARY KEY,
-    node TEXT,
-    setting TEXT NOT NULL,
-    old TEXT,
-    new TEXT,
-    how TEXT NOT NULL,
-    asked TEXT,
-    by TEXT,
-    at REAL NOT NULL,
-    in_force_at REAL,
-    undo_of TEXT
-)"""
+from mulebox.coordinator.migrate_tables import (JOB_STEPS, PROJECT_BRANCHES, PROJECT_ORDERS,
+                                                 SETTING_ASKS, SETTING_CHANGES, STORAGE_KEEPS,
+                                                 STORAGE_SWEEPS)
+
 _STEPS: dict[int, tuple[str, ...]] = {
     1: (
         "ALTER TABLE jobs ADD COLUMN kind TEXT NOT NULL DEFAULT 'job'",
@@ -271,6 +196,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     45: ("ALTER TABLE job_steps ADD COLUMN max_gap_s REAL",),
     46: retired.TABLES,
     47: ("ALTER TABLE gate_answers ADD COLUMN asked_by TEXT",),
+    48: ci_steps.NEW_COLUMNS,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

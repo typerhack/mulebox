@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: why a CI step was skipped (M34.8)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Self-contained, as the other mockups: every colour, size, space, corner and duration is a
+   token of ../tokens.css or derived from one here, once. The only typed sizes are the widths
+   drawn (a job page's Steps panel of 920, a phone of 390, a lane's card of 440) and 1px hairlines. */
+:root {
+  color-scheme: light dark;
+  --hair: calc(var(--space-1) / 2);            /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));   /* 14px */
+  --icon-l: calc(var(--icon) + var(--space-1));/* 20px */
+  --ctl-s: calc(var(--space-1) * 7);           /* 28px */
+  --ctl: calc(var(--space-1) * 8);             /* 32px */
+  --page-w: calc(var(--space-7) * 34.5);       /* 1380px */
+  --steps-w: 920px;
+  --phone-w: 390px;
+  --card-w: 440px;
+  --read: 76ch;
+  --indent: calc(var(--icon) + var(--space-2)); /* under a step's name, past its icon */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-1); font: var(--text-base)/1.5 var(--font-ui); }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: var(--space-1); }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+code { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-2); }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke);
+  stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+svg.i.status { stroke-width: 1.75; }
+.c-passed { color: var(--status-passed); }
+.c-failed { color: var(--status-failed); }
+.c-cancelled { color: var(--status-cancelled); }
+.c-ink { color: var(--text-1); }
+
+/* ---------- The page of options ---------- */
+.doc { max-width: calc(var(--page-w) + var(--gutter) * 2); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); }
+.doc-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; }
+.doc h2.part { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; margin-top: var(--space-8); }
+.doc-lead { max-width: var(--read); color: var(--text-2); margin-top: var(--space-2); }
+.doc-lead b { color: var(--text-1); font-weight: 600; }
+.doc-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-3); font-size: var(--text-sm); }
+.doc-nav [aria-current] { font-weight: 600; text-decoration: none; }
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; }
+.btn:hover { background: var(--surface-3); }
+.index { display: grid; gap: var(--space-2); margin-top: var(--space-5); max-width: calc(var(--read) + 20ch); }
+.index li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.index a { font-weight: 600; }
+.index .what { color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.opt { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--border); }
+.opt-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.opt-letter { display: inline-grid; place-items: center; min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--space-1);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); font-weight: 600; }
+.opt h3 { font-size: var(--text-lg); font-weight: 600; }
+.opt-idea { flex-basis: 100%; max-width: var(--read); color: var(--text-2); }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin-top: var(--space-4);
+  max-width: calc(var(--read) + 14ch); font-size: var(--text-sm); }
+.facts dt { font-weight: 600; }
+.facts dd { color: var(--text-2); }
+.facts dd b { color: var(--text-1); font-weight: 600; }
+.say { margin-top: var(--space-7); padding: var(--space-4); border: 1px solid var(--accent); border-radius: var(--radius-l); max-width: calc(var(--read) + 14ch); }
+.say h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.say p { color: var(--text-2); margin-top: var(--space-2); }
+.say b { color: var(--text-1); font-weight: 600; }
+.shot { display: grid; gap: var(--space-2); margin-top: var(--space-5); min-width: 0; align-content: start; }
+.shot > figcaption { font-size: var(--text-sm); color: var(--text-2); max-width: var(--read); }
+.shot > figcaption b { color: var(--text-1); font-weight: 600; }
+.pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.pair > .shot { flex: 1 1 var(--phone-w); }
+.pair > .shot.narrow { flex: 0 1 var(--phone-w); }
+.pair > .shot.cardw { flex: 0 1 var(--card-w); }
+.frame { width: 100%; max-width: var(--steps-w); min-width: 0; }
+.frame.wide { max-width: var(--page-w); }
+.frame.phone { width: var(--phone-w); max-width: 100%; }
+.frame.cardw { width: var(--card-w); max-width: 100%; }
+.frame.bare { padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-l); }
+
+/* ---------- Dashboard pieces, as built ---------- */
+.panel { padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); min-width: 0; }
+.panel-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.panel-top h4 { font-size: var(--text-lg); font-weight: 600; }
+.panel-top span { font-size: var(--text-sm); color: var(--text-2); }
+.soft { font-size: var(--text-sm); color: var(--text-2); }
+.lnk { font-weight: 500; color: var(--text-1); }
+.st { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; white-space: nowrap; }
+.kind { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; white-space: nowrap; }
+.kind i { font-style: normal; font-weight: 400; color: var(--text-2); }
+.ans { display: block; font-size: var(--text-sm); color: var(--text-2); }
+.jname { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; color: var(--text-1); }
+.jname span { font-weight: 400; color: var(--text-3); }
+.br { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-2); }
+
+/* The job page's head, with today's line under the title (KindLine.tsx). */
+.jp { display: grid; gap: var(--space-2); min-width: 0; margin-bottom: var(--space-4); }
+.jp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.jp-head .st { font-size: var(--text-lg); font-weight: 600; }
+.jp-head h4 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+.jp-head h4 span { font-weight: 400; color: var(--text-3); }
+.jp-kind { display: flex; align-items: flex-start; gap: var(--space-2); max-width: var(--read); color: var(--text-2); }
+.jp-kind svg { margin-top: calc(var(--hair) + 1px); color: var(--text-1); }
+.jp-kind b { color: var(--text-1); font-weight: 600; }
+
+/* The Steps list (CiSteps.tsx): one row per step, hairlines between. */
+.steps > li { border-bottom: 1px solid var(--border); }
+.steps > li:last-child { border-bottom: 0; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: var(--ctl); padding: var(--space-1) 0; }
+.step .name { flex: 1 1 12ch; min-width: 0; overflow-wrap: anywhere; }
+.step .took { font-size: var(--text-sm); color: var(--text-2); text-align: right; }
+.step .out { font-size: var(--text-sm); color: var(--text-3); }
+.step.quiet .name { color: var(--text-2); }
+.log { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-s);
+  background: var(--surface-0); font: var(--text-xs)/1.6 var(--font-mono); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.foot { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.foot svg { margin-top: var(--hair); }
+
+/* A: the reason as a second line of each step it holds for. */
+.step .why { flex-basis: 100%; padding: 0 0 var(--space-1) var(--indent); font-size: var(--text-sm); color: var(--text-2); }
+
+/* B: one box around the steps the answer skipped. A whole box: surface step and a full border. */
+.skipbox { margin: var(--space-2) 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+.skipbox-head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.skipbox-head svg { margin-top: var(--hair); }
+.skipbox-head p { min-width: 0; color: var(--text-2); }
+.skipbox-head b { color: var(--text-1); font-weight: 600; }
+.skipbox .steps { margin-top: var(--space-2); border-top: 1px solid var(--border); }
+.skipbox .steps > li:last-child .step { padding-bottom: 0; }
+.note { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-1) 0 var(--space-2); color: var(--text-2); }
+.note svg { margin-top: var(--hair); color: var(--text-1); }
+.note b { color: var(--text-1); font-weight: 600; }
+
+/* C: the answer under the step that asked. */
+.answer { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-2) var(--indent);
+  padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+.answer dt { font-size: var(--text-sm); color: var(--text-2); }
+.answer dd { min-width: 0; color: var(--text-2); }
+.answer dd b { color: var(--text-1); font-weight: 600; }
+.step .tag { font-size: var(--text-sm); color: var(--text-2); text-align: right; }
+@container (max-width: 520px) {
+  .answer { grid-template-columns: minmax(0, 1fr); margin-left: 0; }
+  .answer dd + dt { margin-top: var(--space-2); }
+  .step .tag { flex-basis: 100%; text-align: left; padding: 0 0 var(--space-1) var(--indent); }
+}
+.cq { container-type: inline-size; }
+
+/* A running job's card once its job ended (JobCard.tsx with EndBits.tsx). */
+.card { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.card-body { display: grid; gap: var(--space-1); flex: 1 1 0; min-width: 0; }
+.card-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+.card-line.facts-line { font-size: var(--text-sm); color: var(--text-2); }
+.card-line b { color: var(--text-1); font-weight: 600; }
+.dots { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+.card-foot { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border);
+  font-size: var(--text-sm); color: var(--text-2); }
+.card-foot svg { margin-top: var(--hair); color: var(--text-1); }
+
+/* History's rows (HistoryRow with KindCell.tsx), as built in 1.137.0. */
+.ha .r { display: grid; grid-template-columns: 12ch 34ch minmax(0, 1fr) 8ch 7ch 14ch; gap: 0 var(--space-4); align-items: baseline;
+  padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.ha .r.h { font-size: var(--text-sm); color: var(--text-2); border-top: 1px solid var(--border); }
+.ha .right { text-align: right; }
+.ha .jobcell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.ha .jobcell .br svg { align-self: center; }
+.ha .took b { display: block; font-weight: 400; color: var(--text-2); }
+@container (max-width: 760px) {
+  .ha .r.h { display: none; }
+  .ha .r { grid-template-columns: minmax(0, 1fr) max-content; gap: var(--space-1) var(--space-3); }
+  .ha .jobcell, .ha .kindcell { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Why a CI step was skipped</h1>
+      <p class="doc-lead">M34.8. With smart CI a GitHub run asks the node whether exactly its files already passed the full gate there; on a yes its test steps are skipped. Since 1.137.0 the line under the job page's title and History's Kind cell say so for the run as a whole. <b>The Steps list still says only "Skipped", and the card in the Jobs box says nothing.</b> Three ways to say it in the Steps list, each drawn for a yes, a no and an older run with no answer kept; then the card and History's row.</p>
+      <nav class="doc-nav" aria-label="M34 mockups"><a href="smart-ci.html">Smart or standard</a><a href="time-saved.html">M34.6 Time saved</a><a href="skipped-why.html" aria-current="page">M34.8 Why a step was skipped</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, each skipped step says why</a> <span class="what">A second line under every step the answer skipped, with the link.</span></li>
+    <li><a href="#b">B, one box around the skipped steps</a> <span class="what">The reason once, on a box that holds those steps and what they usually take.</span></li>
+    <li><a href="#c">C, the answer under the step that asked</a> <span class="pick">Fable's pick</span><span class="what">What was asked, what the node said and what followed, where it happened; skipped steps point to it in three words.</span></li>
+    <li><a href="#card">The card: 1, a line among its facts</a> <span class="pick">Fable's pick</span><span class="what">or 2, a foot across the card.</span></li>
+    <li><a href="#row">History's row: the time saved beside what it took</a> <span class="pick">Fable's pick</span></li>
+  </ul>
+
+  <p class="doc-lead"><b>The same in all three.</b> A skipped step keeps today's grey circle and never turns green: it did not run. A step skipped for another reason (here "Upload coverage", which runs only after a failure) stays exactly as today. A run whose answer the node does not have says nothing more than today.</p>
+  <p class="doc-lead"><b>What the node must know first.</b> Which skipped steps the answer caused: the runner's diary gives a step's result, not its <code>if:</code>. Two honest ways: read the condition from the runner's own log where it names the answer (<code>passed</code>), or count only steps skipped after a yes in the job that asked, and say "after the node's answer" where it is the second. And in the workflow docs/agents.md gives, the heavy steps are a job of their own (<code>test</code>), which GitHub skips whole: it never reaches the node, so it has no page here. Only C says something useful in that case, on the <code>mulebox-gate</code> job's page.</p>
+
+  <h2 class="part">The Steps list on the run's page</h2>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>Each skipped step says why</h3>
+      <p class="opt-idea">Every step the answer skipped gets a second line: "Skipped: passed on the node in job 7F3K2A", the words History already uses, with what the step usually takes at the right. The list stays a flat list.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Answers the question on the very row where it is asked.</b> The smallest build: one line in CiSteps.tsx.</dd>
+      <dt>Cost</dt><dd>The same sentence and link three or more times; the saved time is not added up here (the line under the title has it); a no has no row to sit on, so it goes on the step that asked, as a different shape. Claims the reason per step, so the node must be sure per step.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>The node said yes.</b> The job's page with today's head, at the Steps panel's width.</figcaption><div class="frame cq" data-s="a" data-case="yes" data-head></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>The node said no</b>, phone 390.</figcaption><div class="frame phone cq" data-s="a" data-case="no"></div></figure>
+      <figure class="shot narrow"><figcaption><b>An older run, no answer kept</b>, phone 390: as today.</figcaption><div class="frame phone cq" data-s="a" data-case="old"></div></figure>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>One box around the skipped steps</h3>
+      <p class="opt-idea">The steps the answer skipped sit together in one box inside the list. Its head says it once: how many, why, the job with its link, and what was saved. Inside, each step shows what it usually takes.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Makes smart CI the loudest thing on the page, and shows the saved time as a sum of the steps under it.</b></dd>
+      <dt>Cost</dt><dd>The list is no longer one flat list; skipped steps that are not next to each other need two boxes, each repeating the head; a no has no box, so it becomes a plain line above the list. The largest change to the list, and the same per-step certainty as A.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>The node said yes.</b></figcaption><div class="frame cq" data-s="b" data-case="yes" data-head></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>The node said no</b>, phone 390.</figcaption><div class="frame phone cq" data-s="b" data-case="no"></div></figure>
+      <figure class="shot narrow"><figcaption><b>The node said yes</b>, phone 390.</figcaption><div class="frame phone cq" data-s="b" data-case="yes"></div></figure>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>The answer under the step that asked</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">The step that ran <code>mulebox passed</code> opens with the node's answer under it: what was asked, what the node said (with the job, when it passed and how long it took), and what followed. The steps it skipped say "Skipped: passed on the node" at the right, no link, as the answer is two rows up.</p></div>
+    <dl class="facts">
+      <dt>What it does</dt><dd><b>Tells it in the order it happened: asked, answered, skipped.</b> Yes and no have the same place and shape, so "ran in full" is as clear as "skipped". The link and the saved time are said once.</dd>
+      <dt>Cost</dt><dd>The node must name the step that asked (it knows which step was on when the question came). A reader who looks only at "Test" reads three words and must look up for the job; on a phone those words drop under the name.</dd>
+      <dt>Also</dt><dd>Works when the skipped steps are a GitHub job of their own that never reaches the node: the answer on the <code>mulebox-gate</code> job's page says the jobs that wait on it are skipped on GitHub.</dd>
+    </dl>
+    <figure class="shot"><figcaption><b>The node said yes.</b></figcaption><div class="frame cq" data-s="c" data-case="yes" data-head></div></figure>
+    <div class="pair">
+      <figure class="shot narrow"><figcaption><b>The node said no</b>, phone 390.</figcaption><div class="frame phone cq" data-s="c" data-case="no"></div></figure>
+      <figure class="shot narrow"><figcaption><b>The node said yes</b>, phone 390.</figcaption><div class="frame phone cq" data-s="c" data-case="yes"></div></figure>
+    </div>
+    <div class="pair">
+      <figure class="shot"><figcaption><b>The gate as a job of its own</b> (the workflow in docs/agents.md): <code>test</code> is skipped on GitHub and never comes here, so this page is the only place to say it.</figcaption><div class="frame cq" data-s="c" data-case="gate"></div></figure>
+      <figure class="shot narrow"><figcaption><b>An older run, no answer kept</b>, phone 390: as today.</figcaption><div class="frame phone cq" data-s="c" data-case="old"></div></figure>
+    </div>
+  </section>
+
+  <h2 class="part" id="card">The card in the Jobs box</h2>
+  <p class="doc-lead">A run that skips lasts seconds, so its card is seen mostly as it ends and holds for 5 s (M33.15). Both variants show that moment. A run that ran in full, or one with no answer, keeps today's card.</p>
+  <div class="pair">
+    <figure class="shot cardw"><figcaption><b>1, a line among its facts</b> <span class="pick">Fable's pick</span> One short line with the link, where the output line was while it ran.</figcaption><div class="frame cardw" data-card="1"></div></figure>
+    <figure class="shot cardw"><figcaption><b>2, a foot across the card</b>. The place the verdicts use ("Quiet, as usual", "Looks stuck"), with the saved time.</figcaption><div class="frame cardw" data-card="2"></div></figure>
+  </div>
+
+  <h2 class="part" id="row">History's row</h2>
+  <p class="doc-lead">The Kind cell already says "Skipped: passed on the node in job 7F3K2A" (1.137.0). One addition, drawn in the first row: the time saved beside what the run took. The second row ran in full, the third is an older run with no answer: both as today.</p>
+  <figure class="shot"><figcaption><b>History, three CI runs</b> <span class="pick">Fable's pick</span></figcaption><div class="frame wide cq" data-row></div></figure>
+
+  <div class="say">
+    <h2>What I suggest <span class="pick">Fable's pick</span></h2>
+    <p><b>Steps: option C.</b> The reason a step was skipped is one event, the node's answer, and C puts it where it happened and says it once, with the job, its time and what was saved. A no reads the same way, which A and B cannot do well, and it is the only option that still works when the heavy steps are a GitHub job of their own. It also asks the least certainty per step: the three words on a skipped row can be dropped for a step the node is unsure of, and the answer still stands.</p>
+    <p><b>Card: variant 1.</b> The foot is where a card says a job may not be working; a skip is good news and a short fact, so it belongs with the facts. <b>History: add the time saved</b> beside "Took": it is the number that shows smart CI working, and the node already sends it (<code>usual_s</code>).</p>
+    <p>Worth taking from B if the owner likes it: what each skipped step usually takes, at the right of its row, in C too. It is drawn that way.</p>
+  </div>
+</div>
+
+<script>
+// Icons are Lucide's own paths (outline).
+const ICONS = {
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "workflow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "circle-check": "<circle cx='12' cy='12' r='10'/><path d='m9 12 2 2 4-4'/>",
+  "circle-x": "<circle cx='12' cy='12' r='10'/><path d='m15 9-6 6'/><path d='m9 9 6 6'/>",
+  "circle-minus": "<circle cx='12' cy='12' r='10'/><path d='M8 12h8'/>",
+  "clock": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "git-branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "ellipsis": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+};
+const icon = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const STATE = { passed: ["circle-check", "c-passed", "Passed"], failed: ["circle-x", "c-failed", "Failed"], skipped: ["circle-minus", "c-cancelled", "Skipped"] };
+const mark = (state) => { const [i, c, w] = STATE[state]; return `<span role="img" aria-label="${w}" title="${w}">${icon(i, "status " + c)}</span>`; };
+const JOB = `<a class="lnk" href="#">job 7F3K2A</a>`;
+
+// One job of the workflow "ci". `by`: skipped because of the node's answer; `ask`: the step that asked.
+const ASK_OUT = { yes: "$ mulebox passed check\nexample-app: these files passed check on build-1 in job 7F3K2A, at 14:47.\npassed=true",
+  no: "$ mulebox passed check\nexample-app: no full pass of exactly these files in the last 24 hours.\npassed=false" };
+const stepsOf = (kase) => {
+  const yes = kase !== "no";
+  const heavy = (name, took, usual) => (yes ? { name, state: "skipped", by: kase === "yes", usual } : { name, state: "passed", took });
+  if (kase === "gate") return [{ name: "Set up job", state: "passed", took: "2s" }, { name: "Checkout", state: "passed", took: "4s" },
+    { name: "Ask the node", state: "passed", took: "1s", ask: true }, { name: "Complete job", state: "passed", took: "1s" }];
+  return [
+    { name: "Set up job", state: "passed", took: "2s" },
+    { name: "Checkout", state: "passed", took: "4s" },
+    { name: "Ask the node", state: "passed", took: "1s", ask: true },
+    heavy("Install", "44s", "41s"), heavy("Test", "5m 09s", "5m 02s"), heavy("Lint", "21s", "22s"),
+    { name: "Upload coverage", state: "skipped" },
+    { name: "Complete job", state: "passed", took: "1s" },
+  ];
+};
+const usually = (s) => (s.by && s.usual ? `<span class="took num" title="What this step usually takes">usually ${s.usual}</span>` : "");
+const plain = (s, extra = "", open = "") => `<li><div class="step${s.state === "skipped" ? " quiet" : ""}">${mark(s.state)}<span class="name">${s.name}</span>${s.ask ? '<span class="out">output</span>' : ""}${extra}<span class="took num">${s.took ?? ""}</span></div>${open}</li>`;
+const log = (kase) => `<pre class="log">${ASK_OUT[kase === "no" ? "no" : "yes"]}</pre>`;
+
+const LIST = {
+  // A: a second line on each step the answer skipped; a no on the step that asked.
+  a: (kase) => stepsOf(kase).map((s) => {
+    if (s.by) return `<li><div class="step quiet">${mark("skipped")}<span class="name">${s.name}</span>${usually(s)}<span class="why">Skipped: passed on the node in ${JOB}</span></div></li>`;
+    if (s.ask && kase === "no") return `<li><div class="step">${mark("passed")}<span class="name">${s.name}</span><span class="out">output</span><span class="took num">${s.took}</span><span class="why">The node had no pass of these files, so the steps below ran.</span></div></li>`;
+    return plain(s);
+  }).join(""),
+  // B: the skipped steps in one box; a no as a line above the list.
+  b: (kase) => {
+    const all = stepsOf(kase), by = all.filter((s) => s.by);
+    const box = by.length ? `<li><div class="skipbox"><div class="skipbox-head">${icon("shield-check", "c-ink")}
+      <p><b>3 steps skipped: these files had already passed on the node.</b> The full gate ran them in ${JOB} at 14:47 and took 6m 12s. About 6m saved.</p></div>
+      <ol class="steps">${by.map((s) => `<li><div class="step quiet">${mark("skipped")}<span class="name">${s.name}</span>${usually(s)}</div></li>`).join("")}</ol></div></li>` : "";
+    let done = false;
+    return all.map((s) => { if (!s.by) return plain(s); if (done) return ""; done = true; return box; }).join("");
+  },
+  // C: the answer under the step that asked; three words on the steps it skipped.
+  c: (kase) => stepsOf(kase).map((s) => {
+    if (s.ask && kase !== "old") return plain(s, "", `${log(kase)}<dl class="answer">${ANSWER[kase]}</dl>`);
+    if (s.by) return `<li><div class="step quiet">${mark("skipped")}<span class="name">${s.name}</span><span class="tag">Skipped: passed on the node<span class="num">, usually ${s.usual}</span></span></div></li>`;
+    return plain(s);
+  }).join(""),
+};
+const ASKED = "<dt>Asked</dt><dd>Has <code>check</code> already passed on this node for exactly these files?</dd>";
+const ANSWER = {
+  yes: `${ASKED}<dt>The node said</dt><dd><b>Yes.</b> The full gate passed them in ${JOB} at 14:47. It took 6m 12s.</dd>
+    <dt>So</dt><dd>Install, Test and Lint were skipped. <b>About 6m saved.</b></dd>`,
+  no: `${ASKED}<dt>The node said</dt><dd><b>No.</b> It had no pass of these files in the last 24 hours.</dd>
+    <dt>So</dt><dd>The steps below ran in full.</dd>`,
+  gate: `${ASKED}<dt>The node said</dt><dd><b>Yes.</b> The full gate passed them in ${JOB} at 14:47. It took 6m 12s.</dd>
+    <dt>So</dt><dd>The jobs that wait on this answer are skipped on GitHub and never come to this node. <b>About 6m saved.</b></dd>`,
+};
+const NOTE_B = `<p class="note">${icon("workflow")}<span><b>Ran in full.</b> The node had no pass of these files, so nothing was skipped.</span></p>`;
+
+// The job page's head with today's line under the title (KindLine.tsx, 1.137.0).
+const head = `<div class="jp"><div class="jp-head"><span class="st">${icon("circle-check", "l status c-passed")}Passed</span><h4>CI example-app <span>/</span> check</h4></div>
+  <p class="jp-kind">${icon("workflow")}<span><b>CI run, smart: skipped.</b> It asked the node, and these files had already passed the full gate in ${JOB} at 14:47. Its test steps were skipped, about 6m saved.</span></p></div>`;
+const FOOT = `<p class="foot">${icon("clock", "s")}<span>The runner hands over a step's output in blocks, or when the step ends. GitHub has every line.</span></p>`;
+for (const box of document.querySelectorAll("[data-s]")) {
+  const { s, case: kase } = box.dataset;
+  box.innerHTML = `${"head" in box.dataset ? head : ""}<div class="panel"><div class="panel-top"><h4>Steps</h4><span>Ended. <a href="#">Full log as text</a></span></div>
+    ${s === "b" && kase === "no" ? NOTE_B : ""}<ol class="steps">${LIST[s](kase)}</ol>${FOOT}</div>`;
+}
+
+// The card as its job ends (the mark drawn, the words said).
+const cardTop = `${icon("circle-check", "l status c-passed")}<div class="card-body">
+  <span class="card-line"><a class="jname" href="#">CI example-app <span>/</span> check</a></span>
+  <span class="card-line"><span class="br">${icon("git-branch", "s")}<code>chore/ci-smart-gate</code></span><code>K2M9QD</code></span>
+  <span class="card-line facts-line"><span>CI, ci</span><b>Passed</b><span class="num">in 9s, usually 6m</span></span>`;
+const dots = `<span class="dots" role="img" aria-label="More">${icon("ellipsis")}</span>`;
+const CARD = {
+  1: `<article class="card">${cardTop}<span class="card-line facts-line"><span>Tests skipped: passed on the node in ${JOB}</span></span></div>${dots}</article>`,
+  2: `<article class="card">${cardTop}</div>${dots}<p class="card-foot">${icon("shield-check", "s")}<span>Tests skipped: these files passed on the node in ${JOB}. About 6m saved.</span></p></article>`,
+};
+for (const box of document.querySelectorAll("[data-card]")) box.innerHTML = CARD[box.dataset.card];
+
+// History: a skip with the time saved, a run in full, an older run.
+const ROWS = [
+  { st: "passed", more: "smart", ans: `Skipped: passed on the node in ${JOB}`, br: "chore/ci-smart-gate", id: "K2M9QD", end: "14:52", took: "9s", saved: "saved about 6m" },
+  { st: "failed", more: "smart", ans: "Ran in full: the node had no pass of these files", br: "fix/upload-guards", id: "G0A711", end: "13:40", took: "6m 31s" },
+  { st: "passed", br: "main", id: "D7R2MN", end: "9 Dec", took: "6m 04s" },
+];
+const state = (st) => { const [i, c, w] = STATE[st]; return `<span class="st">${icon(i, "s status " + c)}${w}</span>`; };
+document.querySelector("[data-row]").innerHTML = `<div class="panel ha"><div class="panel-top"><h4>History</h4><span>3 shown</span></div>
+  <ol><li class="r h"><span>Result</span><span>Kind</span><span>Job</span><span class="right">Ended</span><span class="right">Took</span><span></span></li>
+  ${ROWS.map((r) => `<li class="r">${state(r.st)}
+    <div class="kindcell"><span class="kind">${icon("workflow", "s")}<span>CI run${r.more ? `<i>, ${r.more}</i>` : ""}</span></span>${r.ans ? `<span class="ans">${r.ans}</span>` : ""}</div>
+    <div class="jobcell"><a class="jname" href="#">CI example-app <span>/</span> check</a><span class="br">${icon("git-branch", "s")}<code>${r.br}</code></span><code>${r.id}</code></div>
+    <span class="soft num right">${r.end}</span><span class="soft num right took">${r.took}</span><span class="soft num">${r.saved ?? ""}</span></li>`).join("")}</ol></div>`;
+
+const root = document.documentElement, theme = document.getElementById("theme");
+const say = () => { theme.textContent = root.dataset.theme === "dark" ? "Light theme" : "Dark theme"; };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; say(); });
+say();
+</script>
+</body>
+</html>

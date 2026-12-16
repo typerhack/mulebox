@@ -46,7 +46,7 @@ function heldJob(running: Job, done: Job): Job {
   const doing = running.doing ? { ...running.doing, cpu_pct: 0, progress: null, download: null } : running.doing;
   return { ...running, state: done.state, outcome: done.outcome, shown_state: done.shown_state, exit_code: done.exit_code,
            duration_s: done.duration_s ?? running.elapsed_s, finished_at: done.finished_at, section: "recent",
-           doing, question: null, looks: null, paused: false, boost: false };
+           doing, question: null, looks: null, paused: false, boost: false, smart: done.smart ?? running.smart };
 }
 
 // A card goes when an agent job or a GitHub run leaves `running` and shows up in `recent`. Holds,
