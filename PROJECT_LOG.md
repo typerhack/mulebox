@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.137.3 - 2026-12-16 - patch
+- roadmap: M16.12 `once` seen on the node; M16.14 drilled (a boost never crosses user.slice and system.slice) and decided (a slice per job, the owner's pick B); M23.14's trial (a warm copy fetches nothing)
+
 ## 1.137.2 - 2026-12-16 - patch
 - an upgrade card's test stops the clock, so a slow CI runner no longer reads "31s so far" for 30 (it failed CI's web job on 1.137.1)
 
