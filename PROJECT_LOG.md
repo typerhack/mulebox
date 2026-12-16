@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.131.1 - 2026-12-16 - patch
+- time saved, seen on the real node: the yes answers given before 1.131.0 kept no usual length and read "about 0s"; they now take the job's usual length today, and a total with no length known says so in words (`mulebox stats`, the band)
+
 ## 1.131.0 - 2026-12-16 - minor
 - M34.6 built, the user's pick A (Fable's): Statistics gain a band under the job minutes, "Time saved, apart from job minutes", with CI runs not run (each yes once per GitHub run and job, at the usual length kept on the answer) and related runs beside an estimate of the full runs they stood in for, by project, with its own Today or All time switch; `mulebox stats` says the same; never summed, nor added to job minutes
 - schema 45: `jobs.narrows` (the full job a related run stands in for, sent by the client) and `gate_answers.usual_s`; the `stats` reply gains `saved` (coordinator/time_saved.py)

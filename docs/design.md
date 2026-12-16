@@ -988,7 +988,8 @@ design-system/m34/time-saved.html): a band under the job minutes, after a rule, 
 project, and the same lines in `mulebox stats`. Settled in the build: a yes is trusted as a skip
 (the node does not ask GitHub afterwards), counted once per GitHub run and job, at the usual
 length of the node job that passed, kept on the answer when it is given (`gate_answers.usual_s`),
-so old days do not move; a yes with no usual length is counted with no time. A related run names
+so old days do not move (an answer from before 1.131.0 kept none and takes the usual length
+today); a yes with no usual length at all is counted with no time. A related run names
 the full job it stands in for (`jobs.narrows`, sent by the client); the estimate is that job's
 usual length today, and a related run from an older client, or whose full job has no history, gets
 none. Only the Project filter applies. The two are never summed, nor added to job minutes.
