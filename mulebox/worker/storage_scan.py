@@ -18,6 +18,7 @@ import shutil
 from typing import Any
 
 from mulebox.common.tree_size import sizes
+from mulebox.runners.mirror import BASE as MIRRORS
 from mulebox.worker import project_disk, slim
 from mulebox.worker.docker import Docker, DockerError
 from mulebox.worker.paths import NodePaths
@@ -62,7 +63,11 @@ def measure(paths: NodePaths) -> tuple[list[Folder], dict[str, Any]]:
         projects.setdefault(folder.name, {"home": 0, "caches": 0})["caches"] = cache_each[folder]
     shared = {"toolchains": cache_each[tools], "browsers": cache_each[browsers],
               "caches_other": cache_total - sum(cache_each.values())}
-    for name, root in (("runners", paths.runners), ("staging", paths.staging), ("jobs", paths.jobs)):
+    copies = paths.runners / MIRRORS  # isolated runners' checkout copies (M23.14), apart
+    runners, inside = sizes(paths.runners, [copies], seen) if paths.runners.is_dir() else (0, {})
+    shared["checkout_copies"] = inside.get(copies, 0)
+    shared["runners"] = runners - shared["checkout_copies"]
+    for name, root in (("staging", paths.staging), ("jobs", paths.jobs)):
         shared[name] = sizes(root, (), seen)[0] if root.is_dir() else 0
     return folders, {"projects": projects, "shared": shared}
 
@@ -94,6 +99,7 @@ def where(paths: NodePaths) -> dict[str, str]:
     return {"projects": str(paths.projects), "packages": str(paths.cache / "packages"),
             "toolchains": str(paths.toolchains_dir()), "browsers": str(paths.browsers_dir()),
             "caches_other": str(paths.cache), "runners": str(paths.runners),
+            "checkout_copies": str(paths.runners / MIRRORS),
             "staging": str(paths.staging), "jobs": str(paths.jobs)}
 
 

@@ -77,7 +77,7 @@ export function parts(report: Report): Part[] {
     { key: "folders", label: "Branch folders", size: sum(report.projects.map((p) => foldersSize(p) + p.home)) },
     { key: "caches", label: "Package caches", size: sum(report.projects.map((p) => p.caches)) + shared("caches_other") },
     { key: "tools", label: "Toolchains and browsers", size: shared("toolchains") + shared("browsers") },
-    { key: "runners", label: "GitHub runners", size: shared("runners") },
+    { key: "runners", label: "GitHub runners", size: shared("runners") + shared("checkout_copies") },
     { key: "other", label: "Uploads and job folders", size: shared("staging") + shared("jobs") },
   ];
 }

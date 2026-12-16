@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { boostedLittle, freeCores, outputView } from "../../lib/output";
+import { boostedLittle, freeCores, outputView, usingText } from "../../lib/output";
 import type { Doing, Job, Machine } from "../../lib/types";
 import { machinesStore } from "../../state/live";
 import { TipProvider } from "../../ui/Tip";
@@ -32,14 +32,31 @@ describe("the output view", () => {
     expect(outputView({ last_line: "x", output_at: 10 }, 5)?.ago).toBe("0s ago");
   });
 
-  it("calls a boost using little only with a core free beside it", () => {
+  it("reads a boost using what it asks from its wait for a core, under 10%", () => {
+    expect(boostedLittle(true, 2, 0, 8, 40)).toEqual({ waited: 2 });
+    expect(boostedLittle(true, 9.9, null, 8, 40)).toEqual({ waited: 9.9 });
+    expect(boostedLittle(true, 10, 4, 8, 40)).toBeNull();  // short of CPU, whatever is free
+    expect(boostedLittle(false, 0, 4, 8, 40)).toBeNull();
+    expect(usingText({ waited: 0.4 })).toBe("never waited for a core in the last 10 s");
+    expect(usingText({ waited: 3.2 })).toBe("waited for a core 3% of the last 10 s");
+  });
+
+  it("says nothing without the node's cores or a reading of the job's CPU", () => {
+    expect(boostedLittle(true, 2, 4, null, 40)).toBeNull();
+    expect(boostedLittle(true, 2, 4, 0, 40)).toBeNull();
+    expect(boostedLittle(true, 2, 4, 8, null)).toBeNull();  // its first sample
+    expect(boostedLittle(true, 2, 4, 8, 0)).toEqual({ waited: 2 });
+  });
+
+  it("falls back to a core free beside it from a worker that reads no wait", () => {
     expect(freeCores(8, 50)).toBe(4);
     expect(freeCores(8, null)).toBeNull();
     expect(freeCores(10, 90)).toBe(1);
-    expect(boostedLittle(true, 4)).toBe(true);
-    expect(boostedLittle(true, 0.5)).toBe(false);
-    expect(boostedLittle(false, 4)).toBe(false);
-    expect(boostedLittle(true, null)).toBe(false);
+    expect(boostedLittle(true, undefined, 4, 8, 40)).toEqual({ free: 4 });
+    expect(boostedLittle(true, null, 0.5, 8, 40)).toBeNull();
+    expect(boostedLittle(false, null, 4, 8, 40)).toBeNull();
+    expect(boostedLittle(true, null, null, 8, 40)).toBeNull();
+    expect(usingText({ free: 4 })).toBe("with cores free beside it");
   });
 });
 
@@ -75,6 +92,19 @@ describe("a card's Output row", () => {
     cleanup();
     node(95);
     card({ stage: "command", cpu_pct: 40, last_line: "ok 1", output_at: now() - 1 }, { boost: true });
+    expect(screen.queryByText("Boosted, using what it asks")).toBeNull();
+  });
+
+  it("says it from the job's own wait for a core, even on a busy node", () => {
+    node(95);
+    card({ stage: "command", cpu_pct: 40, cpu_waiting_pct: 0.3, last_line: "ok 1", output_at: now() - 1 },
+         { boost: true });
+    expect(screen.getByText("Boosted, using what it asks")).toBeTruthy();
+    expect(screen.getByText(/never waited for a core in the last 10 s/)).toBeTruthy();
+    cleanup();
+    node(20);
+    card({ stage: "command", cpu_pct: 40, cpu_waiting_pct: 35, last_line: "ok 1", output_at: now() - 1 },
+         { boost: true });
     expect(screen.queryByText("Boosted, using what it asks")).toBeNull();
   });
 });

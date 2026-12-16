@@ -2,14 +2,14 @@
 // docs/design-system/m33/live-card.html): under Cores, in the meters' three columns, "Output",
 // the last line it printed and how long ago, counting up once a second. A fresh line has a
 // cursor blinking after it; a quiet one dims, unless the card's foot says its quiet is fine
-// (a calm verdict, M33.13). A boosted job using little while its node has
-// cores free says so above it, so a low figure is not read as a boost doing nothing (M16.14).
+// (a calm verdict, M33.13). A boosted job not short of CPU (its tasks rarely wait for a core,
+// lib/output.ts) says so above it, so a low figure is not read as a boost doing nothing (M16.14).
 
 import { Zap } from "lucide-react";
 
 import { coresText } from "../../lib/doing";
 import { isCalm } from "../../lib/looks";
-import { boostedLittle, freeCores, outputView } from "../../lib/output";
+import { boostedLittle, freeCores, outputView, usingText } from "../../lib/output";
 import { progressView } from "../../lib/progress";
 import type { Job } from "../../lib/types";
 import { useMachines, useNodeNow } from "../../state/live";
@@ -23,14 +23,15 @@ export function OutputRow({ job, cores }: { job: Job; cores: number | null | und
   const doing = job.doing;
   if (!doing || progressView(doing.progress, doing.stage)) return null;
   const view = outputView(doing, now, calm);
-  const little = boostedLittle(job.boost, freeCores(cores, machine?.cpu_pct));
+  const little = boostedLittle(job.boost, doing.cpu_waiting_pct, freeCores(cores, machine?.cpu_pct),
+                               cores, doing.cpu_pct);
   return (
     <>
       {little && (
         <p className="progress-src text-sm text-ink-2">
           <Zap aria-hidden className="mt-hair size-icon-s" />
           <span className="min-w-0 break-words"><b className="font-semibold text-ink-1">Boosted, using what it asks</b>{" "}
-            <span className="num">{coresText(doing.cpu_pct)} of {cores} cores</span>, with cores free beside it</span>
+            <span className="num">{coresText(doing.cpu_pct)} of {cores} cores</span>, {usingText(little)}</span>
         </p>
       )}
       {view && (

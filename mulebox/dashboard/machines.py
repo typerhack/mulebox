@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.common.status import left_mark
+from mulebox.common.view_marks import left_mark
 from mulebox.coordinator import health, node_hold, sizes
 from mulebox.coordinator.workers import OFFLINE_AFTER_S, disk_total, is_dev, is_online
 

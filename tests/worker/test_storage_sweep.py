@@ -76,6 +76,19 @@ def test_measure_counts_a_hard_linked_file_once_across_folders(paths, send):
     assert {f.folder for f in folders} == {first.name, second.name}
 
 
+def test_checkout_copies_are_their_own_part_beside_the_runners(paths):
+    runner = paths.runners / "place-1"
+    runner.mkdir(parents=True)
+    (runner / "container.log").write_bytes(b"x" * 1000)
+    copy = paths.runners / "_mirrors" / "example-org" / "example-app.git" / "objects"
+    copy.mkdir(parents=True)
+    (copy / "pack.pack").write_bytes(b"y" * 7000)
+    _, held = storage_scan.measure(paths)
+    assert held["shared"]["checkout_copies"] == 7000
+    assert held["shared"]["runners"] == 1000
+    assert storage_scan.where(paths)["checkout_copies"] == str(paths.runners / "_mirrors")
+
+
 def test_docker_totals_are_read_from_docker_system_df():
     class Fake:
         def lines(self, *args, **kwargs):

@@ -19,6 +19,20 @@ def test_cpu_is_unknown_first_then_the_share_of_a_core_since_the_last_reading():
     assert meter.cpu_pct("job-1", "build-1-app", 120.0) is None  # unreadable: unknown, not 0
 
 
+def test_the_wait_for_a_core_is_kept_per_run_and_never_summed_as_cpu():
+    used = iter([{"runner": 10.0, runner_meter.WAITING: 50.0},
+                 {"runner": 11.0, runner_meter.WAITING: 2.0}, {"runner": 12.0}])
+    meter = RunnerMeter(read=lambda runner: next(used))
+    meter.cpu_pct("job-1", "build-1-app", 0.0)
+    assert meter.waiting_pct("job-1") == 50.0
+    assert meter.cpu_pct("job-1", "build-1-app", 10.0) == 10.0
+    assert meter.waiting_pct("job-1") == 2.0
+    meter.cpu_pct("job-1", "build-1-app", 20.0)
+    assert meter.waiting_pct("job-1") is None  # an older reading is not carried on
+    meter.forget(set())
+    assert meter.waiting_pct("job-1") is None
+
+
 def test_containers_count_from_their_second_reading_and_a_gone_one_adds_nothing():
     used = iter([{"runner": 10.0, "db": 100.0},
                  {"runner": 11.0, "db": 160.0, "api": 500.0},  # api just seen: not yet counted

@@ -6,7 +6,9 @@ node's answer there (place_bridge.py: the guard, then the build slot). Allowed: 
 the job goes on. Refused, or no answer: it writes the reason to the job process's stderr, so
 GitHub shows it, and kills that process (`Runner.Worker`), as a failed hook alone would let
 `if: always()` steps run (guard.py). Even then the job never leaves its container. A job GitHub
-cancelled while it waited is let end, as on the host (layout.CANCELLED_EXIT).
+cancelled while it waited is let end, as on the host (layout.CANCELLED_EXIT). Told the node's
+copy of the repository is not to be used (`copy_off`, mirror_use.py), it points the job's git
+at an empty object folder instead, through `$GITHUB_ENV`.
 
 The scripts are written into the place's `hooks` folder, mounted read-only, each time a
 container starts, so an upgrade of mulebox reaches the next job. So is the helper a
@@ -28,6 +30,8 @@ from mulebox.worker.paths import NodePaths
 REQUEST = "request.json"
 ANSWER = "answer.json"
 EVENT = "event.json"
+COPY_OFF = "copy_off"  # the answer's word to turn the node's copy off for this job (M23.14)
+NO_COPY = "/tmp/mulebox-no-copy/objects"  # an empty object folder: git uses no copy, warns not
 CLOCK = gh_clock.note(None)  # GitHub's time limit counts this wait (M16.12)
 WAIT_S = 6 * 3600  # the node's own slot wait gives up before this (hooks.DEFAULT_TIMEOUT_MIN)
 
@@ -69,6 +73,13 @@ if answer.get("ok") is True:
         try:  # `mulebox passed`, for the mulebox-gate job (gate_helper.py)
             with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as fh:
                 fh.write("{HOOKS_MOUNT}/{HELPER}/bin\\n")
+        except OSError:
+            pass
+    if answer.get("{COPY_OFF}") is True and os.environ.get("GITHUB_ENV"):
+        try:  # the node's copy is not to be trusted for this job: an empty one in its place
+            os.makedirs("{NO_COPY}", exist_ok=True)
+            with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+                fh.write("GIT_ALTERNATE_OBJECT_DIRECTORIES={NO_COPY}\\n")
         except OSError:
             pass
     sys.exit(0)

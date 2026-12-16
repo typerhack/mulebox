@@ -269,6 +269,39 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   says "there is no Docker here to give them back" or "giving them back failed", the user removes
   the files on the node.
 
+### An isolated runner's checkout is slow, or its hook says the node's copy `is not used for this job`
+- **What you see**: on an isolated runner, `actions/checkout` downloads the whole repository
+  again (minutes on a slow line), and the job's hook printed `mulebox: the node has no copy of
+  <repo> yet` or `mulebox: the node's copy of <repo> is not used for this job (...)`.
+- **Why**: the node keeps one copy of the repository for its checkouts (github-runners.md, A
+  checkout that fetches only what changed). There is none yet: the worker makes it in the
+  background after the runner is added, one full download that can take a while on a slow line,
+  and tries again after 10 minutes, an hour, then every 6 hours when it fails. Or the node's
+  fetch of the job's commit failed, or had not ended 45 s after the job got its slot and was
+  stopped (a large push on a slow line), or a private repository's token could not be had from
+  the node's `gh`, or the copy held the commit without all of it (then it is made again). The
+  line names why. The job's checkout fetches what the copy lacks (all of it when the copy was
+  broken and turned off); it never fails for it.
+- **Confirm**: `mulebox runner mirror list` on the node shows the copy as `ready`, or not;
+  `mulebox service logs worker` says why a copy was not made (`copy of <repo> not made`). For a
+  private repository, `gh auth status` on the node.
+- **Fix**: none for the first job of a new runner. A copy that keeps failing (a broken one, or
+  history rewritten by a force push): `mulebox runner mirror reset <runner>`, and the worker makes
+  it again. For a private repository, `gh auth login` on the node as the repository's admin.
+- **Who**: the owner of the node.
+
+### `error: unable to normalize alternate object path: /mulebox-mirror/objects` in a job's git
+- **What you see**: every git command of a job on an isolated runner prints that line.
+- **Why**: the job's container was given `GIT_ALTERNATE_OBJECT_DIRECTORIES` with no copy mounted
+  at `/mulebox-mirror`. mulebox sets the variable only together with the copy, so a workflow that
+  sets it itself, or a step that unmounts or hides the folder, brings this; git still works, it
+  only warns.
+- **Confirm**: the job's environment (`env` in a step) and whether `/mulebox-mirror/objects`
+  exists in the container.
+- **Fix**: do not set `GIT_ALTERNATE_OBJECT_DIRECTORIES` in the workflow; if it comes from
+  mulebox, file an issue with the job's log.
+- **Who**: the workflow's author, or mulebox's maintainers.
+
 ### A GitHub run is cancelled while it waited for a build slot, or `GitHub's time limit counts this wait`
 - **What you see**: on GitHub, "The job running on runner ... has exceeded the maximum execution
   time of 30 minutes" on a run whose log shows `mulebox: waiting for a build slot (position N)`;

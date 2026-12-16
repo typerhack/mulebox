@@ -332,9 +332,12 @@ Drawn in the specimen, in both themes:
   (PHPUnit's, Pest's or pytest's dots, perhaps with a count) is never the Output line: the
   worker counts the dots, and while only dots come it sends no line, so the row is hidden and
   an older line never takes their age; the count line above says what they mean, "About 120 tests passed so far, counted from the
-  runner's dots" (M33.13). A boosted job whose node has a core free
-  says above it, with the zap: "Boosted, using what it asks", its cores of the node's, "with
-  cores free beside it" (`web/src/features/jobs/OutputRow.tsx`).
+  runner's dots" (M33.13). A boosted job that is not short of CPU (its tasks waited for a
+  core under 10% of the last 10 s, the kernel's CPU pressure, M16.14) says above it, with the
+  zap: "Boosted, using what it asks", its cores of the node's, and "never waited for a core in
+  the last 10 s" or "waited for a core 3% of the last 10 s"; from a worker that does not read
+  the pressure, "with cores free beside it" when its node has a core free. Said only with the
+  node's cores known and a reading of the job's own CPU (`web/src/features/jobs/OutputRow.tsx`).
 - Warning strip (amber) and danger strip (red), each with its fix.
 - Notices in one place (the user's picks, 2026-12-11, of
   [design-system/m33/notices.html](design-system/m33/notices.html): a panel from a mark, two marks

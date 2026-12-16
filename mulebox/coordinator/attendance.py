@@ -36,7 +36,7 @@ from mulebox.coordinator.store import Store
 _IDLE_KEY, _MAX_KEY, _STUCK_KEY = "unattended_idle_s", "unattended_max_s", "stuck_after_s"
 _RUNNING = (JobState.STARTING, JobState.RUNNING)
 _REPORTED = ("output_idle_s", "idle_s", "compute_idle_s", "job_cpu_pct", "io_kib_s", "cpu_pct",
-             "net_kib_s", "last_line")
+             "net_kib_s", "last_line", "cpu_waiting_pct")  # older workers send no waiting (M16.14)
 LIMITS_BY_COORDINATOR = "coordinator"  # in claim_ok: the worker sets no runtime limit of its own
 
 
@@ -131,8 +131,12 @@ def status_fields(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
                   typical: dict[str, Any] | None = None) -> dict[str, Any]:
     """What a `status` reply adds."""
     running = job["state"] in _RUNNING
+    found = activity(job, rows, now, progress) if running else None
+    if found is not None:  # where the node's CPU went (worker/cpu_split.py, M16.14): a drill's
+        split = (job["activity"] or {}).get("cpu_split")  # to read; null off Linux, never sent on
+        found["cpu_split"] = split if isinstance(split, dict) else None
     return {"question": question(job, now, limits),
-            "activity": activity(job, rows, now, progress) if running else None,
+            "activity": found,
             "looks": looks(job, rows, now, limits, typical, progress) if running else None}
 
 
