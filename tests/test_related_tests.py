@@ -21,6 +21,7 @@ FILES = {
     "tests/test_docs.py": "",
     "tests/test_release_notes.py": "ROOT / 'tools' / 'release_notes.py'\n",
     "tests/test_version_source.py": "ROOT / 'VERSION'\n",
+    "tests/test_line_counts.py": "for path in (ROOT / \"web\" / \"src\").rglob('*.ts'):\n",
 }
 
 
@@ -67,7 +68,7 @@ def test_version_reaches_no_test(root):
 
 
 @pytest.mark.parametrize("path", ["mulebox/client/untested.py", "mulebox/client/__init__.py",
-                                  "web/src/App.tsx"])
+                                  "mulebox/client/skill/unnamed.txt", "pyproject.toml"])
 def test_what_no_test_reaches_runs_the_whole_suite(root, path):
     chosen, why = related.pick([path], root)
     assert chosen is None and path in why and "whole suite" in why
@@ -92,3 +93,15 @@ def test_main_hands_the_picked_files_to_pytest(root, monkeypatch):
     monkeypatch.setattr(related.os, "execv", lambda program, argv: seen.append(argv))
     related.main(["tools/release_notes.py"])
     assert seen == [[*related.PYTEST, "tests/test_release_notes.py"]]
+
+
+def test_a_dashboard_file_runs_only_the_tests_that_read_its_folders(root):
+    assert related.pick(["web/src/features/jobs/JobCard.tsx"], root)[0] == ["tests/test_line_counts.py"]
+
+
+def test_a_file_whose_folders_no_test_reads_reaches_none(root):
+    assert related.pick(["crates/mulebox-relay/src/lib.rs"], root) == ([], "no test reaches the changed files, so none ran")
+
+
+def test_a_mockup_runs_the_tests_that_read_docs(root):
+    assert related.pick(["docs/design-system/m34/skipped-why.html"], root)[0] == ["tests/client/test_errors.py"]
