@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.133.5 - 2026-12-16 - patch
+- mockups for M33.13, a quiet job that is working says so, and the owner's pick (a verdict on the card's foot; no progress dots as output)
+
 ## 1.133.4 - 2026-12-16 - patch
 - roadmap: M33.13, a quiet job that is working says so (the owner's ask); the rejected mockups of an output signal removed
 

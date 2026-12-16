@@ -845,6 +845,11 @@ work); M33.4 also asks Sol.
       opinions taken (2026-12-16); mockups of both places (the card's foot with the verdicts, or a
       line under Output) first. Done when: on the deployed dashboard in Edge a real quiet stage
       says why it is fine, and a really stuck job still says "Looks stuck".
+      Mockups 2026-12-16 (1.133.5): design-system/m33/quiet-working.html, Fable's pick 1. Picked
+      the same day (the owner): 1, a verdict on the card's foot ("Quiet, as usual", "Quiet, still
+      working"). And a line of a runner's progress dots is never shown as the Output line (the
+      owner: not wanted at all); the card says what the dots mean instead ("About 120 tests
+      passed so far"). Open: the build.
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores
