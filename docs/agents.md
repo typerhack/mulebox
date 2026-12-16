@@ -466,7 +466,10 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   fingerprints the checkout with mulebox's own code and asks through its round's folder, and the
   node answers only for the project the owner named for that runner (`mulebox runner caches
   <runner> --project <project>`, which on an isolated runner names the project and nothing
-  more). With no project named, the answer is no, saying that command.
+  more). With no project named, the answer is no, saying that command. Give the gate job an
+  isolated runner of its own (a label only it asks for, such as `mulebox-gate`): the node's
+  quick place orders jobs that have a runner, so a gate job waiting for one behind the same
+  push's heavy jobs waits minutes (seen 2026-12-16).
 - Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
   deploy) keep no condition and always run. A pull request checks out the branch merged with
   today's main, so a moved main gives other files and the answer no.

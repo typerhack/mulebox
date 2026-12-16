@@ -39,7 +39,10 @@ Isolated runners (`--isolated`, for public repositories) already make a new runn
 container of their own, and keep their own way. Their `mulebox-gate` job asks the node whether
 its files passed (agents.md, CI asks the node) once the owner names the runner's project:
 `mulebox runner caches <runner> --project <project>`. On an isolated runner that names the
-project only; its containers never get a cache folder of the node.
+project only; its containers never get a cache folder of the node. Keep one isolated runner
+for that job alone (`mulebox runner register --isolated --name <repo>-gate --labels
+mulebox-gate`, and `runs-on` with that label in the gate job), so the question never waits for
+a runner behind the push's heavy jobs.
 
 ### `listen`
 

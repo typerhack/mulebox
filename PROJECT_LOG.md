@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.6 - 2026-12-16 - patch
+- mulebox's own gate job runs on an isolated runner kept for it (label `mulebox-gate`, `CI_GATE_RUNS_ON` to move it; the owner's choice), as it waited 4.5 minutes for one of the two shared runners behind the same push's heavy jobs; agents.md and github-runners.md advise the same for any project
+
 ## 1.130.5 - 2026-12-16 - patch
 - roadmap: M34.5 done (#17 skipped the 3.12 run after a full check, #18 without one ran it); M34.4's drill with the slots full: the slot came in 1 s, but the gate job waited 4.5 minutes for one of the node's two isolated runners, both busy with main's CI
 

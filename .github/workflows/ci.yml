@@ -54,12 +54,14 @@ jobs:
     # slot busy. On GitHub's machines (a fork, another account) there is no mulebox: the answer
     # is no and everything runs. `mulebox passed` always exits 0; any doubt is a no.
     name: mulebox gate
-    # The owner's own runs on the node's isolated runner, every other run on GitHub's machines.
+    # The owner's own runs on the node's isolated runner kept for this job (label mulebox-gate),
+    # so the question never waits for a runner behind the heavy jobs; every other run on
+    # GitHub's machines. `CI_GATE_RUNS_ON` moves it, as CI_RUNS_ON moves the others.
     runs-on: >-
       ${{ github.triggering_actor == github.repository_owner
       && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository)
-      && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
+      && fromJSON(vars.CI_GATE_RUNS_ON || '["self-hosted","Linux","X64","mulebox-gate"]')
       || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
