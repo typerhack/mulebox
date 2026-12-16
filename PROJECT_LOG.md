@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.130.8 - 2026-12-16 - patch
+- roadmap: M34.7 done: an agent with the skill alone reported smart CI and switched mulebox to standard on its own, leaving smart to the user's yes; on the dashboard the switch showed with its maker, a gate run said no in standard (the 3.12 run ran) and yes once switched back (skipped)
+
 ## 1.130.7 - 2026-12-16 - patch
 - roadmap: M34.4 done; on #19 with both slots full the gate job got its own runner in 26 s, its slot in 1 s and the yes 20 s later
 
