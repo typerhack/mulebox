@@ -16,19 +16,19 @@
   .space-bar > .held { width: var(--p-held); background: var(--meter-fill); }
   .space-bar[data-level="warn"] > .held { background: var(--status-warning); }
   .space-bar > .now { left: calc(var(--p-limit) - 1px); width: var(--spacing-hair); background: var(--text-1); }
-  .space-bar > .tell { left: var(--p-tell); width: 0; border-left: var(--spacing-hair) dotted var(--text-1); }
+  .space-bar > .tell { left: var(--p-tell); width: var(--spacing-hair); background-image: repeating-linear-gradient(to bottom, var(--text-1) 0 var(--spacing-hair), transparent var(--spacing-hair) var(--space-1)); }
   .space-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
   .space-key > li { display: inline-flex; align-items: center; gap: var(--space-2); }
   .swatch.held { background: var(--meter-fill); }
   .swatch.held[data-level="warn"] { background: var(--status-warning); }
   .swatch.more { border-color: var(--accent); }
   .swatch.line { width: var(--spacing-hair); border: 0; border-radius: 0; background: var(--text-1); }
-  .swatch.dots { width: 0; border: 0; border-left: var(--spacing-hair) dotted var(--text-1); border-radius: 0; }
+  .swatch.dots { width: var(--spacing-hair); border: 0; border-radius: 0; background-image: repeating-linear-gradient(to bottom, var(--text-1) 0 var(--spacing-hair), transparent var(--spacing-hair) var(--space-1)); }
   .space-facts { display: grid; gap: var(--space-2) var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--border);
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--spacing-col-s)), 1fr)); }
 
-  /* The agent's own words, set off by a line. */
-  .ask-why { margin: 0; padding-left: var(--space-3); border-left: var(--spacing-hair) solid var(--border-strong); max-width: var(--spacing-read); }
+  /* The agent's own words, set apart on a quiet surface. */
+  .ask-why { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); max-width: var(--spacing-read); }
   .ask-why > cite { display: block; margin-top: var(--space-1); color: var(--text-2); font-size: var(--text-sm); font-style: normal; }
 
   /* A settings history entry: its icon, what happened, when. In a narrow box the time goes under. */

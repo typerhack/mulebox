@@ -823,7 +823,7 @@ work); M33.4 also asks Sol.
       line (the owner's ask, 2026-12-13; 1.119.3).
 - [x] M33.7 A waterfall's time axis says each time once (2026-12-10, 1.98.3)
 - [x] M33.8 Two layout bugs from the first look at 1.109.0 (2026-12-12, 1.109.6)
-- [ ] M33.11 One place for settings (the owner, 2026-12-13): settings are scattered (the order
+- [~] M33.11 One place for settings (the owner, 2026-12-13): settings are scattered (the order
       rules in the Order window, storage choices on Storage, node settings in a window of their
       own, smart CI only in the CLI), hard to find even for the owner. One settings icon in the
       header opens one settings window laid out like the Order window (categories down the left,
@@ -832,6 +832,10 @@ work); M33.4 also asks Sol.
       pages keep only shortcuts into it. Fable's opinion and mockups to pick from first. Done
       when: on the deployed dashboard every setting of today is reached from the one icon, and
       none is left only where it was.
+      Mockups 2026-12-16 (1.132.2): design-system/m33/settings.html, an inventory and options A
+      to C, Fable's pick B. Picked 2026-12-16 (the owner): B (a list that unfolds: Order's parts
+      and one line per node under its category), the gear in place of the Agents and Logo icons,
+      and a token for a wider window. Open: the build.
 - [x] M33.12 Related or full, on the card (2026-12-16, 1.132.0)
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with

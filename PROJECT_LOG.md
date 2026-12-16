@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.132.3 - 2026-12-16 - patch
+- no stripe on one side of a box (the owner's strict rule): the Order window's chosen category, the picked machine, an agent's quoted reason and the Quick jobs settings lose their side bars and show by their whole box; Storage's and the space bar's marks are drawn as thin filled marks; `npm run lint` refuses a one-sided stripe; the rule in design-system.md, and the stripes taken out of the mockups
+- roadmap: M33.11's mockups and the owner's picks (B, the gear in place of the Agents and Logo icons, a wider window token)
+
 ## 1.132.2 - 2026-12-16 - patch
 - mockups for M33.11, one place for settings (design-system/m33/settings.html): an inventory of every setting today, then A, a flat list; B, a list that unfolds (Fable suggests); C, by what it applies to; the header's settings icon, search across categories and the pages' shortcuts, at 1432 px and 390 px, dark and light
 

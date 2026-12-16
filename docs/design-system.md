@@ -533,6 +533,12 @@ Do not:
 - No shadows on panels or cards.
 - No second accent. If something needs to shout, it is a status.
 - No color, size, radius or duration typed into a component: only tokens.
+- No stripe on one side of a box, ever (the owner, 2026-12-16: it reads as generated filler).
+  No accent, status or thick border on one side of an item, card, quote or group, and no bar
+  drawn beside it with `::before`. A chosen item shows as chosen by its whole box: a surface
+  step, a full ring and a heavier word. Only a plain 1px divider in `--border` between two
+  areas (a list beside its pane, two lanes) is allowed. A mark inside a chart (a tick, a
+  limit) is drawn as a thin filled mark, not as a border. `npm run lint` refuses a stripe.
 
 ## Open before building
 
