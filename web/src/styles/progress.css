@@ -20,8 +20,8 @@
   .output-last { display: flex; min-width: 0; align-items: baseline; color: var(--text-1); }
   .output-last > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .output-last.old { color: var(--text-3); }
-  .output-cursor { flex: none; display: inline-block; width: 0.6em; height: 1.1em; margin-left: var(--space-1);
-    align-self: flex-end; background: var(--status-running);
+  .output-cursor { flex: none; display: inline-block; width: var(--spacing-hair); height: 1em; margin-left: var(--space-1);
+    align-self: flex-end; background: var(--accent);
     animation: output-blink calc(var(--dur-base) * 6) steps(2, jump-none) infinite; }
   .output-ago { text-align: right; font-weight: 500; }
   .output-ago.old { color: var(--text-2); font-weight: 400; }
