@@ -7,6 +7,9 @@ settings (`npm_config_cache`, `COMPOSER_CACHE_DIR`, ...) and `MULEBOX_CACHE_<TOO
 workflow's compose file. They go in the runner's `.env`, which the runner reads when its
 service starts, so the service is restarted; a runner with a job running is left alone.
 
+On an isolated runner (place.py) it only names the project, which its `mulebox-gate` job may
+ask about (place_gate.py, M34.4): its containers never get a folder of the node.
+
 Sharing means CI writes into the cache the gate reads. That is the point, and it is why only a
 runner the user names gets it: a runner that builds pull requests from forks must not
 (docs/install.md, Security model).
@@ -40,15 +43,18 @@ def share(m: Machine, name: str, project: str | None, tools: Sequence[str] = ())
     folder = layout.runner_dir(m.paths, name)
     if not folder.is_dir():
         raise RunnerUsageError(f"no runner {name} on this machine; see `mulebox runner list`")
+    if project is not None and not NAME_RE.fullmatch(project):
+        raise RunnerUsageError(f"{project!r} is not a project name as in .mulebox.yml")
+    meta = layout.read_meta(folder)
+    if meta.get("isolated"):  # its containers get no cache of the node: only whose it is
+        layout.write_meta(m.paths, folder, {**meta, "caches_of": project})
+        return {}
     if layout.is_busy(folder):
         raise RunnerUsageError(f"runner {name} has a job running; try again when it is idle")
     env: dict[str, str] = {}
     if project is not None:
-        if not NAME_RE.fullmatch(project):
-            raise RunnerUsageError(f"{project!r} is not a project name as in .mulebox.yml")
         env = caches.for_job(m.paths, project, check_tools(tools)).env
     layout.set_env(m.paths, folder, env, drop=_OWN)
-    meta = layout.read_meta(folder)
     layout.write_meta(m.paths, folder, {**meta, "caches_of": project})
     try:
         if runner_mode.of(meta) == runner_mode.LISTEN:  # `jit` and `once` keep it stopped

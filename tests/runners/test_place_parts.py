@@ -182,7 +182,7 @@ def test_bridge_reserves_under_the_place_name(paths):
     assert seen[0]["MULEBOX_RESERVATION_KEY"].endswith("-place-1-abcd")
 
 
-def run_hook(tmp_path, answer):
+def run_hook(tmp_path, answer, extra=None):
     """The container's hook script, run here with its io folder moved under tmp_path."""
     io_dir = tmp_path / "io"
     io_dir.mkdir()
@@ -196,7 +196,7 @@ def run_hook(tmp_path, answer):
     script.write_text(place_hook.STARTED_PY.replace(place_hook.IO_MOUNT, str(io_dir))
                       .replace('"Runner.Worker"', '"no-such-worker"'))
     env = {"PATH": os.environ.get("PATH", ""), "GITHUB_ACTOR": "alice", "SECRET": "x",
-           "GITHUB_EVENT_PATH": str(event)}
+           "GITHUB_EVENT_PATH": str(event), **(extra or {})}
     proc = subprocess.run([sys.executable, str(script)], env=env, capture_output=True,
                           text=True, timeout=30)
     return proc, io_dir

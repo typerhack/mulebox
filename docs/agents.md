@@ -460,9 +460,13 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   error means CI runs as before. `--json` prints the answer. `!cancelled()` on the heavy job
   keeps that true when the gate job itself fails (a runner with no mulebox): it runs in full.
 - On the node's runner, mulebox is on the job's PATH (the started hook adds `~/.mulebox/bin`,
-  1.122.5) and asks through the node's own link, as no client config is there. Not yet on an
-  isolated runner (a container with no mulebox inside): there the answer is always no, and
-  every job runs.
+  1.122.5) and asks through the node's own link, as no client config is there. On an isolated
+  runner (a sealed container, 1.130.0) the same step works: once the node lets the job in as
+  `mulebox-gate`, the hook puts a read-only `mulebox` that knows only `passed` on its PATH; it
+  fingerprints the checkout with mulebox's own code and asks through its round's folder, and the
+  node answers only for the project the owner named for that runner (`mulebox runner caches
+  <runner> --project <project>`, which on an isolated runner names the project and nothing
+  more). With no project named, the answer is no, saying that command.
 - Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
   deploy) keep no condition and always run. A pull request checks out the branch merged with
   today's main, so a moved main gives other files and the answer no.
