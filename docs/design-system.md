@@ -205,7 +205,9 @@ One radius per level, stepped by size:
   outweighs a decoration. Sizes 14, 16, 18 and 20.
 - An icon alone always has a tooltip and an accessible name.
 - Job states: running `loader-circle`, queued `clock`, passed `circle-check`, failed `circle-x`,
-  cancelled `ban`. Marks: frozen `snowflake`, paused `pause`, boosted `zap`. Alerts: warning
+  cancelled `ban`. Marks: frozen `snowflake`, paused `pause`, boosted `zap`, a
+  related run `list-filter`, a full gate `shield-check`. A related run's ends: passed
+  `list-checks` and no test reached `list-minus`, both in ink, never the pass's green. Alerts: warning
   `triangle-alert`, danger `octagon-alert`. Menus: `ellipsis` (three dots). Move in line:
   `chevrons-up`, `chevron-up`, `chevron-down`, `chevrons-down`. Copy: `copy`, then `check` for a
   moment once copied. Usage: cores `cpu`, memory `memory-stick`, a gap in the measurements
@@ -506,6 +508,14 @@ Drawn in the specimen, in both themes:
   soft with an outline and the word "Estimate"). A related run is said never to be a pass. Its
   own Today or All time switch. In code: `web/src/features/stats/SavedBand.tsx`,
   `web/src/styles/saved.css`.
+- Related or full (M33.12, option C of
+  [design-system/m33/related-full.html](design-system/m33/related-full.html)): beside a job's
+  name, an icon and a word in ink, with a tip: "Related, for `check`" on a related run until it
+  ends, "Full gate" on a full run of a gate job (one CI asks about, or one a related run stands in
+  for) throughout. A related run that ended says it in its result: "Related passed" and "No test
+  reached" in ink, "Related failed" with the failed circle. On a job's page the tip is written out
+  under the head. Jobs that are neither get no mark. In code:
+  `web/src/features/jobs/ScopeBits.tsx`, `mulebox/coordinator/gate_mark.py`.
 
 ## Rules
 

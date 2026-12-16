@@ -43,7 +43,7 @@ def asked(body: dict[str, Any]) -> dict[str, Any]:
             "run_url": (v.text(body, "run_url", None) or "")[:300] or None}
 
 
-def _verified(job: dict[str, Any]) -> str | None:
+def unverified(job: dict[str, Any]) -> str | None:
     """Why this run of the same files is not a verified full pass, or None when it is."""
     if job.get("scope") or job.get("from_stage") or (job.get("tests") or {}).get("fewer"):
         return "it was a partial run (related, from a stage, or with fewer tests)"
@@ -71,7 +71,7 @@ def answer(conn: sqlite3.Connection, fields: dict[str, Any], now: float) -> dict
                     "job_id": job["job_id"]}
         if job["outcome"] != Outcome.PASSED:
             continue  # cancelled, stopped: no verdict
-        why = _verified(job)
+        why = unverified(job)
         if why is not None:
             return {"passed": False, "why": f"the latest pass of these files does not count: "
                                             f"{why}", "job_id": job["job_id"]}

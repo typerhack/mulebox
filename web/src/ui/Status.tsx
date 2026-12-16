@@ -3,7 +3,7 @@
 // icon stands alone and the word is its tooltip.
 
 import { Ban, Bed, Circle, CircleCheck, CircleHelp, CircleMinus, CirclePause, CircleX, Clock, FlaskConical, Hand, Hourglass,
-         LoaderCircle, PowerOff, TriangleAlert, type LucideIcon } from "lucide-react";
+         ListChecks, ListMinus, LoaderCircle, PowerOff, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { stateText } from "../lib/format";
 import { cx } from "./cx";
@@ -32,6 +32,10 @@ const LOOKS: Record<string, Look> = {
   warning: WARN,  // a node that holds back one part  // its own check fails: it takes no job
   paused: { Icon: CirclePause, tone: "text-queued" },
   stuck: { Icon: CircleHelp, tone: "text-queued" },
+  // A related run's own ends (M33.12): never the pass's green, as it is not a pass of the gate.
+  related_passed: { Icon: ListChecks, tone: "text-ink-1" },
+  related_failed: { Icon: CircleX, tone: "text-failed" },
+  unreached: { Icon: ListMinus, tone: "text-ink-1" },
 };
 const UNKNOWN: Look = { Icon: Circle, tone: "text-queued" };
 const SIZES = { s: "size-icon-s", m: "size-icon", l: "size-icon-m", xl: "size-icon-l" };

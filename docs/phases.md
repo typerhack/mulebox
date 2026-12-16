@@ -840,6 +840,9 @@ work); M33.4 also asks Sol.
       apart at a glance, in the Jobs box and on their pages.
       Mockups 2026-12-16 (1.131.2): design-system/m33/related-full.html, options A to C, Fable's
       pick C (a mark while it runs or waits, then a result of its own for a related run).
+      Picked 2026-12-16 (the user): C. Built 2026-12-16 (1.132.0), with tests: gate_mark.py, the
+      mark, the related ends and the page's sentence; seen in Edge against the dev server. Open:
+      the done-when on the deployed dashboard.
 - [ ] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
       job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
       output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores

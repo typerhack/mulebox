@@ -8,6 +8,7 @@ import { testsView } from "../../lib/tests";
 import type { Job } from "../../lib/types";
 import { Status } from "../../ui/Status";
 import { Branch, Elapsed, JobId, JobName, Source } from "./JobBits";
+import { ScopeMark, relatedEnd, scopeTip } from "./ScopeBits";
 import { FileCount } from "./FilesBits";
 import { TestCount, TestsWhy } from "./TestsBits";
 
@@ -24,12 +25,13 @@ const UPGRADE_WORDS: Record<string, string> = { passed: "Upgraded", failed: "Not
 const wordOf = (job: Job) => (job.kind === "upgrade" && job.job !== "restart" ? UPGRADE_WORDS[stateOf(job)] : undefined);
 
 export function DoneRow({ job, last }: { job: Job; last: "machine" | "finished" }) {
-  const reason = why(job), tests = testsView(job);
+  const reason = why(job), tests = testsView(job), end = relatedEnd(job);
   return (
     <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-line py-2">
-      <Status state={stateOf(job)} word={wordOf(job)} className="min-w-col-s self-center max-touch:min-w-0" />
+      <Status state={end?.state ?? stateOf(job)} word={end?.word ?? wordOf(job)} tip={end ? scopeTip(job) : undefined}
+        className="min-w-col-s self-center max-touch:min-w-0" />
       <div className="flex min-w-0 flex-1 basis-col-l flex-wrap items-baseline gap-x-3">
-        <JobName job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
+        <JobName job={job} /><ScopeMark job={job} /><Branch name={branchOf(job)} /><JobId job={job} />
         <Source job={job} className="text-sm text-ink-2" />
         {reason && <span className="basis-full text-sm break-words text-ink-2">{reason}</span>}
         <TestsWhy view={tests} />

@@ -21,6 +21,7 @@ import { Meter } from "../../ui/Meter";
 import { cx } from "../../ui/cx";
 import { Status } from "../../ui/Status";
 import { Branch, Elapsed, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
+import { ScopeMark } from "./ScopeBits";
 import { DownloadMeter } from "./DownloadMeter";
 import { DragHandle, useDrag } from "./DragOrder";
 import { HoldRow } from "./HoldBits";
@@ -44,7 +45,7 @@ export function JobCard({ job, cores, total }: { job: Job; cores: number | null 
         iconOnly still={frozen || unheard}
         size="l" className="mt-px" />
       <div className="job-body grid min-w-0 flex-1 gap-1">
-        <JobName job={job} />
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"><JobName job={job} /><ScopeMark job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"><Branch name={job.branch} /><JobId job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
           <Source job={job} />
@@ -150,7 +151,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
           : <Status state={stateOf(job)} iconOnly />}
       </span>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-        <JobName job={job} /><Branch name={job.branch} /><Source job={job} className="text-sm text-ink-2" />
+        <JobName job={job} /><ScopeMark job={job} /><Branch name={job.branch} /><Source job={job} className="text-sm text-ink-2" />
         <BackInLine job={job} />
         {held && <Held job={job} />}
         {reason && <Reason text={reason} paused={paused} />}
