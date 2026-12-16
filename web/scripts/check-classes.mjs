@@ -7,8 +7,10 @@
 //     `text-[..]`, `rounded-[..]`;
 //   - a colour literal (`#1c9c8f`, `rgb(...)`, `hsl(...)`).
 // In stylesheets other than theme.css (the one file that maps tokens to names):
-//   - a colour literal, and any px length other than the 1px and 2px of hairlines and the
-//     accent line.
+//   - a colour literal, and any px length other than the 1px and 2px of hairlines.
+// Anywhere: a stripe on one side of a box (a border on one side in the accent or a status
+// colour, or thicker than a hairline divider, or a bar drawn with ::before): banned by the
+// owner, 2026-12-16 (design-system.md, Rules). A plain 1px divider between areas stays.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -22,8 +24,11 @@ const CODE_RULES = [
   [/[a-z]-\(--[^)]*\)/, "CSS variable typed into a class name"],
   [/\b(?:duration|delay)-\d/, "a duration typed into a class name"],
   [COLOUR, "colour literal"],
+  [/\bborder-[lrse](?:-\d|-(?:accent|passed|failed|warning|danger|running|queued|line-strong|ink))/, "a one-sided stripe (banned)"],
+  [/before:(?:w-hair|bg-accent)/, "a one-sided stripe (banned)"],
 ];
 const CSS_RULES = [
+  [/border-(?:left|right|inline-start|inline-end)(?:-color)?:[^;]*(?:--accent|--status-|--spacing-hair|--border-strong)/, "a one-sided stripe (banned)"],
   [COLOUR, "colour literal"],
   [/(?<![\w.-])(?!(?:1|2)px\b)\d*\.?\d+px\b/, "a px length that is not a token"],
 ];

@@ -32,13 +32,13 @@
 .rail h4 { padding: var(--space-3) var(--space-2) var(--space-1); font-size: var(--text-xs); font-weight: 500; color: var(--text-2); }
 .rail h4:first-child { padding-top: var(--space-1); }
 .cat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-2); align-items: center; width: 100%; padding: var(--space-2);
-  border-radius: var(--radius-m); border-left: var(--hair) solid transparent; }
+  border-radius: var(--radius-m); }
 .cat:hover { background: var(--surface-3); }
 .cat > svg:first-child { grid-row: span 2; align-self: start; margin-top: var(--hair); color: var(--text-2); }
 .cat > b { font-weight: 500; }
 .cat > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cat > .tail { grid-row: span 2; display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-2); }
-.cat[aria-current="true"] { background: var(--surface-1); border-left-color: var(--accent); box-shadow: 0 0 0 1px var(--border); }
+.cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 1px var(--border-strong); }
 .cat[aria-current="true"] > b, .cat[aria-expanded="true"] > b { font-weight: 600; }
 .cat[aria-current="true"] > svg:first-child, .cat[aria-expanded="true"] > svg:first-child { color: var(--text-1); }
 .cat.sub { grid-template-columns: minmax(0, 1fr) auto; margin-left: var(--space-6); width: calc(100% - var(--space-6)); padding-block: var(--space-1); }
@@ -131,7 +131,7 @@ mark { background: none; color: inherit; font-weight: 600; text-decoration: unde
 html.frame .window.wide { position: static; transform: none; width: 100%; height: auto; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
 .ph .win-b { grid-template-columns: minmax(0, 1fr); }
 .ph .rail { border-right: 0; background: none; padding: var(--space-2); gap: 0; }
-.ph .cat { min-height: calc(var(--ctl-touch) + var(--space-3)); border-left: 0; border-radius: 0; border-bottom: 1px solid var(--border); padding: var(--space-2) var(--space-1); box-shadow: none; background: none; }
+.ph .cat { min-height: calc(var(--ctl-touch) + var(--space-3)); border-radius: 0; border-bottom: 1px solid var(--border); padding: var(--space-2) var(--space-1); box-shadow: none; background: none; }
 .ph .cat.sub { min-height: var(--ctl-touch); }
 .ph .pane { padding: var(--space-3); }
 .ph .back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-touch); font-weight: 500; }
