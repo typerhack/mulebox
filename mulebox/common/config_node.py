@@ -53,6 +53,15 @@ def boosts(reader: Reader) -> int:
         reader.fail("boosts", str(exc).removeprefix("boosts").strip())
 
 
+def slice_weight(reader: Reader) -> int:
+    """`slice_weight`, mulebox.slice's CPU and IO weight (common/node_settings.py)."""
+    value = reader.get("slice_weight", node_settings.DEFAULT_SLICE_WEIGHT)
+    try:
+        return node_settings.check_slice_weight(value)
+    except ValueError as exc:
+        reader.fail("slice_weight", str(exc).removeprefix("slice_weight").strip())
+
+
 def reserve(reader: Reader) -> dict[str, Any]:
     """`keep_cores` and `keep_memory`, the room a node keeps for its owner (job_size.py)."""
     out = {}

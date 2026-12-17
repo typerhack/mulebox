@@ -1,114 +1,15 @@
 //! The upgrader in a folder of its own, with a key made here and a stand-in service: what it
 //! installs, refuses and switches back (docs/design.md, Upgrading the gateway with no password).
 
-use std::cell::Cell;
-use std::fs;
-use std::path::{Path, PathBuf};
+mod common;
 
-use mulebox_release::keys::TrustedKey;
-use mulebox_release::layout::Layout;
-use mulebox_release::service::Service;
+use std::fs;
+use std::path::Path;
+
+use common::{TARGET, fake, stage_both, world};
 use mulebox_release::upgrade::{self, Outcome};
 use mulebox_release::version::Version;
 use mulebox_release::{sha256_hex, signature};
-
-const TARGET: &str = "x86_64-unknown-linux-musl";
-
-struct Fake {
-    restarts: Cell<u32>,
-    fail_once: Cell<bool>,
-}
-
-impl Service for Fake {
-    fn restart(&self) -> Result<(), String> {
-        self.restarts.set(self.restarts.get() + 1);
-        Ok(())
-    }
-    fn steady(&self) -> Result<(), String> {
-        if self.fail_once.replace(false) {
-            return Err("it crashed".into());
-        }
-        Ok(())
-    }
-}
-
-struct World {
-    _dir: PathBuf,
-    layout: Layout,
-    staged: PathBuf,
-    key: Vec<u8>,
-    public: &'static [u8],
-}
-
-fn world(name: &str) -> World {
-    let dir = std::env::temp_dir().join(format!("mbr-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(dir.join("bin")).unwrap();
-    fs::create_dir_all(dir.join("staged")).unwrap();
-    let (key, public) = signature::generate().unwrap();
-    fs::write(dir.join("bin/mulebox-gateway"), b"by hand").unwrap();
-    World {
-        layout: Layout {
-            lib: dir.join("lib"),
-            link: dir.join("bin/mulebox-gateway"),
-            upgrader: dir.join("bin/mulebox-gateway-upgrade"),
-            conf: dir.join("conf"),
-            sudoers: dir.join("sudoers"),
-        },
-        staged: dir.join("staged"),
-        _dir: dir,
-        key,
-        public: Box::leak(public.into_boxed_slice()),
-    }
-}
-
-impl World {
-    fn keys(&self) -> Vec<TrustedKey> {
-        vec![TrustedKey {
-            name: "test",
-            public: self.public,
-        }]
-    }
-
-    /// Stages release `version` with `binary` as its gateway, signed with the world's key.
-    fn stage(&self, version: &str, binary: &[u8]) {
-        let manifest = format!(
-            r#"{{"format":1,"version":"{version}","tag":"v{version}","commit":"{}","files":[{{"program":"mulebox-gateway","target":"{TARGET}","sha256":"{}"}}]}}"#,
-            "a".repeat(40),
-            sha256_hex(binary)
-        );
-        fs::write(self.staged.join("manifest.json"), &manifest).unwrap();
-        fs::write(
-            self.staged.join("manifest.sig"),
-            signature::sign(manifest.as_bytes(), &self.key).unwrap(),
-        )
-        .unwrap();
-        fs::write(self.staged.join("mulebox-gateway"), binary).unwrap();
-    }
-
-    fn run(&self, service: &Fake) -> Result<Outcome, upgrade::Failure> {
-        upgrade::run(
-            &self.layout,
-            &self.staged,
-            &self.keys(),
-            TARGET,
-            Version::parse("0.0.1").unwrap(),
-            service,
-            &mut |_| {},
-        )
-    }
-
-    fn installed(&self) -> Vec<u8> {
-        fs::read(&self.layout.link).unwrap()
-    }
-}
-
-fn fake() -> Fake {
-    Fake {
-        restarts: Cell::new(0),
-        fail_once: Cell::new(false),
-    }
-}
 
 #[test]
 fn a_signed_newer_release_is_installed_and_the_hand_installed_one_kept() {
@@ -124,13 +25,13 @@ fn a_signed_newer_release_is_installed_and_the_hand_installed_one_kept() {
     );
     assert_eq!(w.installed(), b"gateway 1.76.0");
     assert!(
-        fs::symlink_metadata(&w.layout.link)
+        fs::symlink_metadata(&w.layout.gateway.link)
             .unwrap()
             .file_type()
             .is_symlink()
     );
     assert_eq!(
-        fs::read(w.layout.lib.join("before/mulebox-gateway")).unwrap(),
+        fs::read(w.layout.gateway.lib.join("before/mulebox-gateway")).unwrap(),
         b"by hand"
     );
     assert_eq!(service.restarts.get(), 1);
@@ -154,7 +55,7 @@ fn older_releases_are_refused_and_the_one_before_is_kept() {
         refused.message
     );
     assert_eq!(w.installed(), b"1.78.0");
-    let mut kept: Vec<String> = fs::read_dir(&w.layout.lib)
+    let mut kept: Vec<String> = fs::read_dir(&w.layout.gateway.lib)
         .unwrap()
         .flatten()
         .filter(|e| e.path().is_dir())
@@ -254,24 +155,6 @@ fn a_manifest_as_tools_sign_release_writes_it_is_read() {
     assert_eq!(entry.sha256, sha256_hex(b"gateway"));
 }
 
-/// Stages a release with an upgrader too.
-fn stage_both(w: &World, version: &str, gateway: &[u8], upgrader: &[u8]) {
-    let manifest = format!(
-        r#"{{"format":1,"version":"{version}","tag":"v{version}","commit":"{}","files":[{{"program":"mulebox-gateway","target":"{TARGET}","sha256":"{}"}},{{"program":"mulebox-gateway-upgrade","target":"{TARGET}","sha256":"{}"}}]}}"#,
-        "a".repeat(40),
-        sha256_hex(gateway),
-        sha256_hex(upgrader)
-    );
-    fs::write(w.staged.join("manifest.json"), &manifest).unwrap();
-    fs::write(
-        w.staged.join("manifest.sig"),
-        signature::sign(manifest.as_bytes(), &w.key).unwrap(),
-    )
-    .unwrap();
-    fs::write(w.staged.join("mulebox-gateway"), gateway).unwrap();
-    fs::write(w.staged.join("mulebox-gateway-upgrade"), upgrader).unwrap();
-}
-
 #[test]
 fn a_first_run_never_goes_below_the_upgraders_own_version() {
     let w = world("floor");
@@ -297,8 +180,8 @@ fn a_first_run_never_goes_below_the_upgraders_own_version() {
 #[test]
 fn a_state_that_cannot_be_read_refuses() {
     let w = world("state");
-    fs::create_dir_all(&w.layout.lib).unwrap();
-    fs::write(w.layout.lib.join("state.json"), b"{not json").unwrap();
+    fs::create_dir_all(&w.layout.gateway.lib).unwrap();
+    fs::write(w.layout.gateway.lib.join("state.json"), b"{not json").unwrap();
     w.stage("1.76.0", b"genuine");
     assert!(w.run(&fake()).unwrap_err().refused);
     assert_eq!(w.installed(), b"by hand");
@@ -307,7 +190,7 @@ fn a_state_that_cannot_be_read_refuses() {
 #[test]
 fn nothing_installed_is_not_a_first_install() {
     let w = world("none");
-    fs::remove_file(&w.layout.link).unwrap();
+    fs::remove_file(&w.layout.gateway.link).unwrap();
     w.stage("1.76.0", b"genuine");
     assert!(
         w.run(&fake())

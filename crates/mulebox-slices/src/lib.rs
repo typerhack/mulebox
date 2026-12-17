@@ -16,6 +16,7 @@ pub mod audit;
 pub mod config;
 pub mod error;
 pub mod files;
+pub mod install;
 pub mod launcher;
 pub mod limits;
 pub mod names;

@@ -1,47 +1,55 @@
-//! What `mulebox-gateway-upgrade` does (docs/design.md, Upgrading the gateway with no password).
+//! What `mulebox-gateway-upgrade` does (docs/design.md, Upgrading the gateway with no password;
+//! A boost that reaches every part of a job, Upgrades).
+//!
+//! It keeps two programs up to date, each with its own service (layout.rs): the gateway and the
+//! slices service (M16.14). A program is upgraded when it is installed (its link exists); a node
+//! with only one of them is upgraded in that one, and with neither the run is refused.
 //!
 //! From the node user's upgrade folder, which a job could change: the manifest, its signature and
 //! the plain binaries, each read whole into memory (files.rs), so what is checked is what is
 //! installed. Then:
 //!
-//! 1. One upgrade at a time (a lock in the root folder).
+//! 1. One upgrade at a time: each installed program's lock, in its own lib folder.
 //! 2. The signature, with the keys compiled in; the manifest's version, never an argument's.
-//! 3. Newer than the version installed, or nothing happens; older is refused.
-//! 4. The gateway's entry for this target, and the binary's SHA-256 against it.
-//! 5. The binary into `<lib>/<version>/`, the link switched in one rename, the service restarted
-//!    and watched; if it does not run steadily, the link goes back to the version before.
-//! 6. The upgrader's own entry, if the release has one, the same way into its own place.
+//! 3. For every installed program, newer than its version installed, or nothing happens; older
+//!    is refused before anything changes.
+//! 4. Each installed program's entry for this target, and the binary's SHA-256 against it, all
+//!    checked before anything changes. A program the release does not have is left as it is, and
+//!    said; when the release has none of them, the run is refused.
+//! 5. Program by program, the gateway first (program.rs): the binary into `<lib>/<version>/`,
+//!    the link switched in one rename, its service restarted and watched 30 s; if it does not run
+//!    steadily, its link goes back to its version before. Each program goes back alone: the
+//!    slices service not steady leaves an upgraded gateway in place, and the other way round, as
+//!    the two speak versioned messages to nobody but the worker.
+//! 6. Only when no program failed, the upgrader's own entry, if the release has one, into its
+//!    own place.
 //!
-//! The first run finds the link as a plain file (installed by hand before this): kept as
+//! The first run finds a link as a plain file (installed by hand before this): kept as
 //! `<lib>/before/`, the version to go back to.
 
 use std::fs::{self, File};
-use std::path::{Path, PathBuf};
-
-use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 use crate::files::{self, BINARY_MOST};
 use crate::keys::TrustedKey;
-use crate::layout::Layout;
+use crate::layout::{Layout, Program};
 use crate::manifest::{self, Manifest};
+use crate::program::{self, BEFORE};
+use crate::report::phrase;
+pub use crate::report::{Outcome, Report};
 use crate::service::Service;
 use crate::signature;
 use crate::version::Version;
 
 pub const GATEWAY: &str = "mulebox-gateway";
+pub const SLICES: &str = "mulebox-slices";
 pub const UPGRADER: &str = "mulebox-gateway-upgrade";
 pub const MANIFEST: &str = "manifest.json";
 pub const SIGNATURE: &str = "manifest.sig";
-const BEFORE: &str = "before";
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum Outcome {
-    Upgraded { from: String, to: String },
-    Already(String),
-}
 
 /// Why nothing was upgraded: `refused` (exit 4) when what was staged is not to be installed,
-/// else it failed (exit 1), the version before back in place.
+/// else it failed (exit 1): a program's version before back in place, said with what the others
+/// became.
 #[derive(Debug)]
 pub struct Failure {
     pub refused: bool,
@@ -62,14 +70,18 @@ fn failed(message: impl Into<String>) -> Failure {
     }
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct State {
-    current: Option<String>,
-    previous: Option<String>,
+/// What to do with one installed program, decided before anything changes.
+enum Plan<'a> {
+    Install {
+        program: &'a Program,
+        bytes: Vec<u8>,
+        from: String,
+    },
+    Done(&'static str, Outcome),
 }
 
 /// Upgrades from `staged` (module docstring). `floor` is the oldest version it may install: its
-/// own, as it is upgraded with the gateway, so no first run can go back past it.
+/// own, as it is upgraded with the programs, so no first run can go back past it.
 ///
 /// # Errors
 /// Refused, or failed with the version before back in place.
@@ -81,72 +93,117 @@ pub fn run(
     floor: Version,
     service: &dyn Service,
     say: &mut dyn FnMut(&str),
-) -> Result<Outcome, Failure> {
-    files::root_folder(&layout.lib).map_err(failed)?;
-    let lock = File::create(layout.lib.join(".lock")).map_err(|e| failed(e.to_string()))?;
-    if lock.try_lock().is_err() {
-        return Err(refused("another upgrade is running"));
+) -> Result<Report, Failure> {
+    let installed: Vec<&Program> = layout
+        .programs()
+        .into_iter()
+        .filter(|p| p.installed())
+        .collect();
+    if installed.is_empty() {
+        return Err(refused(
+            "no gateway is installed here to upgrade, nor mulebox-slices: install one \
+             once (docs/install.md)",
+        ));
+    }
+    let mut locks: Vec<File> = Vec::new();
+    for p in &installed {
+        match program::lock(p).map_err(failed)? {
+            Some(lock) => locks.push(lock),
+            None => return Err(refused("another upgrade is running")),
+        }
     }
     let manifest = verified(staged, keys)?;
     let new = manifest.version().map_err(refused)?;
-    let state = read_state(layout).map_err(refused)?;
-    let current = state
-        .current
-        .as_deref()
-        .map(Version::parse)
-        .transpose()
-        .map_err(|e| refused(format!("state.json: {e}")))?;
-    let lowest = current.map_or(floor, |c| c.max(floor));
-    if new < lowest {
-        return Err(refused(format!(
-            "{new} is older than {lowest}: going back needs the owner's password"
-        )));
-    }
-    // Both binaries checked before anything changes.
-    let gateway = staged_binary(staged, &manifest, GATEWAY, target)?;
+    let plans = plan(&installed, staged, &manifest, target, new, floor)?;
     let upgrader = match manifest.entry(UPGRADER, target) {
         Some(_) => Some(staged_binary(staged, &manifest, UPGRADER, target)?),
         None => None,
     };
-    if current == Some(new) {
-        // An earlier run may have stopped before upgrading itself.
-        install_self(layout, upgrader.as_deref(), new, say).map_err(failed)?;
-        return Ok(Outcome::Already(new.to_string()));
+    let mut report = Report::default();
+    let mut failures = Vec::new();
+    for step in plans {
+        match step {
+            Plan::Done(name, outcome) => {
+                if let Outcome::NotInRelease { .. } = &outcome {
+                    say(&phrase(name, &outcome));
+                }
+                report.0.push((name, outcome));
+            }
+            Plan::Install {
+                program,
+                bytes,
+                from,
+            } => match program::switch(program, &bytes, new, &from, service, say) {
+                Ok(()) => report.0.push((
+                    program.name,
+                    Outcome::Upgraded {
+                        from,
+                        to: new.to_string(),
+                    },
+                )),
+                Err(why) => failures.push(format!("{}: {why}", program.name)),
+            },
+        }
     }
-    if current.is_none() && fs::symlink_metadata(&layout.link).is_err() {
-        return Err(refused(
-            "no gateway is installed here to upgrade: install it once (install.md, The gateway's own user)",
-        ));
+    if !failures.is_empty() {
+        let mut words: Vec<String> = report.0.iter().map(|(n, o)| phrase(n, o)).collect();
+        words.extend(failures);
+        return Err(failed(words.join("; ")));
     }
-    let from = state.current.clone().unwrap_or_else(|| BEFORE.to_owned());
-    let folder = layout.lib.join(new.to_string());
-    let _ = fs::remove_dir_all(&folder);
-    files::root_folder(&folder).map_err(failed)?;
-    files::write_whole(&folder.join(GATEWAY), &gateway, 0o755).map_err(failed)?;
-    keep_hand_installed(layout).map_err(failed)?;
-    files::switch_link(&layout.link, &folder.join(GATEWAY)).map_err(failed)?;
-    say(&format!(
-        "installed {GATEWAY} {new}; restarting its service"
-    ));
-    // The state names the new version only once its service holds: a run stopped before that
-    // (killed, a full disk) leaves the version before as current, and the next run starts again.
-    let state = State {
-        current: Some(new.to_string()),
-        previous: Some(from.clone()),
-    };
-    let held = service
-        .restart()
-        .and_then(|()| service.steady())
-        .and_then(|()| write_state(layout, &state));
-    if let Err(why) = held {
-        return Err(switch_back(layout, service, &from, &why));
-    }
-    prune(layout, &state);
     install_self(layout, upgrader.as_deref(), new, say).map_err(failed)?;
-    Ok(Outcome::Upgraded {
-        from,
-        to: new.to_string(),
-    })
+    drop(locks);
+    Ok(report)
+}
+
+/// For each installed program: older refused, its binary checked, or why it is left. Refused
+/// when the release has none of them.
+fn plan<'a>(
+    installed: &[&'a Program],
+    staged: &Path,
+    manifest: &Manifest,
+    target: &str,
+    new: Version,
+    floor: Version,
+) -> Result<Vec<Plan<'a>>, Failure> {
+    let mut plans = Vec::new();
+    for p in installed {
+        let (state, current) = program::current(p).map_err(refused)?;
+        let lowest = current.map_or(floor, |c| c.max(floor));
+        if new < lowest {
+            return Err(refused(format!(
+                "{new} is older than {lowest} ({}): going back needs the owner's password",
+                p.name
+            )));
+        }
+        if manifest.entry(p.name, target).is_none() {
+            plans.push(Plan::Done(
+                p.name,
+                Outcome::NotInRelease {
+                    current: state.current,
+                },
+            ));
+        } else if current == Some(new) {
+            // Checked all the same: an earlier run may have stopped before upgrading itself.
+            staged_binary(staged, manifest, p.name, target)?;
+            plans.push(Plan::Done(p.name, Outcome::Already(new.to_string())));
+        } else {
+            plans.push(Plan::Install {
+                program: p,
+                bytes: staged_binary(staged, manifest, p.name, target)?,
+                from: state.current.unwrap_or_else(|| BEFORE.to_owned()),
+            });
+        }
+    }
+    if plans
+        .iter()
+        .all(|p| matches!(p, Plan::Done(_, Outcome::NotInRelease { .. })))
+    {
+        return Err(refused(format!(
+            "release {} has no {} for {target}",
+            manifest.version, installed[0].name
+        )));
+    }
+    Ok(plans)
 }
 
 /// The manifest, once its signature is one of `keys`'.
@@ -182,50 +239,6 @@ fn staged_binary(
     Ok(bytes)
 }
 
-/// The gateway installed by hand before the upgrader, kept as the version to go back to.
-fn keep_hand_installed(layout: &Layout) -> Result<(), String> {
-    let Ok(meta) = fs::symlink_metadata(&layout.link) else {
-        return Ok(());
-    };
-    if !meta.is_file() {
-        return Ok(());
-    }
-    let before = layout.lib.join(BEFORE);
-    files::root_folder(&before)?;
-    fs::rename(&layout.link, before.join(GATEWAY)).map_err(|e| e.to_string())
-}
-
-fn switch_back(layout: &Layout, service: &dyn Service, from: &str, why: &str) -> Failure {
-    let back = layout.lib.join(from).join(GATEWAY);
-    let linked = files::switch_link(&layout.link, &back);
-    let restarted = service.restart();
-    match (linked, restarted) {
-        (Ok(()), Ok(())) => failed(format!("{why}; switched back to {from}")),
-        (linked, restarted) => failed(format!(
-            "{why}; switching back to {from} failed too: {}",
-            [linked.err(), restarted.err()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
-                .join("; ")
-        )),
-    }
-}
-
-/// Keeps the folders of the version in use and the one before; removes the rest.
-fn prune(layout: &Layout, state: &State) {
-    let keep = [state.current.as_deref(), state.previous.as_deref()];
-    let Ok(entries) = fs::read_dir(&layout.lib) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if entry.path().is_dir() && !name.starts_with('.') && !keep.contains(&Some(name.as_str())) {
-            let _ = fs::remove_dir_all(entry.path());
-        }
-    }
-}
-
 /// The upgrader replaced by the release's, if it has one and it differs.
 fn install_self(
     layout: &Layout,
@@ -242,27 +255,4 @@ fn install_self(
         say(&format!("upgraded {UPGRADER} to {version}"));
     }
     Ok(())
-}
-
-fn state_path(layout: &Layout) -> PathBuf {
-    layout.lib.join("state.json")
-}
-
-/// No state yet is the default; a state that cannot be read refuses, never skips the check.
-fn read_state(layout: &Layout) -> Result<State, String> {
-    match fs::read(state_path(layout)) {
-        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|e| {
-            format!(
-                "{} cannot be read ({e}): the owner checks it",
-                state_path(layout).display()
-            )
-        }),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(State::default()),
-        Err(e) => Err(format!("{}: {e}", state_path(layout).display())),
-    }
-}
-
-fn write_state(layout: &Layout, state: &State) -> Result<(), String> {
-    let bytes = serde_json::to_vec(state).map_err(|e| e.to_string())?;
-    files::write_whole(&state_path(layout), &bytes, 0o644)
 }

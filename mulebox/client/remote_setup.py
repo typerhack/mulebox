@@ -130,7 +130,7 @@ def stage(target: str, state: dict[str, str], version: str, link: Path, relay: s
                                       upgrader_sha, f"wss://{relay}")
     gateway_upgrade.stage(target, {"manifest.json": manifest_bytes, "manifest.sig": sig,
                                    gateway_upgrade.UPGRADER: upgrader,
-                                   remote_setup_script.NAME: body.encode()})
+                                   remote_setup_script.NAME: body.encode()}, ["mulebox-gateway"])
     return remote_setup_script.owner_line(state.get("home", ""), body)
 
 

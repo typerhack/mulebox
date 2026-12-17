@@ -2496,6 +2496,47 @@ in the design system.
 3. **Install and upgrade**: the sudo line, `machine slices`, the upgrader's second program,
    `doctor`, the `slice_weight` setting; tried in a throwaway Ubuntu container with systemd, as
    M27.15's line was.
+   Built 2026-12-17, the Rust and release half, with tests:
+   - `mulebox-slices systemd-unit`, `slice-unit --weight <10..100>` and `config --uid <uid>
+     --gid <gid>` print the service's unit, `mulebox.slice` and `slices.toml` (install.rs), so
+     the root script writes them from the binary and formats nothing in shell. A weight out of
+     range or root as the owner exits 2. The unit is the one tried on systemd 255 in an Ubuntu
+     24.04 container: `CapabilityBoundingSet=CAP_CHOWN` alone is enough, and no
+     `SystemCallFilter=~@privileged`, which killed the service with SIGSYS there.
+   - `mulebox-gateway-upgrade` keeps two programs (layout.rs `Program`: name, lib folder, link,
+     unit). Each has its own lock, `state.json` and version folders in its lib folder
+     (program.rs). A program is upgraded when its link exists; a node with only slices, or only
+     the gateway, is upgraded in that one, and with neither the run is refused. A state with
+     `"previous": null`, as the install writes it, reads.
+   - Every installed program is checked before anything changes: older than its own version
+     refuses the whole run, and each binary's SHA-256 against the one signed manifest. A program
+     the release does not have for this target is left as it is, and said; a release with none of
+     the installed programs is refused. A program not installed needs nothing staged.
+   - Order: the gateway, then the slices service, each watched 30 s after its restart. Each goes
+     back alone: the slices service not steady is switched back while an upgraded gateway stays,
+     and the other way round. The run then fails (exit 1) and says what each became; the next run
+     finds the one that held already done and tries the other again. The upgrader replaces itself
+     only when no program failed.
+   - The last line names each program: `upgraded: mulebox-gateway 1.140.0 -> 1.141.0;
+     mulebox-slices already 1.141.0`; `already` only when nothing changed.
+   - binaries.yml builds, tries and packs `mulebox-slices` for the two Linux targets only (18
+     archives); tools/sign_release.py expects it in Linux statements only (`LINUX_ONLY`), and the
+     release notes name it.
+   Built 2026-12-17, the client half, with tests: `mulebox setup <host> --slices`
+   (client/slices_setup.py, slices_script.py, slices_commands.py) looks at each step (systemd and
+   cgroup v2, this version's `mulebox-slices` in `~/.mulebox/bin/`, which `mulebox setup` now puts
+   on every Linux node, the binary, the configuration, the units, the service and its socket),
+   writes what needs root into one checked script with one sudo line (remote setup's line,
+   naming its own script), and once the service runs turns `slices` on. `slices` and
+   `slice_weight` are settings from afar (`machine config --slices --slice-weight`, the dashboard's
+   Job slices panel, live from the next job). `mulebox machine slices status|on|off` reads what
+   the worker reports (step 4's `slices` in the machine list). setup's upgrade, and an upgrade in
+   line (upgrade_rust.py, worker/upgrade_gateway.py), stage each program the node has. The script
+   was run as root twice in an Ubuntu 24.04 container with systemd, with binaries built from this
+   tree: the first run installed everything and the upgrader, the second changed nothing, a changed
+   script was refused before it ran, and the installed service served the trial client. Not seen
+   yet: the upgrader upgrading the service on a real systemd, which needs a signed release after
+   the first that has it. `doctor` says nothing of slices: `machine slices status` does.
 4. **Agent jobs**: slice_exec.py, isolated and Compose placement, `level`, the sweep, the
    capability and `boost_reach`, the fallback; new error codes regenerate errors.md.
 5. **GitHub runs**: listening runners as system units in their own slices, `jit` and `once`

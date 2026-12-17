@@ -27,9 +27,13 @@ from mulebox.common.gateway_paths import (RUN_TIMEOUT_S, STAGING, SYSTEM_GATEWAY
                                           UPGRADER, UPGRADER_CONF)
 from mulebox.common.rust_release import NoRelease, ReleaseError
 
+SLICES = "mulebox-slices"  # the second program the upgrader keeps (M16.14, slices_script.py)
+SLICES_LINK = f"/usr/local/sbin/{SLICES}"
+
 Say = Callable[[str], None]
 
 _STATE = (f'test -e /etc/systemd/system/mulebox-gateway.service && echo service=yes; '
+          f'test -x {SLICES_LINK} && echo slices=yes; '
           f'test -x {SYSTEM_UPGRADER} && test -r {UPGRADER_CONF} '
           f'&& echo upgrader=yes; echo "running=$({SYSTEM_GATEWAY} --version 2>/dev/null)"; '
           f'echo "user=$(id -un)"; echo "home=$HOME"')
@@ -77,12 +81,26 @@ def one_time_line(user: str, home: str, sha256: str) -> str:
     return f"sudo sh -c {shlex.quote(script)}"
 
 
-def stage(target: str, files: dict[str, bytes]) -> None:
-    """The release into the node user's upgrade folder; the gateway from ~/.mulebox/bin/, which
-    setup has just put there (the upgrader checks every byte against the manifest anyway)."""
-    setup_rust.on_node(
-        target, f'set -e; mkdir -p -m 700 "$HOME/{STAGING}"; '
-        f'cp "$HOME/{setup_rust.BIN}/mulebox-gateway" "$HOME/{STAGING}/mulebox-gateway"')
+def installed(state: dict[str, str]) -> list[str]:
+    """The programs the upgrader keeps on this node: the gateway, mulebox-slices, or both."""
+    return [name for name, key in (("mulebox-gateway", "service"), (SLICES, "slices"))
+            if state.get(key) == "yes"]
+
+
+def stage(target: str, files: dict[str, bytes], programs: list[str]) -> None:
+    """The release into the node user's upgrade folder, with each of `programs` from
+    ~/.mulebox/bin/, which setup has just put there (the upgrader checks every byte against the
+    manifest anyway)."""
+    copy = "; ".join(f'cp "$HOME/{setup_rust.BIN}/{name}" "$HOME/{STAGING}/{name}"'
+                     for name in programs)
+    setup_rust.on_node(target, f'set -e; mkdir -p -m 700 "$HOME/{STAGING}"'
+                               + (f"; {copy}" if copy else ""))
+    stage_files(target, files)
+
+
+def stage_files(target: str, files: dict[str, bytes]) -> None:
+    """Each of `files` into the node user's upgrade folder, whole, readable by that user only."""
+    setup_rust.on_node(target, f'mkdir -p -m 700 "$HOME/{STAGING}"')
     for name, body in files.items():
         script = (f'set -e; d="$HOME/{STAGING}"; t="$d/.{name}.new"; cat > "$t"; '
                   f'chmod 600 "$t"; mv -f "$t" "$d/{name}"')
@@ -107,11 +125,16 @@ def run(target: str, say: Say, version: str, link: Path,
     """The gateway's service upgraded to `version` where it is set up; what happened, in a word."""
     get = get or rust_release.download
     state = node_state(target)
-    if state.get("service") != "yes":
+    programs = installed(state)
+    if not programs:
         return "not set up"
     running = state.get("running") or "an unknown version"
-    if _newer(running.removeprefix("mulebox-gateway "), version):
-        say(f"the gateway's service runs {running}, newer than this mulebox {version}: upgrade "
+    who = _who(programs)
+    if state.get("service") != "yes":  # mulebox-slices alone: the version its own binary says
+        running = (setup_rust.on_node(target, f"{SLICES_LINK} --version 2>/dev/null || true")
+                   or "an unknown version")
+    if _newer(running.rsplit(" ", 1)[-1], version):
+        say(f"{who} runs {running}, newer than this mulebox {version}: upgrade "
             "mulebox on this dev machine, then run `mulebox setup` again")
         return "newer"
     # No shortcut on the version the binary says: once installed, the upgrader runs every time,
@@ -119,7 +142,7 @@ def run(target: str, say: Say, version: str, link: Path,
     try:
         manifest_bytes, sig = get(manifest_url(version)), get(manifest_url(version, ".sig"))
     except NoRelease:
-        say(f"the gateway's service stays at {running}: mulebox {version} has no signed manifest "
+        say(f"{who} stays at {running}: mulebox {version} has no signed manifest "
             "yet (docs/releasing.md, Signed manifests)")
         return "unsigned"
     built = setup_rust.node_target(target) or ""
@@ -127,22 +150,28 @@ def run(target: str, say: Say, version: str, link: Path,
     upgrader = setup_rust.obtain(UPGRADER, built, version, say, get=get, **ways)
     if upgrader is None or hashlib.sha256(upgrader).hexdigest() != sha_of(manifest, UPGRADER, built):
         raise ReleaseError(f"{UPGRADER} for {built} is not the one release {version} names")
-    stage(target, {"manifest.json": manifest_bytes, "manifest.sig": sig, UPGRADER: upgrader})
+    stage(target, {"manifest.json": manifest_bytes, "manifest.sig": sig, UPGRADER: upgrader},
+          programs)
     line = one_time_line(state.get("user", ""), state.get("home", ""),
                          sha_of(manifest, UPGRADER, built))
     if state.get("upgrader") != "yes":
-        say(f"the gateway's service stays at {running} until its upgrader is installed, once, "
+        say(f"{who} stays at {running} until its upgrader is installed, once, "
             f"by the owner on {target} (docs/install.md, The gateway upgrades itself):\n  {line}\n"
             "then `mulebox setup` again upgrades it with no password, now and on every release")
         return "needs the one-time line"
     code, last = upgrade(target)
-    say(f"the gateway's service: {last.removeprefix(UPGRADER + ': ')}")
+    say(f"{who}: {last.removeprefix(UPGRADER + ': ')}")
     if code != 0 and "password is required" in last:
         say(f"the upgrader's sudoers rule is missing on {target}; the one-time line puts it "
             f"back:\n  {line}")
     if code != 0:
         return "not upgraded"
     return "current" if ": already:" in last else "upgraded"
+
+
+def _who(programs: list[str]) -> str:
+    return " and ".join("the gateway's service" if p == "mulebox-gateway" else p
+                        for p in programs)
 
 
 def _newer(running: str, version: str) -> bool:

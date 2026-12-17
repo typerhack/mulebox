@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 import sys
 
-from mulebox.client import setup, setup_follow, setup_queued, setup_worker, skill_install
+from mulebox.client import (setup, setup_follow, setup_queued, setup_worker, skill_install,
+                            slices_commands)
 from mulebox.client.commands import fail, guarded
 from mulebox.common import interrupts
 
@@ -28,6 +29,10 @@ def register(sub: argparse._SubParsersAction) -> None:
                              "jobs sent to it with --on")
     parser.add_argument("--coordinator-address", metavar="TARGET",
                         help="how the worker reaches the coordinator, if not as this dev machine does")
+    parser.add_argument("--slices", action="store_true",
+                        help="install the root service that keeps each job in a slice of its "
+                             "own (Linux, one sudo line by the owner), then turn slices on")
+    parser.add_argument("--json", action="store_true", help="with --slices: the steps as JSON")
     parser.add_argument("--no-skill", action="store_true",
                         help="do not install the agent skill where there is none; "
                              "out-of-date copies are still updated")
@@ -50,6 +55,11 @@ def _setup_here(args: argparse.Namespace) -> int:
         if args.dev and not args.worker_of:
             raise setup.SetupError("--dev goes with --worker-of; for a node already set up, "
                                    "`mulebox machine config <node> --dev on`")
+        if args.slices:
+            if args.queued or args.worker_of or args.now or args.when_idle:
+                raise setup.SetupError("--slices goes alone: `mulebox setup <host>` first, then "
+                                       "`mulebox setup <host> --slices`")
+            return slices_commands.setup(args.host, args.json)
         if args.queued:
             queued = setup_queued.run(args.host, _say, behind=args.behind)
             setup_follow.report_sent(setup_follow.coordinator_for(args.host, queued.job_id),

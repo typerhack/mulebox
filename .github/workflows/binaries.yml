@@ -59,10 +59,16 @@ jobs:
         run: sudo apt-get install -y -q musl-tools
       - name: Build
         run: cargo build --release --locked --workspace --target "${{ matrix.target }}"
+      # mulebox-slices, the root service of job slices (M16.14), is for Linux nodes only.
+      - name: The programs of this system
+        run: |
+          bins="mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link"
+          if [ "$RUNNER_OS" = Linux ]; then bins="$bins mulebox-slices"; fi
+          echo "BINS=$bins" >> "$GITHUB_ENV"
       - name: Try it
         run: |
           out="target/${{ matrix.target }}/release"
-          for bin in mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link; do
+          for bin in $BINS; do
             test "$("$out/$bin" --version)" = "$bin $(cat VERSION)"
             if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/$bin")"; fi
           done
@@ -72,7 +78,7 @@ jobs:
       - name: Pack
         run: |
           mkdir dist plain
-          for bin in mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link; do
+          for bin in $BINS; do
             name="$bin-$(cat VERSION)-${{ matrix.target }}"
             tar -czf "dist/$name.tar.gz" -C "target/${{ matrix.target }}/release" "$bin"
             (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
@@ -198,7 +204,7 @@ jobs:
         working-directory: dist
         run: |
           count=$(find . -name '*.tar.gz' | wc -l)
-          test "$count" -eq 16
+          test "$count" -eq 18
           sha256sum --check --strict -- *.sha256
       # A release once published keeps its files: a tag pushed again (history rewritten in UTC)
       # adds only what is missing, never replaces a file someone may have checked already.

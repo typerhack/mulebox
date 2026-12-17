@@ -4,6 +4,7 @@ the right build in the right folder, checked first, and setup goes on when one i
 import hashlib
 import io
 import os
+import re
 import subprocess
 import tarfile
 from pathlib import Path
@@ -125,8 +126,9 @@ class Node:
         return ssh.RemoteResult(0, out.encode(), b"")
 
     def run_with_file(self, target, argv, source, **_):
-        self.sent = source.read_bytes()
-        return ssh.RemoteResult(0, f"mulebox-gateway {VERSION}\n".encode(), b"")
+        name = re.search(r'/(mulebox-[a-z-]+)" --version', argv[-1]).group(1)
+        self.sent = {**(self.sent or {}), name: source.read_bytes()}
+        return ssh.RemoteResult(0, f"{name} {VERSION}\n".encode(), b"")
 
 
 @pytest.fixture
@@ -139,15 +141,26 @@ def node(monkeypatch):
 
 def test_the_node_gets_the_build_for_its_system_and_chip(node):
     said = []
-    get = release(Asset("mulebox-gateway", VERSION, LINUX))
-    assert setup_rust.for_node("build-1", said.append, VERSION, get=get) == ["mulebox-gateway"]
-    assert node.sent == program("mulebox-gateway")
-    assert said == [f"mulebox-gateway {VERSION} is in ~/.mulebox/bin/ on build-1"]
+    get = release(Asset("mulebox-gateway", VERSION, LINUX), Asset("mulebox-slices", VERSION, LINUX))
+    assert setup_rust.for_node("build-1", said.append, VERSION, get=get) == [
+        "mulebox-gateway", "mulebox-slices"]
+    assert node.sent == {name: program(name) for name in ("mulebox-gateway", "mulebox-slices")}
+    assert said == [f"{name} {VERSION} is in ~/.mulebox/bin/ on build-1"
+                    for name in ("mulebox-gateway", "mulebox-slices")]
+
+
+def test_a_mac_node_gets_no_slices_service_which_is_linux_only(node):
+    node.system = "Darwin\narm64"
+    get = release(Asset("mulebox-gateway", VERSION, "aarch64-apple-darwin"))
+    assert setup_rust.for_node("build-1", print, VERSION, get=get) == ["mulebox-gateway"]
+    assert list(node.sent) == ["mulebox-gateway"]
 
 
 def test_the_node_keeps_a_program_of_this_version(node):
     node.has = f"mulebox-gateway {VERSION}"
-    assert setup_rust.for_node("build-1", print, VERSION, get=release()) == ["mulebox-gateway"]
+    # mulebox-slices is not there and has no release here: said missing, never built in a test
+    assert setup_rust.for_node("build-1", print, VERSION, get=release(),
+                               builder=NoCargo) == ["mulebox-gateway"]
     assert node.sent is None
 
 
@@ -163,7 +176,7 @@ def test_setup_goes_on_when_nothing_could_be_had(node, tmp_path, monkeypatch):
     monkeypatch.setattr(setup_rust.Path, "home", lambda: tmp_path)
     said = []
     assert setup_rust.run("build-1", said.append, VERSION, get=release(), builder=NoCargo) == []
-    assert len(said) == 2 and all("missing" in line for line in said)
+    assert len(said) == 3 and all("missing" in line for line in said)  # gateway, slices, link
 
 
 def test_an_ssh_failure_is_said_not_raised(monkeypatch, tmp_path):
