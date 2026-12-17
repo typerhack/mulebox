@@ -2689,6 +2689,11 @@ loops, and waited for a core 40% of the time; the same pair as agent jobs gave 2
 the boosted one waiting 44%. So `cpu.idle` does not hold back a job that never sleeps against
 one that starts short processes; the owner chose to cap the others while it waits (Others capped
 while it waits, above, 1.146.0).
+Drilled 2026-12-17 on 1.146.0: 2 passed, a run on the listening runner (the `date` loop), boosted
+by the owner from the dashboard, got 5.1 to 5.4 cores against 1.0 for an isolated job of busy
+loops; the same pair as agent jobs 5.1 to 5.4 against 1.0. 3 passed again with the cap: the other
+job held at 1.0 while the boosted one burned, and took 6.2 to 6.5 cores about 17 s after it went
+quiet. Not drilled: a run on a `jit` runner (no `jit` runner on the node).
 
 ### Weighed and left out
 A first version of this note, after two reviews by Astra, held a boundary between the worker and
