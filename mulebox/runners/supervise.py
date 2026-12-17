@@ -34,6 +34,7 @@ from mulebox.common.log import get_logger
 from mulebox.common.mounts import is_within
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.common.redact import Redactor, StreamRedactor
+from mulebox.common.slices_feature import reach
 from mulebox.runners.live_log import RunnerLog
 from mulebox.runners.runner_controls import RunnerControls
 from mulebox.runners.runner_meter import RunnerMeter
@@ -250,11 +251,13 @@ class Supervisor:
         follower = self.logs.get(job_id)
         step = follower[0].step if follower else None
         cpu = self.meter.cpu_pct(job_id, runner, now, step if isinstance(step, str) else None)
+        outside = self.meter.outside(job_id)  # in a slot (M16.14 step 5), or None
         rows = follower[0].steps if follower else None
         self.machine.update(now)  # its network, and where the node's CPU went (M16.14)
         split = self.machine.split.value if self.machine.split is not None else None
         return {"job_cpu_pct": cpu, "cpu_waiting_pct": self.meter.waiting_pct(job_id),
                 "cpu_split": split, "step": step, "usage": self.meter.usage(job_id),
+                "boost_reach": reach(outside), "boost_outside": outside,
                 "download": self._download(follower[0] if follower else None, job_id, cpu, now),
                 # for its progress (coordinator/ci_progress.py): the job's own count of its
                 # steps, and the open step's test counter

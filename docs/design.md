@@ -2563,9 +2563,9 @@ in the design system.
      a failed unit stays loaded until then, so its result is read first.
    - A boost sends `level` with every reply, boosted or not, and a pause freezes the slice:
      no container is paused or updated one by one. Containers in a slot get no `--cpu-shares`.
-   - The sweep lists the service's units at the worker's start (every job slot then is a
-     crash's) and every minute, closing slots no running, finishing or kept job (nor a rerun's
-     home) holds; slots holding a runner's round or listener are left for step 5.
+   - The sweep lists the service's units at the worker's start (every slot holding a job's unit
+     then is a crash's) and every minute, closing slots no running, finishing or kept job (nor a
+     rerun's home) holds; step 5 adds the runners' rounds and listeners.
    - A Compose project's own `cgroup_parent` never reaches the rewrite: compose_policy.py
      refuses it, so there is nothing to replace.
    - `boost_outside` counts the job's labelled containers found outside its slice. A job's own
@@ -2585,9 +2585,54 @@ in the design system.
    environment.
 5. **GitHub runs**: listening runners as system units in their own slices, `jit` and `once`
    rounds, isolated places, partial reach on the card.
+   Built 2026-12-17, with tests (a fake service and systemctl): runners/runner_slices.py (what a
+   runner's unit needs of the service: slots in use, open, `start` through slice_exec.py's
+   `start_unit`, level, freeze, a system unit's state), runner_slots.py (which slot a run is in,
+   read from its folder, so a worker restart loses nothing), sliced_services.py (the worker's
+   service manager on a node with slices, wrapping the user-unit one; the CLI's stays as it was).
+   - A runner's unit gets what the template gave it: `RUNNER_MANUALLY_TRAP_SIG=1`, its folder as
+     working folder, its output in `.mulebox-unit.log` there (the service passes only files the
+     worker opened; the journal had it before). It stops in the service's 10 s, not the
+     template's 5 minutes, and has no `Restart=`: the worker starts it again.
+   - A `jit` runner and a `--once` round run as `mulebox-run-<ULID>.service` in the slot of the
+     grant they serve, named in `.mulebox-slot` in the folder before the slot is opened (for a
+     round it counts only while the round's file names that grant). `jit` runners give it back
+     with `runner_stop`, a round when once_host.py finds it ended (`round_done`) or stops it. A
+     slot that cannot open, or slots not in use, runs the round as before.
+   - A listening runner its owner has on (its user unit enabled) is moved by the worker, every
+     30 s and at its start, only while idle (no reservation, no `Runner.Worker`): slots usable,
+     its user unit stopped, left enabled, and `mulebox-listen-<name>.service` started in
+     `mulebox-runner\x2d<name>.slice`; `slices` off in node.toml, back. A system unit that
+     stopped is started again; with the service gone a running one is left alone and a stopped
+     runner listens in its user unit, so it never sits idle. After a reboot the user unit starts
+     first and is moved again when idle. The CLI's `runner stop` and `restart` close that slot
+     through the service, and `runner list` reads the system unit (with no privilege).
+   - A boost or pause of a run in a slot is `level` or `freeze` of that slot (a round's, or the
+     listener's whole slice), set back at the run's end, where a slot already closed is no
+     error. A host runner's workflow containers stay where Docker puts them and get shares as
+     before; the run's activity says `boost_reach` `partial` with `boost_outside` their count
+     (`full` when there are none), and `best-effort` for a run in no slot.
+   - An isolated round opens a slot of a new ULID before its container is made (`docker run
+     --cgroup-parent`, in place of `--cpu-shares`), named in the place's folder, closed after
+     the container is removed; a container handed over to the next worker keeps it. Its boost is
+     the slot's level alone, `boost_reach` `full`.
+   - runner_meter.py reads a host run in a slot from the slot's slice (its containers beside it
+     as before), and an isolated container from its scope in the round's slice.
+   - The sweep closes slots no job and no runner's round holds, and listening runners' slices
+     whose runner is no longer registered, never a registered one's. At the worker's start it
+     closes only slots holding a job's unit: an isolated round's container outlives a worker.
+   - macOS and nodes without the service are unchanged: the wrapper is made only for systemd
+     runners and a Linux executor with slices.
+   Not yet seen on a real node: a listener moved while idle and a run boosted in its slice, a
+   `jit` and a `--once` round in their slots, an isolated container under `--cgroup-parent`,
+   GitHub's runner stopped within the service's 10 s.
 6. **Docs**: docs/github-runners.md and install.md, troubleshooting entries (a boost that seems to
    do nothing: the slices with `systemd-cgls`; what a job unit lacks), the skill's words for
    `boost_reach`.
+   Built 2026-12-17 (1.143.0): troubleshooting's "A boosted job seems to get no more CPU than
+   before" and "A job in a slice lacks something it had before slices", features.md's Job
+   slices, the skill's words for `boost_reach` (contract 48); github-runners.md and install.md
+   came with steps 3 and 5.
 
 ### Done when
 On the real node with slices on, each part about 2 minutes:

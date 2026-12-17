@@ -39,6 +39,7 @@ from typing import Any
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_ulid
 from mulebox.common.log import get_logger
+from mulebox.common.slices_feature import slice_name
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.runners import guard, hooks, jit, layout, mirror_mount, place_bridge, place_container
 from mulebox.runners import place_handover, place_hook, place_image, runner_version
@@ -61,12 +62,13 @@ IO_PREFIX = "io-"
 class Place:
     def __init__(self, folder: Path, worker: str, link: CoordinatorLink, paths: NodePaths, *,
                  stop: threading.Event, docker: Docker | None = None, gh: GhRun = run_gh,
-                 version: Any = None, popen: Any = subprocess.Popen) -> None:
+                 version: Any = None, popen: Any = subprocess.Popen, slots: Any = None) -> None:
         self.folder, self.worker, self.link, self.paths = folder, worker, link, paths
         self.stop, self.docker, self.gh = stop, docker or Docker(), gh
         self.version_of = version or (lambda: runner_version.known(
             paths, built=lambda: place_image.newest_built(self.docker)))
         self.popen = popen
+        self.slots = slots  # runner_slices.RunnerSlots on a node with slices (M16.14), or None
         self._version: tuple[float, str] | None = None
         self.handed_over = False  # this round's container is left running for the next worker
         self.taken_over = False  # this round's container came from an earlier worker
@@ -159,8 +161,11 @@ class Place:
             layout.write_file(self.paths, self.folder / MARKER, container + "\n")
             copy = mirror_mount.Mount(self.paths, meta["repo"])  # holds the copy till it runs
             self.mirror_gen = copy.gen
+            slot = new_ulid()  # the round's own: its job is not known yet
+            held = self.slots is not None and self.slots.open_held(self.paths, self.folder, slot)
             argv = place_container.run_argv(container, self.name, image, hooks_dir=hooks_dir,
-                                            io_dir=io_dir, diag_dir=diag, extra=copy.args)
+                                            io_dir=io_dir, diag_dir=diag, extra=copy.args,
+                                            parent=slice_name(slot) if held else None)
             asked = self._start_and_watch(argv, runner, container, io_dir, meta["repo"], copy)
         finally:
             if copy is not None:
@@ -173,6 +178,8 @@ class Place:
         """Each step on its own: one failing must not skip the others. `unused`: the ids of
         one-job runners that never got their job, None to ask GitHub for this place's."""
         _quietly(lambda: place_container.remove(self.docker, container), "container")
+        if self.slots is not None:
+            _quietly(lambda: self.slots.close_held(self.paths, self.folder), "slot")
         _quietly(lambda: self._delete_unused(repo, unused), "one-job runner")
         _quietly(self._release_left, "slot")
         _quietly(lambda: remove_tree(self.folder / MARKER, self.paths.roots), "marker")

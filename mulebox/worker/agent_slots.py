@@ -8,7 +8,9 @@ Split from agent.py: `Agent` provides the rest (`node`, `executor`, `active`, `f
   use (slices_state.py), so its containers can be named into the slot's slice;
 - after its cleanup (agent_end.py), `_close_slots` closes the slot, and a rerun's home's, whose
   containers that cleanup removed;
-- every SWEEP_S, the sweep closes slots of jobs the worker no longer holds, and `mulebox.slice`
+- every SWEEP_S, the sweep closes slots of jobs and GitHub runners' rounds the worker no longer
+  holds, and listening runners' slices whose runner is gone (never a registered one's), and
+  `mulebox.slice`
   takes node.toml's `slice_weight` when it changed;
 - the machine report's `slices` (common/slices_feature.py) goes with every claim.
 """
@@ -19,6 +21,7 @@ from typing import Any
 
 from mulebox.common import ids
 from mulebox.common.log import get_logger
+from mulebox.runners import runner_slots
 from mulebox.worker.job import ActiveJob
 from mulebox.worker.slices_state import SliceState
 
@@ -69,8 +72,16 @@ class Slotting:
             return
         self._slots_swept_at = now
         if state.usable(self.node) or state.version is not None:  # off now: slots left still go
-            for slot in self.executor.sweep(self._held_slots()):
-                LOG.warning("closed slot %s, of a job this worker no longer holds", slot)
+            for slot in self.executor.sweep(self._all_held, self._runners):
+                LOG.warning("closed slot %s, of a job or runner this worker no longer holds", slot)
+
+    def _all_held(self) -> set[str]:
+        """Every slot in use: the jobs' and the GitHub runners' rounds (runner_slots.py)."""
+        return self._held_slots() | runner_slots.held(self.paths)
+
+    def _runners(self) -> set[str]:
+        """The registered runners, whose permanent slices the sweep keeps."""
+        return runner_slots.registered(self.paths)
 
     def _slices_report(self) -> dict[str, Any]:
         """The claim's `slices`; on a node with no slots (a Mac) unavailable, or off."""

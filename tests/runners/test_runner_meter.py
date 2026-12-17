@@ -86,7 +86,7 @@ def test_the_last_known_containers_are_kept_while_docker_is_late(monkeypatch):
 def test_a_reading_adds_the_containers_to_the_runner_service(tmp_path, monkeypatch):
     groups = {"runner": tmp_path / "runner", "aaa": tmp_path / "aaa"}
     monkeypatch.setattr(runner_meter.cgroups, "runner_group", lambda runner: groups["runner"])
-    monkeypatch.setattr(runner_meter.cgroups, "container_group", lambda c: groups.get(c))
+    monkeypatch.setattr(runner_meter.cgroups, "container_group", lambda c, **_: groups.get(c))
     monkeypatch.setattr(runner_meter.cgroups, "cpu_seconds",
                         lambda group: {groups["runner"]: 2.0, groups["aaa"]: 7.5}[group])
 
@@ -122,7 +122,7 @@ def test_an_isolated_runner_is_read_from_its_container(tmp_path, monkeypatch):
 
     groups = {"f00d": tmp_path / "group"}
     monkeypatch.setattr(runner_meter.cgroups, "runner_group", lambda runner: None)
-    monkeypatch.setattr(runner_meter.cgroups, "container_group", lambda cid: groups.get(cid))
+    monkeypatch.setattr(runner_meter.cgroups, "container_group", lambda cid, **_: groups.get(cid))
     monkeypatch.setattr(runner_meter.cgroups, "cpu_seconds", lambda group: 12.5)
     places = runner_meter.PlaceGroups(tmp_path, Docker())
     assert runner_meter.runner_reading("ci", None, places) == {"runner": 12.5}

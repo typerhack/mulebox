@@ -39,8 +39,9 @@ def place_folders(paths: NodePaths) -> list[Path]:
 class PlaceKeeper:
     def __init__(self, worker: str, link: CoordinatorLink, paths: NodePaths, *,
                  make: Callable[..., Any] = Place, clock: Callable[[], float] = time.monotonic,
-                 mirrors: Any = None):
+                 mirrors: Any = None, slots: Any = None):
         self.worker, self.link, self.paths = worker, link, paths
+        self.slots = slots  # runner_slices.RunnerSlots, passed to each place (M16.14)
         self.make, self.clock, self.mirrors = make, clock, mirrors
         self.running: dict[str, tuple[threading.Thread, threading.Event]] = {}
         self.stopping: dict[str, threading.Thread] = {}  # told to stop, not ended yet
@@ -67,7 +68,8 @@ class PlaceKeeper:
 
     def _start(self, name: str, folder: Path) -> None:
         stop = threading.Event()
-        place = self.make(folder, self.worker, self.link, self.paths, stop=stop)
+        extra = {"slots": self.slots} if self.slots is not None else {}
+        place = self.make(folder, self.worker, self.link, self.paths, stop=stop, **extra)
         thread = threading.Thread(target=place.run, name=f"place-{name}", daemon=True)
         thread.start()
         self.running[name] = (thread, stop)
