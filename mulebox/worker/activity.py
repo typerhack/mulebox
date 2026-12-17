@@ -10,7 +10,9 @@
 `cpu_waiting_pct` is how much of the last 10 s the job's tasks waited for a core (cgroups.py
 `waiting_pct`), so a boosted job using little can be told from one starved (M16.14). `cpu_split`
 is where the node's CPU went in the last span (cpu_split.py), null off Linux; both shown, never
-judged.
+judged. `boost_reach` is how far a boost reaches (common/slices_feature.py): `full` for a job in a
+slot whose containers all sit in its slice, `partial` with `boost_outside` the count of those
+outside it, `best-effort` without a slot (`boost_outside` null).
 
 `compute_idle_s` is the same without the bytes the job's own processes read and write
 (`io_kib_s`), so a job moving only a trickle of bytes can be told apart (common/stuck.py).
@@ -33,6 +35,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.common import slices_feature
 from mulebox.common.download_watch import DownloadWatch
 from mulebox.common.log import get_logger
 from mulebox.common.host import DarwinHost
@@ -140,6 +143,7 @@ def report(machine: MachineMeter, job: JobMeter, started_at: float, output_at: f
     return {"output_idle_s": round(output_idle, 1), "idle_s": idle, "moved": moved,
             "compute_idle_s": compute_idle, "job_cpu_pct": job.cpu_pct,
             "io_kib_s": job.io_kib_s, "cpu_waiting_pct": job.cpu_waiting_pct,
+            "boost_reach": slices_feature.reach(job.outside), "boost_outside": job.outside,
             "cpu_pct": machine.cpu_pct,
             "cpu_split": machine.split.value if machine.split is not None else None,
             "net_kib_s": machine.net_kib_s, "last_line": last_line,

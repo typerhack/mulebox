@@ -92,6 +92,8 @@ def test_passed_job(agent, fake_link, paths):
                                    "checked_at": None, "next_at": None,
                                    "min_free": 5_000_000_000}  # no check has finished yet
     assert claim.pop("slots") == 1
+    assert claim.pop("slices") == {"setting": False, "state": "off", "why": None,
+                                   "version": None, "weight": 50}  # no slots here (M16.14)
     free = claim.pop("disk_free")
     load = claim.pop("load")
     assert set(load) == {"cpu_pct", "cores", "mem_pct", "net_in_kib_s", "net_out_kib_s", "cpu",
@@ -320,8 +322,10 @@ def test_heartbeats_say_what_the_job_is_doing(agent, fake_link, clock):
     report = fake_link.of_type(MessageType.HEARTBEAT)[-1].body["activity"]
     assert set(report) == {"output_idle_s", "idle_s", "compute_idle_s", "job_cpu_pct",
                            "io_kib_s", "cpu_pct", "net_kib_s", "last_line", "download", "usage",
-                           "moved", "progress", "cpu_waiting_pct", "cpu_split"}
+                           "moved", "progress", "cpu_waiting_pct", "cpu_split", "boost_reach",
+                           "boost_outside"}
     assert report["output_idle_s"] >= 0 and report["download"] is None
+    assert report["boost_reach"] == "best-effort" and report["boost_outside"] is None
     fake_link.cancel = True
     clock.now += HEARTBEAT_S + 1
     agent.step()

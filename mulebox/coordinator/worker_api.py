@@ -9,7 +9,7 @@ through `release` (runner_api.py). A valid message renews the worker lease. Repl
 
 from typing import Any
 
-from mulebox.common import progress_lines, usage
+from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
 from mulebox.coordinator import (ci_steps, files, health, leases, line_rules, node_settings,
@@ -42,6 +42,7 @@ def claim(req: Request) -> Message:
                       place=req.body.get("quick_place") is True)
     with req.store.write() as conn:  # after the claim, which records a new worker
         storage.keep_report(conn, worker, req.body)
+        workers.save_slices(conn, worker, slices_feature.clean(req.body.get("slices")))
         held.save(conn, worker, req.body, req.now)
         waiting = {**node_settings.settle(conn, worker, settings, req.now),
                    **health.hand_out(conn, worker, req.now),

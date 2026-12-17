@@ -22,6 +22,11 @@ where the job's containers were listed with their names (Linux). None until anyt
 Each reading also carries the memory the job holds (`_MEMORY`, a gauge, not a counter) and how
 much its tasks waited for a core (`_WAITING`, `cpu.pressure`, M16.14), and the meter keeps
 the run's peaks of cores and memory (common/usage.py, docs/design.md, Job usage).
+
+A job in a slot of its own (slice_exec.py, M16.14) is read from its slice: one counter of CPU,
+memory and wait for all its parts, counted from the slot's making, with no container list for
+them; its containers are still listed for their traffic and to count those outside the slice
+(`outside`, the boost's reach, common/slices_feature.py).
 """
 
 from __future__ import annotations
@@ -44,6 +49,7 @@ IO_ACTIVE_KIB_S = 4.0  # the job's own processes: read and written, sockets incl
 _UNIT, _SERVICE, _NET, _IO = "unit", "service:", "net:", "io:"
 _MEMORY = "memory"  # bytes held now; never summed as growth (no other source starts with it)
 _WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core: a gauge too
+_OUTSIDE = "outside"  # with a slot: its containers outside the slot's slice, a count
 _SERVICE_LABEL = "com.docker.compose.service"
 
 Reading = dict[str, float]  # counters by source; a source may come and go
@@ -67,8 +73,43 @@ class ContainerList(background.Polled[list[str]]):
         return [parts[0] for parts in found if parts]
 
 
-def read_job(job_id: str, containers: ContainerList | None) -> Reading | None:
+def read_slot(slot: str, containers: ContainerList | None) -> Reading | None:
+    """The counters of a job in a slot: its slice for CPU, memory and wait, its unit's
+    processes for their bytes, its containers for their traffic; a container outside the slice
+    is counted (`outside`) and its CPU added, as the slice does not hold it."""
+    group = cgroups.slot_group(slot)
+    used = cgroups.cpu_seconds(group)
+    ids = containers.ids() if containers is not None else []
+    if used is None or ids is None:
+        return None
+    reading: Reading = {_UNIT: used, _OUTSIDE: 0.0}
+    for pid, value in (cgroups.io_bytes(cgroups.slot_unit_group(slot)) or {}).items():
+        reading[f"{_IO}{pid}"] = float(value)
+    for container in ids:
+        found = cgroups.container_group(container, slot=slot)
+        if found is None:
+            continue
+        net = cgroups.group_net_bytes(found)
+        if net is not None:
+            reading[f"{_NET}{container}"] = float(net)
+        if found.parent != group:
+            reading[_OUTSIDE] += 1
+            cpu = cgroups.cpu_seconds(found)
+            if cpu is not None:
+                reading[f"{_SERVICE}{container}"] = cpu
+    memory, waiting = cgroups.memory_bytes(group), cgroups.cpu_waiting_pct(group)
+    if memory is not None:
+        reading[_MEMORY] = float(memory)
+    if waiting is not None:
+        reading[_WAITING] = waiting
+    return reading
+
+
+def read_job(job_id: str, containers: ContainerList | None,
+             slot: str | None = None) -> Reading | None:
     """The job's counters. None if its unit cannot be read or its containers are not known."""
+    if slot is not None:
+        return read_slot(slot, containers)
     unit = cgroups.unit_group(unit_name(job_id))
     used = cgroups.cpu_seconds(unit)
     if used is None:
@@ -136,6 +177,7 @@ class JobMeter:
         self.cpu_waiting_pct: float | None = None  # cgroups.py `waiting_pct`; None where not read
         self.moved: dict[str, Any] | None = None  # what moved last, with its figure
         self.moved_at: float | None = None  # agent clock
+        self.outside: int | None = None  # with a slot: its containers outside it; None: no slot
         self.peaks = Peaks()
 
     @property
@@ -157,6 +199,8 @@ class JobMeter:
             self.cpu_waiting_pct = None
             return
         self.cpu_waiting_pct = reading.get(_WAITING)
+        outside = reading.get(_OUTSIDE)
+        self.outside = None if outside is None else int(outside)
         cores = None
         if self._last is not None and self._at is not None and now > self._at:
             cores = self._judge(reading, self._last, now - self._at, now, self._at)
@@ -225,9 +269,11 @@ def labelled(docker: Docker, job_id: str, named: bool = False) -> Callable[[], l
                                 f"label={compose.LABEL_JOB}={job_id}")
 
 
-def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None) -> JobMeter:
-    """The job's meter: from cgroups on Linux; on a Mac, from its process group, which only the
-    executor knows (darwin_exec.py `pgid_of`), and the engine's numbers (darwin_jobs.py)."""
+def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None,
+            slot: Callable[[], str | None] = lambda: None) -> JobMeter:
+    """The job's meter: from cgroups on Linux, from its slot's slice once `slot` gives one; on a
+    Mac, from its process group, which only the executor knows (darwin_exec.py `pgid_of`), and
+    the engine's numbers (darwin_jobs.py)."""
     pgid_of = getattr(executor, "pgid_of", None)
     if pgid_of is not None:
         from mulebox.worker import darwin_jobs
@@ -235,5 +281,5 @@ def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None
         stats = darwin_jobs.ContainerStats(labelled(docker, job_id)) if uses_docker else None
         return JobMeter(darwin_jobs.JobReader(lambda: pgid_of(unit_name(job_id)), stats))
     containers = ContainerList(docker, job_id) if uses_docker else None
-    return JobMeter(lambda: read_job(job_id, containers),
+    return JobMeter(lambda: read_job(job_id, containers, slot()),
                     (lambda: containers.names) if containers is not None else dict)

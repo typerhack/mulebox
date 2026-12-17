@@ -124,6 +124,23 @@ it does not help. An error with no code:
 | `simulator.missing` | 5 | no simulator runtime the job asks for is on the node | `mulebox doctor` lists the runtimes; pin one of them | you |
 | `download.failed` | 5 | a download the job needs failed | run it again; if it repeats, ask your user to check the node's network | you, then the user |
 
+## Slices
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `slices.unavailable` | 5 | mulebox-slices did not answer on the node | `mulebox machine slices status <node>`; without it jobs run as before | you |
+| `slices.refused` | 5 | mulebox-slices refused a request mulebox sent | `mulebox feedback guide`, with the code in the message | you |
+| `slices.not_owner` | 5 | mulebox-slices answers only the node's owner | run the worker as the user mulebox-slices was installed for, or install it again | you, then the user |
+| `slices.protocol` | 5 | the worker and mulebox-slices speak no version in common | `mulebox setup <host>` brings both to this mulebox | you |
+| `slices.too_many` | 5 | 64 job slots are open on the node | let jobs end; the worker closes slots of jobs it no longer holds every minute | you |
+| `slices.systemd` | 5 | systemd refused what mulebox-slices asked of it | ask your user for `journalctl -u mulebox-slices` on the node | the user |
+| `slices.busy` | 5 | mulebox-slices had too many requests at once | nothing: the worker asks again with the next round | you |
+| `slices.no_slot` | 5 | the job's slot is no longer open | nothing: the job ended, or the sweep closed its slot | you |
+| `slices.unsupported` | 4 | this node cannot hold job slices: it has no systemd or no cgroup v2 | nothing to do: its jobs keep today's layout, and a boost works as before (docs/design.md, A boost that reaches every part of a job) | you |
+| `slices.setup_programs` | 2 | the node has no mulebox-slices of this mulebox's version | `mulebox setup <node>` puts it in place; then `mulebox setup <node> --slices` again | you |
+| `slices.setup_owner_step` | 4 | installing the slices service needs root, once, from your user | show your user the one sudo line `mulebox setup <node> --slices` printed: they run it at the node's terminal; then `mulebox setup <node> --slices` again | you, then the user |
+| `slices.setup_unsigned` | 2 | this mulebox has no signed release, whose files the owner's sudo step checks | run `mulebox setup <node> --slices` from a released mulebox | you |
+
 ## The node's services
 
 | Code | Exit | What it means | Fix | Who |
@@ -179,15 +196,6 @@ it does not help. An error with no code:
 | `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session | you |
 | `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node | you |
 | `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node, then `mulebox service restart coordinator`; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service) | the user |
-
-## Slices
-
-| Code | Exit | What it means | Fix | Who |
-| --- | --- | --- | --- | --- |
-| `slices.unsupported` | 4 | this node cannot hold job slices: it has no systemd or no cgroup v2 | nothing to do: its jobs keep today's layout, and a boost works as before (docs/design.md, A boost that reaches every part of a job) | you |
-| `slices.setup_programs` | 2 | the node has no mulebox-slices of this mulebox's version | `mulebox setup <node>` puts it in place; then `mulebox setup <node> --slices` again | you |
-| `slices.setup_owner_step` | 4 | installing the slices service needs root, once, from your user | show your user the one sudo line `mulebox setup <node> --slices` printed: they run it at the node's terminal; then `mulebox setup <node> --slices` again | you, then the user |
-| `slices.setup_unsigned` | 2 | this mulebox has no signed release, whose files the owner's sudo step checks | run `mulebox setup <node> --slices` from a released mulebox | you |
 
 ## The relay
 

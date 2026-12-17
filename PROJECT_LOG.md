@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.142.0 - 2026-12-17 - minor
+- agent jobs in slices of their own (M16.14, step 4): with `slices` on and mulebox-slices answering, a job's host unit is started by the service in `mulebox.slice/mulebox-<ULID>.slice` (worker/slice_exec.py, slices_client.py), its environment in a sealed memfd and never in a unit's properties; isolated containers and Compose services placed in the same slice (`--cgroup-parent`, `cgroup_parent`) with no shares of their own; a boost raises the one slice and is sent again each round, a pause freezes it; the slot closed after the job's cleanup and a sweep for slots no job holds; the job's CPU, memory and wait read from the slice; `boost_reach` (full, partial, best-effort) in status and on the card; the worker reports `slices` (setting, state, why, version, weight) and announces `job-slices`; any failure keeps today's layout, said once (store schema 50)
+
 ## 1.141.0 - 2026-12-17 - minor
 - job slices installed from the dev machine (M16.14, step 3): `mulebox setup <host> --slices` looks at each step and writes what needs root into one checked script with one sudo line for the owner, then turns `slices` on; `mulebox machine slices status|on|off`; `slices` and `slice_weight` are settings from afar (`machine config --slices --slice-weight`, the dashboard's Job slices panel); `mulebox setup` puts mulebox-slices on every Linux node; tried as root in an Ubuntu 24.04 container with systemd (a second run changes nothing, a changed script is refused)
 - mulebox-slices prints its own unit files and configuration (`systemd-unit`, `slice-unit --weight`, `config --uid --gid`); the gateway's upgrader keeps it as its second program, each upgraded and switched back alone; setup's upgrade and an upgrade in line stage each program a node has; binaries.yml builds it for Linux and the signed manifest names it

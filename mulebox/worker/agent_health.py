@@ -60,7 +60,7 @@ class Checking:
 
     def _run_checks(self, state: dict[str, Any], launched: int) -> None:
         offered = [*self.node.capabilities, *state["offered"]]  # the last claim's: Xcode found
-        systemd = isinstance(self.executor, SystemdExecutor)
+        systemd = isinstance(getattr(self.executor, "fallback", self.executor), SystemdExecutor)
         state["found"] = health.run_all(self.node, self.paths, offered, self.docker,
                                         systemd=systemd)
         state["running"] = health.ran(offered, systemd)  # shown once the check is taken

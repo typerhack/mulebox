@@ -138,10 +138,12 @@ def open_link(node: NodeConfig, paths: NodePaths) -> Any:
 
 
 def _executor(paths: NodePaths) -> Any:
-    if sys.platform.startswith("linux"):
+    if sys.platform.startswith("linux"):  # a job with a slot of its own, or as before (M16.14)
+        from mulebox.worker import slices_state
+        from mulebox.worker.slice_exec import SliceExecutor
         from mulebox.worker.systemd import SystemdExecutor
 
-        return SystemdExecutor()
+        return SliceExecutor(SystemdExecutor(), slices_state.for_platform())
     if sys.platform == "darwin":
         from mulebox.worker.darwin_exec import for_node
 

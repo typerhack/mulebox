@@ -47,6 +47,7 @@ class Ending:
         if self.paths.is_safe_job(job.project, job.job_id):
             self.cleaner.clean(job.project, job.job_id, job.uses_docker, job.tree,
                                uses_simulator=job.uses_simulator)
+        self._close_slots(job)  # after its containers went (agent_slots.py)
 
     def _cleanup(self, job: ActiveJob) -> None:
         """Start the job's cleanup, or take its outcome; a failed one starts again next step."""
