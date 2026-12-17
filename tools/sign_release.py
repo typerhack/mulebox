@@ -37,11 +37,20 @@ KEY = Path.home() / ".config" / "mulebox-release" / "main.key"
 _HEX = re.compile(r"[0-9a-f]{64}")
 # What binaries.yml builds: a manifest names all of it or is not signed, as a signed manifest is
 # never changed and a missing program or target could never be upgraded through it.
-PROGRAMS = ("mulebox-gateway", "mulebox-gateway-upgrade", "mulebox-link", "mulebox-relay")
+PROGRAMS = ("mulebox-gateway", "mulebox-gateway-upgrade", "mulebox-link", "mulebox-relay",
+            "mulebox-slices")
+# Programs built for Linux targets only: the slices service needs cgroup v2 and systemd (M16.14).
+LINUX_ONLY = ("mulebox-slices",)
 TARGETS = ("aarch64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-apple-darwin",
            "x86_64-unknown-linux-musl")
 # The archive whose `.sha256` file leads to each target's attestation.
 LEAD = PROGRAMS[0]
+
+
+def programs(target: str) -> tuple[str, ...]:
+    """What binaries.yml builds for `target`: every program, the Linux-only ones on Linux."""
+    linux = "-linux-" in target
+    return tuple(p for p in PROGRAMS if linux or p not in LINUX_ONLY)
 
 
 def plain_name(program: str, version: str, target: str) -> str:
@@ -79,7 +88,7 @@ def plain_digests(signed: dict, version: str, target: str, commit: str) -> dict[
                for s in build["resolvedDependencies"]):
         raise ValueError(f"{target}'s statement does not name commit {commit}")
     digests = {}
-    for program in PROGRAMS:
+    for program in programs(target):
         name = plain_name(program, version, target)
         found = [s["digest"].get("sha256", "") for s in signed["subject"] if s["name"] == name]
         if len(found) != 1 or not _HEX.fullmatch(found[0]):

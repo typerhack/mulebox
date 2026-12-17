@@ -104,7 +104,7 @@ def test_passed_job(agent, fake_link, paths):
                      "toolchains": {}, "version": get_version(),
                      "restarted": True,  # the first claim after a start
                      "kept": [],  # failed jobs kept for a rerun (agent_kept.py)
-                     "settings": {"slots": 1, "priority": "normal", "dev": False, "boosts": 1, "keep_cores": 0, "keep_memory": "0GB",
+                     "settings": {"slots": 1, "priority": "normal", "dev": False, "boosts": 1, "slices": False, "slice_weight": 50, "keep_cores": 0, "keep_memory": "0GB",
                                   **storage_policy.DEFAULTS}}
 
 

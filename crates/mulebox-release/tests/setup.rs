@@ -2,13 +2,23 @@
 
 use std::fs;
 
-use mulebox_release::layout::Layout;
+use mulebox_release::layout::{Layout, Program};
 use mulebox_release::setup;
 
 fn layout(dir: &std::path::Path) -> Layout {
     Layout {
-        lib: dir.join("lib"),
-        link: dir.join("bin/mulebox-gateway"),
+        gateway: Program {
+            name: "mulebox-gateway",
+            lib: dir.join("lib"),
+            link: dir.join("bin/mulebox-gateway"),
+            unit: "mulebox-gateway.service",
+        },
+        slices: Program {
+            name: "mulebox-slices",
+            lib: dir.join("slices-lib"),
+            link: dir.join("bin/mulebox-slices"),
+            unit: "mulebox-slices.service",
+        },
         upgrader: "/usr/local/sbin/mulebox-gateway-upgrade".into(),
         conf: dir.join("etc/mulebox/gateway-upgrade.conf"),
         sudoers: dir.join("sudoers.d/mulebox-gateway-upgrade"),

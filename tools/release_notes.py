@@ -32,6 +32,8 @@ PROGRAMS = (
     ("mulebox-gateway-upgrade", "the node", "upgrades the gateway to a signed release, with no "
                                             "password"),
     ("mulebox-relay", "your VPS", "the relay between a dev machine away and the node at home"),
+    ("mulebox-slices", "a Linux node", "keeps each job in a slice of its own, so a boost reaches "
+                                       "all of it (opt-in, Linux only)"),
 )
 _VERSION = re.compile(r"\d+\.\d+\.\d+")
 

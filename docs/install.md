@@ -729,6 +729,7 @@ stays yours.
 mulebox machine config build-2                    # slots, priority, the suggestion, what waits
 mulebox machine config build-2 --slots 3          # --priority preferred|normal|fallback; --wait
 mulebox machine config build-2 --dev on           # only jobs sent with --on; off ends it
+mulebox machine config build-2 --slices on --slice-weight 50   # job slices (below)
 mulebox machine config build-2 --keep-cores 2 --keep-memory 4GB   # room kept for its owner
 mulebox machine config build-2 --cancel           # drop a change that has not applied yet
 ```
@@ -740,10 +741,45 @@ is back; there is no restart, and it counts from the next job. Fewer slots than 
 no job: the machine takes no new one until it is under the new count. `keep_cores` and
 `keep_memory` (0 by default) are kept for whoever uses the machine: jobs that declare a `size:`
 share only what is left (docs/design.md, Job sizes); jobs that declare none count as one slot
-each. Only `slots`, `priority`, `dev`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
+each. Only `slots`, `priority`, `dev`, `boosts`, `slices`, `slice_weight`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
 `docker_clean`, `max_size`, `slim_hours`, `min_free`), `keep_failed_min` (how long a failed compose job's containers stay for `mulebox check --from-stage`, 15 minutes, 0 for none) and `keep_files_max` (the most a job may keep for `mulebox fetch`, 200MB) can be changed this way: `capabilities` say what the machine really has, and `[job_env]` and `job_path` reach
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.
+
+### Job slices (Linux, opt-in)
+
+A boost raises a job's weight against the other jobs. Without slices it reaches the job's own
+processes, but its containers sit in Docker's `system.slice`, where a weight set beside the job
+counts for little (docs/design.md, A boost that reaches every part of a job). With slices, each job
+runs in a slice of its own under `mulebox.slice`, its containers with it, and a boost raises that
+one slice. It needs a Linux node with systemd and cgroup v2, and a small root service,
+`mulebox-slices`, installed once:
+
+```sh
+mulebox setup build-1                  # brings the node's programs to this version first
+mulebox setup build-1 --slices         # each step: what it found, what is left (--json)
+```
+
+The steps that need root come back as one line for the node's owner, run once at the node's
+terminal; it checks the service's binary and the upgrader against the release's signed manifest
+before it installs anything, and changes only what differs, so it can run again. Then run
+`mulebox setup build-1 --slices` again: it finds the service running and turns `slices` on.
+Later versions of the service come with `mulebox setup`, through the same upgrader as the
+gateway's, with no password. A version with no signed release cannot install it.
+
+```sh
+mulebox machine slices status build-1  # on, off, or on but unavailable and why
+mulebox machine slices off build-1     # new jobs go back to today's layout; on turns it back
+mulebox machine config build-1 --slice-weight 100   # all jobs against your own session (100)
+```
+
+`slice_weight`, 50 by default, is the weight of all jobs together against the owner's own session
+(`user.slice`, 100): at 50 jobs yield to a desktop in use; 100 suits a node with no desktop. Both
+settings are also in the dashboard's node settings. A node without the service keeps today's
+layout whatever its settings say; `mulebox machine slices status` says why. To remove it, as root:
+`systemctl disable --now mulebox-slices`, then delete `/etc/systemd/system/mulebox-slices.service`,
+`/etc/systemd/system/mulebox.slice`, `/etc/mulebox/slices.toml`, `/usr/local/sbin/mulebox-slices`
+and `/usr/local/lib/mulebox-slices/`, and `systemctl daemon-reload`.
 
 ## Remote access, in order
 

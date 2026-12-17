@@ -80,6 +80,9 @@ what it asks", with how much they waited in the last 10 s, so a low CPU figure i
 boost that does nothing; `mulebox status` says the same. The size the Usage page
 suggests can go into `.mulebox.yml` as `size: {cores: 4, memory: 6GB}`; room for you is set in the
 Room for you panel of a node's settings (Settings, Nodes) or with `mulebox machine config`.
+On a Linux node with the mulebox-slices service (install.md, Job slices), the Job slices panel
+there turns slices on, so a boost reaches a job's containers too, and sets how much all jobs
+together weigh against your own session (50 of its 100 by default).
 
 A related run (`mulebox check related`, only the tests a change reaches) is marked "Related, for
 check" while it runs or waits, and ends as "Related passed", "Related failed" or "No test reached",

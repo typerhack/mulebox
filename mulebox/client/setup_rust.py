@@ -1,6 +1,6 @@
 """`mulebox setup`'s step for mulebox's Rust programs (docs/phases.md, M28.2): `mulebox-gateway`
-into the node's `~/.mulebox/bin/`, built for the node's system and chip, and `mulebox-link` into
-this dev machine's, built for its own. Nobody copies a binary by hand.
+(and on Linux `mulebox-slices`, M16.14) into the node's `~/.mulebox/bin/`, built for the node's
+system and chip, and `mulebox-link` into this dev machine's, built for its own. Nobody copies a binary by hand.
 
 Each comes from the GitHub release of this mulebox's exact version, checked against its SHA-256
 before it is written (common/rust_release.py). A version with no release yet (a checkout ahead of
@@ -24,7 +24,8 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.rust_release import Asset, NoRelease, ReleaseError
 from mulebox.version import get_version
 
-NODE_PROGRAMS = ("mulebox-gateway",)
+NODE_PROGRAMS = ("mulebox-gateway", "mulebox-slices")
+LINUX_ONLY = ("mulebox-slices",)  # the root service of job slices (M16.14): systemd and cgroup v2
 DEV_PROGRAMS = ("mulebox-link",)
 BIN = ".mulebox/bin"
 CONNECT_S = 10
@@ -136,6 +137,8 @@ def for_node(target: str, say: Say, version: str, **ways) -> list[str]:
         return []
     done = []
     for name in NODE_PROGRAMS:
+        if name in LINUX_ONLY and "linux" not in built:
+            continue
         if node_has(target, name, version):
             done.append(name)
             continue

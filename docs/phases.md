@@ -253,8 +253,10 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       the node's CPU split by top group, a job's wait for a core (`cpu_waiting_pct`), the card's
       "Boosted, using what it asks"; Astra's review fixed. Step 2 (the root service,
       crates/mulebox-slices) built, Astra's security review fixed; its tests and pedantic clippy
-      passed on Linux 2026-12-17 (1.140.0), in a throwaway container on the node. Open: steps 3
-      to 6, the done-when.
+      passed on Linux 2026-12-17 (1.140.0), in a throwaway container on the node. Step 3 (install
+      and upgrade: `mulebox setup <host> --slices`, `machine slices`, the settings, the upgrader's
+      second program) built 2026-12-17 (1.141.0), its script tried as root in an Ubuntu container
+      with systemd. Open: steps 4 to 6, the done-when.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on

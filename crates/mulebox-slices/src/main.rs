@@ -4,14 +4,23 @@
 //!     mulebox-slices serve [--config <file>] [--socket <path>]   the service, as root (Linux)
 //!     mulebox-slices exec-env -- <command> [<arg>...]   the launcher every unit starts with:
 //!                                    the job's environment from the sealed memfd on stdin
+//!     mulebox-slices systemd-unit        the service's unit file, for the install script
+//!     mulebox-slices slice-unit --weight <10..100>   mulebox.slice's unit file
+//!     mulebox-slices config --uid <uid> --gid <gid>  /etc/mulebox/slices.toml (never root)
 //!
-//! Exit 0, 1 when the service cannot start, 2 for a usage error, 127 when the launcher cannot
-//! run its command.
+//! The three printers write what the one-time install puts in place (install.rs), so the script
+//! never formats a file in shell.
+//!
+//! Exit 0, 1 when the service cannot start, 2 for a usage error (a weight out of range or root
+//! as the owner included), 127 when the launcher cannot run its command.
 
 use std::process::ExitCode;
 
+use mulebox_slices::install;
+
 const USAGE: &str = "usage: mulebox-slices --version | serve [--config <file>] [--socket <path>] \
-                     | exec-env -- <command> [<arg>...]";
+                     | exec-env -- <command> [<arg>...] | systemd-unit \
+                     | slice-unit --weight <10..100> | config --uid <uid> --gid <gid>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -22,6 +31,15 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["exec-env", rest @ ..] => mulebox_slices::launcher::run(rest),
+        ["systemd-unit"] => printed(Ok(install::service_unit())),
+        ["slice-unit", "--weight", weight] => match weight.parse() {
+            Ok(w) => printed(install::slice_unit(w)),
+            Err(_) => usage(),
+        },
+        ["config", "--uid", uid, "--gid", gid] => match (uid.parse(), gid.parse()) {
+            (Ok(u), Ok(g)) => printed(install::config(u, g)),
+            _ => usage(),
+        },
         ["serve", rest @ ..] => {
             let (mut config, mut socket) = (mulebox_slices::CONFIG, mulebox_slices::SOCKET);
             let mut words = rest.iter();
@@ -35,6 +53,20 @@ fn main() -> ExitCode {
             serve(config, socket)
         }
         _ => usage(),
+    }
+}
+
+/// A file's text on stdout, or why not with exit 2.
+fn printed(text: Result<String, String>) -> ExitCode {
+    match text {
+        Ok(text) => {
+            print!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(why) => {
+            eprintln!("mulebox-slices: {why}");
+            ExitCode::from(2)
+        }
     }
 }
 

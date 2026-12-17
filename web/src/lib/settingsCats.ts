@@ -28,7 +28,7 @@ export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
 };
 
 // The node settings each node category holds; one save of a node sends both.
-const NODE_KEYS: SettingKey[] = ["slots", "priority", "dev", "boosts", ...ROOM_KEYS, ...HEALTH_KEYS];
+const NODE_KEYS: SettingKey[] = ["slots", "priority", "dev", "boosts", "slices", "slice_weight", ...ROOM_KEYS, ...HEALTH_KEYS];
 export const KEYS_OF: Record<"nodes" | "storage", readonly SettingKey[]> = { nodes: NODE_KEYS, storage: STORAGE_KEYS };
 
 // A category whose parts are nodes lists them only when there is more than one.

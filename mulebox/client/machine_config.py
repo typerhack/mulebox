@@ -4,6 +4,7 @@
     mulebox machine config <name> --slots 3 --priority preferred [--wait]
     mulebox machine config <name> --dev on|off         dev mode: only jobs sent `--on` it
     mulebox machine config <name> --boosts 2           boosted jobs at once, up to its slots
+    mulebox machine config <name> --slices on|off --slice-weight 50   each job in a slice of its own
     mulebox machine config <name> --keep-cores 2 --keep-memory 4GB   room kept for the owner
     mulebox machine config <name> --keep-free 20% --unused-days 7 --keep-latest on --idle-days 14
     mulebox machine config <name> --cancel             drop a change that has not applied yet
@@ -39,6 +40,12 @@ def register(actions: argparse._SubParsersAction) -> None:
                         help="preferred nodes take jobs first, fallback ones last")
     config.add_argument("--boosts", type=int, metavar="N",
                         help="how many boosted jobs may run at once, 1 to the node's slots")
+    config.add_argument("--slices", choices=("on", "off"),
+                        help="each job in a slice of its own, where mulebox-slices is installed "
+                             "(`mulebox setup <host> --slices`)")
+    config.add_argument("--slice-weight", type=int, metavar="N",
+                        help=f"the jobs' CPU and IO weight against the owner's session (100), "
+                             f"{ns.MIN_SLICE_WEIGHT} to {ns.MAX_SLICE_WEIGHT}")
     config.add_argument("--dev", choices=("on", "off"),
                         help="dev mode: the node takes only jobs sent to it with --on")
     config.add_argument("--keep-cores", type=float,
@@ -89,6 +96,10 @@ def lines(view: dict[str, Any]) -> list[str]:
                                     if current.get("dev") else "off"))
         if "boosts" in current:
             out.append(f"boosts:    {current['boosts']} at once")
+        if "slices" in current:
+            out.append("slices:    " + (f"on, jobs weigh {current.get('slice_weight', 50)} "
+                                        "against the owner's session" if current["slices"]
+                                        else "off"))
         if "keep_cores" in current:
             kept = f"{current['keep_cores']:g} cores, {current['keep_memory']}"
             out.append("owner:     " + ("keeps nothing back from jobs"
@@ -147,7 +158,8 @@ def _config(args: argparse.Namespace) -> int:
     body: dict[str, Any] = {key: value for key, value in
                             (("slots", args.slots), ("priority", args.priority),
                              ("dev", None if args.dev is None else args.dev == "on"),
-                             ("boosts", args.boosts),
+                             ("boosts", args.boosts), ("slices", _flag(args.slices)),
+                             ("slice_weight", args.slice_weight),
                              ("keep_cores", _whole(args.keep_cores)),
                              ("keep_memory", args.keep_memory),
                              ("keep_free", args.keep_free), ("unused_days", args.unused_days),

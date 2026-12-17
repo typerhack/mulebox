@@ -13,6 +13,12 @@ settings of common/storage_policy.py (design.md, Node settings). The rules live 
 - `boosts`: how many boosted jobs may run at once, 1 (the default) up to the node's slots
   (M16.16): past it, boosting a running job takes the boost from the oldest other; under it, a
   waiting boosted job starts beside the running ones (coordinator/boosts.py).
+- `slices`: each job in a slice of its own (M16.14), where the root service mulebox-slices is
+  installed (`mulebox setup <host> --slices`); off by default, and a node without the service
+  keeps today's layout whatever it says.
+- `slice_weight`: the CPU and IO weight of `mulebox.slice`, where every job runs on a node with
+  slices (M16.14), 10 to 100, 50 by default: all jobs together yield to the owner's session
+  (`user.slice`, 100) as a job unit did; 100 suits a node with no desktop.
 - `suggest_slots`: about 4 cores and 6 GB of memory a job, at least 1. Shown beside the value,
   never applied by itself.
 """
@@ -26,10 +32,14 @@ MIN_SLOTS, MAX_SLOTS = 1, 64
 PRIORITIES = ("preferred", "normal", "fallback")  # best first
 DEFAULT_PRIORITY = "normal"
 RESERVE = ("keep_cores", "keep_memory")  # room kept for the node's owner (common/job_size.py)
-EDITABLE = ("slots", "priority", "dev", "boosts", *RESERVE, *storage_policy.FIELDS)
+EDITABLE = ("slots", "priority", "dev", "boosts", "slices", "slice_weight", *RESERVE,
+            *storage_policy.FIELDS)
 # For a report from before a setting.
-DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "boosts": 1, "keep_cores": 0, "keep_memory": "0GB",
+DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "boosts": 1, "slices": False,
+            "slice_weight": 50, "keep_cores": 0, "keep_memory": "0GB",
             **storage_policy.DEFAULTS}
+MIN_SLICE_WEIGHT, MAX_SLICE_WEIGHT = 10, 100
+DEFAULT_SLICE_WEIGHT = 50
 CORES_PER_JOB = 4
 GB_PER_JOB = 6
 GB = 1_000_000_000  # decimal, as every size shown (common/units.py)
@@ -64,8 +74,12 @@ def check_boosts(value: Any) -> int:
 
 
 def check_dev(value: Any) -> bool:
+    return check_flag("dev", value)
+
+
+def check_flag(name: str, value: Any) -> bool:
     if not isinstance(value, bool):
-        raise ValueError(f"dev must be true or false, got {value!r}")
+        raise ValueError(f"{name} must be true or false, got {value!r}")
     return value
 
 
@@ -89,6 +103,10 @@ def checked(changes: Any) -> dict[str, Any]:
         if "slots" in out and out["boosts"] > out["slots"]:
             raise ValueError(f"boosts must be at most the node's slots ({out['slots']}), "
                              f"got {out['boosts']}")
+    if "slices" in changes:
+        out["slices"] = check_flag("slices", changes["slices"])
+    if "slice_weight" in changes:
+        out["slice_weight"] = check_slice_weight(changes["slice_weight"])
     if "keep_cores" in changes:
         out["keep_cores"] = job_size.check_keep_cores(changes["keep_cores"])
     if "keep_memory" in changes:
@@ -108,3 +126,12 @@ def suggest_slots(cores: int | None, memory_bytes: int | None) -> dict[str, Any]
     return {"slots": slots,
             "reason": f"{cores} cores and {units.size(memory_bytes)} of memory, at about "
                       f"{CORES_PER_JOB} cores and {GB_PER_JOB} GB a job"}
+
+
+def check_slice_weight(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"slice_weight must be a whole number, got {value!r}")
+    if not MIN_SLICE_WEIGHT <= value <= MAX_SLICE_WEIGHT:
+        raise ValueError(f"slice_weight must be from {MIN_SLICE_WEIGHT} to {MAX_SLICE_WEIGHT}, "
+                         f"got {value}")
+    return value

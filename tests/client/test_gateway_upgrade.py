@@ -123,3 +123,26 @@ def test_mulebox_link_refuses_a_manifest_it_did_not_see_signed():
 def test_a_current_gateway_without_the_upgrader_still_gets_the_line(node):
     node.state["running"] = "mulebox-gateway 1.76.0"
     assert _run()[0] == "needs the one-time line"
+
+
+def test_a_node_with_slices_alone_has_its_service_upgraded_too(node, monkeypatch):
+    node.state.pop("service")
+    node.state.update(slices="yes", upgrader="yes")
+    scripts = []
+    plain = node.on_node
+    monkeypatch.setattr(setup_rust, "on_node", lambda t, s: scripts.append(s) or plain(t, s))
+    done, said = _run()
+    assert done == "upgraded" and said[-1].startswith("mulebox-slices: upgraded")
+    copied = next(s for s in scripts if "mkdir -p -m 700" in s and "cp " in s)
+    assert "mulebox-slices" in copied and "mulebox-gateway\"" not in copied
+
+
+def test_both_programs_are_staged_where_both_are_installed(node, monkeypatch):
+    node.state.update(slices="yes", upgrader="yes")
+    scripts = []
+    plain = node.on_node
+    monkeypatch.setattr(setup_rust, "on_node", lambda t, s: scripts.append(s) or plain(t, s))
+    done, said = _run()
+    copied = next(s for s in scripts if "mkdir -p -m 700" in s and "cp " in s)
+    assert done == "upgraded" and "mulebox-gateway" in copied and "mulebox-slices" in copied
+    assert said[-1].startswith("the gateway's service and mulebox-slices: ")

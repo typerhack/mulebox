@@ -38,6 +38,9 @@ Choices where docs/interfaces.md is silent:
   ``preferred``, ``normal`` (default) and ``fallback``; ``dev`` (default false) keeps every
   job off the node but those sent to it by name (common/node_settings.py); these and the storage
   settings (common/storage_policy.py) can be changed from afar (worker/node_file.py).
+- ``slices`` (default false) puts each job in a slice of its own under ``mulebox.slice``, made by
+  the root service mulebox-slices where it is installed (docs/design.md, A boost that reaches
+  every part of a job); ``slice_weight``, 10 to 100 (default 50), is that slice's weight.
 - ``os`` (project) is ``linux``, ``macos`` or ``any`` (common/systems.py); ``[dashboard]`` is
   read in config_node.py.
 - ``retention`` has ``log_days`` (default 30, at least 1), ``step_days`` (default 365, at
@@ -170,6 +173,8 @@ class NodeConfig:
     priority: str = "normal"  # common/node_settings.py
     dev: bool = False  # takes only jobs sent to it by name (common/node_settings.py)
     boosts: int = 1  # boosted jobs at once (common/node_settings.py, M16.16)
+    slices: bool = False  # each job in a slice of its own, by mulebox-slices (M16.14)
+    slice_weight: int = 50  # mulebox.slice's CPU and IO weight (common/node_settings.py)
     keep_cores: float = 0  # kept for the owner, out of sized jobs' budget (common/job_size.py)
     keep_memory: str = "0GB"
     capabilities: tuple[str, ...] = ()
@@ -338,6 +343,8 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
         priority=config_node.priority(reader),
         dev=reader.boolean("dev", False),
         boosts=config_node.boosts(reader),
+        slices=reader.boolean("slices", False),
+        slice_weight=config_node.slice_weight(reader),
         **config_node.reserve(reader),
         storage=config_node.storage(reader),
         capabilities=reader.strings("capabilities"),

@@ -15,6 +15,7 @@ import { Fact, Panel } from "../../ui/Panel";
 import { Segmented } from "../../ui/Segmented";
 import { Stepper } from "../../ui/Stepper";
 import { OwnerRoom } from "./OwnerRoom";
+import { Slices } from "./SlicesPanel";
 import { ChecksLink } from "./ChecksLink";
 import { Offers } from "./parts";
 
@@ -141,6 +142,9 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
         {typeof view.current?.boosts === "number" && (  /* a node older than 1.117 has none */
           <Boosts view={view} draft={draft} slots={mine} off={locked || busy} busy={busy}
             onEdit={onEdit} drop={drop("boosts")} />
+        )}
+        {typeof view.current?.slices === "boolean" && (  /* a node older than 1.141 has none */
+          <Slices view={view} draft={draft} off={locked || busy} busy={busy} onEdit={onEdit} drop={drop} />
         )}
         {typeof view.current?.keep_cores === "number" && (  /* a node older than 1.38 has none */
           <OwnerRoom view={view} draft={draft} cores={typeof machine.cores === "number" ? machine.cores : null}

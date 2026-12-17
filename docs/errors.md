@@ -180,6 +180,15 @@ it does not help. An error with no code:
 | `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node | you |
 | `remote.entry_down` | 1 | the gateway could not reach the coordinator on the node | for the owner: `mulebox service status` on the node, then `mulebox service restart coordinator`; its service holds the remote entry in /var/lib/mulebox-remote (docs/install.md, The gateway's service) | the user |
 
+## Slices
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `slices.unsupported` | 4 | this node cannot hold job slices: it has no systemd or no cgroup v2 | nothing to do: its jobs keep today's layout, and a boost works as before (docs/design.md, A boost that reaches every part of a job) | you |
+| `slices.setup_programs` | 2 | the node has no mulebox-slices of this mulebox's version | `mulebox setup <node>` puts it in place; then `mulebox setup <node> --slices` again | you |
+| `slices.setup_owner_step` | 4 | installing the slices service needs root, once, from your user | show your user the one sudo line `mulebox setup <node> --slices` printed: they run it at the node's terminal; then `mulebox setup <node> --slices` again | you, then the user |
+| `slices.setup_unsigned` | 2 | this mulebox has no signed release, whose files the owner's sudo step checks | run `mulebox setup <node> --slices` from a released mulebox | you |
+
 ## The relay
 
 | Code | Exit | What it means | Fix | Who |
