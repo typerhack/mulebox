@@ -2252,7 +2252,7 @@ unit's properties, and a transient unit with `User=root` would be root for anyon
 ### The service
 `mulebox-slices`, a Rust program (`crates/mulebox-slices`, no `unsafe`, in lockstep with VERSION),
 in `/usr/local/lib/mulebox-slices/<version>/` behind `/usr/local/sbin/mulebox-slices`.
-- **Units.** `mulebox-slices.socket` and `mulebox-slices.service`, system units. The service runs
+- **Units.** `mulebox-slices.service`, a system unit, which binds its socket itself (step 2). The service runs
   as root with no capability beyond what systemd asks of a caller that manages units (step 0 says
   which), `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome=yes`,
   `RestrictAddressFamilies=AF_UNIX`, a system call filter. It opens no file of the owner's and runs
@@ -2431,6 +2431,68 @@ in the design system.
    properties, the launcher, the audit; Rust tests of every refusal (another uid, a bad slot, a
    level or weight not allowed, an `argv` too long, an environment too large) against a fake
    systemd, and a test that no unit it makes has an `Environment=`; `cargo deny` for zbus.
+   Built 2026-12-16, with tests: crates/mulebox-slices (protocol.rs, service.rs, unit.rs,
+   names.rs, audit.rs, launcher.rs; linux/ for the socket, the seals and D-Bus). Decided while
+   building:
+   - Requests name their kind in `op`. Stateless: what is open is what systemd has loaded
+     (`ListUnitsByPatterns` on mulebox's names), so a restarted or upgraded service knows the
+     slots at once and the cap of 64 counts loaded slots' slices.
+   - No socket unit: the service binds `/run/mulebox-slices/socket` itself (`RuntimeDirectory`),
+     then gives it to the owner with mode 0600; bound by root with the default umask, nobody else
+     can connect before. Socket activation would need a descriptor taken by number, which no
+     crate gives without `unsafe` of its own or a dependency for it.
+   - A runner's slice is `mulebox-runner\x2d<name>.slice`, `runner-` escaped with the name, so it
+     is one level under `mulebox.slice` beside the jobs' slices; `mulebox-runner-<name>.slice`
+     would put every runner in one `mulebox-runner.slice` weighing as one job. A slot that reads as
+     a ULID is one; any other runner name may not hold a job or a round.
+   - The service puts the launcher first itself (`<its own path> exec-env -- <argv...>`), so a
+     unit always starts with it. The command goes as `ExecStartEx` with `no-env-expand`: systemd
+     expands no `$`, so the worker stops doubling them for these units (step 4). Step 3's
+     container trial confirms this systemd reads it.
+   - The environment's memfd holds `NAME=value` entries each ended by a NUL, as
+     `/proc/<pid>/environ`. The service reads only its size and seals from the descriptor
+     (`fstat`, `F_GET_SEALS`: write, grow and shrink sealed, at most 512 KiB); the launcher reads
+     it from its start, checks names and counts, puts `/dev/null` on stdin and runs the command
+     with the entries over the unit's own environment. Exit 127 when it cannot.
+   - `close` stops the slot's service (a failed one has its result forgotten) and then its slice;
+     a stop is asynchronous, so the worker's sweep closes whatever is still listed.
+   - `/etc/mulebox/slices.toml` holds `owner_uid`, `owner_gid` and `protocols`, read by a strict
+     parser of those keys only; root as the owner is refused.
+   - The audit line goes to the service's stderr (`audit {...}`), into the journal under the
+     unit's `SyslogIdentifier=mulebox-slices` (step 3). Refusals are coded `slices.*`
+     (error.rs); the worker's words for them and errors.md come with step 4.
+   - zbus 6.6 with its `tokio` feature and no runtime of its own, on a one-thread Tokio runtime,
+     and rustix 1.1 for the peer's credentials, the files passed and the seals: both Linux only,
+     both through `cargo deny`. Not yet in a release: binaries.yml, the signed manifest's
+     programs (tools/sign_release.py) and the release notes take the binary with step 3.
+   After Astra's security review the same day:
+   - Job units keep `NoNewPrivileges` off, the owner's decision (it breaks `sudo apt-get` in host
+     workflows and setuid helpers such as Chromium's sandbox, which today's job units allow). The
+     rest is fixed by what is left out: no `AmbientCapabilities`, no `CapabilityBoundingSet`, no
+     `SupplementaryGroups` (the owner's groups come from `User=`); a test holds a unit's
+     properties to an allowlist.
+   - The three files by an allowlist (files.rs), read from each descriptor: the environment a
+     memfd with every seal (write, grow, shrink and the seals), checked before its size; stdout
+     and stderr a regular file or a pipe opened for writing, never a directory, socket or device.
+     Else `slices.bad_fd`, audited.
+   - Bounds: 16 connections (their places given back by a guard on every path, a panic
+     included; a thread that cannot be made refuses its connection); a request line must end
+     within 10 s of its first byte, a connection idle 10 minutes is closed; 20 requests a second a
+     connection (`slices.rate_limited`); systemd asked one request at a time, at most 4 waiting
+     (`slices.busy`). A request is read field by field with no tree of values, its command at most
+     256 KiB in 4096 words, so one connection holds about 3 MiB at most.
+   - The command reaches the program literally: no `$` expansion (`no-env-expand`), and systemd
+     resolves no `%` specifier in a command set over D-Bus (it escapes them in the transient
+     unit's file); `cwd` may hold no `%` at all. Step 3's container trial checks both on a real
+     systemd, after a `daemon-reload` too; if `%` is expanded there, `start` refuses it in `argv`.
+   - The socket's folder must be root's and no symlink (made 0700 if missing), then the owner's
+     group's, mode 0750; the socket made under umask 0177, then given to the owner, mode checked.
+     The service binds before it connects to D-Bus, and will not start otherwise.
+   - The launcher starts from an empty environment: exactly the memfd's entries, nothing of the
+     unit's (`HOME`, `USER`, `PATH` come from the worker, step 4); it refuses to run as root or
+     with real and effective ids that differ.
+   - Audit lines also for connections refused, transport failures and limits, at most 20 a
+     second; those past it are counted and said in the next line (`{"suppressed": K}`).
 3. **Install and upgrade**: the sudo line, `machine slices`, the upgrader's second program,
    `doctor`, the `slice_weight` setting; tried in a throwaway Ubuntu container with systemd, as
    M27.15's line was.
