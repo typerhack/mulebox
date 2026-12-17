@@ -36,7 +36,8 @@ from mulebox.coordinator.store import Store
 _IDLE_KEY, _MAX_KEY, _STUCK_KEY = "unattended_idle_s", "unattended_max_s", "stuck_after_s"
 _RUNNING = (JobState.STARTING, JobState.RUNNING)
 _REPORTED = ("output_idle_s", "idle_s", "compute_idle_s", "job_cpu_pct", "io_kib_s", "cpu_pct",
-             "net_kib_s", "last_line", "cpu_waiting_pct")  # older workers send no waiting (M16.14)
+             "net_kib_s", "last_line", "cpu_waiting_pct",  # older workers send no waiting (M16.14)
+             "boost_reach", "boost_outside")  # nor a boost's reach: null (common/slices_feature.py)
 LIMITS_BY_COORDINATOR = "coordinator"  # in claim_ok: the worker sets no runtime limit of its own
 
 

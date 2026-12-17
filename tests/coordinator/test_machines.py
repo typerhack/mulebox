@@ -30,7 +30,8 @@ def test_a_claim_records_toolchains_and_version(store, staging):
                                 "toolchains": {"node": ["22.22.3"]}, "version": "1.2.3",
                                 "slots": 1, "disk_free": None, "draining": False, "load": None,
                                 "priority": None, "dev": False, "pending": None,
-                                "health": None, "commands": None}]  # an older worker: none
+                                "health": None, "commands": None,
+                                "slices": None}]  # an older worker: none
 
 
 def test_a_claim_records_the_tools_on_the_node_and_keeps_them(store, staging):
@@ -138,3 +139,14 @@ def test_graph_readings_are_checked_one_by_one():
 def test_tools_on_the_node_must_be_absolute_paths(store, staging):
     reply = claim(store, staging, commands={"go": "bin/go"})
     assert reply.type is MessageType.ERROR and "commands" in reply.body["message"]
+
+
+def test_a_claim_says_how_the_workers_slices_stand(store, staging):
+    said = {"setting": True, "state": "unavailable", "why": "protocol 1 not offered",
+            "version": "9.0.0", "weight": 50}
+    claim(store, staging, slices=said)
+    assert machines(store, staging)["workers"][0]["slices"] == said
+    claim(store, staging)  # a claim with none keeps what was said
+    assert machines(store, staging)["workers"][0]["slices"] == said
+    claim(store, staging, slices={"state": "bogus"})
+    assert machines(store, staging)["workers"][0]["slices"] == said

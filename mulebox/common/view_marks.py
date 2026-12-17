@@ -81,7 +81,8 @@ def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
             None if number(moved.get("pct")) is None else int(moved["pct"] // PROGRESS_PCT_STEP),
             None if number(moved.get("pct")) is not None or number(moved.get("done")) is None
             else int(moved["done"] // PROGRESS_COUNT_STEP),
-            boost_use.shown(doing.get("cpu_waiting_pct")))
+            boost_use.shown(doing.get("cpu_waiting_pct")), doing.get("boost_reach"),
+            doing.get("boost_outside"))
 
 
 def download_mark(download: Any) -> tuple[Any, ...] | None:

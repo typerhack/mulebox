@@ -7,6 +7,9 @@ in it counts that container's traffic alone. A unit shares the machine's namespa
 processes have no network reading, only CPU and the bytes they read and write
 (`/proc/<pid>/io`: files, pipes and sockets alike, so a slow download at next to no CPU still
 counts). A file that cannot be read is no reading.
+
+With slices (M16.14) a job's slot is `mulebox.slice/mulebox-<ULID>.slice`, holding its unit and
+its containers (`docker-<id>.scope`, placed there by `--cgroup-parent`): one group for all of it.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ import os
 from pathlib import Path
 
 from mulebox.common.proc import PROC
+from mulebox.common.slices_feature import PARENT, slice_name
 from mulebox.worker.executor import UNIT_PREFIX
 
 ROOT = Path("/sys/fs/cgroup")
@@ -38,8 +42,21 @@ def unit_group(unit: str, root: Path = ROOT) -> Path:
     return root / f"user.slice/user-{uid}.slice/user@{uid}.service/app.slice/{unit}.service"
 
 
-def container_group(container: str, root: Path = ROOT) -> Path | None:
-    for group in (root / f"system.slice/docker-{container}.scope", root / "docker" / container):
+def slot_group(slot: str, root: Path = ROOT) -> Path:
+    """A job slot's slice under mulebox.slice (worker/slice_exec.py)."""
+    return root / PARENT / slice_name(slot)
+
+
+def slot_unit_group(slot: str, root: Path = ROOT) -> Path:
+    """The job's own unit in its slot, `mulebox-job-<ULID>.service`."""
+    return slot_group(slot, root) / f"mulebox-job-{slot}.service"
+
+
+def container_group(container: str, root: Path = ROOT, slot: str | None = None) -> Path | None:
+    """A container's scope: in the job's slot first when it has one, else where Docker puts it."""
+    places = [slot_group(slot, root) / f"docker-{container}.scope"] if slot else []
+    for group in (*places, root / f"system.slice/docker-{container}.scope",
+                  root / "docker" / container):
         if group.is_dir():
             return group
     return None
@@ -64,12 +81,16 @@ def memory_bytes(group: Path) -> int | None:
 
 
 def job_unit_groups(root: Path = ROOT) -> list[Path]:
-    """The groups of the agent job units running now (worker/executor.py `unit_name`)."""
+    """The groups of the agent job units running now (worker/executor.py `unit_name`), and the
+    job slots' slices, which hold their containers too (a runner's slice is left out)."""
     try:
-        return [group for group in unit_group("x", root).parent.glob(f"{UNIT_PREFIX}*.service")
-                if group.is_dir()]
+        units = [group for group in unit_group("x", root).parent.glob(f"{UNIT_PREFIX}*.service")
+                 if group.is_dir()]
+        slots = [group for group in (root / PARENT).glob("mulebox-*.slice")
+                 if group.is_dir() and "\\x2d" not in group.name]
     except OSError:
         return []
+    return units + slots
 
 
 def cpu_seconds(group: Path) -> float | None:

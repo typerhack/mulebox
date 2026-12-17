@@ -67,6 +67,7 @@ class ActiveJob:
     keep: bool = False  # it ended so that it is kept, if the node keeps any
     reused: Any = None  # the kept.Kept a rerun took over
     home: str | None = None  # the job whose containers, folder and ports a rerun runs with
+    slot: str | None = None  # its slot under mulebox.slice, once opened (agent_slots.py)
     unkept: list[Any] = field(default_factory=list)  # kept jobs removed before it starts
     keep_files: list[str] = field(default_factory=list)  # `keep:` for `mulebox fetch` (agent_files.py)
     files_stage: str | None = None  # packing, packed or sending

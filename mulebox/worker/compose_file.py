@@ -22,7 +22,10 @@ collide with anything else on the machine, and writes nothing itself:
 - a service with no `ulimits.nofile` of its own gets a higher limit on open files. Containers
   can start with a soft limit of 1024, and a database under test then dies mid-run with "Too
   many open files". The hard limit is set too, and low enough that a daemon without the
-  power to raise limits can still start the container.
+  power to raise limits can still start the container;
+- with a slot of its own (`parent`, M16.14), every service goes in the job's slice
+  (`cgroup_parent`), so a boost reaches its services and a job of ten containers weighs as one.
+  A project's own `cgroup_parent` never gets this far: compose_policy.py refuses it.
 
 What would reach past the job is refused first, by compose_policy.py. A read-only bind of a
 path outside the checkout gets `create_host_path: false` as well: Compose would otherwise
@@ -166,8 +169,10 @@ def rewrite(model: Model, job_id: str, labels: Mapping[str, str],
             assigned: Mapping[str, int], checkout: Path,
             shared: Sequence[Path] = (),
             machine_env: Mapping[str, str] | None = None,
-            strict: bool = False, walled: bool = False) -> tuple[Model, list[str]]:
+            strict: bool = False, walled: bool = False,
+            parent: str | None = None) -> tuple[Model, list[str]]:
     """The model a job runs, plus notes for its log. ComposeError for what is refused.
+    `parent`: the job slot's slice, where every service goes.
     `strict`: an isolated job's, which reads nothing of the node outside it (compose_strict.py).
     `walled`: one sent from away, its services with no home network (compose_walled.py)."""
     result, notes = copy.deepcopy(model), []
@@ -181,6 +186,8 @@ def rewrite(model: Model, job_id: str, labels: Mapping[str, str],
     for name, spec in _services(result).items():
         _rewrite_service(name, spec, labels, assigned, checkout, notes)
         _add_machine_env(spec, machine_env or {})
+        if parent:
+            spec["cgroup_parent"] = parent
     for section in ("networks", "volumes"):
         _rewrite_section(result, section, labels)
     return result, notes

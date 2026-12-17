@@ -20,6 +20,7 @@ from typing import Any
 
 from mulebox.common import compose, config_jobs, env_rules, fresh_paths, isolation
 from mulebox.common.safepath import ensure_dir
+from mulebox.common.slices_feature import slice_name
 from mulebox.common.config import XCODE
 from mulebox.common.log import get_logger
 from mulebox.worker import (caches, compose_job, image_use, isolated, jobspec, simulator, steps,
@@ -130,10 +131,12 @@ def _simulator(job_id: str, claim: dict[str, Any]) -> tuple[str, ...]:
 
 def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_path: Path,
           bins: Sequence[Path], marker: str = "", scratch: Path | None = None,
-          kept_env: Mapping[str, str] | None = None) -> tuple[RunSpec, tuple[str, ...]]:
+          kept_env: Mapping[str, str] | None = None,
+          slot: str | None = None) -> tuple[RunSpec, tuple[str, ...]]:
     """(the run spec, notes for the job's log). `marker`: of the job's StepTracker; `scratch`:
     the job's own folder, for what must not land in the project's; `kept_env`: a rerun's, whose
-    containers are up already (rerun.py), so its script starts none."""
+    containers are up already (rerun.py), so its script starts none; `slot`: the job's slot
+    under mulebox.slice (slice_exec.py), where its containers go too."""
     values = jobspec.in_file_order(claim.get("env") or {}, claim.get("env_order") or ())
     files = values.pop(compose.COMPOSE_FILES_KEY, None)
     names = values.pop(config_jobs.HOST_PORTS_KEY, None)
@@ -167,7 +170,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
         ready = compose_job.prepare(machine.docker, machine.ports, job_id, machine.name, files,
                                     src, values, environment, cached.folders,
                                     (*machine.job_env, *settled), scratch, isolate,
-                                    isolated.name(job_id) if walled else None)
+                                    isolated.name(job_id) if walled else None,
+                                    slice_name(slot) if slot else None)
         first, extra, notes = ready.script, ready.extra_env, ready.notes
         try:
             image_use.noted(machine.paths, ready.images, time.time())  # for the storage cleanup
@@ -182,7 +186,7 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
                    argv=jobspec.build_argv(claim.get("setup"), claim["argv"], inner,
                                            marker, claim.get("install")),
                    cwd=src, env=environment(extra), log_path=log_path,
-                   timeout_s=_runtime_limit(claim))
+                   timeout_s=_runtime_limit(claim), slot=slot)
     if isolate:
         spec, notes = _isolate(machine, job_id, claim, spec, image, bins, cached.folders, notes,
                                first, marker, access, walled)

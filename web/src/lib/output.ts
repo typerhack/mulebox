@@ -7,7 +7,8 @@
 // does nothing (M16.14): its tasks waited for a core under WAITING_FEW_PCT of the last 10 s
 // (`cpu_waiting_pct`, the kernel's CPU pressure of its groups; common/boost_use.py says the same
 // in `mulebox status`). From a worker that does not read the pressure, the card falls back to
-// the cores free on its node.
+// the cores free on its node. A boost that reaches only part of the job (`boost_reach`
+// `partial`: some of its containers sit outside its slice) says how many, in place of that line.
 
 import { duration } from "./format";
 import type { Doing } from "./types";
@@ -60,4 +61,12 @@ export function usingText(evidence: UsingEvidence): string {
   if ("free" in evidence) return "with cores free beside it";
   if (evidence.waited < 1) return "never waited for a core in the last 10 s";
   return `waited for a core ${Math.round(evidence.waited)}% of the last 10 s`;  // halves up, as boost_use.whole
+}
+
+// "Boosted; 2 containers out of its reach" (common/boost_use.py `reach_text`), or null unless a
+// boosted job's boost misses some of its containers.
+export function reachText(boost: boolean | undefined, doing: Doing): string | null {
+  const count = doing.boost_outside;
+  if (!boost || doing.boost_reach !== "partial" || typeof count !== "number" || count < 1) return null;
+  return `Boosted; ${count} container${count === 1 ? "" : "s"} out of its reach`;
 }

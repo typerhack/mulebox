@@ -134,6 +134,24 @@ _ALL = (
          "run it again; if it repeats, `mulebox machine check <node>`"),
     Code("job.executor", NOT_STARTED, "the node could not start the job's process",
          "`mulebox machine check <node>`; ask your user for `mulebox service logs worker` there"),
+    # mulebox-slices, the root service that keeps each job in a slice of its own (M16.14): the
+    # worker's words for its refusals (worker/slices_client.py); a job then runs as before.
+    Code("slices.unavailable", NOT_STARTED, "mulebox-slices did not answer on the node",
+         "`mulebox machine slices status <node>`; without it jobs run as before"),
+    Code("slices.refused", NOT_STARTED, "mulebox-slices refused a request mulebox sent",
+         "`mulebox feedback guide`, with the code in the message"),
+    Code("slices.not_owner", NOT_STARTED, "mulebox-slices answers only the node's owner",
+         "run the worker as the user mulebox-slices was installed for, or install it again"),
+    Code("slices.protocol", NOT_STARTED, "the worker and mulebox-slices speak no version in common",
+         "`mulebox setup <host>` brings both to this mulebox"),
+    Code("slices.too_many", NOT_STARTED, "64 job slots are open on the node",
+         "let jobs end; the worker closes slots of jobs it no longer holds every minute"),
+    Code("slices.systemd", NOT_STARTED, "systemd refused what mulebox-slices asked of it",
+         "ask your user for `journalctl -u mulebox-slices` on the node"),
+    Code("slices.busy", NOT_STARTED, "mulebox-slices had too many requests at once",
+         "nothing: the worker asks again with the next round"),
+    Code("slices.no_slot", NOT_STARTED, "the job's slot is no longer open",
+         "nothing: the job ended, or the sweep closed its slot"),
     # The node's own commands and services, read by its owner.
     Code("node.config", USAGE, "this node's node.toml is missing or not valid",
          "correct the key the message names in node.toml; `mulebox setup <host>` from a dev "

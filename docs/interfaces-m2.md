@@ -76,7 +76,8 @@ Input is a public job dict; every function tolerates missing or malformed fields
   capable machine going offline redraws the queue. So is a card's activity (`doing`: stage,
   step, CPU in steps of 10% of a core, and `cpu_waiting_pct` as the card's boosted line words
   it: never, the whole percent under 10, or short; M16.14, common/view_marks.py;
-  `doing.cpu_waiting_pct` is null from an older worker): before
+  `doing.cpu_waiting_pct` is null from an older worker; `boost_reach` and `boost_outside`, the
+  boost's reach, for the line "Boosted; 2 containers out of its reach"): before
   0.75.2 it was not, and a long job's card kept
   what it showed at its start until something else in the queue changed or the page reloaded.
   A running job's `looks` (1.33.0) is its verdict, as in a `status` reply: `verdict` (`working`,

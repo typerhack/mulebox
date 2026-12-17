@@ -55,6 +55,13 @@ def _json(value: dict[str, Any] | None) -> str | None:
     return None if value is None else json.dumps(value, sort_keys=True)
 
 
+def save_slices(conn: sqlite3.Connection, worker: str, slices: dict[str, Any] | None) -> None:
+    """How `worker`'s job slices stand, as its claim said (common/slices_feature.py); a claim
+    with none (an older worker) keeps what was said before."""
+    if slices is not None:
+        conn.execute("UPDATE workers SET slices = ? WHERE worker = ?", (_json(slices), worker))
+
+
 def touch(conn: sqlite3.Connection, worker: str | None, now: float,
           load: dict[str, Any] | None = None) -> None:
     """Note that `worker` is alive, with its `load`; a name the store does not know changes
@@ -79,7 +86,7 @@ def _decoded(row: sqlite3.Row) -> dict[str, Any]:
     data["capabilities"] = systems.inferred(json.loads(data["capabilities"]))  # older: none named
     tools = data.get("toolchains")  # absent in a read-only view of a store not yet upgraded
     data["toolchains"] = json.loads(tools) if tools else None
-    for name in ("load", "settings", "wanted", "commands"):  # settings, wanted: node_settings.py
+    for name in ("load", "settings", "wanted", "commands", "slices"):  # settings: node_settings.py
         value = data.get(name)
         data[name] = json.loads(value) if value else None
     return data
@@ -113,7 +120,7 @@ def report(worker: dict[str, Any], now: float) -> dict[str, Any]:
             "capabilities": worker["capabilities"], "toolchains": worker["toolchains"],
             "version": worker.get("version"), "slots": worker["slots"],
             "disk_free": worker.get("disk_free"), "draining": bool(worker.get("draining")),
-            "commands": worker.get("commands"),
+            "commands": worker.get("commands"), "slices": worker.get("slices"),
             "priority": (worker.get("settings") or {}).get("priority"),
             "dev": is_dev(worker), "pending": worker.get("wanted") or None,
             "load": worker.get("load") if is_online(worker, now) else None,
