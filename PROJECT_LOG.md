@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.144.0 - 2026-12-17 - minor
+- a new runner release builds the isolated runners' image once (M23.15): one build per image in the worker, which the other places wait for, in place of one per place at once; the base pulled alone, only when missing, with 6 hours in place of the build's 30 minutes; the build without `--pull`, so a base already on the node, or loaded with `docker load`, serves while the registry is out of reach; troubleshooting's entry for every isolated runner offline after a runner release
+
 ## 1.143.0 - 2026-12-17 - minor
 - GitHub runs in slices of their own (M16.14, step 5): with slices on, a listening runner runs as `mulebox-listen-<name>` in its own runner slice, moved between layouts only while idle (and back when slices go off or the service is gone); `jit` and `once` rounds as `mulebox-run-<ULID>` in their grant's slot; an isolated round's container under `--cgroup-parent` in a slot of its own; boost and pause by the slot's level and freeze; a host runner's workflow containers stay where Docker puts them, said as `boost_reach` partial; the sweep also closes rounds and runner slices no one holds, never a registered runner's; a run's CPU read from its slice
 - step 6: troubleshooting for a boost that seems to give nothing and for a job in a slice that lacks a login session, Job slices in features.md, the skill's words for `boost_reach` (contract 48)

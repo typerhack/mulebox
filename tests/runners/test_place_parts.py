@@ -32,6 +32,8 @@ class FakeDocker:
             raise DockerError("no such network")
         if args[0] == "build":
             self.images.add(args[args.index("--tag") + 1])
+        if args[0] == "pull":
+            self.images.add(args[1])
         if args[0] == "ps":
             return "\n".join(self.containers)
         return ""
@@ -61,6 +63,45 @@ def test_image_built_once(paths):
     assert place_image.ensure(docker, paths, "2.338.2") == image
     assert [c[0] for c in docker.calls].count("build") == 1
     assert list((paths.staging / "tmp").iterdir()) == []  # the build folder is gone
+
+
+def test_image_base_pulled_alone_with_hours_and_built_without_pull(paths):
+    docker = FakeDocker()
+    place_image.ensure(docker, paths, "2.339.1")
+    pulls = [c for c in docker.calls if c[0] == "pull"]
+    assert pulls == [("pull", "ghcr.io/actions/actions-runner:2.339.1")]
+    build = next(c for c in docker.calls if c[0] == "build")
+    assert "--pull" not in build
+
+
+def test_image_base_on_the_node_is_not_pulled(paths):
+    # loaded by the owner, or pulled before: the registry is not asked (DNS may be down)
+    docker = FakeDocker(images={"ghcr.io/actions/actions-runner:2.339.1"})
+    place_image.ensure(docker, paths, "2.339.1")
+    assert not [c for c in docker.calls if c[0] == "pull"]
+
+
+def test_image_built_once_for_places_at_once(paths):
+    import threading
+    import time
+
+    class Slow(FakeDocker):
+        def run(self, *args, **kwargs):
+            if args[0] == "build":
+                time.sleep(0.2)
+            return super().run(*args, **kwargs)
+
+    docker = Slow()
+    found = []
+    threads = [threading.Thread(target=lambda: found.append(
+        place_image.ensure(docker, paths, "2.340.0"))) for _ in range(3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert [c[0] for c in docker.calls].count("build") == 1
+    assert [c[0] for c in docker.calls].count("pull") == 1
+    assert len(set(found)) == 1 and len(found) == 3
 
 
 def test_container_is_confined(tmp_path):

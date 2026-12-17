@@ -2964,6 +2964,9 @@ runner, the second for public repositories:
      a job is deleted when its container stops.
    - The container, from GitHub's runner image with git, curl, shellcheck and archivers, built once
      per runner release (`place_image.py`), so a job starts in about 10 s. Removed when it ends.
+     One build per release in the worker, which every place waits for; the base pulled alone,
+     only when missing, with hours to finish, and the build without `--pull`, so a base already
+     on the node serves while the registry is out of reach (roadmap M23.15).
    - Confined (`place_container.py`): no folder of the node but the runner's `hooks` (read-only),
      `io` and `_diag`, no Docker socket, all capabilities dropped, `no-new-privileges`, the image's
      own user, limits on memory and processes, half the CPU weight, a network of its own. One tool

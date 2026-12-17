@@ -318,7 +318,7 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
 - [x] M23.10 Reserve a slot for yourself (`mulebox hold`) (2026-11-26, 1.50.2)
 - [x] M23.11 CI package caches without the slow download (2026-11-25, 1.40.0)
 - [x] M23.13 A trial's rollback over a newer store (2026-12-12, 1.109.13)
-- [ ] M23.15 Isolated runners stay up while their new image builds (seen 2026-12-17). When GitHub
+- [~] M23.15 Isolated runners stay up while their new image builds (seen 2026-12-17). When GitHub
       released runner 2.339.1, every isolated runner went offline until its new image was built,
       though the 2.339.0 image was on the node; the three runners each built the same image at
       once, each pulling the same base over the node's slow line, first refused (ghcr.io not
@@ -328,6 +328,13 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       with the image they have until the new one is ready (GitHub accepts the older runner for a
       while). Done when: on the real node, a new runner version builds once in the background
       while the isolated runners keep running jobs on the old image, then move over.
+      Built 2026-12-17 (1.144.0), with tests: one build per image in the worker, which the other
+      places wait for; the base pulled alone, only when missing, with 6 hours; the build without
+      `--pull`, so a base on the node (or loaded with `docker load`, the troubleshooting entry)
+      serves with the registry out of reach. Not built: rounds on the old image meanwhile, as
+      GitHub tells an older runner to update itself and each fresh container would download the
+      new runner again for every job. Done when, so: on the real node a new runner release
+      builds once, the base pulled once, and the runners come back on it.
 - [ ] M23.14 A checkout that fetches only what changed (the owner, 2026-12-13). Every CI job on a
       node's runner starts empty, for safety, so `actions/checkout` downloads the repository again
       each time; on a slow line (26 KB/s through the node's VPN, seen 2026-12-13) a checkout took
