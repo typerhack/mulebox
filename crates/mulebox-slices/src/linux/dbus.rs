@@ -61,7 +61,8 @@ fn variant(property: Property) -> (&'static str, Variant<'static>) {
         Property::TimeoutStopUSec(n)
         | Property::RuntimeMaxUSec(n)
         | Property::CpuWeight(n)
-        | Property::IoWeight(n) => Variant::from(n),
+        | Property::IoWeight(n)
+        | Property::CpuQuotaPerSecUSec(n) => Variant::from(n),
         Property::StandardInput(fd)
         | Property::StandardOutput(fd)
         | Property::StandardError(fd) => Variant::from(Fd::from(fd)),

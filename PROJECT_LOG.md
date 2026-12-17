@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.146.0 - 2026-12-17 - minor
+- a boosted job short of CPU holds the others to one core (M16.14, the owner's choice after drill 2): mulebox-slices reads the boosted slice's `cpu.pressure` and the node's idle cores on each `level`, caps every yielding slot to one core (`CPUQuotaPerSecUSec`) from a wait of 10%, and lifts it once the boosted job waits no more with a core idle or the boost ends; feature `press`, no worker or protocol change
+- mulebox-slices' service split in two (service/mod.rs and service/weighing.rs), under 300 lines each
+
 ## 1.145.1 - 2026-12-17 - patch
 - job slices drilled on 1.145.0 (M16.14): drills 1, 3, 4, 5 and 7 passed, 2 failed (a boosted job that starts a short process on every turn gets less than a yielding busy loop); results in design.md and phases.md
 - M16.9 done: the owner's boost of a running GitHub run took the boost from the agent job beside it

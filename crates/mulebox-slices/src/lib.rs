@@ -20,6 +20,7 @@ pub mod install;
 pub mod launcher;
 pub mod limits;
 pub mod names;
+pub mod press;
 pub mod protocol;
 pub mod service;
 pub mod systemd;
@@ -37,7 +38,7 @@ pub const PROTOCOLS: &[u32] = &[1];
 
 /// What this build offers beyond protocol 1's requests, announced by `hello`: a caller uses a
 /// feature only when it is named here.
-pub const FEATURES: &[&str] = &["exec-env", "freeze", "share", "yield"];
+pub const FEATURES: &[&str] = &["exec-env", "freeze", "share", "yield", "press"];
 
 /// Where the service listens by default.
 pub const SOCKET: &str = "/run/mulebox-slices/socket";

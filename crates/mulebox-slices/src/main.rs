@@ -77,7 +77,7 @@ fn usage() -> ExitCode {
 
 #[cfg(target_os = "linux")]
 fn serve(config: &str, socket: &str) -> ExitCode {
-    use mulebox_slices::linux::{dbus::Dbus, inspect, server};
+    use mulebox_slices::linux::{dbus::Dbus, gauge, inspect, server};
     use mulebox_slices::service::Service;
 
     let fail = |what: &str, e: &dyn std::fmt::Display| {
@@ -106,7 +106,8 @@ fn serve(config: &str, socket: &str) -> ExitCode {
         mulebox_common::VERSION,
         config.owner_uid
     );
-    let service = Service::new(config, systemd, launcher, inspect::facts);
+    let service = Service::new(config, systemd, launcher, inspect::facts)
+        .with_gauge(Box::new(gauge::Kernel::default()));
     server::serve(&listener, service);
     ExitCode::from(1)
 }
