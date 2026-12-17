@@ -2355,6 +2355,19 @@ each round, so a restarted service has it back within one, and an older worker n
 The owner's own session (`user.slice`, about 1.3 cores on the node) still comes first, by
 mulebox.slice's weight, so a boosted job gets about 5 of 8 cores there, not 8.
 
+**Others capped while it waits** (1.146.0, the owner's choice after drill 2). The idle weight
+runs a slot only on time no other wants, but a job that never sleeps fills every gap a boosted
+job leaves while it starts short processes: a boosted `date` loop got 2.7 cores against 3.8 for a
+yielding busy loop, waiting for a core 44% of the time. So on each `level` the service reads the
+boosted slices' `cpu.pressure` (`some avg10`) and the node's idle cores (`/proc/stat`, over at
+least 2 s): from a wait of 10% (common/boost_use.py's figure) every yielding slot is also capped
+to one core (`CPUQuotaPerSecUSec`, the slice's `cpu.max`); the cap lifts once the boosted one
+waits under 10% with a core idle, or the boost ends, and nothing read never caps
+(crates/mulebox-slices press.rs, linux/gauge.rs, service/weighing.rs). The decision is the
+service's, from the kernel, so no worker or protocol changes: `level` answers `capped`, and
+`hello` names the feature `press`. A yielding job the idle weight already keeps under a core
+loses nothing to the cap.
+
 ### Cleanup, a crash, a power cut, going back
 - **A job's end.** The worker reads the result, removes the job's containers by label as today,
   then `close`s the slot.
@@ -2442,7 +2455,7 @@ in the design system.
    properties, the launcher, the audit; Rust tests of every refusal (another uid, a bad slot, a
    level or weight not allowed, an `argv` too long, an environment too large) against a fake
    systemd, and a test that no unit it makes has an `Environment=`; `cargo deny` for zbus.
-   Built 2026-12-16, with tests: crates/mulebox-slices (protocol.rs, service.rs, unit.rs,
+   Built 2026-12-16, with tests: crates/mulebox-slices (protocol.rs, service/, unit.rs,
    names.rs, audit.rs, launcher.rs; linux/ for the socket, the seals and D-Bus). Decided while
    building:
    - Requests name their kind in `op`. Stateless: what is open is what systemd has loaded
@@ -2674,7 +2687,8 @@ closed its slot, and the job read `interrupted`. 2 failed: a run on the listenin
 with a `date` loop, boosted by the owner, got 3.0 cores against 3.5 for a yielding job of busy
 loops, and waited for a core 40% of the time; the same pair as agent jobs gave 2.7 against 3.8,
 the boosted one waiting 44%. So `cpu.idle` does not hold back a job that never sleeps against
-one that starts short processes: what to do about it is the owner's to decide.
+one that starts short processes; the owner chose to cap the others while it waits (Others capped
+while it waits, above, 1.146.0).
 
 ### Weighed and left out
 A first version of this note, after two reviews by Astra, held a boundary between the worker and

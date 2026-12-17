@@ -252,7 +252,8 @@ From the CLI or the dashboard:
   they run one by one.
 - **Job slices** (Linux, opt-in): each job runs in a slice of its own, its host processes and its
   containers together, so a boost reaches all of it, and a job of ten containers weighs as one;
-  while a job is boosted, the node's other jobs run only on CPU time it leaves.
+  while a job is boosted, the node's other jobs run only on CPU time it leaves, and at most one
+  core each while it still waits for one.
   Installed once with `mulebox setup <node> --slices` (one sudo line for you), switched with
   `mulebox machine slices on|off`; how much all jobs together weigh against your own session is a
   node setting. A boosted job that asks for little says "Boosted, using what it asks", and
