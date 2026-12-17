@@ -1,0 +1,22 @@
+[package]
+name = "mulebox-slices"
+description = "The small root service that puts each job in a slice of its own under mulebox.slice, so a boost reaches every part of a job (docs/design.md, A boost that reaches every part of a job)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+mulebox-common = { path = "../mulebox-common" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rustix = { version = "1.1", features = ["net", "fs", "process"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tokio = { version = "1.54", features = ["rt-multi-thread"] }
+zbus = { version = "6.6", default-features = false, features = ["tokio"] }
+
+[lints]
+workspace = true

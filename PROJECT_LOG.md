@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.140.0 - 2026-12-17 - minor
+- the root service that keeps each job in a slice of its own (M16.14, step 2): crates/mulebox-slices, protocol v1 over a socket only the owner's uid may use, `hello`, `open`, `start` (three files passed: the job's environment as a sealed memfd, stdout, stderr), `level`, `share`, `freeze`, `close`, `list`; units with fixed properties and no `Environment=`, the `exec-env` launcher, an audit line per change or refusal, bounds on connections, rate and size; its tests and pedantic clippy pass on Linux (run in a throwaway container on the node); not installed or used yet (steps 3 to 5)
+
 ## 1.139.1 - 2026-12-16 - patch
 - the skill, from the train trial (M34.3): its update check names no stale schema (it said 44 while written for 47; a test now holds every schema number in it to its own), a train is built in a worktree of its own with an example name, a pass holds for a train squashed into the same files, the train is removed once landed, a subagent given its branches does not ask for them, and a long wait is not reported again when the caller already said to wait
 
