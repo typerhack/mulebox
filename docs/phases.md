@@ -250,7 +250,9 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       yielding job of busy loops (3.0 against 3.5 for a GitHub run, 2.7 against 3.8 for agent
       jobs), waiting for a core over 40% of the time. The owner chose to cap the others to one
       core while the boosted one waits; built 1.146.0, with tests (the service decides from the
-      kernel's pressure, no worker change). Open: drill 2 again on 1.146.0, and a `jit` runner.
+      kernel's pressure, no worker change). Drilled on 1.146.0: 2 passed (a run boosted by the
+      owner 5.1 to 5.4 cores against 1.0 for an isolated job), 3 passed again (the cap lifted
+      17 s after the boosted job went quiet). Open: a run on a `jit` runner.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
