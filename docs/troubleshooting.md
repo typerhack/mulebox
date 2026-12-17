@@ -269,6 +269,24 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   says "there is no Docker here to give them back" or "giving them back failed", the user removes
   the files on the node.
 
+### Every isolated runner is offline on GitHub after a new runner release
+- **What you see**: on GitHub every isolated runner of the node shows offline and CI waits as
+  queued; the worker's journal repeats `` `docker build --pull` failed`` with `lookup ghcr.io`, or
+  a build stopped after 30 minutes, once for each runner.
+- **Why**: a new runner release needs a new image, with a new base layer of a few hundred MB.
+  Before 1.144.0 each runner built it at once, each pulling the base within the build's
+  30-minute limit, and `--pull` asked the registry even when the base was on the node: on a slow
+  line (37 KB/s seen 2026-12-17) no build could finish, and with DNS down none could start.
+- **Confirm**: `mulebox machine list` shows the node older than 1.144.0; on the node `ps -eo
+  args | grep "docker build"` shows one build per runner; `docker images` lacks
+  `mulebox-runner:<version>-...` for the new release.
+- **Fix**: upgrade the node (`mulebox setup <node> --when-idle`): one build, which every runner
+  waits for, the base pulled with hours to finish. To skip the wait on a slow line, load the
+  base from a faster machine: `docker save --platform linux/amd64
+  ghcr.io/actions/actions-runner:<version> | ssh <node> docker load`; the next round builds from
+  it in a minute, even with the registry out of reach.
+- **Who**: the owner.
+
 ### An isolated runner's checkout is slow, or its hook says the node's copy `is not used for this job`
 - **What you see**: on an isolated runner, `actions/checkout` downloads the whole repository
   again (minutes on a slow line), and the job's hook printed `mulebox: the node has no copy of
