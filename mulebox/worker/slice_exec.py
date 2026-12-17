@@ -20,9 +20,11 @@ missing (slices_state.py), takes today's user unit.
   stay). Only processes it cannot signal (a `sudo`) leave it to `close`.
 - `freeze`, `prioritize`: `freeze` and `level` of the slot, so a boost or a pause reaches every
   part of the job at once.
-- `close_slot` after the cleanup, and `sweep`, which closes the slots of jobs the worker no
-  longer holds (a crash's, or a close that failed). Slots holding a runner's round or listener
-  are step 5's and left alone.
+- `close_slot` after the cleanup, and `sweep`, which closes the slots no job or runner round the
+  worker holds (a crash's, or a close that failed), and the slots of listening runners no longer
+  registered; a registered runner's slot is never closed by it.
+
+`start_unit` is shared with the GitHub runners' units (runners/runner_slices.py).
 """
 
 from __future__ import annotations
@@ -97,15 +99,48 @@ def end_group(group: Path, grace_s: float = STOP_GRACE_S,
 
 
 def job_slots(units: list[dict[str, Any]]) -> list[str]:
-    """The job slots among the service's units (`list`): ULID slots holding no runner's round or
-    listener, which are step 5's."""
-    slots: dict[str, bool] = {}
-    for unit in units:
-        slot, name = unit.get("slot"), str(unit.get("unit") or "")
-        if ids.is_ulid(slot):
-            runner = name.startswith(("mulebox-run-", "mulebox-listen-"))
-            slots[slot] = slots.get(slot, False) or runner
-    return sorted(slot for slot, runner in slots.items() if not runner)
+    """The slots among the service's units (`list`) holding an agent job's unit: at a worker's
+    start every one is a crash's. A bare slice may be an isolated runner's round, whose container
+    outlives the worker (runners/place_handover.py): the sweep decides those."""
+    return sorted({u["slot"] for u in units if ids.is_ulid(u.get("slot"))
+                   and str(u.get("unit") or "").startswith(JOB_UNIT)})
+
+
+def stale_slots(units: list[dict[str, Any]], held: Collection[str],
+                runners: Collection[str] | None) -> list[str]:
+    """The slots to close: a ULID slot (a job's or a round's) not in `held`, and a listening
+    runner's slot whose runner is not in `runners` (no longer registered); None leaves runners'
+    slots alone."""
+    slots = {u.get("slot") for u in units if isinstance(u.get("slot"), str)}
+    rounds = [s for s in slots if ids.is_ulid(s) and s not in held]
+    gone = [s for s in slots if not ids.is_ulid(s) and runners is not None and s not in runners]
+    return sorted(rounds + gone)
+
+
+def start_unit(slices: SliceState, slot: str, kind: str, argv: list[str], cwd: str,
+               env: dict[str, str], log_path: Path, timeout_s: float | None = None, *,
+               memfd: Callable[[bytes], int] = slices_env.sealed_memfd,
+               environ: Callable[[dict[str, str]], dict[str, str]] = slices_env.job_environment
+               ) -> str:
+    """Start a unit of `kind` in the open `slot`, its environment in a sealed memfd and its output
+    appended to `log_path`; the unit's name, without `.service`."""
+    data = slices_env.encode(environ(dict(env)))
+    try:
+        fd = memfd(data)
+    except OSError as exc:
+        raise ExecutorError(f"cannot hold the environment of slot {slot}: {exc}") from exc
+    try:
+        with open(log_path, "ab") as log:
+            answer = slices.client.start(slot, kind, argv, cwd, runtime_s(timeout_s),
+                                         (fd, log.fileno(), log.fileno()))
+    except SlicesError as exc:
+        slices.lost(exc)
+        raise ExecutorError(f"mulebox-slices could not start {kind} in slot {slot}: {exc}") from exc
+    except OSError as exc:
+        raise ExecutorError(f"cannot start {kind} in slot {slot}: {exc}") from exc
+    finally:
+        os.close(fd)
+    return str(answer.get("unit") or "").removesuffix(".service")
 
 
 @dataclass
@@ -144,14 +179,17 @@ class SliceExecutor:
             LOG.warning("could not close slot %s (the sweep tries again): %s", slot, exc)
             self.slices.lost(exc)
 
-    def sweep(self, held: Collection[str]) -> list[str]:
-        """Close every job slot not in `held`; the slots closed."""
+    def sweep(self, held: Callable[[], Collection[str]],
+              runners: Callable[[], Collection[str]] | None = None) -> list[str]:
+        """Close the slots `stale_slots` names; the slots closed. `held` and `runners` are asked
+        after the listing, so a slot opened during it is held already (its holder is written
+        before its slot is opened)."""
         try:
             units = self.slices.client.list()
         except SlicesError as exc:
             self.slices.lost(exc)
             return []
-        closed = [slot for slot in job_slots(units) if slot not in held]
+        closed = stale_slots(units, held(), runners() if runners is not None else None)
         for slot in closed:
             self.close_slot(slot)
         return closed
@@ -163,25 +201,10 @@ class SliceExecutor:
     def start(self, spec: RunSpec) -> Any:
         if spec.slot is None:
             return self.fallback.start(spec)
-        data = slices_env.encode(self._environ(dict(spec.env)))
-        try:
-            fd = self._memfd(data)
-        except OSError as exc:
-            raise ExecutorError(f"cannot hold the environment of {spec.name}: {exc}") from exc
-        try:
-            with open(spec.log_path, "ab") as log:
-                answer = self.slices.client.start(
-                    spec.slot, "job", list(spec.argv), str(spec.cwd),
-                    runtime_s(spec.timeout_s), (fd, log.fileno(), log.fileno()))
-        except SlicesError as exc:
-            self.slices.lost(exc)
-            raise ExecutorError(f"mulebox-slices could not start {spec.name}: {exc}") from exc
-        except OSError as exc:
-            raise ExecutorError(f"cannot start {spec.name}: {exc}") from exc
-        finally:
-            os.close(fd)
-        unit = str(answer.get("unit") or "").removesuffix(".service") or unit_of(spec.slot)
-        return SliceHandle(unit, spec.slot)
+        unit = start_unit(self.slices, spec.slot, "job", list(spec.argv), str(spec.cwd),
+                          dict(spec.env), spec.log_path, spec.timeout_s, memfd=self._memfd,
+                          environ=self._environ)
+        return SliceHandle(unit or unit_of(spec.slot), spec.slot)
 
     def poll(self, handle: Any) -> int | None:
         if not isinstance(handle, SliceHandle):

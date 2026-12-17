@@ -257,7 +257,9 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       and upgrade: `mulebox setup <host> --slices`, `machine slices`, the settings, the upgrader's
       second program) built 2026-12-17 (1.141.0), its script tried as root in an Ubuntu container
       with systemd. Step 4 (agent jobs in their slices, boost, sweep, `boost_reach`, the worker's
-      `slices` report) built 2026-12-17 (1.142.0). Open: steps 5 and 6, the done-when.
+      `slices` report) built 2026-12-17 (1.142.0). Steps 5 (GitHub runs: listening runners, `jit` and
+      `once` rounds and isolated places in slices, the layout switched while idle) and 6 (docs,
+      troubleshooting, the skill) built 2026-12-17 (1.143.0). Open: the done-when.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
@@ -316,6 +318,16 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
 - [x] M23.10 Reserve a slot for yourself (`mulebox hold`) (2026-11-26, 1.50.2)
 - [x] M23.11 CI package caches without the slow download (2026-11-25, 1.40.0)
 - [x] M23.13 A trial's rollback over a newer store (2026-12-12, 1.109.13)
+- [ ] M23.15 Isolated runners stay up while their new image builds (seen 2026-12-17). When GitHub
+      released runner 2.339.1, every isolated runner went offline until its new image was built,
+      though the 2.339.0 image was on the node; the three runners each built the same image at
+      once, each pulling the same base over the node's slow line, first refused (ghcr.io not
+      resolved), then stopped by the 30-minute limit, and tried again the same way, so mulebox's
+      own CI waited over an hour. Fix: one build per image at a time, shared by every runner that
+      needs it, with no time limit while it moves (a stall limit instead); runners keep taking jobs
+      with the image they have until the new one is ready (GitHub accepts the older runner for a
+      while). Done when: on the real node, a new runner version builds once in the background
+      while the isolated runners keep running jobs on the old image, then move over.
 - [ ] M23.14 A checkout that fetches only what changed (the owner, 2026-12-13). Every CI job on a
       node's runner starts empty, for safety, so `actions/checkout` downloads the repository again
       each time; on a slow line (26 KB/s through the node's VPN, seen 2026-12-13) a checkout took

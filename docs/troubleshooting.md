@@ -368,6 +368,43 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   run up past that row lets it start.
 - **Who**: the user, who upgrades the node.
 
+### A boosted job seems to get no more CPU than before
+- **What you see**: a job or GitHub run boosted from the dashboard or `mulebox boost` keeps a low
+  Cores figure on its card while another job beside it uses most of the node.
+- **Why**: one of two. The job may not be short of CPU at all: a step that waits on the network
+  or the disk asks for little, and a boost gives only what is asked; the card then says "Boosted,
+  using what it asks". Or the boost does not reach the part that works: a weight counts only
+  against its siblings in the cgroup tree, and without job slices a job's containers sit in
+  Docker's `system.slice` while its own processes sit in the owner's `user.slice`, so the boost
+  never crosses between them (drilled on a real node 2026-12-16: a boosted run got 2.3 of 8
+  cores against an unboosted container). A host runner's workflow containers are out of reach
+  even with slices, as the runner makes them itself.
+- **Confirm**: `mulebox status <job> --json`: `activity.cpu_waiting_pct` under 10 means it is not
+  short of CPU; `activity.boost_reach` says `full`, `partial` (with `boost_outside`, the
+  containers out of reach) or `best-effort`. On the node, `systemd-cgls /mulebox.slice` shows
+  each job's slice with its unit and containers when slices are on.
+- **Fix**: nothing for a job using what it asks. For `best-effort` on a Linux node, install job
+  slices once and turn them on (install.md, Job slices); `mulebox machine slices status <node>`
+  says whether they are in use and, if not, why.
+- **Who**: the owner (one sudo line, once); an agent reads the fields and tells the user.
+
+### A job in a slice lacks something it had before slices
+- **What you see**: on a node with job slices on, a job that passed before fails because a tool
+  asks for a login session: a credential helper that uses the session bus, `systemctl --user`,
+  or a program that wants `XDG_RUNTIME_DIR`.
+- **Why**: with slices a job's host unit is a system unit run as the owner (`User=`), started by
+  mulebox-slices, not a unit of the owner's user manager. It has no login session of its own:
+  the worker passes `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` in its environment only
+  while the owner's user manager runs (`/run/user/<uid>` exists), and `systemctl --user` from a
+  system unit does not reach that manager.
+- **Confirm**: `mulebox machine slices status <node>` says `on`; the job's log shows the tool's
+  error about a missing session, bus or runtime folder; the same job passes with slices off.
+- **Fix**: keep the owner's user manager running (lingering: `sudo loginctl enable-linger
+  <user>`, which mulebox's own services need anyway), or turn slices off for that node (`mulebox
+  machine slices off <node>`) and file the tool with `mulebox feedback` so mulebox can pass what
+  it needs.
+- **Who**: the owner.
+
 ### Two boosted jobs run at once on one node
 - **What you see**: `mulebox queue` shows two jobs `running, boosted` on the same node, at least
   one a GitHub run, though a node running a boosted job should take no new job.

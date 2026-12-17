@@ -27,6 +27,26 @@ def slice_name(slot: str) -> str:
     return f"mulebox-{slot}.slice"
 
 
+def _escaped(text: str) -> str:
+    """systemd's escaping of a unit name's part, for what a runner's name may hold."""
+    return text.replace("-", "\\x2d")
+
+
+def runner_slice_name(runner: str) -> str:
+    """A listening runner's permanent slice, one level under `mulebox.slice` (names.rs)."""
+    return f"mulebox-{_escaped(f'runner-{runner}')}.slice"
+
+
+def listen_unit(runner: str) -> str:
+    """A listening runner's system unit in that slice."""
+    return f"mulebox-listen-{_escaped(runner)}.service"
+
+
+def run_unit(slot: str) -> str:
+    """A `jit` or `--once` round's system unit in the slot of its grant."""
+    return f"mulebox-run-{slot}.service"
+
+
 def reach(outside: Any) -> str:
     """`boost_reach` from the count of the job's containers outside its slice; None (no slice,
     or not read) is best-effort."""

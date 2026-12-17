@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.143.0 - 2026-12-17 - minor
+- GitHub runs in slices of their own (M16.14, step 5): with slices on, a listening runner runs as `mulebox-listen-<name>` in its own runner slice, moved between layouts only while idle (and back when slices go off or the service is gone); `jit` and `once` rounds as `mulebox-run-<ULID>` in their grant's slot; an isolated round's container under `--cgroup-parent` in a slot of its own; boost and pause by the slot's level and freeze; a host runner's workflow containers stay where Docker puts them, said as `boost_reach` partial; the sweep also closes rounds and runner slices no one holds, never a registered runner's; a run's CPU read from its slice
+- step 6: troubleshooting for a boost that seems to give nothing and for a job in a slice that lacks a login session, Job slices in features.md, the skill's words for `boost_reach` (contract 48)
+- roadmap: M23.15, isolated runners stay up while their new image builds (seen today: all three went offline for runner 2.339.1 and built the same image three times over the slow line)
+
 ## 1.142.0 - 2026-12-17 - minor
 - agent jobs in slices of their own (M16.14, step 4): with `slices` on and mulebox-slices answering, a job's host unit is started by the service in `mulebox.slice/mulebox-<ULID>.slice` (worker/slice_exec.py, slices_client.py), its environment in a sealed memfd and never in a unit's properties; isolated containers and Compose services placed in the same slice (`--cgroup-parent`, `cgroup_parent`) with no shares of their own; a boost raises the one slice and is sent again each round, a pause freezes it; the slot closed after the job's cleanup and a sweep for slots no job holds; the job's CPU, memory and wait read from the slice; `boost_reach` (full, partial, best-effort) in status and on the card; the worker reports `slices` (setting, state, why, version, weight) and announces `job-slices`; any failure keeps today's layout, said once (store schema 50)
 

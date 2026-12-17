@@ -250,6 +250,12 @@ From the CLI or the dashboard:
   (`boost_taken_from` in `--json`, a toast on the dashboard). A node running a boosted job takes no
   new job, GitHub runs included. Any number of waiting jobs may be boosted; each goes first, and
   they run one by one.
+- **Job slices** (Linux, opt-in): each job runs in a slice of its own, its host processes and its
+  containers together, so a boost reaches all of it, and a job of ten containers weighs as one.
+  Installed once with `mulebox setup <node> --slices` (one sudo line for you), switched with
+  `mulebox machine slices on|off`; how much all jobs together weigh against your own session is a
+  node setting. A boosted job that asks for little says "Boosted, using what it asks", and
+  `boost_reach` says how far a boost reaches (install.md, Job slices).
 - **Who may steer.** The dashboard and your own ssh login are yours and steer everything. A dev
   machine's key, which agents use all day, steers only the jobs it sent; another's job, GitHub runs
   included, is yours (`job.not_yours`). An agent boosts a job or moves it first only after you

@@ -110,6 +110,7 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *,
             round_ = {**round_, "ran": True}
             layout.write_file(paths, folder / jit_files.ONCE, json.dumps(round_) + "\n")
         if not active:
+            _round_done(services, name)
             if not took and status not in STOPPED_OK:
                 fall_back(paths, services, name, f"its `--once` round ended with {status}")
             _end(paths, link, folder, round_)
@@ -128,6 +129,13 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *,
             LOG.warning("%s; its slot is kept until it ends", exc)
             continue
         _end(paths, link, folder, round_)
+
+
+def _round_done(services: Manager, name: str) -> None:
+    """Give back the slot a round that ended ran in (runners/sliced_services.py), if any."""
+    done = getattr(services, "round_done", None)
+    if done is not None:
+        done(name)
 
 
 def fall_back(paths: NodePaths, services: Manager, name: str, why: str) -> None:

@@ -158,6 +158,20 @@ removed once no container uses it, and the worker makes a fresh copy at once. Th
 with the repository's last isolated runner (`mulebox runner remove`). Its size is in the
 dashboard's Storage, under Caches and tools, as "Checkout copies".
 
+## A boost that reaches the run (Linux nodes with slices)
+
+On a Linux node set up with job slices (`mulebox setup <host> --slices`, `slices = true` in
+node.toml), a run's boost reaches past the runner's own service: each run is in a slice of its
+own under `mulebox.slice`, and a boost raises that slice. A `jit` runner or a `once` round runs as
+`mulebox-run-<id>.service` in the slice of the slot it serves; a listening runner as
+`mulebox-listen-<name>.service` in its own slice, `mulebox-runner\x2d<name>.slice`, in place of
+its user unit (the worker moves it there only while it has no job, and back when slices are turned
+off); an isolated runner's container in a slice of its round. Containers a workflow starts on a
+host runner (`services:`, `container:`, Compose in a step) stay where Docker puts them and get the
+boost's CPU shares as before; the run's card says how many are out of the boost's reach. In this
+layout a host runner's output is in `.mulebox-unit.log` in its folder, not the journal. Without
+the slices service, and on a Mac, runners run as before.
+
 ## Also on this page's subject
 
 - [Node configuration, GitHub runners](install.md#github-runners): registering a runner, labels,

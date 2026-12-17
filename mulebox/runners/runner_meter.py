@@ -21,6 +21,11 @@ An isolated runner's job runs in a container with a network of its own (place.py
 traffic is the job's alone and is read too, for its download (common/download_watch.py). A
 runner's service shares the node's network, so it has no traffic reading of its own.
 
+A run in a slot of its own (M16.14 step 5, runner_slots.py) is read from that slot's slice: a
+host runner's round, or its listener's permanent slice, with its workflow containers counted
+beside it as before and said to be out of the boost's reach (`OUTSIDE`); an isolated runner's
+container from its scope in the round's slice, all of it in reach.
+
 Not counted: a container started with plain `docker run`, which says nothing of where it came
 from. A container counts from its second reading, so one that just appeared never adds the CPU
 it used before it was seen. A first reading, or a runner group that cannot be read, gives None:
@@ -46,7 +51,8 @@ _RUNNER = "runner"
 NET = "net:job"  # bytes in and out of an isolated runner's own network
 MEMORY = "memory"  # bytes held now, a gauge: never summed as CPU
 WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core (M16.14), a gauge
-_GAUGES = (NET, MEMORY, WAITING)
+OUTSIDE = "outside"  # a run in a slot: its containers out of the slot's reach (M16.14 step 5)
+_GAUGES = (NET, MEMORY, WAITING, OUTSIDE)
 
 Reading = dict[str, float]  # CPU seconds by source: the runner, and each of its containers
 Reader = Callable[[str], "Reading | None"]  # runner name -> reading
@@ -97,6 +103,12 @@ class PlaceGroups:
         self.root, self.docker = runners_root, docker
         self._ids: dict[str, str] = {}  # container name -> id
 
+    def slot(self, runner: str) -> str | None:
+        """The slot of the round's container, when it has one (place.py)."""
+        from mulebox.runners.runner_slots import round_slot
+
+        return round_slot(self.root / runner)
+
     def group(self, runner: str) -> Path | None:
         from mulebox.runners.supervise import place_container_name
 
@@ -109,12 +121,15 @@ class PlaceGroups:
                     "inspect", "--format", "{{.Id}}", name).strip()}
             except Exception:  # noqa: BLE001 - not started yet, or gone: no reading this round
                 return None
-        return cgroups.container_group(self._ids[name])
+        return cgroups.container_group(self._ids[name], slot=self.slot(runner))
 
 
 def runner_reading(runner: str, containers: CiContainers | None = None,
-                   places: PlaceGroups | None = None) -> Reading | None:
-    group = cgroups.runner_group(runner)
+                   places: PlaceGroups | None = None,
+                   slots: Callable[[str], Path | None] | None = None) -> Reading | None:
+    """`slots`: a host runner's slot slice, when its run is in one (runner_slots.group_of)."""
+    slotted = slots(runner) if slots is not None else None
+    group = slotted or cgroups.runner_group(runner)
     isolated = group is None and places is not None
     if isolated:
         group = places.group(runner)
@@ -122,6 +137,10 @@ def runner_reading(runner: str, containers: CiContainers | None = None,
     if used is None:
         return None
     reading = {_RUNNER: used}
+    if slotted is not None:
+        reading[OUTSIDE] = float(len(containers.of(runner)) if containers is not None else 0)
+    elif isolated and places.slot(runner) is not None:
+        reading[OUTSIDE] = 0.0
     groups: list[Path | None] = [group]
     traffic = cgroups.group_net_bytes(group) if isolated else None
     if traffic is not None:
@@ -186,20 +205,24 @@ class RunnerMeter:
     @classmethod
     def for_platform(cls, containers: CiContainers, services: Any,
                      platform: str = sys.platform,
-                     places: PlaceGroups | None = None) -> "RunnerMeter":
+                     places: PlaceGroups | None = None,
+                     slots: Callable[[str], Path | None] | None = None) -> "RunnerMeter":
         """cgroups on Linux (and an isolated runner's container), the agent's process group and
         the engine on a Mac."""
         if platform == "darwin":
             return cls(read=DarwinRunnerReading(containers, services), containers=containers)
-        return cls(containers=containers, places=places)
+        return cls(containers=containers, places=places, slots=slots)
 
     def __init__(self, read: Reader | None = None, containers: CiContainers | None = None,
-                 places: PlaceGroups | None = None) -> None:
+                 places: PlaceGroups | None = None,
+                 slots: Callable[[str], Path | None] | None = None) -> None:
         self.containers = containers
-        self.read = read or (lambda runner: runner_reading(runner, self.containers, places))
+        self.read = read or (lambda runner: runner_reading(runner, self.containers, places,
+                                                           slots))
         self._last: dict[str, tuple[Reading, float]] = {}  # job id -> (reading, at)
         self._net: dict[str, float] = {}  # job id -> its own bytes a second, where measured
         self._waiting: dict[str, float] = {}  # job id -> cgroups.py `waiting_pct`, where read
+        self._outside: dict[str, int] = {}  # job id -> containers out of its slot's reach
         self._peaks: dict[str, Peaks] = {}  # job id -> the run's peaks so far
 
     def new_round(self) -> None:
@@ -215,12 +238,15 @@ class RunnerMeter:
         last = self._last.get(job_id)
         self._net.pop(job_id, None)
         self._waiting.pop(job_id, None)
+        self._outside.pop(job_id, None)
         if reading is None:
             self._last.pop(job_id, None)
             return None
         self._last[job_id] = (reading, now)
         if WAITING in reading:
             self._waiting[job_id] = reading[WAITING]
+        if OUTSIDE in reading:
+            self._outside[job_id] = int(reading[OUTSIDE])
         peaks = self._peaks.setdefault(job_id, Peaks())
         memory = reading.get(MEMORY)
         held = None if memory is None else int(memory)
@@ -248,10 +274,16 @@ class RunnerMeter:
         """How much its tasks waited for a core at its last `cpu_pct`; None where not read."""
         return self._waiting.get(job_id)
 
+    def outside(self, job_id: str) -> int | None:
+        """A run in a slot: its containers out of the slot's reach at its last `cpu_pct`; None
+        when it is not in one (common/slices_feature.py `reach`)."""
+        return self._outside.get(job_id)
+
     def forget(self, keep: set) -> None:
         for job_id in [job_id for job_id in self._last if job_id not in keep]:
             del self._last[job_id]
             self._net.pop(job_id, None)
             self._waiting.pop(job_id, None)
+            self._outside.pop(job_id, None)
         for job_id in [job_id for job_id in self._peaks if job_id not in keep]:
             del self._peaks[job_id]

@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 
 from mulebox.common.proc import PROC
-from mulebox.common.slices_feature import PARENT, slice_name
+from mulebox.common.slices_feature import PARENT, runner_slice_name, slice_name
 from mulebox.worker.executor import UNIT_PREFIX
 
 ROOT = Path("/sys/fs/cgroup")
@@ -45,6 +45,11 @@ def unit_group(unit: str, root: Path = ROOT) -> Path:
 def slot_group(slot: str, root: Path = ROOT) -> Path:
     """A job slot's slice under mulebox.slice (worker/slice_exec.py)."""
     return root / PARENT / slice_name(slot)
+
+
+def runner_slot_group(runner: str, root: Path = ROOT) -> Path:
+    """A listening runner's permanent slice under mulebox.slice (runners/runner_slots.py)."""
+    return root / PARENT / runner_slice_name(runner)
 
 
 def slot_unit_group(slot: str, root: Path = ROOT) -> Path:

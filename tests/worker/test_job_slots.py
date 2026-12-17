@@ -171,8 +171,8 @@ class Executor:
     def close_slot(self, slot):
         self.closed.append(slot)
 
-    def sweep(self, held):
-        self.swept.append(set(held))
+    def sweep(self, held, runners=None):
+        self.swept.append((set(held()), set(runners()) if runners else None))
         return []
 
 
@@ -212,3 +212,25 @@ def test_held_slots_cover_running_finishing_kept_and_homes():
 def test_a_node_without_slots_reports_them_unavailable():
     agent = Agent(SimpleNamespace(), slices=True)
     assert agent._slices_report()["why"] == "slices are for Linux nodes"
+
+
+def test_the_sweep_keeps_the_runners_rounds_and_registered_runners(tmp_path):
+    import json
+
+    from mulebox.runners import runner_slots
+
+    runners = tmp_path / "runners"
+    jit = runners / "build-1-abcdefgh"
+    jit.mkdir(parents=True)
+    (jit / ".mulebox-jit.json").write_text("{}")
+    (jit / runner_slots.SLOT_FILE).write_text(SLOT + "\n")
+    (runners / "build-1").mkdir()
+    (runners / "build-1" / ".mulebox-runner.json").write_text(json.dumps({"repo": "a/b"}))
+    agent = Agent(Executor())
+    agent.paths = SimpleNamespace(runners=runners)
+    agent.slices = None
+    agent._slots_shared_at = agent._slots_swept_at = None
+    agent.executor.slices = SimpleNamespace(usable=lambda node: True, version=1,
+                                            sync_share=lambda node: None)
+    agent._slots_tick(100.0)
+    assert agent.executor.swept == [({SLOT}, {"build-1"})]

@@ -238,3 +238,22 @@ def test_each_round_has_its_own_io_folder(machine, paths, monkeypatch):
     assert first != second and not first.exists()
     assert not (second / "answer.json").exists()  # the next job never sees it
 
+
+
+def test_a_round_on_a_node_with_slices_runs_in_a_slot_of_its_own(machine, paths, monkeypatch):
+    from mulebox.runners import runner_slots
+
+    from .slices_fakes import runner_slots as make_slots
+
+    folder = add(machine, FakeGh())
+    monkeypatch.setattr(place.hooks, "completed", lambda *a, **k: 0)
+    monkeypatch.setattr(place, "POLL_S", 0.0)
+    slots, state, _ = make_slots()
+    runner = make_place(paths, folder, FakeGh(), ask=False)
+    runner.slots = slots
+    runner.round()
+    [(argv, _proc)] = runner.procs
+    [(_, slot)] = [c for c in state.client.calls if c[0] == "open"]
+    assert argv[argv.index("--cgroup-parent") + 1] == f"mulebox-{slot}.slice"
+    assert ("close", slot) in state.client.calls  # given back with the round
+    assert runner_slots.read(folder) is None

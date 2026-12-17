@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 47. Keep it current, in every session, before
+This skill was written for contract schema 48. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -350,6 +350,12 @@ Steering jobs:
   the command at their terminal, which asks their code (`order.code_needed`).
 - A node boosts one running job at a time: when you boost one, tell the user which job lost its
   boost (the command says it; `--json` has `boost_taken_from`).
+- A boosted job that seems slow is read, not boosted again: `status` says "Boosted, using what
+  it asks" when its tasks hardly wait for a core (it is not short of CPU), and `boost_reach` in
+  `--json` says how far the boost reaches: `full` (the whole job, in a slice of its own),
+  `partial` (`boost_outside` containers out of its reach) or `best-effort` (a node without job
+  slices, or a Mac). Pass `partial` and `best-effort` on to the user when they ask why a boost
+  did little; turning slices on is theirs (docs/install.md, Job slices).
 - A waiting job says when it should start and end (`estimate:` in `status` and `queue`;
   `estimate` in `--json`, seconds from now): about, never a promise, and "not known" when a job
   ahead has no usual length yet. When the start is 15 minutes or more away, or not known, and

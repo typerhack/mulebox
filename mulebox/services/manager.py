@@ -13,8 +13,9 @@ from mulebox.services.base import Manager, ServiceError
 def for_platform(platform: str = sys.platform) -> Manager:
     if platform.startswith("linux"):
         from mulebox.services.systemd import SystemdServices
+        from mulebox.worker.slices_client import SOCKET
 
-        return SystemdServices()
+        return SystemdServices(slices=SOCKET)
     if platform == "darwin":
         from mulebox.services.launchd import LaunchdServices
 

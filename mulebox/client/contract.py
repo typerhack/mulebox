@@ -101,7 +101,9 @@ from mulebox.common.status import STAGES
 # 47: retired projects (M33.4): `mulebox project retire` (preview, `--yes`, `--reason`),
 #     `unretire`, `projects --retired`; kept files need the user (retire.code_needed); a submit's
 #     `brought_back` says a retired project came back and starts cold
-SCHEMA = 47
+# 48: job slices (M16.14): a running job's activity says `boost_reach` (full, partial with
+#     `boost_outside`, best-effort); a boost that seems to do nothing is explained, not retried
+SCHEMA = 48
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
