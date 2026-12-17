@@ -188,7 +188,8 @@ def test_a_heartbeat_carries_the_runner_jobs_cpu_and_step(gh_env, link, paths, s
     assert activity.pop("at") > 0  # when the coordinator heard it (common/stuck.py ages it)
     assert activity == {"job_cpu_pct": 200.0, "step": "Run pnpm check", "download": None,
                         "progress": None, "steps_total": None, "cpu_waiting_pct": None,
-                        "cpu_split": None}
+                        "cpu_split": None, "boost_reach": "best-effort",
+                        "boost_outside": None}  # not in a slot (M16.14 step 5)
     usage = store.get_job(job_id)["usage"]  # kept apart from the activity, for after the run
     assert usage["peak_cores"] == 2.0 and usage["peak_cores_stage"] == "Run pnpm check"
 

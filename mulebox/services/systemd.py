@@ -6,6 +6,8 @@ enabled by `install` for the node's roles, the runner template per runner by `mu
 A runner may be in a job when this runs, so its CPU share is set in place, never by a restart.
 A runner is the template's instance `mulebox-runner@<name>.service`, which runs
 `~/.mulebox/runners/<name>/run.sh`; pausing it is systemd's freezer, boosting its CPU and IO weight.
+On a node with slices (M16.14 step 5) the worker may run a listening runner as a system unit in
+a slice of its own instead (runners/sliced_services.py); `runner_stop` stops that one too.
 """
 
 from __future__ import annotations
@@ -43,9 +45,11 @@ def shipped_units() -> dict[str, bytes]:
 class SystemdServices:
     kind = "systemd"
 
-    def __init__(self, home: Path | None = None, run: command.Runner = command.run) -> None:
+    def __init__(self, home: Path | None = None, run: command.Runner = command.run,
+                 slices: Path | None = None) -> None:
         self.home = home or Path.home()
         self._run = run
+        self.slices = slices  # mulebox-slices' socket (manager.py), None: runners never in slices
         self.unit_dir = self.home / ".config" / "systemd" / "user"
 
     def _systemctl(self, *args: str, check: bool = True):
@@ -139,16 +143,48 @@ class SystemdServices:
         self._systemctl("enable", "--now", runner_unit(name))
 
     def runner_stop(self, name: str) -> None:
+        _close_listening(name, self.slices)
         self._systemctl("disable", "--now", runner_unit(name))
         # A runner stopped mid-listen can leave its unit `failed`, which systemd goes on listing.
         self._systemctl("reset-failed", runner_unit(name), check=False)
 
     def runner_restart(self, name: str) -> None:
+        """A runner the worker runs in its slice is stopped there and restarted as its user
+        unit; the worker moves it back once it is idle."""
+        if self._listening(name):
+            _close_listening(name, self.slices)
         self._systemctl("restart", runner_unit(name))
+
+    def runner_enabled(self, name: str) -> bool:
+        """Whether the owner has it on (`runner add`, `runner start`), whichever layout runs it."""
+        done = self._systemctl("is-enabled", "--quiet", runner_unit(name), check=False)
+        return done.returncode == 0
+
+    def runner_user_active(self, name: str) -> bool:
+        return self._systemctl("is-active", "--quiet", runner_unit(name),
+                               check=False).returncode == 0
+
+    def runner_halt(self, name: str) -> None:
+        """Stop its user unit, left enabled: the worker runs it in its slice meanwhile."""
+        self._systemctl("stop", runner_unit(name))
+        self._systemctl("reset-failed", runner_unit(name), check=False)
+
+    def runner_resume(self, name: str) -> None:
+        self._systemctl("start", runner_unit(name))
 
     def runner_state(self, name: str) -> str:
         done = self._systemctl("is-active", "--quiet", runner_unit(name), check=False)
-        return RUNNING if done.returncode == 0 else STOPPED
+        return RUNNING if done.returncode == 0 or self._listening(name) else STOPPED
+
+    def _listening(self, name: str) -> bool:
+        """Whether the runner listens in its slice (a system unit, read with no privilege)."""
+        if self.slices is None or not self.slices.exists():
+            return False
+        from mulebox.common.slices_feature import listen_unit
+
+        done = self._run(["systemctl", "show", listen_unit(check_runner(name)),
+                          "--property=ActiveState"])
+        return done.returncode == 0 and "ActiveState=active" in (done.stdout or "")
 
     def _running_unit(self, name: str) -> str:
         """The unit a runner's run is in: its `--once` round's while one runs, else its own."""
@@ -198,6 +234,23 @@ class SystemdServices:
         if self.once_state(name)[0]:
             raise ServiceError(f"{once_unit(name)} still runs after a stop")
         self._systemctl("reset-failed", once_unit(name), check=False)
+
+
+def _close_listening(name: str, path: Path | None) -> None:
+    """Close the runner's slot at mulebox-slices, where the worker may run it; nothing when the
+    node has no such service. A failure is left to the worker's sweep."""
+    from mulebox.worker.slices_client import SlicesClient, SlicesError
+
+    if path is None or not path.exists():
+        return
+    client = SlicesClient(path)
+    try:
+        if any(unit.get("slot") == name for unit in client.list()):
+            client.close(name)
+    except SlicesError:
+        pass
+    finally:
+        client.close_connection()
 
 
 def once_unit(name: str) -> str:

@@ -12,7 +12,8 @@ What it gets, and only that:
 - its own network, `mulebox-isolated`, which reaches the internet; the node's dashboard is
   closed to it by the firewall mulebox's LAN mode sets (docs/install.md);
 - limits on memory (three quarters of the node's) and processes, and half the CPU weight of
-  the node's own processes, as a mulebox job has.
+  the node's own processes, as a mulebox job has; on a node with slices, a slot of the round's
+  own instead (`--cgroup-parent`), whose level is its boost (M16.14 step 5).
 
 The runner's configuration comes on stdin, so neither `ps` nor `docker inspect` shows it.
 `--sig-proxy=false`: the stop signal the worker's `docker` client gets when the worker stops is
@@ -51,11 +52,12 @@ def tool_volume(place: str) -> str:
 
 def run_argv(container: str, place: str, image: str, *, hooks_dir: Path, io_dir: Path,
              diag_dir: Path, memory_mb: int | None = None,
-             extra: Sequence[str] = ()) -> list[str]:
+             extra: Sequence[str] = (), parent: str | None = None) -> list[str]:
+    """`parent`: the round's slot's slice (M16.14 step 5), in place of the CPU weight."""
     return [
         "docker", "run", "--interactive", "--rm", "--sig-proxy=false", "--name", container,
         "--label", f"{LABEL}={place}",
-        *confined.run_args(memory_mb), "--network", NETWORK,
+        *confined.run_args(memory_mb, parent), "--network", NETWORK,
         "--volume", f"{hooks_dir}:{HOOKS_MOUNT}:ro",
         "--volume", f"{io_dir}:{IO_MOUNT}",
         "--volume", f"{diag_dir}:{DIAG}",

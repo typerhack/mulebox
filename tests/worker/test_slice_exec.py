@@ -187,11 +187,24 @@ def test_job_slots_leave_runners_alone():
     assert job_slots(UNITS) == [SLOT]
 
 
-def test_the_sweep_closes_slots_no_job_holds(tmp_path):
+def test_the_sweep_closes_slots_no_job_or_round_holds(tmp_path):
     ex, client, _ = make(tmp_path, UNITS)
-    assert ex.sweep({SLOT}) == []
-    assert ex.sweep(set()) == [SLOT]
+    assert ex.sweep(lambda: {SLOT, OTHER}) == []
+    assert ex.sweep(lambda: {OTHER}) == [SLOT]
     assert ("close", SLOT) in client.calls and ("close", OTHER) not in client.calls
+
+
+def test_the_sweep_closes_a_round_no_longer_held(tmp_path):
+    ex, client, _ = make(tmp_path, UNITS)
+    assert ex.sweep(lambda: {SLOT}) == [OTHER]
+
+
+def test_the_sweep_keeps_a_registered_runners_slice(tmp_path):
+    ex, client, _ = make(tmp_path, UNITS)
+    held = lambda: {SLOT, OTHER}  # noqa: E731
+    assert ex.sweep(held, lambda: {"build-1"}) == []
+    assert ex.sweep(held) == []  # runners not known: their slices left alone
+    assert ex.sweep(held, lambda: set()) == ["build-1"]  # its runner is gone
 
 
 def test_orphans_at_start_are_the_user_units_and_every_job_slot(tmp_path):
