@@ -1408,6 +1408,36 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       store to 41, failed its trial, and 1.109.13 came back and served the store at 41, every
       waiting job still there, the two that ran before it passed, and jobs ran again. The
       store was then set back to 40 and the drill's venv and wheel removed.
+- [x] M23.14 A checkout that fetches only what changed (the owner, 2026-12-13). Every CI job on a
+      node's runner starts empty, for safety, so `actions/checkout` downloads the repository again
+      each time; on a slow line (26 KB/s through the node's VPN, seen 2026-12-13) a checkout took
+      over 10 minutes and a test job reached its time limit before any test ran. The node keeps one
+      copy of each repository in a folder of mulebox's own, kept up to date, and a new job starts
+      from it (git's `--reference` or alternates, offered to checkout through the runner's hook or
+      a cache it reads), fetching only what changed. Each run still gets its own clean workspace; a
+      job never writes the shared copy, nor reads another repository's. To decide in the design: how
+      checkout is pointed at the copy without editing the project's workflow, private repositories'
+      credentials, the space it takes and when it is pruned. Done when: on the real node, with the
+      line slowed, a CI run's checkout of a repository it has seen takes seconds and fetches only the
+      new commits, and its tests run as before.
+      Design note 2026-12-15 (design.md, A checkout that fetches only what changed): options and
+      Sol's and Fable's opinions (Fable found mounting only the objects saves nothing).
+      Decided 2026-12-15 (the owner): every recommendation of the note, B as Fable corrects it
+      (the whole bare copy mounted read-only, the job's commit under a ref). Open: the trial on
+      the drill repository's isolated runner, the build, the done-when.
+      Trial 2026-12-16 on the node, in the isolated runners' own image as their user, with
+      checkout's exact fetch of mulebox: no copy 12.7 MB in 14 s; a copy 30 commits behind 3.3 MB
+      in 7.2 s; a copy holding the commit under a ref 0 B in 5.8 s; only the objects mounted 12.7
+      MB (no saving, as Fable found); a copy of another owner used (no dubious-ownership refusal);
+      a write refused (read-only); the variable with no copy works but prints "unable to normalize
+      alternate object path" on every git command, so it is set only when a copy exists. Built
+      2026-12-16 (1.139.0), with tests (design.md, its Built part): a copy per repository made by
+      the worker, fetched under refs/mulebox, mounted whole and read-only into isolated runner
+      places, every failure a normal checkout; two reviews by Astra fixed. Open: the done-when.
+      Done 2026-12-17 (1.144.0): on the real node, with the line slow, mulebox's own CI on its
+      isolated runners: the gate's hook fetched the new commit into the node's copy in 17 s and
+      checkout's fetch took 6 s; the next job found the commit in the copy and fetched in 4 s,
+      its 5464 tests passing as before (a checkout without the copy took over 10 minutes).
 
 ## M24: Answers an agent can trust
 Decided by the user on 2026-11-12, from similar tools read that day (macserve, gatehaul, remote-dev,

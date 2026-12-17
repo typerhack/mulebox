@@ -2344,6 +2344,17 @@ next. A worker with slots announces the capability `job-slices` (as `project-ret
 common/retire_feature.py), and a running job's activity says `boost_reach`: `full`, `partial`
 (with `outside`, a count) or `best-effort`.
 
+**Others yield** (1.145.0, seen on the node 2026-12-17). Weights alone fell short: with two jobs
+each burning every core, the boosted slice at 10000 against 100 got 1.9 to 3.4 times the other's
+cores, as the kernel balances weights per CPU and a job that starts many processes has them
+placed without regard to weight. So while any slot is boosted, the service gives every other
+slot systemd's idle CPU weight (`CPUWeight=idle`, `cpu.idle`) and the lowest I/O weight; in the
+direct test the other job fell from 1.2 to 0.3 to 0.9 cores against about 5. The service keeps
+which slots are boosted in memory, the one state of its own: the worker sends every slot's level
+each round, so a restarted service has it back within one, and an older worker needs no change.
+The owner's own session (`user.slice`, about 1.3 cores on the node) still comes first, by
+mulebox.slice's weight, so a boosted job gets about 5 of 8 cores there, not 8.
+
 ### Cleanup, a crash, a power cut, going back
 - **A job's end.** The worker reads the result, removes the job's containers by label as today,
   then `close`s the slot.
@@ -2636,12 +2647,15 @@ in the design system.
 
 ### Done when
 On the real node with slices on, each part about 2 minutes:
+Reworded 2026-12-17 (the owner): relative targets, as the owner's own session takes about 1.3
+cores before any job (Others yield, above).
 1. Two CPU-bound agent jobs, one isolated (every core in its container) and one on the host:
-   the boosted one gets at least 6 of 8 cores within 30 s, whichever it is; boosting the other
-   moves them within a round (M16.9).
+   the boosted one gets at least 3 times the other's cores, and the most of any job, within 30
+   s, whichever it is; boosting the other moves them within a round (M16.9).
 2. A GitHub run burning on the host, on a listening runner and on a `jit` one, boosted, against
-   an unboosted isolated job: the run gets at least 6 of 8.
-3. The boosted job goes quiet (a `sleep`): the other gets at least 7 cores within 20 s.
+   an unboosted isolated job: the run gets at least 3 times the job's cores.
+3. The boosted job goes quiet (a `sleep`): the other takes what it left (all but the owner's
+   session) within 20 s.
 4. A boosted job using one core says "Boosted, using what it asks" on its card in Edge and in
    `mulebox status`.
 5. An isolated job alone: its job CPU within 0.3 cores of what the node's split gives it.

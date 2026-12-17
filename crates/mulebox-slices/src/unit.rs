@@ -24,11 +24,11 @@ pub const STOP_US: u64 = 10_000_000;
 
 /// A slot's slice, at `weight`.
 #[must_use]
-pub fn slice(slot: &Slot, weight: u64) -> Vec<Property> {
+pub fn slice(slot: &Slot, (cpu, io): (u64, u64)) -> Vec<Property> {
     vec![
         Property::Description(format!("mulebox slot {}", slot.as_str())),
-        Property::CpuWeight(weight),
-        Property::IoWeight(weight),
+        Property::CpuWeight(cpu),
+        Property::IoWeight(io),
     ]
 }
 

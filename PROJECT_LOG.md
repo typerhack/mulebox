@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.145.0 - 2026-12-17 - minor
+- the node's other jobs yield while one is boosted (M16.14): mulebox-slices gives every other slot systemd's idle CPU weight and the lowest I/O weight while any slot is boosted, and normal weights again once none is (a level, or the boosted slot closed); it keeps which slots are boosted, rebuilt from the worker's level each round; `yield` in its features. Drilled on the real node first: weights alone gave a boosted job 1.9 to 3.4 times an unboosted one's cores, idle about 8 times; the M16.14 done-when made relative (the owner's session comes first); M16.14 installed on the node with slices on, drill 6 passed
+
 ## 1.144.0 - 2026-12-17 - minor
 - a new runner release builds the isolated runners' image once (M23.15): one build per image in the worker, which the other places wait for, in place of one per place at once; the base pulled alone, only when missing, with 6 hours in place of the build's 30 minutes; the build without `--pull`, so a base already on the node, or loaded with `docker load`, serves while the registry is out of reach; troubleshooting's entry for every isolated runner offline after a runner release
 
