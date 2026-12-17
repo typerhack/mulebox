@@ -22,7 +22,8 @@ COMMIT = "c" * 40
 def _statement(version="1.86.0", target="x86_64-unknown-linux-musl", runner="github-hosted",
                commit=COMMIT, extra=()):
     subjects = [{"name": f"{p}-{version}-{target}", "digest": {"sha256": f"{i:x}" * 64}}
-                for i, p in enumerate(sign_release.PROGRAMS, start=1)]
+                for i, p in enumerate(sign_release.PROGRAMS, start=1)
+                if p in sign_release.programs(target)]
     subjects.append({"name": f"mulebox-gateway-{version}-{target}.tar.gz",
                      "digest": {"sha256": "f" * 64}})
     return {"subject": subjects + list(extra), "predicate": {"buildDefinition": {
@@ -43,6 +44,23 @@ def test_the_plain_binaries_come_from_the_signed_statement():
     digests = sign_release.plain_digests(_statement(), "1.86.0", "x86_64-unknown-linux-musl",
                                          COMMIT)
     assert digests == {p: f"{i:x}" * 64 for i, p in enumerate(sign_release.PROGRAMS, start=1)}
+
+
+def test_a_mac_build_has_no_slices_service_and_needs_none():
+    assert "mulebox-slices" in sign_release.programs("x86_64-unknown-linux-musl")
+    assert "mulebox-slices" in sign_release.programs("aarch64-unknown-linux-musl")
+    for target in ("aarch64-apple-darwin", "x86_64-apple-darwin"):
+        assert "mulebox-slices" not in sign_release.programs(target)
+        signed = _statement(version="1.86.0", target=target)
+        digests = sign_release.plain_digests(signed, "1.86.0", target, COMMIT)
+        assert set(digests) == set(sign_release.programs(target))
+
+
+def test_a_linux_build_without_the_slices_service_is_refused():
+    signed = _statement()
+    signed["subject"] = [s for s in signed["subject"] if not s["name"].startswith("mulebox-slices")]
+    with pytest.raises(ValueError, match="mulebox-slices"):
+        sign_release.plain_digests(signed, "1.86.0", "x86_64-unknown-linux-musl", COMMIT)
 
 
 @pytest.mark.parametrize("signed", [
@@ -147,7 +165,11 @@ def test_the_targets_are_the_ones_binaries_yml_builds():
     workflow = (Path(__file__).parent.parent / ".github" / "workflows" / "binaries.yml").read_text()
     for program in sign_release.PROGRAMS:
         assert program in workflow
-    assert f'-eq {len(sign_release.PROGRAMS) * len(sign_release.TARGETS)}' in workflow
+    built = sum(len(sign_release.programs(t)) for t in sign_release.TARGETS)
+    assert f'-eq {built}' in workflow
+    # The Linux-only programs are added on Linux runners only.
+    for program in sign_release.LINUX_ONLY:
+        assert f'if [ "$RUNNER_OS" = Linux ]; then bins="$bins {program}"; fi' in workflow
     # The plain binaries are attested under the names sign_release.py reads.
     assert 'cp "target/${{ matrix.target }}/release/$bin" "plain/$name"' in workflow
     assert "            plain/*\n" in workflow

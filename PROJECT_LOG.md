@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.141.0 - 2026-12-17 - minor
+- job slices installed from the dev machine (M16.14, step 3): `mulebox setup <host> --slices` looks at each step and writes what needs root into one checked script with one sudo line for the owner, then turns `slices` on; `mulebox machine slices status|on|off`; `slices` and `slice_weight` are settings from afar (`machine config --slices --slice-weight`, the dashboard's Job slices panel); `mulebox setup` puts mulebox-slices on every Linux node; tried as root in an Ubuntu 24.04 container with systemd (a second run changes nothing, a changed script is refused)
+- mulebox-slices prints its own unit files and configuration (`systemd-unit`, `slice-unit --weight`, `config --uid --gid`); the gateway's upgrader keeps it as its second program, each upgraded and switched back alone; setup's upgrade and an upgrade in line stage each program a node has; binaries.yml builds it for Linux and the signed manifest names it
+
 ## 1.140.1 - 2026-12-17 - patch
 - roadmap: M34.8's done-when takes both forms of a smart skip, a skipped step and a skipped whole job (the owner's choice), so mulebox's own CI can show it
 

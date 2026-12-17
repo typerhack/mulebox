@@ -5,6 +5,7 @@
     mulebox machine resume <name>
     mulebox machine remove <name>
     mulebox machine check <name>     the node's health checks, run now (machine_health.py)
+    mulebox machine slices status|on|off <name>   each job in a slice of its own (slices_commands.py)
     mulebox machine config <name> [--slots N] [--priority P] [--cancel] [--wait]  (machine_config.py)
 
 `drain` lets a machine finish its jobs and take no new ones; `--wait` returns once they ended.
@@ -20,7 +21,7 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import actor, machine_config, machine_health
+from mulebox.client import actor, machine_config, machine_health, slices_commands
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import Remote, request
 from mulebox.client.setup_worker import marker_name
@@ -53,6 +54,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     remove.set_defaults(func=guarded(_remove))
     machine_config.register(actions)
     machine_health.register(actions)
+    slices_commands.register(actions)
 
 
 def _say(line: str) -> None:

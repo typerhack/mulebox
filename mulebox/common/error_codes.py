@@ -194,6 +194,18 @@ _ALL = (
          "`mulebox remote setup` again"),
     Code("remote.setup_unsigned", USAGE, "this mulebox has no signed release, whose files the "
          "owner's sudo step checks", "run `mulebox remote setup` from a released mulebox"),
+    Code("slices.unsupported", REFUSED, "this node cannot hold job slices: it has no systemd "
+         "or no cgroup v2", "nothing to do: its jobs keep today's layout, and a boost works as "
+         "before (docs/design.md, A boost that reaches every part of a job)"),
+    Code("slices.setup_programs", USAGE, "the node has no mulebox-slices of this mulebox's "
+         "version", "`mulebox setup <node>` puts it in place; then `mulebox setup <node> "
+         "--slices` again"),
+    Code("slices.setup_owner_step", REFUSED, "installing the slices service needs root, once, "
+         "from your user", "show your user the one sudo line `mulebox setup <node> --slices` "
+         "printed: they run it at the node's terminal; then `mulebox setup <node> --slices` again"),
+    Code("slices.setup_unsigned", USAGE, "this mulebox has no signed release, whose files the "
+         "owner's sudo step checks", "run `mulebox setup <node> --slices` from a released "
+         "mulebox"),
     Code("remote.relay_switch", FAILED, "the relay on the VPS could not be switched by `mulebox "
          "away`", "for your user: `sudo \"$(command -v mulebox)\" relay install` again on the VPS "
          "writes the rule that lets `mulebox away` switch it with no password; `mulebox relay "

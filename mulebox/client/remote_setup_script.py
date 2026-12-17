@@ -85,9 +85,10 @@ def script(user: str, home: str, gateway_sha: str, upgrader_sha: str, relay_url:
                         relay_url=q(relay_url), unit=UNIT)
 
 
-def owner_line(home: str, body: str) -> str:
-    """The one line the owner runs at the node's terminal: the script, checked, then run."""
-    staged = shlex.quote(f"{home}/{STAGING}/{NAME}")
+def owner_line(home: str, body: str, name: str = NAME) -> str:
+    """The one line the owner runs at the node's terminal: the script staged as `name`, copied
+    into a file of root's, checked against its SHA-256, then run (also slices_script.py's)."""
+    staged = shlex.quote(f"{home}/{STAGING}/{name}")
     sha = hashlib.sha256(body.encode()).hexdigest()
     run = (f'set -e; t=$(mktemp); trap \'rm -f "$t"\' EXIT; cp {staged} "$t"; '
            f'echo "{sha}  $t" | sha256sum -c --quiet; sh "$t"')

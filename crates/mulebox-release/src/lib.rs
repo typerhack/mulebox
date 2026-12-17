@@ -6,13 +6,16 @@
 //!   SHA-256 of each plain binary.
 //! - [`signature`]: Ed25519 over a manifest's exact bytes, checked against [`keys`], the public
 //!   keys compiled in (the one in use and an offline spare).
-//! - [`upgrade`]: what the root program `mulebox-gateway-upgrade` does, with every path and the
+//! - [`upgrade`]: what the root program `mulebox-gateway-upgrade` does for each program it keeps
+//!   (the gateway and the slices service, [`program`], [`report`]), with every path and the
 //!   service passed in ([`layout`], [`service`]), so it is tested without root.
 
 pub mod files;
 pub mod keys;
 pub mod layout;
 pub mod manifest;
+pub mod program;
+pub mod report;
 pub mod service;
 pub mod setup;
 pub mod signature;

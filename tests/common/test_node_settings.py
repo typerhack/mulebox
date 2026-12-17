@@ -56,3 +56,28 @@ def test_node_toml_reads_priority_and_keeps_slots_in_range(tmp_path):
         load_node_config(write(tmp_path, 'priority = "first"'))
     with pytest.raises(ConfigError, match="slots"):
         load_node_config(write(tmp_path, "slots = 0"))
+
+
+def test_node_toml_reads_slices_off_and_weight_50_by_default(tmp_path):
+    node = load_node_config(write(tmp_path, ""))
+    assert node.slices is False and node.slice_weight == 50
+    node = load_node_config(write(tmp_path, "slices = true\nslice_weight = 100"))
+    assert node.slices is True and node.slice_weight == 100
+    for bad in ("slice_weight = 9", "slice_weight = 101", "slice_weight = true"):
+        with pytest.raises(ConfigError, match="slice_weight"):
+            load_node_config(write(tmp_path, bad))
+
+
+def test_slices_and_their_weight_can_be_changed_from_afar():
+    assert ns.checked({"slices": True, "slice_weight": 80}) == {"slices": True, "slice_weight": 80}
+    for bad in ({"slices": "yes"}, {"slice_weight": 5}, {"slice_weight": 50.5}):
+        with pytest.raises(ValueError):
+            ns.checked(bad)
+
+
+def test_a_node_writes_slices_into_its_node_toml(tmp_path):
+    from mulebox.worker import node_file
+
+    text = node_file.with_settings('name = "build-1"\n', {"slices": True, "slice_weight": 80})
+    node = load_node_config(write(tmp_path, text.replace('name = "build-1"\n', "")))
+    assert node.slices is True and node.slice_weight == 80

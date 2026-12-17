@@ -6,7 +6,8 @@ gateway goes into `~/.mulebox/bin/` whole (a new file renamed over the old), the
 `~/.mulebox/upgrade/` as setup stages them, and the root upgrader runs with `sudo -n`; it checks
 every byte against the manifest again before it installs, so nothing here is trusted on its own.
 
-None (no step) when the bundle carries no gateway, or when the upgrader is not installed yet:
+mulebox-slices (M16.14), where it is installed, goes the same way beside the gateway.
+None (no step) when the bundle carries neither, or when the upgrader is not installed yet:
 then setup, after the row, says the owner's one-time line, as before. Its output goes to the
 upgrade's log.
 """
@@ -23,7 +24,8 @@ from mulebox.common.gateway_paths import RUN_TIMEOUT_S, STAGING, SYSTEM_UPGRADER
 
 FOLDER = "rust"
 GATEWAY = "mulebox-gateway"
-STAGED = ("manifest.json", "manifest.sig", "mulebox-gateway-upgrade", GATEWAY)
+PROGRAMS = (GATEWAY, "mulebox-slices")  # what the upgrader keeps (M16.14); the bundle has those installed
+STAGED = ("manifest.json", "manifest.sig", "mulebox-gateway-upgrade")
 
 
 def _real_folder(folder: Path, home: Path) -> None:
@@ -59,9 +61,13 @@ def _ready() -> bool:
     return os.access(SYSTEM_UPGRADER, os.X_OK) and os.access(UPGRADER_CONF, os.R_OK)
 
 
+def _programs(rust: Path) -> list[str]:
+    return [name for name in PROGRAMS if (rust / name).is_file()]
+
+
 def wanted(bundle: Path) -> bool:
-    """Whether this upgrade has a gateway step."""
-    return (bundle / FOLDER / GATEWAY).is_file() and _ready()
+    """Whether this upgrade has a gateway step (the gateway, mulebox-slices or both)."""
+    return bool(_programs(bundle / FOLDER)) and _ready()
 
 
 def run(bundle: Path, out: BinaryIO, home: Path | None = None) -> bool:
@@ -69,8 +75,10 @@ def run(bundle: Path, out: BinaryIO, home: Path | None = None) -> bool:
     home = home or Path.home()
     rust = bundle / FOLDER
     try:
-        _put(rust / GATEWAY, home / ".mulebox" / "bin", 0o755, home)
-        for name in STAGED:
+        programs = _programs(rust)
+        for name in programs:
+            _put(rust / name, home / ".mulebox" / "bin", 0o755, home)
+        for name in (*STAGED, *programs):
             _put(rust / name, home / STAGING, 0o600, home)
         done = subprocess.run(["sudo", "-n", SYSTEM_UPGRADER], stdout=out,
                               stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,

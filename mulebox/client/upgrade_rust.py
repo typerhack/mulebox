@@ -6,7 +6,8 @@ and checks nothing it could be fooled by. Only from a release whose manifest is 
 by this dev machine's `mulebox-link verify-release`, client/gateway_upgrade.py), each program
 checked against the manifest's SHA-256. The upgrader on the node checks every byte again.
 
-A version with no signed release, a node with no gateway service, or anything that fails here
+Each program the node's upgrader keeps goes: the gateway, mulebox-slices (M16.14), or both.
+A version with no signed release, a node with neither, or anything that fails here
 sends nothing: the row then has no gateway step, and setup upgrades the gateway after the row
 has ended, as before.
 """
@@ -41,7 +42,8 @@ def gather(target: str, version: str, say: setup_rust.Say, link: Path,
     setup after the row."""
     get = get or rust_release.download
     try:
-        if gateway_upgrade.node_state(target).get("service") != "yes":
+        programs = gateway_upgrade.installed(gateway_upgrade.node_state(target))
+        if not programs:
             return {}
         built = setup_rust.node_target(target)
         if built is None:
@@ -50,7 +52,7 @@ def gather(target: str, version: str, say: setup_rust.Say, link: Path,
         sig = get(gateway_upgrade.manifest_url(version, ".sig"))
         manifest = gateway_upgrade.verified(manifest_bytes, sig, link)
         files = {name: _checked(name, built, version, manifest, get)
-                 for name in (GATEWAY, gateway_upgrade.UPGRADER)}
+                 for name in (*programs, gateway_upgrade.UPGRADER)}
     except NoRelease:
         say(f"the gateway is upgraded after the row: mulebox {version} has no signed release yet")
         return {}

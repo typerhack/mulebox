@@ -38,6 +38,8 @@ def test_a_change_waits_goes_back_in_a_claim_and_clears_once_reported(store, sta
     assert view["choices"] == {"slots": {"min": 1, "max": 64},
                                "priority": ["preferred", "normal", "fallback"],
                                "dev": [False, True], "boosts": {"min": 1, "max": 2},
+                               "slices": [False, True],
+                               "slice_weight": {"min": 10, "max": 100},
                                "keep_cores": {"min": 0, "max": 16},
                                "keep_memory": {"max_gb": 34},
                                "keep_free": {"max_share": 90},
