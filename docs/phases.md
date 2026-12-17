@@ -237,7 +237,8 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       2 minutes); if not, put boosted work where weights compete (the runner's service and
       containers in one slice mulebox owns, or a job's containers in its unit's slice with
       `--cgroup-parent`); and the card says "boosted, using what it asks" when a boosted job is
-      not short of CPU. Done when: on the real node, of two CPU-bound jobs the boosted one gets
+      not short of CPU. Done when (made relative by the owner 2026-12-17: design.md, A boost
+      that reaches every part of a job, Done when): on the real node, of two CPU-bound jobs the boosted one gets
       most of the cores, a GitHub run included, and the card says why a boosted job uses little.
       Drilled 2026-12-16 (1.137.1) on the real node: a GitHub run burning every core on the host,
       boosted from the dashboard, got 2.7 then 2.3 cores while an unboosted isolated job burning
@@ -259,7 +260,12 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       with systemd. Step 4 (agent jobs in their slices, boost, sweep, `boost_reach`, the worker's
       `slices` report) built 2026-12-17 (1.142.0). Steps 5 (GitHub runs: listening runners, `jit` and
       `once` rounds and isolated places in slices, the layout switched while idle) and 6 (docs,
-      troubleshooting, the skill) built 2026-12-17 (1.143.0). Open: the done-when.
+      troubleshooting, the skill) built 2026-12-17 (1.143.0). Installed on the real node
+      2026-12-17 (1.144.0, the owner's sudo line), slices on: jobs, Compose services and the
+      listening runners each in a slice of their own; drill 6 passed (as `nobody`, a job unit's
+      `Environment=` empty). Drill 1 found weights alone too weak (the boosted job 1.9 to 3.4
+      times the other's cores), so the service makes the others yield during a boost (1.145.0).
+      Open: drills 1 to 5 and 7 on 1.145.0.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on
@@ -335,32 +341,7 @@ to the core; 1, 2 and 5 first. Each needs a design note in design.md before it i
       GitHub tells an older runner to update itself and each fresh container would download the
       new runner again for every job. Done when, so: on the real node a new runner release
       builds once, the base pulled once, and the runners come back on it.
-- [ ] M23.14 A checkout that fetches only what changed (the owner, 2026-12-13). Every CI job on a
-      node's runner starts empty, for safety, so `actions/checkout` downloads the repository again
-      each time; on a slow line (26 KB/s through the node's VPN, seen 2026-12-13) a checkout took
-      over 10 minutes and a test job reached its time limit before any test ran. The node keeps one
-      copy of each repository in a folder of mulebox's own, kept up to date, and a new job starts
-      from it (git's `--reference` or alternates, offered to checkout through the runner's hook or
-      a cache it reads), fetching only what changed. Each run still gets its own clean workspace; a
-      job never writes the shared copy, nor reads another repository's. To decide in the design: how
-      checkout is pointed at the copy without editing the project's workflow, private repositories'
-      credentials, the space it takes and when it is pruned. Done when: on the real node, with the
-      line slowed, a CI run's checkout of a repository it has seen takes seconds and fetches only the
-      new commits, and its tests run as before.
-      Design note 2026-12-15 (design.md, A checkout that fetches only what changed): options and
-      Sol's and Fable's opinions (Fable found mounting only the objects saves nothing).
-      Decided 2026-12-15 (the owner): every recommendation of the note, B as Fable corrects it
-      (the whole bare copy mounted read-only, the job's commit under a ref). Open: the trial on
-      the drill repository's isolated runner, the build, the done-when.
-      Trial 2026-12-16 on the node, in the isolated runners' own image as their user, with
-      checkout's exact fetch of mulebox: no copy 12.7 MB in 14 s; a copy 30 commits behind 3.3 MB
-      in 7.2 s; a copy holding the commit under a ref 0 B in 5.8 s; only the objects mounted 12.7
-      MB (no saving, as Fable found); a copy of another owner used (no dubious-ownership refusal);
-      a write refused (read-only); the variable with no copy works but prints "unable to normalize
-      alternate object path" on every git command, so it is set only when a copy exists. Built
-      2026-12-16 (1.139.0), with tests (design.md, its Built part): a copy per repository made by
-      the worker, fetched under refs/mulebox, mounted whole and read-only into isolated runner
-      places, every failure a normal checkout; two reviews by Astra fixed. Open: the done-when.
+- [x] M23.14 A checkout that fetches only what changed (2026-12-17, 1.144.0)
 - [ ] M23.12 Sudden power loss (the user's ask, 2026-11-16: power cuts at the node's place are
       common). Every drill so far rebooted cleanly, so the worker could report its job as it stopped;
       a cut gives it no such chance. What a node must do when the power comes back by itself (the

@@ -11,6 +11,12 @@ use std::os::fd::OwnedFd;
 /// Weights of a slot's slice: normal and boosted (cpu.weight and io.weight).
 pub const NORMAL: u64 = 100;
 pub const BOOSTED: u64 = 10_000;
+/// A slot yielding to a boosted one: systemd's idle CPU weight (`CPUWeight=idle`, 0 on D-Bus,
+/// the slice's `cpu.idle`), which runs only on time no other slice wants, and the lowest I/O
+/// weight. Weights alone gave a boosted job 2 to 3 times an unboosted one's cores on a real
+/// node, as the kernel balances them per CPU; idle gave it about 8 times.
+pub const YIELD_CPU: u64 = 0;
+pub const YIELD_IO: u64 = 1;
 
 #[derive(Debug)]
 pub enum Property {

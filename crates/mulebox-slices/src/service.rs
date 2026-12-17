@@ -1,7 +1,10 @@
 //! The service's decisions: who may call, what each request becomes in systemd, and the audit.
-//! Holds no state of its own beyond the configuration: what is open is what systemd has loaded,
-//! so a restarted service, or one upgraded, knows the slots at once.
+//! What is open is what systemd has loaded, so a restarted service, or one upgraded, knows the
+//! slots at once. Its one state of its own is which slots are boosted: while any is, every other
+//! slot yields (systemd.rs, `YIELD_CPU`). The worker sends each slot's level every round, so a
+//! restarted service has it back within one.
 
+use std::collections::BTreeSet;
 use std::os::fd::OwnedFd;
 
 use serde_json::{Value, json};
@@ -12,7 +15,7 @@ use crate::error::code;
 use crate::files::{self, Inspect};
 use crate::names::{PARENT, Slot};
 use crate::protocol::{self, Level, Request, Start};
-use crate::systemd::{Property, Systemd, UnitState};
+use crate::systemd::{BOOSTED, NORMAL, Property, Systemd, UnitState, YIELD_CPU, YIELD_IO};
 use crate::unit;
 use crate::{FEATURES, Refusal};
 
@@ -39,6 +42,8 @@ pub struct Service<S> {
     /// This program, the launcher every unit starts with (`exec-env`).
     launcher: String,
     inspect: Inspect,
+    /// The slices of the slots boosted now.
+    boosted: BTreeSet<String>,
 }
 
 fn refused(r: &Refusal) -> Value {
@@ -57,6 +62,7 @@ impl<S: Systemd> Service<S> {
             systemd,
             launcher,
             inspect,
+            boosted: BTreeSet::new(),
         }
     }
 
@@ -148,11 +154,12 @@ impl<S: Systemd> Service<S> {
             Request::Open { slot, level } => self.open(&slot, level),
             Request::Level { slot, level } => {
                 let slice = self.loaded_slice(&slot)?;
-                self.weigh(&slice, level.weight())?;
-                Ok(json!({"slice": slice}))
+                self.mark(&slice, level)?;
+                Ok(json!({"slice": slice, "yielding": !self.boosted.is_empty()
+                    && !self.boosted.contains(&slice)}))
             }
             Request::Share { weight } => {
-                self.weigh(PARENT, weight)?;
+                self.weigh(PARENT, (weight, weight))?;
                 Ok(json!({"slice": PARENT}))
             }
             Request::Freeze { slot, on } => {
@@ -185,18 +192,58 @@ impl<S: Systemd> Service<S> {
         }
     }
 
-    fn weigh(&mut self, unit: &str, weight: u64) -> Result<(), Refusal> {
-        let properties = vec![Property::CpuWeight(weight), Property::IoWeight(weight)];
+    fn weigh(&mut self, unit: &str, (cpu, io): (u64, u64)) -> Result<(), Refusal> {
+        let properties = vec![Property::CpuWeight(cpu), Property::IoWeight(io)];
         self.systemd
             .set_properties(unit, properties)
             .map_err(systemd_failed)
+    }
+
+    /// A slot's weights now: boosted, yielding to a boosted one, or normal.
+    fn weights(&self, slice: &str) -> (u64, u64) {
+        if self.boosted.contains(slice) {
+            (BOOSTED, BOOSTED)
+        } else if self.boosted.is_empty() {
+            (NORMAL, NORMAL)
+        } else {
+            (YIELD_CPU, YIELD_IO)
+        }
+    }
+
+    /// Takes a slot's level and weighs it; when the boosted set changes, every slot.
+    fn mark(&mut self, slice: &str, level: Level) -> Result<(), Refusal> {
+        let changed = if level == Level::Boosted {
+            self.boosted.insert(slice.to_owned())
+        } else {
+            self.boosted.remove(slice)
+        };
+        if changed {
+            self.reweigh()
+        } else {
+            self.weigh(slice, self.weights(slice))
+        }
+    }
+
+    /// Every loaded slot's slice at its weights, forgetting boosts of slots gone.
+    fn reweigh(&mut self) -> Result<(), Refusal> {
+        let slices: Vec<String> = self
+            .units()?
+            .into_iter()
+            .filter(|u| Slot::of_unit(&u.name).is_some_and(|s| s.slice() == u.name))
+            .map(|u| u.name)
+            .collect();
+        self.boosted.retain(|b| slices.contains(b));
+        for slice in &slices {
+            self.weigh(slice, self.weights(slice))?;
+        }
+        Ok(())
     }
 
     fn open(&mut self, slot: &Slot, level: Level) -> Result<Value, Refusal> {
         let slice = slot.slice();
         let units = self.units()?;
         if units.iter().any(|u| u.name == slice) {
-            self.weigh(&slice, level.weight())?;
+            self.mark(&slice, level)?;
             return Ok(json!({"slice": slice, "made": false}));
         }
         if units
@@ -210,10 +257,17 @@ impl<S: Systemd> Service<S> {
                 format!("at most {MAX_SLOTS} slots are open at once: close one first"),
             ));
         }
-        let properties = unit::slice(slot, level.weight());
+        let boosted = level == Level::Boosted;
+        if boosted {
+            self.boosted.insert(slice.clone());
+        }
+        let properties = unit::slice(slot, self.weights(&slice));
         self.systemd
             .start_transient(&slice, properties)
             .map_err(systemd_failed)?;
+        if boosted && self.boosted.len() == 1 {
+            self.reweigh()?; // the first boost: the others yield
+        }
         Ok(json!({"slice": slice, "made": true}))
     }
 
@@ -234,7 +288,10 @@ impl<S: Systemd> Service<S> {
         let slice = slot.slice();
         if units.iter().any(|u| u.name == slice) {
             self.systemd.stop(&slice).map_err(systemd_failed)?;
-            closed.push(slice);
+            closed.push(slice.clone());
+        }
+        if self.boosted.remove(&slice) {
+            self.reweigh()?; // the last boost gone: the others back to normal
         }
         Ok(json!({"closed": closed}))
     }
