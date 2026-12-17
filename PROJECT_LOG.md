@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.140.1 - 2026-12-17 - patch
+- roadmap: M34.8's done-when takes both forms of a smart skip, a skipped step and a skipped whole job (the owner's choice), so mulebox's own CI can show it
+
 ## 1.140.0 - 2026-12-17 - minor
 - the root service that keeps each job in a slice of its own (M16.14, step 2): crates/mulebox-slices, protocol v1 over a socket only the owner's uid may use, `hello`, `open`, `start` (three files passed: the job's environment as a sealed memfd, stdout, stderr), `level`, `share`, `freeze`, `close`, `list`; units with fixed properties and no `Environment=`, the `exec-env` launcher, an audit line per change or refusal, bounds on connections, rate and size; its tests and pedantic clippy pass on Linux (run in a throwaway container on the node); not installed or used yet (steps 3 to 5)
 

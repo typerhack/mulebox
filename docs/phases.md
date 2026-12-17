@@ -686,8 +686,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       "Skipped", without why, so smart CI is invisible where it saves time. The run's page (and
       its card or row) says it: "Skipped: passed on the node in job X", with a link to that job,
       and a step skipped for another reason stays as today. Fable's opinion and mockups first.
-      Done when: on the deployed dashboard in Edge, a real smart-CI run's skipped steps say they
-      passed on the node and link to the job that passed.
+      Done when (reworded by the owner 2026-12-17, as mulebox's own CI skips a whole job, not
+      steps): on the deployed dashboard in Edge, a real smart-CI run shows the node's yes with a
+      link to the job that passed; a skipped step says "Skipped: passed on the node", a skipped
+      whole job the yes on the asking job's card.
       Mockups 2026-12-16 (design-system/m34/skipped-why.html). Picked the same day (the owner): C,
       the answer under the step that asked, and the card's 1, a line among its facts; both Fable's.
       Built 2026-12-16 (1.138.0), with tests: the node proves which steps an answer skipped from the
