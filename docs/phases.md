@@ -138,28 +138,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.6 A restart that waits for running jobs (2026-12-09, 1.85.1)
 - [x] M16.7 Jobs find every tool the owner has (2026-12-09, 1.88.1)
 - [x] M16.8 More managed toolchains: Go, Python with uv, bun (2026-12-09, 1.91.1)
-- [~] M16.9 One boost per node among running jobs (the user's decisions, 2026-12-09). Today any
-      number of running jobs on a node can be boosted (coordinator/job_control.py), but boosted jobs
-      on one node share it equally, so two boosts are none. Decided: on a node, only one running job
-      is boosted; boosting another running job there takes the boost over, the first going back to
-      normal, and the answer (CLI, dashboard, `--json`) says which job lost it. Waiting jobs stay as
-      they are: any number may be boosted, each going first, and they run one by one (a node running
-      a boosted job takes no new one, so a boosted waiting job never starts beside another boosted
-      job). GitHub runs follow the same rule. Done when: on the real node, with two jobs running,
-      boosting one then the other leaves only the second boosted, in `mulebox queue` and on the
-      dashboard in Edge, and a run's runner the same.
-      Built 2026-12-10, with tests: coordinator/job_control.py takes the boost from the other
-      running jobs on the node (`boost_taken_from` in the reply), the CLI says so and the job
-      controls take `--json`, the dashboard's API and job page pass it on. Open: the done-when.
-      Run 2026-12-12 (1.109.3) on the real node with two CPU-bound drill jobs on two branches:
-      the first boosted rose from 3.6 to 4.8 cores; boosting the second answered that the first
-      was "back to normal", `mulebox queue` showed only the second boosted, the dashboard marked
-      only its card, and the shares followed. Open: a GitHub run, which only the owner may boost
-      (an agent's key is refused, `job.not_yours`, as M16.13 decided). Seen 2026-12-12 (1.109.5):
-      the owner boosted a waiting CI run, and mulebox's own boosted CI run started 3 s
-      after it, two boosts running on the node: a GitHub run's grant never asked whether a
-      boosted job ran there. Fixed 1.109.8. Open: a running GitHub run boosted by the owner while
-      another job runs.
+- [x] M16.9 One boost per node among running jobs (2026-12-17, 1.145.0)
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [x] M16.16 How many boosts run at once, the owner's to set (2026-12-13, 1.122.2)
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
@@ -265,7 +244,12 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       listening runners each in a slice of their own; drill 6 passed (as `nobody`, a job unit's
       `Environment=` empty). Drill 1 found weights alone too weak (the boosted job 1.9 to 3.4
       times the other's cores), so the service makes the others yield during a boost (1.145.0).
-      Open: drills 1 to 5 and 7 on 1.145.0.
+      Drilled on 1.145.0 the same day (design.md, A boost that reaches every part of a job, Done
+      when): 1, 3, 4, 5, 6 and 7 passed, step 1's "Boosted, using what it asks" seen in Edge and
+      `status`. 2 failed: a boosted job that starts a short process on every turn got less than a
+      yielding job of busy loops (3.0 against 3.5 for a GitHub run, 2.7 against 3.8 for agent
+      jobs), waiting for a core over 40% of the time. Open: the owner's choice of what follows,
+      then drill 2 and a `jit` runner.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on

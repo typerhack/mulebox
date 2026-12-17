@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.145.1 - 2026-12-17 - patch
+- job slices drilled on 1.145.0 (M16.14): drills 1, 3, 4, 5 and 7 passed, 2 failed (a boosted job that starts a short process on every turn gets less than a yielding busy loop); results in design.md and phases.md
+- M16.9 done: the owner's boost of a running GitHub run took the boost from the agent job beside it
+
 ## 1.145.0 - 2026-12-17 - minor
 - the node's other jobs yield while one is boosted (M16.14): mulebox-slices gives every other slot systemd's idle CPU weight and the lowest I/O weight while any slot is boosted, and normal weights again once none is (a level, or the boosted slot closed); it keeps which slots are boosted, rebuilt from the worker's level each round; `yield` in its features. Drilled on the real node first: weights alone gave a boosted job 1.9 to 3.4 times an unboosted one's cores, idle about 8 times; the M16.14 done-when made relative (the owner's session comes first); M16.14 installed on the node with slices on, drill 6 passed
 

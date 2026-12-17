@@ -762,6 +762,33 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       with no bun, passed, its log saying "installing bun 1.4.5" and its test printing bun 1.4.5.
       The toolchains stay in the node's cache for later jobs (go 253 MB, uv 44 MB, python 83 MB,
       bun 103 MB): mulebox has no command to remove one yet. Done 2026-12-09 (1.91.1).
+- [x] M16.9 One boost per node among running jobs (the user's decisions, 2026-12-09). Today any
+      number of running jobs on a node can be boosted (coordinator/job_control.py), but boosted jobs
+      on one node share it equally, so two boosts are none. Decided: on a node, only one running job
+      is boosted; boosting another running job there takes the boost over, the first going back to
+      normal, and the answer (CLI, dashboard, `--json`) says which job lost it. Waiting jobs stay as
+      they are: any number may be boosted, each going first, and they run one by one (a node running
+      a boosted job takes no new one, so a boosted waiting job never starts beside another boosted
+      job). GitHub runs follow the same rule. Done when: on the real node, with two jobs running,
+      boosting one then the other leaves only the second boosted, in `mulebox queue` and on the
+      dashboard in Edge, and a run's runner the same.
+      Built 2026-12-10, with tests: coordinator/job_control.py takes the boost from the other
+      running jobs on the node (`boost_taken_from` in the reply), the CLI says so and the job
+      controls take `--json`, the dashboard's API and job page pass it on. Open: the done-when.
+      Run 2026-12-12 (1.109.3) on the real node with two CPU-bound drill jobs on two branches:
+      the first boosted rose from 3.6 to 4.8 cores; boosting the second answered that the first
+      was "back to normal", `mulebox queue` showed only the second boosted, the dashboard marked
+      only its card, and the shares followed. Open: a GitHub run, which only the owner may boost
+      (an agent's key is refused, `job.not_yours`, as M16.13 decided). Seen 2026-12-12 (1.109.5):
+      the owner boosted a waiting CI run, and mulebox's own boosted CI run started 3 s
+      after it, two boosts running on the node: a GitHub run's grant never asked whether a
+      boosted job ran there. Fixed 1.109.8. Open: a running GitHub run boosted by the owner while
+      another job runs.
+      Done 2026-12-17 (1.145.0) on the real node: with an agent job boosted, a GitHub run waited
+      until it ended (a boosted job running took no other); then, with both running, the owner's
+      boost of the run from the dashboard answered `boost_taken_from` naming the agent job, and
+      `mulebox queue` showed only the run boosted, its slice at the top weight and the job's
+      yielding.
 - [x] M16.10 A runner's workspace given back after every run (from a project's agent, 2026-12-10).
       Seen on the real node: a GitHub run cancelled on GitHub (the runner's log: "Job cancellation
       request received") left files its compose containers wrote as root in the runner's
