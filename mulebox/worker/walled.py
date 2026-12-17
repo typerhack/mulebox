@@ -71,15 +71,17 @@ def network_flags() -> list[str]:
     return ["--internal", "--opt", "com.docker.network.bridge.inhibit_ipv4=true"]
 
 
-def setup_lines(network: str, labels: Sequence[str], image: str, user: str) -> list[str]:
+def setup_lines(network: str, labels: Sequence[str], image: str, user: str,
+                parent: str | None = None) -> list[str]:
     """Lines on the node, after the job's network exists: the way out, the proxy on it and on
-    the job's network, started and listening before the job's container starts."""
+    the job's network, started and listening before the job's container starts; `parent`: the
+    job slot's slice, where the proxy goes too."""
     label_args = " ".join(f"--label {shlex.quote(label)}" for label in labels)
     proxy, out = shlex.quote(proxy_name(network)), shlex.quote(out_name(network))
     script = Path(__file__).with_name("egress_proxy.py")
     create = ["docker", "create", "--rm", "--init", "--name", proxy_name(network),
               *(arg for label in labels for arg in ("--label", label)),
-              *confined.run_args(MEMORY_MB), "--user", user, "--read-only",
+              *confined.run_args(MEMORY_MB, parent), "--user", user, "--read-only",
               "--network", out_name(network), "--volume", f"{script}:{SCRIPT}:ro",
               image, "python3", SCRIPT, "--listen", f"0.0.0.0:{PORT}"]
     return [f"docker network create {label_args} {out} >/dev/null",

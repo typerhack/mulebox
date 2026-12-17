@@ -2539,6 +2539,50 @@ in the design system.
    the first that has it. `doctor` says nothing of slices: `machine slices status` does.
 4. **Agent jobs**: slice_exec.py, isolated and Compose placement, `level`, the sweep, the
    capability and `boost_reach`, the fallback; new error codes regenerate errors.md.
+   Built 2026-12-17, with tests (a fake service on a Unix socket for the client): worker/
+   slices_client.py (one connection under a lock, an answer within 10 s, a lost connection made
+   again once, no second try after a timeout), slices_env.py (the job's environment and its
+   sealed memfd), slices_state.py (whether slots are used, the fallback said once a reason),
+   slice_exec.py (the executor), agent_slots.py (open, close, the sweep, the report), and
+   common/slices_feature.py. Decided while building:
+   - The executor on Linux is always `SliceExecutor`, wrapping today's: a job takes a slot when
+     `slices = true` and `hello` names protocol 1, decided per job before its spec is made, as
+     its containers must be named into the slot's slice; `open` is sent then, so the slice
+     exists before any container starts. `RunSpec.slot` says which executor runs it. A slot that
+     cannot open runs the job as before, logged; slices turned on or off apply from the next job.
+   - The memfd holds the worker's own environment (a user unit's: HOME, USER, LANG, PATH,
+     XDG_RUNTIME_DIR, the session bus) less what systemd gives its unit alone (INVOCATION_ID,
+     NOTIFY_SOCKET, LISTEN_*, WATCHDOG_* and the like), the account's HOME, USER, LOGNAME and
+     SHELL where missing, XDG_RUNTIME_DIR and DBUS_SESSION_BUS_ADDRESS when `/run/user/<uid>`
+     has them, then the job's own values (`[job_env]`, PATH with the tool path). The command
+     goes as it is, no `$` doubled.
+   - A stop signals the unit's processes itself (they run as the owner): SIGTERM, SIGKILL after
+     10 s. `close` would also stop the slice, and with it the job's containers, which the
+     cleanup removes by label as today and a kept job keeps. Only processes it cannot signal (a
+     `sudo`) leave it to `close`. The slot is closed after the cleanup, with a rerun's home's;
+     a failed unit stays loaded until then, so its result is read first.
+   - A boost sends `level` with every reply, boosted or not, and a pause freezes the slice:
+     no container is paused or updated one by one. Containers in a slot get no `--cpu-shares`.
+   - The sweep lists the service's units at the worker's start (every job slot then is a
+     crash's) and every minute, closing slots no running, finishing or kept job (nor a rerun's
+     home) holds; slots holding a runner's round or listener are left for step 5.
+   - A Compose project's own `cgroup_parent` never reaches the rewrite: compose_policy.py
+     refuses it, so there is nothing to replace.
+   - `boost_outside` counts the job's labelled containers found outside its slice. A job's own
+     `docker run` with no label cannot be found at all, so it is not counted: outside and unseen.
+   - The machine report's `slices` (with every claim, kept in `workers.slices`, schema 50,
+     passed unchanged in `machines_ok`): `{"setting": bool, "state": "on" | "off" |
+     "unavailable", "why": str | null, "version": str | null, "weight": int}`, `why` plain words
+     when unavailable ("no service at /run/mulebox-slices/socket", "protocol 1 not offered",
+     "the service refused this user", "slices are for Linux nodes"), `version` the service's from
+     `hello` (asked also while slices are off), `weight` node.toml's `slice_weight`. `share`
+     sets that weight once slices work and again when it changes or the service came back.
+   - The service's refusals keep their own code where the owner can act (`slices.not_owner`,
+     `protocol`, `too_many`, `systemd`, `busy`, `no_slot`); any other is `slices.refused`, the
+     service's code in the message; no service is `slices.unavailable`.
+   Not yet seen on a real node: the done-when, a container placed by `--cgroup-parent` under
+   Docker's systemd driver in a slice the service made, and a job's tools found from the memfd's
+   environment.
 5. **GitHub runs**: listening runners as system units in their own slices, `jit` and `once`
    rounds, isolated places, partial reach on the card.
 6. **Docs**: docs/github-runners.md and install.md, troubleshooting entries (a boost that seems to

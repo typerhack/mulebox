@@ -43,6 +43,7 @@ from pathlib import Path
 
 from mulebox.common import compose, confined
 from mulebox.common.safepath import ensure_dir, remove_tree
+from mulebox.common.slices_feature import slice_name
 from mulebox.worker import job_image, steps, walled as walls
 from mulebox.worker.executor import ExecutorError, RunSpec
 from mulebox.worker.paths import NodePaths
@@ -167,7 +168,7 @@ def _door_lines(job_id: str, access: ComposeAccess, writable: Sequence[Path]) ->
 
 def _create(spec: RunSpec, job_id: str, worker: str, image: str, bins: Sequence[Path],
             read_write: Iterable[Path], read_only: Iterable[Path], access: ComposeAccess | None,
-            user: str, walled: bool = False) -> list[str]:
+            user: str, walled: bool = False, parent: str | None = None) -> list[str]:
     labels = (f"{compose.LABEL_JOB}={job_id}", f"{compose.LABEL_WORKER}={worker}")
     names = [n for n in spec.env if n not in _UNPASSED]
     extra_ro: list[Path] = []
@@ -179,7 +180,7 @@ def _create(spec: RunSpec, job_id: str, worker: str, image: str, bins: Sequence[
                 "--volume", f"{Path(__file__).with_name('port_forward.py')}:{FORWARDER}:ro"]
     return ["docker", "create", "--rm", "--init", "--name", name(job_id),
             *(arg for label in labels for arg in ("--label", label)),
-            *confined.run_args(), "--user", user, "--network", name(job_id),
+            *confined.run_args(parent=parent), "--user", user, "--network", name(job_id),
             "--read-only", "--tmpfs", f"{HOME}:rw,exec,mode=1777",
             *_mounts([spec.cwd, *read_write], [*read_only, *extra_ro]),
             "--workdir", str(spec.cwd),
@@ -198,7 +199,8 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
          read_write: Iterable[Path], read_only: Iterable[Path], host_lines: Sequence[str] = (),
          marker: str | None = None, access: ComposeAccess | None = None,
          uid: int | None = None, gid: int | None = None, walled: bool = False) -> RunSpec:
-    """`spec`, run in the job's container. `image`: the project's own; None for mulebox's.
+    """`spec`, run in the job's container, in its slot's slice when it has one (`spec.slot`).
+    `image`: the project's own; None for mulebox's.
     `host_lines`: mulebox's lines that run on the node first (a compose job's `up`).
     `walled`: a job sent from away, with no home network (walled.py); a compose one's services
     too, the proxy made before its `up` (compose_walled.py)."""
@@ -213,8 +215,9 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
     if access is None:  # nothing of the job's runs on the node: its values only travel
         spec = replace(spec, env=carried(dict(spec.env), walls.PROXY_NAMES if walled
                                          else frozenset()))
+    parent = slice_name(spec.slot) if spec.slot else None
     create = _create(spec, job_id, worker, image, bins, read_write, read_only, access, user,
-                     walled)
+                     walled, parent)
     container = shlex.quote(name(job_id))
     flags = "".join(f"{flag} " for flag in (walls.network_flags() if walled else ()))
     lines = ["set -e", *([steps.shell_function(marker)] if marker else []),
@@ -223,7 +226,7 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
              f"{' '.join(f'--label {shlex.quote(x)}' for x in labels)} {container} >/dev/null",
              *_image_lines(own, recipe)]
     if walled:  # the proxy first: a walled compose job's `up` joins it to the services
-        lines += [*walls.setup_lines(name(job_id), labels, own, user), *host_lines]
+        lines += [*walls.setup_lines(name(job_id), labels, own, user, parent), *host_lines]
     tools = ""
     if access is not None:
         lines += _door_lines(job_id, access, [spec.cwd, *read_write])

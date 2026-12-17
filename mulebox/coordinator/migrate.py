@@ -106,6 +106,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   for older answers and from an older mulebox, which ignores the column.
 - 48 -> 49: `ci_steps.step_id`, `asks` and `condition`: a GitHub step's `id:`, whether its script
   runs `mulebox passed`, and the `if:` it was skipped on (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores them.
+- 49 -> 50: `workers.slices` (JSON), how a worker's job slices stand (common/slices_feature.py,
+  M16.14); NULL until a worker reports it, and an older mulebox ignores it.
 """
 
 import sqlite3
@@ -197,6 +199,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     46: retired.TABLES,
     47: ("ALTER TABLE gate_answers ADD COLUMN asked_by TEXT",),
     48: ci_steps.NEW_COLUMNS,
+    49: ("ALTER TABLE workers ADD COLUMN slices TEXT",),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

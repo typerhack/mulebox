@@ -82,6 +82,16 @@ def _split(value: str) -> tuple[str, str] | None:
     return prefix, ulid
 
 
+def ulid_of(value: str) -> str | None:
+    """The ULID part of a well-formed id, or None (a job's slot, worker/slice_exec.py)."""
+    parts = _split(value)
+    return parts[1] if parts is not None else None
+
+
+def is_ulid(value: object) -> bool:
+    return isinstance(value, str) and bool(_ULID_RE.fullmatch(value))
+
+
 def is_valid_id(value: str, prefix: str | None = None) -> bool:
     """True if ``value`` is a well-formed id, with the given prefix when one is passed."""
     parts = _split(value)

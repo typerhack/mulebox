@@ -3,13 +3,14 @@
 // the last line it printed and how long ago, counting up once a second. A fresh line has a
 // cursor blinking after it; a quiet one dims, unless the card's foot says its quiet is fine
 // (a calm verdict, M33.13). A boosted job not short of CPU (its tasks rarely wait for a core,
-// lib/output.ts) says so above it, so a low figure is not read as a boost doing nothing (M16.14).
+// lib/output.ts) says so above it, so a low figure is not read as a boost doing nothing (M16.14);
+// one whose boost misses some of its containers says how many instead.
 
 import { Zap } from "lucide-react";
 
 import { coresText } from "../../lib/doing";
 import { isCalm } from "../../lib/looks";
-import { boostedLittle, freeCores, outputView, usingText } from "../../lib/output";
+import { boostedLittle, freeCores, outputView, reachText, usingText } from "../../lib/output";
 import { progressView } from "../../lib/progress";
 import type { Job } from "../../lib/types";
 import { useMachines, useNodeNow } from "../../state/live";
@@ -23,10 +24,17 @@ export function OutputRow({ job, cores }: { job: Job; cores: number | null | und
   const doing = job.doing;
   if (!doing || progressView(doing.progress, doing.stage)) return null;
   const view = outputView(doing, now, calm);
-  const little = boostedLittle(job.boost, doing.cpu_waiting_pct, freeCores(cores, machine?.cpu_pct),
-                               cores, doing.cpu_pct);
+  const reach = reachText(job.boost, doing);
+  const little = !reach && boostedLittle(job.boost, doing.cpu_waiting_pct, freeCores(cores, machine?.cpu_pct),
+                                         cores, doing.cpu_pct);
   return (
     <>
+      {reach && (
+        <p className="progress-src text-sm text-ink-2">
+          <Zap aria-hidden className="mt-hair size-icon-s" />
+          <span className="min-w-0 break-words">{reach}</span>
+        </p>
+      )}
       {little && (
         <p className="progress-src text-sm text-ink-2">
           <Zap aria-hidden className="mt-hair size-icon-s" />

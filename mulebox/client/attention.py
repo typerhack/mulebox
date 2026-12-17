@@ -88,6 +88,9 @@ def activity_text(activity: dict[str, Any]) -> str:
     waiting = number(activity.get("cpu_waiting_pct"))
     if waiting is not None:
         parts.append(f"waiting for a core {waiting:.0f}% of the time")
+    if activity.get("boost_reach") in ("full", "partial"):
+        outside = activity.get("boost_outside")
+        parts.append(f"in its own slice{f', {outside} container(s) outside it' if outside else ''}")
     cpu, net = number(activity.get("cpu_pct")), number(activity.get("net_kib_s"))
     if cpu is not None:
         parts.append(f"machine CPU {cpu:.0f}% of a core")

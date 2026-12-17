@@ -33,6 +33,7 @@ from mulebox.worker.agent_health import Checking
 from mulebox.worker.agent_kept import Keeping
 from mulebox.worker.agent_place import Placing
 from mulebox.worker.agent_skip import Skipping
+from mulebox.worker.agent_slots import Slotting
 from mulebox.worker.orders import Ordering
 from mulebox.worker.storage_sweep import Storing
 from mulebox.worker.cleaner import Cleaner
@@ -52,7 +53,8 @@ RETRY_S = 5.0  # pause between calls after the coordinator failed to answer
 SHUTDOWN_WAIT_S = 60.0  # for cleanups in progress; systemd allows the stop 90 s
 
 
-class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing):
+class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing,
+            Slotting):
     def __init__(self, node: NodeConfig, link: CoordinatorLink, executor: Executor,
                  paths: NodePaths, clock: Callable[[], float] = time.time,
                  supervisor: Any = None, docker: Docker | None = None,
@@ -125,6 +127,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         now = self.clock() if now is None else now
         self._settings()
         self._health_tick(now)  # the node's checks (agent_health.py)
+        self._slots_tick(now)  # jobs' slots under mulebox.slice (agent_slots.py)
         for job in list(self.active.values()):
             self._tend(job, now)
         for job in list(self.finishing):
@@ -162,7 +165,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         return FINISHING_POLL_S if self.finishing else POLL_S
 
     def _claim(self, now: float) -> None:
-        fields = advert.fields(self.node, self.paths, self.host, self.tools.commands)
+        fields = advert.fields(self.node, self.paths, self.host, self.tools.commands,
+                               self._slices_report())
         msg = request(MessageType.CLAIM,
                       **self._with_place(self._claim_body(fields, self._free_slots(), now)),
                       restarted=self.fresh,
@@ -193,7 +197,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                         take=[p for p in claim.get("take") or [] if isinstance(p, str)],
                         keep_files=[p for p in claim.get("keep_files") or [] if isinstance(p, str)],
                         uses_simulator=simulator.wanted(claim))
-        job.meter = job_meter.for_job(job_id, job.uses_docker, self.docker, self.executor)
+        job.meter = job_meter.for_job(job_id, job.uses_docker, self.docker, self.executor,
+                                      lambda: job.slot)
         self.active[job_id] = job
         job.steps.begin(PREPARE, now)
         LOG.info("claimed %s (%s, attempt %s)", job_id, project, attempt_id)

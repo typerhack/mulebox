@@ -6,11 +6,17 @@ guessed: `cpu_waiting_pct`, how much of the last 10 s its tasks waited for a cor
 `cpu.pressure` of its groups, worker/cgroups.py `waiting_pct`). Under WAITING_FEW_PCT it gets the
 CPU it asks for, and `mulebox status` says so in the words the dashboard's card uses
 (web/src/lib/output.ts). A worker too old to read the pressure sends none, and nothing is said.
+
+A boost that reaches only part of the job (`boost_reach` `partial`, common/slices_feature.py: some
+of its containers sit outside its slice) says how many are out of its reach, in place of the
+line above: "Boosted; 2 containers out of its reach".
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+from mulebox.common.slices_feature import PARTIAL
 
 WAITING_FEW_PCT = 10.0
 USING_WHAT_IT_ASKS = "Boosted, using what it asks"
@@ -51,11 +57,26 @@ def waited_text(waiting_pct: float) -> str:
     return f"waited for a core {whole(waiting_pct)}% of the last 10 s"
 
 
+def outside(boosted: Any, reach: Any, count: Any) -> int | None:
+    """How many of a boosted job's containers its boost does not reach; None unless some."""
+    if not boosted or reach != PARTIAL or isinstance(count, bool) or not isinstance(count, int):
+        return None
+    return count if count > 0 else None
+
+
+def reach_text(count: int) -> str:
+    return f"Boosted; {count} container{'' if count == 1 else 's'} out of its reach"
+
+
 def status_line(body: dict[str, Any]) -> str | None:
-    """`mulebox status` of a running boosted job that is not short of CPU; None otherwise."""
+    """`mulebox status` of a running boosted job its boost reaches only in part, or that is not
+    short of CPU; None otherwise."""
     activity = body.get("activity")
     if not isinstance(activity, dict):
         return None
+    out = outside(body.get("boost"), activity.get("boost_reach"), activity.get("boost_outside"))
+    if out is not None:
+        return f"  {reach_text(out)}: they run where Docker put them, at their own weight"
     waiting = activity.get("cpu_waiting_pct")
     if not using_what_it_asks(body.get("boost"), waiting):
         return None

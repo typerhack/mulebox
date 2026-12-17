@@ -48,7 +48,8 @@ class Skipping:
         job.steps.begin(ENVIRONMENT, self.clock())
         bins = toolchains.path_for(self.paths, claim.get("toolchain") or {})
         spec, notes = runspec.build(self.machine, job.job_id, claim, src, log_path, bins,
-                                    job.steps.marker, scratch, job.kept_env)
+                                    job.steps.marker, scratch, job.kept_env,
+                                    job.slot or self._open_slot(job))
         if job.rerun_key is not None and job.kept_env is None:
             job.kept_env = kept_jobs.compose_env(spec.env)
         for note in notes:

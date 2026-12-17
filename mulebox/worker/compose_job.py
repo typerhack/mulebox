@@ -112,14 +112,14 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
             project_env: Mapping[str, str], build_env: EnvBuilder,
             shared: Sequence[Path] = (), machine_names: Collection[str] = (),
             scratch: Path | None = None, strict: bool = False,
-            walled_net: str | None = None) -> ComposeJob:
+            walled_net: str | None = None, parent: str | None = None) -> ComposeJob:
     """Write the job's compose file; `build_env(extra)` makes the job's environment. `shared`:
     the job's package cache folders, which its services may mount. `machine_names`: the names
     in the machine's `job_env`, which go to services with the value this job has for them.
     `scratch`: the job's own folder, for the generated file; default: beside `src`. `strict`: an
     isolated job's, whose files read nothing of the node outside it (compose_strict.py).
     `walled_net`: a job sent from away, the network of its own whose proxy its services use
-    (compose_walled.py, walled.py)."""
+    (compose_walled.py, walled.py). `parent`: the job slot's slice, its services' place."""
     project = compose.project_name(job_id)
     names = compose.split_files(files)
     generated = (scratch or src.parent) / GENERATED_FILE
@@ -139,7 +139,8 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
         labels = {compose.LABEL_JOB: job_id, compose.LABEL_WORKER: worker}
         checkout = Path(os.path.realpath(src))
         model, notes = compose_file.rewrite(final, job_id, labels, assigned, checkout, shared,
-                                            machine_env, strict, walled_net is not None)
+                                            machine_env, strict, walled_net is not None,
+                                            parent)
         if walled_net is not None:
             compose_walled.check_registries(model)
     except DockerError as exc:

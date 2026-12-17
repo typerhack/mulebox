@@ -1,7 +1,8 @@
 """Running a job's process tree: the Executor contract and the subprocess executor.
 
 `Executor` is what the agent loop talks to. `SystemdExecutor` (systemd.py) is the one used
-on Linux nodes, `DarwinExecutor` (darwin_exec.py) on macOS nodes. `SubprocessExecutor` here, which
+on Linux nodes, wrapped by `SliceExecutor` (slice_exec.py) for jobs given a slot of their own
+(`RunSpec.slot`, M16.14), `DarwinExecutor` (darwin_exec.py) on macOS nodes. `SubprocessExecutor` here, which
 the macOS one builds on, has the same behaviour with a process group instead of a systemd unit:
 
 - the job runs in a new session (its own process group), output appended to the log;
@@ -43,6 +44,7 @@ class RunSpec:
     env: dict[str, str]  # added to (systemd: set in) the job environment
     log_path: Path
     timeout_s: float | None = None  # None: the coordinator decides when the job ends
+    slot: str | None = None  # the job's slot under mulebox.slice (slice_exec.py), or None
 
 
 class Executor(Protocol):

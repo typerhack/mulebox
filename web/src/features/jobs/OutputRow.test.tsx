@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { boostedLittle, freeCores, outputView, usingText } from "../../lib/output";
+import { boostedLittle, freeCores, outputView, reachText, usingText } from "../../lib/output";
 import type { Doing, Job, Machine } from "../../lib/types";
 import { machinesStore } from "../../state/live";
 import { TipProvider } from "../../ui/Tip";
@@ -39,6 +39,14 @@ describe("the output view", () => {
     expect(boostedLittle(false, 0, 4, 8, 40)).toBeNull();
     expect(usingText({ waited: 0.4 })).toBe("never waited for a core in the last 10 s");
     expect(usingText({ waited: 3.2 })).toBe("waited for a core 3% of the last 10 s");
+  });
+
+  it("says how many containers a boost does not reach", () => {
+    expect(reachText(true, { boost_reach: "partial", boost_outside: 2 })).toBe("Boosted; 2 containers out of its reach");
+    expect(reachText(true, { boost_reach: "partial", boost_outside: 1 })).toBe("Boosted; 1 container out of its reach");
+    expect(reachText(true, { boost_reach: "full", boost_outside: 0 })).toBeNull();
+    expect(reachText(false, { boost_reach: "partial", boost_outside: 2 })).toBeNull();
+    expect(reachText(true, { boost_reach: "best-effort", boost_outside: null })).toBeNull();
   });
 
   it("says nothing without the node's cores or a reading of the job's CPU", () => {
@@ -92,6 +100,13 @@ describe("a card's Output row", () => {
     cleanup();
     node(95);
     card({ stage: "command", cpu_pct: 40, last_line: "ok 1", output_at: now() - 1 }, { boost: true });
+    expect(screen.queryByText("Boosted, using what it asks")).toBeNull();
+  });
+
+  it("says a boost that misses some containers in place of using what it asks", () => {
+    card({ stage: "command", cpu_pct: 40, cpu_waiting_pct: 0.3, last_line: "ok 1", output_at: now() - 1,
+           boost_reach: "partial", boost_outside: 2 }, { boost: true });
+    expect(screen.getByText("Boosted; 2 containers out of its reach")).toBeTruthy();
     expect(screen.queryByText("Boosted, using what it asks")).toBeNull();
   });
 

@@ -11,6 +11,11 @@ says `paused` and `boost` while they are on, and this brings the machine in line
   jobs meanwhile. Containers that start later are boosted with the next reply. On a macOS node
   only the containers are boosted (darwin_exec.py: only root can raise a priority again).
 
+A job in a slot of its own (slice_exec.py, M16.14) is steered as one: its slice is frozen, or
+set to the boosted level, and that holds its unit and its containers alike, so no container is
+paused or updated one by one. Its level is sent with every reply, boosted or not, so a reply
+missed, or a level changed by anything else, is put right at the next.
+
 The same class steers a GitHub run on its runner (runners/runner_controls.py): there the "unit"
 is the runner's service and the containers are found by their Compose folder, not by a label.
 
@@ -46,6 +51,12 @@ def wanted(body: dict[str, Any]) -> Wanted:
     return Wanted(bool(body.get("paused")), bool(body.get("boost")))
 
 
+def slotted(executor: Any, handle: Any) -> bool:
+    """Whether the job runs in a slot of its own (slice_exec.py)."""
+    check = getattr(executor, "slotted", None)
+    return bool(check is not None and handle is not None and check(handle))
+
+
 def containers(docker: Any, job_id: str) -> list[str]:
     """The ids of the job's running or paused containers, by the label mulebox puts on them."""
     if docker is None:
@@ -74,13 +85,17 @@ class JobControls:
                 LOG.warning("controls of %s failed (retrying): %s", job.job_id, self.task.error)
             self.task = None
         want = wanted(body)
-        if job.handle is None or (want == self.applied and not want.boost):
+        if job.handle is None or (want == self.applied and not want.boost
+                                  and not slotted(executor, job.handle)):
             return  # before the unit starts there is nothing to freeze; it is done then
         self.task = background.start_thread(lambda: self._apply(want, job, executor, docker))
 
     def _apply(self, want: Wanted, job: Any, executor: Any, docker: Any) -> None:
-        ids = self._containers(docker, job)
-        if want.boost or self.applied.boost:
+        whole = slotted(executor, job.handle)
+        ids = [] if whole else self._containers(docker, job)  # the slice holds them
+        if whole:
+            executor.prioritize(job.handle, want.boost)
+        elif want.boost or self.applied.boost:
             executor.prioritize(job.handle, want.boost)
             for cid in ids:
                 docker.run("update", "--cpu-shares",
@@ -110,7 +125,8 @@ class JobControls:
             self.task = None
         if self.applied.paused and job.handle is not None:
             try:
-                self._unpause(job, executor, docker, self._containers(docker, job))
+                ids = [] if slotted(executor, job.handle) else self._containers(docker, job)
+                self._unpause(job, executor, docker, ids)
             except Exception as exc:  # noqa: BLE001 - the stop goes on regardless
                 LOG.warning("could not resume %s before stopping it: %s", job.job_id, exc)
         self.applied = Wanted()

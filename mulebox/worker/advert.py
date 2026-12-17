@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-from mulebox.common import compose, disk
+from mulebox.common import compose, disk, slices_feature
 from mulebox.common.config import FOUND_ON_NODE, NodeConfig
 from mulebox.common.proc import HostLoad
 from mulebox.version import get_version
@@ -30,10 +30,12 @@ def by_name(paths: NodePaths, platform: str = sys.platform) -> dict[str, list[st
 
 
 def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None,
-           commands: dict[str, str] | None = None) -> dict[str, Any]:
+           commands: dict[str, str] | None = None,
+           slices: dict[str, Any] | None = None) -> dict[str, Any]:
     """The claim body's facts about this worker; `load` its machine's CPU, memory and fullest disk
     (M5.3), whose free space is `disk_free` too when it read one; `commands` the tools a job finds
-    on the node (tool_path.py), when read."""
+    on the node (tool_path.py), when read; `slices` how its jobs' slices stand (slices_state.py),
+    with `job-slices` offered while they are in use (common/slices_feature.py)."""
     sample = load.sample() if load is not None else None
     fullest = (sample or {}).get("disk")
     free = fullest["free"] if fullest else disk.free_bytes(node.roots.values())
@@ -41,7 +43,10 @@ def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None,
     offers = compose.worker_capabilities(node.capabilities, floor=node.isolation)
     # an Xcode or a simulator runtime, as a project pinning one needs it (config.py all_needs)
     offers = list(dict.fromkeys((*offers, *(name for name in FOUND_ON_NODE if tools.get(name)))))
+    if slices and slices.get("state") == slices_feature.ON:
+        offers.append(slices_feature.CAPABILITY)
     return {"worker": node.name, "capabilities": offers,
             "toolchains": tools, "version": get_version(), "disk_free": free,
             **({"load": sample} if sample is not None else {}),
-            **({"commands": commands} if commands else {})}
+            **({"commands": commands} if commands else {}),
+            **({"slices": slices} if slices else {})}
