@@ -2662,6 +2662,19 @@ cores before any job (Others yield, above).
 6. `systemctl show` of a job's unit, as another local user, shows none of its `[job_env]` values.
 7. After the drills, and after a worker killed with `kill -9` mid-job and started again, no
    `mulebox-*` unit or slice of an ended job is left, and the store shows the job `interrupted`.
+Drilled 2026-12-17 on 1.145.0 (the service upgraded by the gateway's upgrader, no sudo line):
+1 passed with busy loops: the boosted job 5.2 to 6.3 cores against 0.3 to 1.4, the other moved
+within 10 s; with jobs that start a process on every turn (a `date` loop) 5.0 against 1.4. 3
+passed: the boosted job ended and the other took 6.1 to 6.4 cores within 5 s. 4 passed: "Boosted,
+using what it asks: never waited for a core" on the card in Edge and in `status`. 5 passed: an
+isolated job alone read 6.1 to 6.6 cores, the node's split giving mulebox.slice 5.9 to 6.6. 7
+passed: the worker killed mid-job came back in 95 s (its stop waits out 90 s for the isolated
+runners' `docker run`), took the runners' containers over, removed the job's network and folder,
+closed its slot, and the job read `interrupted`. 2 failed: a run on the listening runner burning
+with a `date` loop, boosted by the owner, got 3.0 cores against 3.5 for a yielding job of busy
+loops, and waited for a core 40% of the time; the same pair as agent jobs gave 2.7 against 3.8,
+the boosted one waiting 44%. So `cpu.idle` does not hold back a job that never sleeps against
+one that starts short processes: what to do about it is the owner's to decide.
 
 ### Weighed and left out
 A first version of this note, after two reviews by Astra, held a boundary between the worker and
