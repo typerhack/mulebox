@@ -402,7 +402,9 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   containers out of reach) or `best-effort`. On the node, `systemd-cgls /mulebox.slice` shows
   each job's slice with its unit and containers when slices are on.
 - **Fix**: nothing for a job using what it asks. For `best-effort` on a Linux node, install job
-  slices once and turn them on (install.md, Job slices); `mulebox machine slices status <node>`
+  slices once and turn them on (install.md, Job slices); since 1.145.0 the node's other jobs
+  yield while one is boosted (a service of 1.144.0 still weighs them at 100, about a third of
+  the boost: `mulebox machine slices status <node>` names its version); `mulebox machine slices status <node>`
   says whether they are in use and, if not, why.
 - **Who**: the owner (one sudo line, once); an agent reads the fields and tells the user.
 
