@@ -248,8 +248,9 @@ toolchains installed by hand. Done for all of it when: M6.2, a stranger, passes.
       when): 1, 3, 4, 5, 6 and 7 passed, step 1's "Boosted, using what it asks" seen in Edge and
       `status`. 2 failed: a boosted job that starts a short process on every turn got less than a
       yielding job of busy loops (3.0 against 3.5 for a GitHub run, 2.7 against 3.8 for agent
-      jobs), waiting for a core over 40% of the time. Open: the owner's choice of what follows,
-      then drill 2 and a `jit` runner.
+      jobs), waiting for a core over 40% of the time. The owner chose to cap the others to one
+      core while the boosted one waits; built 1.146.0, with tests (the service decides from the
+      kernel's pressure, no worker change). Open: drill 2 again on 1.146.0, and a `jit` runner.
 - [~] M17.1 `mulebox init` writes `.mulebox.yml` from a project's files, checked by the real config
       reader. Built 2026-11-06 (0.55.0): on copies of the manifests of 24 real repositories it
       wrote 18, also for parts in `api/` and `web/`; the 6 it refused have nothing it can run on

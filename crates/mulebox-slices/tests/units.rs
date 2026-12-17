@@ -185,7 +185,11 @@ fn a_boost_weighs_the_slots_slice() {
     let slice = &s.systemd().units[&format!("mulebox-{ID}.slice")];
     let weights: Vec<String> = slice.properties.iter().map(|p| format!("{p:?}")).collect();
     assert!(
-        weights.ends_with(&["CpuWeight(10000)".into(), "IoWeight(10000)".into()]),
+        weights.ends_with(&[
+            "CpuWeight(10000)".into(),
+            "IoWeight(10000)".into(),
+            format!("CpuQuotaPerSecUSec({})", u64::MAX),
+        ]),
         "{weights:?}"
     );
     let (reply, _) = ask(&mut s, r#"{"v":1,"op":"share","weight":50}"#, vec![]);

@@ -22,13 +22,14 @@ use crate::systemd::Property;
 /// A stopped unit is killed whole after this long (`KillMode=control-group`).
 pub const STOP_US: u64 = 10_000_000;
 
-/// A slot's slice, at `weight`.
+/// A slot's slice, at its CPU and I/O weights and CPU cap (press.rs).
 #[must_use]
-pub fn slice(slot: &Slot, (cpu, io): (u64, u64)) -> Vec<Property> {
+pub fn slice(slot: &Slot, (cpu, io, cap): (u64, u64, u64)) -> Vec<Property> {
     vec![
         Property::Description(format!("mulebox slot {}", slot.as_str())),
         Property::CpuWeight(cpu),
         Property::IoWeight(io),
+        Property::CpuQuotaPerSecUSec(cap),
     ]
 }
 

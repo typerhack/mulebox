@@ -1,8 +1,9 @@
 //! The service's decisions: who may call, what each request becomes in systemd, and the audit.
 //! What is open is what systemd has loaded, so a restarted service, or one upgraded, knows the
 //! slots at once. Its one state of its own is which slots are boosted: while any is, every other
-//! slot yields (systemd.rs, `YIELD_CPU`). The worker sends each slot's level every round, so a
-//! restarted service has it back within one.
+//! slot yields (systemd.rs, `YIELD_CPU`), and while a boosted one is short of CPU the others are
+//! also capped (press.rs). The worker sends each slot's level every round, so a restarted service
+//! has it back within one, and each round decides the cap again.
 
 use std::collections::BTreeSet;
 use std::os::fd::OwnedFd;
@@ -14,10 +15,13 @@ use crate::config::Config;
 use crate::error::code;
 use crate::files::{self, Inspect};
 use crate::names::{PARENT, Slot};
+use crate::press::{Blind, Gauge, NO_CAP};
 use crate::protocol::{self, Level, Request, Start};
-use crate::systemd::{BOOSTED, NORMAL, Property, Systemd, UnitState, YIELD_CPU, YIELD_IO};
+use crate::systemd::{Systemd, UnitState};
 use crate::unit;
 use crate::{FEATURES, Refusal};
+
+mod weighing;
 
 /// At most this many slots' slices at once.
 pub const MAX_SLOTS: usize = 64;
@@ -44,6 +48,9 @@ pub struct Service<S> {
     inspect: Inspect,
     /// The slices of the slots boosted now.
     boosted: BTreeSet<String>,
+    /// The kernel's readings, and whether the yielding slots are capped now (press.rs).
+    gauge: Box<dyn Gauge + Send>,
+    capped: bool,
 }
 
 fn refused(r: &Refusal) -> Value {
@@ -63,7 +70,17 @@ impl<S: Systemd> Service<S> {
             launcher,
             inspect,
             boosted: BTreeSet::new(),
+            gauge: Box::new(Blind),
+            capped: false,
         }
+    }
+
+    /// The same, reading the kernel through `gauge` to cap the others while a boosted slot is
+    /// short of CPU; without one they are never capped.
+    #[must_use]
+    pub fn with_gauge(mut self, gauge: Box<dyn Gauge + Send>) -> Self {
+        self.gauge = gauge;
+        self
     }
 
     /// The systemd it speaks to (the tests' fake).
@@ -155,11 +172,12 @@ impl<S: Systemd> Service<S> {
             Request::Level { slot, level } => {
                 let slice = self.loaded_slice(&slot)?;
                 self.mark(&slice, level)?;
+                self.press()?;
                 Ok(json!({"slice": slice, "yielding": !self.boosted.is_empty()
-                    && !self.boosted.contains(&slice)}))
+                    && !self.boosted.contains(&slice), "capped": self.capped}))
             }
             Request::Share { weight } => {
-                self.weigh(PARENT, (weight, weight))?;
+                self.weigh(PARENT, (weight, weight, NO_CAP))?;
                 Ok(json!({"slice": PARENT}))
             }
             Request::Freeze { slot, on } => {
@@ -190,53 +208,6 @@ impl<S: Systemd> Service<S> {
                 format!("no open slot {}", slot.as_str()),
             ))
         }
-    }
-
-    fn weigh(&mut self, unit: &str, (cpu, io): (u64, u64)) -> Result<(), Refusal> {
-        let properties = vec![Property::CpuWeight(cpu), Property::IoWeight(io)];
-        self.systemd
-            .set_properties(unit, properties)
-            .map_err(systemd_failed)
-    }
-
-    /// A slot's weights now: boosted, yielding to a boosted one, or normal.
-    fn weights(&self, slice: &str) -> (u64, u64) {
-        if self.boosted.contains(slice) {
-            (BOOSTED, BOOSTED)
-        } else if self.boosted.is_empty() {
-            (NORMAL, NORMAL)
-        } else {
-            (YIELD_CPU, YIELD_IO)
-        }
-    }
-
-    /// Takes a slot's level and weighs it; when the boosted set changes, every slot.
-    fn mark(&mut self, slice: &str, level: Level) -> Result<(), Refusal> {
-        let changed = if level == Level::Boosted {
-            self.boosted.insert(slice.to_owned())
-        } else {
-            self.boosted.remove(slice)
-        };
-        if changed {
-            self.reweigh()
-        } else {
-            self.weigh(slice, self.weights(slice))
-        }
-    }
-
-    /// Every loaded slot's slice at its weights, forgetting boosts of slots gone.
-    fn reweigh(&mut self) -> Result<(), Refusal> {
-        let slices: Vec<String> = self
-            .units()?
-            .into_iter()
-            .filter(|u| Slot::of_unit(&u.name).is_some_and(|s| s.slice() == u.name))
-            .map(|u| u.name)
-            .collect();
-        self.boosted.retain(|b| slices.contains(b));
-        for slice in &slices {
-            self.weigh(slice, self.weights(slice))?;
-        }
-        Ok(())
     }
 
     fn open(&mut self, slot: &Slot, level: Level) -> Result<Value, Refusal> {

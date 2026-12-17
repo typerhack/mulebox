@@ -403,9 +403,11 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   each job's slice with its unit and containers when slices are on.
 - **Fix**: nothing for a job using what it asks. For `best-effort` on a Linux node, install job
   slices once and turn them on (install.md, Job slices); since 1.145.0 the node's other jobs
-  yield while one is boosted (a service of 1.144.0 still weighs them at 100, about a third of
-  the boost: `mulebox machine slices status <node>` names its version); `mulebox machine slices status <node>`
-  says whether they are in use and, if not, why.
+  yield while one is boosted, and since 1.146.0 they are also held to one core each while the
+  boosted one waits for a core (a job that starts a short process on every turn needs it); an
+  older service does less, and `mulebox machine slices status <node>` names its version, says
+  whether slices are in use and, if not, why. The gateway's upgrader brings the service up with
+  the node.
 - **Who**: the owner (one sudo line, once); an agent reads the fields and tells the user.
 
 ### A job in a slice lacks something it had before slices

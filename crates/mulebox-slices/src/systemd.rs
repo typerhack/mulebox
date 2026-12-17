@@ -39,6 +39,8 @@ pub enum Property {
     StandardError(OwnedFd),
     CpuWeight(u64),
     IoWeight(u64),
+    /// A yielding slot's cap while the boosted one is short (press.rs); `u64::MAX` for none.
+    CpuQuotaPerSecUSec(u64),
 }
 
 impl Property {
@@ -60,6 +62,7 @@ impl Property {
             Self::StandardError(_) => "StandardErrorFileDescriptor",
             Self::CpuWeight(_) => "CPUWeight",
             Self::IoWeight(_) => "IOWeight",
+            Self::CpuQuotaPerSecUSec(_) => "CPUQuotaPerSecUSec",
         }
     }
 }
