@@ -353,12 +353,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   `waiting:` line says why); or the node cannot read the repository's queue (`gh` signed out, or
   near its rate limit: the worker pauses its polls and says so); or the runner could not be made
   (`jit` without admin rights), which rests that runner 5 minutes; or the node runs a mulebox older
-  than the mode (1.124.0 for `jit`, 1.125.0 for `once`), which starts nothing on a grant.
+  than the mode (1.124.0 for `jit`, 1.125.0 for `once`), which starts nothing on a grant. Right
+  after a reboot `gh` may answer without its token until the desktop login unlocks the keyring it
+  keeps the token in (seen 2026-12-19): before 1.146.2 the worker then read the signed-out limit
+  (60 an hour) and stopped polling until that hour reset, up to an hour of `polls wait for
+  GitHub's limit`; since 1.146.2 it says `answered without its token` and asks again each minute.
 - **Confirm**: `mulebox queue` for the row's `waiting:` line; on the node, `mulebox service logs
   worker | grep -E "gh_watch|jit_host|once_host"` for `not read`, `no runner for slot` or `listens
   again`; `mulebox runner list` for the runner's mode; `mulebox --version` on the node.
 - **Fix**: wait for room, or move or boost the row like any job; sign the node's `gh` in again
-  (`gh auth login` on the node); for `jit`, the node's `gh` must be an admin of the repository,
+  (`gh auth login` on the node; on an older mulebox stuck after a reboot, `mulebox service restart
+  worker` once `gh auth status` passes); for `jit`, the node's `gh` must be an admin of the repository,
   else use `once`; before going back to an older mulebox, `mulebox runner mode <runner> listen`.
 - **Who**: the user for `gh` and the mode; an agent may read the queue and logs and propose.
 
