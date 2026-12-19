@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.147.3 - 2026-12-19 - patch
+- a `jit` runner's round in a slot is removed once it ends (found in M16.14's last drill on the real node): its wrapper wrote `.mulebox-jit-done` only when its service started again, which a unit in a slot never does, so the folder, the slot and the grant stayed; the wrapper now writes it as the runner ends, and the worker counts a round whose service is gone with no job process as ended, which also clears a reboot's leftovers (runners/jit_files.py, jit_host.py); troubleshooting's entry
+- M16.14 done: a run on a `jit` runner, boosted by the owner, got 5.5 then 6.3 cores against 1.5 then 0.5 for an isolated job capped to one core
+
 ## 1.147.2 - 2026-12-19 - patch
 - M16.17: an agent may change a node's mirror list too, through `mulebox machine mirrors` with `--json` (the owner, 2026-12-19)
 - M28.8: 1.147.1 released with Mac binaries built on Linux, each run on the dev Mac before signing, and deployed; the link's connect through the relay left open
