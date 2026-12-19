@@ -146,7 +146,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       as billing's, need images from a mirror when Docker Hub is slow or out of reach). A node keeps
       an ordered list of where to pull from, Docker Hub first by default, then mirrors given by
       their link; the owner adds, removes and drags them into order in the node settings window,
-      and a project may add its own or put them first in `.mulebox.yml`. Docker's own
+      and a project may add its own or put them first in `.mulebox.yml`. An agent may change the
+      node's list too (the owner, 2026-12-19): `mulebox machine mirrors` lists, adds, removes and
+      moves entries, with `--json` and error codes, the same changes the window makes, each kept
+      with who made it; the skill says how, and an agent may also edit a project's list in its
+      `.mulebox.yml`. Docker's own
       `registry-mirrors` is not used: it covers only Docker Hub, always tries the mirrors before
       Hub, and lives in a root-owned file (AGENTS.md, rule 7). So mulebox pulls each image itself
       down the list (Hub, then each mirror's `<mirror>/<path>:<tag>`), tags what came back with
@@ -603,7 +607,7 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
 - [x] M28.1 Rust in the repository: workspace, CI on four machines, release builds (2026-12-06, 1.62.1)
 - [x] M28.2 Installs with no Apple signing, the part remote access needs (2026-12-09, 1.91.2)
 - [~] M28.8 macOS binaries built on Linux (the owner's ask, 2026-12-19: releases waited on
-      GitHub's Macs). Built 2026-12-19 (1.147.0, branch `mac-cross`, not merged), with tests:
+      GitHub's Macs). Built 2026-12-19 (1.147.0), with tests:
       cargo-zigbuild on ubuntu-24.04 by hashed pins, tools/macho_check.py reading each binary's
       headers, ci.yml's rust-mac job, the Intel Mac dropped from CI, and tools/sign_release.py
       running every Mac binary before signing. binaries.yml dispatched on the branch: all four
@@ -611,8 +615,11 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
       binaries natively and the four Intel ones through Rosetta, their sha256 matching, each
       ad-hoc signed by the linker and answering `--version` 1.147.0; the arm64 relay served on
       the loopback (404 for a plain request and a wrong token, a state folder not mode 700
-      refused). Open: the next release signed with them run first. Done when: a release built this
-      way is signed on the Mac and its gateway and link upgrade and connect.
+      refused). Released 2026-12-19 as 1.147.1: sign_release.py ran every Mac binary of the
+      release here before signing; `setup pc` upgraded the node's gateway and mulebox-slices and
+      put the cross-built mulebox-link 1.147.1 on the dev Mac. Open: that link connecting through
+      the relay (away mode, the owner's code). Done when: a release built this way is signed on
+      the Mac and its gateway and link upgrade and connect.
 - [ ] M28.3 The client CLI, command by command, each checked against the Python one.
 - [ ] M28.4 The coordinator.
 - [ ] M28.5 The worker.

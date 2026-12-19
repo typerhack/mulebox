@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.147.2 - 2026-12-19 - patch
+- M16.17: an agent may change a node's mirror list too, through `mulebox machine mirrors` with `--json` (the owner, 2026-12-19)
+- M28.8: 1.147.1 released with Mac binaries built on Linux, each run on the dev Mac before signing, and deployed; the link's connect through the relay left open
+
 ## 1.147.1 - 2026-12-19 - patch
 - M16.17 in phases.md: Docker mirrors in the owner's order, per node with a project's own added (the owner's ask and choice, 2026-12-19); mulebox pulls down the list itself, as Docker's `registry-mirrors` covers only Docker Hub and always tries mirrors first
 
