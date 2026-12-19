@@ -7,6 +7,9 @@ queued and in-progress runs are read, then the latest jobs of each; a job counts
 `queued` and its labels are all among the runner's (without case). Pages are followed to the end;
 a failure anywhere keeps the repository's last whole answer. Polls stop while the token is near
 its limit (`X-RateLimit-Remaining` under LOW_REMAINING) or GitHub asks to wait (`Retry-After`).
+A limit of a signed-out caller (`X-RateLimit-Limit` under SIGNED_IN_LIMIT, 60 an hour) means `gh`
+answered without its token, as at boot before a keyring is unlocked (seen 2026-12-19): polls then
+wait SIGNED_OUT_S, not for the hour's reset, as a sign-in brings a fresh limit at once.
 `gh` exits 1 on a 304, so the status line is read, never the exit code. Read access is enough.
 """
 
@@ -22,6 +25,8 @@ from mulebox.runners.github import GhRun, GitHubError, run_gh
 from mulebox.runners.names import check_repo
 
 LOW_REMAINING = 500
+SIGNED_IN_LIMIT = 1000  # a token gets 5,000 or more an hour, a caller with none 60
+SIGNED_OUT_S = 60.0
 PER_PAGE = 100
 MAX_PAGES = 10
 
@@ -96,6 +101,12 @@ class Poller:
                 raise PollPaused(f"GitHub asked to wait {retry} s", self.paused_until)
         remaining = answer.headers.get("x-ratelimit-remaining", "")
         if remaining.isdigit() and int(remaining) < LOW_REMAINING:
+            limit = answer.headers.get("x-ratelimit-limit", "")
+            if limit.isdigit() and int(limit) < SIGNED_IN_LIMIT:
+                self.paused_until = now + SIGNED_OUT_S
+                raise PollPaused(f"`gh` answered without its token ({remaining} of {limit} "
+                                 "requests left this hour); asked again in a minute. Is the "
+                                 "node's `gh` signed in (`gh auth status`)?", self.paused_until)
             reset = answer.headers.get("x-ratelimit-reset", "")
             self.paused_until = float(reset) if reset.isdigit() else now + 600
             raise PollPaused(f"the token has {remaining} requests left this hour",
