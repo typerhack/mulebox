@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.146.2 - 2026-12-19 - patch
+- a `jit` or `once` runner's polls no longer stop for an hour after a boot (seen on the real node): `gh` answered without its token until the keyring was unlocked, and the signed-out limit (58 of 60 left) paused polls until that hour's reset; a limit under 1,000 an hour now pauses a minute and says `gh` answered without its token (runners/gh_poll.py); troubleshooting's entry
+
 ## 1.146.1 - 2026-12-17 - patch
 - job slices drilled on 1.146.0 (M16.14): drill 2 passed (a run boosted by the owner got 5.1 to 5.4 cores against 1.0 for an isolated job) and drill 3 again (the cap lifted 17 s after the boosted job went quiet); a `jit` runner left open
 

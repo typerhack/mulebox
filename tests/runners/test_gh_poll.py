@@ -90,6 +90,16 @@ def test_a_token_near_its_limit_pauses_polls():
     assert len(gh.calls) == calls and poller.paused_until == 5000.0
 
 
+def test_a_signed_out_gh_pauses_a_minute_not_the_hour():
+    gh = FakeGh({"repos/alice/app/actions/runs?status=queued":
+                 answer(200, {"workflow_runs": []}, X_RateLimit_Remaining="58",
+                        X_RateLimit_Limit="60", X_RateLimit_Reset="5000")})
+    poller = Poller(run=gh, clock=lambda: 1000.0)
+    with pytest.raises(PollPaused, match="without its token"):
+        poller.queued_jobs("alice/app", LABELS)
+    assert poller.paused_until == 1060.0
+
+
 def test_retry_after_pauses_polls():
     gh = FakeGh({"repos/alice/app/actions/runs?status=queued":
                  answer(403, {"message": "secondary"}, Retry_After="60")})
