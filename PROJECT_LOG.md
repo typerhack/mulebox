@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.147.0 - 2026-12-19 - minor
+- the macOS binaries are built on Linux (the owner's decision, 2026-12-19, after Fable's and Astra's opinions): binaries.yml cross-builds both Mac targets on ubuntu-24.04 with cargo-zigbuild and zig, pinned by hash in .github/mac-cross-requirements.txt, for Rust's minimum macOS (11.0 Apple chip, 10.12 Intel), so a release never waits for GitHub's Macs; what was decided by the runner's system (musl tools, the static check, mulebox-slices) now by the target
+- tools/macho_check.py reads a Mac binary's headers on Linux (chip, macOS version, only system libraries, and the code signature an Apple chip needs; an Intel binary has none, as from Apple's own linker), in the release and in ci.yml's new rust-mac job, which cross-builds both on every Rust change; the rust job's Intel Mac dropped, its Apple-chip Mac kept for the tests
+- tools/sign_release.py runs every macOS binary of the release on the maintainer's Mac before signing (tools/mac_try.py: downloaded, matched against the signed statement's digest, `--version`, Intel through Rosetta), so a Mac binary that does not start is never signed and never installed
+- docs/releasing.md: the release's file count corrected from sixteen to eighteen
+- M28.8 in phases.md: the branch's Mac binaries run on the dev Mac, arm64 natively and Intel through Rosetta, and the arm64 relay served on the loopback
+
 ## 1.146.2 - 2026-12-19 - patch
 - a `jit` or `once` runner's polls no longer stop for an hour after a boot (seen on the real node): `gh` answered without its token until the keyring was unlocked, and the signed-out limit (58 of 60 left) paused polls until that hour's reset; a limit under 1,000 an hour now pauses a minute and says `gh` answered without its token (runners/gh_poll.py); troubleshooting's entry
 
