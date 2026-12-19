@@ -6,7 +6,14 @@ name: binaries
 # job puts each binary and its SHA-256 file on the GitHub release of that tag, where `mulebox
 # setup` downloads them (M28.2, mulebox/common/rust_release.py). Rules in docs/releasing.md.
 # - GitHub-hosted machines only, and never on a pull request.
-# - The id-token and attestation rights only for the job that builds, which runs only cargo.
+# - The id-token and attestation rights only for the job that builds, which runs only cargo, and
+#   for the macOS targets cargo-zigbuild and zig, installed from PyPI by their hashes
+#   (.github/mac-cross-requirements.txt).
+# - Every binary is built on Linux: the macOS ones cross-built with cargo-zigbuild, so a release
+#   never waits for GitHub's Mac machines (the owner's decision, 2026-12-19). A Mac binary cannot
+#   run there, so tools/macho_check.py reads its headers (chip, signature, macOS version, only
+#   system libraries), and tools/sign_release.py runs it on the maintainer's Mac before signing,
+#   as nodes and dev machines install only a signed release.
 # - The right to write the release only for the publish job, which runs nothing from the
 #   repository: it checks out nothing and only uploads the files the build jobs made, and the
 #   notes the notes job wrote (tools/release_notes.py, read-only rights) as the release's text.
@@ -41,8 +48,9 @@ jobs:
           # Linux on musl: one static binary runs on any distribution, old glibc included.
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
-          - { os: macos-15, target: aarch64-apple-darwin }
-          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          # macOS, cross-built on Linux; the oldest macOS each starts on is Rust's own minimum.
+          - { os: ubuntu-24.04, target: aarch64-apple-darwin, macos: "11.0", arch: arm64 }
+          - { os: ubuntu-24.04, target: x86_64-apple-darwin, macos: "10.12", arch: x86_64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -55,23 +63,47 @@ jobs:
           rustup toolchain install
           rustup target add "${{ matrix.target }}"
       - name: musl's C tools
-        if: runner.os == 'Linux'
+        if: ${{ !matrix.macos }}
         run: sudo apt-get install -y -q musl-tools
+      - name: cargo-zigbuild and zig, by their hashes
+        if: ${{ matrix.macos }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install -q --require-hashes -r .github/mac-cross-requirements.txt
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
       - name: Build
+        if: ${{ !matrix.macos }}
         run: cargo build --release --locked --workspace --target "${{ matrix.target }}"
+      - name: Build for macOS
+        if: ${{ matrix.macos }}
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos }}
+        run: cargo zigbuild --release --locked --workspace --target "${{ matrix.target }}"
       # mulebox-slices, the root service of job slices (M16.14), is for Linux nodes only.
       - name: The programs of this system
         run: |
           bins="mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link"
-          if [ "$RUNNER_OS" = Linux ]; then bins="$bins mulebox-slices"; fi
+          if [ -z "${{ matrix.macos }}" ]; then bins="$bins mulebox-slices"; fi
           echo "BINS=$bins" >> "$GITHUB_ENV"
       - name: Try it
+        if: ${{ !matrix.macos }}
         run: |
           out="target/${{ matrix.target }}/release"
           for bin in $BINS; do
             test "$("$out/$bin" --version)" = "$bin $(cat VERSION)"
-            if [ "$RUNNER_OS" = Linux ]; then grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/$bin")"; fi
+            grep -Eq "static(ally|-pie) linked" <<< "$(file "$out/$bin")"
           done
+      # Not run here (a Mac binary on Linux): its headers read, and its version found in it.
+      - name: Read it
+        if: ${{ matrix.macos }}
+        run: |
+          out="target/${{ matrix.target }}/release"
+          files=()
+          for bin in $BINS; do
+            grep -qaF "$(cat VERSION)" "$out/$bin"
+            files+=("$out/$bin")
+          done
+          python3 tools/macho_check.py --arch "${{ matrix.arch }}" --min-macos "${{ matrix.macos }}" "${files[@]}"
       # The plain binaries are attested too, each under its own name (plain/, never uploaded):
       # the maintainer signs the manifest from their digests in this statement and downloads no
       # binary (tools/sign_release.py, M27.18).

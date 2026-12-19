@@ -198,9 +198,10 @@ jobs:
           echo "Rust changed: $changed"
 
   rust:
-    # mulebox's Rust parts (crates/, docs/phases.md M28) on GitHub's machines, one for each system
-    # and chip a binary is built for: the node's runner is a single Linux x86 machine. Only when
-    # the Rust changed (rust-changed, above); the release still builds every target every time.
+    # mulebox's Rust parts (crates/, docs/phases.md M28) on GitHub's machines, Linux on both chips
+    # and one Mac (Apple chip): the node's runner is a single Linux x86 machine. No Intel Mac: the
+    # code is the same there, and its binary is cross-built and read by rust-mac. Only when the
+    # Rust changed (rust-changed, above); the release still builds every target every time.
     name: rust (${{ matrix.os }})
     needs: rust-changed
     if: needs.rust-changed.outputs.changed == 'true'
@@ -209,7 +210,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -223,6 +224,43 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
+
+  rust-mac:
+    # The macOS binaries cross-built on Linux as the release builds them (binaries.yml), and their
+    # headers read (tools/macho_check.py), so a change that breaks that build shows before a tag.
+    name: rust (macOS binaries, from Linux)
+    needs: rust-changed
+    if: needs.rust-changed.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, macos: "11.0", arch: arm64 }
+          - { target: x86_64-apple-darwin, macos: "10.12", arch: x86_64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          rustup toolchain install
+          rustup target add "${{ matrix.target }}"
+      - name: cargo-zigbuild and zig, by their hashes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install -q --require-hashes -r .github/mac-cross-requirements.txt
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+      - name: Build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos }}
+        run: cargo zigbuild --locked --workspace --target "${{ matrix.target }}"
+      - name: Read it
+        run: |
+          out="target/${{ matrix.target }}/debug"
+          python3 tools/macho_check.py --arch "${{ matrix.arch }}" --min-macos "${{ matrix.macos }}" \
+            "$out/mulebox-relay" "$out/mulebox-gateway" "$out/mulebox-gateway-upgrade" "$out/mulebox-link"
 
   rust-deps:
     # Every Rust dependency against RustSec's advisories, the licenses that keep mulebox MIT and

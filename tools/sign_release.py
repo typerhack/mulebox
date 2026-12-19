@@ -3,7 +3,9 @@ docs/design.md, Upgrading the gateway with no password). Never in CI: the key ne
 
     python3 tools/sign_release.py v1.76.0 [--key ~/.config/mulebox-release/main.key]
 
-No binary is downloaded (M27.18): a few kilobytes of checksums and attestations are enough.
+Only the macOS binaries are downloaded (M27.18; about 8 MB): a few kilobytes of checksums and
+attestations are enough for the rest. The Mac ones are cross-built on Linux, so they are run here
+first (tools/mac_try.py), and signing needs a Mac with an Apple chip and Rosetta.
 
 1. The tag's signature is checked (`git tag -v`), and its commit taken.
 2. For each target, the release's small `.sha256` file of one archive gives a digest, and GitHub's
@@ -13,6 +15,7 @@ No binary is downloaded (M27.18): a few kilobytes of checksums and attestations 
    repository, binaries.yml, the tag, its commit and a push; the signed statement must say
    GitHub's own machines built it. The plain binaries' SHA-256 are read from that statement: the
    manifest names the plain binaries, as the node's upgrader never unpacks anything.
+   Each macOS binary is downloaded, matched against that digest, and run with `--version`.
 4. The manifest is written (`mulebox-<version>-manifest.json`), signed with
    `mulebox-release sign`, checked with `mulebox-release verify` (the keys compiled in), and both
    files are put on the release. A release that has a manifest already is never changed.
@@ -29,6 +32,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import mac_try
 
 REPO = "typerhack/mulebox"
 WORKFLOW = "binaries.yml"
@@ -117,6 +122,10 @@ def _run(*argv: str | Path, cwd: Path | None = None) -> str:
     return done.stdout.strip()
 
 
+def _download(tag: str, file: str, into: Path) -> None:
+    _run("gh", "release", "download", tag, "--repo", REPO, "--pattern", file, "--dir", into)
+
+
 def verify_args(bundle: Path, tag: str, commit: str, digest: str) -> list[str]:
     """`sigstore verify github`, pinned to this repository, binaries.yml, the tag and commit."""
     return ["sigstore", "verify", "github", "--bundle", str(bundle), "--repository", REPO,
@@ -157,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("the tag is vMAJOR.MINOR.PATCH")
     if shutil.which("sigstore") is None:
         raise SystemExit("sigstore-python is missing: uv tool install sigstore")
+    if (why := mac_try.can_run_here()) is not None:
+        raise SystemExit(why)
     version = args.tag[1:]
     _run("git", "tag", "-v", args.tag, cwd=ROOT)
     commit = _run("git", "rev-list", "-n", "1", args.tag, cwd=ROOT)
@@ -174,8 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         files = []
         for target in TARGETS:
             archive = f"{plain_name(LEAD, version, target)}.tar.gz"
-            _run("gh", "release", "download", args.tag, "--repo", REPO, "--pattern",
-                 f"{archive}.sha256", "--dir", work)
+            _download(args.tag, f"{archive}.sha256", work)
             text = (work / f"{archive}.sha256").read_text()
             signed, size = checked(args.tag, commit, archive_digest(text, archive), work)
             fetched += len(text) + size
@@ -184,7 +194,12 @@ def main(argv: list[str] | None = None) -> int:
             except ValueError as error:
                 raise SystemExit(f"{args.tag}: {error}") from None
             files += [(program, target, digest) for program, digest in digests.items()]
-            print(f"checked {target}", file=sys.stderr)
+            if mac_try.is_mac(target):
+                fetched += mac_try.try_binaries(args.tag, target, digests, work,
+                                                lambda file, into: _download(args.tag, file, into))
+                print(f"checked {target}, and ran each of its binaries here", file=sys.stderr)
+            else:
+                print(f"checked {target}", file=sys.stderr)
         out = work / name
         out.write_bytes(manifest(version, commit, files))
         _run(tool, "sign", "--key", args.key, out)
@@ -192,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         print(_run(tool, "verify", out, sig), file=sys.stderr)
         _run("gh", "release", "upload", args.tag, out, sig, "--repo", REPO)
     print(f"{args.tag}: {name} and its signature are on the release ({len(files)} binaries, "
-          f"{fetched // 1024} KB of checksums and attestations fetched, no binary)")
+          f"{fetched // 1024} KB fetched: checksums, attestations and the Mac binaries)")
     return 0
 
 

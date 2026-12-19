@@ -26,10 +26,12 @@ mulebox check
 too: `npm run lint` (eslint and the class check; plain `eslint` misses values typed into a class
 name), `npm run typecheck` and `npx vitest run`.
 
-The `rust` job checks mulebox's Rust parts (`crates/`, roadmap M28) on GitHub's machines for
-each system and chip a binary is built for, Linux and macOS on x86 and ARM (`ubuntu-24.04`,
-`ubuntu-24.04-arm`, `macos-15`, `macos-15-intel`): `cargo fmt --check`, `cargo clippy` with every
-warning an error, and `cargo test`, all `--locked`. `rust-toolchain.toml` names the Rust release,
+The `rust` job checks mulebox's Rust parts (`crates/`, roadmap M28) on GitHub's machines: Linux
+on x86 and ARM and one Mac with an Apple chip (`ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-15`):
+`cargo fmt --check`, `cargo clippy` with every warning an error, and `cargo test`, all `--locked`.
+There is no Intel Mac: the code is the same there. `rust-mac` builds both macOS binaries on Linux
+as the release does (below) and reads their headers, so a change that breaks that build shows
+before a tag. `rust-toolchain.toml` names the Rust release,
 which rustup installs by itself. To run the same before pushing:
 
 ```sh
@@ -123,10 +125,17 @@ Only after the user has said to release.
    through trusted publishing, set on PyPI for `typerhack/mulebox`, `release.yml` and the
    repository environment `pypi`, and only the publish job may ask for that identity.
    The same tag starts [.github/workflows/binaries.yml](../.github/workflows/binaries.yml),
-   which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, checks that
-   each prints the tag's version, packs each with its SHA-256, and has GitHub sign a record of
+   which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, all on Linux
+   machines, so a release never waits for GitHub's Macs (the owner's decision, 2026-12-19): the
+   macOS ones cross-built with cargo-zigbuild and zig, both installed from PyPI by the hashes in
+   `.github/mac-cross-requirements.txt`, for macOS 11 (Apple chip) and 10.12 (Intel), Rust's own
+   minimums. It checks that each Linux binary prints the tag's version and is static; a macOS
+   binary cannot run there, so `tools/macho_check.py` reads its headers instead (the chip, a code
+   signature an Apple-chip binary needs to start (Intel ones have none, as from Apple's own linker), the macOS version, only system
+   libraries) and the version is found in it; it is run before the release is signed (Signed
+   manifests). It packs each with its SHA-256, and has GitHub sign a record of
    how each was built (build provenance). Its publish job, which checks out nothing and has the
-   right to write the release alone, checks every file against its SHA-256 and puts all sixteen
+   right to write the release alone, checks every file against its SHA-256 and puts all eighteen
    (`<binary>-<version>-<target>.tar.gz`) with their `.sha256` files on the GitHub release of the
    tag, making the release if there is none; a file already there is never replaced. `mulebox
    setup` downloads its own version's from there (install.md, Pairing a dev machine), so a
@@ -188,9 +197,13 @@ manifest the maintainer signed. The key is kept on the maintainer's machine and 
 GitHub, so a workflow, a token or an Action taken over cannot make a release that nodes install
 (design.md, Upgrading the gateway with no password).
 
-`tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`) and downloads no binary,
-only a few kilobytes: for each target, one archive's `.sha256` file and GitHub's attestation of
-that digest. binaries.yml attests every archive and every plain binary of a target in one signed
+`tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`) and downloads, besides
+the macOS binaries, only a few kilobytes: for each target, one archive's `.sha256` file and
+GitHub's attestation of that digest. The macOS binaries (about 8 MB) are cross-built on Linux,
+where they cannot run, so each is downloaded, matched against the digest the signed statement
+gives, and run with `--version` (`tools/mac_try.py`): natively, and through Rosetta for Intel
+(`softwareupdate --install-rosetta` once). Signing so needs a Mac with an Apple chip, and a Mac
+binary that does not start is never signed, so no node or dev machine installs it. binaries.yml attests every archive and every plain binary of a target in one signed
 statement, the plain ones under `<program>-<version>-<target>`. sigstore-python checks it
 (`sigstore verify github`, installed once with `uv tool install sigstore`), pinned to this
 repository, binaries.yml, the tag, its commit and a push, and the statement must say GitHub's own

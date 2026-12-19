@@ -6,10 +6,12 @@ import hashlib
 import importlib.util
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).parent.parent / "tools"))  # its import of mac_try
 _SPEC = importlib.util.spec_from_file_location(
     "sign_release", Path(__file__).parent.parent / "tools" / "sign_release.py")
 sign_release = importlib.util.module_from_spec(_SPEC)
@@ -167,9 +169,11 @@ def test_the_targets_are_the_ones_binaries_yml_builds():
         assert program in workflow
     built = sum(len(sign_release.programs(t)) for t in sign_release.TARGETS)
     assert f'-eq {built}' in workflow
-    # The Linux-only programs are added on Linux runners only.
+    # The Linux-only programs are added for Linux targets only: by the target, never the
+    # runner's system, as the macOS targets are built on Linux too.
     for program in sign_release.LINUX_ONLY:
-        assert f'if [ "$RUNNER_OS" = Linux ]; then bins="$bins {program}"; fi' in workflow
+        assert f'if [ -z "${{{{ matrix.macos }}}}" ]; then bins="$bins {program}"; fi' in workflow
+    assert "RUNNER_OS" not in workflow and "runner.os" not in workflow
     # The plain binaries are attested under the names sign_release.py reads.
     assert 'cp "target/${{ matrix.target }}/release/$bin" "plain/$name"' in workflow
     assert "            plain/*\n" in workflow
