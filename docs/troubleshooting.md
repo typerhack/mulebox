@@ -367,6 +367,22 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   else use `once`; before going back to an older mulebox, `mulebox runner mode <runner> listen`.
 - **Who**: the user for `gh` and the mode; an agent may read the queue and logs and propose.
 
+### A `jit` runner's folder `<runner>-<8 letters>` stays after its run, with its slot open
+- **What you see**: on the node, `ls ~/.mulebox/runners` lists folders such as
+  `build-1-app-hh9elz5e` long after their runs ended; `systemctl list-units 'mulebox-01*'` shows
+  their slots' slices still active, empty.
+- **Why**: before 1.147.3 the wrapper that starts a just-in-time runner wrote the file saying it
+  had ended (`.mulebox-jit-done`) only when its service started again. A runner's user unit
+  restarts by itself, but with slices on a `jit` round runs as a unit in a slot that is not
+  restarted, and nothing at all restarts after a reboot, so the file never came and the worker
+  kept the folder, the slot and the line's grant (seen 2026-12-19).
+- **Confirm**: in such a folder there is `.mulebox-jit.json` with `"ran": true` and no
+  `.mulebox-jit-done`, and its `.mulebox-unit.log` ends with `Exiting runner...`.
+- **Fix**: upgrade the node to 1.147.3 or later (`mulebox setup <node> --when-idle`); its worker
+  counts a round whose service is gone, with no job process, as ended, and removes the folder and
+  closes the slot about 90 s later. Nothing to remove by hand.
+- **Who**: the user upgrades; an agent may read the folders and propose it.
+
 ### A runner in `once` mode is back in `listen` by itself
 - **What you see**: `mulebox runner list` shows the runner `running` (listening) where you set
   `once`; the worker's log says `listens again (mode listen)` with why.
