@@ -142,6 +142,24 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [x] M16.16 How many boosts run at once, the owner's to set (2026-12-13, 1.122.2)
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
+- [ ] M16.17 Docker mirrors, in the owner's order (the owner's ask, 2026-12-19: some projects, such
+      as billing's, need images from a mirror when Docker Hub is slow or out of reach). A node keeps
+      an ordered list of where to pull from, Docker Hub first by default, then mirrors given by
+      their link; the owner adds, removes and drags them into order in the node settings window,
+      and a project may add its own or put them first in `.mulebox.yml`. Docker's own
+      `registry-mirrors` is not used: it covers only Docker Hub, always tries the mirrors before
+      Hub, and lives in a root-owned file (AGENTS.md, rule 7). So mulebox pulls each image itself
+      down the list (Hub, then each mirror's `<mirror>/<path>:<tag>`), tags what came back with
+      the image's own name so the job never sees a mirror, and says in the job's log which source
+      served it and why the ones before failed; the same for other registries' images. Pulls
+      Docker makes on its own go first through the list: a compose project's images, the `FROM`
+      images of a Dockerfile before `docker build` (as M23.15 does for the runner image), the
+      isolated runners' base. A design note first (design.md: what a mirror may serve, digests
+      checked against the source when it answers, credentials for a private mirror, walled jobs'
+      proxy), then Fable's mockups for the settings window. Done when: on the real node, with
+      Docker Hub made unreachable for one job, a compose project with a `build:` pulls every image
+      from a mirror in the owner's order, its log naming the source, and a project's own mirror
+      put first is used first.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
