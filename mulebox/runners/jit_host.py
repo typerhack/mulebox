@@ -34,7 +34,7 @@ from mulebox.common.safepath import remove_tree
 from mulebox.runners import jit, jit_files, layout
 from mulebox.runners.github import GhRun, run_gh
 from mulebox.runners.supervise import worker_pids
-from mulebox.services.base import Manager
+from mulebox.services.base import RUNNING, Manager
 from mulebox.worker.link import CoordinatorLink, request
 from mulebox.worker.paths import NodePaths
 
@@ -126,7 +126,13 @@ def tend(paths: NodePaths, services: Manager, link: CoordinatorLink, *, run: GhR
             if now - done.stat().st_mtime >= KEEP_S:
                 _remove(paths, services, link, folder, info)
             continue
-        if (folder / layout.RESERVATION_FILE).exists() or worker_pids(folder):
+        busy = bool(worker_pids(folder))
+        if busy or (folder / layout.RESERVATION_FILE).exists() or info.get("ran"):
+            if not busy and services.runner_state(folder.name) != RUNNING:
+                # its unit is gone with no DONE: a run.sh before 1.147.3 in a slot, or a reboot
+                LOG.info("just-in-time runner %s ended with its service", folder.name)
+                layout.write_file(paths, done, "")
+                continue
             if not info.get("ran"):
                 layout.write_file(paths, folder / jit_files.INFO,
                                   json.dumps({**info, "ran": True}) + "\n")

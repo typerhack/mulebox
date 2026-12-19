@@ -14,8 +14,11 @@ BASE = "build-1-app"
 
 
 class Services:
-    def __init__(self):
-        self.calls = []
+    def __init__(self, state="running"):
+        self.calls, self.state = [], state
+
+    def runner_state(self, name):
+        return self.state
 
     def runner_start(self, name, folder):
         self.calls.append(("start", name))
@@ -136,6 +139,35 @@ def test_an_ended_runner_with_a_crash_s_reservation_file_is_still_removed(paths,
     ended = (folder / jit_files.DONE).stat().st_mtime
     jit_host.tend(paths, services, Link(), run=gh, clock=lambda: ended + jit_host.KEEP_S)
     assert not folder.exists()
+
+
+def test_a_runner_whose_service_ended_with_no_done_file_is_removed_after_its_last_lines(
+        paths, base):
+    services, gh, link = Services(), Gh(), Link()
+    folder = make(paths, services, gh)
+    (folder / layout.RESERVATION_FILE).write_text("job-1")  # a crash's, or a power cut's
+    jit_host.tend(paths, services, link, run=gh, clock=lambda: 1000.0 + 500)
+    assert not (folder / jit_files.DONE).exists()
+    services.state = "stopped"  # a unit in a slot is not restarted, nor anything after a reboot
+    jit_host.tend(paths, services, link, run=gh, clock=lambda: 1000.0 + 510)
+    ended = (folder / jit_files.DONE).stat().st_mtime
+    jit_host.tend(paths, services, link, run=gh, clock=lambda: ended + jit_host.KEEP_S)
+    assert not folder.exists() and ("stop", folder.name) in services.calls
+    assert [m.body["job_id"] for m in link.sent] == ["job-1"]
+
+
+def test_the_wrapper_says_done_as_soon_as_the_runner_ends(tmp_path):
+    import subprocess
+    import time
+
+    (tmp_path / "run.sh").write_text(jit_files.WRAPPER.replace("exec sleep 86400", "exit 0"))
+    (tmp_path / jit_files.REAL_RUN).write_text("#!/bin/sh\necho \"$2\" > got\nexit 3\n")
+    for name in ("run.sh", jit_files.REAL_RUN):
+        os.chmod(tmp_path / name, 0o755)
+    (tmp_path / jit_files.CONFIG).write_text("c0nf")
+    subprocess.run([str(tmp_path / "run.sh")], timeout=10, check=True)
+    assert (tmp_path / "got").read_text() == "c0nf\n"
+    assert (tmp_path / jit_files.DONE).exists() and not (tmp_path / jit_files.CONFIG).exists()
 
 
 def test_the_run_asks_the_slot_s_size_not_the_runner_s_now(paths, base):

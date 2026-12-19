@@ -23,12 +23,13 @@ REAL_RUN = "run-runner.sh"  # GitHub's run.sh; run.sh is mulebox's wrapper (WRAP
 WRAPPER = f"""#!/bin/sh
 # mulebox: one just-in-time runner (M16.12). Passes the runner its configuration once; when the
 # runner has ended, or there is none (a restart, a reboot), it says so and waits for the worker to
-# stop the unit, so a service that restarts by itself never starts the runner again.
+# stop the unit, so a service that restarts by itself never starts the runner again. Said at
+# once, as a unit in a slot is not restarted (runners/sliced_services.py).
 cd "$(dirname "$0")" || exit 1
 if [ -f {CONFIG} ]; then
   cfg=$(cat {CONFIG})
   rm -f {CONFIG}
-  exec ./{REAL_RUN} --jitconfig "$cfg"
+  ./{REAL_RUN} --jitconfig "$cfg"
 fi
 touch {DONE}
 exec sleep 86400

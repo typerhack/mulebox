@@ -986,6 +986,63 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a run of `timeout-minutes: 30` sent at 18:10:21 waited in GitHub's queue, started at 18:44:24
       when the hold ended and passed at 18:45:02, 34 minutes after it was sent; the runner back in
       `listen` and the drill workflow removed after.
+- [x] M16.14 A boost that seems to do nothing (the user, 2026-12-11). A GitHub run of
+      example-app was boosted from the dashboard at 01:35 near its end, in its last step;
+      its card showed 0.4 cores while a shop agent job beside it used 5.8. Both were running and
+      the owner boosted to have the run finish sooner. Not known: whether that step asked little
+      (the run's peak, 6.1 cores, was in an earlier step) or was starved; nothing kept tells them
+      apart, so the drill below settles it. Found, to check: the
+      runner's service is a user unit (user@1000.service, app-mulebox-runner.slice, CPUWeight 50
+      as read after the run), while job and run containers sit in Docker's system.slice, and
+      cgroup v2 weighs only siblings: a boost raised inside the user's slice may not reach past
+      it, and an agent job's containers run at Docker's default shares beside its own unit's
+      weight of 50. Fix: measure on the node whether a boosted run's host processes and
+      containers win against another job's containers under load (a drill of two CPU-bound jobs,
+      2 minutes); if not, put boosted work where weights compete (the runner's service and
+      containers in one slice mulebox owns, or a job's containers in its unit's slice with
+      `--cgroup-parent`); and the card says "boosted, using what it asks" when a boosted job is
+      not short of CPU. Done when (made relative by the owner 2026-12-17: design.md, A boost
+      that reaches every part of a job, Done when): on the real node, of two CPU-bound jobs the boosted one gets
+      most of the cores, a GitHub run included, and the card says why a boosted job uses little.
+      Drilled 2026-12-16 (1.137.1) on the real node: a GitHub run burning every core on the host,
+      boosted from the dashboard, got 2.7 then 2.3 cores while an unboosted isolated job burning
+      every core in its container got 3.8 then 4.9 of 8. Read on the node: Docker's systemd driver
+      puts containers in system.slice, the runner and job units are in user.slice, both weigh 100,
+      so a boost never crosses them. Also: the container job read 6.0 cores of a machine at 7.8
+      with nothing else running (container CPU undercounted). Decided the same day (the owner,
+      Astra's pick B): a small root service installed once by setup puts each job (its host
+      processes, runner and containers) in a slice of its own under mulebox.slice, and a boost
+      raises that slice; Linux only, opt-in. Design note written 2026-12-16 (design.md, A boost
+      that reaches every part of a job), after two reviews by Astra, then Fable's and Astra's
+      opinions on its size; the owner decided a reduced build the same day. Step 1 built (1.139.0):
+      the node's CPU split by top group, a job's wait for a core (`cpu_waiting_pct`), the card's
+      "Boosted, using what it asks"; Astra's review fixed. Step 2 (the root service,
+      crates/mulebox-slices) built, Astra's security review fixed; its tests and pedantic clippy
+      passed on Linux 2026-12-17 (1.140.0), in a throwaway container on the node. Step 3 (install
+      and upgrade: `mulebox setup <host> --slices`, `machine slices`, the settings, the upgrader's
+      second program) built 2026-12-17 (1.141.0), its script tried as root in an Ubuntu container
+      with systemd. Step 4 (agent jobs in their slices, boost, sweep, `boost_reach`, the worker's
+      `slices` report) built 2026-12-17 (1.142.0). Steps 5 (GitHub runs: listening runners, `jit` and
+      `once` rounds and isolated places in slices, the layout switched while idle) and 6 (docs,
+      troubleshooting, the skill) built 2026-12-17 (1.143.0). Installed on the real node
+      2026-12-17 (1.144.0, the owner's sudo line), slices on: jobs, Compose services and the
+      listening runners each in a slice of their own; drill 6 passed (as `nobody`, a job unit's
+      `Environment=` empty). Drill 1 found weights alone too weak (the boosted job 1.9 to 3.4
+      times the other's cores), so the service makes the others yield during a boost (1.145.0).
+      Drilled on 1.145.0 the same day (design.md, A boost that reaches every part of a job, Done
+      when): 1, 3, 4, 5, 6 and 7 passed, step 1's "Boosted, using what it asks" seen in Edge and
+      `status`. 2 failed: a boosted job that starts a short process on every turn got less than a
+      yielding job of busy loops (3.0 against 3.5 for a GitHub run, 2.7 against 3.8 for agent
+      jobs), waiting for a core over 40% of the time. The owner chose to cap the others to one
+      core while the boosted one waits; built 1.146.0, with tests (the service decides from the
+      kernel's pressure, no worker change). Drilled on 1.146.0: 2 passed (a run boosted by the
+      owner 5.1 to 5.4 cores against 1.0 for an isolated job), 3 passed again (the cap lifted
+      17 s after the boosted job went quiet).
+      Drilled 2026-12-19 on 1.147.1: a run on a `jit` runner, boosted by the owner from the
+      dashboard, burning every core in its slot, got 5.5 then 6.3 cores against 1.5 then 0.5 for
+      an isolated job of busy loops capped to one core. Found there and fixed 1.147.3: a `jit`
+      round in a slot never said it had ended (its unit is not restarted), so its folder, slot
+      and grant stayed.
 
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.

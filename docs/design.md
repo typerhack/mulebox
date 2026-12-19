@@ -2693,7 +2693,13 @@ Drilled 2026-12-17 on 1.146.0: 2 passed, a run on the listening runner (the `dat
 by the owner from the dashboard, got 5.1 to 5.4 cores against 1.0 for an isolated job of busy
 loops; the same pair as agent jobs 5.1 to 5.4 against 1.0. 3 passed again with the cap: the other
 job held at 1.0 while the boosted one burned, and took 6.2 to 6.5 cores about 17 s after it went
-quiet. Not drilled: a run on a `jit` runner (no `jit` runner on the node).
+quiet. Drilled 2026-12-19 on 1.147.1: a run on a `jit` runner, boosted by the owner from the
+dashboard, got 5.5 then 6.3 cores against 1.5 then 0.5 for an isolated job of busy loops, held
+to one core. Found there: a `jit` round in a slot never wrote the file that says its runner
+ended, as its wrapper wrote it only when the service started again, and a unit in a slot is
+not restarted; its folder, slot and grant stayed. Since 1.147.3 the wrapper writes it as the
+runner ends, and the worker counts a round whose service is gone, with no job process, as
+ended (a reboot's, or an older wrapper's).
 
 ### Weighed and left out
 A first version of this note, after two reviews by Astra, held a boundary between the worker and
