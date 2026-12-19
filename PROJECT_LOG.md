@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.147.1 - 2026-12-19 - patch
+- M16.17 in phases.md: Docker mirrors in the owner's order, per node with a project's own added (the owner's ask and choice, 2026-12-19); mulebox pulls down the list itself, as Docker's `registry-mirrors` covers only Docker Hub and always tries mirrors first
+
 ## 1.147.0 - 2026-12-19 - minor
 - the macOS binaries are built on Linux (the owner's decision, 2026-12-19, after Fable's and Astra's opinions): binaries.yml cross-builds both Mac targets on ubuntu-24.04 with cargo-zigbuild and zig, pinned by hash in .github/mac-cross-requirements.txt, for Rust's minimum macOS (11.0 Apple chip, 10.12 Intel), so a release never waits for GitHub's Macs; what was decided by the runner's system (musl tools, the static check, mulebox-slices) now by the target
 - tools/macho_check.py reads a Mac binary's headers on Linux (chip, macOS version, only system libraries, and the code signature an Apple chip needs; an Intel binary has none, as from Apple's own linker), in the release and in ci.yml's new rust-mac job, which cross-builds both on every Rust change; the rust job's Intel Mac dropped, its Apple-chip Mac kept for the tests
