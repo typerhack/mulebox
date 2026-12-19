@@ -584,6 +584,17 @@ Every step ships on its own: old and new parts speak the same versioned messages
 as the one it replaces. AGENTS.md's rules (file size, one job per module, tests) hold for Rust too.
 - [x] M28.1 Rust in the repository: workspace, CI on four machines, release builds (2026-12-06, 1.62.1)
 - [x] M28.2 Installs with no Apple signing, the part remote access needs (2026-12-09, 1.91.2)
+- [~] M28.8 macOS binaries built on Linux (the owner's ask, 2026-12-19: releases waited on
+      GitHub's Macs). Built 2026-12-19 (1.147.0, branch `mac-cross`, not merged), with tests:
+      cargo-zigbuild on ubuntu-24.04 by hashed pins, tools/macho_check.py reading each binary's
+      headers, ci.yml's rust-mac job, the Intel Mac dropped from CI, and tools/sign_release.py
+      running every Mac binary before signing. binaries.yml dispatched on the branch: all four
+      targets built and checked in about 2 minutes. Run 2026-12-19 on the dev Mac: the four arm64
+      binaries natively and the four Intel ones through Rosetta, their sha256 matching, each
+      ad-hoc signed by the linker and answering `--version` 1.147.0; the arm64 relay served on
+      the loopback (404 for a plain request and a wrong token, a state folder not mode 700
+      refused). Open: the next release signed with them run first. Done when: a release built this
+      way is signed on the Mac and its gateway and link upgrade and connect.
 - [ ] M28.3 The client CLI, command by command, each checked against the Python one.
 - [ ] M28.4 The coordinator.
 - [ ] M28.5 The worker.

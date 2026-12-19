@@ -4408,7 +4408,8 @@ own program in place of the gateway. Asked of Sol and Fable; both agreed on this
   (binaries.yml). At release, on the maintainer's machine, where the signed tag is made,
   `tools/sign_release.py` checks the tag's signature, checks each target's attestation pinned
   to this repository, binaries.yml, that tag and its commit, takes the plain binaries' digests
-  from that signed statement (no binary is downloaded since 1.84.0), writes the manifest and
+  from that signed statement (no Linux binary is downloaded since 1.84.0; the macOS ones,
+  cross-built on Linux since 1.147.0, are downloaded and run there first), writes the manifest and
   signs it with a key that never enters GitHub, then uploads the two files. A stolen CI token or
   a swapped asset then fails on the node. A build poisoned inside CI still passes: only
   reproducible builds would close that.

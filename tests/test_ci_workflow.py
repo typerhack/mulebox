@@ -217,11 +217,27 @@ def test_node_runs_use_the_places_own_package_caches():
 
 def test_the_rust_parts_are_checked_on_every_system_and_chip():
     job = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]["rust"]
-    assert set(machines(job)) == {"ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "macos-15-intel"}
+    assert set(machines(job)) == {"ubuntu-24.04", "ubuntu-24.04-arm", "macos-15"}
     commands = [step.get("run", "") for step in job["steps"]]
     assert "cargo fmt --all --check" in commands
     assert any("clippy" in c and "-D warnings" in c and "--locked" in c for c in commands)
     assert any(c.startswith("cargo test") and "--locked" in c for c in commands)
+
+
+def test_the_mac_binaries_are_cross_built_and_read_on_linux():
+    """No release waits for a Mac (the owner's decision, 2026-12-19): both macOS targets are built
+    on Linux with cargo-zigbuild from hashed pins, and their headers read, in CI and the release."""
+    ci = load(REPO / ".github" / "workflows" / "ci.yml")["jobs"]["rust-mac"]
+    release = load(REPO / ".github" / "workflows" / "binaries.yml")["jobs"]["build"]
+    mac = [e for e in release["strategy"]["matrix"]["include"] if "apple" in e["target"]]
+    assert {e["target"] for e in mac} == {e["target"] for e in ci["strategy"]["matrix"]["include"]}
+    assert all(e["os"] == "ubuntu-24.04" for e in mac) and ci["runs-on"] == "ubuntu-24.04"
+    for job in (ci, release):
+        script = "\n".join(step.get("run", "") for step in job["steps"])
+        assert "--require-hashes -r .github/mac-cross-requirements.txt" in script
+        assert "cargo zigbuild" in script and "tools/macho_check.py" in script
+    pins = (REPO / ".github" / "mac-cross-requirements.txt").read_text(encoding="utf-8")
+    assert pins.count("==") == pins.count("--hash=sha256:") == 2
 
 
 def test_rust_dependencies_are_checked():
