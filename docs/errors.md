@@ -77,6 +77,12 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `gate.owner_only` | 4 | the node's default for smart or standard CI is the owner's to change, not a device key's | switch your project instead (`mulebox gate off`), or tell your user what you would change | you, then the user |
 
+## Mirrors
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `mirrors.invalid` | 2 | a Docker image source is not one: an address such as mirror.example.com, or docker.io for Docker Hub | correct the source the message names; `mulebox mirrors` shows the list | you |
+
 ## Boost
 
 | Code | Exit | What it means | Fix | Who |

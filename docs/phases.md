@@ -142,28 +142,20 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [x] M16.16 How many boosts run at once, the owner's to set (2026-12-13, 1.122.2)
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
-- [ ] M16.17 Docker mirrors, in the owner's order (the owner's ask, 2026-12-19: some projects, such
-      as clinic's, need images from a mirror when Docker Hub is slow or out of reach). A node keeps
-      an ordered list of where to pull from, Docker Hub first by default, then mirrors given by
-      their link; the owner adds, removes and drags them into order in the node settings window,
-      and a project may add its own or put them first in `.mulebox.yml`. An agent may change the
-      node's list too (the owner, 2026-12-19): `mulebox machine mirrors` lists, adds, removes and
-      moves entries, with `--json` and error codes, the same changes the window makes, each kept
-      with who made it; the skill says how, and an agent may also edit a project's list in its
-      `.mulebox.yml`. Docker's own
-      `registry-mirrors` is not used: it covers only Docker Hub, always tries the mirrors before
-      Hub, and lives in a root-owned file (AGENTS.md, rule 7). So mulebox pulls each image itself
-      down the list (Hub, then each mirror's `<mirror>/<path>:<tag>`), tags what came back with
-      the image's own name so the job never sees a mirror, and says in the job's log which source
-      served it and why the ones before failed; the same for other registries' images. Pulls
-      Docker makes on its own go first through the list: a compose project's images, the `FROM`
-      images of a Dockerfile before `docker build` (as M23.15 does for the runner image), the
-      isolated runners' base. A design note first (design.md: what a mirror may serve, digests
-      checked against the source when it answers, credentials for a private mirror, walled jobs'
-      proxy), then Fable's mockups for the settings window. Done when: on the real node, with
-      Docker Hub made unreachable for one job, a compose project with a `build:` pulls every image
-      from a mirror in the owner's order, its log naming the source, and a project's own mirror
-      put first is used first.
+- [~] M16.17 Docker mirrors, in the owner's order (the owner's ask, 2026-12-19: some projects, such
+      as clinic's, need images from a mirror when Docker Hub is slow or out of reach). One list
+      for every node and, optionally, one per project, which goes first (the owner, 2026-12-19:
+      "one big docker mirror for all the mulebox nodes, but each project could use its own");
+      Docker Hub alone until changed. The owner and an agent change them (the owner: agents must
+      be able to edit it too); every change kept with who made it. Design: design.md, Docker
+      mirrors. Done when: on the real node, with a mirror first in a project's list, a compose
+      project with a `build:` pulls its images and `FROM` images from it, its log naming the
+      source, and the dashboard shows and reorders both lists.
+      Built 2026-12-19 (1.148.0), with tests: the lists on the coordinator
+      (coordinator/image_sources.py, schema 51), `mulebox mirrors` with `--project` and `--json`
+      (contract 49, the skill), a claimed job's `image_sources`, its images, `FROM` images and an
+      isolated job's image pulled down its order in its script (worker/image_pull.py,
+      dockerfile_from.py). Open: the dashboard (Fable's mockups first), the done-when.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).

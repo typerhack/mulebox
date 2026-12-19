@@ -44,7 +44,7 @@ from pathlib import Path
 from mulebox.common import compose, confined
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.common.slices_feature import slice_name
-from mulebox.worker import job_image, steps, walled as walls
+from mulebox.worker import image_pull, job_image, steps, walled as walls
 from mulebox.worker.executor import ExecutorError, RunSpec
 from mulebox.worker.paths import NodePaths
 
@@ -137,12 +137,13 @@ def _mounts(read_write: Iterable[Path], read_only: Iterable[Path]) -> list[str]:
     return args
 
 
-def _image_lines(image: str, recipe: str) -> list[str]:
+def _image_lines(image: str, recipe: str, base_pulls: Sequence[str] = ()) -> list[str]:
     if not recipe:
         return []
     told = f"mulebox: building the image for isolated jobs ({image}), once for this node"
     return [f"if ! docker image inspect {shlex.quote(image)} >/dev/null 2>&1; then",
             f"  echo {shlex.quote(told)}",
+            *(f"  {line}" for line in base_pulls),
             f"  printf '%s' {shlex.quote(recipe)} | docker build --quiet -t {shlex.quote(image)} - "
             ">/dev/null",
             "fi"]
@@ -198,14 +199,17 @@ def _no_proxy(access: ComposeAccess | None) -> str:
 def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Sequence[Path],
          read_write: Iterable[Path], read_only: Iterable[Path], host_lines: Sequence[str] = (),
          marker: str | None = None, access: ComposeAccess | None = None,
-         uid: int | None = None, gid: int | None = None, walled: bool = False) -> RunSpec:
+         uid: int | None = None, gid: int | None = None, walled: bool = False,
+         sources: Sequence[str] | None = None) -> RunSpec:
     """`spec`, run in the job's container, in its slot's slice when it has one (`spec.slot`).
     `image`: the project's own; None for mulebox's.
     `host_lines`: mulebox's lines that run on the node first (a compose job's `up`).
     `walled`: a job sent from away, with no home network (walled.py); a compose one's services
-    too, the proxy made before its `up` (compose_walled.py)."""
+    too, the proxy made before its `up` (compose_walled.py). `sources`: where its images are
+    pulled from, in order (image_pull.py): the base of mulebox's image, and the project's own."""
     read_write = list(read_write)
-    recipe = job_image.dockerfile(job_image.base_image())
+    base = job_image.base_image()
+    recipe = job_image.dockerfile(base)
     own = job_image.tag(recipe)  # mulebox's image: the job's unless it names one; the proxy's
     if image:
         recipe = recipe if walled else ""
@@ -224,7 +228,8 @@ def wrap(spec: RunSpec, job_id: str, worker: str, *, image: str | None, bins: Se
              *(() if walled else host_lines),
              f"docker network create {flags}"
              f"{' '.join(f'--label {shlex.quote(x)}' for x in labels)} {container} >/dev/null",
-             *_image_lines(own, recipe)]
+             *_image_lines(own, recipe, image_pull.lines([base], sources)),
+             *(image_pull.lines([image], sources) if image != own else ())]
     if walled:  # the proxy first: a walled compose job's `up` joins it to the services
         lines += [*walls.setup_lines(name(job_id), labels, own, user, parent), *host_lines]
     tools = ""

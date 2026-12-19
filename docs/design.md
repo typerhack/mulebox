@@ -4719,6 +4719,67 @@ sign of the stop, of who made it, or why work did not start. A pause now always 
 - **Compatible**: the queued upgrade carries who in its `client` field, which every node already
   takes; the other notes are extra request fields an older coordinator ignores.
 
+## Docker mirrors (M16.17, the owner's ask, 2026-12-19)
+
+Some projects need their images from a mirror when Docker Hub is slow or out of reach from the
+node. The owner keeps one list for every node, and a project may have its own (the owner's
+words: "one big docker mirror for all the mulebox nodes, but each project could use its own").
+
+**Why not Docker's own setting.** `registry-mirrors` in Docker's `daemon.json` covers Docker
+Hub only, always tries the mirrors before Hub (never Hub first), applies to every project alike,
+and lives in a root-owned file mulebox never writes (AGENTS.md, rule 7). So mulebox pulls a
+job's images itself, in the order kept on the coordinator.
+
+**The lists.** On the coordinator, beside the gate mode (coordinator/image_sources.py, schema
+51): one list for every node (`project` ""), Docker Hub alone (`docker.io`) until someone changes
+it, and optionally one per project. A source is `docker.io` or a mirror's `host[:port][/path]`,
+https only, at most 10, each once (common/image_sources.py). A job's order is its project's list,
+then the node's entries the project's does not name: a project that wants Docker Hub before its
+own mirror names `docker.io` first. Kept on the coordinator, not in `.mulebox.yml`, so one place
+holds both, the dashboard and agents edit them alike, and a project changes mirrors with no
+commit.
+
+**Who.** The owner from the dashboard or the CLI, and an agent on a dev machine (its LAN device
+key), the owner's decision: agents must be able to change it too. A device from away may not
+(principal.py). Every change is kept with who made it and from where (`image_source_changes`).
+The skill has an agent change it on the user's word, or after proposing it for a failing pull.
+
+**How it reaches a job.** A claimed job carries `image_sources`, its order, only when that is not
+Docker Hub alone; a worker before 1.148.0 ignores it and pulls as before, and a coordinator
+before it sends none. No protocol version: an added field, as the design's rule for features.
+
+**The pull.** Lines at the start of the job's script (worker/image_pull.py), so the time is the
+job's, in its log, and a cancel stops it: for each image the job will need and the node lacks,
+`docker pull` from each source in turn; a mirror's copy is tagged with the name the job used and
+its mirror name taken off, so Compose and builds find it on the node and ask no registry. One
+line in the log says where each came from; an image no source has fails the job there, naming
+the sources tried. Two jobs pulling one image at once each tag it, and a tag or untag finding the
+other's done is no error. With Docker Hub alone there are no lines: nothing changes for a node
+without mirrors.
+
+**What is pulled this way.** A compose job's service images (those it does not build); the
+`FROM` images of its builds, read from each Dockerfile inside the checkout (never outside it, nor
+a remote context) or `dockerfile_inline`, with `ARG` defaults and `build.args`, stages and
+`scratch` left out, nothing after a `target` (worker/dockerfile_from.py), as BuildKit in Docker
+uses an image the node has for `FROM` without asking a registry (seen with the runner image,
+M23.15); an isolated job's project image, and the base of mulebox's own job image when it is
+built. A job sent from away pulls only from mirrors whose every address is public, as for the
+registries it names (compose_walled.py); one left out is said in its log.
+
+**What is not.** An image of another registry (`ghcr.io/...`): a mirror of Docker Hub does not
+serve it. An image pinned by digest: a mirror's copy cannot be named as it, so it comes from
+Docker Hub (and the digest is what makes a pin safe anyway). Pulls a job's own command makes
+(`docker pull`, `docker run` in a script) and those of a GitHub workflow (`container:`,
+`services:`): mulebox does not see them. The isolated runners' base image (GitHub's registry). A
+mirror that needs a login uses the node's own `docker login`; mulebox keeps no registry secret.
+
+**Trust.** A mirror serves what it likes for a tag, as Docker Hub does; the owner chooses the
+mirrors. A project that must have exactly one image pins its digest, which no mirror can bend.
+
+**The dashboard.** A part of the Settings page (M33.11): the node's list with drag to reorder,
+add by address and remove, and each project's own; mockups to pick from first (Fable's opinion),
+then built against the same request.
+
 ## Safety
 
 - Configured roots per worker (`jobs/`, `projects/`, `cache/`, `runners/`); the path-safety module

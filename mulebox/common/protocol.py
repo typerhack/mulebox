@@ -153,6 +153,8 @@ class MessageType(StrEnum):
     GH_QUEUE_OK = "gh_queue_ok"
     RETIRE = "retire"
     RETIRE_OK = "retire_ok"
+    MIRRORS = "mirrors"
+    MIRRORS_OK = "mirrors_ok"
 
 
 REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
@@ -174,6 +176,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: retire a project, bring it back, list them (coordinator/retire_api.py).
     MessageType.RETIRE: frozenset(),
     MessageType.RETIRE_OK: frozenset({"features"}),
+    # client -> coordinator: read or change where images are pulled from (image_sources.py).
+    MessageType.MIRRORS: frozenset(),
+    MessageType.MIRRORS_OK: frozenset({"node"}),
     # worker -> coordinator: the GitHub jobs queued for its runners (coordinator/gh_waiting.py).
     MessageType.GH_QUEUE: frozenset({"worker", "jobs"}),
     MessageType.GH_QUEUE_OK: frozenset({"features"}),

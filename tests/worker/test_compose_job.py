@@ -265,3 +265,27 @@ def test_a_udp_port_of_a_job_is_probed_as_udp(tmp_path):
 def test_containers_start_before_anything_of_the_project():
     script = jobspec.build_script("project-setup", ["project-job"], compose_job.script_lines())
     assert script.index("docker compose up") < script.index("project-setup")
+
+
+def test_images_and_build_bases_are_pulled_down_the_job_s_sources_before_compose(daemon, job):
+    job_id, src = job
+    (src / "Dockerfile").write_text("FROM python:3.12-slim\n")
+    model = {**MODEL, "services": {**MODEL["services"], "app": {"build": {"context": str(src)}}}}
+    daemon.responses[("compose", "config")] = ok(json.dumps(model))
+    pool = PortPool(free=lambda port, protocol: True, pick=lambda low, high: 24000)
+    ready = compose_job.prepare(
+        Docker(daemon), pool, job_id, "build-1", "docker-compose.yml", src, {},
+        lambda extra: jobspec.build_env(job_id, [], base_path="/bin", project_env={},
+                                        extra=extra),
+        sources=["docker.io", "m.example.com"])
+    script = list(ready.script)
+    pulls = [line for line in script if line.startswith("mulebox_image ")]
+    assert pulls == ["mulebox_image redis:7-alpine redis:7-alpine "
+                     "m.example.com/library/redis:7-alpine",
+                     "mulebox_image python:3.12-slim python:3.12-slim "
+                     "m.example.com/library/python:3.12-slim"]
+    assert script.index(pulls[-1]) < script.index("docker compose up --no-start")
+
+
+def test_docker_hub_alone_leaves_the_script_as_it_was(daemon, job):
+    assert not any(line.startswith("mulebox_image") for line in prepare(daemon, job).script)
