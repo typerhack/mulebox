@@ -12,9 +12,9 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ci_steps, files, health, leases, line_rules, node_settings,
-                                 project_orders, queue, recovery, reservations, retire_cleanup,
-                                 steps, storage, test_proof, workers)
+from mulebox.coordinator import (ci_steps, files, health, image_sources, leases, line_rules,
+                                 node_settings, project_orders, queue, recovery, reservations,
+                                 retire_cleanup, steps, storage, test_proof, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -49,9 +49,10 @@ def claim(req: Request) -> Message:
                    **project_orders.hand_out(conn, worker, req.now),
                    **storage.reply_fields(conn, req.now),
                    **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
+        pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}
     if job is None:
         return req.reply(MessageType.CLAIM_NONE, waiting)
-    return req.reply(MessageType.CLAIM_OK, {**queue.claim_body(job), **waiting})
+    return req.reply(MessageType.CLAIM_OK, {**queue.claim_body(job), **pulls, **waiting})
 
 
 def _status(req: Request, job: dict[str, Any], **extra: Any) -> Message:

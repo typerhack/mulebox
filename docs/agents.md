@@ -497,6 +497,21 @@ clear` goes back to the node's default, `--default` changes the node's default. 
 standard on its own and tells the user; smart only on the user's yes. Every switch is kept with
 who made it.
 
+## 1i. Docker mirrors
+
+`mulebox mirrors` (`--json`) says where the node's jobs pull Docker images from, in order:
+`docker.io` is Docker Hub, anything else a mirror of it. There is one list for every node and,
+optionally, one per project, which goes first (in a project folder the command shows both and
+the project's order). `mulebox mirrors add <mirror> [--at N]`, `remove`, `move <source> <N>`,
+`set <source>...` and `clear` change every node's list; with `--project` (this folder's project,
+or `--project <name>`) a project's own. An agent changes them when the user asks, or after
+proposing it because a job's log shows a pull from Docker Hub failing or crawling, and says what
+it changed; every change is kept with who made it. A job's log says which source served each
+image (`mulebox: image postgres:16 from mirror.example.com (not from Docker Hub)`), and an image
+no source had fails the job with `none of its sources had it`. Mirrors serve Docker Hub's
+images; one of another registry (`ghcr.io/...`) or pinned by digest comes from where its name
+says.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits

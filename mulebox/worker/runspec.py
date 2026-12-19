@@ -23,8 +23,8 @@ from mulebox.common.safepath import ensure_dir
 from mulebox.common.slices_feature import slice_name
 from mulebox.common.config import XCODE
 from mulebox.common.log import get_logger
-from mulebox.worker import (caches, compose_job, image_use, isolated, jobspec, simulator, steps,
-                            toolchain_go, toolchain_uv, xcode)
+from mulebox.worker import (caches, compose_job, image_use, isolated, jobspec, pull_sources,
+                            simulator, steps, toolchain_go, toolchain_uv, xcode)
 from mulebox.worker.docker import Docker
 from mulebox.worker.executor import ExecutorError, RunSpec, unit_name
 from mulebox.worker.paths import NodePaths
@@ -158,6 +158,7 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
 
     walled = isolation.WALLED in needs  # sent from away: isolated whatever else it says
     isolate = walled or isolation.CAPABILITY in needs
+    sources, dropped = pull_sources.for_job(claim, walled)
     first: tuple[str, ...] = ()
     extra: dict[str, str] = {}
     notes: tuple[str, ...] = ()
@@ -171,7 +172,7 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
                                     src, values, environment, cached.folders,
                                     (*machine.job_env, *settled), scratch, isolate,
                                     isolated.name(job_id) if walled else None,
-                                    slice_name(slot) if slot else None)
+                                    slice_name(slot) if slot else None, sources)
         first, extra, notes = ready.script, ready.extra_env, ready.notes
         try:
             image_use.noted(machine.paths, ready.images, time.time())  # for the storage cleanup
@@ -189,9 +190,9 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
                    timeout_s=_runtime_limit(claim), slot=slot)
     if isolate:
         spec, notes = _isolate(machine, job_id, claim, spec, image, bins, cached.folders, notes,
-                               first, marker, access, walled)
+                               first, marker, access, walled, sources)
     ports = (f"port {port} is ${name}" for name, port in own.items())
-    return spec, (*cached.notes, *ports, *notes)
+    return spec, (*cached.notes, *ports, *dropped, *notes)
 
 
 def _access(machine: Machine, job_id: str, ready: compose_job.ComposeJob,
@@ -205,7 +206,8 @@ def _isolate(machine: Machine, job_id: str, claim: dict[str, Any], spec: RunSpec
              image: str | None, bins: Sequence[Path], cache_folders: Sequence[Path],
              notes: tuple[str, ...], host_lines: Sequence[str], marker: str,
              access: isolated.ComposeAccess | None,
-             walled: bool = False) -> tuple[RunSpec, tuple[str, ...]]:
+             walled: bool = False,
+             sources: Sequence[str] | None = None) -> tuple[RunSpec, tuple[str, ...]]:
     """The job in its own container (isolated.py); its toolchains and browsers read-only."""
     if machine.docker is None:
         raise ExecutorError("this worker has no Docker to run an isolated job")
@@ -217,6 +219,7 @@ def _isolate(machine: Machine, job_id: str, claim: dict[str, Any], spec: RunSpec
         read_only.append(machine.paths.browsers_dir())
     wrapped = isolated.wrap(spec, job_id, machine.name, image=image, bins=bins,
                             read_write=cache_folders, read_only=[repo, *read_only],
-                            host_lines=host_lines, marker=marker, access=access, walled=walled)
+                            host_lines=host_lines, marker=marker, access=access, walled=walled,
+                            sources=sources)
     return wrapped, (isolated.note(image, bool(cache_folders), access is not None, walled),
                      *notes)

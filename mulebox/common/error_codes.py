@@ -79,6 +79,9 @@ _ALL = (
     Code("gate.owner_only", REFUSED, "the node's default for smart or standard CI is the "
          "owner's to change, not a device key's", "switch your project instead (`mulebox gate "
          "off`), or tell your user what you would change"),
+    Code("mirrors.invalid", USAGE, "a Docker image source is not one: an address such as "
+         "mirror.example.com, or docker.io for Docker Hub", "correct the source the message "
+         "names; `mulebox mirrors` shows the list"),
     Code("boost.code_needed", REFUSED, "a third boost in a row of one project's jobs needs "
          "your user's 2FA code", "tell your user which job and what the boost would change, and "
          "ask them to run the command themselves at their terminal, where it asks the code "

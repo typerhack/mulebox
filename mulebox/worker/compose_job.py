@@ -30,7 +30,8 @@ from typing import Any
 from mulebox.common import compose
 from mulebox.common.compose import ComposeError
 from mulebox.common.status import CONTAINER_LOGS_NOTE, IMAGES, SERVICES
-from mulebox.worker import compose_file, compose_walled, image_use, walled
+from mulebox.worker import (compose_file, compose_walled, dockerfile_from, image_pull, image_use,
+                            walled)
 from mulebox.worker.compose_file import Port
 from mulebox.worker.docker import Docker, DockerError
 from mulebox.worker.jobspec import port_references
@@ -77,13 +78,16 @@ def _config(docker: Docker, env: Mapping[str, str], src: Path,
     return model
 
 
-def script_lines(walled_lines: tuple[str, ...] = ()) -> tuple[str, ...]:
+def script_lines(walled_lines: tuple[str, ...] = (),
+                 pulls: Sequence[str] = ()) -> tuple[str, ...]:
     """Lines at the start of the job's script; `set -e` is already on. `walled_lines`: a
-    walled job's, which join mulebox's proxy to its networks before the services start."""
+    walled job's, which join mulebox's proxy to its networks before the services start.
+    `pulls`: its images pulled down its list of sources (image_pull.py), before Compose."""
     helper = shlex.quote(HELPER_IMAGE)
     return (
         f"{SHELL_NAME} {IMAGES}",
         f"docker image inspect {helper} >/dev/null 2>&1 || docker pull --quiet {helper}",
+        *pulls,
         "mulebox_containers() {",
         '  code=$?; trap - EXIT',
         '  if [ "$code" -ne 0 ]; then',
@@ -112,14 +116,16 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
             project_env: Mapping[str, str], build_env: EnvBuilder,
             shared: Sequence[Path] = (), machine_names: Collection[str] = (),
             scratch: Path | None = None, strict: bool = False,
-            walled_net: str | None = None, parent: str | None = None) -> ComposeJob:
+            walled_net: str | None = None, parent: str | None = None,
+            sources: Sequence[str] | None = None) -> ComposeJob:
     """Write the job's compose file; `build_env(extra)` makes the job's environment. `shared`:
     the job's package cache folders, which its services may mount. `machine_names`: the names
     in the machine's `job_env`, which go to services with the value this job has for them.
     `scratch`: the job's own folder, for the generated file; default: beside `src`. `strict`: an
     isolated job's, whose files read nothing of the node outside it (compose_strict.py).
     `walled_net`: a job sent from away, the network of its own whose proxy its services use
-    (compose_walled.py, walled.py). `parent`: the job slot's slice, its services' place."""
+    (compose_walled.py, walled.py). `parent`: the job slot's slice, its services' place.
+    `sources`: where its images are pulled from, in order (common/image_sources.py)."""
     project = compose.project_name(job_id)
     names = compose.split_files(files)
     generated = (scratch or src.parent) / GENERATED_FILE
@@ -145,13 +151,16 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
             compose_walled.check_registries(model)
     except DockerError as exc:
         raise ComposeError(f"the compose files cannot be used: {exc}") from exc
+    images = image_use.images_of(model)
+    pulls = image_pull.lines([*images, *dockerfile_from.build_images(model, checkout)], sources)
     generated.write_text(json.dumps(model, indent=1), encoding="utf-8")
     src.chmod(0o755)  # a container's user is rarely the worker's user
     return ComposeJob(extra_env={**fixed, **port_env, "COMPOSE_FILE": str(generated)},
                       script=script_lines(() if walled_net is None else tuple(walled.compose_lines(
-                          f"label={compose.LABEL_COMPOSE_PROJECT}={project}", walled_net))),
+                          f"label={compose.LABEL_COMPOSE_PROJECT}={project}", walled_net)),
+                          pulls),
                       notes=(*_port_notes(ports, assigned), *notes), project=project,
                       forwards=tuple((assigned[port.variable], port.service, port.target)
                                      for port in ports if port.protocol == "tcp"),
-                      images=tuple(image_use.images_of(model)),
+                      images=tuple(images),
                       services=tuple(model.get("services") or {}))
