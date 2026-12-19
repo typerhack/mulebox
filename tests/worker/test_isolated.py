@@ -187,3 +187,16 @@ def test_the_repository_reaches_the_container_read_only(machine, paths, tmp_path
     repo.mkdir(parents=True)
     _, spec, _ = build(machine, tmp_path)
     assert f"{repo}:{repo}:ro" in run_part(spec)
+
+
+def test_mulebox_s_base_and_a_project_s_image_are_pulled_down_the_sources(tmp_path):
+    spec = RunSpec("mulebox-job-x", ("bash", "-c", "true"), tmp_path, {}, tmp_path / "l")
+    wrapped = isolated.wrap(spec, new_id("job"), "build-1", image="node:20", bins=[],
+                            read_write=[], read_only=[], sources=["m.example.com", "docker.io"])
+    script = wrapped.argv[2]
+    assert "mulebox_image node:20 m.example.com/library/node:20 node:20" in script
+    assert script.index("mulebox_image node:20") < script.index("docker create")
+    plain = isolated.wrap(spec, new_id("job"), "build-1", image=None, bins=[], read_write=[],
+                          read_only=[], sources=["m.example.com"]).argv[2]
+    base = isolated.job_image.base_image()
+    assert f"  mulebox_image {base} m.example.com/library/{base}" in plain

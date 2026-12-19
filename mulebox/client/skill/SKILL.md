@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 48. Keep it current, in every session, before
+This skill was written for contract schema 49. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -95,6 +95,13 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   away from home, the relay's `remote.session`, `remote.session_ended`, `relay.refused` and
   `relay.unreachable` (also exit 3) mean run the same command again once or twice (a transfer
   goes on where it stopped); if it still fails, stop and tell the user.
+
+- **Docker images from a mirror:** `mulebox mirrors` shows where the node's jobs pull images
+  from, in order (Docker Hub, `docker.io`, and mirrors). When the user asks, or after you
+  proposed it because a job failed pulling from Docker Hub and they agreed, change it:
+  `mulebox mirrors add <mirror>` for every node, with `--project` for this project only (its
+  list goes first). Tell the user what you changed. A job's log says which source served each
+  image.
 
 - **A job that narrows another** (the contract says `only the tests a change touches`): while
   you code, run it (`mulebox check related`) instead of the full job after each change. It picks

@@ -103,7 +103,11 @@ from mulebox.common.status import STAGES
 #     `brought_back` says a retired project came back and starts cold
 # 48: job slices (M16.14): a running job's activity says `boost_reach` (full, partial with
 #     `boost_outside`, best-effort); a boost that seems to do nothing is explained, not retried
-SCHEMA = 48
+# 49: Docker mirrors (M16.17): `mulebox mirrors` (list, add, remove, move, set, clear;
+#     `--project` for a project's own list, which goes first; --json) says and changes where jobs
+#     pull images from; an agent may change it on the user's word and says what it changed; a
+#     job's log says which source served each image; mirrors.invalid
+SCHEMA = 49
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

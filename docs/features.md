@@ -199,6 +199,21 @@ Use `mulebox gate on` to restore smart mode.
 - **`mulebox run -- <cmd>`** runs any command on the node; `--in <service>` runs it in a compose
   service, `--take <path>` brings a changed file, such as a lockfile, back to the dev machine.
 
+## Docker mirrors
+
+- **One list for every node.** Where jobs pull Docker images from, in order: Docker Hub
+  (`docker.io`) alone until you add a mirror, such as `mirror.example.com`. Put Hub first, a
+  mirror first, or leave Hub out where it is out of reach.
+- **A project's own.** A project may have a list of its own, which goes before the node's, for
+  a mirror only it needs.
+- **Changed by you or your agent**, with `mulebox mirrors` (`add`, `remove`, `move`, `set`,
+  `clear`, `--project`); every change is kept with who made it.
+- **Every pull mulebox makes for a job**: a compose project's images, the `FROM` images of its
+  builds, an isolated job's image. The job's log says which source served each, and the image
+  keeps its own name, so the project's files change nothing. Mirrors serve Docker Hub's images;
+  one of another registry comes from where its name says
+  ([design](design.md#docker-mirrors-m1617-the-owners-ask-2026-12-19)).
+
 ## GitHub Actions on the same machines
 
 - **Runners for your private repositories** (`mulebox runner register --repo <owner>/<repo>`), with

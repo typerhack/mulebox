@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.148.0 - 2026-12-19 - minor
+- Docker mirrors (M16.17, the owner's ask): one ordered list of image sources for every node (Docker Hub, `docker.io`, alone until changed) and optionally one per project, which goes first, kept on the coordinator with every change and who made it (coordinator/image_sources.py, schema 51); `mulebox mirrors` lists and changes them (add, remove, move, set, clear, `--project`, `--json`), for the owner and agents alike; a device from away may not
+- a claimed job carries its order (`image_sources`) when it is not Docker Hub alone; its script pulls each image it needs and the node lacks down that order, tags a mirror's copy with the job's own name, and says in the log which source served it: compose images, the `FROM` images of its builds (worker/dockerfile_from.py), an isolated job's image and the base of mulebox's own (worker/image_pull.py); a job from away only from public mirrors; with no mirror nothing changes
+- contract 49 and the skill: agents change mirrors on the user's word; docs: design.md, Docker mirrors; features.md, commands.md, agents.md; error `mirrors.invalid`
+
 ## 1.147.3 - 2026-12-19 - patch
 - a `jit` runner's round in a slot is removed once it ends (found in M16.14's last drill on the real node): its wrapper wrote `.mulebox-jit-done` only when its service started again, which a unit in a slot never does, so the folder, the slot and the grant stayed; the wrapper now writes it as the runner ends, and the worker counts a round whose service is gone with no job process as ended, which also clears a reboot's leftovers (runners/jit_files.py, jit_host.py); troubleshooting's entry
 - M16.14 done: a run on a `jit` runner, boosted by the owner, got 5.5 then 6.3 cores against 1.5 then 0.5 for an isolated job capped to one core

@@ -108,11 +108,13 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   runs `mulebox passed`, and the `if:` it was skipped on (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores them.
 - 49 -> 50: `workers.slices` (JSON), how a worker's job slices stand (common/slices_feature.py,
   M16.14); NULL until a worker reports it, and an older mulebox ignores it.
+- 50 -> 51: `image_sources` and `image_source_changes`, where jobs pull Docker images from
+  (coordinator/image_sources.py, M16.17). Only tables: an older mulebox ignores them.
 """
 
 import sqlite3
 
-from mulebox.coordinator import ci_steps, clients, gate_answers, retired
+from mulebox.coordinator import ci_steps, clients, gate_answers, image_source_tables, retired
 
 from mulebox.common.errors import MuleboxError
 
@@ -200,6 +202,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     47: ("ALTER TABLE gate_answers ADD COLUMN asked_by TEXT",),
     48: ci_steps.NEW_COLUMNS,
     49: ("ALTER TABLE workers ADD COLUMN slices TEXT",),
+    50: image_source_tables.TABLES,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (
