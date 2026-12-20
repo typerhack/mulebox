@@ -2,7 +2,7 @@
 // the owner's pick): what the gateway says (`GET /api/remote`, dashboard/remote_api.py) turned
 // into the route's links, the away block and the devices' trust. Times are Unix seconds.
 
-import { clockTime, day, dayTime, duration, plural } from "./format";
+import { day, dayTime, duration, plural } from "./format";
 import type { RemoteRoute } from "./route";
 
 export type DeviceState = "trusted" | "revoked" | "expired";
@@ -130,15 +130,6 @@ export function sortDevices(devices: Device[]): { trusted: Device[]; gone: Devic
     trusted: devices.filter((d) => d.state === "trusted").sort((a, b) => used(b) - used(a)),
     gone: devices.filter((d) => d.state !== "trusted").sort((a, b) => (b.revoked_at ?? b.trust_ends ?? 0) - (a.revoked_at ?? a.trust_ends ?? 0)),
   };
-}
-
-// What the Settings window's Remote access line says.
-export function railSays(route: RemoteRoute | null, body: RemoteBody | null): string {
-  if (route?.state === "away" || route?.state === "connecting") return route.until ? `Away until ${clockTime(route.until)}` : "Away mode on";
-  if (route?.state === "unreachable") return "Relay unreachable";
-  if (route?.state === "unknown") return "Status unknown";
-  if (body && !body.installed) return "Not set up";
-  return "Off";
 }
 
 // The settings history's rows for remote access: away mode on until a time, or off.

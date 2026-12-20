@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { awayWords, deviceLink, devicesSay, hostOf, noteOf, railSays, relayLink, remoteChanges, sortDevices, trustWords,
+import { awayWords, deviceLink, devicesSay, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
          type Device, type RemoteBody } from "./remote";
 import { activeCount, activeRows, idleFor } from "./remoteActive";
 import type { Job, QueueSnapshot } from "./types";
@@ -64,13 +64,6 @@ describe("a device's trust", () => {
 });
 
 describe("the rest", () => {
-  it("says the Settings window's line", () => {
-    expect(railSays(null, null)).toBe("Off");
-    expect(railSays(null, { installed: false, route: null })).toBe("Not set up");
-    expect(railSays({ state: "away", until: NOW }, null)).toMatch(/^Away until /);
-    expect(railSays({ state: "unreachable" }, null)).toBe("Relay unreachable");
-  });
-
   it("keeps only away mode's changes in the history", () => {
     const rows = remoteChanges([
       { id: "1", setting: "max_size", new: "9GB", by: null, at: NOW },

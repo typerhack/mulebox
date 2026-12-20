@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.154.1 - 2026-12-20 - patch
+- the Remote access page opens from the header's mark alone, shown while away mode is on; the Settings window's Remote access line is gone (the owner: a door in Settings was bad UX)
+
 ## 1.154.0 - 2026-12-20 - minor
 - the Remote access page (M27.10 part 1, the owner's picks: page B, header mark 1): at `#/remote`, opened from the Settings window; the route from the devices away through the relay to the node with away mode, Active now (each transfer through the relay and each idle session), and tabs Devices (trust, projects, revoke), Settings (read only, with the commands that change them) and Settings history (web/src/features/remote/, lib/remote.ts, remoteActive.ts, state/remote.ts)
 - the node serves it: `GET /api/remote` and `POST /api/remote/revoke|away-off`, read through the coordinator's request line to the gateway, whose audit log names "the owner on the dashboard"; only what lowers exposure is done from the page, with no code (dashboard/remote_api.py, gateway_admin.py `by`)
