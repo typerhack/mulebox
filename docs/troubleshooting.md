@@ -174,6 +174,16 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([agents.md, 1a](agents.md#1a-time-limits)).
 - **Who**: nobody.
 
+### `the log of job ... has expired` right after the job was sent
+- **Why**: before 1.150.6, `mulebox logs <job-id>` read the log, found nothing yet, then asked the
+  job's status; if the job wrote its first lines in between, the size it named read as a log the
+  node had removed. Seen through the relay, where the two requests are further apart.
+- **Confirm**: `mulebox status <job-id>` says the job is queued or running, and a moment later
+  `mulebox logs <job-id>` prints its lines.
+- **Fix**: upgrade the dev machine (`uv tool upgrade mulebox`); until then, `mulebox logs -f
+  <job-id>` or ask again. Only a finished job's log can have expired.
+- **Who**: you.
+
 ### `mulebox check related` always runs the full job, saying a lockfile or `package.json` changed
 - **Why**: the change is counted from the merge base with the default branch. When pull
   requests target another branch (such as `develop`), the branch differs from the default one in

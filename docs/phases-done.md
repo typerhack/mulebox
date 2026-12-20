@@ -2086,6 +2086,26 @@ workers. A phone app later needs its code from somewhere other than the relay.
       of checksums and attestations fetched and no binary; the gateway's x86_64 Linux binary
       downloaded afterwards matched its entry in the manifest.
 
+- [x] M27.14 Projects from away, picked by the owner (the user's decisions, 2026-12-07; design.md,
+      Decided, 3). At pairing, or later with its own command, mulebox lists the node's projects
+      (newest first, with when each last ran and from where) and the owner ticks the ones this
+      device may use from away: a checklist at a terminal, or the agent proposes a list with
+      `--json` and the owner confirms; one 2FA code confirms the whole list. A project not on it,
+      such as one started on vacation, is added from away with one code (the agent asks the user
+      for it once, `remote.code_needed`); once on the list it never asks again. Removing a
+      project needs no code. Done when: on the real node a device paired with two picked projects
+      runs one of them through the relay with no code, a third project is refused until one code
+      adds it, and its next job asks none.
+      Built 2026-12-09 (1.92.0), with tests (Rust, the client and the real programs end to end):
+      the gateway's `projects` request (adding asks the code, taking off none), `mulebox remote
+      projects` with the node's projects newest first and a checklist at a terminal, and from
+      away a submit off the list refused before any upload, or with `--code` the project added
+      once, the code never reaching the node. Open: the done-when on the real node.
+      Done 2026-12-20 (1.150.6) on the real node through the real relay, the owner giving the
+      codes: the list set to two scratch projects with one code; one of them ran from away with
+      no code (walled, 6 s); a third refused with `remote.code_needed` before any upload, then
+      added by one code with its job, and its next job asked none.
+
 ## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
 Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,
 slowly; 2.0.0 when no Python is left at running time, declared by the user. Why: memory-safe TLS
@@ -2138,6 +2158,24 @@ as the one it replaces. AGENTS.md's rules (file size, one job per module, tests)
       installed by the upgrader (M27.17) in place of the sudo step. The packages its text names
       (an APT repository, wheels holding the binary, a shell installer) were never in its
       done-when: they are in the parking lot.
+
+- [x] M28.8 macOS binaries built on Linux (the owner's ask, 2026-12-19: releases waited on
+      GitHub's Macs). Built 2026-12-19 (1.147.0), with tests:
+      cargo-zigbuild on ubuntu-24.04 by hashed pins, tools/macho_check.py reading each binary's
+      headers, ci.yml's rust-mac job, the Intel Mac dropped from CI, and tools/sign_release.py
+      running every Mac binary before signing. binaries.yml dispatched on the branch: all four
+      targets built and checked in about 2 minutes. Run 2026-12-19 on the dev Mac: the four arm64
+      binaries natively and the four Intel ones through Rosetta, their sha256 matching, each
+      ad-hoc signed by the linker and answering `--version` 1.147.0; the arm64 relay served on
+      the loopback (404 for a plain request and a wrong token, a state folder not mode 700
+      refused). Released 2026-12-19 as 1.147.1: sign_release.py ran every Mac binary of the
+      release here before signing; `setup pc` upgraded the node's gateway and mulebox-slices and
+      put the cross-built mulebox-link 1.147.1 on the dev Mac. Open: that link connecting through
+      the relay (away mode, the owner's code). Done when: a release built this way is signed on
+      the Mac and its gateway and link upgrade and connect.
+      Done 2026-12-20 (1.150.6): the cross-built, signed mulebox-link 1.150.5 on the dev Mac
+      carried check, run, logs, wait, cancel and fetch through the real relay to the node's
+      gateway 1.150.5.
 
 ## M29: The LAN on mulebox's own protocol (the user's decision, 2026-12-06)
 After M27 works away from home, beside M28.4 (the Rust coordinator). Asked of Sol and Fable; all

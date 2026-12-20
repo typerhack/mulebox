@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.6 - 2026-12-20 - patch
+- found through the real relay: `mulebox logs` right after `--detach` said the log had expired, as the status asked after an empty read named the first bytes the job wrote meanwhile; only a finished job's log is said expired now (client/report.py), with a troubleshooting entry
+- `remote.code_needed`'s fix named `mulebox remote pair` for every action that asks a code, adding a project included; it says one code for this one action, or the command run by the user at a terminal
+- `mulebox remote projects --add X --compose-on X` set only the compose projects, quietly; changing both at once is refused (one code each), and `--compose-on` for a project off the list says it is not usable from away yet and how to add it
+- done-whens seen on the real node through the real relay: M27.14 (two picked projects, a third added by one code, its next job asking none) and M28.8 (the Linux-built link carrying every job command); M27.7's long fetch over a slow line and M27.8 stage 2 with the owner's permission seen too
+
 ## 1.150.5 - 2026-12-20 - patch
 - the Docker mirrors pane offered every project that ever sent a job, retired drills included (130 on the real node), for giving a project its own list; it leaves retired projects out, as the Order window does (dashboard/mirrors_api.py)
 

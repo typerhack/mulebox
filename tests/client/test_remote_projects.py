@@ -135,3 +135,17 @@ def test_compose_from_away_is_turned_on_with_a_code_and_off_with_none(home, monk
                      "shop"]) == 0
     assert gateway.asked[3] == {"command": "projects", "name": "alice-laptop", "compose": []}
     assert "no project" in capsys.readouterr().err
+
+
+def test_compose_on_with_add_is_refused_and_one_off_the_list_is_named(home, monkeypatch, capsys):
+    from mulebox import cli
+
+    shown = {**listed(["example-app"]), "compose": []}
+    gateway = Gateway([shown, shown, {"ok": True, "compose": ["shop"]}])
+    monkeypatch.setattr(ssh, "run_remote", gateway.run_remote)
+    assert cli.main(["remote", "projects", "--device", "alice-laptop", "--add", "shop",
+                     "--compose-on", "shop", "--code", "111111"]) != 0
+    assert "one at a time" in capsys.readouterr().err and len(gateway.asked) == 1
+    assert cli.main(["remote", "projects", "--device", "alice-laptop", "--compose-on", "shop",
+                     "--code", "111111"]) == 0
+    assert "not on its list yet" in capsys.readouterr().err
