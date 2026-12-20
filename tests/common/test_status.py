@@ -85,3 +85,21 @@ def test_an_upgrades_step_ending_or_failing_redraws_its_card():
     failed = {**base, "upgrade_steps": [{"stage": "trial", "finished_at": 5.0, "exit_code": 1}]}
     marks = {fingerprint([job]) for job in (base, open_, ended, failed)}
     assert len(marks) == 4
+
+
+def test_a_transfer_through_the_relay_redraws_in_steps_and_counts_its_quiet():
+    from mulebox.common.view_marks import fingerprint, transfer_mark
+
+    row = {"kind": "delta", "state": "moving", "bytes": 786_000, "total": 2_000_000,
+           "resumes": 0, "quiet_s": 1.0}
+    assert transfer_mark(row) == ("delta", "moving", 19, 0, None)
+    assert transfer_mark({**row, "bytes": 790_000}) == transfer_mark(row)  # under a step
+    assert transfer_mark({**row, "bytes": 830_000}) != transfer_mark(row)
+    assert transfer_mark({**row, "quiet_s": 29}) == transfer_mark(row)
+    assert transfer_mark({**row, "quiet_s": 34})[-1] == 2
+    assert transfer_mark({**row, "quiet_s": 46})[-1] == 3
+    assert transfer_mark({**row, "state": "dropped", "quiet_s": 5})[-1] == 0
+    assert transfer_mark(None) is None
+    job = {"job_id": "job-1", "state": "uploading"}
+    assert fingerprint([job]) != fingerprint([{**job, "transfer": row}])
+    assert fingerprint([job]) != fingerprint([{**job, "via_relay": "alice-laptop"}])

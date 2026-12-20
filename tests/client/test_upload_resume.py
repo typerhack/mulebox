@@ -63,6 +63,29 @@ def test_a_gateway_from_before_resuming_gets_the_whole_file(snapshot):
     assert node.calls[-1][1] == "rpc-upload"
 
 
+def test_a_node_still_reading_the_dropped_stream_is_asked_again_not_sent_all(snapshot, capsys):
+    class Busy(Node):
+        busy = 2  # the node refuses twice while the old stream has not ended
+
+        def send_file_from(self, argv, path, offset, progress=None):
+            if offset == path.stat().st_size and self.busy:
+                self.calls.append(argv)
+                self.busy -= 1
+                raise RelayRefused("another stream is sending this job's upload now",
+                                   error_code="request.conflict")
+            return super().send_file_from(argv, path, offset, progress)
+
+    node = Busy(snapshot.read_bytes(), drops=[30_000])
+    waits = []
+    reply = upload_resume.send(node, "job-1", snapshot, "ab" * 32, sleep=waits.append)
+    assert reply.body == {"job_id": "job-1", "state": "queued"}
+    size = snapshot.stat().st_size
+    assert [int(argv[-1]) for argv in node.calls] == [0, size, size, size, 30_000]
+    assert waits == [2.0, 4.0, 8.0]
+    assert "still reads the stream that dropped" in capsys.readouterr().err
+    assert all(argv[1] != "rpc-upload" for argv in node.calls)
+
+
 def test_it_gives_up_after_too_many_drops(snapshot):
     node = Node(snapshot.read_bytes(), drops=list(range(1000, 100_000, 1000)))
     with pytest.raises(ssh.SSHUnavailable):

@@ -730,6 +730,25 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   <project>` does the same.
 - **Who**: the user gives the code; an agent asks once and reruns.
 
+### After a drop from away, the upload starts again with `sending the whole snapshot: "through the relay: another stream is sending this job's upload now"`
+- **Why**: before 1.153.1, when the link dropped mid-upload, the node could still be reading the
+  stream that dropped (through the relay it ends only when the gateway notices, which can take
+  longer than the 15 s the node waits), so it refused the resume, and the client sent the whole
+  snapshot again: many minutes on a slow line.
+- **Confirm**: the line above in the command's output after "the upload's connection dropped".
+- **Fix**: upgrade the dev machine to 1.153.1 or later: the client counts that refusal as a
+  drop, says "the node still reads the stream that dropped; asking again in N s", and goes on
+  where the node stands.
+- **Who**: the person who installs mulebox on the dev machine.
+
+### The dashboard shows an upload from away stuck at one figure while `mulebox status` moves
+- **Why**: before 1.153.1 the dashboard redrew its queue only when a job changed, and a
+  transfer's bytes were not counted as a change, so the sending line kept its first figure.
+- **Confirm**: `mulebox status <job>` gives a `transfer:` line with more bytes than the page.
+- **Fix**: upgrade the node to 1.153.1 or later; the page then redraws every 2% of the whole and
+  counts a quiet transfer's time on.
+- **Who**: the owner (`mulebox setup <node>`).
+
 ### A job sent from away fails to download or clone, and its log ends with `the proxy refused:`
 - **Why**: a job from away reaches public addresses only, through mulebox's proxy. A mirror or
   registry on the LAN, git over ssh, or a tool that ignores `HTTPS_PROXY` cannot work there.
