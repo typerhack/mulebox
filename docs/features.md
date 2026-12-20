@@ -353,6 +353,10 @@ From the CLI or the dashboard:
   60 s; if a service stops or the worker cannot reach its coordinator, the version before comes
   back with its services, and the upgrade says why. The version put back opens the store the newer
   one migrated (since 1.109.13), so the queue stays.
+- **Says when the node has no internet**: the node checks every 30 s whether it reaches Docker
+  Hub, PyPI, npm and GitHub. The dashboard's header shows a quiet cloud while it does, a red "No
+  internet" or an amber "Partly" when it does not, with each host in its panel and Check now;
+  `mulebox doctor` and `mulebox status` say it too, so a failed download is not taken for a bug.
 - **On your own machines**: jobs travel over ssh to machines you own, or through a relay on your
   own VPS; no cloud service, no port open to the internet.
 - **A key of its own**: `mulebox setup` gives the dev machine a key for mulebox alone, limited on

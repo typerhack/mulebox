@@ -107,7 +107,10 @@ from mulebox.common.status import STAGES
 #     `--project` for a project's own list, which goes first; --json) says and changes where jobs
 #     pull images from; an agent may change it on the user's word and says what it changed; a
 #     job's log says which source served each image; mirrors.invalid
-SCHEMA = 49
+# 50: whether the node reaches the internet (M33.16): `status <id>` has an `internet:` line
+#     (--json `internet`, a list of sentences) when its node does not reach it all, and
+#     `doctor` checks it; a download or pull failing then is the node's, not the code's
+SCHEMA = 50
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

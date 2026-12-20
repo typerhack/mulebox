@@ -632,6 +632,16 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   in a file in `/etc/NetworkManager/conf.d/`, then reload NetworkManager. New bridges then work.
 - **Who**: the user (root).
 
+### Downloads, image pulls and clones fail in every project at once (timed out, name not found)
+- **Why**: the node does not reach the internet, or not all of it (since 1.150.0 it checks Docker
+  Hub, PyPI, npm, GitHub and its first Docker mirror every 30 s). Not the projects' code.
+- **Confirm**: the dashboard's header shows a red "No internet" or an amber "Partly" mark, whose
+  panel names each host and how it answered; `mulebox doctor` warns `internet`, and `mulebox
+  status <job-id>` has an `internet:` line. Check now in the panel asks the node at once.
+- **Fix**: bring the node's network back, then send the jobs again. When only Docker Hub is out of
+  reach, add a mirror: `mulebox mirrors add <mirror> --project` or Settings, Docker mirrors.
+- **Who**: the user (the network); a mirror, the user or an agent on the user's word.
+
 ### npm, pnpm or `node` fail with `ETIMEDOUT` (`connect ETIMEDOUT`, often in `install:`) while `curl` reaches the same address
 - **Why**: connections take longer than Node's limit per address (250 ms), as over a VPN or a slow
   network; npm gives up after a few seconds. A node's setting, so it is under The node though the

@@ -74,7 +74,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 49. Keep it current, in every session, before
+This skill was written for contract schema 50. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -461,6 +461,13 @@ different versions, tell the user.
   pinned too; php and the rest come from the node or a compose service's image), and if that fails the error lists the versions the
   machine has. Use one only if it matches the project; otherwise
   tell the user why it failed.
+- A download or image pull fails (timed out, name not found, a registry out of reach): look for
+  an `internet:` line in `mulebox status <job-id>` (`internet` with `--json`), or run `mulebox
+  doctor`. Such a line says the node reaches no internet, or not all of it, since when and what
+  it tried: then the failure is the node's, not the code's. Do not change the code or send the
+  job again in a loop; tell the user, and send it again once `doctor` says the node reaches the
+  internet. When only Docker Hub is out of reach, propose a mirror (Docker images from a mirror,
+  above). No line means nothing is wrong with the node's internet, or nothing is known.
 - `command not found` (exit 127) for a tool such as `cargo`, `go` or `uv`, or doctor's `tools`
   warning: a job finds what the owner finds in a shell on the node, so the node lacks it. Do
   not install anything or add a work-around to the project: tell the user to install it on the
