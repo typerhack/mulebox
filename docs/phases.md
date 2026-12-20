@@ -507,8 +507,12 @@ from the skill alone.
       killed, and ended "done in 1m 12s"; a `fetch --json` gave its events and `transfers`, its
       file matching the node's sha256. The node's count built 2026-12-20 (1.152.0), with tests:
       coordinator/transfers.py, `transfer` in `status` and the queue, the client showing the
-      node's count during an upload (client/node_count.py). Open: the card and Active now
-      (mockups first), and the done-when.
+      node's count during an upload (client/node_count.py). Seen 2026-12-20 (1.152.1) through
+      the real relay: `status` said a 1 MB upload at 72% as it moved, and the client "all 1.0
+      MB handed to the link; the node has 655.4 KB" (1.152.0 counted only a megabyte at a time,
+      fixed). Mockups 2026-12-20 (1.152.2): design-system/m27/transfer-progress.html, options A
+      to C, Fable's pick A (a sending line with a meter under the waiting row's name). Open:
+      the owner's pick, the card and Active now, and the done-when.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.

@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: transfer progress through the relay (M27.21)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<style>
+/* Beside ../m33/mock.css. Every colour, size, space, corner and duration is a token of
+   ../tokens.css or derived from one; the only typed sizes are 1px hairlines and the width at
+   which the waiting list folds (640, as web/src does). */
+:root { --icon-l: calc(var(--icon) + var(--space-1)); --line: calc(var(--text-base) * 1.5); }
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+html.frame body { background: var(--surface-0); }
+.shot.bare { display: grid; gap: var(--app-gap); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-7) * 10)), 1fr)); gap: var(--app-gap); align-items: start; }
+.cap { font-size: var(--text-sm); color: var(--text-2); }
+.cap b { color: var(--text-1); font-weight: 600; }
+
+/* The waiting list as web/src/styles/order.css draws it: one grid for all rows with room,
+   folded under 640px of its own width (the figures drop under the name and say their column). */
+.wl { container-type: inline-size; min-width: 0; }
+.wl-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto; column-gap: var(--space-4); border-top: 1px solid var(--border); }
+.wl-grid > * { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border); min-width: 0; }
+.wl-grid > .wl-heads { padding: var(--space-1) 0; font-size: var(--text-xs); font-weight: 600; color: var(--text-2); }
+.wl-heads > :first-child { grid-column: 3; }
+.wl-pos { display: inline-grid; place-items: center; min-width: var(--space-5); height: var(--line); font: var(--text-sm)/1 var(--font-mono); color: var(--text-2); }
+.wl-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.wl-main .bit { align-self: center; }
+.wl-side { display: contents; }
+.wl-cell { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--line); font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.wl-cell b { color: var(--text-1); font-weight: 600; }
+.wl-ctl { justify-self: end; margin: calc(var(--space-1) * -1) 0; }
+.fold { display: none; }
+@container (max-width: 640px) {
+  .wl-grid { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-2); }
+  .wl-grid > .wl-heads { display: none; }
+  .wl-side { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+  .wl-grid > li { position: relative; }
+  .wl-main { padding-right: var(--ctl-touch); }
+  .wl-ctl { position: absolute; top: var(--space-1); right: 0; margin: 0; }
+  .fold { display: inline; }
+  .wl-side > .wide-only { display: none; }
+}
+
+/* A: the sending line, in the job's column where a row already says why it waits. */
+.send { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; padding-top: var(--hair);
+  font-size: var(--text-sm); color: var(--text-2); }
+.send b { color: var(--text-1); font-weight: 600; }
+.send .meter { flex: 1 1 calc(var(--space-7) * 3); min-width: calc(var(--space-7) * 2); max-width: calc(var(--space-7) * 5); }
+.send .lead { display: inline-flex; align-items: center; gap: var(--space-1); }
+.meter.stall > i { background: var(--status-warning); }
+.meter.big { height: var(--space-2); border-radius: var(--radius-s); }
+.meter.big > i { border-radius: var(--radius-s); }
+
+/* B: the meter in the "Starts in about" column. */
+.cellm { display: grid; min-width: calc(var(--space-7) * 3.5); font-size: var(--text-sm); color: var(--text-2); }
+.cellm .top { display: grid; grid-template-columns: minmax(0, 1fr) 4ch; gap: var(--space-2); align-items: center; min-height: var(--line); }
+.cellm .top b { color: var(--text-1); font-weight: 600; text-align: right; }
+.cellm .under { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.inl { display: inline-block; vertical-align: middle; width: calc(var(--space-7) * 3); max-width: 40%; margin: 0 var(--space-1); }
+@container (max-width: 640px) { .cellm { flex-basis: 100%; } }
+
+/* C: words only, as a row's reason line. */
+.say { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); padding-top: var(--hair); }
+.say b { color: var(--text-1); font-weight: 600; }
+.say svg { margin-top: var(--hair); }
+
+/* The job's page (web/src/features/job/JobPage.tsx): its head, then panels. */
+.jp { display: grid; gap: var(--space-2); min-width: 0; }
+.jp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.jp-head h4 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; overflow-wrap: anywhere; }
+.jp-head h4 span { font-weight: 400; color: var(--text-3); }
+.jp-head .st { font-size: var(--text-lg); font-weight: 600; }
+.jp-line { display: flex; align-items: flex-start; gap: var(--space-2); max-width: calc(var(--read) + 16ch); color: var(--text-2); }
+.jp-line > svg { margin-top: calc(var(--hair) + 1px); color: var(--text-1); }
+.jp-line > svg.c-warning { color: var(--status-warning); }
+.jp-line b { color: var(--text-1); font-weight: 600; }
+.jp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-7) * 2.5), 1fr)); gap: var(--space-2) var(--space-4); }
+.figs dt { font-size: var(--text-sm); color: var(--text-2); }
+.figs dd { font-size: var(--text-lg); font-weight: 600; }
+.figs dd.plain { font-size: var(--text-base); }
+.note-line { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.note-line svg { margin-top: var(--hair); }
+.note-line b { color: var(--text-1); font-weight: 600; }
+.files li { justify-content: space-between; font-size: var(--text-sm); }
+.fetch-row { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+
+/* C's page: the way the bytes travel, the device, the relay, the node, and the two links. */
+.route { display: grid; grid-template-columns: max-content minmax(var(--space-7), 1fr) max-content minmax(var(--space-7), 1fr) max-content; align-items: start; gap: var(--space-2); }
+.stop { display: grid; justify-items: center; gap: var(--space-1); font-size: var(--text-sm); text-align: center; }
+.stop .box { display: grid; place-items: center; width: var(--ctl); height: var(--ctl); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+.stop span { color: var(--text-2); font-size: var(--text-xs); }
+.leg { display: grid; justify-items: center; gap: var(--space-1); padding-top: calc(var(--ctl) / 2); font-size: var(--text-xs); color: var(--text-2); text-align: center; }
+.leg i { display: block; width: 100%; height: 1px; background: var(--border-strong); }
+.leg.quiet i { background: repeating-linear-gradient(90deg, var(--status-warning) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.leg.quiet span { color: var(--text-1); font-weight: 600; }
+.leg span { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* Part 3: where the relay mark stands. */
+.tip { display: inline-block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); background: var(--text-1); color: var(--surface-1); font-size: var(--text-sm); }
+.marks { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: center; }
+.marks dt { font-size: var(--text-sm); color: var(--text-2); }
+.marks dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+.tag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-s);
+  font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+@media (max-width: 520px) { .marks { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .marks dd { margin-bottom: var(--space-3); } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>Transfer progress through the relay</h1>
+      <p class="doc-lead">M27.21. Away from home, a dev machine sends a job's snapshot, or only its changed files, to the node through the relay, and later fetches the files the job kept. On a slow home line that takes minutes: a 3 MB fetch took 7. Today a job whose files are still arriving is a plain waiting row that says nothing about it. The node now counts every transfer (device, bytes of the whole, when it last moved, how often it resumed), so the dashboard can say it. Three options for the waiting row and for the job's page, then a small mark for a job that came through the relay.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a sending line with a meter</a> <span class="pick">Fable's pick</span><span class="what">One line under the job's name; a panel on its page.</span></li>
+    <li><a href="#b">B, a meter in the start column</a><span class="what">No extra line at all; one sentence under the page's title.</span></li>
+    <li><a href="#c">C, words only, and the route on the page</a><span class="what">A sentence in the row; the page draws device, relay and node.</span></li>
+    <li><a href="#mark">The relay mark</a> <span class="pick">Fable's pick: 1</span><span class="what">How a job says it came through the relay.</span></li>
+  </ul>
+  <p class="doc-lead">The same in all three. Sizes and rates are decimal (KB, MB), as everywhere. Speed and time left come from the last readings, so a transfer that just began says "speed not known yet" and never guesses. A resume is said plainly, with where it went on. After 30 s with no bytes the row's icon becomes the amber warning and says for how long; nothing is failed or cancelled by the page. Once all has arrived the row is an ordinary waiting row again, with its place in line. "Starts in about" counts the rest of the upload in. A fetch belongs to a finished job, so it shows on that job's page, never in the waiting list. The Remote access page's "Active now" (M27.10) lists the same transfers by device.</p>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A sending line with a meter</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">Under the job's name, where a waiting row already says why it waits: "Sending", a thin meter, the bytes of the whole, the speed and the time left. The columns keep their meaning. On the job's page a panel of its own with the same meter and four figures; on a finished job's page the same meter leads the Kept files panel while a device fetches them.</p></div>
+    <dl class="facts">
+      <dt>Stalled</dt><dd>The fill and the row's icon turn amber, the line leads with "No bytes for 34 s" and says it goes on from there, as the download meter on a running card does.</dd>
+      <dt>Why this one</dt><dd><b>A slow upload is a wait with a length, and a meter is how the dashboard already says that</b> (Progress, Down). It is one line, in the place for "why it waits", and it reads the same folded on a phone.</dd>
+      <dt>Cost</dt><dd>An uploading row is one line taller than a plain one, as a paused or held row is today.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The waiting list, with room</b><span>Five jobs still arriving or just arrived, between two ordinary rows.</span></div><div class="shot bare" data-screen="a-list"></div></figure>
+      <figure><div class="shot-cap"><b>The job's page while it uploads</b><span>Resumed and moving, and stalled.</span></div><div class="shot bare" data-screen="a-page"></div></figure>
+      <figure><div class="shot-cap"><b>A finished job's page while its files are fetched</b></div><div class="shot bare" data-screen="a-fetch"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="a-ph" data-h="1500"><figcaption><b>Phone, 390 px.</b> The row folds as today; the meter takes a line of its own.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>A meter in the start column</h3>
+      <p class="opt-idea">For a job that is still arriving, the upload is what decides its start, so the "Starts in about" cell shows it: a small meter with its share, and the time left under it. The row gets no extra line. Device, bytes and speed are in the tooltip and on the job's page, which says it all in one sentence under the title.</p></div>
+    <dl class="facts">
+      <dt>Stalled</dt><dd>The cell's meter turns amber and the words under it say "no bytes for 34 s".</dd>
+      <dt>Gain</dt><dd>The list keeps its height whatever is uploading; the page stays as short as today.</dd>
+      <dt>Cost</dt><dd>A share under a heading that promises a time. Bytes, speed and the device need a hover, which a phone does not have; a resume is only an icon. The design system asks for no facts squeezed into narrow columns.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The waiting list, with room</b></div><div class="shot bare" data-screen="b-list"></div></figure>
+      <figure><div class="shot-cap"><b>The job's page</b><span>Uploading, stalled, and a finished job being fetched.</span></div><div class="shot bare" data-screen="b-page"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="b-ph" data-h="1300"><figcaption><b>Phone, 390 px.</b> Folded, the meter is a line under the name after all.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>Words only, and the route on the page</h3>
+      <p class="opt-idea">The row says it as a sentence, like every other reason a job waits: "Sending from alice-laptop: 12.4 of 40.2 MB, 96 KB/s, about 4m 50s left." No bar in the list. The job's page draws the way the bytes travel, the device, the relay and the node, as the Remote access page does, so a stall can say which link went quiet.</p></div>
+    <dl class="facts">
+      <dt>Stalled</dt><dd>The sentence leads with "No bytes for 34 s". On the page the link the node cannot vouch for is drawn broken: its own link to the relay is up, so the quiet is on the device's side.</dd>
+      <dt>Gain</dt><dd>Nothing new in the list to learn; the page answers "where is it stuck?", which a meter cannot.</dd>
+      <dt>Cost</dt><dd>A sentence of four figures does not show movement at a glance, and several uploading rows read as a wall of text. The route is a second drawing of what Remote access already shows.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The waiting list, with room</b></div><div class="shot bare" data-screen="c-list"></div></figure>
+      <figure><div class="shot-cap"><b>The job's page</b><span>Uploading, stalled, and a finished job being fetched.</span></div><div class="shot bare" data-screen="c-page"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="c-ph" data-h="1500"><figcaption><b>Phone, 390 px.</b></figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="mark">
+    <div class="opt-head"><span class="opt-letter">3</span><h3>The relay mark</h3>
+      <p class="opt-idea">A quiet sign that a job came through the relay, kept after the upload: on its row, its card, in History and on its page. Two ways. The rows above use the first.</p></div>
+    <dl class="facts">
+      <dt>1, in the origin</dt><dd>The job's origin, which every row already has, swaps its laptop icon for the route icon and adds two words: "alice-laptop, via relay". On a card the icon stands alone and the words are its tooltip, as the design system has it for cards. <span class="pick">Fable's pick</span> <b>No new element; the fact sits where "from where" is already answered.</b></dd>
+      <dt>2, a tag</dt><dd>A small outlined tag "Via relay" after the name, the origin left as it is. Easier to spot in a long list; one more box on rows that already carry marks for boosts, pauses and kinds.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot bare" data-screen="mark"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="mark" data-h="420"><figcaption><b>Phone, 390 px.</b></figcaption></figure></div>
+    </div>
+  </section>
+
+  <div class="verdict">
+    <h2>Fable's picks <span class="pick">A, and mark 1</span></h2>
+    <ul>
+      <li><b>The waiting row: A.</b> One line with a meter, in the place a row already explains its wait. It shows movement at a glance, says a resume and a stall in words, and leaves the columns meaning what their headings say.</li>
+      <li><b>The job's page: A,</b> with one thing from C: when stalled, the panel's sentence says which side went quiet ("the node's own link to the relay is up"), without drawing the route again.</li>
+      <li><b>The relay mark: 1.</b> The origin with the route icon, words on rows and pages, the icon alone on a card.</li>
+    </ul>
+  </div>
+  <p class="foot">Drawn with the tokens of ../tokens.css and the page furniture of ../m33. Names, sizes and times are examples.</p>
+</div>
+
+<script src="../m33/mock.js"></script>
+<script>
+Object.assign(ICONS, {
+  "upload": "<path d='M12 3v12'/><path d='m17 8-5-5-5 5'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>",
+  "download": "<path d='M12 15V3'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/>",
+  "route": "<circle cx='6' cy='19' r='3'/><path d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/><circle cx='18' cy='5' r='3'/>",
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "list-filter": "<path d='M2 5h20'/><path d='M6 12h12'/><path d='M9 19h6'/>",
+  "file": "<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/><path d='M14 2v5a1 1 0 0 0 1 1h5'/>",
+});
+
+const KINDS = { full: ["shield-check", "Full gate"], related: ["list-filter", "Related"], plain: ["play", "Ordinary"] };
+const DEV = "alice-laptop";
+const origin = `<span class="bit" title="Sent from ${DEV} through the relay">${ic("route", "s")}${DEV}, via relay</span>`;
+const home = bit("laptop", "alice-dev");
+
+// The rows of one line: two ordinary ones around the five states of a transfer.
+const ROWS = [
+  { pos: 1, p: "example-web", j: "build", br: "main", kind: "plain", start: "about 1m", usual: "4m 10s", waited: "3m 02s", home: true },
+  { t: "moving", p: "example-app", j: "test", br: "fix/login-form", kind: "full", word: "Sending", got: "12.4", total: "40.2 MB", pct: 31, speed: "96 KB/s", left: "4m 50s",
+    start: "about 5m", usual: "6m", waited: "2m 10s" },
+  { t: "started", p: "example-api", j: "lint", br: "main", kind: "related", word: "Sending changed files", got: "0", total: "2.1 MB", pct: 0,
+    start: "not known yet", usual: "45s", waited: "2s" },
+  { t: "resumed", p: "example-app", j: "build", br: "fix/login-form", kind: "plain", word: "Sending", got: "21.6", total: "40.2 MB", pct: 54, speed: "110 KB/s", left: "2m 49s", from: "18.0 MB",
+    start: "about 6m", usual: "3m 30s", waited: "5m 41s" },
+  { t: "stalled", p: "example-web", j: "e2e", br: "nav-redesign", kind: "full", word: "Sending", got: "9.1", total: "64.0 MB", pct: 14, quiet: "34 s",
+    start: "not known", usual: "11m", waited: "4m 18s" },
+  { t: "done", pos: 2, p: "example-api", j: "test", br: "main", kind: "related", total: "2.1 MB", took: "38s", start: "about 3m", usual: "2m 20s", waited: "1m 05s" },
+  { pos: 3, p: "example-web", j: "lint", br: "nav-redesign", kind: "related", start: "about 7m", usual: "50s", waited: "22s", home: true },
+];
+const meterEl = (s, cls = "") => `<span class="meter ${cls} ${s.t === "stalled" ? "stall" : ""}" style="--v:${s.pct}%" role="img" aria-label="${s.pct}% arrived"><i></i></span>`;
+const resumeBit = (s) => bit("rotate-cw", `resumed after a drop, from ${s.from}`);
+
+const LINES = {
+  a: (s) => ({
+    moving: `<span class="send"><b>${s.word}</b>${meterEl(s)}<span class="num t1">${s.got} of ${s.total}</span><span class="num">${s.speed}</span><span class="num">about ${s.left} left</span></span>`,
+    started: `<span class="send"><b>${s.word}</b>${meterEl(s)}<span class="num t1">${s.got} of ${s.total}</span><span>just started, speed not known yet</span></span>`,
+    resumed: `<span class="send"><b>${s.word}</b>${meterEl(s)}<span class="num t1">${s.got} of ${s.total}</span><span class="num">${s.speed}</span><span class="num">about ${s.left} left</span>${resumeBit(s)}</span>`,
+    stalled: `<span class="send"><b>No bytes for ${s.quiet}</b>${meterEl(s)}<span class="num t1">${s.got} of ${s.total}</span><span>goes on from there when ${DEV} is back</span></span>`,
+    done: `<span class="send"><span class="lead">${ic("check", "s t1")}<b>Sent</b></span><span class="num">${s.total} in ${s.took}</span><span>waiting for a slot</span></span>`,
+  })[s.t],
+  b: () => "",
+  c: (s) => `<span class="say">${s.t === "done" ? ic("check", "s") : s.t === "resumed" ? ic("rotate-cw", "s") : ""}<span>${({
+    moving: `Sending from ${DEV}: <b class="num">${s.got} of ${s.total}</b>, ${s.speed}, about ${s.left} left.`,
+    started: `Sending changed files from ${DEV}: <b class="num">${s.got} of ${s.total}</b>, just started, speed not known yet.`,
+    resumed: `Sending from ${DEV}: <b class="num">${s.got} of ${s.total}</b>, ${s.speed}, about ${s.left} left. Resumed after a drop, from ${s.from}.`,
+    stalled: `<b>No bytes for ${s.quiet}.</b> ${s.got} of ${s.total} arrived from ${DEV}; it goes on from there when the device is back.`,
+    done: `<b>Sent</b> ${s.total} in ${s.took}, waiting for a slot.`,
+  })[s.t]}</span></span>`,
+};
+
+// B's cell: the meter where the start would be, while the job is still arriving.
+function startCell(opt, s) {
+  const moving = s.t && s.t !== "done";
+  if (opt !== "b" || !moving) {
+    return `<span class="wl-cell"><span class="fold">starts in</span><b class="num">${s.start}</b></span>`;
+  }
+  const under = { moving: `${s.left} left`, started: "just started", resumed: `${ic("rotate-cw", "s")}${s.left} left`, stalled: `no bytes for ${s.quiet}` }[s.t];
+  const tip = `${s.word} from ${DEV}: ${s.got} of ${s.total}${s.speed ? `, ${s.speed}` : ""}${s.from ? `, resumed after a drop from ${s.from}` : ""}`;
+  return `<span class="cellm" title="${tip}"><span class="top">${meterEl(s)}<b class="num">${s.pct}%</b></span><span class="under num"><span class="fold">sent,</span>${under}</span></span>`;
+}
+
+function row(opt, s) {
+  const moving = s.t && s.t !== "done";
+  const pos = moving
+    ? `<span class="wl-pos" role="img" aria-label="${s.t === "stalled" ? "No bytes arriving" : "Its files are arriving"}" title="${s.t === "stalled" ? "No bytes arriving" : "Its files are arriving"}">${
+        ic(s.t === "stalled" ? "triangle-alert" : "upload", `s status ${s.t === "stalled" ? "c-warning" : "c-ink"}`)}</span>`
+    : `<span class="wl-pos num" aria-label="Position ${s.pos}">${s.pos}</span>`;
+  const [kIcon, kWord] = KINDS[s.kind];
+  return `<li>${pos}
+    <div class="wl-main">${jobName(s.p, s.j)}${branch(s.br)}${s.home ? home : origin}${s.t ? LINES[opt](s) : ""}</div>
+    <div class="wl-side">
+      <span class="wl-cell">${ic(kIcon, "s")}${kWord}</span>
+      ${startCell(opt, s)}
+      <span class="wl-cell"><span class="fold">usually</span><b class="num">${s.usual}</b></span>
+      <span class="wl-cell wide-only"><span class="num">${s.waited}</span></span>
+      <span class="wl-ctl">${dots(`${s.p} / ${s.j}`)}</span>
+    </div></li>`;
+}
+const list = (opt) => panel("Jobs", "list", "", `
+  <div class="lane-top"><strong>build-1</strong><span class="note num">2 running, 7 waiting</span></div>
+  <div class="wl"><ol class="wl-grid"><li class="wl-heads" aria-hidden="true"><span>Kind</span><span>Starts in about</span><span>Usually runs</span><span>Waited</span><span></span></li>
+    ${ROWS.map((s) => row(opt, s)).join("")}</ol></div>`, { strong: true });
+
+// The job's page: its head as today, then what each option adds.
+const S = Object.fromEntries(ROWS.filter((r) => r.t).map((r) => [r.t, r]));
+const crumb = `<p class="row tight sm t2">${ic("arrow-left", "s")}<a class="link" href="#">Queue</a></p>`;
+const head = (s, state) => `<div class="jp-head">${state === "passed" ? ic("circle-check", "l status c-passed") : ic(s.t === "stalled" ? "triangle-alert" : "upload", `l status ${s.t === "stalled" ? "c-warning" : "c-ink"}`)}
+  <h4>${s.p} <span>/</span> ${s.j}</h4><span class="st">${state === "passed" ? "Passed" : "Arriving"}</span></div>`;
+const meta = (s, tail) => `<p class="jp-meta">${branch(s.br)}<code>7f3a</code>${origin}${bit("server", "build-1")}<span class="num">${tail}</span></p>`;
+const DONE = { p: "example-app", j: "test", br: "fix/login-form" };
+const FETCH = { pct: 40, got: "1.2", total: "3.0 MB", speed: "7 KB/s", left: "4m 20s" };
+const FILES = [["playwright-report.zip", "2.4 MB"], ["coverage/lcov.info", "512 KB"], ["junit.xml", "88 KB"]];
+const fileRows = `<ul class="rows files">${FILES.map(([n, z]) => `<li><span class="row tight">${ic("file", "s t2")}<code>${n}</code></span><span class="num t2">${z}</span></li>`).join("")}</ul>`;
+const filesPanel = (lead) => panel("Kept files", "package", "3 files, 3.0 MB, kept until 27 Dec", `${lead}${fileRows}`);
+
+const figs = (pairs) => `<dl class="figs">${pairs.map(([k, v, plain]) => `<div><dt>${k}</dt><dd class="num ${plain ? "plain" : ""}">${v}</dd></div>`).join("")}</dl>`;
+const sendPanelA = (s) => panel(`Sending to build-1`, "upload", `from ${DEV}, through the relay`, s.t === "stalled"
+  ? `${meterEl(s, "big")}${figs([["Arrived", `${s.got} of ${s.total}`], ["Speed", "none"], ["Time left", "not known"], ["Starts in about", "not known"]])}
+     <p class="note-line">${ic("triangle-alert", "s status c-warning")}<span><b>No bytes for ${s.quiet}.</b> The node's own link to the relay is up, so the quiet is on ${DEV}'s side. Nothing is lost: it goes on from ${s.got} MB when the device is back.</span></p>`
+  : `${meterEl(s, "big")}${figs([["Arrived", `${s.got} of ${s.total}`], ["Speed", s.speed], ["Time left", `about ${s.left}`], ["Starts in about", s.start.replace("about ", "")]])}
+     <p class="note-line">${ic("rotate-cw", "s")}<span><b>Resumed once.</b> The connection dropped at ${s.from}; it went on from there 12 s later, with nothing sent twice.</span></p>`, { cls: "s3" });
+const fetchLeadA = `<div class="fetch-row"><p class="row tight sm"><span class="row tight">${ic("download", "s")}<b class="b">${DEV} is fetching them</b></span><span class="num t2 end">${FETCH.got} of ${FETCH.total}, ${FETCH.speed}, about ${FETCH.left} left</span></p>
+  <span class="meter big" style="--v:${FETCH.pct}%" role="img" aria-label="${FETCH.pct}% fetched"><i></i></span></div>`;
+
+const lineB = (s) => `<p class="jp-line">${ic(s.t === "stalled" ? "triangle-alert" : "upload", s.t === "stalled" ? "status c-warning" : "")}<span>${s.t === "stalled"
+  ? `<b>No bytes for ${s.quiet}.</b> ${s.got} of ${s.total} arrived from ${DEV} ${meterEl(s, "inl")} <span class="num">${s.pct}%</span>. It goes on from there when the device is back.`
+  : `<b>Sending from ${DEV}:</b> <span class="num">${s.got} of ${s.total}</span> ${meterEl(s, "inl")} <span class="num">${s.pct}%, ${s.speed}, about ${s.left} left</span>. Resumed after a drop, from ${s.from}.`}</span></p>`;
+const fetchLineB = `<p class="jp-line">${ic("download")}<span><b>${DEV} is fetching its kept files:</b> <span class="num">${FETCH.got} of ${FETCH.total}</span> <span class="meter inl" style="--v:${FETCH.pct}%"><i></i></span> <span class="num">${FETCH.pct}%, ${FETCH.speed}, about ${FETCH.left} left</span>.</span></p>`;
+
+const stop = (icon, name, sub) => `<div class="stop"><span class="box">${ic(icon)}</span><b class="b">${name}</b><span>${sub}</span></div>`;
+const leg = (word, quiet) => `<div class="leg ${quiet ? "quiet" : ""}"><i></i><span>${quiet ? ic("triangle-alert", "s status c-warning") : ""}${word}</span></div>`;
+const routeC = (s, { fetch } = {}) => {
+  const quiet = s.t === "stalled";
+  const sum = fetch
+    ? `<p class="note-line">${ic("download", "s")}<span><b class="num">${FETCH.got} of ${FETCH.total}</b> fetched by ${DEV}, ${FETCH.speed}, about ${FETCH.left} left.</span></p>`
+    : quiet
+      ? `<p class="note-line">${ic("triangle-alert", "s status c-warning")}<span><b>No bytes for ${s.quiet}.</b> <span class="num">${s.got} of ${s.total}</span> arrived. The link from the relay to build-1 is up; the quiet is between ${DEV} and the relay. It goes on from there when the device is back.</span></p>`
+      : `<p class="note-line">${ic("upload", "s")}<span><b class="num">${s.got} of ${s.total}</b> arrived, ${s.speed}, about ${s.left} left. Resumed after a drop, from ${s.from}.</span></p>`;
+  return panel(fetch ? "Fetching the kept files" : "Sending to build-1", "route", fetch ? "node to device" : "device to node", `
+    <div class="route" role="img" aria-label="${DEV}, the relay, build-1">${stop("laptop", DEV, "away")}${leg(quiet ? `quiet ${s.quiet}` : "up", quiet)}${stop("globe", "relay", "moves bytes only")}${leg("up")}${stop("server", "build-1", "at home")}</div>
+    <span class="meter big ${quiet ? "stall" : ""}" style="--v:${fetch ? FETCH.pct : s.pct}%"><i></i></span>${sum}`, { cls: "s3" });
+};
+
+const page = (s, body, tail = "sent 2m 10s ago") => `<div class="jp">${crumb}${head(s)}${body.line ?? ""}${meta(s, tail)}${body.panel ?? ""}</div>`;
+const donePage = (body) => `<div class="jp">${crumb}${head(DONE, "passed")}${body.line ?? ""}${meta(DONE, "ended 14:12, took 5m 48s")}${body.panel ?? ""}</div>`;
+
+const markScreen = () => panel("Where the mark stands", "route", "", `<dl class="marks">
+  <dt>1, a waiting row</dt><dd>${jobName("example-app", "test")}${branch("fix/login-form")}${origin}</dd>
+  <dt>1, a running card</dt><dd>${jobName("example-app", "test")}${branch("fix/login-form")}<span class="bit" role="img" aria-label="Sent from ${DEV} through the relay" title="Sent from ${DEV} through the relay">${ic("route", "s")}</span><span class="tip">Sent from ${DEV} through the relay</span></dd>
+  <dt>1, History and the page</dt><dd>${ic("circle-check", "s status c-passed")}${jobName("example-app", "test")}${origin}<span class="sm t2 num">took 5m 48s</span></dd>
+  <dt>2, a waiting row</dt><dd>${jobName("example-app", "test")}<span class="tag">${ic("route", "s")}Via relay</span>${branch("fix/login-form")}${bit("laptop", DEV)}</dd>
+  <dt>2, a running card</dt><dd>${jobName("example-app", "test")}<span class="tag">${ic("route", "s")}Via relay</span>${branch("fix/login-form")}</dd>
+</dl>`);
+
+const wrap = (phone, html) => (phone ? `<main class="main">${html}</main>` : html);
+const cap = (t) => `<p class="cap"><b>${t}</b></p>`;
+const SCREENS = {
+  "a-list": () => list("a"),
+  "a-page": () => `<div class="two">${page(S.resumed, { panel: sendPanelA(S.resumed) }, "sent 5m 41s ago")}${page(S.stalled, { panel: sendPanelA(S.stalled) }, "sent 4m 18s ago")}</div>`,
+  "a-fetch": () => donePage({ panel: filesPanel(fetchLeadA) }),
+  "a-ph": (p) => wrap(p, `${list("a")}${cap("The job's page, stalled")}${page(S.stalled, { panel: sendPanelA(S.stalled) }, "sent 4m 18s ago")}${cap("A finished job, being fetched")}${donePage({ panel: filesPanel(fetchLeadA) })}`),
+  "b-list": () => list("b"),
+  "b-page": () => `<div class="two">${page(S.resumed, { line: lineB(S.resumed) }, "sent 5m 41s ago")}${page(S.stalled, { line: lineB(S.stalled) }, "sent 4m 18s ago")}</div>${donePage({ line: fetchLineB, panel: filesPanel("") })}`,
+  "b-ph": (p) => wrap(p, `${list("b")}${cap("The job's page, stalled")}${page(S.stalled, { line: lineB(S.stalled) }, "sent 4m 18s ago")}${cap("A finished job, being fetched")}${donePage({ line: fetchLineB })}`),
+  "c-list": () => list("c"),
+  "c-page": () => `<div class="two">${page(S.resumed, { panel: routeC(S.resumed) }, "sent 5m 41s ago")}${page(S.stalled, { panel: routeC(S.stalled) }, "sent 4m 18s ago")}</div><div class="two">${donePage({ panel: routeC({}, { fetch: true }) })}<span></span></div>`,
+  "c-ph": (p) => wrap(p, `${list("c")}${cap("The job's page, stalled")}${page(S.stalled, { panel: routeC(S.stalled) }, "sent 4m 18s ago")}`),
+  "mark": (p) => wrap(p, markScreen()),
+};
+Mock.start(SCREENS);
+
+// A phone frame tells the page how tall it is, so no frame cuts or pads its screen.
+if (document.documentElement.classList.contains("frame")) {
+  const tell = () => parent.postMessage({ mock: new URLSearchParams(location.search).get("s"), h: document.body.scrollHeight }, "*");
+  tell();
+  document.fonts?.ready.then(tell);
+  addEventListener("load", tell);
+} else {
+  addEventListener("message", (e) => {
+    if (!e.data?.mock) return;
+    document.querySelectorAll(`[data-phone="${e.data.mock}"] iframe`).forEach((f) => { f.height = e.data.h; });
+  });
+}
+</script>
+</body>
+</html>
