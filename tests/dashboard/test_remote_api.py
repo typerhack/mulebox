@@ -23,7 +23,11 @@ def gateway(monkeypatch):
                "away_status": {"ok": True, "away": True, "until": NOW + 3600, "set_by": "the owner",
                                "relay": {"url": "wss://m.example.com", "set_at": NOW - 9}, "token": "never shown",
                                "limits": {"sessions": 8}, "service": SERVICE},
-               "revoke": {"ok": True, "revoked": "alice-laptop"}, "away_off": {"ok": True, "away": False}}
+               "revoke": {"ok": True, "revoked": "alice-laptop"}, "away_off": {"ok": True, "away": False},
+               "audit": {"ok": True, "entries": [{"at": NOW - 5, "event": "revoked", "log": "pairing"}],
+                         "more": True},
+               "limits": {"ok": True, "limits": {"uploads": 3}},
+               "projects": {"ok": True, "device": "alice-laptop", "projects": ["example-app"]}}
 
     def fake(command, **body):
         asked.append((command, body))
@@ -113,3 +117,55 @@ def test_the_machines_panel_carries_the_route_for_the_header(store, staging):
     away = DashboardData(store, staging, route=lambda: {"state": "away", "until": NOW + 60}).machines(NOW)
     assert away["route"] == {"state": "away", "until": NOW + 60}
     assert fingerprint(quiet) != fingerprint(away)
+
+
+def test_the_audit_log_is_read_through_the_gateway_in_pages(gateway, call):
+    async def go(client):
+        first = await (await client.get("/api/remote/audit")).json()
+        earlier = await (await client.get(f"/api/remote/audit?before={NOW - 5}")).json()
+        wrong = (await client.get("/api/remote/audit?before=soon")).status
+        return first, earlier, wrong
+    first, earlier, wrong = call(go)
+    assert first == {"entries": [{"at": NOW - 5, "event": "revoked", "log": "pairing"}], "more": True}
+    assert earlier["more"] is True and wrong == 400
+    assert gateway[1] == [("audit", {"limit": 100}), ("audit", {"limit": 100, "before": int(NOW - 5)})]
+
+
+def test_the_page_lists_the_node_s_projects_a_device_may_be_given(gateway, call, run_job):
+    run_job(project="example-app")
+
+    async def go(client):
+        return await (await client.get("/api/remote")).json()
+    known = call(go)["known"]
+    assert [k["name"] for k in known] == ["example-app"]
+
+
+def test_a_limit_or_project_change_passes_the_code_and_the_gateway_decides(gateway, lan):
+    status, body, _ = post(lan, "/api/remote/limits", {"set": {"uploads": 3}, "code": "123456"})
+    assert status == 200 and body["limits"] == {"uploads": 3}
+    status, _, _ = post(lan, "/api/remote/projects", {"name": "alice-laptop", "set": ["example-app"]})
+    assert status == 200
+    status, _, _ = post(lan, "/api/remote/projects", {"name": "alice-laptop", "compose": ["example-app"],
+                                                       "code": "654321"})
+    assert gateway[1] == [("limits", {"set": {"uploads": 3}, "code": "123456"}),
+                          ("projects", {"name": "alice-laptop", "set": ["example-app"]}),
+                          ("projects", {"name": "alice-laptop", "compose": ["example-app"], "code": "654321"})]
+
+
+def test_a_refused_code_comes_back_in_the_gateway_s_words(gateway, lan):
+    gateway[0]["limits"] = {"ok": False, "error": "remote.code_needed", "message": "raising a limit needs a code"}
+    status, body, _ = post(lan, "/api/remote/limits", {"set": {"uploads": 9}})
+    assert status == 409 and "needs a code" in body
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/remote/limits", {"set": {"rockets": 1}}),
+    ("/api/remote/limits", {"set": {"uploads": -1}}),
+    ("/api/remote/limits", {"set": {"uploads": 3}, "code": "12ab56"}),
+    ("/api/remote/projects", {"name": "alice-laptop"}),
+    ("/api/remote/projects", {"name": "alice-laptop", "set": [" padded"]}),
+    ("/api/remote/projects", {"name": "alice-laptop", "set": [], "compose": []}),
+])
+def test_a_change_that_is_not_one_is_refused_before_the_gateway(gateway, lan, path, body):
+    status, _, _ = post(lan, path, body)
+    assert status == 400 and gateway[1] == []

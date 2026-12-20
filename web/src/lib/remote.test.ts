@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { awayWords, deviceLink, devicesSay, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
          type Device, type RemoteBody } from "./remote";
-import { activeCount, activeRows, idleFor } from "./remoteActive";
+import { activeCount, activeRows, idleFor, logsLive } from "./remoteActive";
 import type { Job, QueueSnapshot } from "./types";
 
 const NOW = 1_800_000_000;
@@ -83,5 +83,17 @@ describe("the rest", () => {
     expect(activeCount(rows)).toBe("2 devices, 1 transfer");
     expect(idleFor(NOW - 185, NOW)).toBe("for 3m 05s, nothing moving");
     expect(idleFor(null, NOW)).toBe("nothing moving");
+  });
+
+  it("shows a device following logs in place of its idle row, beside its transfers", () => {
+    const moving = { kind: "upload", device: "alice-laptop", bytes: 10, total: 100, bytes_s: 5, state: "moving" } as const;
+    const snapshot = { now: NOW, running: [], recent: [], queued: [{ job_id: "j1", state: "uploading", transfer: moving } as Job] } as QueueSnapshot;
+    const sessions = [{ device: "alice-laptop" }, { device: "alice-mini" }, { device: "alice-desktop" }];
+    const held = [{ device: "alice-laptop", uploads: 1, watches: 1 }, { device: "alice-mini", uploads: 0, watches: 3 }, { device: "alice-desktop", uploads: 0, watches: 0 }];
+    const rows = activeRows(snapshot, body({ service: { running: true, at: NOW, connected: true, sessions, held } }));
+    expect(rows.map((r) => [r.kind, r.device])).toEqual([
+      ["transfer", "alice-laptop"], ["watching", "alice-laptop"], ["watching", "alice-mini"], ["idle", "alice-desktop"]]);
+    expect(logsLive(1)).toBe("1 log live");
+    expect(logsLive(3)).toBe("3 logs live");
   });
 });

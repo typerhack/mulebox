@@ -1,17 +1,28 @@
 // "Active now" on the Remote access page (M27.10, page B): one row per transfer through the relay
 // (the device, what it does, its project and job, the meter with the bytes of the whole, speed and
-// time left), then "Connected, idle" for each connected device with nothing moving.
+// time left), "Following a log" for a device watching jobs live, then "Connected, idle" for each
+// connected device with nothing moving.
 
-import { Download, Plug, Radio, TriangleAlert, Upload } from "lucide-react";
+import { Download, Plug, Radio, ScrollText, TriangleAlert, Upload } from "lucide-react";
 
 import { jobHref, shortId } from "../../lib/format";
-import { activeCount, activeRows, doingOf, idleFor, type ActiveRow } from "../../lib/remoteActive";
+import { activeCount, activeRows, doingOf, idleFor, logsLive, type ActiveRow } from "../../lib/remoteActive";
 import { relayLink, type RemoteBody } from "../../lib/remote";
 import { useQueue } from "../../state/live";
 import { cx } from "../../ui/cx";
 import { Resumed, TransferMeter } from "../jobs/SendLine";
 
 function Row({ row, now }: { row: ActiveRow; now: number }) {
+  if (row.kind === "watching") {
+    return (
+      <li className="rl-row rl-xfer">
+        <b className="truncate font-semibold">{row.device}</b>
+        <span className="inline-flex items-center gap-2 font-medium"><ScrollText aria-hidden className="size-icon" />Following a log</span>
+        <span className="rl-span num text-sm text-ink-2">{logsLive(row.logs)}</span>
+        <span />
+      </li>
+    );
+  }
   if (row.kind === "idle") {
     return (
       <li className="rl-row rl-xfer">
@@ -63,7 +74,7 @@ export function ActiveNow({ body, now }: { body: RemoteBody; now: number }) {
         {!none && <span className="num text-sm text-ink-2">{activeCount(rows)}</span>}
       </div>
       {none ? <p className="py-2 text-sm text-ink-2">{none}</p>
-        : <ul className="rl">{rows.map((row) => <Row key={row.kind === "idle" ? `idle-${row.device}` : row.job.job_id} row={row} now={now} />)}</ul>}
+        : <ul className="rl">{rows.map((row) => <Row key={row.kind === "transfer" ? row.job.job_id : `${row.kind}-${row.device}`} row={row} now={now} />)}</ul>}
     </section>
   );
 }

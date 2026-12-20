@@ -1,14 +1,14 @@
-// The Settings tab of the Remote access page (M27.10, part 1: read only): the limits for each
-// device, away mode's rules and device trust, each with the command that changes it on the node
-// (coordinator/gateway_admin.py, `mulebox remote-gateway limits`; `mulebox away` on a dev machine).
-// Raising a limit asks a code from the authenticator app; lowering asks none.
+// The Settings tab of the Remote access page (M27.10): the limits for each device, changed here
+// (LimitsCard: raising asks a code from the authenticator app, lowering none), then away mode's
+// rules and device trust, read only with the command that changes them (`mulebox away` on a dev
+// machine: turning it on also switches the relay on the VPS, which the node cannot reach).
 
-import { KeyRound, SlidersHorizontal, Timer } from "lucide-react";
+import { KeyRound, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { bytes } from "../../lib/format";
-import type { Limits, RemoteBody } from "../../lib/remote";
+import type { RemoteBody } from "../../lib/remote";
 import { Command } from "./Command";
+import { LimitsCard } from "./LimitsCard";
 
 const Line = ({ name, children }: { name: string; children: ReactNode }) => (
   <p className="rs-line"><span className="text-ink-2">{name}</span><span className="num font-medium">{children}</span></p>
@@ -25,29 +25,15 @@ function Card({ icon, title, says, children, how }: { icon: ReactNode; title: st
   );
 }
 
-export function RemoteSettings({ body }: { body: RemoteBody }) {
-  const limits: Limits | null = body.limits ?? null;
+export function RemoteSettings({ body, can }: { body: RemoteBody; can: boolean }) {
   return (
     <div className="rs-grid">
-      <Card icon={<SlidersHorizontal aria-hidden className="size-icon" />} title="Limits, for each device"
-        says="What one device may hold at once from away."
-        how={<>
-          <p>Changed on the node; a higher number asks a code, a lower one none:</p>
-          <Command text="mulebox remote-gateway limits --uploads 2" />
-          <p>Also <code className="font-mono whitespace-nowrap">--sessions</code>, <code className="font-mono whitespace-nowrap">--upload-bytes</code>, <code className="font-mono whitespace-nowrap">--queued-jobs</code> and <code className="font-mono whitespace-nowrap">--watches</code>.</p>
-        </>}>
-        {limits ? <>
-          <Line name="Sessions">{limits.sessions}</Line>
-          <Line name="Uploads at once">{limits.uploads}</Line>
-          <Line name="Size of one upload">{bytes(limits.upload_bytes)}</Line>
-          <Line name="Jobs waiting in line">{limits.queued_jobs}</Line>
-          <Line name="Logs followed">{limits.watches}</Line>
-        </> : <p className="text-sm">The gateway did not say its limits.</p>}
-      </Card>
+      <LimitsCard limits={body.limits ?? null} can={can} />
       <Card icon={<Timer aria-hidden className="size-icon" />} title="Away mode" says="How long the way in stays open. It always ends by itself."
         how={<>
           <p>Turned on from a dev machine at home, with a code; off from anywhere, with none:</p>
           <Command text="mulebox away on --for 12h" />
+          <p>It stays a command: it also switches on the relay on the VPS, which the node cannot reach.</p>
         </>}>
         <Line name="When no length is given">12 hours</Line>
         <Line name="At most">7 days</Line>

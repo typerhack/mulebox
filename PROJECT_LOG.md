@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.155.0 - 2026-12-20 - minor
+- the Remote access page, part 2 (M27.10): an Audit log tab (every session and request from away, every pairing, code and change, newest first, the refused ones apart); the limits for each device changed on the Settings tab, a device's projects and compose permission changed under it, a raise or an addition with the owner's code, which the gateway checks; Active now says a device following a log (web/src/features/remote/)
+- the gateway: an `audit` request reading the end of audit.jsonl and requests.jsonl, merged newest first, in pages that never split one second (crates/mulebox-gateway/src/audit_read.rs); a project taken off a device loses its compose permission too, so adding it again never brings compose back unasked; `compose` in `list`'s rows; what each device holds (uploads, live views) in status.json (registry.rs `held`)
+- the node: `GET /api/remote/audit`, `POST /api/remote/limits|projects` (dashboard/remote_change.py), the node's projects for the page to offer (`known`); design.md (Audit log, the Remote access page), interfaces-m2.md
+
 ## 1.154.1 - 2026-12-20 - patch
 - the Remote access page opens from the header's mark alone, shown while away mode is on; the Settings window's Remote access line is gone (the owner: a door in Settings was bad UX)
 

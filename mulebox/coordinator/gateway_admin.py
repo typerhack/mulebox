@@ -50,7 +50,7 @@ from mulebox.coordinator.node import open_local
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
 SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
-                      "away_status", "limits", "relay_forget", "projects"})
+                      "away_status", "limits", "relay_forget", "projects", "audit"})
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60

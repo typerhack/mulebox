@@ -4401,8 +4401,11 @@ home folders, write access to its store and the entry's folder only, no new priv
   rule of the setup), as the dashboard's user may not read the gateway's store; the gateway's
   audit log names "the owner on the dashboard". From the page the owner may do only what lowers
   exposure: revoke a device and switch the gateway's lock of away mode off, neither asking a code.
-  What raises it (away on, a higher limit, more projects) stays with `mulebox away` and `mulebox
-  remote` and their code for now. The page opens from the header's mark, shown only while away
+  Since 1.155 the page also raises a limit, adds a project to a device or lets it run compose
+  jobs from away: the code typed on the page goes to the gateway with the request, and the
+  gateway alone decides that it is needed (exposure.rs), so a page that forgot to ask changes
+  nothing. Turning away mode on stays with `mulebox away on` on a dev machine, as it switches the
+  relay on the VPS too, which the node cannot reach. The page opens from the header's mark, shown only while away
   mode is on (the owner, 1.154.1); with it off the header shows nothing and the page waits at
   `#/remote`. The node cannot look at the VPS, so the page says "VPS not
   checked" and names `mulebox relay check`. Every route sits behind the dashboard's session.
@@ -4525,8 +4528,12 @@ jobs that already ran stay in history with its name.
 ### Audit log
 
 Every remote request: when, which device, which message, which project, the snapshot's digest,
-allowed or refused and why, and the outcome; never the content. On the dashboard's Remote access
-page (M27.10) and `mulebox remote log`, kept as long as job history.
+allowed or refused and why, and the outcome; never the content. Two files in the gateway's store:
+`audit.jsonl` (pairings, revocations, codes and lock-outs, away mode, limits, projects) and
+`requests.jsonl` (every session and request from away). The gateway's `audit` request (1.155)
+reads the end of both (4 MiB each), merged newest first, each line tagged with its log, 100 to
+500 at a time with `before` for earlier ones; the dashboard's Remote access page shows them in its
+Audit log tab (M27.10).
 
 ### Numbers (node settings, the owner can change them)
 
