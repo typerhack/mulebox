@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.2 - 2026-12-20 - patch
+- seen in the real relay drill: the node counted a fetch by what it wrote, which the gateway and the relay buffered at once, so it said done in seconds while the dev machine had 4%, and the job's page never showed it; the client tells the node what arrived (`seen` in its `status` requests every 5 s, client/node_count.py `telling`), kept in a `relay_seen` table of its own and given as the fetch's count (coordinator/transfers.py); a relayed job's page keeps asking, so a fetch that starts after it opened shows; design.md, interfaces-m1.md, troubleshooting.md
+
 ## 1.153.1 - 2026-12-20 - patch
 - seen in the real relay drill: a resume refused because the node still read the stream that dropped (`request.conflict`) sent the whole snapshot again (14.7 MB for a 2 MB delta); the client counts it as a drop and asks again (client/upload_resume.py)
 - seen there too: the dashboard's sending line kept its first figure, as the queue's redraw mark had no transfer in it; it has, in steps of 2% of the whole, with a quiet transfer's time in 15 s steps and the relay mark (common/view_marks.py `transfer_mark`); troubleshooting.md

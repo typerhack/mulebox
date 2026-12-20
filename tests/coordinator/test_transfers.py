@@ -107,3 +107,23 @@ def test_a_slow_upload_is_counted_as_its_bytes_come_not_a_megabyte_at_a_time():
                        len(DATA), seen.append)
         assert os.fstat(part.fileno()).st_size == len(DATA)
     assert len(seen) >= len(DATA) // 1000 and seen[-1] == len(DATA)
+
+
+def test_a_fetch_is_counted_where_it_arrives(store):
+    clock = Clock()
+    counter = transfers.Counter(store, "job-1", "download", "alice-laptop", 4000, 0, clock)
+    clock.now += 2
+    counter.at(4000)
+    counter.end()  # the node wrote it all into the buffers
+    with store.write() as conn:
+        transfers.seen(conn, "job-1", "alice-laptop", {"kind": "download", "bytes": 300, "bytes_s": 120.0}, clock.now)
+        transfers.seen(conn, "job-1", "mallory", {"kind": "download", "bytes": 3999}, clock.now)  # not its fetch
+        transfers.seen(conn, "job-1", "alice-laptop", {"kind": "download", "bytes": 9999}, clock.now)  # past the whole
+    with store.read() as conn:
+        row = transfers.live(conn, clock.now + 20)["job-1"]
+    assert (row["bytes"], row["bytes_s"], row["state"], row["quiet_s"]) == (300, 120, "moving", 20.0)
+    with store.write() as conn:
+        transfers.seen(conn, "job-1", "alice-laptop", {"kind": "download", "bytes": 4000}, clock.now + 30)
+    with store.read() as conn:
+        assert transfers.live(conn, clock.now + 31)["job-1"]["state"] == "done"
+        assert transfers.live(conn, clock.now + 30 + transfers.ENDED_S + 1) == {}

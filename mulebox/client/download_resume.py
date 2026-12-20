@@ -23,6 +23,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.client import node_count
 from mulebox.client.transfer_progress import Progress
 from mulebox.common import relay_call, ssh, units
 from mulebox.common.errors import MuleboxError
@@ -53,7 +54,8 @@ def fetch(remote: Any, job_id: str, dest: Path,
         for call in range(MOST_CALLS):
             have = dest.stat().st_size
             try:
-                head = _call(remote, [remote.program, OP, job_id, str(have)], dest, progress)
+                with node_count.telling(remote, job_id, progress):
+                    head = _call(remote, [remote.program, OP, job_id, str(have)], dest, progress)
             except RelayRefused as exc:
                 if exc.error_code == "remote.not_allowed" and call == 0:
                     dest.unlink()

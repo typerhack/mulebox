@@ -749,6 +749,15 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   counts a quiet transfer's time on.
 - **Who**: the owner (`mulebox setup <node>`).
 
+### A fetch from away shows no progress on the dashboard, or says it ended while `mulebox fetch` still runs
+- **Why**: before 1.153.2 the node counted a fetch by what it wrote, which the gateway and the
+  relay take into their buffers at once, so it said done in seconds while the dev machine had a
+  few percent, and the job's page showed nothing.
+- **Confirm**: `mulebox fetch` still counts while `mulebox status <job>` has no `transfer:` line.
+- **Fix**: upgrade both the dev machine and the node to 1.153.2 or later: the client tells the
+  node what has arrived, and the page follows that.
+- **Who**: the owner (`mulebox setup <node>`) and whoever installs mulebox on the dev machine.
+
 ### A job sent from away fails to download or clone, and its log ends with `the proxy refused:`
 - **Why**: a job from away reaches public addresses only, through mulebox's proxy. A mirror or
   registry on the LAN, git over ssh, or a tool that ignores `HTTPS_PROXY` cannot work there.

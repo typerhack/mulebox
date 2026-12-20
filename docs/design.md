@@ -4381,6 +4381,12 @@ home folders, write access to its store and the entry's folder only, no new priv
   call, so the quiet is on the device's side), the meter and one sentence; a finished job's
   fetch draws it reversed. The job's source says "alice-laptop, via relay" with a route icon
   (the icon alone on a running card).
+  A fetch is counted where it arrives (1.153.2, seen in the real drill: the node wrote a 1.5 MB
+  fetch into the gateway's and the relay's buffers in seconds and said done, while the device had
+  4%): while it fetches, the client sends its own count as `seen` (`{kind: download, bytes,
+  bytes_s}`) in a `status` request every 5 s and once at the end, an optional field an older node
+  ignores; the node keeps it in `relay_seen` (its own device's fetch only, never past the whole)
+  and gives it in place of its own count, the fetch moving until the device has all of it.
 - **Compression**: what is large is compressed already, before it is sent (snapshots, deltas and
   kept files are tar.gz), and WebSocket's own compression is off. Decided 2026-12-07 (1.77.0)
   not to compress the frames inside the inner TLS as planned: it would win little on what is

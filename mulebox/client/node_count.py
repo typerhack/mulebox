@@ -6,6 +6,11 @@ buffers (client/transfer_progress.py). While an upload streams, `watching` asks 
 the node's count (`transfer`, coordinator/transfers.py) to the progress. A node before 1.152.0
 says no `transfer`; after MISSES answers without one the asking stops, and the link's count
 stays.
+
+A fetch goes the other way: the node's count runs ahead of what arrived, by the gateway's and the
+relay's buffers, so `telling` gives the node the client's own count instead, as `seen` in a
+`status` request every POLL_S and once more at the end (coordinator/transfers.py `seen`). A node
+before 1.153.2 leaves the field alone; after MISSES failed requests the telling stops.
 """
 
 from __future__ import annotations
@@ -56,3 +61,34 @@ def _ask(remote: Any, job_id: str, progress: Progress, stop: threading.Event) ->
                 progress.confirmed(moving["bytes"])
         else:
             misses += 1
+
+
+@contextlib.contextmanager
+def telling(remote: Any, job_id: str, progress: Progress) -> Iterator[None]:
+    """Tell the node what of a fetch has arrived while the block runs, and once at its end."""
+    stop = threading.Event()
+    teller = threading.Thread(target=_tell, args=(remote, job_id, progress, stop), daemon=True)
+    teller.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        teller.join(timeout=POLL_S)
+
+
+def _tell(remote: Any, job_id: str, progress: Progress, stop: threading.Event) -> None:
+    from mulebox.client.remote import request
+
+    misses = 0
+    wait = FIRST_S
+    while misses < MISSES:
+        last = stop.wait(wait)
+        wait = POLL_S
+        seen = {"kind": "download", "bytes": progress.done, "bytes_s": progress.speed()}
+        try:
+            remote.call(request(MessageType.STATUS, job_id=job_id, seen=seen))
+            misses = 0
+        except Exception:  # noqa: BLE001 - a count is a nicety: never the reason a fetch fails
+            misses += 1
+        if last:
+            return
