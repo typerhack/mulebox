@@ -21,7 +21,7 @@ export function useJob(jobId: string): JobState {
   const [first, setFirst] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ended = useRef(false);
-  // A finished job's kept files fetched through the relay: asked again while that moves (M27.21).
+  // A finished job sent through the relay: asked again, as its kept files may be fetched from away (M27.21).
   const moving = useRef(false);
 
   useEffect(() => {
@@ -33,7 +33,8 @@ export function useJob(jobId: string): JobState {
     const ask = (opening: boolean) => getJson<JobDetail>(`/api/jobs/${encodeURIComponent(jobId)}`)
       .then((fresh) => {
         if (gone || (ended.current && !moving.current)) return;
-        moving.current = Boolean(fresh.transfer && fresh.transfer.state !== "done");
+        // a job sent through the relay may be fetched from away at any time: its page keeps asking
+        moving.current = Boolean((fresh.transfer && fresh.transfer.state !== "done") || fresh.via_relay);
         setJob(fresh);
         if (opening) setFirst(fresh);
       })

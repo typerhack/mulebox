@@ -181,6 +181,9 @@ def job_ok(req: Request) -> Message:
 
 
 def status(req: Request) -> Message:
+    if "seen" in req.body and req.caller.role == DEVICE_ROLE:  # a fetch's count (transfers.py)
+        with req.store.write() as conn:
+            transfers.seen(conn, v.job_id(req.body), req.caller.name, req.body["seen"], req.now)
     with req.store.read() as conn:
         job = run_limits.attach(conn, st.require_job(conn, v.job_id(req.body)))
         order = line.read(conn, req.now)

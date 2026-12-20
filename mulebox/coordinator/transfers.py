@@ -17,6 +17,12 @@ removed when a transfer starts.
 `relay_jobs` keeps which device sent a job through the relay (`mark_sent`, at submit), so the job
 says "via relay" for good, also once its upload is over; it is never read from the job's walls.
 
+A fetch is counted where it arrives: what the node writes goes into the gateway's and the relay's
+buffers, so its own count says done while the device has a few percent (seen 2026-12-20). While
+it fetches, the device tells the node what it has (`seen`, in its `status` requests, client/
+node_count.py `telling`), kept in `relay_seen`; `live` gives that in place of the node's count,
+and a fetch the node wrote whole stays moving until the device has it all.
+
 Tables of their own, so the store keeps its schema version (job_marks.py says why).
 """
 
@@ -43,6 +49,14 @@ CREATE TABLE IF NOT EXISTS relay_transfers (
     updated_at REAL NOT NULL,
     resumes INTEGER NOT NULL DEFAULT 0,
     state TEXT NOT NULL,
+    PRIMARY KEY (job_id, kind)
+);
+CREATE TABLE IF NOT EXISTS relay_seen (
+    job_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    bytes_s REAL,
+    at REAL NOT NULL,
     PRIMARY KEY (job_id, kind)
 );
 CREATE TABLE IF NOT EXISTS relay_jobs (
@@ -114,21 +128,53 @@ def live(conn: sqlite3.Connection, now: float,
     """The transfer worth showing of each job (the latest), by job id (module docstring)."""
     query = ("SELECT job_id, kind, device, bytes, total, bytes_s, started_at, updated_at, "
              "resumes, state FROM relay_transfers WHERE ((state != 'done' AND updated_at >= ?) "
-             "OR (state = 'done' AND updated_at >= ?))")
-    args: list[Any] = [now - KEPT_S, now - ENDED_S]
+             "OR (state = 'done' AND updated_at >= ?) OR EXISTS (SELECT 1 FROM relay_seen s "
+             "WHERE s.job_id = relay_transfers.job_id AND s.kind = relay_transfers.kind "
+             "AND s.at >= ?))")
+    args: list[Any] = [now - KEPT_S, now - ENDED_S, now - KEPT_S]
     if job_ids is not None:
         if not job_ids:
             return {}
         query += f" AND job_id IN ({', '.join('?' * len(job_ids))})"
         args += job_ids
     found: dict[str, dict[str, Any]] = {}
+    told = {(job_id, kind): (done, speed, at) for job_id, kind, done, speed, at
+            in conn.execute("SELECT job_id, kind, bytes, bytes_s, at FROM relay_seen "
+                            "WHERE at >= ?", (now - KEPT_S,))}
     for row in conn.execute(query + " ORDER BY updated_at", args):
         job_id, kind, device, done, total, speed, started, updated, resumes, state = row
+        if (job_id, kind) in told:  # where it arrives, the device's word (module docstring)
+            done, speed, at = told[(job_id, kind)]
+            updated = max(at, started)
+            whole = total is not None and done >= total
+            state = "done" if whole else "dropped" if state == "dropped" else "moving"
+            if state == "done" and now - updated > ENDED_S:
+                continue
         found[job_id] = {"kind": kind, "device": device, "bytes": done, "total": total,
                          "bytes_s": None if speed is None else round(speed),
                          "started_at": started, "updated_at": updated, "resumes": resumes,
                          "state": state, "quiet_s": round(max(0.0, now - updated), 1)}
     return found
+
+
+def seen(conn: sqlite3.Connection, job_id: str, device: str | None, told: Any,
+         now: float) -> None:
+    """Keep what `device` says it has of its fetch of `job_id` (`{"kind": "download", "bytes",
+    "bytes_s"}`), when that fetch is its own and the figure fits; anything else is left out
+    without a word, as a count is a nicety."""
+    if not isinstance(told, dict) or told.get("kind") != "download" or not device:
+        return
+    have, speed = told.get("bytes"), told.get("bytes_s")
+    if not isinstance(have, int) or isinstance(have, bool) or have < 0:
+        return
+    row = conn.execute("SELECT device, total FROM relay_transfers WHERE job_id = ? AND kind = ?",
+                       (job_id, "download")).fetchone()
+    if row is None or row[0] != device or (row[1] is not None and have > row[1]):
+        return
+    rate = float(speed) if isinstance(speed, (int, float)) and not isinstance(speed, bool) \
+        and 0 <= speed < 1e10 else None
+    conn.execute("INSERT OR REPLACE INTO relay_seen (job_id, kind, bytes, bytes_s, at) "
+                 "VALUES (?, 'download', ?, ?, ?)", (job_id, have, rate, now))
 
 
 def mark_sent(conn: sqlite3.Connection, job_id: str, device: str) -> None:
