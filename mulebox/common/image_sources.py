@@ -47,7 +47,7 @@ def normalize(entry: str) -> str:
         return HUB
     host, sep, path = lowered.partition("/")
     name, colon, port = host.partition(":")
-    if not _is_host(name) or (colon and not (port.isdigit() and 0 < int(port) < 65536)):
+    if not _is_host(name) or (colon and not (port.isascii() and port.isdigit() and 0 < int(port) < 65536)):
         raise SourceError(f"{text}: not a registry address such as mirror.example.com or "
                           "mirror.example.com:5000")
     if sep and not _PATH.fullmatch(path):

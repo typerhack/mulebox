@@ -40,6 +40,8 @@
 //          stays in sight; with the default data's two requests, idle project, dev machine out of
 //          step and allowed change; example-app is paused; build-1 runs two jobs, one boosted, so
 //          boosting the other moves the boost.
+//   mirrors-empty: the default queue with Docker mirrors never changed, Docker Hub alone (M16.17,
+//          dev/mirrors.ts); the default data has the mockup's lists and changes.
 
 import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";

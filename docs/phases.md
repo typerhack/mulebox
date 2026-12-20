@@ -166,7 +166,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       owner, after Fable's and Astra's opinions: a mirror is a fact of the owner's network, and a
       cloned repository must not choose where a node's images come from); agents keep `mulebox
       mirrors add --project`, which the skill names more plainly for a slow or failing pull.
-      Open: the dashboard.
+      Built 2026-12-20 (1.149.0), with tests: a Docker mirrors category in Settings
+      (web/src/features/mirrors/; every node's list and each project's own under it, one list as
+      a job's order, drag and keyboard reorder, the three dots, Add checked as the node checks,
+      Remove this list, each list's changes), `GET|POST /api/mirrors` (dashboard/mirrors_api.py,
+      the `mirrors` request, made by the owner on the dashboard), the skill's line; seen in Edge
+      against the dev server at desktop and phone width, dark and light. Open: the done-when.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).

@@ -291,6 +291,21 @@ Drawn in the specimen, in both themes:
   Standard is plain ink, as it checks more. A switch waits for the window's Save. Under the list
   the recent switches, each with its maker's icon (`bot`, `monitor`, `square-terminal`). Below
   40rem a row folds to one column (`web/src/features/gate/GatePane.tsx`).
+- The Docker mirrors category of the Settings window (the owner's pick, 2026-12-20, option B of
+  [design-system/m16/mirrors.html](design-system/m16/mirrors.html); M16.17), `layers`: its lists
+  stand under it as nodes under Nodes ("Every node", each project with its own, a `plus` line "A
+  project's own list"). The pane is one list in a box, a line between rows, and that list is the
+  order a job uses: the list's own sources with a `grip-vertical` handle, a number in mono and the
+  address in mono (`docker.io` with "Docker Hub" in `--text-2`), and the three dots (Move to the
+  top, Move up, Move down, Remove from this list); for a project a divider on `--surface-2` ("Then
+  every node's list, what is not named above") and the rest of every node's list under a `lock`,
+  its address in `--text-2`. A held row floats where it lands with `--shadow-2` and a full
+  `--accent` ring, as in the waiting list; by keyboard Space picks it up and the arrows move it.
+  The Add field is mono, its reason under it in `--status-danger` with the field's ring in that
+  colour, Add off until the address can be used. Removing `docker.io` from every node's list asks
+  in the menu first. Nothing set: a dashed box, `layers`, "Every node pulls from Docker Hub alone."
+  Under the list the changes, each with its maker's icon. Every edit waits for Save
+  (`web/src/features/mirrors/`, `web/src/styles/mirrors.css`).
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the
@@ -503,7 +518,8 @@ Drawn in the specimen, in both themes:
   Jobs box's Order and GitHub CI buttons, a machine row's node settings button (`settings-2`, on
   that node), the Storage page's cleanup line (Storage of that node). The focus goes back to the
   button that opened it. Down its left (`--spacing-col-m`, `--surface-2`) the categories, each its
-  icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Agents, This browser.
+  icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Docker mirrors, Agents,
+  This browser.
   The open category unfolds its parts under it, set in a little: Order's five, and with more
   than one node a line per node under Nodes and under Storage ("2 slots, Normal", "20 GB, cleans
   up on its own"). A line holds a `--status-warning` dot while it has an unsaved edit and a

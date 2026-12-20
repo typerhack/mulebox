@@ -1,8 +1,8 @@
 // Every setting the Settings window's search can find, with the words it is found by (its name,
 // its one sentence, its choices) and a control of its own, bound to the same edits as its pane:
 // the order's choice and switches, each node's settings, GitHub CI's default and each project's
-// mode, the Agents option, and this browser's choices. A project's CI row is found by the
-// project's name too.
+// mode, Docker mirrors' lists (by a project's name or a source in them, opened at that list), the
+// Agents option, and this browser's choices. A project's CI row is found by the project's name too.
 
 import type { ReactNode } from "react";
 
@@ -15,6 +15,8 @@ import type { Machine } from "../../lib/types";
 import { pickAgents, useAgentsPick } from "../../state/agentsEdit";
 import { useAsksBody } from "../../state/asks";
 import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
+import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
+import { NODE_PART } from "../../lib/mirrors";
 import { editNode, useNodeEdits } from "../../state/nodeEdits";
 import { editRules, flipSwitch, orderStore, pickMode } from "../../state/order";
 import { setMeters, setTheme, useLook } from "../../lib/prefs";
@@ -88,6 +90,19 @@ function useCiFound(can: boolean): FoundItem[] {
   ];
 }
 
+function useMirrorsFound(): FoundItem[] {
+  const state = useMirrors();
+  if (!state.body) return [];
+  return [NODE_PART, ...listedProjects(state)].map((part) => {
+    const node = part === NODE_PART, list = listOf(state, part);
+    const name = node ? "Every node's mirrors" : `${part}'s own mirrors`;
+    return { key: `mirrors-${part}`, cat: "mirrors" as const, name,
+      says: list.length ? `Tried in this order: ${list.join(", ")}` : "Nothing of its own yet; it uses every node's list.",
+      words: words(name, node ? "every node" : part, "docker mirror mirrors registry hub image pull", ...list),
+      at: { cat: "mirrors" as const, part }, control: null };
+  });
+}
+
 function useOwnFound(): FoundItem[] {
   const { body } = useAsksBody();
   const picked = useAgentsPick();
@@ -113,8 +128,8 @@ function useOwnFound(): FoundItem[] {
 // Everything findable, in the window's order of categories.
 export function useFound(machines: Machine[]): FoundItem[] {
   const can = Boolean(useStore(tokenStore));
-  const order = useOrderFound(can), nodes = useNodesFound(machines), ci = useCiFound(can), own = useOwnFound();
-  return [...order, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...own];
+  const order = useOrderFound(can), nodes = useNodesFound(machines), ci = useCiFound(can), mirrors = useMirrorsFound(), own = useOwnFound();
+  return [...order, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...mirrors, ...own];
 }
 
 // What `typed` finds: every word of it in the item's words.

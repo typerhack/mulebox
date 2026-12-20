@@ -97,11 +97,12 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   goes on where it stopped); if it still fails, stop and tell the user.
 
 - **Docker images from a mirror:** `mulebox mirrors` shows where the node's jobs pull images
-  from, in order (Docker Hub, `docker.io`, and mirrors). When the user asks, or after you
-  proposed it because a job failed pulling from Docker Hub and they agreed, change it:
-  `mulebox mirrors add <mirror>` for every node, with `--project` for this project only (its
-  list goes first). Tell the user what you changed. A job's log says which source served each
-  image.
+  from, in order (Docker Hub, `docker.io`, and mirrors). When a job's log shows an image pull
+  from Docker Hub failing or crawling, propose a mirror for this project:
+  `mulebox mirrors add <mirror> --project` (its list goes first; without `--project`, every
+  node's). Change it when the user asks, or once they agreed, and tell the user what you
+  changed. Mirrors are kept on the node, never in `.mulebox.yml`. A job's log says which source
+  served each image.
 
 - **A job that narrows another** (the contract says `only the tests a change touches`): while
   you code, run it (`mulebox check related`) instead of the full job after each change. It picks

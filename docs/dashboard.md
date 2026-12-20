@@ -7,13 +7,19 @@ other marks can be picked in Settings, per browser. It is the owner's: through t
 it needs no sign-in, and its controls are not gated.
 
 - **Settings**: every setting is in one window, opened by the gear in the header: the queue's
-  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Agents, and
-  This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
+  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Docker
+  mirrors, Agents, and This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
   with a line per node, each saying its state in words; one search finds a setting by its words
   across all of them. One Save sends what changed, each to where it is kept, and says where a
   change lands (a node takes it on its next job); what is set for this browser applies at once.
   The buttons where settings used to be (Order and GitHub CI on the Jobs box, a node's settings
   button on Machines, Settings on the Storage page's cleanup line) open the window at that place.
+- **Docker mirrors** (in Settings): every node's list and each project's own stand under the
+  category. A list shows exactly the order a job tries: a project's own sources on top, then what
+  is left of every node's, locked. Drag a source by its handle (or Space and the arrows on it),
+  or use its three dots; the Add field checks an address as you type, as the node does. A change
+  waits for Save; removing Docker Hub (`docker.io`) from every node's list asks first. Each list
+  shows its changes with who made them: you on the dashboard, an agent, or mulebox in a terminal.
 
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the
   busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;

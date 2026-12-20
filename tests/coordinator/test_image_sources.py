@@ -73,3 +73,24 @@ def test_the_error_is_mirrors_invalid(store, staging):
     with pytest.raises(BadRequest) as raised:
         image_sources.handle(Request(store, staging, msg, T0))
     assert raised.value.error_code == "mirrors.invalid"
+
+
+def test_a_change_made_from_an_old_list_is_refused_not_written_over(store, staging):
+    mirrors(store, staging, action="add", source="m1.example.com", by={"agent": "Claude Code"})
+    reply = call(store, staging, "mirrors", T0 + 60, action="set", base=["docker.io"],
+                 sources=["docker.io", "m2.example.com"])
+    assert reply.type is MessageType.ERROR and reply.body["code"] == "conflict"
+    assert "changed meanwhile by Claude Code" in reply.body["message"]
+    assert mirrors(store, staging)["node"] == ["docker.io", "m1.example.com"]
+    found = mirrors(store, staging, action="set", base=["docker.io", "m1.example.com"],
+                    sources=["m1.example.com", "docker.io"])
+    assert found["node"] == ["m1.example.com", "docker.io"]
+    found = mirrors(store, staging, project="example-app", action="set", base=[],
+                    sources=["m3.example.com"])
+    assert found["own"] == ["m3.example.com"]
+
+
+@pytest.mark.parametrize("name", ["   ", " example-app"])
+def test_a_project_name_with_blanks_around_it_is_refused(store, staging, name):
+    reply = call(store, staging, "mirrors", T0 + 60, project=name, action="clear")
+    assert reply.type is MessageType.ERROR and reply.body["code"] == "bad_request"

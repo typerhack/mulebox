@@ -1,13 +1,14 @@
 // The list down the Settings window's left (option B of docs/design-system/m33/settings.html):
 // each category its icon, its name and its state in words; the open one shows its parts under
 // it, the Order's five as the Order window listed them, one line per node under Nodes and under
-// Storage when there is more than one. A line carries a dot while it holds an unsaved edit and a
+// Storage when there is more than one, and the lists under Docker mirrors (features/mirrors/MirrorParts.tsx). A line carries a dot while it holds an unsaved edit and a
 // clock while a saved change waits for its node. On a phone it is the window's first screen.
 
-import { Archive, ChevronDown, ChevronRight, Clock, Folder, GitBranch, Hand, HardDrive, ListOrdered, Monitor, Bot,
+import { Archive, ChevronDown, ChevronRight, Clock, Folder, GitBranch, Hand, HardDrive, Layers, ListOrdered, Monitor, Bot,
          Server, Workflow, type LucideIcon } from "lucide-react";
 
 import { AGENTS_LABEL } from "../../lib/asksText";
+import { NODE_PART, summary } from "../../lib/mirrors";
 import { KEYS_OF, CATS, CAT_NAMES, ORDER_PARTS, hasParts, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
 import { NAMES as ORDER_NAMES, stateOf } from "../../lib/orderCategories";
 import { ciWords, nodeWords, nodesWords, orderWords, retiringWords, storageWords } from "../../lib/settingsWords";
@@ -17,12 +18,14 @@ import type { Machine } from "../../lib/types";
 import { useAgentsPick } from "../../state/agentsEdit";
 import { asksStore } from "../../state/asks";
 import { useGate } from "../../state/gateEdits";
+import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
 import { useNodeEdits, type NodeEdit } from "../../state/nodeEdits";
 import { orderStore } from "../../state/order";
 import { retireDraftStore, useRetired } from "../../state/retired";
 import { cx } from "../../ui/cx";
+import { MirrorParts } from "../mirrors/MirrorParts";
 
-const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, agents: Bot, look: Monitor };
+const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, mirrors: Layers, agents: Bot, look: Monitor };
 const PART_ICONS: Record<OrderPart, LucideIcon> = { order: ListOrdered, rules: Hand, projects: Folder, branches: GitBranch, github: Workflow };
 const word = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -71,6 +74,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
   const picked = useAgentsPick(), asked = useStore(asksStore).body?.agents;
   const agents = picked ?? asked;
   const retired = useRetired().body?.auto ?? null, retireDraft = useStore(retireDraftStore);
+  const mirrors = useMirrors();
   const many = machines.length > 1;
   const pending = (cat: "nodes" | "storage") => machines.filter((m) => pendingIn(cat, m, edits[m.name])).length;
   const single = machines[0];
@@ -80,6 +84,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
     storage: many ? nodesWords(machines.length, pending("storage")) : single ? storageWords(single, edits[single.name]) : "No node yet",
     retiring: retiringWords(retired, retireDraft.draft),
     ci: ciWords(gate.body, gate.draft),
+    mirrors: summary(mirrors.body, mirrors.body ? listOf(mirrors, NODE_PART) : null, listedProjects(mirrors).filter((p) => listOf(mirrors, p).length).length),
     agents: agents ? AGENTS_LABEL[agents] : "Reading",
     look: `${word(look.mode)}, ${word(look.meters)} meters`,
   };
@@ -103,7 +108,11 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
                   sub phone={phone} current={current && open.part === part} dot={unsaved.has(`order:${part}`)} clock={false}
                   onClick={() => onPick({ cat, part })} />
               ))}
-              {cat !== "order" && machines.map((machine) => (
+              {cat === "mirrors" && <MirrorParts line={(entry, at) => (
+                <Line key={entry.part} id={entryId(base, cat, entry.part)} icon={entry.icon} name={entry.name} says={entry.says} sub phone={phone}
+                  current={current && open.part === entry.part} dot={unsaved.has(`mirrors:${entry.part}`)} clock={false} onClick={() => onPick(at)} />
+              )} />}
+              {cat !== "order" && cat !== "mirrors" && machines.map((machine) => (
                 <Line key={machine.name} id={entryId(base, cat, machine.name)} name={machine.name} sub phone={phone}
                   says={cat === "nodes" ? nodeWords(machine, edits[machine.name]) : storageWords(machine, edits[machine.name])}
                   current={current && open.part === machine.name} dot={unsaved.has(`${cat}:${machine.name}`)}

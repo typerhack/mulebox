@@ -4776,9 +4776,12 @@ mirror that needs a login uses the node's own `docker login`; mulebox keeps no r
 **Trust.** A mirror serves what it likes for a tag, as Docker Hub does; the owner chooses the
 mirrors. A project that must have exactly one image pins its digest, which no mirror can bend.
 
-**The dashboard.** A part of the Settings page (M33.11): the node's list with drag to reorder,
-add by address and remove, and each project's own; mockups to pick from first (Fable's opinion),
-then built against the same request.
+**The dashboard.** A category of the Settings window (the owner's pick B of
+design-system/m16/mirrors.html): every node's list and each project's own, drag to reorder, add
+by address and remove, a change on Save, through the same request. A change from the dashboard
+carries `base`, the list it was made from, and the coordinator refuses it when the list changed
+since (an agent's or a terminal's change meanwhile), so it is never overwritten unseen; the CLI
+sends none and changes the list as it is.
 
 ## Safety
 

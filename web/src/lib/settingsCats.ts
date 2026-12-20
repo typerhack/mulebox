@@ -1,19 +1,21 @@
 // The categories of the Settings window (M33.11; docs/design-system/m33/settings.html, option B,
 // the owner's pick): one list down the window's left, the open category showing its parts under
 // it. A place in the window is a category and, for some, a part: one of the Order's five, or a
-// node under Nodes and under Storage. A new category (Retiring, M33.4) is one more entry here,
+// node under Nodes and under Storage, or a list under Docker mirrors (every node's, a project's,
+// or "+" to give a project one). A new category (Retiring, M33.4) is one more entry here,
 // one more pane and its own words.
 
 import { HEALTH_KEYS, ROOM_KEYS, STORAGE_KEYS, type SettingKey } from "./nodeSettings";
+import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "agents" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "mirrors" | "agents" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "agents", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "mirrors", "agents", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", agents: "Agents", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", mirrors: "Docker mirrors", agents: "Agents", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
@@ -23,6 +25,10 @@ export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
   storage: (node) => `How ${node} keeps its disk in check. Saved on ${node}: applies from its next cleanup; what you marked to keep is exempt from all of it.`,
   retiring: () => "A project with no finished job on any node for this long retires by itself: it leaves the everyday views and gives its space back, its history stays. Saved on the coordinator.",
   ci: () => "Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs. For every node.",
+  mirrors: (part) => (part === NODE_PART
+    ? "Every job's Docker Hub images are tried from these, from the top. Mirrors serve Docker Hub images only: an image of another registry, such as ghcr.io/example/app, comes from where its name says. Saved on the coordinator."
+    : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."
+    : `Jobs of ${part} try these for Docker Hub images, from the top: its own, then what is left of every node's list. Saved on the coordinator.`),
   agents: () => "What agents may do on every node. Saved on the coordinator.",
   look: () => "How this dashboard looks to you. Applies at once, in this browser only; nothing here waits for Save.",
 };
@@ -33,11 +39,13 @@ export const KEYS_OF: Record<"nodes" | "storage", readonly SettingKey[]> = { nod
 
 // A category whose parts are nodes lists them only when there is more than one.
 export const NODE_CATS: Cat[] = ["nodes", "storage"];
-export const hasParts = (cat: Cat, nodes: number) => cat === "order" || (NODE_CATS.includes(cat) && nodes > 1);
+export const hasParts = (cat: Cat, nodes: number) => cat === "order" || cat === "mirrors" || (NODE_CATS.includes(cat) && nodes > 1);
 
-// The part a category opens on when none is named: the Order's first, the first node.
+// The part a category opens on when none is named: the Order's first, the first node, every
+// node's mirrors.
 export function placeOf(at: Place, nodes: string[]): Required<Place> | Place {
   if (at.cat === "order") return { cat: "order", part: ORDER_PARTS.includes(at.part as OrderPart) ? at.part : "order" };
+  if (at.cat === "mirrors") return { cat: "mirrors", part: at.part || NODE_PART };
   if (NODE_CATS.includes(at.cat)) return { cat: at.cat, part: at.part && nodes.includes(at.part) ? at.part : nodes[0] };
   return { cat: at.cat };
 }

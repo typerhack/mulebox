@@ -11,6 +11,7 @@ import { looksTick } from "./looks.ts";
 import { quietTick } from "./quiet.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
+import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
 import { answerRetired, retiredNames, withRetired } from "./retired.ts";
@@ -165,6 +166,11 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (path === "/api/gate") {
     if (post) return void body(req).then((said) => json(res, gateSwitch(said)));
     return json(res, gateBody());
+  }
+  if (path === "/api/mirrors") {
+    if (!post) return json(res, mirrorsBody());
+    const answer = mirrorsChange(await body(req));
+    return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
   }
   if (path === "/api/queue/preview") return json(res, previewStarts(url.searchParams.get("job") ?? "", Number(url.searchParams.get("place"))));
   if (path === "/api/queue/rules") {
