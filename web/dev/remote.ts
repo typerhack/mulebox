@@ -5,7 +5,9 @@
 //   remote-off: away mode off, so the header shows nothing and the route is not dialled.
 //   remote-unreachable: away mode on, the relay unreachable with the gateway's last error.
 //   remote-none: no gateway on this node (`installed: false`).
-// `POST /api/remote/revoke` and `/api/remote/away-off` change this data as the gateway would.
+// `POST /api/remote/revoke`, `/away-off`, `/limits` and `/projects` change this data as the gateway
+// would: a raised limit, an added project or compose turned on needs a code (any six digits but
+// 000000, which is a wrong one). `GET /api/remote/audit` pages dev/remoteAudit.ts.
 // Every name is an example.
 
 import { job, type MockJob } from "./fixtures.ts";
@@ -16,15 +18,15 @@ const WHICH = process.env.MULEBOX_MOCK_SCENE ?? "";
 export const isRemote = WHICH.startsWith("remote");
 
 type Body = Record<string, any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
-const device = (name: string, paired: number, used: number, ends: number, projects: string[], short: string) => ({
-  name, short, fingerprint: `SHA256:${short}${"7f3a91c2e0b455d8".repeat(2)}`, projects, paired_at: now() - paired * DAY,
+const device = (name: string, paired: number, used: number, ends: number, projects: string[], short: string, compose: string[] = []) => ({
+  name, short, fingerprint: `SHA256:${short}${"7f3a91c2e0b455d8".repeat(2)}`, projects, compose, paired_at: now() - paired * DAY,
   last_used: now() - used, trust_ends: now() + ends * DAY, state: "trusted", revoked_at: null, revoked_why: null });
 
 const away = WHICH === "remote" || WHICH === "remote-unreachable";
 const state: Body = {
   installed: true, protected: true, two_factor: "set",
   devices: [
-    device("alice-laptop", 30, 240, 60, ["example-app", "example-api"], "7f3a91c2"),
+    device("alice-laptop", 30, 240, 60, ["example-api", "example-app"], "7f3a91c2", ["example-app"]),
     device("alice-desktop", 87, 20, 3, ["example-api"], "c20d4e7b"),
     device("alice-mini", 19, 3 * 3600, 71, [], "05bea3f9"),
     { ...device("alice-old-laptop", 120, 40 * DAY, -10, ["example-app"], "9e11b0c4"), state: "revoked",
@@ -38,7 +40,12 @@ const state: Body = {
     last_error: WHICH === "remote-unreachable" ? "the relay refused the handshake: 502 from m.example.com" : null,
     sessions: WHICH === "remote" ? [{ device: "alice-laptop", since: now() - 600 }, { device: "alice-laptop", since: now() - 200 },
                                     { device: "alice-desktop", since: now() - 900 }, { device: "alice-mini", since: now() - 185 }] : [],
+    held: WHICH === "remote" ? [{ device: "alice-laptop", uploads: 1, watches: 2 }, { device: "alice-desktop", uploads: 0, watches: 0 }] : [],
   },
+  known: [
+    { name: "example-app", last_run: now() - 240 }, { name: "example-api", last_run: now() - 20 },
+    { name: "example-site", last_run: now() - 2 * DAY }, { name: "example-docs", last_run: now() - 9 * DAY },
+  ],
 };
 
 function route(): Body | null {
@@ -55,8 +62,36 @@ export function remoteBody(): Body {
 }
 export const remoteRoute = () => (isRemote && WHICH !== "remote-none" ? route() : null);
 
+const needsCode = (code: unknown): Body | null => (
+  !code ? { error: "remote.code_needed", message: "this raises exposure: send a code from your user's authenticator app (`--code`)" }
+  : code === "000000" ? { error: "remote.code_wrong", message: "that code is wrong; 4 more wrong and codes are locked for 15 minutes" }
+  : null);
+
+function limits(said: Body): Body | null {
+  const set = said.set as Record<string, number>;
+  const raised = Object.entries(set).some(([key, value]) => value > state.limits[key]);
+  const refused = raised ? needsCode(said.code) : null;
+  if (refused) return refused;
+  Object.assign(state.limits, set);
+  return null;
+}
+
+function projects(said: Body): Body | null {
+  const found = state.devices.find((d: Body) => d.name === said.name && d.state === "trusted");
+  if (!found) return { error: "remote.not_paired", message: `no paired device is called "${said.name}"` };
+  const key = "compose" in said ? "compose" : "projects", wanted: string[] = said.compose ?? said.set;
+  const added = wanted.some((name) => !found[key].includes(name));
+  const refused = added ? needsCode(said.code) : null;
+  if (refused) return refused;
+  found[key] = [...wanted].sort();
+  if (key === "projects") found.compose = found.compose.filter((name: string) => wanted.includes(name));
+  return null;
+}
+
 // A POST: null when done, else the gateway's refusal as a 409 body.
 export function remotePost(path: string, said: Body): Body | null {
+  if (path.endsWith("/limits")) return limits(said);
+  if (path.endsWith("/projects")) return projects(said);
   if (path.endsWith("/away-off")) {
     state.away = { on: false, until: null, set_by: null };
     state.service.connected = false;

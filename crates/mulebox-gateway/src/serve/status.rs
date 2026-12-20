@@ -1,6 +1,6 @@
 //! `status.json` in the store: what the service holds now, for `away_status` (`mulebox
-//! remote-gateway away status`). The relay's address without its token, the sessions by device;
-//! nothing secret.
+//! remote-gateway away status`). The relay's address without its token, the sessions by device and
+//! what each holds (uploads, live views); nothing secret.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,6 +22,12 @@ pub fn write(shared: &Shared, running: bool) {
         .into_iter()
         .map(|(device, since)| json!({"device": device, "since": since}))
         .collect();
+    let held: Vec<_> = shared
+        .registry
+        .held()
+        .into_iter()
+        .map(|(device, uploads, watches)| json!({"device": device, "uploads": uploads, "watches": watches}))
+        .collect();
     let text = json!({
         "running": running,
         "pid": std::process::id(),
@@ -34,6 +40,7 @@ pub fn write(shared: &Shared, running: bool) {
         "last_error": link.last_error,
         "devices_listed": link.listed,
         "sessions": sessions,
+        "held": held,
         "store": snap.broken,
     })
     .to_string();

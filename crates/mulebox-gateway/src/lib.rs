@@ -13,6 +13,7 @@
 pub mod admin;
 pub mod allow;
 pub mod audit;
+pub mod audit_read;
 pub mod authority;
 pub mod away;
 pub mod devices;

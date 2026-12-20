@@ -76,6 +76,30 @@ impl Registry {
         })
     }
 
+    /// What each device holds now besides its sessions: `(device, uploads, live views)`, for
+    /// the owner's page ("following a log"); devices holding neither are left out.
+    #[must_use]
+    pub fn held(&self) -> Vec<(String, u32, u32)> {
+        let inner = self.lock();
+        let mut rows: Vec<(String, u32, u32)> = Vec::new();
+        for ((count, device), n) in &inner.held {
+            if *n == 0 || *count == Count::Session {
+                continue;
+            }
+            let at = rows.iter().position(|r| r.0 == *device).unwrap_or_else(|| {
+                rows.push((device.clone(), 0, 0));
+                rows.len() - 1
+            });
+            match count {
+                Count::Upload => rows[at].1 += n,
+                Count::Watch => rows[at].2 += n,
+                Count::Session => {}
+            }
+        }
+        rows.sort();
+        rows
+    }
+
     /// The sessions open now: each device's name and since when.
     #[must_use]
     pub fn sessions(&self) -> Vec<(String, Now)> {
@@ -101,6 +125,21 @@ impl Drop for Held {
 mod tests {
     use super::{Count, Registry};
     use std::sync::Arc;
+
+    #[test]
+    fn what_each_device_holds_is_counted_and_given_back() {
+        let r = Arc::new(Registry::default());
+        let _s = r.take(Count::Session, "alice-laptop", 8, 0).unwrap();
+        let w = r.take(Count::Watch, "alice-laptop", 8, 0).unwrap();
+        let _w2 = r.take(Count::Watch, "alice-laptop", 8, 0).unwrap();
+        let _u = r.take(Count::Upload, "alice-mini", 2, 0).unwrap();
+        assert_eq!(
+            r.held(),
+            vec![("alice-laptop".into(), 0, 2), ("alice-mini".into(), 1, 0)]
+        );
+        drop(w);
+        assert_eq!(r.held()[0], ("alice-laptop".into(), 0, 1));
+    }
 
     #[test]
     fn a_device_holds_up_to_its_limit_and_gets_it_back() {

@@ -1,11 +1,14 @@
 // The Remote access page's data (M27.10): `GET /api/remote`, read when the page opens and every
 // few seconds while it is shown, as away mode, sessions and the relay's state change on their own.
-// The two actions lower exposure, so they ask no code: revoke a device, turn away mode off.
+// Revoking a device and turning away mode off lower exposure, so they ask no code; the limits
+// and a device's projects may raise it, and the gateway then asks the owner's code, which is sent
+// once with the change and never kept. The audit log is read a page at a time.
 
 import { useEffect } from "react";
 
 import { getJson, post, problemText } from "../lib/api";
-import type { RemoteBody } from "../lib/remote";
+import type { Limits, RemoteBody } from "../lib/remote";
+import type { AuditPage } from "../lib/remoteAudit";
 import { createStore, useStore } from "../lib/store";
 import { routeStore } from "./route";
 
@@ -40,11 +43,12 @@ export function useRemote(): State {
   return useStore(remoteStore);
 }
 
-// An action's refusal in the gateway's own words (a 409 body is `{error, message}`), else null.
+// An action's refusal in the gateway's own words (a 409 body is `{error, message}`; a read's
+// failure starts with its status).
 function refusal(failure: unknown): string {
   const text = problemText(failure);
   try {
-    const said = JSON.parse(text) as { message?: string; error?: string };
+    const said = JSON.parse(text.slice(Math.max(0, text.indexOf("{")))) as { message?: string; error?: string };
     return said.message || said.error || text;
   } catch { return text; }
 }
@@ -59,3 +63,17 @@ async function act(url: string, body: unknown): Promise<string | null> {
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const turnAwayOff = () => act("/api/remote/away-off", {});
+
+const withCode = (code: string) => (code ? { code } : {});
+export const setLimits = (set: Partial<Limits>, code: string) => act("/api/remote/limits", { set, ...withCode(code) });
+export const setProjects = (name: string, set: string[], code = "") => act("/api/remote/projects", { name, set, ...withCode(code) });
+export const setCompose = (name: string, compose: string[], code = "") =>
+  act("/api/remote/projects", { name, compose, ...withCode(code) });
+
+// One page of the audit log, newest first: the latest, or those before `before` (the `at` of
+// the last line shown). A refusal comes back in the gateway's words.
+export async function readAudit(before?: number): Promise<AuditPage | string> {
+  try {
+    return await getJson<AuditPage>(`/api/remote/audit${before === undefined ? "" : `?before=${before}`}`);
+  } catch (failure) { return refusal(failure); }
+}

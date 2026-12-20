@@ -1,5 +1,6 @@
 // The Devices tab of the Remote access page (M27.10, page B): a row per trusted device (its trust,
-// its projects, when it was last used, a chevron that opens its projects, pairing and key, and
+// its projects, when it was last used, a chevron that opens its projects (DeviceProjects: added,
+// taken off and allowed compose from here), pairing and key, and
 // Revoke, asked inline first), then the revoked and expired ones, muted, with why. Revoking
 // lowers exposure, so it asks no code; pairing again happens only at home.
 
@@ -7,24 +8,16 @@ import { ChevronDown, ChevronRight, Folder, KeyRound, Laptop, ShieldOff, Triangl
 import { useState } from "react";
 
 import { ago, day, plural } from "../../lib/format";
-import { sortDevices, trustWords, type Device, type RemoteBody } from "../../lib/remote";
+import { sortDevices, trustWords, type Device, type KnownProject, type RemoteBody } from "../../lib/remote";
 import { revokeDevice } from "../../state/remote";
 import { Button, IconButton } from "../../ui/Button";
 import { Empty } from "../../ui/Panel";
-import { Command } from "./Command";
+import { DeviceProjects } from "./DeviceProjects";
 
-function Under({ device, now }: { device: Device; now: number }) {
-  const projects = device.projects ?? [];
+function Under({ device, known, now, can }: { device: Device; known: KnownProject[]; now: number; can: boolean }) {
   return (
     <div className="rl-under" id={`dev-${device.name}`}>
-      <div className="grid content-start gap-1">
-        <h4 className="text-sm font-semibold">Projects it may use from away</h4>
-        {projects.length ? projects.map((name) => (
-          <p key={name} className="flex items-center gap-2 text-sm"><Folder aria-hidden className="size-icon-s text-ink-2" /><code className="font-mono">{name}</code></p>
-        )) : <p className="text-sm text-ink-2">None yet.</p>}
-        <p className="text-sm text-ink-2">One is added with a code from your authenticator app:</p>
-        <Command text={`mulebox remote projects --device ${device.name} --add <project>`} />
-      </div>
+      <DeviceProjects device={device} known={known} can={can} now={now} />
       <div className="grid content-start gap-1 text-sm text-ink-2">
         <h4 className="font-semibold text-ink-1">Pairing</h4>
         {device.paired_at && <p>Paired {day(device.paired_at, now)} at home.</p>}
@@ -57,10 +50,10 @@ function RevokeAsk({ device, onKeep }: { device: Device; onKeep: () => void }) {
   );
 }
 
-function Row({ device, now, can }: { device: Device; now: number; can: boolean }) {
+function Row({ device, known, now, can }: { device: Device; known: KnownProject[]; now: number; can: boolean }) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
-  const trust = trustWords(device, now), count = device.projects?.length ?? 0;
+  const trust = trustWords(device, now), count = device.projects?.length ?? 0, compose = device.compose?.length ?? 0;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li>
@@ -71,7 +64,7 @@ function Row({ device, now, can }: { device: Device; now: number; can: boolean }
             : <KeyRound aria-hidden className="mt-hair size-icon-s flex-none" />}
           <span className={trust.soon ? "text-ink-1" : undefined}>{trust.text}</span>
         </span>
-        <span className="rl-fact inline-flex items-center gap-2 text-sm text-ink-2"><Folder aria-hidden className="size-icon-s" />{plural(count, "project")}</span>
+        <span className="rl-fact inline-flex items-center gap-2 text-sm text-ink-2"><Folder aria-hidden className="size-icon-s" />{plural(count, "project")}{compose ? `, compose for ${compose}` : ""}</span>
         <span className="rl-fact num text-sm whitespace-nowrap text-ink-2">used {ago(device.last_used, now)}</span>
         <span className="rl-acts inline-flex items-center justify-end gap-2">
           <IconButton small label={`${device.name}: projects and key`} aria-expanded={open} aria-controls={`dev-${device.name}`}
@@ -80,7 +73,7 @@ function Row({ device, now, can }: { device: Device; now: number; can: boolean }
         </span>
       </div>
       {can && asking && <RevokeAsk device={device} onKeep={() => setAsking(false)} />}
-      {open && <Under device={device} now={now} />}
+      {open && <Under device={device} known={known} now={now} can={can} />}
     </li>
   );
 }
@@ -97,7 +90,7 @@ export function Devices({ body, now, can }: { body: RemoteBody; now: number; can
         <span className="num text-sm text-ink-2">{trusted.length} trusted{gone.length ? `, ${gone.length} no longer` : ""}</span>
       </div>
       <ul className="rl">
-        {trusted.map((device) => <Row key={device.name} device={device} now={now} can={can} />)}
+        {trusted.map((device) => <Row key={device.name} device={device} known={body.known ?? []} now={now} can={can} />)}
         {gone.map((device) => (
           <li key={device.name}>
             <div className="rl-row rl-dev gone">

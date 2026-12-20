@@ -11,6 +11,7 @@ import { looksTick } from "./looks.ts";
 import { quietTick } from "./quiet.ts";
 import { relayTick } from "./relay.ts";
 import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
+import { remoteAudit } from "./remoteAudit.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
@@ -196,7 +197,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     return json(res, { ...asksBody(editable, history), ...answer });
   }
   if (path === "/api/remote") return json(res, remoteBody());
-  if (path === "/api/remote/revoke" || path === "/api/remote/away-off") {
+  if (path === "/api/remote/audit") return json(res, remoteAudit(url.searchParams.get("before")));
+  if (["/api/remote/revoke", "/api/remote/away-off", "/api/remote/limits", "/api/remote/projects"].includes(path)) {
     if (!post) return text(res, "405: Method Not Allowed", 405);
     const refused = remotePost(path, await body(req));
     if (refused) return json(res, refused, 409);

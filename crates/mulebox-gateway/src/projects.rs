@@ -187,6 +187,9 @@ fn write(
         .iter_mut()
         .find(|d| d.name == name && d.revoked_at.is_none())
         .ok_or_else(|| not_paired(name))?;
+    // A project taken off loses its compose permission too, so adding it again (with a code)
+    // never brings compose back unasked.
+    device.compose.retain(|c| projects.contains(c));
     device.projects = projects;
     let mut record = Record::new(now, event);
     record.device = Some(name);

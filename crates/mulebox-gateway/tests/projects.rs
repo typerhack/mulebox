@@ -120,3 +120,22 @@ fn compose_from_away_is_given_with_a_code_and_taken_back_with_none() {
         "the projects stay"
     );
 }
+
+#[test]
+fn a_project_taken_off_loses_its_compose_permission() {
+    let t = TempStore::new();
+    let store = t.open();
+    pair(&store, "alice-laptop", &device_key(), T0 - 60);
+    let code = app_code(&store, T0);
+    let given = json!({"command": "projects", "name": "alice-laptop",
+                       "compose": ["example-app"], "code": code});
+    assert_eq!(ask(&store, &given, T0)["compose"], json!(["example-app"]));
+    let off = json!({"command": "projects", "name": "alice-laptop", "set": []});
+    assert_eq!(ask(&store, &off, T0 + 1)["projects"], json!([]));
+    let read = ask(
+        &store,
+        &json!({"command": "projects", "name": "alice-laptop"}),
+        T0 + 2,
+    );
+    assert_eq!(read["compose"], json!([]), "{read}");
+}

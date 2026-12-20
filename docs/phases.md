@@ -499,9 +499,14 @@ from the skill alone.
       line), the machines panel's `route` feeding the header's mark (remote_route.py); the page
       at `#/remote` (web/src/features/remote/): the route, Active now, Devices with revoke,
       Settings (read only) and Settings history; seen in Edge
-      against the dev server's `remote` scenes. Open: the Audit log tab (a gateway request to
-      read audit.jsonl), changes that raise exposure from the page with a code, "following a
-      log" in Active now, and the done-when on the deployed dashboard.
+      against the dev server's `remote` scenes.
+      Part 2 built 2026-12-20 (1.155.0), with tests: the gateway's `audit` request (both logs,
+      newest first, in pages), `compose` in its device rows, what each device holds in
+      status.json; the Audit log tab, the limits and a device's projects and compose permission
+      changed from the page with the owner's code where the gateway asks one, "following a log"
+      in Active now. Away mode is turned on only from a dev machine (`mulebox away on`), as it
+      switches the relay on the VPS too, which the node cannot reach. Open: the done-when on
+      the deployed dashboard.
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`

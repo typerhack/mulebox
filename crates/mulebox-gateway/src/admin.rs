@@ -29,6 +29,7 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
                 "short": d.short(),
                 "algorithm": d.algorithm,
                 "projects": d.projects,
+                "compose": d.compose,
                 "paired_at": d.paired_at,
                 "last_used": d.last_used,
                 "trust_ends": d.trust_ends(s),

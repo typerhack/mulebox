@@ -7,7 +7,7 @@ import type { RemoteRoute } from "./route";
 
 export type DeviceState = "trusted" | "revoked" | "expired";
 export interface Device {
-  name: string; short?: string | null; fingerprint?: string | null; projects?: string[] | null;
+  name: string; short?: string | null; fingerprint?: string | null; projects?: string[] | null; compose?: string[] | null;
   paired_at?: number | null; last_used?: number | null; trust_ends?: number | null; state: DeviceState;
   revoked_at?: number | null; revoked_why?: string | null;
 }
@@ -15,7 +15,9 @@ export interface Limits { sessions: number; uploads: number; upload_bytes: numbe
 export interface Service {
   running?: boolean; version?: string | null; at?: number | null; connected?: boolean;
   connected_since?: number | null; last_error?: string | null; sessions?: { device: string; since?: number | null }[] | null;
+  held?: { device: string; uploads: number; watches: number }[] | null;
 }
+export interface KnownProject { name: string; last_run?: number | null }
 export interface RemoteBody {
   installed: boolean;
   error?: string | null;
@@ -26,6 +28,7 @@ export interface RemoteBody {
   relay?: string | null;
   limits?: Limits | null;
   service?: Service | null;
+  known?: KnownProject[];
   route: RemoteRoute | null;
 }
 

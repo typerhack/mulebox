@@ -1,0 +1,94 @@
+//! The `audit` request (M27.10): the newest lines of both logs, read for the owner's dashboard. The
+//! pairing log (`audit.jsonl`: pairings, revocations, codes, away mode, limits) and the requests
+//! log (`requests.jsonl`: every session and request from away) merged, newest first, each line
+//! tagged with its log. Only the end of each file is read, so a long log costs no more than a
+//! short one; lines that do not parse are skipped. Neither log holds a key, a code or a payload.
+
+use std::fs::{self, File};
+use std::io::{Read as _, Seek as _, SeekFrom};
+use std::path::Path;
+
+use serde_json::{Value, json};
+
+use crate::serve::log;
+use crate::store::Store;
+use crate::{Error, audit};
+
+/// Lines given at most in one answer, and when none is asked.
+pub const MOST: usize = 500;
+pub const USUAL: usize = 100;
+/// How much of the end of each log is read.
+pub const TAIL_BYTES: u64 = 4 * 1024 * 1024;
+
+/// The newest `limit` lines older than `before` (all when None), and whether earlier ones were
+/// left out of this answer.
+///
+/// # Errors
+/// When a log is a link or cannot be read.
+pub fn read(store: &Store, limit: Option<usize>, before: Option<i64>) -> Result<Value, Error> {
+    let limit = limit.unwrap_or(USUAL).clamp(1, MOST);
+    let mut rows = lines(&store.path(audit::FILE), "pairing")?;
+    rows.extend(lines(&store.path(log::FILE), "requests")?);
+    rows.retain(|r| before.is_none_or(|b| at(r) < b));
+    rows.sort_by_key(|r| std::cmp::Reverse(at(r)));
+    // A page never splits one second: `before` is a whole second, so lines of the second cut at
+    // the edge would be skipped by the next page. They go to the next page instead, or, when the
+    // whole page is that second, all of them come in this one.
+    let mut end = rows.len().min(limit);
+    if rows.len() > limit {
+        let edge = at(&rows[limit]);
+        end = rows[..limit].iter().take_while(|r| at(r) > edge).count();
+        if end == 0 {
+            end = rows.iter().take_while(|r| at(r) >= edge).count();
+        }
+    }
+    let more = rows.len() > end;
+    rows.truncate(end);
+    Ok(json!({"entries": rows, "more": more}))
+}
+
+fn at(row: &Value) -> i64 {
+    row.get("at").and_then(Value::as_i64).unwrap_or(0)
+}
+
+/// The parsed lines at the end of one log, each tagged `log`; none when it does not exist.
+fn lines(path: &Path, tag: &str) -> Result<Vec<Value>, Error> {
+    let Some(text) = tail(path)? else {
+        return Ok(Vec::new());
+    };
+    Ok(text
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter_map(|mut row| {
+            row.as_object_mut()?.insert("log".into(), tag.into());
+            Some(row)
+        })
+        .collect())
+}
+
+/// The last [`TAIL_BYTES`] of `path`, from its first whole line; None when there is no file.
+fn tail(path: &Path) -> Result<Option<String>, Error> {
+    match fs::symlink_metadata(path) {
+        Err(_) => return Ok(None),
+        Ok(meta) if !meta.is_file() => {
+            return Err(Error::Store(format!(
+                "{} is not a plain file",
+                path.display()
+            )));
+        }
+        Ok(_) => {}
+    }
+    let mut file = File::open(path)?;
+    let size = file.metadata()?.len();
+    let start = size.saturating_sub(TAIL_BYTES);
+    file.seek(SeekFrom::Start(start))?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    let text = String::from_utf8_lossy(&bytes);
+    let whole = if start > 0 {
+        text.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        &text
+    };
+    Ok(Some(whole.to_owned()))
+}

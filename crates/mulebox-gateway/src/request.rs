@@ -9,6 +9,7 @@
 //! {"command": "away_on", "by": "...", "seconds": 43200, "code": "123456"}   (M27.6; `mulebox away` is M27.9)
 //! {"command": "away_off", "by": "..."}
 //! {"command": "away_status"}
+//! {"command": "audit", "limit": 100, "before": 1767000000}   (both logs, newest first; M27.10)
 //! {"command": "limits", "by": "...", "set": {"uploads": 2, ...}, "code": ...}   (`set` left out: read them)
 //! {"command": "relay_forget", "by": "..."}
 //! {"command": "projects", "by": "...", "name": ..., "set": [...], "code": ...}   (`set` left out: read them; M27.14)
@@ -32,7 +33,7 @@ use serde_json::{Value, json};
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
-use crate::{admin, away, exposure, limits, projects, relay_link};
+use crate::{admin, audit_read, away, exposure, limits, projects, relay_link};
 
 /// Requests are small; anything longer is refused before it is parsed.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -77,6 +78,14 @@ struct ConfirmAsk {
     asker: String,
     #[serde(default)]
     code: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct AuditAsk {
+    #[serde(default)]
+    limit: Option<usize>,
+    #[serde(default)]
+    before: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -154,6 +163,10 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
         }
         "away_off" => away::off(store, &by, now),
         "away_status" => away::status(store, now),
+        "audit" => {
+            let ask = parse::<AuditAsk>(line)?;
+            audit_read::read(store, ask.limit, ask.before)
+        }
         "limits" => {
             let ask = parse::<LimitsAsk>(line)?;
             let Some(change) = ask.set else {
