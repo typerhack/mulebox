@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.148.4 - 2026-12-20 - patch
+- the owner's picks: Docker mirrors in Settings B (changes on Save, removing Docker Hub asks first, no mirrors in `.mulebox.yml`), the internet mark A
+
 ## 1.148.3 - 2026-12-20 - patch
 - mockups to pick from, by Fable: Docker mirrors in Settings (design-system/m16/mirrors.html, M16.17) and the internet mark in the header (design-system/m33/internet.html, M33.16)
 
