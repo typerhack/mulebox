@@ -155,7 +155,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       (coordinator/image_sources.py, schema 51), `mulebox mirrors` with `--project` and `--json`
       (contract 49, the skill), a claimed job's `image_sources`, its images, `FROM` images and an
       isolated job's image pulled down its order in its script (worker/image_pull.py,
-      dockerfile_from.py). Open: the dashboard (Fable's mockups first), the done-when.
+      dockerfile_from.py). Run 2026-12-20 (1.148.1) on the real node: a scratch compose project
+      with `mirror.gcr.io` first in its own list, a service's `busybox:1.37` and a build's `FROM
+      alpine:3.21` both missing on the node; its log said `image busybox:1.37 from mirror.gcr.io`
+      and the same for alpine, both kept their own names, and the job passed in 38 s; list,
+      project and images removed after. Open: the dashboard (Fable's mockups first).
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
