@@ -88,7 +88,10 @@ class Progress:
             self._emit(now, "resumed")
         self.done = done
         self._window.append((now, done))
-        while len(self._window) > 2 and now - self._window[0][0] > WINDOW_S:
+        # Keep the last reading from before the window as its start: through the relay bytes come
+        # in bursts (256 KB frames) read as several chunks at once, and two readings of one burst
+        # span no time, so no speed (seen 2026-12-20).
+        while len(self._window) > 2 and now - self._window[1][0] >= WINDOW_S:
             self._window.popleft()
         every = TTY_EVERY_S if self._tty and not self._json else LINE_EVERY_S
         if now - self._began < QUIET_S or (self._said is not None and now - self._said < every):

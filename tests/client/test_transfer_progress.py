@@ -192,3 +192,15 @@ def test_the_nodes_count_in_words_for_status_and_the_queue():
     assert node_line({"kind": "upload", "bytes": 5, "state": "dropped"}).endswith(
         "dropped: goes on when the device is back")
     assert node_line(None) is None and node_line({"bytes": "x"}) is None
+
+
+def test_bytes_in_bursts_keep_a_speed_between_them():
+    # through the relay a fetch arrives in 256 KB frames, each read as four chunks at once
+    clock = [0.0]
+    progress = Progress("download", 10_000_000, out=io.StringIO(), clock=lambda: clock[0], tty=False)
+    for burst in range(4):
+        clock[0] = 30.0 * (burst + 1)
+        for _ in range(4):
+            progress.advance(65_536)
+            clock[0] += 0.001
+    assert progress.speed() is not None and 7_000 < progress.speed() < 10_000

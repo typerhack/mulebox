@@ -112,8 +112,8 @@ class Counter:
     def _write(self, now: float, state: str) -> None:
         self._written = now
         self._window.append((now, self.bytes))
-        while len(self._window) > 2 and now - self._window[0][0] > WINDOW_S:
-            self._window.popleft()
+        while len(self._window) > 2 and now - self._window[1][0] >= WINDOW_S:
+            self._window.popleft()  # the last reading before the window stays its start
         try:
             with self._store.write() as conn:
                 conn.execute("UPDATE relay_transfers SET bytes = ?, bytes_s = ?, updated_at = ?, "
