@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.152.2 - 2026-12-20 - patch
+- the node's count seen through the real relay on 1.152.1: `status` said a 1 MB upload at 72% while it moved, and the client's line "all 1.0 MB handed to the link; the node has 655.4 KB"; mockups for the dashboard's part (design-system/m27/transfer-progress.html, options A to C, Fable's pick A)
+
 ## 1.152.1 - 2026-12-20 - patch
 - seen on the real node through the relay: an upload's count stayed at 0 B for a minute and jumped to the whole at its end, as the node read the stream a megabyte at a time through a buffered reader, which waits for all of it; it takes what has come (coordinator/resume.py), so the count and the partial file's syncs follow the bytes
 
