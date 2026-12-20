@@ -32,7 +32,7 @@ from mulebox.client.remote import CoordinatorError, request as message
 from mulebox.common import image_sources as sources
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import MessageType
-from mulebox.coordinator import image_sources, line_rules
+from mulebox.coordinator import image_sources, line_rules, retired
 from mulebox.dashboard import cancel, controls, keys
 
 _log = get_logger(__name__)
@@ -69,8 +69,9 @@ def _changes(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def body(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     """What the Settings window's Docker mirrors category shows (the module's docstring)."""
     node = image_sources.own(conn, image_sources.NODE)
-    known = sorted(line_rules.project_activity(conn, now),
-                   key=lambda entry: -(entry["last_run"] or 0))
+    gone = retired.names(conn)  # a retired project is offered no list, as in the Order window
+    known = sorted((entry for entry in line_rules.project_activity(conn, now)
+                    if entry["name"] not in gone), key=lambda entry: -(entry["last_run"] or 0))
     return {"node": node or list(sources.DEFAULT), "node_set": node is not None,
             "projects": _lists(conn), "known": [entry["name"] for entry in known],
             "changes": _changes(conn), "hub": sources.HUB, "max": sources.MAX_SOURCES,

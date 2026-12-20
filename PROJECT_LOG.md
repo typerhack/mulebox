@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.5 - 2026-12-20 - patch
+- the Docker mirrors pane offered every project that ever sent a job, retired drills included (130 on the real node), for giving a project its own list; it leaves retired projects out, as the Order window does (dashboard/mirrors_api.py)
+
 ## 1.150.4 - 2026-12-20 - patch
 - the skill and contract 50: a download or pull that fails while `status` or `doctor` says the node does not reach the internet is the node's, not the code's; the agent tells the user and does not send the job again in a loop, and proposes a mirror when only Docker Hub is out
 - a release-notes test passed only after another test had put tools/ on the import path (sign_release imports mac_try beside it); it puts it there itself
