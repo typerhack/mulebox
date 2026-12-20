@@ -21,6 +21,7 @@ import { asksBody, asksLive, asksPost } from "./asks.ts";
 import { changeRules, rulesBody } from "./order.ts";
 import { runBody, usageBody } from "./usage.ts";
 import { checked } from "./resting.ts";
+import { checkedNet, internetFor, setInternet } from "./internet.ts";
 import { dropPause, type MockPause } from "./pauses.ts";
 import { AGENT_LOG, CI_LOG, CLEAN, VERSION, detail, makeMachines, makeQueue, sample, stats, type MockJob } from "./fixtures.ts";
 
@@ -51,7 +52,7 @@ const sse = (res: ServerResponse) => res.writeHead(200, { "Content-Type": "text/
 
 const snapshot = () => ({ now: now(), ...queue });
 function panel() {
-  const rows = machines.map(withSettings), live = rows.filter((m) => m.state !== "offline");
+  const rows = machines.map(withSettings).map((m) => ({ ...m, internet: internetFor(m.name, m.state === "offline") })), live = rows.filter((m) => m.state !== "offline");
   return { machines: rows, total: rows.length, online: live.length, free_slots: live.reduce((sum, m) => sum + m.free_slots, 0),
            notices: CLEAN ? [] : [{ kind: "client", level: "warning", name: "laptop.local",
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
@@ -60,6 +61,7 @@ function panel() {
            ...asksLive() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
+setInterval(publish, 30_000);   // a node reports a new round of its internet check every 30 s (dev/internet.ts)
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "quiet") setInterval(() => { quietTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "ends") setInterval(() => { endsTick(queue); publish(); }, 4000);
@@ -161,6 +163,11 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (post && req.headers["x-mulebox-token"] !== TOKEN) return text(res, "the page's token is missing or old", 403);
   const jobMatch = /^\/api\/jobs\/([^/]+)(?:\/(.*))?$/.exec(path);
   const machineMatch = /^\/api\/machines\/([^/]+)\/control$/.exec(path);
+  if (path === "/api/dev/internet") {   // dev/internet.ts: switch a node's state while the page is open
+    setInternet(url.searchParams.entries());
+    publish();
+    return json(res, { ok: true });
+  }
   if (path === "/healthz") return json(res, { ok: true, version: VERSION, lan: false, sign_in: false });
   if (path === "/api/session") return json(res, { action_token: CONTROLS ? TOKEN : null, cancel_token: null });
   if (path === "/api/gate") {
@@ -239,7 +246,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     const row = machines.find((m) => m.name === decodeURIComponent(machineMatch[1]));
     const { action } = await body(req);
     if (!row) return text(res, "no such machine", 404);
-    if (action === "check") setTimeout(() => { checked(row); publish(); }, 1500);
+    if (action === "check") setTimeout(() => { checked(row); checkedNet(row.name); publish(); }, 1500);
+    else if (action === "check-internet") setTimeout(() => { checkedNet(row.name, true); publish(); }, 1500);
     else row.state = action === "pause" ? "draining" : row.free_slots ? "available" : "busy";
     if (action === "resume") dropPause(queue.pauses, "machine", row.name);
     publish();

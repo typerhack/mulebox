@@ -383,6 +383,14 @@ The panel feeds the Machines box, the lanes above and `/api/machines`.
   dated memory reading, which a worker older than the place does not give), else null, as for a
   machine offline; a change publishes a
   `machines` event. Plus `total`, `online` and `free_slots` for the cluster.
+- **Whether a machine reaches the internet** (M33.16; design.md, Whether the node reaches the
+  internet): `internet` is the node's last report, null while offline or from a worker before
+  1.150: `state` (`connected`, `out`, `partly`, `unknown`), `since`, `checked_at`, `round`,
+  `every_s`, `hosts` (each `host`, `use`, `ok`, `ms`, `error`, `since`) and `stale`: a report
+  older than 90 s says `unknown`, with `said` its old state. A new round publishes a `machines`
+  event. Check now is `POST /api/machines/{name}/control` `check-internet`, which starts a round
+  at once and nothing else; it is answered when `answers` counts one more, or a new `boot` (the
+  worker started again) counts any.
 - **A node that rests** (design.md, A node that rests; 1.42): `state` is `resting` while a
   whole-node check fails (no slot free); `health` is the node's own report, null while offline or
   from a worker older than 1.41: `resting`, `problems` (each `check`, `message`, `fix` and
@@ -420,8 +428,10 @@ The panel feeds the Machines box, the lanes above and `/api/machines`.
 - **Notices in one place** (M33.6, `web/src/features/notices/`; no route of its own): the page
   builds every notice from what it already reads, and the header's mark counts them. Stops work:
   a machine whose `health.resting` is set, a storage node with `short`, a `node` pause, the pause
-  of the last node that takes jobs, every machine `offline`. To answer: `asks`, and Storage's
-  idle projects. To know: `notices`, a machine with health problems that does not rest, a disk
+  of the last node that takes jobs, every machine `offline`, no online machine reaching the
+  internet. To answer: `asks`, and Storage's
+  idle projects. To know: `notices`, a machine that reaches the internet only partly, or not
+  while others do, a machine with health problems that does not rest, a disk
   under 10% free, every other entry of the queue's `pauses`. Done lately, not counted: answers
   given on this page until the node took them, `allowed`, and what this page did that no route
   keeps (a boost's `boost_taken_from`). Only what stops work stays on the page, as one line
@@ -570,7 +580,7 @@ What the protection below keeps out is other web pages in the same browser.
 | `POST /api/jobs/{id}/cancel` | `{job_id, state, outcome, cancel_requested}`; rules in Controls |
 | `POST /api/jobs/{id}/release` | lets go of a hold: `{job_id, state, outcome, node}`; rules in Controls |
 | `POST /api/jobs/{id}/control` | body `{action}`: pause, resume, first, up, down, last, boost, normal; `{job_id, action, state, position, paused, boost, boost_taken_from, moved}` (`boost_taken_from`: the running jobs on the same machine whose boost this one took, empty when none; `moved`: front, before or after, only the moved job pinned; a `priority` only on rows moved before 1.17.1), and `place_reason` and `order` for a queued job |
-| `POST /api/machines/{name}/control` | body `{action}`: pause, resume, or check (the node checks itself at once, as `mulebox machine check`; its row's `health.answers` counts one more when it did); `{machine, action, running}` |
+| `POST /api/machines/{name}/control` | body `{action}`: pause, resume, check (the node checks itself at once, as `mulebox machine check`; its row's `health.answers` counts one more when it did), or check-internet (only its internet check, M33.16; `internet.answers` counts one more); `{machine, action, running}` |
 | `GET /api/machines/{name}/settings` | the settings window (Node settings, below); 404 for a name the store does not know |
 | `POST /api/machines/{name}/settings` | body with any of `slots`, `priority`, `dev`, `keep_cores`, `keep_memory` (1.38), `keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`, `docker_clean`, `max_size` (a node on 1.26), `slim_hours` (1.29), `min_free` (1.41; `choices.min_free` gives `min_gb` and `max_gb`, the node's disk), or `{cancel: true}`; `warn_size` is refused from 1.30; the new window. Only with the controls on, protected like them (Controls); 400 on a value out of range or another key, 409 with the coordinator's words for a refusal, 404 for an unknown machine |
 | `GET /api/queue` | status-model snapshot: `now`, `running`, `queued`, `recent`, and `fresh_since` (1.60) when the node booted today and `recent` holds only today's jobs (design.md, A fresh start each day); waiting agent jobs carry `needs`, `can_run_on`, `waiting_for`; every row not finished `usual_s` when its job has a usual length, 0 included (runs of under a second; the waiting row's "usually", M33.1); a running row `place: "quick"` while it runs in its node's quick place (M16.11); every queued row `place_reason` and `order` while an order rule is on, and a moved row (`moved`) always (interfaces-m1.md, `queue_rules`); a GitHub slot also `workflow` |

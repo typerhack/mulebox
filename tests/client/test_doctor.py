@@ -281,6 +281,20 @@ def test_a_low_disk_is_a_warning_that_names_the_cleanup():
     assert "build-1 has 2.0 GB free" in found[0].text and "mulebox project clean" in found[0].text
 
 
+def test_doctor_says_whether_each_online_node_reaches_the_internet():
+    out = {"state": "out", "since": None, "stale": False,
+           "hosts": [{"host": "pypi.org", "ok": False}, {"host": "github.com", "ok": False}]}
+    found = doctor.internet_reach([
+        {"worker": "build-1", "online": True, "internet": out},
+        {"worker": "build-2", "online": True, "internet": {"state": "connected", "hosts": []}},
+        {"worker": "build-3", "online": True, "internet": {**out, "state": "unknown", "stale": True}},
+        {"worker": "build-4", "online": True},  # an older worker says nothing
+        {"worker": "build-5", "online": False, "internet": out}])
+    assert [(f.level, f.text.split(";")[0]) for f in found] == [
+        (doctor.WARN, "build-1 has no internet since ?"), (doctor.OK, "build-2 reaches the internet")]
+    assert found[0].topic == "internet" and "tried pypi.org, github.com" in found[0].text
+
+
 def test_a_node_that_takes_no_job_now_is_said_with_the_owners_fix():
     from mulebox.client.doctor import _not_taking
 

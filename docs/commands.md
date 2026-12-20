@@ -15,7 +15,7 @@ command prints. The ones you and your agents use:
 | `mulebox release <id>` | let go of a hold |
 | `mulebox fetch <id>` | bring the files a job kept (`keep:`, `--keep <path>`) into `.mulebox/files/<id>/` |
 | `mulebox warm` | get toolchains, images, caches and installs ready ahead of a job |
-| `mulebox doctor` | check the project and the node before sending anything; changes nothing |
+| `mulebox doctor` | check the project and the node before sending anything, whether each node reaches the internet too; changes nothing |
 | `mulebox contract` | how this project works through mulebox, written for agents |
 
 ## Related tests and smart CI
@@ -34,7 +34,7 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json` |
-| `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward |
+| `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward; an `internet:` line when its node, or the nodes it may go to, do not reach the internet |
 | `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
 | `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |
 | `mulebox logs <id>` | a job's log; `--summary` gives only the failure summary |
@@ -68,7 +68,7 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox setup <node>` | install or upgrade mulebox on a node from the dev machine; `--when-idle` waits for running jobs, `--queued` waits its turn in line (`--behind` behind the jobs waiting), `--now` stops them, `--worker-of <coordinator>` adds a worker, `--dev` in dev mode |
-| `mulebox machine list`, `drain`, `resume`, `remove`, `check` | every node, online or not, resting with the fix; stop one taking jobs, bring it back, forget it; run its health checks now |
+| `mulebox machine list`, `drain`, `resume`, `remove`, `check` | every node, online or not, resting with the fix, and one that does not reach the internet; stop one taking jobs, bring it back, forget it; run its health checks and internet check now |
 | `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |

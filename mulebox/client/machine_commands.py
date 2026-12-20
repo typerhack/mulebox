@@ -25,7 +25,7 @@ from mulebox.client import actor, machine_config, machine_health, slices_command
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import Remote, request
 from mulebox.client.setup_worker import marker_name
-from mulebox.common import pause_text, ssh, units
+from mulebox.common import internet, pause_text, ssh, units
 from mulebox.common.protocol import MessageType
 
 POLL_S = 5.0
@@ -110,6 +110,8 @@ def _list(args: argparse.Namespace) -> int:
         if row.get("online"):
             for line in machine_health.problem_lines(row["worker"], row.get("health")):
                 print(line)
+            if said := internet.sentence(row["worker"], row.get("internet")):
+                print(f"  {said}")
     return 0
 
 

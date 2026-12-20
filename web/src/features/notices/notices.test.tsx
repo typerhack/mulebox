@@ -13,6 +13,11 @@ import { TipProvider } from "../../ui/Tip";
 import { NoticesMark } from "./NoticesMark";
 import { OpenNotices, group, mark, noGroup, resetNotices } from "./testing";
 import { TOAST_MS, Toasts } from "./Toasts";
+import { clockTime } from "../../lib/format";
+import { resetInternet } from "../../state/internet";
+import { EMPTY_SETTINGS, settingsStore } from "../../state/settings";
+import { InternetMark } from "../internet/InternetMark";
+import { SINCE, net, node } from "../internet/internet.testing";
 
 const NOW = Date.now() / 1000;
 const machine = (more: Partial<Machine> = {}): Machine =>
@@ -36,7 +41,7 @@ const page = () => render(<TipProvider><NoticesMark /><OpenNotices /><Toasts /><
 
 afterEach(() => {
   cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); tokenStore.set(undefined);
-  machinesStore.set(null); queueStore.set({ snapshot: null, at: 0 }); storageStore.set({ body: null, problem: null }); resetNotices();
+  machinesStore.set(null); queueStore.set({ snapshot: null, at: 0 }); storageStore.set({ body: null, problem: null }); resetNotices(); resetInternet();
 });
 
 describe("the notices mark", () => {
@@ -189,5 +194,48 @@ describe("what just happened", () => {
     expect(toasts.textContent).toBe("Resumed.");
     act(() => { vi.advanceTimersByTime(TOAST_MS + 10); });
     expect(toasts.textContent).toBe("");
+  });
+});
+
+// Whether the nodes reach the internet (M33.16, features/internet/).
+describe("the internet among the notices", () => {
+  const withNet = () => render(<TipProvider><InternetMark /><NoticesMark /><OpenNotices /><Toasts /></TipProvider>);
+
+  it("puts no internet under Stops work, with Check now and what was tried", () => {
+    lay([node("build-1", net("out"))]);
+    withNet();
+    const stops = group("Stops work");
+    expect(stops.textContent).toContain(`build-1 has no internet since ${clockTime(SINCE)}.`);
+    expect(stops.textContent).toContain("Tried registry-1.docker.io, pypi.org, registry.npmjs.org and github.com; none answered.");
+    expect(within(stops).getByRole("button", { name: "Check now" })).toBeTruthy();
+    fireEvent.click(within(stops).getByRole("button", { name: "What was checked" }));
+    expect(screen.getByRole("dialog", { name: "Internet" })).toBeTruthy();
+    expect(mark().getAttribute("aria-label")).toBe("Notices: 1 needs you; 1 stops work");
+  });
+
+  it("puts a node that reaches only some hosts, or one of several without it, under To know", () => {
+    lay([node("build-1", net("partly")), node("build-2", net("out")), node("build-3", net("connected"))]);
+    withNet();
+    expect(noGroup("Stops work")).toBe(true);
+    const know = group("To know");
+    expect(know.textContent).toContain("build-1 cannot reach Docker Hub since");
+    expect(know.textContent).toContain("Jobs that pull images from Docker Hub may fail, unless a mirror serves them.");
+    expect(know.textContent).toContain("build-2 has no internet since");
+    expect(know.textContent).toContain("build-3 reaches it.");
+    fireEvent.click(within(know).getByRole("button", { name: "Docker mirrors" }));   // only build-1's: Docker Hub is out there
+    expect(settingsStore.get().at).toEqual({ cat: "mirrors" });
+    settingsStore.set(EMPTY_SETTINGS);
+  });
+
+  it("says once when it is back: a toast, and a line kept under Done lately", () => {
+    lay([node("build-1", net("out"))]);
+    withNet();
+    act(() => lay([node("build-1", net("connected", { since: SINCE + 840 }))]));
+    expect(noGroup("Stops work")).toBe(true);
+    const toast = screen.getByRole("status", { name: "What just happened" });
+    expect(toast.textContent).toBe("build-1 reaches the internet again. It was out for 14m 00s.");
+    expect(group("Done lately").textContent).toContain("build-1 reaches the internet again.");
+    act(() => lay([node("build-1", net("connected", { since: SINCE + 840, round: 41 }))]));
+    expect(toast.textContent).toBe("build-1 reaches the internet again. It was out for 14m 00s.");   // once
   });
 });

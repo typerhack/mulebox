@@ -1,10 +1,11 @@
-// The header: the name and version, the views (Storage with the count of what waits there), the two marks (how the node is
-// reached from away, then the notices: docs/design-system/m33/notices.html, part 2), Queue actions, whether
+// The header: the name and version, the views (Storage with the count of what waits there), the three marks (how the node is
+// reached from away, whether it reaches the internet, M33.16, then the notices: docs/design-system/m33/notices.html,
+// part 2), Queue actions, whether
 // the page is live, the meters and theme switches, and the gear that opens the Settings window
 // (M33.11, header 1 of docs/design-system/m33/settings.html).
 //
 // Under 760px it is two lines (docs/design-system/phone-header-mockup.html, option A): the name
-// with what is read and acted on (live, the two marks, Queue actions, three dots), then
+// with what is read and acted on (live, the three marks, Queue actions, three dots), then
 // the views, spread edge to edge. Settings, the meters and the theme are in the three dots (More.tsx).
 
 import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type LucideIcon } from "lucide-react";
@@ -27,6 +28,7 @@ import { SettingsButton } from "../settings/SettingsButton";
 import { NoticesMark } from "../notices/NoticesMark";
 import { routeStore } from "../../state/route";
 import { RouteMark } from "./RouteMark";
+import { InternetMark } from "../internet/InternetMark";
 
 const VIEWS: [Route["page"], string, string, LucideIcon][] = [
   ["queue", "#/", "Queue", List], ["machines", "#/machines", "Machines", Server],
@@ -112,6 +114,7 @@ export function Header({ page }: { page: Route["page"] }) {
           <div className="ml-auto flex items-center gap-2">
             <Live mark />
             <RouteMark route={route} phone />
+            <InternetMark phone />
             <NoticesMark />
             <div className="-mr-3 flex">{/* the last icon ends on the gutter */}
               <QueueActions bare />
@@ -132,6 +135,7 @@ export function Header({ page }: { page: Route["page"] }) {
           className="ml-4 flex gap-x-5 self-stretch touch:gap-x-2 max-md:order-3 max-md:ml-0 max-md:basis-full max-md:flex-wrap max-md:border-t max-md:border-line" />
         <div className="ml-auto flex items-center gap-2">
           <RouteMark route={route} />
+          <InternetMark beside={route !== null} />
           <NoticesMark />
           <QueueActions />
           <Live />

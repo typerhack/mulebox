@@ -23,7 +23,8 @@ from mulebox.dashboard import cancel, keys
 JOB_ACTIONS = frozenset({"pause", "resume", "first", "up", "down", "last", "boost", "normal"})
 PROJECT_ACTIONS = frozenset({"resume"})
 MACHINE_ACTIONS = {"pause": "drain", "resume": "resume",  # the dashboard's word -> the request
-                   "check": "check"}  # Check now: the node checks itself at once (M23.5)
+                   "check": "check",  # Check now: the node checks itself at once (M23.5)
+                   "check-internet": "check-internet"}  # only the internet (M33.16)
 _log = get_logger(__name__)
 
 

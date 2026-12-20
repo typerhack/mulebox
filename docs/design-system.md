@@ -373,6 +373,27 @@ Drawn in the specimen, in both themes:
   21:30" in ink, `unplug` and "Relay unreachable" in the warning strip's colours; the whole
   sentence from 1361px, one word under it, the icon alone on a phone; absent with no route
   (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).
+  Between the two, the internet mark (M33.16; the owner's pick, 2026-12-20, of
+  [design-system/m33/internet.html](design-system/m33/internet.html): A, a mark of its own):
+  whether the nodes reach the internet. Connected, one outline `cloud` in `--text-2` with no box
+  and no word, as quiet as the bell when nothing waits. No internet, `cloud-off` in
+  `--status-danger` in a box of `--status-danger` on `--status-failed-soft`, with "No internet",
+  "No internet since 10:42" from 1361px; partly, `cloud-alert` in the warning strip's colours,
+  "Partly" or, of several nodes, the node's name, the sentence ("Docker Hub out of reach",
+  "build-2 has no internet") from 1361px, red only when every online node is known to have
+  none; not known (a report older than 90 s, or every node
+  offline), `circle-dashed` with no box, never the cloud. Beside a route mark it is one step
+  shorter: the short words from 1361px, the icon alone in its box under it; on a phone the icon
+  alone. Its tooltip and name are the whole sentence with what was tried. It opens a panel
+  (`--pop-width`, the screen's width under 760px): for one node each host in `code`, what it is
+  for in `--text-2`, how it answered (`circle-check` and the milliseconds, `circle-x` and why,
+  `circle-dashed` and the time it last answered when the report is old), where the fault can be,
+  and in the foot when it was checked and Check now; for several nodes one line per node that
+  opens to its hosts, those that do not reach it all open. No internet on every online node is a
+  notice under "Stops work", a node that reaches only some hosts, or not while others do, one
+  under "To know", each with Check now and "What was checked", and with Docker Hub out "Docker
+  mirrors", which opens Settings there, as the panel's line about mirrors does; when it is back, a toast and a
+  line under "Done lately" with how long it was out (`web/src/features/internet/`).
 - Retired projects (M33.4; the owner's pick, 2026-12-15, of
   [design-system/m33/retired.html](design-system/m33/retired.html): A, a part of Storage, with a
   page of its own besides). The action is `archive`, an outline icon button in the row's actions

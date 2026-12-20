@@ -5,7 +5,9 @@
   runner too (docs/install.md, More machines).
 - `resume`: it claims again.
 - `check`: it runs its health checks at its next claim or heartbeat and reports them
-  (coordinator/health.py), so after a fix a resting node takes jobs at once.
+  (coordinator/health.py), so after a fix a resting node takes jobs at once; it checks the
+  internet too.
+- `check-internet`: it checks only whether it reaches the internet, at once (coordinator/internet.py).
 - `remove`: the coordinator forgets it. Refused while it is online, as its next claim would bring
   it back, and while a job runs on it or a CI job waits for it. Its key is taken off by the
   client (`mulebox authorize-worker --remove`), which can reach the coordinator's files.
@@ -16,12 +18,12 @@ from __future__ import annotations
 import sqlite3
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import health, pause_notes, workers
+from mulebox.coordinator import health, internet, pause_notes, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, Conflict, NotFound
 
-ACTIONS = ("drain", "resume", "remove", "check")
+ACTIONS = ("drain", "resume", "remove", "check", "check-internet")
 
 
 def running_on(conn: sqlite3.Connection, worker: str) -> list[str]:
@@ -49,6 +51,8 @@ def machine(req: Request) -> Message:
             workers.forget(conn, name)
         elif action == "check":
             health.ask_check(conn, name, req.now)
+        elif action == "check-internet":  # Check now for the internet alone (M33.16)
+            internet.ask(conn, name, req.now)
         else:
             was_draining = bool(found.get("draining"))
             workers.set_draining(conn, name, action == "drain")

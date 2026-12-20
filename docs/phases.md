@@ -788,7 +788,7 @@ work); M33.4 also asks Astra.
       2026-12-16 (1.136.0), with tests: the hold, its pauses, the tab marks, Astra's review
       fixed; seen in Edge against the dev server's `ends` scene. Done when: on the deployed
       dashboard in Edge a real job's card is seen passing and another failing this way.
-- [ ] M33.16 Whether the node reaches the internet, in the header (the owner's ask, 2026-12-20).
+- [~] M33.16 Whether the node reaches the internet, in the header (the owner's ask, 2026-12-20).
       A small mark in the header on every page: an icon of a connection when the node reaches
       the internet, of a broken one, in red, when it does not, with since when and what was
       tried on hover or click; status unknown when the node's report is stale, never shown as
@@ -801,6 +801,14 @@ work); M33.4 also asks Astra.
       Mockups 2026-12-20 (1.148.3): design-system/m33/internet.html, options A to C, Fable's pick
       A (a mark of its own: a quiet cloud, red words when there is no internet, amber when partly).
       Picked 2026-12-20 (the owner): A, Fable's.
+      Built 2026-12-20 (1.150.0), with tests (design.md, Whether the node reaches the internet):
+      the worker's check every 30 s beside its loop, a TLS handshake with Docker Hub, PyPI, npm,
+      GitHub and the node's first mirror, out after two failed rounds (worker/internet.py),
+      `internet` in claims and heartbeats (common/internet.py), kept in `workers.internet`
+      (schema 52), stale after 90 s; the mark, its panel and Check now, the notices and the toast
+      when it is back (web/src/features/internet/); `status`, `machine list` and `doctor`. Seen
+      in Edge against the dev server (`/api/dev/internet`, dev/internet.ts) at 1432 and 390, dark
+      and light. Astra's review fixed the same day. Open: the done-when.
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of

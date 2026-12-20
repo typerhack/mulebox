@@ -114,6 +114,12 @@ def _usage_lines(body: dict[str, Any]) -> list[str]:
     return [f"  usage: {usage_commands.peaks_line(body['usage'], average_cores(body['usage'], ran))}"]
 
 
+def _internet_lines(body: dict[str, Any]) -> list[str]:
+    """Its node, or the nodes it may go to, not reaching the internet (M33.16); an older
+    coordinator says nothing."""
+    return [f"  internet: {line}" for line in body.get("internet") or ()]
+
+
 def _status(args: argparse.Namespace) -> int:
     if shard_commands.is_group(args.job_id):
         return shard_commands.status(connect(), args.job_id, args.json, sys.stdout)
@@ -125,6 +131,6 @@ def _status(args: argparse.Namespace) -> int:
                          *start_lines.estimate_lines(body), *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
                          *attention.status_lines(body), *_usage_lines(body),
-                         *steer_text.job_lines(body)]))
+                         *steer_text.job_lines(body), *_internet_lines(body)]))
     report.dashboard_hint(sys.stderr, body, args.job_id)
     return 0

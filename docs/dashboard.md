@@ -123,6 +123,19 @@ check fails it rests and takes no job, or holds back only Docker or Xcode jobs; 
 with the node's own fix and Check now, and a waiting job says which node holds it. The least free
 space is a node's setting, under Settings, Nodes, where its line says whether its checks pass.
 
+## Whether the node reaches the internet
+
+A small mark in the header, beside the notices mark, says whether the nodes reach the internet.
+While they do it is one quiet cloud. When no node does, it turns red and says "No internet" (with
+since when on a wide screen); when a node reaches only some of what jobs need, or one of several
+nodes has none, amber, naming what is out or the node. A node checks by itself every 30 s,
+lightly and beside its jobs, that Docker Hub, PyPI, npm, GitHub and the first of its Docker
+mirrors answer; it takes two failed checks in a row to turn red, so it does so within a minute
+and never for one lost packet. When the page has not heard from the node for 90 s the mark is a
+dashed circle: not known, never shown as connected. Press the mark for each host, what it is for,
+how it answered and when, and Check now. No internet is also a notice under Stops work, and when
+it is back a toast and a line under Done lately say how long it was out.
+
 ## Storage and space
 
 The Storage page shows, per node, what mulebox holds on its disk and what happens to each part: the
