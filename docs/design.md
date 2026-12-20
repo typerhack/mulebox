@@ -4402,8 +4402,9 @@ home folders, write access to its store and the entry's folder only, no new priv
   audit log names "the owner on the dashboard". From the page the owner may do only what lowers
   exposure: revoke a device and switch the gateway's lock of away mode off, neither asking a code.
   What raises it (away on, a higher limit, more projects) stays with `mulebox away` and `mulebox
-  remote` and their code for now. The header's mark shows nothing while away mode is off; the page
-  opens from the Settings window. The node cannot look at the VPS, so the page says "VPS not
+  remote` and their code for now. The page opens from the header's mark, shown only while away
+  mode is on (the owner, 1.154.1); with it off the header shows nothing and the page waits at
+  `#/remote`. The node cannot look at the VPS, so the page says "VPS not
   checked" and names `mulebox relay check`. Every route sits behind the dashboard's session.
 
 ### Versions

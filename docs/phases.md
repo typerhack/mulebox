@@ -491,14 +491,14 @@ from the skill alone.
       top, Active now under it, then tabs for Devices, Settings, Audit log and Settings history)
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
       Fable's picks. Decided 2026-12-20 (the owner): away mode off shows as nothing in the
-      header; the page's door is a "Remote access" entry in the Settings window (M33.11's one
-      place for settings). The node already reports transfers with bytes and a job's origin
+      header, and the page opens from the header's mark alone, shown while the relay is in use
+      (changed the same day by the owner, 1.154.1: a Settings entry as the door was bad UX). The node already reports transfers with bytes and a job's origin
       (`transfer`, `via_relay`, M27.21).
       Part 1 built 2026-12-20 (1.154.0), with tests: `GET /api/remote`, `POST
       /api/remote/revoke|away-off` (dashboard/remote_api.py, through gateway_admin's request
       line), the machines panel's `route` feeding the header's mark (remote_route.py); the page
       at `#/remote` (web/src/features/remote/): the route, Active now, Devices with revoke,
-      Settings (read only) and Settings history; the door in the Settings window; seen in Edge
+      Settings (read only) and Settings history; seen in Edge
       against the dev server's `remote` scenes. Open: the Audit log tab (a gateway request to
       read audit.jsonl), changes that raise exposure from the page with a code, "following a
       log" in Active now, and the done-when on the deployed dashboard.

@@ -1,7 +1,7 @@
 // The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html, the
 // owner's pick): the route on top (the devices away, the relay, the node with away mode) with
 // Active now under it, then tabs for Devices, Settings and Settings history (the audit log comes
-// in part 2). Opened from the Settings window and from the header's route mark. With no gateway on
+// in part 2). Opened from the header's route mark, shown while away mode is on. With no gateway on
 // the node it says how to set remote access up; a gateway that refused is said in its words.
 
 import { Globe } from "lucide-react";
