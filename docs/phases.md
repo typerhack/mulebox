@@ -772,6 +772,16 @@ work); M33.4 also asks Astra.
       2026-12-16 (1.136.0), with tests: the hold, its pauses, the tab marks, Astra's review
       fixed; seen in Edge against the dev server's `ends` scene. Done when: on the deployed
       dashboard in Edge a real job's card is seen passing and another failing this way.
+- [ ] M33.16 Whether the node reaches the internet, in the header (the owner's ask, 2026-12-20).
+      A small mark in the header on every page: an icon of a connection when the node reaches
+      the internet, of a broken one, in red, when it does not, with since when and what was
+      tried on hover or click; status unknown when the node's report is stale, never shown as
+      connected. The node checks it itself, lightly and in the background (no job slowed), and
+      says it in `status` and `--json` too. Designed with M27.10's route mark and M33.6's notices
+      mark, so the header holds them without crowding; a loss of the internet also a notice.
+      Fable's opinion and mockups first (frontend-design skill, the design system). Done when: on
+      the deployed dashboard in Edge the mark turns red within a minute of the node losing the
+      internet and back when it returns.
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of
