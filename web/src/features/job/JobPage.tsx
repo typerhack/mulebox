@@ -26,6 +26,7 @@ import { LOG_ID, LogPanel } from "./LogPanel";
 import { clearSummaries, underlineSummaries } from "./logMarks";
 import { LooksNote } from "./LooksNote";
 import { ProgressPanel } from "./ProgressPanel";
+import { RoutePanel } from "./RoutePanel";
 import { StartPanel } from "./StartPanel";
 import { TestsNote } from "./TestsNote";
 import { TestsPanel } from "./TestsPanel";
@@ -106,6 +107,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
       <AloneNote job={shownJob} />
       <LooksNote job={{ ...job, looks: live ? live.looks : job.looks, doing: live?.doing ?? job.doing }} />
       <TestsNote job={job} />
+      <RoutePanel job={job} />
       <StartPanel job={job} live={live} />
       {ci && (
         <p className="max-w-read text-sm text-ink-2">

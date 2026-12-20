@@ -27,7 +27,7 @@ from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
 from mulebox.coordinator import gate_mark, history_api, pauses, retire_api, retire_checks, retired
-from mulebox.coordinator import run_kinds, smart_answers
+from mulebox.coordinator import run_kinds, smart_answers, transfers
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
@@ -91,6 +91,9 @@ class DashboardData:
             seen = gate_mark.gates(conn)  # related or full on the card (M33.12)
             # What the node answered a GitHub run, for its card's line (M34.8).
             answers = smart_answers.for_rows(conn, [job for job, _ in rows])
+            # A transfer through the relay as the node counts it, and the relay mark (M27.21).
+            moving = transfers.live(conn, now)
+            through = transfers.sent_through(conn, [job["job_id"] for job, _ in rows])
         return [{**reservation_dict(job, pos), **placement(fleet, job, now), **gate_mark.mark(job, seen),
                  "run_kind": run_kinds.of(job, seen),  # the waiting list's Kind column (M33.14)
                  **attendance.fields(job, now, limits), **order.explain(job),
@@ -110,7 +113,8 @@ class DashboardData:
                  **({"estimate": starts[job["job_id"]]} if job["job_id"] in starts else {}),
                  # put back in line once, as its node could not set it up (coordinator/health.py)
                  **({"retries": job["retries"]} if job.get("retries") else {}),
-                 **({"smart": answers[job["job_id"]]} if job["job_id"] in answers else {})}
+                 **({"smart": answers[job["job_id"]]} if job["job_id"] in answers else {}),
+                 **transfers.fields(job["job_id"], moving, through)}
                 for job, pos in rows]
 
     def start_preview(self, job_id: str, place: int, now: float) -> dict[str, Any] | None:
@@ -209,7 +213,8 @@ class DashboardData:
                       **({"smart": smart} if smart else {})}  # what kind of run (M33.14)
             gone = retired.current(conn, job["project"]) is not None
             kept = self._kept(job, conn)
-        detail = {**reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
+            relayed = transfers.status_field(conn, job["job_id"], now)  # M27.21
+        detail = {**relayed, **reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),
                   **attendance.fields(job, now, limits), **why,
@@ -230,7 +235,9 @@ class DashboardData:
         page with `before` = the last `finished_at` seen. The first page also has the period's
         counts and every value each filter can take (coordinator/history_api.py `page`)."""
         with self.store.read() as conn:
-            return history_api.page(conn, chosen or {}, before, limit, period)
+            found = history_api.page(conn, chosen or {}, before, limit, period)
+            transfers.mark_rows(conn, found.get("jobs") or [])  # the relay mark (M27.21)
+        return found
 
     def stats(self, body: dict[str, Any], now: float) -> dict[str, Any]:
         """Job minutes, as `mulebox stats` gets them (coordinator/stats_api.py)."""

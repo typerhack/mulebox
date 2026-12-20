@@ -1,0 +1,22 @@
+/* A transfer through the relay (M27.21, design-system/m27/transfer-progress.html): the thin meter
+   of a waiting row's sending line (option A), and the route on the job's page (option C with A's
+   meter). Values are tokens or sizes named in theme.css. */
+
+@layer components {
+  .send-meter { flex: 1 1 calc(var(--space-7) * 3); min-width: calc(var(--space-7) * 2);
+    max-width: calc(var(--space-7) * 5); }
+  .send-meter-big { width: 100%; height: var(--space-2); border-radius: var(--radius-s); }
+  .send-meter-big > i { border-radius: var(--radius-s); }
+
+  .route { display: grid; align-items: start; gap: var(--space-2);
+    grid-template-columns: max-content minmax(var(--space-7), 1fr) max-content minmax(var(--space-7), 1fr) max-content; }
+  .route-stop { display: grid; justify-items: center; gap: var(--space-1); font-size: var(--text-sm); text-align: center; }
+  .route-box { display: grid; place-items: center; width: var(--spacing-ctl); height: var(--spacing-ctl);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
+  .route-leg { display: grid; justify-items: center; gap: var(--space-1); padding-top: calc(var(--spacing-ctl) / 2);
+    font-size: var(--text-xs); color: var(--text-2); text-align: center; }
+  .route-leg > i { display: block; width: 100%; height: 1px; background: var(--border-strong); }
+  .route-leg > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .route-leg-quiet > i { height: 0; background: none; border-top: 1px dashed var(--status-warning); }
+  .route-leg-quiet > span { color: var(--text-1); font-weight: 600; }
+}

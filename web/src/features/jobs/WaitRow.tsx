@@ -22,6 +22,7 @@ import { DragHandle, useDrag } from "./DragOrder";
 import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
 import { KindMark } from "./KindBits";
+import { SendLine } from "./SendLine";
 import { StartCell, StartReasons } from "./StartBits";
 
 // A job a pause holds back gives the coordinator's whole sentence, who, why and until when,
@@ -111,6 +112,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <BackInLine job={job} />
         {held && <Held job={job} />}
         {reason && <Reason text={reason} paused={paused} />}
+        <SendLine job={job} />
         <StartReasons job={job} />
         <Place job={job} />
         <QuestionMark job={job} />

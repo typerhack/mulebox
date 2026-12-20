@@ -187,4 +187,8 @@ def test_the_nodes_count_in_words_for_status_and_the_queue():
                     "40.0 MB (30%), resumed 1x")
     assert node_line({"kind": "download", "bytes": 5, "state": "done"}) == (
         "fetching the files through the relay: 5 B, done")
+    assert node_line({"kind": "upload", "bytes": 5, "total": 10, "state": "moving",
+                      "bytes_s": 2000}).endswith("5 B of 10 B (50%), 2.0 KB/s")
+    assert node_line({"kind": "upload", "bytes": 5, "state": "dropped"}).endswith(
+        "dropped: goes on when the device is back")
     assert node_line(None) is None and node_line({"bytes": "x"}) is None

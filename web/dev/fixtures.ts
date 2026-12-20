@@ -123,7 +123,7 @@ export function detail(row: MockJob) {
   let at = start;
   const finished = row.state === "finished";
   const broke = row.outcome === "failed" && row.kind === "job" && row.exit_code !== 8;  // exit 8: the command passed
-  const steps = row.kind !== "job" || row.state === "queued" ? [] : lengths.map(([stage, length], index) => {
+  const steps = row.kind !== "job" || row.state === "queued" || row.state === "uploading" ? [] : lengths.map(([stage, length], index) => {
     const from = at;
     at += length;
     const open = !finished && index === lengths.length - 1;

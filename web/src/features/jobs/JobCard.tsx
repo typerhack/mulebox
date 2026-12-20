@@ -44,7 +44,7 @@ export function JobCard({ job, cores, total, end }: CardProps) {
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"><JobName job={job} /><ScopeMark job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"><Branch name={job.branch} /><JobId job={job} /></span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
-          <Source job={job} />
+          <Source job={job} iconOnly={Boolean(job.via_relay)} />
           {end?.phase === "told" ? <EndWords job={job} state={end.state} /> : <>
             {job.doing && !upgrade && <CopyText text={word} title={job.kind === "runner" ? "GitHub step" : "Stage"} />}
             <OfUsual job={job} />

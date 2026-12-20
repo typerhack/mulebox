@@ -4366,6 +4366,21 @@ home folders, write access to its store and the entry's folder only, no new priv
   asks `status` every 5 s on a call of its own and shows the node's count from then on; a node
   without it answers no `transfer`, and after three such answers the client stops asking and
   keeps the link's count. The job's card and Active now (M27.10) read the same field.
+  Part 3, the dashboard (1.153.0; the owner's pick of design-system/m27/transfer-progress.html):
+  the rows moved to `relay_transfers` with a `state` (moving; dropped, a stream that ended
+  short, which the device takes up from there; done) and `bytes_s`, the node's own speed over
+  its last 20 s; a moving or dropped row stays in `transfer` for 10 minutes with `quiet_s`, how
+  long no byte came, so a stalled upload stays in sight, a done one for 10 s. `relay_jobs` keeps
+  which device sent a job through the relay, given as `via_relay` in `status`, the queue,
+  History and the dashboard, so the mark outlives the upload and is never read from `walled`.
+  A waiting row says it in a line under its name (A): "Sending", a meter, the bytes of the
+  whole, the speed and the time left, a resume; after 30 s with no byte, or dropped, the meter
+  turns amber and the line leads with it; "Sent" once all is there. The job's page draws the
+  route (C): the device (away), the relay (moves bytes only) and the node (at home), the leg
+  between the device and the relay quiet when no byte comes (the node's own link carries the
+  call, so the quiet is on the device's side), the meter and one sentence; a finished job's
+  fetch draws it reversed. The job's source says "alice-laptop, via relay" with a route icon
+  (the icon alone on a running card).
 - **Compression**: what is large is compressed already, before it is sent (snapshots, deltas and
   kept files are tar.gz), and WebSocket's own compression is off. Decided 2026-12-07 (1.77.0)
   not to compress the frames inside the inner TLS as planned: it would win little on what is

@@ -26,7 +26,7 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request, error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, Conflict, CoordinatorError, NoWorker
-from mulebox.coordinator.principal import OWNER, Principal, origin
+from mulebox.coordinator.principal import DEVICE_ROLE, OWNER, Principal, origin
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.reach import reach
@@ -130,6 +130,8 @@ def submit(req: Request) -> Message:
                 "created_at": req.now, "client_lease_until": req.now + leases.CLIENT_LEASE_S,
             })
             job_marks.set_sender(conn, job["job_id"], steer_rules.sender(req.caller))
+            if req.caller.role == DEVICE_ROLE and req.caller.name:
+                transfers.mark_sent(conn, job["job_id"], req.caller.name)
         back = retired.brought_back(conn, job["job_id"])  # a retired project starts cold
         news = _news(conn, fields["project"], req.now)
     # `detached` is echoed: a client must not leave a job behind that a coordinator too old to
@@ -242,15 +244,17 @@ def queue_list(req: Request) -> Message:
         limits = attendance.read_limits(conn)
         order = line.read(conn, req.now)
         found = start_estimate.for_line(conn, order, req.now, req.cluster_slots)
-        moving = transfers.live(conn, req.now)
         # Only for a person's view of the queue: a feedback scrub wants every name it can get.
         since = fresh_day.since(req.now) if v.flag(req.body, "fresh_day") else None
+        moving = transfers.live(conn, req.now)
+        listed = queue.listing(conn, limit, order, since)
+        through = transfers.sent_through(conn, [job["job_id"] for job, _ in listed])
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job), **start_estimate.field_of(found, job),
-                 **({"transfer": moving[job["job_id"]]} if job["job_id"] in moving else {})}
-                for job, pos in queue.listing(conn, limit, order, since)]
+                 **transfers.fields(job["job_id"], moving, through)}
+                for job, pos in listed]
         github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}
     if project:

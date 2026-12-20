@@ -23,6 +23,8 @@
 //   ends: jobs end every 4 s, passed, failed, cancelled and two at once, each replaced by a new
 //          one (M33.15, dev/ends.ts).
 //   quiet: the five cases of a quiet job that is working (M33.13, dev/quiet.ts).
+//   relay: transfers through the relay in every state of the M27.21 mockups, the route on a
+//          job's page, a finished job's fetch (dev/relay.ts).
 //   kinds: History with every kind of run and two smart CI runs, a waiting row of each kind (M33.14, dev/kinds.ts).
 //   skipped: why a CI step was skipped: a GitHub run's card with the node's yes, and History and
 //          the pages of a yes, a no, a gate job of its own and an older run (M34.8, dev/skipped.ts).
@@ -50,6 +52,7 @@ import { skippedScene } from "./skipped.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { quietScene } from "./quiet.ts";
+import { relayScene } from "./relay.ts";
 import { endsScene } from "./ends.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
 import { quickScene } from "./quick.ts";
@@ -159,7 +162,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
-    : name === "quiet" ? quietScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
+    : name === "quiet" ? quietScene() : name === "relay" ? relayScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
     : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : null;

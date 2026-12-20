@@ -21,6 +21,8 @@ export function useJob(jobId: string): JobState {
   const [first, setFirst] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ended = useRef(false);
+  // A finished job's kept files fetched through the relay: asked again while that moves (M27.21).
+  const moving = useRef(false);
 
   useEffect(() => {
     let gone = false;
@@ -30,7 +32,8 @@ export function useJob(jobId: string): JobState {
     setError(null);
     const ask = (opening: boolean) => getJson<JobDetail>(`/api/jobs/${encodeURIComponent(jobId)}`)
       .then((fresh) => {
-        if (gone || ended.current) return;
+        if (gone || (ended.current && !moving.current)) return;
+        moving.current = Boolean(fresh.transfer && fresh.transfer.state !== "done");
         setJob(fresh);
         if (opening) setFirst(fresh);
       })
@@ -39,8 +42,9 @@ export function useJob(jobId: string): JobState {
         if (!gone && opening) setError(failure instanceof Error ? failure.message : "no answer");
       });
     void ask(true);
-    const timer = setInterval(() => { if (!document.hidden && !ended.current) void ask(false); }, ASK_EVERY_MS);
-    const onShow = () => { if (!document.hidden && !ended.current) void ask(false); };
+    const asking = () => !document.hidden && (!ended.current || moving.current);
+    const timer = setInterval(() => { if (asking()) void ask(false); }, ASK_EVERY_MS);
+    const onShow = () => { if (asking()) void ask(false); };
     document.addEventListener("visibilitychange", onShow);
     return () => { gone = true; clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [jobId]);

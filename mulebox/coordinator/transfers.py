@@ -1,23 +1,30 @@
-"""Transfers through the relay as the node counts them (M27.21, part 2; design.md, Remote access
-through a relay, Transfer progress).
+"""Transfers through the relay as the node counts them (M27.21; design.md, Remote access through a
+relay, Transfer progress).
 
 A snapshot or delta a device sends (resume.py) and the files it fetches (files.py `send_from`)
 each keep one row while they move: the job, `upload`, `delta` or `download`, the device, the bytes
 the node holds (an upload: its partial file's length, so never what is still in a buffer on the
-way) or has written (a download), the whole, when it started and was last counted, and how many
-times it resumed. A row is written at most every EVERY_S, and when its stream ends.
+way) or has written (a download), the whole, the speed of the last WINDOW_S as the node measured
+it, when it started and was last counted, how many times it resumed, and its state: `moving`,
+`dropped` (the stream ended short; the device sends the rest when it is back) or `done`. A row is
+written at most every EVERY_S while bytes come, and when its stream ends.
 
-`live` gives the rows a reader may show: moving (counted in the last FRESH_S) or ended in the last
-ENDED_S, so a card can say "sent" a moment before the job moves on. Rows older than KEEP_S are
+`live` gives the rows a reader may show, each with `quiet_s`, how long no byte came: moving or
+dropped in the last KEPT_S (a stalled upload stays in sight, its quiet growing), done in the last
+ENDED_S, so a row can say "sent" a moment before the job moves on. Rows older than KEEP_S are
 removed when a transfer starts.
 
-A table of its own, so the store keeps its schema version (job_marks.py says why).
+`relay_jobs` keeps which device sent a job through the relay (`mark_sent`, at submit), so the job
+says "via relay" for good, also once its upload is over; it is never read from the job's walls.
+
+Tables of their own, so the store keeps its schema version (job_marks.py says why).
 """
 
 from __future__ import annotations
 
 import sqlite3
 import time
+from collections import deque
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -25,21 +32,27 @@ if TYPE_CHECKING:
     from mulebox.coordinator.store import Store
 
 TABLE = """
-CREATE TABLE IF NOT EXISTS transfers (
+CREATE TABLE IF NOT EXISTS relay_transfers (
     job_id TEXT NOT NULL,
     kind TEXT NOT NULL,
     device TEXT,
     bytes INTEGER NOT NULL,
     total INTEGER,
+    bytes_s REAL,
     started_at REAL NOT NULL,
     updated_at REAL NOT NULL,
     resumes INTEGER NOT NULL DEFAULT 0,
-    ended_at REAL,
+    state TEXT NOT NULL,
     PRIMARY KEY (job_id, kind)
+);
+CREATE TABLE IF NOT EXISTS relay_jobs (
+    job_id TEXT PRIMARY KEY,
+    device TEXT NOT NULL
 )
 """
 EVERY_S = 1.0
-FRESH_S = 30.0
+WINDOW_S = 20.0
+KEPT_S = 600.0
 ENDED_S = 10.0
 KEEP_S = 86400.0
 KINDS = ("upload", "delta", "download")
@@ -51,16 +64,19 @@ class Counter:
     def __init__(self, store: "Store", job_id: str, kind: str, device: str | None,
                  total: int | None, start: int, clock: Callable[[], float] = time.time) -> None:
         self._store, self._job_id, self._kind, self._clock = store, job_id, kind, clock
-        self.bytes = start
+        self.bytes, self._total = start, total
         self._written = clock()
+        self._window: deque[tuple[float, int]] = deque([(self._written, start)])
         with store.write() as conn:
-            conn.execute("DELETE FROM transfers WHERE updated_at < ?", (self._written - KEEP_S,))
+            conn.execute("DELETE FROM relay_transfers WHERE updated_at < ?",
+                         (self._written - KEEP_S,))
             conn.execute(
-                "INSERT INTO transfers (job_id, kind, device, bytes, total, started_at, "
-                "updated_at, resumes) VALUES (?, ?, ?, ?, ?, ?, ?, 0) "
-                "ON CONFLICT (job_id, kind) DO UPDATE SET bytes = excluded.bytes, "
-                "total = excluded.total, updated_at = excluded.updated_at, ended_at = NULL, "
-                "device = excluded.device, resumes = resumes + (excluded.bytes > 0)",
+                "INSERT INTO relay_transfers (job_id, kind, device, bytes, total, bytes_s, "
+                "started_at, updated_at, resumes, state) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, 0, "
+                "'moving') ON CONFLICT (job_id, kind) DO UPDATE SET bytes = excluded.bytes, "
+                "total = excluded.total, updated_at = excluded.updated_at, bytes_s = NULL, "
+                "state = 'moving', device = excluded.device, "
+                "resumes = resumes + (excluded.bytes > 0)",
                 (job_id, kind, device, start, total, self._written, self._written))
 
     def at(self, have: int) -> None:
@@ -68,19 +84,27 @@ class Counter:
         self.bytes = have
         now = self._clock()
         if now - self._written >= EVERY_S:
-            self._write(now, None)
+            self._write(now, "moving")
 
     def end(self) -> None:
-        now = self._clock()
-        self._write(now, now)
+        whole = self._total is not None and self.bytes >= self._total
+        self._write(self._clock(), "done" if whole else "dropped")
 
-    def _write(self, now: float, ended: float | None) -> None:
+    def speed(self) -> float | None:
+        """Bytes a second over the last WINDOW_S; None until it spans a second."""
+        (t0, b0), (t1, b1) = self._window[0], self._window[-1]
+        return (b1 - b0) / (t1 - t0) if t1 - t0 >= 1.0 else None
+
+    def _write(self, now: float, state: str) -> None:
         self._written = now
+        self._window.append((now, self.bytes))
+        while len(self._window) > 2 and now - self._window[0][0] > WINDOW_S:
+            self._window.popleft()
         try:
             with self._store.write() as conn:
-                conn.execute("UPDATE transfers SET bytes = ?, updated_at = ?, ended_at = ? "
-                             "WHERE job_id = ? AND kind = ?",
-                             (self.bytes, now, ended, self._job_id, self._kind))
+                conn.execute("UPDATE relay_transfers SET bytes = ?, bytes_s = ?, updated_at = ?, "
+                             "state = ? WHERE job_id = ? AND kind = ?",
+                             (self.bytes, self.speed(), now, state, self._job_id, self._kind))
         except sqlite3.Error:
             pass  # a count is a nicety: never the reason a transfer fails
 
@@ -88,10 +112,10 @@ class Counter:
 def live(conn: sqlite3.Connection, now: float,
          job_ids: list[str] | None = None) -> dict[str, dict[str, Any]]:
     """The transfer worth showing of each job (the latest), by job id (module docstring)."""
-    query = ("SELECT job_id, kind, device, bytes, total, started_at, updated_at, resumes, "
-             "ended_at FROM transfers WHERE (ended_at IS NULL AND updated_at >= ?) "
-             "OR ended_at >= ?")
-    args: list[Any] = [now - FRESH_S, now - ENDED_S]
+    query = ("SELECT job_id, kind, device, bytes, total, bytes_s, started_at, updated_at, "
+             "resumes, state FROM relay_transfers WHERE ((state != 'done' AND updated_at >= ?) "
+             "OR (state = 'done' AND updated_at >= ?))")
+    args: list[Any] = [now - KEPT_S, now - ENDED_S]
     if job_ids is not None:
         if not job_ids:
             return {}
@@ -99,14 +123,45 @@ def live(conn: sqlite3.Connection, now: float,
         args += job_ids
     found: dict[str, dict[str, Any]] = {}
     for row in conn.execute(query + " ORDER BY updated_at", args):
-        job_id, kind, device, done, total, started, updated, resumes, ended = row
+        job_id, kind, device, done, total, speed, started, updated, resumes, state = row
         found[job_id] = {"kind": kind, "device": device, "bytes": done, "total": total,
+                         "bytes_s": None if speed is None else round(speed),
                          "started_at": started, "updated_at": updated, "resumes": resumes,
-                         "state": "moving" if ended is None else "done"}
+                         "state": state, "quiet_s": round(max(0.0, now - updated), 1)}
     return found
 
 
+def mark_sent(conn: sqlite3.Connection, job_id: str, device: str) -> None:
+    """`job_id` came from `device` through the relay (at submit)."""
+    conn.execute("INSERT OR REPLACE INTO relay_jobs (job_id, device) VALUES (?, ?)",
+                 (job_id, device))
+
+
+def sent_through(conn: sqlite3.Connection, job_ids: list[str]) -> dict[str, str]:
+    """The device each of `job_ids` came from through the relay, for those that did."""
+    if not job_ids:
+        return {}
+    marks = ", ".join("?" * len(job_ids))
+    return dict(conn.execute(f"SELECT job_id, device FROM relay_jobs WHERE job_id IN ({marks})",
+                             job_ids).fetchall())
+
+
+def mark_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
+    """`via_relay` on each of `rows` (job dicts) that came through the relay, in place."""
+    through = sent_through(conn, [row["job_id"] for row in rows])
+    for row in rows:
+        if row["job_id"] in through:
+            row["via_relay"] = through[row["job_id"]]
+
+
+def fields(job_id: str, moving: dict[str, dict[str, Any]],
+           through: dict[str, str]) -> dict[str, Any]:
+    """`transfer` and `via_relay` of one job, for its status and its queue row; nothing when
+    neither holds."""
+    return {**({"transfer": moving[job_id]} if job_id in moving else {}),
+            **({"via_relay": through[job_id]} if job_id in through else {})}
+
+
 def status_field(conn: sqlite3.Connection, job_id: str, now: float) -> dict[str, Any]:
-    """`transfer` for `status`, while one of the job moves or just ended; else nothing."""
-    found = live(conn, now, [job_id]).get(job_id)
-    return {"transfer": found} if found else {}
+    """`transfer` and `via_relay` for `status`."""
+    return fields(job_id, live(conn, now, [job_id]), sent_through(conn, [job_id]))
