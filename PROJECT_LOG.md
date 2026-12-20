@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.3 - 2026-12-20 - patch
+- 1.150.2 released and deployed: Docker mirrors in Settings (M16.17) and the internet mark (M33.16) seen on the real dashboard in Edge, Check now answered by the real node
+
 ## 1.150.2 - 2026-12-20 - patch
 - `npm run build` never exited (CI's web job cancelled at its limit): the dev server's stand-in started a 30 s timer for the internet check as its file loaded, and the Vite config loads it for a build too; the timer starts with the dev server now (web/dev/mock.ts)
 

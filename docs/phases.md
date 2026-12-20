@@ -171,7 +171,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a job's order, drag and keyboard reorder, the three dots, Add checked as the node checks,
       Remove this list, each list's changes), `GET|POST /api/mirrors` (dashboard/mirrors_api.py,
       the `mirrors` request, made by the owner on the dashboard), the skill's line; seen in Edge
-      against the dev server at desktop and phone width, dark and light. Open: the done-when.
+      against the dev server at desktop and phone width, dark and light. Deployed 2026-12-20
+      (1.150.2): on the real dashboard in Edge the category shows every node's list (Docker Hub
+      alone) and refuses an `http://` address as typed. Open: the done-when (a project's mirror
+      serving a compose project, both lists shown and reordered on the deployed dashboard).
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
@@ -808,7 +811,10 @@ work); M33.4 also asks Astra.
       (schema 52), stale after 90 s; the mark, its panel and Check now, the notices and the toast
       when it is back (web/src/features/internet/); `status`, `machine list` and `doctor`. Seen
       in Edge against the dev server (`/api/dev/internet`, dev/internet.ts) at 1432 and 390, dark
-      and light. Astra's review fixed the same day. Open: the done-when.
+      and light. Astra's review fixed the same day. Deployed 2026-12-20 (1.150.2): on the real
+      dashboard in Edge the quiet cloud, its panel with the node's four hosts each answering in
+      under a second, and Check now answered by a new round within 8 s; `doctor` says "reaches
+      the internet". Open: the done-when (the node really losing the internet).
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of
