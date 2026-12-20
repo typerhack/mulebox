@@ -154,7 +154,10 @@ def _append(fd: int, stream: BinaryIO, have: int, size: int,
     os.lseek(fd, have, os.SEEK_SET)
     unsynced = 0
     try:
-        while chunk := stream.read(_READ):
+        # What has come so far, not a full _READ: a buffered stream's read() waits for all of
+        # it, so a slow upload was counted (and synced) only once a megabyte had arrived.
+        take = getattr(stream, "read1", stream.read)
+        while chunk := take(_READ):
             if have + len(chunk) > size:
                 raise TooLarge(f"more than the {size} bytes the upload named")
             view = memoryview(chunk)
