@@ -89,7 +89,8 @@ def run_upload_resume(store: Store, staging: Staging, job_id: str, sha256: str, 
     """Receive a snapshot that resumes after a drop (coordinator/resume.py)."""
     def receive() -> dict[str, Any]:
         principal.check_job(store, caller, job_id, sending=True)
-        return resume.accept(store, staging, job_id, sha256, size, offset, stdin, clock())
+        return resume.accept(store, staging, job_id, sha256, size, offset, stdin, clock(),
+                             device=caller.name)
     return _answer(receive, "rpc-upload-resume", stdout, stderr)
 
 
@@ -102,7 +103,7 @@ def run_upload_delta_resume(store: Store, staging: Staging, job_id: str, sha256:
     def receive() -> dict[str, Any]:
         principal.check_job(store, caller, job_id, sending=True)
         return resume.accept(store, staging, job_id, sha256, size, offset, stdin, clock(),
-                             digest=digest)
+                             digest=digest, device=caller.name)
     return _answer(receive, "rpc-upload-delta-resume", stdout, stderr)
 
 
@@ -160,7 +161,7 @@ def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
     try:
         principal.check_job(store, caller, job_id, fetching=kept or offset is not None)
         if offset is not None:
-            files.send_from(store, staging, job_id, offset, stdout)
+            files.send_from(store, staging, job_id, offset, stdout, device=caller.name)
         elif kept:
             files.send(store, staging, job_id, stdout)
         else:

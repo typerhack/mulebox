@@ -132,3 +132,59 @@ def test_the_counting_pipe_says_handed_when_the_node_is_slow_to_answer(tmp_path,
     sshio.run_with_file("build-1", ["mulebox"], source, progress=p,
                         command=["sh", "-c", "cat > /dev/null; sleep 0.3; echo ok"])
     assert "handed to the link" in out.getvalue()
+
+
+def test_the_nodes_count_takes_over_from_the_links():
+    p, out, clock = progress("upload", 1_000_000)
+    clock.now += 1.0
+    p.advance(600_000)  # all into the socket buffers at once
+    p.confirmed(100_000)
+    clock.now += 2.0
+    p.advance(400_000)  # the link's count goes on; what is shown is the node's
+    assert p.done == 100_000 and p.node_counts
+    p.handed()
+    assert out.getvalue().splitlines()[-1] == ("mulebox: sending the snapshot: all 1.0 MB handed "
+                                               "to the link; the node has 100.0 KB")
+
+
+def test_the_node_is_asked_while_an_upload_moves_and_an_older_one_left_alone(monkeypatch):
+    from mulebox.client import node_count
+    from mulebox.common.protocol import Message, MessageType
+
+    monkeypatch.setattr(node_count, "FIRST_S", 0.01)
+    monkeypatch.setattr(node_count, "POLL_S", 0.01)
+
+    class Remote:
+        def __init__(self, bodies):
+            self.bodies, self.asked = list(bodies), 0
+
+        def call(self, msg):
+            self.asked += 1
+            body = self.bodies.pop(0) if self.bodies else {"state": "uploading"}
+            return Message(MessageType.STATUS_OK, "r", {"job_id": "job-1", **body})
+
+    import time as clock
+
+    p, _, _ = progress("upload", 1000)
+    remote = Remote([{"state": "uploading", "transfer": {"kind": "upload", "state": "moving",
+                                                          "bytes": 400}}])
+    with node_count.watching(remote, "job-1", p):
+        clock.sleep(0.3)
+    assert p.done == 400 and p.node_counts
+    older, _, _ = progress("upload", 1000)
+    remote = Remote([])
+    with node_count.watching(remote, "job-1", older):
+        clock.sleep(0.3)
+    assert remote.asked == node_count.MISSES and not older.node_counts
+
+
+def test_the_nodes_count_in_words_for_status_and_the_queue():
+    from mulebox.client.transfer_progress import node_line
+
+    said = node_line({"kind": "upload", "device": "alice-laptop", "bytes": 12_000_000,
+                      "total": 40_000_000, "resumes": 1, "state": "moving"})
+    assert said == ("sending the snapshot from alice-laptop through the relay: 12.0 MB of "
+                    "40.0 MB (30%), resumed 1x")
+    assert node_line({"kind": "download", "bytes": 5, "state": "done"}) == (
+        "fetching the files through the relay: 5 B, done")
+    assert node_line(None) is None and node_line({"bytes": "x"}) is None

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.152.0 - 2026-12-20 - minor
+- the node counts each transfer through the relay (M27.21, part 2): a row per stream in a `transfers` table of its own (no new schema version), the bytes it holds of an upload (its partial file) or has written of a fetch, the whole, the device and its resumes, written at most once a second (coordinator/transfers.py, resume.py, files.py)
+- `status` and the queue give `transfer` while one moves or just ended; `mulebox status` and `queue` say it in a line ("sending the snapshot from alice-laptop through the relay: 12.0 MB of 40.0 MB (30%)")
+- while an upload streams, the client asks the node's count every 5 s and shows it in place of what the link took, which ran ahead by the socket buffers; a node without it is asked three times, then left alone (client/node_count.py, transfer_progress.py); design.md, interfaces-m1.md
+
 ## 1.151.0 - 2026-12-20 - minor
 - transfer progress through the relay (M27.21, part 1, the terminal): a snapshot, a delta and a fetch say how far they got after 2 s, bytes of the whole, the share, the speed of the last 20 s and time left; at a terminal one line rewritten in place, elsewhere a line every 10 s, and the time it took at the end; a resume starts the speed again (client/transfer_progress.py, upload_resume.py, download_resume.py)
 - an upload through the relay goes into the link through a pipe that counts it (client/sshio.py); as the system's socket buffers take up to about 4 MB at once, an upload all with the link and not yet answered by the node says "handed to the link; the node is still taking it in" rather than a finished 100%

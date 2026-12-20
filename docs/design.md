@@ -4356,8 +4356,16 @@ home folders, write access to its store and the entry's folder only, no new priv
   2026-12-20 on a line of about 5 KB/s up): once all of it is with the link it says "handed to
   the link; the node is still taking it in" rather than a finished 100%. The node's resume
   point decides where a resume starts.
-  Part 2, the job's card while it uploads and Active now (M27.10), needs the gateway to report
-  bytes per transfer.
+  Part 2, the node's count (1.152.0; coordinator/transfers.py, client/node_count.py): each
+  stream through the relay keeps a row in `transfers` (a table of its own, no new schema
+  version): job, kind, device, the bytes the node holds (an upload's partial file, so nothing
+  still in a buffer on the way) or has written, the whole, when it started and was last
+  counted, and its resumes; written at most once a second and at the stream's end. `status` and
+  the queue give `transfer` for a job whose transfer moved in the last 30 s or ended in the last
+  10 s, and `mulebox status` and `queue` say it in a line. While an upload streams, the client
+  asks `status` every 5 s on a call of its own and shows the node's count from then on; a node
+  without it answers no `transfer`, and after three such answers the client stops asking and
+  keeps the link's count. The job's card and Active now (M27.10) read the same field.
 - **Compression**: what is large is compressed already, before it is sent (snapshots, deltas and
   kept files are tar.gz), and WebSocket's own compression is off. Decided 2026-12-07 (1.77.0)
   not to compress the frames inside the inner TLS as planned: it would win little on what is

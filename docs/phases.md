@@ -505,8 +505,10 @@ from the skill alone.
       real relay: a 1 MB snapshot said its bytes, speed and time left every 10 s, "handed to the
       link" once all of it was in the socket buffers, resumed at 917.5 KB after the link was
       killed, and ended "done in 1m 12s"; a `fetch --json` gave its events and `transfers`, its
-      file matching the node's sha256. Open: part 2, the node's count of bytes per
-      transfer (the gateway), the card and Active now (mockups first), and the done-when.
+      file matching the node's sha256. The node's count built 2026-12-20 (1.152.0), with tests:
+      coordinator/transfers.py, `transfer` in `status` and the queue, the client showing the
+      node's count during an upload (client/node_count.py). Open: the card and Active now
+      (mockups first), and the done-when.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
