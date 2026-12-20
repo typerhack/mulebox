@@ -23,6 +23,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.client.transfer_progress import Progress
 from mulebox.common import relay_call, ssh, units
 from mulebox.common.errors import MuleboxError
 from mulebox.common.relay_call import RelayRefused
@@ -47,11 +48,12 @@ def fetch(remote: Any, job_id: str, dest: Path,
     dest.open("xb").close()
     named: tuple[int, str] | None = None
     drops = 0
+    progress = Progress("download", None)
     try:
         for call in range(MOST_CALLS):
             have = dest.stat().st_size
             try:
-                head = _call(remote, [remote.program, OP, job_id, str(have)], dest)
+                head = _call(remote, [remote.program, OP, job_id, str(have)], dest, progress)
             except RelayRefused as exc:
                 if exc.error_code == "remote.not_allowed" and call == 0:
                     dest.unlink()
@@ -66,6 +68,7 @@ def fetch(remote: Any, job_id: str, dest: Path,
                 named = head
                 if dest.stat().st_size >= named[0]:
                     _check(dest, *named)
+                    progress.finish()
                     return
             drops += 1
             if drops >= TRIES:
@@ -74,6 +77,7 @@ def fetch(remote: Any, job_id: str, dest: Path,
             wait = min(2.0 ** drops, WAIT_MOST_S)
             got = dest.stat().st_size
             done = f" at {units.size(got)}" + (f" of {units.size(named[0])}" if named else "")
+            progress.pause()
             print(f"mulebox: the download's connection dropped{done}; resuming in {wait:.0f} s",
                   file=sys.stderr)
             sleep(wait)
@@ -83,9 +87,11 @@ def fetch(remote: Any, job_id: str, dest: Path,
         raise
 
 
-def _call(remote: Any, argv: list[str], dest: Path) -> tuple[int, str] | None:
-    """One stream: its head (size, sha256) once read, the bytes after it appended to `dest`.
-    None when it ended before the head; SSHUnavailable or RelayRefused as the link said."""
+def _call(remote: Any, argv: list[str], dest: Path,
+          progress: Progress | None = None) -> tuple[int, str] | None:
+    """One stream: its head (size, sha256) once read, the bytes after it appended to `dest`,
+    each counted on `progress`. None when it ended before the head; SSHUnavailable or
+    RelayRefused as the link said."""
     command = remote.route.command(argv)
     with tempfile.TemporaryFile() as err, dest.open("ab") as out:
         try:
@@ -98,10 +104,16 @@ def _call(remote: Any, argv: list[str], dest: Path) -> tuple[int, str] | None:
             assert proc.stdout is not None
             head = _head(proc.stdout.readline(_HEAD_MOST))
             watch.saw()
+            if head is not None and progress is not None:
+                progress.sized(head[0])
+                have = out.tell()
+                progress.at(have, resumed=have > 0)
             if head is not None:
                 while chunk := proc.stdout.read1(_READ):
                     out.write(chunk)
                     watch.saw()
+                    if progress is not None:
+                        progress.advance(len(chunk))
             code = proc.wait()
         finally:
             watch.stop()

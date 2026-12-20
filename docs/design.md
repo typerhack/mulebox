@@ -4343,6 +4343,21 @@ home folders, write access to its store and the entry's folder only, no new priv
   repeated does not read the whole pack again. The gateway holds a resumed delta's
   whole size to the upload limit as it does a snapshot's (allow.rs, `RESUMES`); a gateway
   without these streams refuses them before anything is sent, and the old ones are used.
+- **Transfer progress** (M27.21, part 1, 1.151.0; client/transfer_progress.py): a snapshot, a
+  delta and a fetch through the relay say how far they got, as a slow home line can make a 3 MB
+  fetch take minutes with nothing on screen. Nothing for the first 2 s; then at a terminal one
+  line rewritten in place (bytes of the whole, the share, the speed of the last 20 s, time
+  left), elsewhere the same words every 10 s, and a last line with the time it took. With
+  `--json`, the lines are `{"event": "transfer", "kind", "state" (moving, resumed, done),
+  "bytes", "total", "bytes_s", "left_s", "resumes"}` on stderr, and the end object has
+  `transfers`, each with its bytes, seconds and resumes. A resume starts the speed again; the
+  words for a drop and where it goes on stay the caller's. An upload counts what the link took
+  from a pipe, ahead of the node by the system's socket buffers (up to about 4 MB on macOS, seen
+  2026-12-20 on a line of about 5 KB/s up): once all of it is with the link it says "handed to
+  the link; the node is still taking it in" rather than a finished 100%. The node's resume
+  point decides where a resume starts.
+  Part 2, the job's card while it uploads and Active now (M27.10), needs the gateway to report
+  bytes per transfer.
 - **Compression**: what is large is compressed already, before it is sent (snapshots, deltas and
   kept files are tar.gz), and WebSocket's own compression is off. Decided 2026-12-07 (1.77.0)
   not to compress the frames inside the inner TLS as planned: it would win little on what is

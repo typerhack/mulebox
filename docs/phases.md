@@ -492,13 +492,21 @@ from the skill alone.
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
       Fable's picks. Open: whether off shows as nothing or "LAN only", and the page's door when it
       shows as nothing (the three dots, or a link on Machines).
-- [ ] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
+- [~] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
       sent to the node and files fetched back show their progress where the owner and the agent
       look: the CLI (bytes of the whole, speed, time left, a resumed chunk said so; `--json`
       progress events for agents), the job's card while it uploads ("sending 12 of 40 MB") and
       M27.10's Active now. Needs the gateway to report bytes per transfer (M27.10 lists it).
       Done when: from away, through the real relay, a large `check` and `fetch` each show their
       progress in the terminal and on the dashboard, and a drop mid-way shows the resume.
+      Part 1, the terminal, built 2026-12-20 (1.151.0), with tests (design.md, Transfer
+      progress): client/transfer_progress.py for uploads, deltas and fetches, `--json` events
+      and `transfers`, the skill (contract 51). Seen the same day from the dev Mac through the
+      real relay: a 1 MB snapshot said its bytes, speed and time left every 10 s, "handed to the
+      link" once all of it was in the socket buffers, resumed at 917.5 KB after the link was
+      killed, and ended "done in 1m 12s"; a `fetch --json` gave its events and `transfers`, its
+      file matching the node's sha256. Open: part 2, the node's count of bytes per
+      transfer (the gateway), the card and Active now (mockups first), and the done-when.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.

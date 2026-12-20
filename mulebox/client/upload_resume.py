@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.client.transfer_progress import Progress
 from mulebox.common import ssh, units
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message
@@ -41,10 +42,14 @@ def send(remote: Any, job_id: str, path: Path, sha256: str,
     offset, drops, stuck, best = 0, 0, 0, 0
     named = [job_id, sha256] if digest is None else [job_id, sha256, digest]
     op, old = (OP, "rpc-upload") if digest is None else (DELTA_OP, "rpc-upload-delta")
+    progress = Progress("upload" if digest is None else "delta", size)
     for call in range(MOST_CALLS):
         argv = [remote.program, op, *named, str(size), str(offset)]
+        sending = offset < size  # at the file's end it only asks where the node stands
+        if sending:
+            progress.at(offset, resumed=call > 0 and drops > 0)
         try:
-            reply = remote.send_file_from(argv, path, offset)
+            reply = remote.send_file_from(argv, path, offset, progress if sending else None)
         except RelayRefused as exc:
             if exc.error_code == "remote.not_allowed" and call == 0:
                 return remote.send_file([remote.program, old, *named], path)
@@ -54,6 +59,7 @@ def send(remote: Any, job_id: str, path: Path, sha256: str,
             if drops >= TRIES:
                 raise
             wait = min(2.0 ** drops, WAIT_MOST_S)
+            progress.pause()
             print(f"mulebox: the upload's connection dropped; asking the node where to go on "
                   f"in {wait:.0f} s", file=sys.stderr)
             sleep(wait)
@@ -61,6 +67,8 @@ def send(remote: Any, job_id: str, path: Path, sha256: str,
             continue
         at = reply.body.get("resume_at")
         if at is None:
+            progress.at(size)
+            progress.finish()
             return reply
         if not isinstance(at, int) or isinstance(at, bool) or not 0 <= at <= size:
             raise UploadError(f"the node gave a resume point outside the snapshot: {at!r}")

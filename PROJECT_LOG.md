@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.151.0 - 2026-12-20 - minor
+- transfer progress through the relay (M27.21, part 1, the terminal): a snapshot, a delta and a fetch say how far they got after 2 s, bytes of the whole, the share, the speed of the last 20 s and time left; at a terminal one line rewritten in place, elsewhere a line every 10 s, and the time it took at the end; a resume starts the speed again (client/transfer_progress.py, upload_resume.py, download_resume.py)
+- an upload through the relay goes into the link through a pipe that counts it (client/sshio.py); as the system's socket buffers take up to about 4 MB at once, an upload all with the link and not yet answered by the node says "handed to the link; the node is still taking it in" rather than a finished 100%
+- `--json`: `{"event": "transfer", ...}` lines on stderr and `transfers` in the end object (client/json_end.py `active`, `appended`); the skill and contract 51 tell an agent a slow transfer is moving, not stuck; design.md (Transfer progress), agents.md
+
 ## 1.150.7 - 2026-12-20 - patch
 - a job that ended before its first reading (a short isolated job, whose container list had not come yet) said its usage was "not measured (its node was older than this mulebox)" on a node of the same version; it says it ended before its first reading, or its node was older than 1.38, and `mulebox usage`'s "n of m" line the same (client/usage_commands.py)
 - 1.150.6 committed a `.venv` symlink from a worktree, which replaced the main checkout's virtual environment on merge; it is out of git, and `.gitignore` ignores `.venv` as a file too
