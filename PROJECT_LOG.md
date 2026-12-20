@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.152.1 - 2026-12-20 - patch
+- seen on the real node through the relay: an upload's count stayed at 0 B for a minute and jumped to the whole at its end, as the node read the stream a megabyte at a time through a buffered reader, which waits for all of it; it takes what has come (coordinator/resume.py), so the count and the partial file's syncs follow the bytes
+
 ## 1.152.0 - 2026-12-20 - minor
 - the node counts each transfer through the relay (M27.21, part 2): a row per stream in a `transfers` table of its own (no new schema version), the bytes it holds of an upload (its partial file) or has written of a fetch, the whole, the device and its resumes, written at most once a second (coordinator/transfers.py, resume.py, files.py)
 - `status` and the queue give `transfer` while one moves or just ended; `mulebox status` and `queue` say it in a line ("sending the snapshot from alice-laptop through the relay: 12.0 MB of 40.0 MB (30%)")

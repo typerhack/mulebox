@@ -58,3 +58,28 @@ def test_an_upload_through_the_relay_is_counted_with_its_device(store, staging):
         said = transfers.status_field(conn, job, time.time())["transfer"]
     assert (said["kind"], said["device"], said["bytes"], said["total"], said["state"]) == (
         "upload", "alice-laptop", 3000, len(DATA), "done")
+
+
+def test_a_slow_upload_is_counted_as_its_bytes_come_not_a_megabyte_at_a_time():
+    class Trickle(io.RawIOBase):  # the relay's frames: a little at a time
+        def __init__(self, data):
+            self.data = data
+
+        def readable(self):
+            return True
+
+        def readinto(self, buffer):
+            size = min(len(buffer), len(self.data), 1000)
+            buffer[:size] = self.data[:size]
+            self.data = self.data[size:]
+            return size
+
+    import os
+    import tempfile
+
+    seen = []
+    with tempfile.TemporaryFile() as part:
+        resume._append(part.fileno(), io.BufferedReader(Trickle(DATA), 64 * 1024), 0,
+                       len(DATA), seen.append)
+        assert os.fstat(part.fileno()).st_size == len(DATA)
+    assert len(seen) >= len(DATA) // 1000 and seen[-1] == len(DATA)
