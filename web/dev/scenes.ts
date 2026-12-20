@@ -42,6 +42,9 @@
 //          stays in sight; with the default data's two requests, idle project, dev machine out of
 //          step and allowed change; example-app is paused; build-1 runs two jobs, one boosted, so
 //          boosting the other moves the boost.
+//   remote, remote-off, remote-unreachable, remote-none: the Remote access page (M27.10,
+//          dev/remote.ts): away on with transfers and an idle session, away off, the relay
+//          unreachable, no gateway.
 //   mirrors-empty: the default queue with Docker mirrors never changed, Docker Hub alone (M16.17,
 //          dev/mirrors.ts); the default data has the mockup's lists and changes.
 
@@ -53,6 +56,7 @@ import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { quietScene } from "./quiet.ts";
 import { relayScene } from "./relay.ts";
+import { remoteScene } from "./remote.ts";
 import { endsScene } from "./ends.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
 import { quickScene } from "./quick.ts";
@@ -165,7 +169,7 @@ export function makeScene(name: string | undefined) {
     : name === "quiet" ? quietScene() : name === "relay" ? relayScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()
-    : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : null;
+    : name === "upgrade" ? upgradeScene() : name === "upgraded" ? upgradedScene() : name === "notices" ? notices() : name?.startsWith("remote") ? remoteScene() : null;
   if (!made) return null;
   made.queued.forEach((row: MockJob, index) => { row.position = index + 1; row.elapsed_s ??= 25 * (index + 1); });
   const recent: MockJob[] = "recent" in made ? (made.recent as MockJob[]) : [];

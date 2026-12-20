@@ -154,7 +154,8 @@ def who_asked(env: Mapping[str, str]) -> str:
     return f"the owner's ssh login from {origin}" if origin else "the owner on the node"
 
 
-def prepare(line: str, node_config: Path | None, env: Mapping[str, str]) -> dict:
+def prepare(line: str, node_config: Path | None, env: Mapping[str, str],
+            by: str | None = None) -> dict:
     """The request as the gateway gets it, or GatewayError for one it may not get from here."""
     try:
         ask = json.loads(line)
@@ -163,7 +164,7 @@ def prepare(line: str, node_config: Path | None, env: Mapping[str, str]) -> dict
     if not isinstance(ask, dict) or ask.get("command") not in COMMANDS:
         raise GatewayError("not a request `mulebox remote` sends",
                            error_code="remote.request_invalid")
-    ask["by"] = who_asked(env)
+    ask["by"] = by or who_asked(env)
     if ask["command"] == "pair_begin":
         ask["projects"] = projects_of(str(ask.get("name", "")), node_config)
     return ask
@@ -190,10 +191,12 @@ def run(gateway: Gateway, ask: dict) -> tuple[int, dict]:
     return done.returncode, reply
 
 
-def answer(line: str, node_config: Path | None, env: Mapping[str, str]) -> tuple[int, dict]:
-    """The gateway's exit code and reply to one request line, refusals included."""
+def answer(line: str, node_config: Path | None, env: Mapping[str, str],
+           by: str | None = None) -> tuple[int, dict]:
+    """The gateway's exit code and reply to one request line, refusals included; `by` names who
+    asked for the audit log when it is not the owner's ssh login (the dashboard)."""
     try:
-        ask = prepare(line, node_config, env)
+        ask = prepare(line, node_config, env, by)
         code, reply = run(locate(env), ask)
     except MuleboxError as exc:
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}

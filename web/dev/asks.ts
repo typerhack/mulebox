@@ -4,6 +4,8 @@
 // made up. MULEBOX_MOCK_ASKS: `none`, `one`, `two` (the default, a line each) or `three` (one
 // folded line).
 
+import { remoteChanges } from "./remote.ts";
+
 const GB = 1e9;
 const now = () => Date.now() / 1000;
 const WHICH = process.env.MULEBOX_MOCK_ASKS ?? "two";
@@ -35,6 +37,7 @@ const asked = (list: Ask[], note: string | null = null) => ({
   value: list.reduce((a, b) => (parseFloat(b.value) > parseFloat(a) ? b.value : a), list[0].value), note,
   asks: list.map(({ value, reason, project, job_id, client, asked_at }) => ({ value, reason, project, job_id, client, asked_at })) });
 const changes: Change[] = [
+  ...remoteChanges(),
   { id: id("chg"), node: null, setting: "agents", old: "allow", new: "ask", how: "agents", asked: null,
     by: "the dashboard, from 192.168.1.50", at: now() - 60, in_force_at: null, undo_of: null },
   { id: id("chg"), node: "build-2", setting: "max_size", old: "6GB", new: "8GB", how: "allowed",

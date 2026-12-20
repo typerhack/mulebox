@@ -8,6 +8,7 @@ import type { Ask, Change } from "./asks";
 import type { FilesKept, FilesPack } from "./files";
 import type { HeldBy, Hold } from "./hold";
 import type { Pause } from "./pauses";
+import type { RemoteRoute } from "./route";
 
 import type { Order } from "./orderTypes";
 import type { SmartAnswer } from "./smartTypes";
@@ -301,6 +302,7 @@ export interface MachinesPanel {
   notices?: Notice[];
   asks?: Ask[];          // agents' requests that wait for the owner (lib/asks.ts)
   allowed?: Change[];    // changes applied without asking in the last day
+  route?: RemoteRoute | null;  // how the node is reached from away; null while away mode is off (M27.10)
 }
 
 export type { Disk, MachineMetrics, Sample } from "./metricTypes";

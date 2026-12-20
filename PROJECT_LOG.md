@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.154.0 - 2026-12-20 - minor
+- the Remote access page (M27.10 part 1, the owner's picks: page B, header mark 1): at `#/remote`, opened from the Settings window; the route from the devices away through the relay to the node with away mode, Active now (each transfer through the relay and each idle session), and tabs Devices (trust, projects, revoke), Settings (read only, with the commands that change them) and Settings history (web/src/features/remote/, lib/remote.ts, remoteActive.ts, state/remote.ts)
+- the node serves it: `GET /api/remote` and `POST /api/remote/revoke|away-off`, read through the coordinator's request line to the gateway, whose audit log names "the owner on the dashboard"; only what lowers exposure is done from the page, with no code (dashboard/remote_api.py, gateway_admin.py `by`)
+- the header's route mark shows at last: the machines panel carries `route` (nothing while away mode is off; away, connecting, unreachable or unknown), asked of the gateway at most every 10 s (dashboard/remote_route.py); the dev server's `remote`, `remote-off`, `remote-unreachable` and `remote-none` scenes; design.md, interfaces-m2.md
+
 ## 1.153.5 - 2026-12-20 - patch
 - M27.10 decided by the owner: with away mode off the header shows nothing, and the Remote access page opens from an entry in the Settings window (phases.md)
 

@@ -4395,6 +4395,17 @@ home folders, write access to its store and the entry's folder only, no new priv
   the rest, the weakness known as CRIME and BREACH.
 - **Heartbeats** every 20 s, inside the inner TLS, so the gateway also knows a device is there.
 
+- **The Remote access page** (M27.10, 1.154; page B and header mark 1 of
+  design-system/remote-access-mockup.html, the owner's picks): the dashboard reads the gateway
+  through the coordinator's own request line to it (coordinator/gateway_admin.py, the one sudo
+  rule of the setup), as the dashboard's user may not read the gateway's store; the gateway's
+  audit log names "the owner on the dashboard". From the page the owner may do only what lowers
+  exposure: revoke a device and switch the gateway's lock of away mode off, neither asking a code.
+  What raises it (away on, a higher limit, more projects) stays with `mulebox away` and `mulebox
+  remote` and their code for now. The header's mark shows nothing while away mode is off; the page
+  opens from the Settings window. The node cannot look at the VPS, so the page says "VPS not
+  checked" and names `mulebox relay check`. Every route sits behind the dashboard's session.
+
 ### Versions
 
 One mulebox version for everything (AGENTS.md), but the machines are upgraded at different times:

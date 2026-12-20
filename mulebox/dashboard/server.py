@@ -26,9 +26,8 @@ from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, cancel, controls, files_api, gate_api, keys, login,
-                               metrics_api, mirrors_api, node_settings, order_api, pages, retired_api, storage_api,
-                               streams,
-                               usage_api)
+                               metrics_api, mirrors_api, node_settings, order_api, pages,
+                               remote_api, retired_api, storage_api, streams, usage_api)
 from mulebox.dashboard.canceller import Canceller
 from mulebox.dashboard.data import HISTORY_DEFAULT, DashboardData
 from mulebox.dashboard.hub import Hub
@@ -94,6 +93,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     asks_api.add_routes(app, editable=canceller is not None)
     gate_api.add_routes(app, editable=canceller is not None)
     mirrors_api.add_routes(app, editable=canceller is not None)
+    remote_api.add_routes(app, editable=canceller is not None)
     app.on_response_prepare.append(_headers)
     pages.add_routes(app, app_dir)
     app.router.add_get("/healthz", _health)

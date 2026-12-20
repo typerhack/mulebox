@@ -494,6 +494,14 @@ from the skill alone.
       header; the page's door is a "Remote access" entry in the Settings window (M33.11's one
       place for settings). The node already reports transfers with bytes and a job's origin
       (`transfer`, `via_relay`, M27.21).
+      Part 1 built 2026-12-20 (1.154.0), with tests: `GET /api/remote`, `POST
+      /api/remote/revoke|away-off` (dashboard/remote_api.py, through gateway_admin's request
+      line), the machines panel's `route` feeding the header's mark (remote_route.py); the page
+      at `#/remote` (web/src/features/remote/): the route, Active now, Devices with revoke,
+      Settings (read only) and Settings history; the door in the Settings window; seen in Edge
+      against the dev server's `remote` scenes. Open: the Audit log tab (a gateway request to
+      read audit.jsonl), changes that raise exposure from the page with a code, "following a
+      log" in Active now, and the done-when on the deployed dashboard.
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`

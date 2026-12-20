@@ -23,6 +23,7 @@ import { StatsPage } from "./features/stats/StatsPage";
 import { StoragePage } from "./features/storage/StoragePage";
 import { UsagePage } from "./features/usage/UsagePage";
 import { RetiredPage } from "./features/retired/RetiredPage";
+import { RemotePage } from "./features/remote/RemotePage";
 import { RetireWindowHost } from "./features/retired/RetireWindow";
 import { TopRow } from "./features/top/TopRow";
 import { TipProvider } from "./ui/Tip";
@@ -46,6 +47,7 @@ export function App() {
               : route.page === "stats" ? <StatsPage />
                 : route.page === "usage" ? <UsagePage />
                   : route.page === "retired" ? <RetiredPage />
+                  : route.page === "remote" ? <RemotePage />
                   : <JobsBox />}
       </main>
       <AskWindowHost />

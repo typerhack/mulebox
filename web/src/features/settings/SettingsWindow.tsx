@@ -15,7 +15,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { hasParts, placeOf, type Place } from "../../lib/settingsCats";
 import { useStore } from "../../lib/store";
+import { go } from "../../lib/router";
 import { useMachines } from "../../state/live";
+import { REMOTE_HREF } from "../header/RouteMark";
 import { closeSettings, goTo, settingsStore } from "../../state/settings";
 import { discardAll, forgetSave, unsavedPlaces, useUnsaved } from "../../state/settingsSave";
 import { clearOnEscape } from "../../ui/clearOnEscape";
@@ -88,6 +90,12 @@ function SettingsWindow() {
     setFocus(phone ? "back" : "entry");
   };
   const close = () => (unsaved.size && !asking ? setAsking(true) : asking ? setAsking(false) : closeSettings());
+  // Remote access is a page of its own: the window closes (asking first with unsaved edits) and the page opens.
+  const leaveForRemote = () => {
+    if (unsaved.size) { setAsking(true); return; }
+    closeSettings();
+    go(REMOTE_HREF);
+  };
   const inPane = phone && !listed && !searching;
   const find = <Find value={typed} onChange={setTyped} />;
   return (
@@ -105,7 +113,7 @@ function SettingsWindow() {
         ) : phone ? <div className="set-back">{find}</div> : null}
         {(!phone || (listed && !searching)) && (
           <SettingsList base={base} open={place} current={!searching && !phone} machines={machines} unsaved={unsaved}
-            phone={phone} onPick={pick} />
+            phone={phone} onPick={pick} onRemote={leaveForRemote} />
         )}
         {(!phone || !listed || searching) && (searching
           ? <section aria-labelledby={`${base}-found`} className="set-pane">
