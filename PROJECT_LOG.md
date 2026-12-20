@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.148.1 - 2026-12-20 - patch
+- M33.16 in phases.md: a mark in the dashboard's header for whether the node reaches the internet, red when it does not (the owner's ask)
+
 ## 1.148.0 - 2026-12-19 - minor
 - Docker mirrors (M16.17, the owner's ask): one ordered list of image sources for every node (Docker Hub, `docker.io`, alone until changed) and optionally one per project, which goes first, kept on the coordinator with every change and who made it (coordinator/image_sources.py, schema 51); `mulebox mirrors` lists and changes them (add, remove, move, set, clear, `--project`, `--json`), for the owner and agents alike; a device from away may not
 - a claimed job carries its order (`image_sources`) when it is not Docker Hub alone; its script pulls each image it needs and the node lacks down that order, tags a mirror's copy with the job's own name, and says in the log which source served it: compose images, the `FROM` images of its builds (worker/dockerfile_from.py), an isolated job's image and the base of mulebox's own (worker/image_pull.py); a job from away only from public mirrors; with no mirror nothing changes
