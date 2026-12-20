@@ -18,7 +18,8 @@ def test_a_source_is_kept_in_one_spelling(given, kept):
 
 @pytest.mark.parametrize("given", ["", "mirror", "http://mirror.example.com", "a..b",
                                    "mirror.example.com:99999", "mirror.example.com/a//b",
-                                   "mirror .example.com", "x" * 201])
+                                   "mirror .example.com", "x" * 201,
+                                   "mirror.example.com:\u0665\u0660\u0660\u0660"])  # Arabic-Indic digits
 def test_what_is_not_a_registry_address_is_refused(given):
     with pytest.raises(SourceError):
         s.normalize(given)

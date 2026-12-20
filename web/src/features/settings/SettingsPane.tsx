@@ -6,11 +6,13 @@ import { House } from "lucide-react";
 
 import { tokenStore } from "../../lib/api";
 import { CAT_NAMES, SAYS, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
+import { NEW_PART, NODE_PART } from "../../lib/mirrors";
 import { NAMES as ORDER_NAMES } from "../../lib/orderCategories";
 import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
 import { orderStore } from "../../state/order";
 import { GatePane } from "../gate/GatePane";
+import { MirrorsPane } from "../mirrors/MirrorsPane";
 import { OrderPane } from "../order/OrderPane";
 import { RetiringPane } from "../retired/RetiringPane";
 import { AgentsPane } from "./AgentsPane";
@@ -22,6 +24,7 @@ export function paneTitle(at: Place): string {
   if (at.cat === "order") return at.part === "rules" ? "Rules, strongest first" : ORDER_NAMES[(at.part ?? "order") as OrderPart];
   if (at.cat === "nodes") return at.part ?? CAT_NAMES.nodes;
   if (at.cat === "storage") return at.part ? `Storage on ${at.part}` : CAT_NAMES.storage;
+  if (at.cat === "mirrors") return at.part === NEW_PART ? "A project's own list" : at.part && at.part !== NODE_PART ? at.part : "Every node";
   return CAT_NAMES[at.cat];
 }
 
@@ -55,7 +58,7 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
       </header>
       {node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
-        : at.cat === "ci" ? <GatePane /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
+        : at.cat === "ci" ? <GatePane /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>
   );
 }

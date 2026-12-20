@@ -1,0 +1,48 @@
+/* Docker mirrors in the Settings window (features/mirrors/; docs/design-system/m16/mirrors.html,
+   option B, the owner's pick): one list of sources, tried from the top, in a box with a line
+   between rows; a list's own rows have a handle and the three dots, those that follow from every
+   node's list a lock, under a divider on the step below. A held row floats where it would land. */
+@layer components {
+  .mir-list { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
+  .mir-list > li { display: grid; grid-template-columns: var(--spacing-ctl-s) var(--space-4) minmax(0, 1fr) auto; align-items: center;
+    gap: var(--space-1); min-height: calc(var(--spacing-ctl) + var(--space-2)); padding: 0 var(--space-1); }
+  .mir-list > li + li { border-top: 1px solid var(--border); }
+  .mir-n { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+  .mir-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; padding: var(--space-1); }
+  .mir-what > code { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-1); overflow-wrap: anywhere; }
+  .mir-what > small { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+  .mir-grip { display: inline-grid; place-items: center; width: var(--spacing-ctl-s); height: var(--spacing-ctl-s); border-radius: var(--radius-s);
+    color: var(--text-3); touch-action: none; cursor: grab; transition: background var(--dur-fast) var(--ease); }
+  .mir-grip:hover, .mir-grip[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); }
+  .dragging .mir-grip { cursor: grabbing; }
+  .mir-list > li.held { position: relative; z-index: 1; border-radius: var(--radius-m); background: var(--surface-1);
+    box-shadow: var(--shadow-2), 0 0 0 var(--spacing-hair) var(--accent); }
+  .mir-list > li.mir-then { display: flex; min-height: var(--spacing-ctl-s); padding: var(--space-1) var(--space-3);
+    background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+  .mir-lock { display: inline-grid; place-items: center; width: var(--spacing-ctl-s); height: var(--spacing-ctl-s); color: var(--text-3); }
+  .mir-list > li.inh .mir-what > code { color: var(--text-2); }
+
+  .mir-field { display: flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; height: var(--spacing-ctl); padding: 0 var(--space-2);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); }
+  .mir-field > input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--text-1);
+    font: var(--font-weight-normal) var(--text-sm) var(--font-mono); }
+  .mir-field > input::placeholder { color: var(--text-3); font-family: var(--font-ui); }
+  .mir-field:focus-within { border-color: var(--focus); box-shadow: 0 0 0 var(--spacing-px) var(--focus); }
+  .mir-field.bad, .mir-field.bad:focus-within { border-color: var(--status-danger); box-shadow: 0 0 0 var(--spacing-px) var(--status-danger); }
+
+  .mir-alone { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-m); font-size: var(--text-sm); color: var(--text-2); }
+  .mir-alone b { display: block; color: var(--text-1); font-weight: var(--font-weight-medium); }
+
+  .mir-log > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); padding: var(--space-2) 0;
+    border-top: 1px solid var(--border); font-size: var(--text-sm); }
+  .mir-log > li:last-child { border-bottom: 1px solid var(--border); }
+  .mir-log > li > svg { grid-row: span 2; margin-top: var(--spacing-hair); }
+  .mir-log small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); }
+
+  @variant touch {
+    .mir-list > li { grid-template-columns: var(--spacing-ctl-touch) var(--space-3) minmax(0, 1fr) auto; min-height: calc(var(--spacing-ctl-touch) + var(--space-1)); padding: 0; }
+    .mir-grip, .mir-lock { width: var(--spacing-ctl-touch); height: var(--spacing-ctl-touch); }
+    .mir-field { height: var(--spacing-ctl-touch); }
+  }
+}

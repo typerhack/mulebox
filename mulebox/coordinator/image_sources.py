@@ -19,7 +19,7 @@ from mulebox.common import image_sources as sources
 from mulebox.common.protocol import Message, MessageType
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
-from mulebox.coordinator.errors import BadRequest
+from mulebox.coordinator.errors import BadRequest, Conflict
 from mulebox.coordinator.image_source_tables import TABLES  # noqa: F401 - the schema
 from mulebox.coordinator.principal import origin
 
@@ -102,19 +102,42 @@ def view(conn: sqlite3.Connection, project: str) -> dict[str, Any]:
     return found
 
 
+def _check_base(conn: sqlite3.Connection, project: str, current: list[str], body: dict[str, Any]) -> None:
+    """With `base`, the list the change was made from (the dashboard's), refuse it when the list
+    changed since, so a change made meanwhile (an agent's, a terminal's) is never overwritten
+    unseen. Without it (the CLI's) the change applies to the list as it is."""
+    if "base" not in body:
+        return
+    base = body["base"]
+    if not isinstance(base, list) or not all(isinstance(s, str) for s in base):
+        raise BadRequest("field 'base' must be a list of sources")
+    if list(base) != current:
+        last = changes(conn, project)
+        who = next((c for c in last if (c["project"] or NODE) == project), None)
+        maker = (who or {}).get("by") or {}
+        name = maker.get("agent") or maker.get("person") or maker.get("machine") or "someone"
+        whose = f"{project}'s list" if project else "every node's list"
+        raise Conflict(f"{whose} was changed meanwhile by {name}; look again and make the "
+                       "change on the list as it is now")
+
+
 def handle(req: Request) -> Message:
     """`action`: read, set (`sources`, the whole list), add (`source`, `at` from 1, default the
     end), remove, move (`source`, `at`), or clear (a project's own list goes; the node's goes
-    back to Docker Hub alone). `project` for a project's list, none for every node's."""
+    back to Docker Hub alone). `project` for a project's list, none for every node's; `base`,
+    optional, the list a change was made from (refused when the list changed since)."""
     body = req.body
     action = v.text(body, "action", "read")
     if action not in ACTIONS:
         raise BadRequest(f"action must be one of {', '.join(ACTIONS)}")
     project = v.text(body, "project", NODE) or NODE
+    if project != project.strip():
+        raise BadRequest("field 'project' must be a project's name, with no spaces around it")
     by = body.get("by") if isinstance(body.get("by"), dict) else None
     with req.store.write() as conn:
         if action != "read":
             current = own(conn, project) or ([] if project else list(sources.DEFAULT))
+            _check_base(conn, project, current, body)
             try:
                 found = _changed(current, action, body)
             except sources.SourceError as exc:

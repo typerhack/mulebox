@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.149.0 - 2026-12-20 - minor
+- Docker mirrors on the dashboard (M16.17, the owner's pick B of design-system/m16/mirrors.html): a Docker mirrors category in Settings with every node's list and each project's own under it; one list shows the order a job tries, a project's own sources on top and every node's rest locked under a divider; drag or Space and the arrows on a handle, the three dots (top, up, down, remove), an Add field checked as the node checks it, Remove this list, a project given its own list, and each list's changes with who made them; a change waits for Save, removing Docker Hub from every node's list asks first (web/src/features/mirrors/, state/mirrorEdits.ts, lib/mirrors.ts)
+- `GET|POST /api/mirrors` on the dashboard (dashboard/mirrors_api.py): the lists, the projects that sent a job and the changes from the store; a change is the `mirrors` request's `set` or `clear` through the dashboard's `mulebox rpc`, recorded as the owner's on the dashboard; a change carries the list it was made from (`base`) and the coordinator refuses it when an agent or a terminal changed the list meanwhile, which the pane also says before Save; a project name with blanks around it is refused; each list's last 20 changes; a port in non-ASCII digits refused as the page refuses it; the Settings search finds a list by a project or a source; the dev server's mock and `mirrors-empty` scene
+- the skill names `mulebox mirrors add <mirror> --project` for a slow or failing pull from Docker Hub, and says mirrors stay off `.mulebox.yml` (the owner's decision); docs: dashboard.md, features.md, design-system.md
+
 ## 1.148.4 - 2026-12-20 - patch
 - the owner's picks: Docker mirrors in Settings B (changes on Save, removing Docker Hub asks first, no mirrors in `.mulebox.yml`), the internet mark A
 

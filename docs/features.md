@@ -207,7 +207,9 @@ Use `mulebox gate on` to restore smart mode.
 - **A project's own.** A project may have a list of its own, which goes before the node's, for
   a mirror only it needs.
 - **Changed by you or your agent**, with `mulebox mirrors` (`add`, `remove`, `move`, `set`,
-  `clear`, `--project`); every change is kept with who made it.
+  `clear`, `--project`) or in the dashboard's Settings, Docker mirrors (drag to reorder, add,
+  remove, a project's own list; a change waits for Save); every change is kept with who made it.
+  Mirrors are not set in `.mulebox.yml`: a project changes them with no commit.
 - **Every pull mulebox makes for a job**: a compose project's images, the `FROM` images of its
   builds, an isolated job's image. The job's log says which source served each, and the image
   keeps its own name, so the project's files change nothing. Mirrors serve Docker Hub's images;
