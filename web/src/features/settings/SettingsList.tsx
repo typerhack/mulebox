@@ -3,9 +3,12 @@
 // it, the Order's five as the Order window listed them, one line per node under Nodes and under
 // Storage when there is more than one, and the lists under Docker mirrors (features/mirrors/MirrorParts.tsx). A line carries a dot while it holds an unsaved edit and a
 // clock while a saved change waits for its node. On a phone it is the window's first screen.
+// Under the categories, Remote access leads to its own page (M27.10, the owner's pick: the door
+// to the page while the header shows nothing), saying whether away mode is on.
 
-import { Archive, ChevronDown, ChevronRight, Clock, Folder, GitBranch, Hand, HardDrive, Layers, ListOrdered, Monitor, Bot,
+import { Archive, ChevronDown, ChevronRight, Clock, Folder, GitBranch, Globe, Hand, HardDrive, Layers, ListOrdered, Monitor, Bot,
          Server, Workflow, type LucideIcon } from "lucide-react";
+import { useEffect } from "react";
 
 import { AGENTS_LABEL } from "../../lib/asksText";
 import { NODE_PART, summary } from "../../lib/mirrors";
@@ -22,6 +25,9 @@ import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
 import { useNodeEdits, type NodeEdit } from "../../state/nodeEdits";
 import { orderStore } from "../../state/order";
 import { retireDraftStore, useRetired } from "../../state/retired";
+import { railSays } from "../../lib/remote";
+import { refreshRemote, remoteStore } from "../../state/remote";
+import { routeStore } from "../../state/route";
 import { cx } from "../../ui/cx";
 import { MirrorParts } from "../mirrors/MirrorParts";
 
@@ -66,9 +72,12 @@ interface Props {
   unsaved: Set<string>;
   phone: boolean;
   onPick: (at: Place) => void;
+  onRemote: () => void;           // leaves the window for the Remote access page
 }
 
-export function SettingsList({ base, open, current, machines, unsaved, phone, onPick }: Props) {
+export function SettingsList({ base, open, current, machines, unsaved, phone, onPick, onRemote }: Props) {
+  const route = useStore(routeStore), remote = useStore(remoteStore).body;
+  useEffect(() => { if (!remoteStore.get().body) void refreshRemote(); }, []);
   const { body, draft } = useStore(orderStore);
   const edits = useNodeEdits(), gate = useGate(), look = useLook();
   const picked = useAgentsPick(), asked = useStore(asksStore).body?.agents;
@@ -123,6 +132,8 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
             </div>
           );
         })}
+        <Line id={`${base}-remote`} icon={Globe} name="Remote access" says={railSays(route, remote)} phone={phone}
+          current={false} dot={false} clock={false} onClick={onRemote} />
       </div>
     </nav>
   );

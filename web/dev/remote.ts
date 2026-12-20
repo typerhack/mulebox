@@ -1,0 +1,102 @@
+// The Remote access scenes for `npm run dev` (M27.10), picked with MULEBOX_MOCK_SCENE:
+//   remote: away mode on until 9 hours from now, the relay connected; three trusted devices, one
+//          whose trust ends in 3 days, and one revoked; two transfers moving through the relay
+//          and a device connected with nothing moving; away mode's changes in the settings history.
+//   remote-off: away mode off, so the header shows nothing and the route is not dialled.
+//   remote-unreachable: away mode on, the relay unreachable with the gateway's last error.
+//   remote-none: no gateway on this node (`installed: false`).
+// `POST /api/remote/revoke` and `/api/remote/away-off` change this data as the gateway would.
+// Every name is an example.
+
+import { job, type MockJob } from "./fixtures.ts";
+
+const now = () => Date.now() / 1000;
+const DAY = 86400, MB = 1e6;
+const WHICH = process.env.MULEBOX_MOCK_SCENE ?? "";
+export const isRemote = WHICH.startsWith("remote");
+
+type Body = Record<string, any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
+const device = (name: string, paired: number, used: number, ends: number, projects: string[], short: string) => ({
+  name, short, fingerprint: `SHA256:${short}${"7f3a91c2e0b455d8".repeat(2)}`, projects, paired_at: now() - paired * DAY,
+  last_used: now() - used, trust_ends: now() + ends * DAY, state: "trusted", revoked_at: null, revoked_why: null });
+
+const away = WHICH === "remote" || WHICH === "remote-unreachable";
+const state: Body = {
+  installed: true, protected: true, two_factor: "set",
+  devices: [
+    device("alice-laptop", 30, 240, 60, ["example-app", "example-api"], "7f3a91c2"),
+    device("alice-desktop", 87, 20, 3, ["example-api"], "c20d4e7b"),
+    device("alice-mini", 19, 3 * 3600, 71, [], "05bea3f9"),
+    { ...device("alice-old-laptop", 120, 40 * DAY, -10, ["example-app"], "9e11b0c4"), state: "revoked",
+      revoked_at: now() - 20 * DAY, revoked_why: "lost on a train" },
+  ],
+  away: away ? { on: true, until: now() + 9 * 3600, set_by: "alice-laptop at home" } : { on: false, until: null, set_by: null },
+  relay: "wss://m.example.com",
+  limits: { sessions: 8, uploads: 2, upload_bytes: 2 * 1024 ** 3, watches: 8, queued_jobs: 20 },
+  service: {
+    running: true, version: "1.153.5", at: now(), connected: WHICH === "remote", connected_since: now() - 3 * 3600,
+    last_error: WHICH === "remote-unreachable" ? "the relay refused the handshake: 502 from m.example.com" : null,
+    sessions: WHICH === "remote" ? [{ device: "alice-laptop", since: now() - 600 }, { device: "alice-laptop", since: now() - 200 },
+                                    { device: "alice-desktop", since: now() - 900 }, { device: "alice-mini", since: now() - 185 }] : [],
+  },
+};
+
+function route(): Body | null {
+  if (!state.away.on) return null;
+  if (!state.service.connected) return { state: state.service.last_error ? "unreachable" : "connecting", until: state.away.until };
+  return { state: "away", until: state.away.until };
+}
+
+// The body of `GET /api/remote`; the service's report kept fresh.
+export function remoteBody(): Body {
+  if (WHICH === "remote-none" || !isRemote) return { installed: false, route: null };
+  state.service.at = now();
+  return { ...state, route: route() };
+}
+export const remoteRoute = () => (isRemote && WHICH !== "remote-none" ? route() : null);
+
+// A POST: null when done, else the gateway's refusal as a 409 body.
+export function remotePost(path: string, said: Body): Body | null {
+  if (path.endsWith("/away-off")) {
+    state.away = { on: false, until: null, set_by: null };
+    state.service.connected = false;
+    state.service.sessions = [];
+    return null;
+  }
+  const found = state.devices.find((d: Body) => d.name === said.name);
+  if (!found || found.state !== "trusted") return { error: "remote.no_device", message: `no trusted device named ${said.name}` };
+  Object.assign(found, { state: "revoked", revoked_at: now(), revoked_why: "revoked on the dashboard" });
+  state.service.sessions = state.service.sessions.filter((s: Body) => s.device !== said.name);
+  return null;
+}
+
+// Away mode's changes for the settings history (dev/asks.ts).
+export const remoteChanges = () => (isRemote ? [
+  { id: "chg-away-3", node: null, setting: "away", old: null, new: String(Math.round(now() + 9 * 3600)), how: "away", asked: null,
+    by: "alice-laptop at home", at: now() - 3 * 3600, in_force_at: null, undo_of: null },
+  { id: "chg-away-2", node: null, setting: "away", old: null, new: "off", how: "away", asked: null,
+    by: "the owner on the dashboard", at: now() - 2 * DAY, in_force_at: null, undo_of: null },
+  { id: "chg-away-1", node: null, setting: "away", old: null, new: String(Math.round(now() - 2 * DAY)), how: "away", asked: null,
+    by: "alice-desktop at home", at: now() - 2 * DAY - 6 * 3600, in_force_at: null, undo_of: null },
+] : []);
+
+const sending = (done: number, total: number, more: Body = {}) => ({
+  kind: "upload", device: "alice-laptop", bytes: done, total, bytes_s: 1.2 * MB, started_at: now() - 40,
+  updated_at: now(), resumes: 0, state: "moving", quiet_s: 0, ...more });
+
+// The `remote` scene's queue: an upload from alice-laptop into line, a fetch by alice-desktop.
+export function remoteScene() {
+  const running = [job("A41F9C", { state: "running", worker: "build-1", started_at: now() - 134, elapsed_s: 134, usual_s: 240,
+                                   section: "running", doing: { stage: "command", cpu_pct: 320 } })];
+  const queued: MockJob[] = WHICH !== "remote" ? [] : [
+    job("R00001", { state: "uploading", section: "queued", can_run_on: ["build-1"], needs: ["isolated", "walled"],
+                    via_relay: "alice-laptop", transfer: sending(41 * MB, 279.6 * MB, { resumes: 1, bytes_s: 96_000 }), branch: "fix/login-form" }),
+  ];
+  const recent: MockJob[] = WHICH !== "remote" ? [] : [
+    job("F1E7C2", { state: "finished", outcome: "passed", shown_state: "passed", worker: "build-1", section: "recent",
+                    started_at: now() - 900, finished_at: now() - 600, elapsed_s: 300, duration_s: 300, exit_code: 0,
+                    project: "example-api", job: "e2e", via_relay: "alice-desktop",
+                    transfer: { ...sending(212.4 * MB, 906.4 * MB), kind: "download", device: "alice-desktop", bytes_s: 614_000 } }),
+  ];
+  return { running, queued, recent, machines: { "build-1": { slots: 1, state: "busy" } } };
+}

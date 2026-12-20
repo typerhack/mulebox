@@ -24,6 +24,7 @@ from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger, setup_logging
 from mulebox.dashboard import lan_commands
+from mulebox.dashboard.remote_route import RouteCache
 
 BIND_HOST = "127.0.0.1"
 EXIT_CONFIG = 2
@@ -109,7 +110,7 @@ def run(node, port: int, lan=None, config_path: Path | None = None) -> int:
     try:
         data = DashboardData(store, staging, local_name=node.name,
                              files_days=node.retention.get("files_days", FILES_DAYS),
-                             cluster_slots=node.slots)
+                             cluster_slots=node.slots, route=RouteCache().route)
         access, tls = lan if lan else (None, None)
         hub = Hub(data, EventBus(), node.roots)
         app = build_app(data, hub, lan=access, canceller=_canceller(node, access, config_path))

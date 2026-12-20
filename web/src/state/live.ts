@@ -4,6 +4,7 @@
 import { actionToken, getJson } from "../lib/api";
 import { carry, takeCarried } from "../lib/carry";
 import { followedJobs, follow } from "./followed";
+import { routeStore } from "./route";
 import { liveStream, type Stream } from "../lib/live";
 import { isNewer, otherBuild, reloadWhenFree } from "../lib/upgraded";
 import { createStore, useStore } from "../lib/store";
@@ -30,6 +31,13 @@ export const healthStore = createStore<Health>({});
 export const tickStore = createStore(0);
 
 const parse = <T,>(event: MessageEvent<string>) => JSON.parse(event.data) as T;
+
+// The machines panel, and with it the route the header's mark shows (M27.10): null while away
+// mode is off, or from a node that reports none.
+function takePanel(panel: MachinesPanel) {
+  machinesStore.set(panel);
+  routeStore.set(panel.route ?? null);
+}
 
 async function sessionEnded() {
   const reply = await fetch("/healthz").catch(() => null);
@@ -117,7 +125,7 @@ let machinesHeard = 0;
 export async function checkMachines() {
   const before = machinesHeard;
   const panel = await getJson<MachinesPanel>("/api/machines").catch(() => null);
-  if (Array.isArray(panel?.machines) && machinesHeard === before) machinesStore.set(panel);
+  if (Array.isArray(panel?.machines) && machinesHeard === before) takePanel(panel);
 }
 // Open the stream again now, rather than at the browser's next retry.
 export const reconnectNow = () => stream?.reconnect();
@@ -147,7 +155,7 @@ function askFirst() {
     }
   }).catch(() => undefined);
   void getJson<MachinesPanel>("/api/machines").then((panel) => {
-    if (Array.isArray(panel?.machines) && !machinesStore.get()) machinesStore.set(panel);
+    if (Array.isArray(panel?.machines) && !machinesStore.get()) takePanel(panel);
   }).catch(() => undefined);
 }
 
@@ -169,7 +177,7 @@ export function startLive(): () => void {
   if (!restoreCarried()) askFirst();
   const stop = stream = liveStream(() => "/api/events", Object.fromEntries(Object.entries({
     queue: (event: MessageEvent<string>) => streamQueue(parse<QueueSnapshot>(event)),
-    machines: (event: MessageEvent<string>) => { machinesHeard += 1; machinesStore.set(parse<MachinesPanel>(event)); },
+    machines: (event: MessageEvent<string>) => { machinesHeard += 1; takePanel(parse<MachinesPanel>(event)); },
     metrics: (event: MessageEvent<string>) => samplesStore.set((samples) => [...samples, parse<Sample>(event)].slice(-MAX_SAMPLES)),
     metrics_history: (event: MessageEvent<string>) => samplesStore.set(parse<{ history: Sample[] }>(event).history.slice(-MAX_SAMPLES)),
     beat: () => undefined,

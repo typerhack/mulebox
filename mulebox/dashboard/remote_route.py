@@ -1,0 +1,71 @@
+"""What the gateway says of away mode, for the header's route mark and the Remote access page
+(M27.10; remote_api.py serves the page): asked through the coordinator's request line to the
+gateway (coordinator/gateway_admin.py), as the dashboard's user may not read its store.
+`route_of` gives the mark: nothing while away mode is off.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+from mulebox.coordinator import gateway_admin
+
+_log = logging.getLogger(__name__)
+BY = "the owner on the dashboard"
+STALE_S = 30.0  # the service writes its status every 5 s
+ROUTE_EVERY_S = 10.0
+
+
+def installed(env: Any = None) -> bool:
+    """A gateway store exists here (the system's, or the owner's own for trying it out)."""
+    env = os.environ if env is None else env
+    named = env.get("MULEBOX_GATEWAY_STORE")
+    return Path(named).exists() if named else (
+        gateway_admin.SYSTEM_STORE.exists() or (Path.home() / ".mulebox" / "gateway").exists())
+
+
+def ask(command: str, **body: Any) -> dict[str, Any]:
+    """The gateway's reply to one request, its refusals as `{"ok": false, ...}`."""
+    _, reply = gateway_admin.answer(json.dumps({"command": command, **body}), None, os.environ,
+                                    by=BY)
+    return reply
+
+
+def route_of(away: dict[str, Any], now: float) -> dict[str, Any] | None:
+    """The header's mark: null while away mode is off; else away (the relay connected),
+    connecting, unreachable (the service's last error), or unknown (its report is stale)."""
+    if not away.get("away"):
+        return None
+    until = away.get("until")
+    service = away.get("service") if isinstance(away.get("service"), dict) else {}
+    at = service.get("at")
+    if not service.get("running") or not isinstance(at, (int, float)) or now - at > STALE_S:
+        return {"state": "unknown", "until": until}
+    if service.get("connected"):
+        return {"state": "away", "until": until}
+    return {"state": "unreachable" if service.get("last_error") else "connecting", "until": until}
+
+
+
+class RouteCache:
+    """The route for the machines panel, asked of the gateway at most every ROUTE_EVERY_S, as
+    each ask runs a program (and sudo)."""
+
+    def __init__(self, clock: Any = time.time) -> None:
+        self._clock, self._at, self._route = clock, -ROUTE_EVERY_S, None
+
+    def route(self) -> dict[str, Any] | None:
+        now = self._clock()
+        if now - self._at >= ROUTE_EVERY_S:
+            self._at = now
+            try:
+                self._route = route_of(ask("away_status"), now) if installed() else None
+            except Exception:  # noqa: BLE001 - the panel never fails for the mark
+                _log.exception("reading the gateway's away mode")
+                self._route = None
+        return self._route

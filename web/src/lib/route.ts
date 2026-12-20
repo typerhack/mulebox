@@ -1,7 +1,7 @@
 // How the node is reached from away, for the header's route mark (M27.10, mark 1: words in the
-// bar). The node does not report this yet (docs/phases.md, M27.10 lists what it lacks), so
-// nothing fills `routeStore` (state/route.ts) and the mark shows nothing; this is the shape the
-// mark reads once it does. Remote access off is no route at all: null.
+// bar). The machines panel carries it (`route`, dashboard/remote_route.py), and state/live.ts
+// puts it in `routeStore` (state/route.ts); the Remote access page's own read does too. Away
+// mode off is no route at all: null, and the header shows nothing (the owner's pick).
 
 import { clockTime } from "./format";
 

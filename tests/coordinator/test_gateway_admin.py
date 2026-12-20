@@ -45,6 +45,13 @@ def test_who_asked_and_the_devices_projects_are_the_nodes_word(monkeypatch):
     assert ask["projects"] == ["example-app"]
 
 
+def test_the_dashboard_names_itself_for_the_audit_log_never_a_body_s_word():
+    line = json.dumps({"command": "away_off", "by": "someone else"})
+    ask = gateway_admin.prepare(line, None, {}, by="the owner on the dashboard")
+    assert ask["by"] == "the owner on the dashboard"
+    assert gateway_admin.prepare(line, None, {})["by"] == "the owner on the node"
+
+
 def test_the_projects_are_those_the_device_ran_here(store, staging, monkeypatch):
     from .helpers import submit
 

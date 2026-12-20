@@ -10,6 +10,7 @@ import { makeScene } from "./scenes.ts";
 import { looksTick } from "./looks.ts";
 import { quietTick } from "./quiet.ts";
 import { relayTick } from "./relay.ts";
+import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
@@ -59,12 +60,12 @@ function panel() {
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
                      ...machines.filter((m) => m.version !== VERSION).map((m) => ({ kind: "worker", level: "danger", name: m.name,
                        text: `Worker ${m.name} runs mulebox ${m.version}, the coordinator ${VERSION}.`, fix: `Run \`mulebox setup ${m.name}\`.` }))],
-           ...asksLive() };
+           ...asksLive(), route: remoteRoute() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "quiet") setInterval(() => { quietTick(queue.running); publish(); }, 2000);
-if (process.env.MULEBOX_MOCK_SCENE === "relay") setInterval(() => { relayTick(queue); publish(); }, 2000);
+if (process.env.MULEBOX_MOCK_SCENE === "relay" || isRemote) setInterval(() => { relayTick(queue); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "ends") setInterval(() => { endsTick(queue); publish(); }, 4000);
 const find = (id: string) => [...queue.running, ...queue.queued, ...queue.recent].find((row) => row.job_id === id);
 
@@ -193,6 +194,14 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (Array.isArray(answer)) return text(res, answer[1], answer[0]);
     publish();
     return json(res, { ...asksBody(editable, history), ...answer });
+  }
+  if (path === "/api/remote") return json(res, remoteBody());
+  if (path === "/api/remote/revoke" || path === "/api/remote/away-off") {
+    if (!post) return text(res, "405: Method Not Allowed", 405);
+    const refused = remotePost(path, await body(req));
+    if (refused) return json(res, refused, 409);
+    publish();
+    return json(res, { ok: true });
   }
   if (path === "/api/queue") return json(res, snapshot());
   if (path === "/api/machines") return json(res, panel());
