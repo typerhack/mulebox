@@ -18,8 +18,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import IO
 
+from mulebox.client import transfer_progress
+from mulebox.client.transfer_progress import Progress
 from mulebox.common import relay_call, ssh
 
+_CHUNK = 64 * 1024
 CLOSE_JOIN_S = 0.05  # a control master keeps stderr open; an agent is waiting for its result
 
 
@@ -38,20 +41,25 @@ def check_exit(target: str, argv: Sequence[str], code: int, stderr: bytes) -> No
 def run_with_file(
     target: str, argv: Sequence[str], source: Path, *, connect_timeout_s: int = 10,
     options: Sequence[str] = (), command: Sequence[str] | None = None, offset: int = 0,
+    progress: Progress | None = None,
 ) -> ssh.RemoteResult:
     """Run argv on target with `source` streamed to its stdin; never reads it into memory.
 
     Raises SSHUnavailable on exit 255; any other exit code is returned (check it with
     `check_exit` after reading the reply on stdout). `command` runs in place of ssh (the relay).
+    With `progress`, the file goes through a pipe that counts what the command took.
     """
     relay = command is not None  # the relay's link answers in place of ssh
     command = list(command) if command else ssh_command(target, argv, connect_timeout_s, options)
     with open(source, "rb") as stdin:
         stdin.seek(offset)  # an upload that resumes (client/upload_resume.py)
         try:
-            proc = subprocess.run(
-                command, stdin=stdin, capture_output=True, start_new_session=True
-            )
+            if progress is not None:
+                proc = _counted(command, stdin, progress)
+            else:
+                proc = subprocess.run(
+                    command, stdin=stdin, capture_output=True, start_new_session=True
+                )
         except OSError as exc:
             raise ssh.cannot_start(exc) from exc
     if relay and proc.returncode != 0:
@@ -59,6 +67,46 @@ def run_with_file(
     if proc.returncode == 255:
         check_exit(target, argv, 255, proc.stderr)
     return ssh.RemoteResult(proc.returncode, proc.stdout or b"", proc.stderr or b"")
+
+
+def _counted(command: list[str], source: IO[bytes],
+             progress: Progress) -> subprocess.CompletedProcess[bytes]:
+    """`command` with `source` written to its stdin a chunk at a time, each counted."""
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, start_new_session=True)
+    out, err = bytearray(), bytearray()
+    readers = [threading.Thread(target=_collect, args=(proc.stdout, out), daemon=True),
+               threading.Thread(target=ssh.drain_stream, args=(proc.stderr, err), daemon=True)]
+    for reader in readers:
+        reader.start()
+    assert proc.stdin is not None
+    try:
+        while chunk := source.read(_CHUNK):
+            proc.stdin.write(chunk)
+            progress.advance(len(chunk))
+    except (BrokenPipeError, OSError):
+        pass  # the command stopped reading: its exit and stderr say why
+    finally:
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
+    try:
+        code = proc.wait(timeout=transfer_progress.QUIET_S)
+    except subprocess.TimeoutExpired:
+        progress.handed()  # all of it is with the link; the node has yet to answer
+        code = proc.wait()
+    for reader in readers:
+        reader.join()
+    return subprocess.CompletedProcess(command, code, bytes(out), bytes(err))
+
+
+def _collect(stream: IO[bytes], keep: bytearray) -> None:
+    try:
+        for chunk in iter(lambda: stream.read1(65536), b""):
+            keep.extend(chunk)
+    except (OSError, ValueError):
+        pass
 
 
 class Duplex:

@@ -110,7 +110,10 @@ from mulebox.common.status import STAGES
 # 50: whether the node reaches the internet (M33.16): `status <id>` has an `internet:` line
 #     (--json `internet`, a list of sentences) when its node does not reach it all, and
 #     `doctor` checks it; a download or pull failing then is the node's, not the code's
-SCHEMA = 50
+# 51: transfer progress through the relay (M27.21): a snapshot, delta or fetch says its bytes,
+#     speed and time left on stderr, `{"event": "transfer", ...}` lines with --json, and the end
+#     object's `transfers`; a slow one is moving, not stuck
+SCHEMA = 51
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

@@ -41,7 +41,9 @@ commands: run, follow, cancel, fetch (its own jobs' files only) and the queue re
 "going through the relay"); steering the line, `hold` and the owner's commands work at home only
 (`remote.not_allowed`). `remote.session`, `remote.session_ended`, `relay.refused` and
 `relay.unreachable` mean: run it again, a transfer goes on where it stopped; `remote.entry_down`
-is for the user. Away mode opens it, switched at home from this dev machine: `mulebox away status
+is for the user. A slow upload or fetch through the relay says its bytes, speed and time left on
+stderr (`{"event": "transfer", ...}` lines with `--json`): it is moving, so wait, and tell the
+user the time left when it is long. Away mode opens it, switched at home from this dev machine: `mulebox away status
 --json` and `mulebox away off` you may run alone (off lowers exposure); `mulebox away on [--for
 12h]` needs the user's code, so ask only when they want it on, and their code is for that one
 action. On the node, `mulebox remote-gateway away off` also lowers exposure; never raise its
@@ -74,7 +76,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 50. Keep it current, in every session, before
+This skill was written for contract schema 51. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.

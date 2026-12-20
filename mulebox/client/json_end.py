@@ -35,6 +35,17 @@ def record(**facts: Any) -> None:
         _ended.update({k: v for k, v in facts.items() if v is not None})
 
 
+def active() -> bool:
+    """Inside a `--json` command: what it says as it goes is for a program to read."""
+    return _notices is not None
+
+
+def appended(key: str, item: dict[str, Any]) -> None:
+    """One more item of a list the end object says, such as `transfers`; a no-op outside."""
+    if _notices is not None:
+        _ended.setdefault(key, []).append(item)
+
+
 def noticed(item: dict[str, Any]) -> None:
     if _notices is not None:
         _notices.append(item)

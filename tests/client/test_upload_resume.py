@@ -16,13 +16,15 @@ class Node:
         self.data, self.have, self.drops, self.calls = data, 0, list(drops), []
         self.program = "mulebox"
 
-    def send_file_from(self, argv, path, offset):
+    def send_file_from(self, argv, path, offset, progress=None):
         self.calls.append(argv)
         sent = path.read_bytes()[offset:]
         if offset != self.have:
             return Message(MessageType.STATUS_OK, "r", {"job_id": "job-1", "state": "uploading", "resume_at": self.have})
         if self.drops and self.drops[0] < offset + len(sent):
             self.have = self.drops.pop(0)
+            if progress is not None:
+                progress.advance(self.have - offset)
             raise ssh.SSHUnavailable("the session broke", error_code="remote.session")
         self.have = offset + len(sent)
         return Message(MessageType.STATUS_OK, "r", {"job_id": "job-1", "state": "queued"})
@@ -53,7 +55,7 @@ def test_drops_resume_where_the_node_stands(snapshot, capsys):
 
 def test_a_gateway_from_before_resuming_gets_the_whole_file(snapshot):
     class Old(Node):
-        def send_file_from(self, argv, path, offset):
+        def send_file_from(self, argv, path, offset, progress=None):
             raise RelayRefused("not open from away", error_code="remote.not_allowed")
 
     node = Old(b"")
@@ -79,9 +81,24 @@ def test_a_delta_resumes_as_its_own_stream(snapshot):
 
 def test_a_gateway_without_delta_resume_gets_the_old_delta(snapshot):
     class Old(Node):
-        def send_file_from(self, argv, path, offset):
+        def send_file_from(self, argv, path, offset, progress=None):
             raise RelayRefused("no", error_code="remote.not_allowed")
     node = Old(snapshot.read_bytes())
     reply = upload_resume.send(node, "job-1", snapshot, "ab" * 32, sleep=lambda s: None,
                                digest="cd" * 32)
     assert reply.body.get("whole") and node.calls[-1][1:] == ["rpc-upload-delta", "job-1", "ab" * 32, "cd" * 32]
+
+
+def test_the_upload_counts_its_bytes_and_its_resumes(snapshot, monkeypatch):
+    seen = []
+    real = upload_resume.Progress
+
+    def kept(*args, **kwargs):
+        seen.append(real(*args, **kwargs, as_json=False, tty=False))
+        return seen[-1]
+
+    monkeypatch.setattr(upload_resume, "Progress", kept)
+    upload_resume.send(Node(snapshot.read_bytes(), drops=[30_000]), "job-1", snapshot, "ab" * 32,
+                       sleep=lambda s: None)
+    assert seen[0].kind == "upload" and seen[0].done == snapshot.stat().st_size
+    assert seen[0].resumes == 1

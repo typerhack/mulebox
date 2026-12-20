@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.client import dev_machine, download_resume, route, sshio, upload_resume
+from mulebox.client.transfer_progress import Progress
 from mulebox.common import device_ssh, error_codes, relay_call, ssh, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
@@ -147,9 +148,11 @@ class Remote:
     def send_file(self, argv: list[str], path: Path) -> Message:
         return self._send_file(argv, path)
 
-    def send_file_from(self, argv: list[str], path: Path, offset: int) -> Message:
-        """`path` from byte `offset` on, through the route as it is (no going back to ssh)."""
-        return self._send_file_once(argv, path, offset)
+    def send_file_from(self, argv: list[str], path: Path, offset: int,
+                       progress: Progress | None = None) -> Message:
+        """`path` from byte `offset` on, through the route as it is (no going back to ssh),
+        each chunk counted on `progress`."""
+        return self._send_file_once(argv, path, offset, progress)
 
     def upload_plan(self, job_id: str, path: Path) -> Message:
         return self._send_file([self.program, "rpc-upload-plan", job_id], path)
@@ -207,10 +210,12 @@ class Remote:
                 raise
             return self._send_file_once(argv, path)
 
-    def _send_file_once(self, argv: list[str], path: Path, offset: int = 0) -> Message:
+    def _send_file_once(self, argv: list[str], path: Path, offset: int = 0,
+                        progress: Progress | None = None) -> Message:
         result = sshio.run_with_file(
             self.target, argv, path, connect_timeout_s=self.connect_timeout_s,
             options=self.options, command=self.route.command(argv), offset=offset,
+            progress=progress,
         )
         return self._reply(argv, None, result)
 
