@@ -26,6 +26,7 @@ from mulebox.common import keep_files
 from mulebox.common.protocol import JobState
 from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.coordinator import store as st
+from mulebox.coordinator import transfers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.errors import BadRequest, Conflict, NotFound
 from mulebox.coordinator.staging import Staging
@@ -104,9 +105,10 @@ def send(store: Store, staging: Staging, job_id: str, out: BinaryIO) -> int:
 
 
 def send_from(store: Store, staging: Staging, job_id: str, offset_word: str,
-              out: BinaryIO) -> int:
+              out: BinaryIO, device: str | None = None) -> int:
     """A download that resumes after a drop (design.md, Transfers): one line with the pack's
-    size and sha256, then its bytes from `offset_word` on; the number of bytes sent."""
+    size and sha256, then its bytes from `offset_word` on, counted as they go (transfers.py);
+    the number of bytes sent."""
     if not offset_word.isdigit() or len(offset_word) > 12:
         raise BadRequest("the offset must be a whole number")
     offset = int(offset_word)
@@ -118,9 +120,14 @@ def send_from(store: Store, staging: Staging, job_id: str, offset_word: str,
         out.write(json.dumps({"size": size, "sha256": sha256}).encode() + b"\n")
         handle.seek(offset)
         total = 0
-        while chunk := handle.read(1 << 20):
-            out.write(chunk)
-            total += len(chunk)
+        counter = transfers.Counter(store, job_id, "download", device, size, offset)
+        try:
+            while chunk := handle.read(1 << 20):
+                out.write(chunk)
+                total += len(chunk)
+                counter.at(offset + total)
+        finally:
+            counter.end()
     return total
 
 

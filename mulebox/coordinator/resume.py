@@ -34,10 +34,11 @@ import contextlib
 import hashlib
 import os
 import re
+from collections.abc import Callable
 from typing import Any, BinaryIO
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import delta, upload_lock, uploads
+from mulebox.coordinator import delta, transfers, upload_lock, uploads
 from mulebox.coordinator.errors import BadRequest, TooLarge
 from mulebox.coordinator.staging import UPLOAD_MAX_BYTES, Staging
 from mulebox.coordinator.store import Store
@@ -64,9 +65,10 @@ def number(word: str, what: str, most: int) -> int:
 
 def accept(store: Store, staging: Staging, job_id: str, sha256: str, size_word: str,
            offset_word: str, stream: BinaryIO, now: float,
-           digest: str | None = None) -> dict[str, Any]:
+           digest: str | None = None, device: str | None = None) -> dict[str, Any]:
     """Take what `stream` sends from `offset`; the reply body (module docstring). With `digest`,
-    what is sent is a delta, rebuilt against the project's last snapshot at the end."""
+    what is sent is a delta, rebuilt against the project's last snapshot at the end. What has
+    arrived is counted as it comes, for `status` and the dashboard (transfers.py)."""
     check_job_id(job_id)
     if not _SHA256.fullmatch(sha256) or (digest is not None and not _SHA256.fullmatch(digest)):
         raise BadRequest("sha256 must be 64 lowercase hex characters")
@@ -83,18 +85,25 @@ def accept(store: Store, staging: Staging, job_id: str, sha256: str, size_word: 
     with upload_lock.held(staging, job_id, "resume", LOCK_WAIT_S), \
             staging.folder(staging.uploads_dir) as dir_fd:
         _forget_others(dir_fd, job_id, sha256)
-        return _take(store, staging, dir_fd, job_id, sha256, size, offset, stream, now, digest)
+        return _take(store, staging, dir_fd, job_id, sha256, size, offset, stream, now, digest,
+                     device)
 
 
 def _take(store: Store, staging: Staging, dir_fd: int, job_id: str, sha256: str, size: int,
-          offset: int, stream: BinaryIO, now: float, digest: str | None) -> dict[str, Any]:
+          offset: int, stream: BinaryIO, now: float, digest: str | None,
+          device: str | None = None) -> dict[str, Any]:
     name = part_name(job_id, sha256)
     fd = os.open(name, _OPEN, _MODE, dir_fd=dir_fd)
     try:
         have = _usable(fd, size)
         if offset != have:
             return _resume_at(job_id, have)
-        have = _append(fd, stream, have, size)
+        counter = transfers.Counter(store, job_id, "upload" if digest is None else "delta",
+                                    device, size, have)
+        try:
+            have = _append(fd, stream, have, size, counter.at)
+        finally:
+            counter.end()
         if have < size:
             return _resume_at(job_id, have)  # the stream ended early: send the rest
         if _digest(fd) != sha256:
@@ -140,7 +149,8 @@ def _usable(fd: int, size: int) -> int:
     return have
 
 
-def _append(fd: int, stream: BinaryIO, have: int, size: int) -> int:
+def _append(fd: int, stream: BinaryIO, have: int, size: int,
+            seen: Callable[[int], None] = lambda have: None) -> int:
     os.lseek(fd, have, os.SEEK_SET)
     unsynced = 0
     try:
@@ -151,6 +161,7 @@ def _append(fd: int, stream: BinaryIO, have: int, size: int) -> int:
             while view:
                 view = view[os.write(fd, view):]
             have += len(chunk)
+            seen(have)
             unsynced += len(chunk)
             if unsynced >= CHUNK:
                 os.fsync(fd)

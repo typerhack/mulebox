@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -54,6 +55,9 @@ class Progress:
         self._said: float | None = None
         self._open_line = False
         self._window: deque[tuple[float, int]] = deque([(self._began, 0)])
+        self._piped = 0  # an upload: bytes the link took, ahead of the node by its buffers
+        self.node_counts = False  # an upload: `done` is what the node says it holds
+        self._lock = threading.Lock()  # the node's count comes from a thread of its own
 
     def sized(self, total: int) -> None:
         """The whole size, once the other side named it (a download's head)."""
@@ -61,6 +65,21 @@ class Progress:
 
     def at(self, done: int, resumed: bool = False) -> None:
         """Bytes of the whole that are there now; `resumed`: after a drop, from here."""
+        with self._lock:
+            if not self.node_counts:
+                self._piped = done
+            self._at(done, resumed)
+
+    def confirmed(self, held: int) -> None:
+        """What the node says it holds of an upload (transfers.py, through `status`): from
+        then on `done` is the node's, and the speed is measured on its counts."""
+        with self._lock:
+            if not self.node_counts:
+                self.node_counts = True
+                self._window = deque()
+            self._at(held, False)
+
+    def _at(self, done: int, resumed: bool) -> None:
         now = self._clock()
         if resumed:
             self.resumes += 1
@@ -77,7 +96,11 @@ class Progress:
         self._emit(now, "moving")
 
     def advance(self, n: int) -> None:
-        self.at(self.done + n)
+        """`n` more bytes taken by the link (an upload) or arrived (a download)."""
+        with self._lock:
+            self._piped += n
+            if not self.node_counts:
+                self._at(self._piped, False)
 
     def handed(self) -> None:
         """An upload's last byte has been with the link for QUIET_S and the node has not
@@ -114,8 +137,10 @@ class Progress:
         if state == "resumed":
             return f"{WORDS.get(self.kind, self.kind)}: resumed at {units.size(self.done)}{whole}"
         if state == "handed":
-            return (f"{WORDS.get(self.kind, self.kind)}: all {units.size(self.done)} handed to "
-                    "the link; the node is still taking it in")
+            held = f"the node has {units.size(self.done)}" if self.node_counts else \
+                "the node is still taking it in"
+            return (f"{WORDS.get(self.kind, self.kind)}: all {units.size(self._piped)} handed "
+                    f"to the link; {held}")
         if state == "done":
             return f"{text}, done in {units.duration(self._clock() - self._began)}"
         speed, left = self.speed(), self.left_s()
@@ -153,3 +178,18 @@ class Progress:
             self._out.flush()
             self._open_line = False
 
+
+def node_line(transfer: Any) -> str | None:
+    """A job's transfer as the node counts it (`transfer` in `status` and the queue,
+    coordinator/transfers.py), in words; None when there is none or it is not well formed."""
+    if not isinstance(transfer, dict) or not isinstance(transfer.get("bytes"), int):
+        return None
+    done, total = transfer["bytes"], transfer.get("total")
+    words = WORDS.get(str(transfer.get("kind")), "moving files")
+    whole = (f" of {units.size(total)} ({done * 100 // total}%)"
+             if isinstance(total, int) and total > 0 else "")
+    toward = "to" if transfer.get("kind") == "download" else "from"
+    device = f" {toward} {transfer['device']}" if transfer.get("device") else ""
+    ended = ", done" if transfer.get("state") == "done" else ""
+    resumed = f", resumed {transfer['resumes']}x" if transfer.get("resumes") else ""
+    return f"{words}{device} through the relay: {units.size(done)}{whole}{resumed}{ended}"

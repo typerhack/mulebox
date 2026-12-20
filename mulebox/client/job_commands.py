@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from mulebox.client import (attention, events, gitinfo, json_end, report, shard_commands,
-                            start_lines, usage_commands)
+                            start_lines, transfer_progress, usage_commands)
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
@@ -120,6 +120,12 @@ def _internet_lines(body: dict[str, Any]) -> list[str]:
     return [f"  internet: {line}" for line in body.get("internet") or ()]
 
 
+def _transfer_lines(body: dict[str, Any]) -> list[str]:
+    """A transfer through the relay moving or just ended, as the node counts it (M27.21)."""
+    said = transfer_progress.node_line(body.get("transfer"))
+    return [f"  transfer: {said}"] if said else []
+
+
 def _status(args: argparse.Namespace) -> int:
     if shard_commands.is_group(args.job_id):
         return shard_commands.status(connect(), args.job_id, args.json, sys.stdout)
@@ -131,6 +137,7 @@ def _status(args: argparse.Namespace) -> int:
                          *start_lines.estimate_lines(body), *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
                          *attention.status_lines(body), *_usage_lines(body),
-                         *steer_text.job_lines(body), *_internet_lines(body)]))
+                         *steer_text.job_lines(body), *_internet_lines(body),
+                         *_transfer_lines(body)]))
     report.dashboard_hint(sys.stderr, body, args.job_id)
     return 0

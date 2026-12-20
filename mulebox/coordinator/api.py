@@ -20,7 +20,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, gr
                                  files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
-                                 storage, taken, test_proof,
+                                 storage, taken, test_proof, transfers,
                                  upgrades, usage_api, usual, worker_api, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
@@ -195,12 +195,14 @@ def status(req: Request) -> Message:
         found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
                  if place is not None else {})
         said_internet = internet.status_field(conn, job, req.now)
+        moving = transfers.status_field(conn, job["job_id"], req.now)
     return req.reply(MessageType.STATUS_OK, {
         **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
-        **({"steered": steered} if steered else {}), **said_internet, "dashboard": req.dashboard})
+        **({"steered": steered} if steered else {}), **said_internet, **moving,
+        "dashboard": req.dashboard})
 
 
 def cancel(req: Request) -> Message:
@@ -240,12 +242,14 @@ def queue_list(req: Request) -> Message:
         limits = attendance.read_limits(conn)
         order = line.read(conn, req.now)
         found = start_estimate.for_line(conn, order, req.now, req.cluster_slots)
+        moving = transfers.live(conn, req.now)
         # Only for a person's view of the queue: a feedback scrub wants every name it can get.
         since = fresh_day.since(req.now) if v.flag(req.body, "fresh_day") else None
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
-                 **order.explain(job), **start_estimate.field_of(found, job)}
+                 **order.explain(job), **start_estimate.field_of(found, job),
+                 **({"transfer": moving[job["job_id"]]} if job["job_id"] in moving else {})}
                 for job, pos in queue.listing(conn, limit, order, since)]
         github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}

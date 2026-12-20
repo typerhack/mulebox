@@ -11,6 +11,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from mulebox.client import transfer_progress
 from mulebox.client.start_lines import estimate_lines
 from mulebox.client.report import (
     clock_lines,
@@ -122,6 +123,9 @@ def render_table(
             out += [f"  {_cell(text, None)}"[:width] for text in place_lines(job)]
             out += [f"  {_cell(text, None)}"[:width] for text in estimate_lines(job)]
             out += [f"  {_cell(text, None)}"[:width] for text in clock_lines(job, now)]
+            moving = transfer_progress.node_line(job.get("transfer"))
+            if moving:
+                out.append(f"  {_cell(moving, None)}"[:width])
             if job.get("question"):
                 out.append(_question_row(job)[:width])
         if not group:

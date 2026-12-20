@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import sys
 import time
+from contextlib import nullcontext
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.client import node_count
 from mulebox.client.transfer_progress import Progress
 from mulebox.common import ssh, units
 from mulebox.common.errors import MuleboxError
@@ -49,7 +51,8 @@ def send(remote: Any, job_id: str, path: Path, sha256: str,
         if sending:
             progress.at(offset, resumed=call > 0 and drops > 0)
         try:
-            reply = remote.send_file_from(argv, path, offset, progress if sending else None)
+            with node_count.watching(remote, job_id, progress) if sending else nullcontext():
+                reply = remote.send_file_from(argv, path, offset, progress if sending else None)
         except RelayRefused as exc:
             if exc.error_code == "remote.not_allowed" and call == 0:
                 return remote.send_file([remote.program, old, *named], path)
