@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.5 - 2026-12-20 - patch
+- M27.10 decided by the owner: with away mode off the header shows nothing, and the Remote access page opens from an entry in the Settings window (phases.md)
+
 ## 1.153.4 - 2026-12-20 - patch
 - seen in the real relay drill at a cut: the terminal said "2 B/s, about 149h 24m left" while next to nothing moved; under 16 bytes a second there is no speed and no time left, and a time left past a day is not said (client/transfer_progress.py)
 - M27.21 done: through the real relay a 4 MB delta and a 1.5 MB fetch showed their progress in the terminal and on the deployed dashboard, each cut and resumed with nothing sent twice, every fetched file matching (phases-done.md)

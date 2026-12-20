@@ -490,8 +490,10 @@ from the skill alone.
       Picked 2026-12-09 from design-system/remote-access-mockup.html: page B (the route drawn on
       top, Active now under it, then tabs for Devices, Settings, Audit log and Settings history)
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
-      Fable's picks. Open: whether off shows as nothing or "LAN only", and the page's door when it
-      shows as nothing (the three dots, or a link on Machines).
+      Fable's picks. Decided 2026-12-20 (the owner): away mode off shows as nothing in the
+      header; the page's door is a "Remote access" entry in the Settings window (M33.11's one
+      place for settings). The node already reports transfers with bytes and a job's origin
+      (`transfer`, `via_relay`, M27.21).
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
