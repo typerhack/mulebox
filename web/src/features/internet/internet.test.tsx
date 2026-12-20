@@ -138,7 +138,7 @@ describe("the panel", () => {
     const hosts = within(panel).getByRole("list", { name: "What build-1 checked" });
     expect(within(hosts).getAllByRole("listitem")[0].textContent).toBe("registry-1.docker.ioDocker Hub, imagesno answer");
     expect(panel.textContent).toContain("build-1 still answers on your network");
-    expect(panel.textContent).toContain("Checked 12 s ago, again every 30 s");
+    expect(panel.textContent).toMatch(/Checked \d+ s ago, again every 30 s/);   // NOW is read as the file loads
     await act(async () => { fireEvent.click(within(panel).getByRole("button", { name: "Check now" })); });
     const control = sent.mock.calls.find((call) => call[0] === "/api/machines/build-1/control") as unknown as [string, RequestInit];
     expect(JSON.parse(String(control[1].body))).toEqual({ action: "check-internet" });   // the internet alone
