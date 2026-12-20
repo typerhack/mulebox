@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.3 - 2026-12-20 - patch
+- seen in the real relay drill: a fetch's speed went missing, as bytes through the relay come in bursts (256 KB frames) read as several chunks at once, and the speed's window kept only two readings of one burst, which span no time; the last reading from before the window stays its start (client/transfer_progress.py, the node's count the same, coordinator/transfers.py)
+
 ## 1.153.2 - 2026-12-20 - patch
 - seen in the real relay drill: the node counted a fetch by what it wrote, which the gateway and the relay buffered at once, so it said done in seconds while the dev machine had 4%, and the job's page never showed it; the client tells the node what arrived (`seen` in its `status` requests every 5 s, client/node_count.py `telling`), kept in a `relay_seen` table of its own and given as the fetch's count (coordinator/transfers.py); a relayed job's page keeps asking, so a fetch that starts after it opened shows; design.md, interfaces-m1.md, troubleshooting.md
 
