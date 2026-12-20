@@ -1059,7 +1059,8 @@ proxy refused. It takes a Linux node with Docker on mulebox 1.78.0 or later. A j
 that way is refused before anything is uploaded: an Apple job (`remote.apple_refused`, a Mac has
 no container), and a compose job unless you allowed that project's compose jobs for that device
 (`remote.compose_refused`). `mulebox remote projects --compose-on <project>` allows it, with one
-code from your app (`--compose-off` takes it back, with none). Such a job runs walled too, on a
+code from your app (`--compose-off` takes it back, with none); the project must be on the device's
+list too (`--add <project>` first, its own code: the two are refused together). Such a job runs walled too, on a
 node with mulebox 1.94.0 or later: its services on internal networks of the job's with no address
 of the node, their way out the same proxy, the services reaching each other directly. Its images
 come only from registries at public addresses (`remote.registry_private`), and a service that
@@ -1076,6 +1077,12 @@ home. So Apple jobs run at home only (docs/design.md, Remote jobs: "Apple jobs f
 refused, as a Mac gives no container"). The relay would carry them like any other; it is the
 job, not the connection, that cannot be walled off.
 `MULEBOX_ROUTE=ssh` or `MULEBOX_ROUTE=relay` forces one way.
+
+**Speed from away.** A job's files come back from the node over the node's own upload, which at
+home is often the slowest part of the line: on a node measured at about 7 KB/s up, a 3 MB `fetch`
+took 7 minutes while its job ran in 6 s. A `fetch` that only trickles is still working (it ends a
+stream after 2 minutes with no byte, and resumes); what the relay adds to a `check` is a few
+seconds. `keep:` only what you need back.
 
 ## A relay on a VPS
 

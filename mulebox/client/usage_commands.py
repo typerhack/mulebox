@@ -23,7 +23,7 @@ from mulebox.common.protocol import MessageType
 
 KIND_NAMES = {"job": "job", "ci": "runner"}
 SHOWN_KIND = {"job": "mulebox", "runner": "GitHub"}
-NOT_MEASURED = "not measured (its node was older than this mulebox)"
+NOT_MEASURED = "not measured (it ended before its first reading, or its node was older than 1.38)"
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -101,7 +101,8 @@ def render_jobs(found: dict[str, Any]) -> list[str]:
     if sizes:
         lines += ["", "machines: " + "; ".join(sizes)]
     if any(j["not_measured"] for j in jobs):
-        lines.append("runs counted as 'n of m': only n were measured, the rest ran on an older node")
+        lines.append("runs counted as 'n of m': only n were measured, the rest ended before a reading "
+                     "or ran on a node older than 1.38")
     return lines
 
 

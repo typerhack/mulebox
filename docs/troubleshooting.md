@@ -174,6 +174,16 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([agents.md, 1a](agents.md#1a-time-limits)).
 - **Who**: nobody.
 
+### `usage: not measured (its node was older than this mulebox)` on an up-to-date node
+- **Why**: before 1.150.7 every run with no usage was said to come from an older node; a run that
+  ends before the node's first reading (every 10 s; a short isolated job, whose container is
+  listed a moment after it starts) has none either.
+- **Confirm**: `mulebox status <job-id>` shows a run of a few seconds; a longer run of the same job
+  has its peaks.
+- **Fix**: nothing to fix: the run was too short to measure. Upgrade the dev machine for the
+  plainer words.
+- **Who**: you.
+
 ### `the log of job ... has expired` right after the job was sent
 - **Why**: before 1.150.6, `mulebox logs <job-id>` read the log, found nothing yet, then asked the
   job's status; if the job wrote its first lines in between, the size it named read as a log the

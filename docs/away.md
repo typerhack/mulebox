@@ -38,15 +38,16 @@ What holds from away:
 - **Your own jobs, nothing more.** On a paired dev machine, `check`, `run`, `wait`, `status`,
   `logs`, `cancel` and `fetch` reach the node through the relay with nothing to change, and the
   queue and history of its own projects can be read; uploads and downloads go on after a dropped
-  connection. `fetch` brings only the files of jobs that device sent. Steering the line, holds,
+  connection, as fast as the node's own upload allows. `fetch` brings only the files of jobs
+  that device sent. Steering the line, holds,
   settings and the owner's commands stay at home.
 - **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
   projects`); adding one asks your 2FA code once, taking one off asks none.
 - **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your
   home network: its only way out is a proxy of mulebox's that reaches public addresses, never your
   LAN, router or the node's own services. A compose job runs from away walled the same way,
-  services included, for projects you allow (`mulebox remote projects --compose-on`, with a code);
-  Apple jobs and services that build their image stay at home.
+  services included, for projects on its list that you allow (`mulebox remote projects
+  --compose-on`, with a code); Apple jobs and services that build their image stay at home.
 - **Why Apple jobs stay at home.** The wall exists because a stolen dev machine, or a copied key,
   could send a job from anywhere. On Linux, Docker gives that wall. A Mac cannot do the same for an
   Apple build: there are no macOS containers, and Xcode and the simulators need the real Mac, so an
