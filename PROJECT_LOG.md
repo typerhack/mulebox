@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.0 - 2026-12-20 - minor
+- transfers through the relay on the dashboard (M27.21, the owner's pick): a waiting row whose files are on the way says it under its name, "Sending", a meter, the bytes of the whole, the speed, the time left and a resume; amber with how long no byte came after 30 s, or "Connection dropped"; "Sent" once all is there (web/src/features/jobs/SendLine.tsx, lib/transfer.ts)
+- the job's page draws the route, the device away, the relay and the node at home, with the quiet leg on the device's side, the meter and one sentence; a finished job's fetch the route reversed, its page asked again while it moves (features/job/RoutePanel.tsx, useJob.ts)
+- a job sent through the relay says "alice-laptop, via relay" with a route icon wherever its source shows, the icon alone on a running card, kept for good (`via_relay`, a `relay_jobs` table of its own)
+- the node's count: a stream that ends short is `dropped`, not done, and stays in `transfer` with `quiet_s` for 10 minutes; `bytes_s` is the node's own speed over 20 s (`relay_transfers`, coordinator/transfers.py; the dev rows of 1.152's table are left alone); the CLI's line says dropped and the speed; the dev server's `relay` scene; design.md, interfaces-m1.md
+
 ## 1.152.2 - 2026-12-20 - patch
 - the node's count seen through the real relay on 1.152.1: `status` said a 1 MB upload at 72% while it moved, and the client's line "all 1.0 MB handed to the link; the node has 655.4 KB"; mockups for the dashboard's part (design-system/m27/transfer-progress.html, options A to C, Fable's pick A)
 

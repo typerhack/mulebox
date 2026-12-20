@@ -511,8 +511,13 @@ from the skill alone.
       the real relay: `status` said a 1 MB upload at 72% as it moved, and the client "all 1.0
       MB handed to the link; the node has 655.4 KB" (1.152.0 counted only a megabyte at a time,
       fixed). Mockups 2026-12-20 (1.152.2): design-system/m27/transfer-progress.html, options A
-      to C, Fable's pick A (a sending line with a meter under the waiting row's name). Open:
-      the owner's pick, the card and Active now, and the done-when.
+      to C, Fable's pick A (a sending line with a meter under the waiting row's name). Picked
+      2026-12-20 (the owner): A's line on the waiting row, C's route on the job's page (it
+      tells a relayed job apart at a glance), A's meter in it, relay mark 1; a fetch the same
+      route reversed. Built 2026-12-20 (1.153.0), with tests (design.md, Transfer progress,
+      part 3): the node's dropped state, quiet time and own speed, `via_relay` kept per job,
+      the line, the route and the mark; seen in Edge against the dev server's `relay` scene at
+      1432 and 390, dark and light. Open: Active now (M27.10) and the done-when.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.

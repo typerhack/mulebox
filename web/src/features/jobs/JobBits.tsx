@@ -1,7 +1,7 @@
 // The small pieces a job is shown with, wherever it appears: its name and link, branch, where
 // it came from, the marks its owner set, the waiting question and its ticking times.
 
-import { Archive, Download, GitBranch, Laptop, Pause, RotateCw, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
+import { Archive, Download, GitBranch, Laptop, Pause, RotateCw, Route, Snowflake, TriangleAlert, Workflow, Zap, type LucideIcon } from "lucide-react";
 
 import { RUNNING, duration, isCI, jobHref, nameParts, roughly, shortId, timeLeft } from "../../lib/format";
 import type { Job } from "../../lib/types";
@@ -36,9 +36,23 @@ export const JobId = ({ job }: { job: Job }) => (
   <span title={`Job id ${job.job_id}`} className="font-mono text-xs whitespace-nowrap text-ink-3">{shortId(job)}</span>
 );
 
-// Where a job came from: a GitHub CI run, an upgrade, or the system of the dev machine that sent
-// it. Older clients do not say, and then it is only a dev machine.
-export function Source({ job, className }: { job: Job; className?: string }) {
+// Where a job came from: a GitHub CI run, an upgrade, a dev machine away from home through the
+// relay (the route icon and "alice-laptop, via relay", the mark 1 of design-system/m27/; on a
+// card the icon alone, its words the tooltip), or the system of the dev machine that sent it.
+// Older clients do not say, and then it is only a dev machine.
+export function Source({ job, className, iconOnly }: { job: Job; className?: string; iconOnly?: boolean }) {
+  if (job.via_relay) {
+    const tip = `Sent from ${job.via_relay} through the relay`;
+    return iconOnly ? (
+      <span role="img" aria-label={tip} title={tip} className={cx("inline-flex items-center", className)}>
+        <Route aria-hidden className="size-icon-s" />
+      </span>
+    ) : (
+      <span title={tip} className={cx("inline-flex min-w-0 items-center gap-1 whitespace-nowrap", className)}>
+        <Route aria-hidden className="size-icon-s flex-none" /><span className="truncate">{job.via_relay}, via relay</span>
+      </span>
+    );
+  }
   const [Icon, word, tip]: [LucideIcon, string, string] = job.kind === "upgrade"
     ? (job.job === "restart" ? [RotateCw, "Restart", "A restart of mulebox's services: nothing new starts here before it"]
       : [Download, "Upgrade", "A mulebox upgrade: nothing new starts here before it"])

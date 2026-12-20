@@ -9,6 +9,7 @@ import type { Plugin } from "vite";
 import { makeScene } from "./scenes.ts";
 import { looksTick } from "./looks.ts";
 import { quietTick } from "./quiet.ts";
+import { relayTick } from "./relay.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
@@ -63,6 +64,7 @@ function panel() {
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "quiet") setInterval(() => { quietTick(queue.running); publish(); }, 2000);
+if (process.env.MULEBOX_MOCK_SCENE === "relay") setInterval(() => { relayTick(queue); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "ends") setInterval(() => { endsTick(queue); publish(); }, 4000);
 const find = (id: string) => [...queue.running, ...queue.queued, ...queue.recent].find((row) => row.job_id === id);
 

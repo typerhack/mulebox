@@ -190,6 +190,10 @@ def node_line(transfer: Any) -> str | None:
              if isinstance(total, int) and total > 0 else "")
     toward = "to" if transfer.get("kind") == "download" else "from"
     device = f" {toward} {transfer['device']}" if transfer.get("device") else ""
-    ended = ", done" if transfer.get("state") == "done" else ""
+    ended = {"done": ", done", "dropped": ", dropped: goes on when the device is back"}.get(
+        str(transfer.get("state")), "")
+    speed = transfer.get("bytes_s")
+    if not ended and isinstance(speed, (int, float)) and speed > 0:
+        ended = f", {units.rate(speed)}"
     resumed = f", resumed {transfer['resumes']}x" if transfer.get("resumes") else ""
     return f"{words}{device} through the relay: {units.size(done)}{whole}{resumed}{ended}"

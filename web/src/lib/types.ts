@@ -133,8 +133,25 @@ export interface CiResult {
   message?: string;
 }
 
+// A transfer through the relay as the node counts it (coordinator/transfers.py, M27.21): an
+// upload or delta of a job's files, or a fetch of what it kept. `quiet_s` is how long no byte came.
+export interface Transfer {
+  kind: "upload" | "delta" | "download";
+  device?: string | null;
+  bytes: number;
+  total?: number | null;
+  bytes_s?: number | null;
+  started_at?: number;
+  updated_at?: number;
+  resumes?: number;
+  state: "moving" | "dropped" | "done";
+  quiet_s?: number;
+}
+
 export interface Job {
   job_id: string;
+  transfer?: Transfer | null;      // a transfer through the relay moving or just ended (M27.21)
+  via_relay?: string | null;       // the device that sent it through the relay, kept for good
   project?: string | null;
   retired?: boolean;               // its project is retired now (a History row, M33.4)
   job?: string | null;
