@@ -59,9 +59,10 @@ def test_the_page_names_every_file_in_plain_words_and_how_to_check_it():
     assert "Mac with Apple silicon" in page and "Linux on 64-bit ARM" in page
 
 
-def test_the_files_it_names_are_the_ones_binaries_yml_builds():
+def test_the_files_it_names_are_the_ones_binaries_yml_builds(monkeypatch):
     from mulebox.common import rust_release
 
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))   # sign_release imports mac_try beside it
     spec = importlib.util.spec_from_file_location("sign_release", ROOT / "tools" / "sign_release.py")
     sign = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sign)

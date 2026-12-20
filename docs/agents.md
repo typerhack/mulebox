@@ -512,6 +512,17 @@ no source had fails the job with `none of its sources had it`. Mirrors serve Doc
 images; one of another registry (`ghcr.io/...`) or pinned by digest comes from where its name
 says.
 
+## 1j. When the node has no internet
+
+Each node checks every 30 s whether it reaches Docker Hub, PyPI, npm, GitHub and its first Docker
+mirror. When it does not reach them all, `mulebox status <job-id>` has an `internet:` line
+(`internet` in `--json`, a list of sentences such as `build-1 has no internet since 10:42; tried
+registry-1.docker.io, pypi.org, none answered`) and `mulebox doctor` warns `internet`. A download,
+pull or clone that fails then is the node's, not the code's: change no code and do not send the
+job again in a loop; tell the user, and send it again once `doctor` says the node reaches the
+internet. When only Docker Hub is out of reach, propose a mirror (1i). No line means nothing is
+wrong, or nothing is known yet.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits
