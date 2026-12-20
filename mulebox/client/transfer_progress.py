@@ -37,6 +37,8 @@ QUIET_S = 2.0
 TTY_EVERY_S = 0.5
 LINE_EVERY_S = 10.0
 WINDOW_S = 20.0
+LEAST_SPEED = 16.0  # bytes a second; less is a stall, not a speed
+MOST_LEFT_S = 86400.0  # a time left past a day is no estimate
 WORDS = {"upload": "sending the snapshot", "delta": "sending the changed files",
          "download": "fetching the files"}
 
@@ -128,10 +130,17 @@ class Progress:
         return (d1 - d0) / (t1 - t0) if t1 - t0 >= 1.0 else None
 
     def left_s(self) -> float | None:
-        speed = self.speed()
-        if not self.total or not speed or speed <= 0:
+        speed = self.shown_speed()
+        if not self.total or speed is None:
             return None
-        return max(0.0, (self.total - self.done) / speed)
+        left = max(0.0, (self.total - self.done) / speed)
+        return left if left <= MOST_LEFT_S else None
+
+    def shown_speed(self) -> float | None:
+        """The speed worth saying: none while next to nothing moves (a stall or a cut, where
+        "2 B/s, about 149h left" was seen, 2026-12-20)."""
+        speed = self.speed()
+        return speed if speed is not None and speed >= LEAST_SPEED else None
 
     def words(self, state: str = "moving") -> str:
         whole = f" of {units.size(self.total)}" if self.total else ""
@@ -146,7 +155,7 @@ class Progress:
                     f"to the link; {held}")
         if state == "done":
             return f"{text}, done in {units.duration(self._clock() - self._began)}"
-        speed, left = self.speed(), self.left_s()
+        speed, left = self.shown_speed(), self.left_s()
         if speed is not None:
             text += f", {units.rate(speed)}"
         if left is not None:

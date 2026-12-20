@@ -492,32 +492,7 @@ from the skill alone.
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
       Fable's picks. Open: whether off shows as nothing or "LAN only", and the page's door when it
       shows as nothing (the three dots, or a link on Machines).
-- [~] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
-      sent to the node and files fetched back show their progress where the owner and the agent
-      look: the CLI (bytes of the whole, speed, time left, a resumed chunk said so; `--json`
-      progress events for agents), the job's card while it uploads ("sending 12 of 40 MB") and
-      M27.10's Active now. Needs the gateway to report bytes per transfer (M27.10 lists it).
-      Done when: from away, through the real relay, a large `check` and `fetch` each show their
-      progress in the terminal and on the dashboard, and a drop mid-way shows the resume.
-      Part 1, the terminal, built 2026-12-20 (1.151.0), with tests (design.md, Transfer
-      progress): client/transfer_progress.py for uploads, deltas and fetches, `--json` events
-      and `transfers`, the skill (contract 51). Seen the same day from the dev Mac through the
-      real relay: a 1 MB snapshot said its bytes, speed and time left every 10 s, "handed to the
-      link" once all of it was in the socket buffers, resumed at 917.5 KB after the link was
-      killed, and ended "done in 1m 12s"; a `fetch --json` gave its events and `transfers`, its
-      file matching the node's sha256. The node's count built 2026-12-20 (1.152.0), with tests:
-      coordinator/transfers.py, `transfer` in `status` and the queue, the client showing the
-      node's count during an upload (client/node_count.py). Seen 2026-12-20 (1.152.1) through
-      the real relay: `status` said a 1 MB upload at 72% as it moved, and the client "all 1.0
-      MB handed to the link; the node has 655.4 KB" (1.152.0 counted only a megabyte at a time,
-      fixed). Mockups 2026-12-20 (1.152.2): design-system/m27/transfer-progress.html, options A
-      to C, Fable's pick A (a sending line with a meter under the waiting row's name). Picked
-      2026-12-20 (the owner): A's line on the waiting row, C's route on the job's page (it
-      tells a relayed job apart at a glance), A's meter in it, relay mark 1; a fetch the same
-      route reversed. Built 2026-12-20 (1.153.0), with tests (design.md, Transfer progress,
-      part 3): the node's dropped state, quiet time and own speed, `via_relay` kept per job,
-      the line, the route and the mark; seen in Edge against the dev server's `relay` scene at
-      1432 and 390, dark and light. Open: Active now (M27.10) and the done-when.
+- [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
