@@ -92,9 +92,10 @@ def outcome_line(job_id: str, result: dict[str, Any]) -> str:
 
 def log_expired(body: dict[str, Any]) -> bool:
     """Did this job write a log? Asked once reading it gave nothing: the coordinator keeps a
-    job's row after it has removed its log, so the size says there was one."""
+    job's row after it has removed its log, so the size says there was one. Only a finished
+    job's: one that runs may have written its first lines between the read and this answer."""
     size = number(body.get("log_size"))
-    return size is not None and size > 0
+    return body.get("state") == "finished" and size is not None and size > 0
 
 
 def expired_line(job_id: str) -> str:

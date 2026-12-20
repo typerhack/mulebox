@@ -279,3 +279,9 @@ def test_a_job_that_wrote_no_log_has_nothing_expired(local, in_project, capsys):
     FakeWorker(local.store, local.staging, log=(), exit_code=0).run_next()
     assert cli.main(["logs", job_id]) == 0
     assert "expired" not in capsys.readouterr().err
+
+
+def test_a_running_job_whose_first_lines_came_after_the_read_has_nothing_expired():
+    # `logs` read nothing yet, then the status came back with the first bytes written meanwhile
+    assert not report.log_expired({"state": "running", "log_size": 120})
+    assert report.log_expired({"state": "finished", "log_size": 120})

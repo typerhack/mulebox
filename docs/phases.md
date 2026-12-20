@@ -440,6 +440,9 @@ from the skill alone.
       only what the other side sends (Sol: a write taken is the buffers' word, not the
       peer's; today a relay that drains could keep a session past its device for as long as
       the request's output lasts, nothing more).
+      Seen 2026-12-20 (1.150.5) through the real relay: a fetch of 3 MB over the node's line
+      at about 7 KB/s (its own upload, measured apart) kept its session for 7 minutes and
+      matched the node's sha256. Open: the liveness point above.
 - [~] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
       access to the home network.
       Built 2026-12-08 (1.78.0), with tests: a device's jobs get the needs `isolated` and
@@ -464,8 +467,10 @@ from the skill alone.
       Seen 2026-12-09 (1.95.0) on the real node with real Docker, the walls asked for from home
       (`needs: [isolated, walled, walled-compose]`): the job reached its service by name directly
       and PyPI through the proxy; the router and the node refused directly and by the proxy; the
-      service itself could not reach the router; nothing left behind. Open: the same through the
-      relay with the owner's permission, and stage 3.
+      service itself could not reach the router; nothing left behind. Seen 2026-12-20 (1.150.5)
+      through the real relay with the owner's permission (one code): a compose project's job
+      reached its service by name and PyPI through the proxy; from the service the router and
+      the node refused directly and by the proxy, each refusal in the job's log. Open: stage 3.
 - [x] M27.9 Away mode from the dev machine, both locks with one command (2026-12-08, 1.79.1)
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
@@ -498,21 +503,7 @@ from the skill alone.
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
-- [~] M27.14 Projects from away, picked by the owner (the user's decisions, 2026-12-07; design.md,
-      Decided, 3). At pairing, or later with its own command, mulebox lists the node's projects
-      (newest first, with when each last ran and from where) and the owner ticks the ones this
-      device may use from away: a checklist at a terminal, or the agent proposes a list with
-      `--json` and the owner confirms; one 2FA code confirms the whole list. A project not on it,
-      such as one started on vacation, is added from away with one code (the agent asks the user
-      for it once, `remote.code_needed`); once on the list it never asks again. Removing a
-      project needs no code. Done when: on the real node a device paired with two picked projects
-      runs one of them through the relay with no code, a third project is refused until one code
-      adds it, and its next job asks none.
-      Built 2026-12-09 (1.92.0), with tests (Rust, the client and the real programs end to end):
-      the gateway's `projects` request (adding asks the code, taking off none), `mulebox remote
-      projects` with the node's projects newest first and a checklist at a terminal, and from
-      away a submit off the list refused before any upload, or with `--code` the project added
-      once, the code never reaching the node. Open: the done-when on the real node.
+- [x] M27.14 Projects from away, picked by the owner (2026-12-20, 1.150.6)
 - [~] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
       every step that needs no root itself and writes the rest into one script for the owner, run
       with one `sudo` line, where the owner types the relay's home token once; the agent never
@@ -566,20 +557,7 @@ Every step ships on its own: old and new parts speak the same versioned messages
 as the one it replaces. AGENTS.md's rules (file size, one job per module, tests) hold for Rust too.
 - [x] M28.1 Rust in the repository: workspace, CI on four machines, release builds (2026-12-06, 1.62.1)
 - [x] M28.2 Installs with no Apple signing, the part remote access needs (2026-12-09, 1.91.2)
-- [~] M28.8 macOS binaries built on Linux (the owner's ask, 2026-12-19: releases waited on
-      GitHub's Macs). Built 2026-12-19 (1.147.0), with tests:
-      cargo-zigbuild on ubuntu-24.04 by hashed pins, tools/macho_check.py reading each binary's
-      headers, ci.yml's rust-mac job, the Intel Mac dropped from CI, and tools/sign_release.py
-      running every Mac binary before signing. binaries.yml dispatched on the branch: all four
-      targets built and checked in about 2 minutes. Run 2026-12-19 on the dev Mac: the four arm64
-      binaries natively and the four Intel ones through Rosetta, their sha256 matching, each
-      ad-hoc signed by the linker and answering `--version` 1.147.0; the arm64 relay served on
-      the loopback (404 for a plain request and a wrong token, a state folder not mode 700
-      refused). Released 2026-12-19 as 1.147.1: sign_release.py ran every Mac binary of the
-      release here before signing; `setup pc` upgraded the node's gateway and mulebox-slices and
-      put the cross-built mulebox-link 1.147.1 on the dev Mac. Open: that link connecting through
-      the relay (away mode, the owner's code). Done when: a release built this way is signed on
-      the Mac and its gateway and link upgrade and connect.
+- [x] M28.8 macOS binaries built on Linux (2026-12-20, 1.150.6)
 - [ ] M28.3 The client CLI, command by command, each checked against the Python one.
 - [ ] M28.4 The coordinator.
 - [ ] M28.5 The worker.

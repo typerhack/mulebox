@@ -178,6 +178,9 @@ def _projects(args: argparse.Namespace) -> int:
     found = remote_projects.show(config, device)
     rows = found["node_projects"]
     if args.compose_on or args.compose_off:
+        if args.set is not None or args.add or args.remove:
+            raise remote_pair.error("change the list and the compose projects one at a time: "
+                                    "`--add` first, then `--compose-on`", "usage.invalid")
         return _compose(args, config, device, found)
     wanted = [p.strip() for p in args.set.split(",") if p.strip()] if args.set is not None else None
     if wanted is None and not (args.add or args.remove):
@@ -211,6 +214,10 @@ def _compose(args: argparse.Namespace, config: Any, device: str, found: dict[str
                                      key="compose")
     _say(f"{device} may send compose jobs from away, walled, of: "
          f"{', '.join(reply.get('compose') or []) or 'no project'}")
+    off_list = sorted(set(args.compose_on) - set(found["projects"]))
+    if off_list:
+        _say(f"not on its list yet, so not usable from away: {', '.join(off_list)}; "
+             f"`mulebox remote projects --add {off_list[0]}` adds it (a code)")
     if args.json:
         sys.stdout.write(json.dumps(_public(reply), indent=2) + "\n")
     return 0

@@ -202,8 +202,9 @@ _ALL = (
          "can pair yet", "for the owner: the last line of the one sudo step in docs/install.md, "
          "Pairing a dev machine (`mulebox-gateway ... init`), sets it up at the node's terminal"),
     Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
-         "terminal", "ask your user only if they want this done; they run `mulebox remote "
-         "pair` themselves, or give you one code for this one action (`--code`)"),
+         "terminal", "ask your user only if they want this done; they give you one code from "
+         "their authenticator app for this one action (`--code`), or run the command "
+         "themselves at a terminal"),
     Code("remote.setup_programs", USAGE, "the node has no mulebox-gateway of this mulebox's "
          "version", "`mulebox setup <node>` puts it in place; then `mulebox remote setup` again"),
     Code("remote.no_relay", USAGE, "no relay is named for remote access",
