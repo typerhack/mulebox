@@ -32,7 +32,7 @@ def test_the_table_reads_median_peak_and_fit():
     text = "\n".join(uc.render_jobs(found))
     assert "3 of 4" in text and "2.0 / 3.4" in text and "1.0 GB / 2.1 GB" in text
     assert "4 cores, 2.5 GB" in text and "GitHub" in text
-    assert "machines: build-1 8 cores, 16.0 GB" in text and "older node" in text
+    assert "machines: build-1 8 cores, 16.0 GB" in text and "ended before a reading" in text
     assert uc.render_jobs({"jobs": [], "all": True}) == ["No finished run fits these filters yet."]
 
 

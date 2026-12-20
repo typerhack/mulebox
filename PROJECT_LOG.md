@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.7 - 2026-12-20 - patch
+- a job that ended before its first reading (a short isolated job, whose container list had not come yet) said its usage was "not measured (its node was older than this mulebox)" on a node of the same version; it says it ended before its first reading, or its node was older than 1.38, and `mulebox usage`'s "n of m" line the same (client/usage_commands.py)
+- 1.150.6 committed a `.venv` symlink from a worktree, which replaced the main checkout's virtual environment on merge; it is out of git, and `.gitignore` ignores `.venv` as a file too
+- relay docs from the drill: install.md and away.md say a compose project from away must be on the device's list too (`--add` first), and that a `fetch` from away moves at the node's own upload (a 3 MB fetch took 7 minutes on a line of about 7 KB/s up)
+
 ## 1.150.6 - 2026-12-20 - patch
 - found through the real relay: `mulebox logs` right after `--detach` said the log had expired, as the status asked after an empty read named the first bytes the job wrote meanwhile; only a finished job's log is said expired now (client/report.py), with a troubleshooting entry
 - `remote.code_needed`'s fix named `mulebox remote pair` for every action that asks a code, adding a project included; it says one code for this one action, or the command run by the user at a terminal
