@@ -110,6 +110,9 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   M16.14); NULL until a worker reports it, and an older mulebox ignores it.
 - 50 -> 51: `image_sources` and `image_source_changes`, where jobs pull Docker images from
   (coordinator/image_sources.py, M16.17). Only tables: an older mulebox ignores them.
+- 51 -> 52: `workers.internet` (JSON), whether a worker reaches the internet, and
+  `workers.internet_asked`, when Check now asked it to check (coordinator/internet.py, M33.16);
+  NULL until used, and an older mulebox ignores them.
 """
 
 import sqlite3
@@ -203,6 +206,8 @@ _STEPS: dict[int, tuple[str, ...]] = {
     48: ci_steps.NEW_COLUMNS,
     49: ("ALTER TABLE workers ADD COLUMN slices TEXT",),
     50: image_source_tables.TABLES,
+    51: ("ALTER TABLE workers ADD COLUMN internet TEXT",
+         "ALTER TABLE workers ADD COLUMN internet_asked REAL"),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

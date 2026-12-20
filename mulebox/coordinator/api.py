@@ -14,7 +14,7 @@ from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api, pause_notes,
-                                 holds, progress,
+                                 holds, internet, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
                                  files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
@@ -194,12 +194,13 @@ def status(req: Request) -> Message:
         steered = steer_log.of(conn, job["job_id"])
         found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
                  if place is not None else {})
+        said_internet = internet.status_field(conn, job, req.now)
     return req.reply(MessageType.STATUS_OK, {
         **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
-        **({"steered": steered} if steered else {}), "dashboard": req.dashboard})
+        **({"steered": steered} if steered else {}), **said_internet, "dashboard": req.dashboard})
 
 
 def cancel(req: Request) -> Message:

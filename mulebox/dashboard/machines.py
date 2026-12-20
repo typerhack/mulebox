@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 
 from mulebox.common.view_marks import left_mark
-from mulebox.coordinator import health, node_hold, sizes
+from mulebox.coordinator import health, internet, node_hold, sizes
 from mulebox.coordinator.workers import OFFLINE_AFTER_S, disk_total, is_dev, is_online
 
 __all__ = ["AVAILABLE", "BUSY", "DRAINING", "OFFLINE", "OFFLINE_AFTER_S", "RESTING", "fingerprint",
@@ -70,6 +70,8 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
             # its own checks, null while offline or before 1.41; the disk it reports on
             "health": report, "disk_free": worker.get("disk_free") if online else None,
             "disk_total": disk_total(worker) if online else None,
+            # whether it reaches the internet (M33.16): null while offline or never reported
+            "internet": internet.of(worker, now) if online else None,
             **_load(worker.get("load") if online else None),
             "jobs": [_job(job) for job in jobs]}
 
@@ -132,6 +134,12 @@ def _health_mark(row: dict[str, Any]) -> tuple:
             report.get("min_free"))
 
 
+def _internet_mark(row: dict[str, Any]) -> tuple:
+    """Its state and each round (one every 30 s), so "checked 12 s ago" and Check now show."""
+    report = row.get("internet") or {}
+    return report.get("state"), report.get("round")
+
+
 def _disk_mark(row: dict[str, Any]) -> int | None:
     """Free space to the whole GB, so the strip's warning follows without a flood of events."""
     free = row.get("disk_free")
@@ -146,7 +154,7 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
     return tuple((row["name"], row["state"], row["slots"], row["free_slots"], row.get("held_slots"),
                   row.get("quick_place"), row.get("version"),
                   row.get("priority"), row.get("settings_pending"), _health_mark(row),
-                  _disk_mark(row),
+                  _disk_mark(row), _internet_mark(row),
                   tuple(row["capabilities"]), tuple((j["job_id"], left_mark(j)) for j in row["jobs"]),
                   *(whole(row.get(key)) for key in READINGS))
                  for row in panel["machines"]) + tuple(

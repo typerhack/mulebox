@@ -63,5 +63,5 @@ export const releaseHold = (id: string) => post<{ state?: string }>(jobUrl(id, "
 export const cancelJob = (id: string) => post<{ state?: string }>(jobUrl(id, "cancel"));
 export const resumeProject = (name: string) =>
   post(`/api/projects/${encodeURIComponent(name)}/control`, { action: "resume" });
-export const controlMachine = (name: string, action: "pause" | "resume" | "check") =>
+export const controlMachine = (name: string, action: "pause" | "resume" | "check" | "check-internet") =>
   post(`/api/machines/${encodeURIComponent(name)}/control`, { action });

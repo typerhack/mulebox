@@ -241,6 +241,16 @@
       top: calc(anchor(bottom, 100%) + var(--space-1)); right: max(var(--gutter), anchor(right, var(--gutter))); }
   }
   .pop.notices-pop { @variant max-md { right: var(--gutter); left: var(--gutter); width: auto; } }
+  /* The internet mark's panel (M33.16) hangs under its mark the same way, a panel's usual width. */
+  .internet-mark { anchor-name: --internet-mark; }
+  .pop.internet-pop { top: calc(100% + var(--space-1)); right: var(--gutter);
+    width: min(var(--spacing-pop), 100% - var(--gutter) * 2);
+    max-height: min(var(--spacing-pop-tall), 100vh - var(--spacing-head) - var(--space-4)); }
+  @supports (anchor-name: --internet-mark) {
+    .pop.internet-pop { position-anchor: --internet-mark;
+      top: calc(anchor(bottom, 100%) + var(--space-1)); right: max(var(--gutter), anchor(right, var(--gutter))); }
+  }
+  .pop.internet-pop { @variant max-md { right: var(--gutter); left: var(--gutter); width: auto; } }
   .toasts { position: fixed; z-index: 15; right: var(--gutter); bottom: var(--space-4); display: grid; gap: var(--space-2);
     width: min(var(--spacing-col-xl), 100% - var(--gutter) * 2); }
 

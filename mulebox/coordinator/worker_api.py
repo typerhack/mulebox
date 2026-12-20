@@ -12,9 +12,10 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ci_steps, files, health, image_sources, leases, line_rules,
-                                 node_settings, project_orders, queue, recovery, reservations,
-                                 retire_cleanup, steps, storage, test_proof, workers)
+from mulebox.coordinator import (ci_steps, files, health, image_sources, internet, leases,
+                                 line_rules, node_settings, project_orders, queue, recovery,
+                                 reservations, retire_cleanup, steps, storage, test_proof,
+                                 workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -44,8 +45,10 @@ def claim(req: Request) -> Message:
         storage.keep_report(conn, worker, req.body)
         workers.save_slices(conn, worker, slices_feature.clean(req.body.get("slices")))
         held.save(conn, worker, req.body, req.now)
+        internet.save(conn, worker, req.body)
         waiting = {**node_settings.settle(conn, worker, settings, req.now),
                    **health.hand_out(conn, worker, req.now),
+                   **internet.reply_fields(conn, worker, req.now),
                    **project_orders.hand_out(conn, worker, req.now),
                    **storage.reply_fields(conn, req.now),
                    **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
@@ -97,6 +100,7 @@ def heartbeat(req: Request) -> Message:
         storage.keep_report(conn, job["worker"], req.body)
         held.save(conn, job["worker"], req.body, req.now)
         health.save(conn, job["worker"], req.body)
+        internet.save(conn, job["worker"], req.body, from_worker=job["kind"] != RUNNER_KIND)
         settings = node_settings.reported(req.body)
         # A runner slot's heartbeat comes from the runner supervisor, which reads no orders:
         # one handed out there would be marked taken and never run (runners/supervise.py).
@@ -105,7 +109,8 @@ def heartbeat(req: Request) -> Message:
         waiting = {**node_settings.settle(conn, job["worker"], settings, req.now), **orders,
                    # the supervisor reads no ask either: it would be taken and lost
                    **({} if job["kind"] == RUNNER_KIND
-                      else health.hand_out(conn, job["worker"], req.now)),
+                      else {**health.hand_out(conn, job["worker"], req.now),
+                            **internet.reply_fields(conn, job["worker"], req.now)}),
                    **storage.reply_fields(conn, req.now)}
         _activity(conn, req, job)
     return _status(req, job, **waiting)

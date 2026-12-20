@@ -7,7 +7,7 @@ import pytest
 
 from mulebox.common import rust_release, ssh_mux
 from mulebox.coordinator import fresh_day, remote_entry, store
-from mulebox.worker import tool_path, xcode
+from mulebox.worker import internet, tool_path, xcode
 
 
 @pytest.fixture(autouse=True)
@@ -86,3 +86,11 @@ def no_release_downloads(monkeypatch):
     def refuse(url):
         raise AssertionError(f"a test tried to download {url}")
     monkeypatch.setattr(rust_release, "download", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_internet_checks(monkeypatch, request):
+    """No worker made in a test reaches out to the internet's hosts (worker/internet.py): each
+    answers at once; tests of the watch give their own probe."""
+    if not request.module.__name__.endswith("test_internet_probe"):
+        monkeypatch.setattr(internet, "reach", lambda host, timeout_s=None: (True, 1.0, None))

@@ -12,7 +12,7 @@ from typing import Any
 
 from mulebox.client import machine_health
 from mulebox.client.skill_install import AHEAD, BEHIND, DIFFERS, MISSING, Copy
-from mulebox.common import disk, systems, upgrade
+from mulebox.common import disk, internet, systems, upgrade
 from mulebox.common.config import FOUND_ON_NODE, SIMULATOR, XCODE, ProjectConfig
 from mulebox.common.dashboard_address import place
 from mulebox.common.env_rules import unknown_references
@@ -218,6 +218,21 @@ def disks(workers: list[Worker]) -> list[Finding]:
         if w.get("online") and disk.is_low(w.get("disk_free"), total):
             found.append(Finding(WARN, "disk", disk.warning(str(w.get("worker")), w["disk_free"],
                                                             total)))
+    return found
+
+
+def internet_reach(workers: list[Worker]) -> list[Finding]:
+    """Whether each online node reaches the internet (M33.16): a warning when it does not, or
+    only partly, as jobs that need nothing from outside still run; nothing when not known."""
+    found = []
+    for w in workers:
+        name, report = str(w.get("worker")), w.get("internet")
+        if not w.get("online") or not report:
+            continue
+        if line := internet.sentence(name, report):
+            found.append(Finding(WARN, "internet", line))
+        elif report.get("state") == internet.CONNECTED:
+            found.append(Finding(OK, "internet", f"{name} reaches the internet"))
     return found
 
 

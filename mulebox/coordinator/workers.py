@@ -11,7 +11,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common import disk, systems
-from mulebox.coordinator import health
+from mulebox.coordinator import health, internet
 
 OFFLINE_AFTER_S = 15.0  # workers poll every 1 s, or heartbeat every 3 s while busy
 
@@ -125,6 +125,7 @@ def report(worker: dict[str, Any], now: float) -> dict[str, Any]:
             "dev": is_dev(worker), "pending": worker.get("wanted") or None,
             "load": worker.get("load") if is_online(worker, now) else None,
             "health": health.of(worker),
+            "internet": internet.of(worker, now) if is_online(worker, now) else None,
             **({"drain_note": worker["drain_note"]} if worker.get("draining") else {})}
 
 

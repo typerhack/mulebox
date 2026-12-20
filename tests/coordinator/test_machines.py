@@ -31,7 +31,7 @@ def test_a_claim_records_toolchains_and_version(store, staging):
                                 "slots": 1, "disk_free": None, "draining": False, "load": None,
                                 "priority": None, "dev": False, "pending": None,
                                 "health": None, "commands": None,
-                                "slices": None}]  # an older worker: none
+                                "slices": None, "internet": None}]  # an older worker: none
 
 
 def test_a_claim_records_the_tools_on_the_node_and_keeps_them(store, staging):

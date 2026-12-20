@@ -155,3 +155,25 @@ def test_a_new_min_free_is_checked_at_once(agent, checks):
     runs = checks.runs
     agent.node = replace(agent.node, storage=replace(storage_policy.StoragePolicy(), min_free="999GB"))
     checked(agent, checks, runs + 1)  # not five minutes later
+
+
+def test_claims_and_heartbeats_carry_whether_the_node_reaches_the_internet(fake_link, node, paths):
+    from mulebox.worker import internet
+    from .test_agent import LONG, _running_pgid, submit
+    from .test_internet_probe import Net, now_start
+    clock = Clock()
+    agent = Agent(node, fake_link, SubprocessExecutor(grace_s=0.5), paths, clock=clock)
+    net = Net()
+    agent.internet = internet.Watch(probe=net, start=now_start)
+    agent.step()
+    agent.step()
+    assert last_claim(fake_link)["internet"]["state"] == "connected"
+    submit(fake_link, "bash", "-c", LONG)
+    _running_pgid(agent, fake_link)  # busy: no claims, heartbeats only
+    net.down = {"pypi.org"}
+    for _ in range(25):  # the rounds go on while it is busy
+        clock.now += 3.0
+        agent.step()
+    beat = fake_link.of_type(MessageType.HEARTBEAT)[-1].body
+    assert beat["internet"]["state"] == "partly"
+    agent.shutdown()

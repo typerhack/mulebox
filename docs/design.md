@@ -4783,6 +4783,57 @@ carries `base`, the list it was made from, and the coordinator refuses it when t
 since (an agent's or a terminal's change meanwhile), so it is never overwritten unseen; the CLI
 sends none and changes the list as it is.
 
+## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
+
+Jobs download a lot (images, packages, browsers); when the node loses the internet they fail in
+ways that look like the project's fault. The node says whether it reaches the internet, in the
+dashboard's header on every page, in `mulebox status`, `machine list` and `doctor`.
+
+**The check.** The worker itself, beside its loop (worker/internet.py, on background.py's
+threads), so no job waits for it: every 30 s a TLS handshake with each host jobs depend on, all
+at once, each within one deadline of 5 s for the name lookup, every address and the handshake
+together (worker/internet_probe.py). The lookup has no timeout of its own, so each probe runs on
+a daemon thread and the round waits for none past the deadline: a probe still going counts as no
+answer, and nothing holds up the loop or the worker's shutdown. The hosts: `registry-1.docker.io` (Docker Hub), `pypi.org`,
+`registry.npmjs.org`, `github.com`, and the first mirror of the node's Docker mirrors when it
+has one (M16.17), which the coordinator names in its replies (`probe_mirror`). A handshake rather
+than a bare connection, as a captive portal or a broken proxy accepts connections it cannot
+finish; rather than an HTTPS request, as it needs no path that a registry may move, and costs a
+few kilobytes a round. Seen from a dev machine: about 0.5 s a round, a name that does not resolve
+answered at once, a silent address after the 5 s.
+
+**Without flapping.** A host turns out only after two failed rounds in a row, since the first
+failure, and back after one answer; so one lost packet never says "no internet". After a round
+in which a host failed the next comes 10 s later, not 30, so a loss right after a good round
+shows within about 40 s, never past a minute. A round that broke counts for nothing: the last
+report keeps its own time and turns stale rather than reading as fresh. A partial outage keeps
+its start while it stays partial, though the host that failed first comes back. The node's state: connected (every host answers), out (none does),
+partly (some do: Docker Hub out with GitHub fine is the case mirrors exist for), unknown (no
+answer yet). Check now on the dashboard is an ask of its own (`check-internet`, handed to the
+worker once as `internet_check`, kept per worker like the health checks' ask), as a health round
+can withhold capabilities or start a cleanup; `mulebox machine check` starts a round too. The
+report's `answers` counts asks answered by a round that started after them, and `boot` tells a
+worker started again, so the page takes neither a round already under way nor a restart for the
+answer.
+
+**The report.** `internet` beside `health` in every claim and heartbeat (common/internet.py), so
+it stays fresh while the node is busy and claims nothing; absent before the first round. The
+coordinator keeps the last on the worker's row (`workers.internet`, schema 52) and reads one
+older than 90 s as unknown, never as connected (a stuck check, a node gone quiet). A worker
+before 1.150 sends nothing: unknown; a claim or a job's heartbeat without the field drops what
+was kept, so a worker put back to an older version under the same name leaves no old report (a
+runner supervisor's heartbeat, which never carries it, changes nothing). A coordinator before it ignores the field and sends no
+`probe_mirror`, so its workers check the four hosts. No protocol version: added fields, as the
+rule for features says.
+
+**Several nodes.** The header's mark sums the online nodes: red only when every online node is
+known to reach nothing (a node not known may reach it), amber for anything between, naming the node when it is one; an offline node is not counted, as
+Machines already says it is offline. The design: design-system.md, the header's marks.
+
+**What it is not.** Not a speed test, and not a check of a project's own registries (`mulebox
+doctor` tries those, M13.8). It says nothing about the dev machine's own connection, or the
+relay's (the route mark, M27.10).
+
 ## Safety
 
 - Configured roots per worker (`jobs/`, `projects/`, `cache/`, `runners/`); the path-safety module

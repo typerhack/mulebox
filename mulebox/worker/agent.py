@@ -27,6 +27,7 @@ from mulebox.common.status import PREPARE, TOOLCHAIN
 from mulebox.worker import activity, advert, background, job_meter, live_config, runspec
 from mulebox.worker import kept as kept_jobs
 from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, upgrade_left, xcode
+from mulebox.worker import internet
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -71,6 +72,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self.meter = activity.MachineMeter()
         # The machine's CPU, memory and fullest disk, sent with claims and heartbeats.
         self.host = HostLoad(roots=dict(node.roots))
+        self.internet = internet.Watch()  # whether the node reaches the internet (M33.16)
         self.tools = tool_path.ToolPath(clock)  # the job PATH and the tools on it
         self.machine = runspec.Machine(node.name, paths, docker, self.ports, node.job_env,
                                        node.job_path)
@@ -127,6 +129,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         now = self.clock() if now is None else now
         self._settings()
         self._health_tick(now)  # the node's checks (agent_health.py)
+        self.internet.tick(now)
         self._slots_tick(now)  # jobs' slots under mulebox.slice (agent_slots.py)
         for job in list(self.active.values()):
             self._tend(job, now)
@@ -171,13 +174,14 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                       **self._with_place(self._claim_body(fields, self._free_slots(), now)),
                       restarted=self.fresh,
                       settings=self._settings(), **self._storage_fields(),
-                      **self._kept_fields(now))
+                      **self._kept_fields(now), **self.internet.fields())
         try:
             reply = self._call(msg, now)
         except LinkError:
             return
         self._settings(reply.body)
         if reply.type is not MessageType.ERROR:
+            self.internet.follow(reply.body)
             self.fresh = False  # the coordinator has released our old jobs
             self._placed(reply.body)
         if reply.type is MessageType.CLAIM_OK:
@@ -282,7 +286,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         msg = request(MessageType.HEARTBEAT, job_id=job.job_id, lease="worker",
                       attempt_id=job.attempt_id, load=self.host.sample(), settings=self._settings(),
                       **self._storage_fields(), **self._heartbeat_health(now),
-                      **self._kept_fields(now),
+                      **self._kept_fields(now), **self.internet.fields(),
                       activity=activity.report(
                           self.meter, job.meter, job.started_at, job.last_output,
                           job.steps.stage, job.steps.last_line, now, *job.tailer.readings()))
@@ -296,6 +300,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         if reply is None:
             return
         self._settings(reply.body)
+        if reply.type is not MessageType.ERROR:
+            self.internet.follow(reply.body)
         if reply.body.get("cancel"):
             LOG.info("cancel requested for %s", job.job_id)
             self._end(job, Outcome.CANCELLED, None, now)

@@ -2,6 +2,7 @@
 // leave out is optional: an older server, or a worker that has not reported, is not an error.
 
 import type { Health } from "./health";
+import type { Internet } from "./internet";
 
 import type { Ask, Change } from "./asks";
 import type { FilesKept, FilesPack } from "./files";
@@ -264,6 +265,7 @@ export interface Machine {
   health?: Health | null;         // null while offline or before 1.41
   disk_free?: number | null;      // its fullest disk, as it last said
   disk_total?: number | null;
+  internet?: Internet | null;     // whether it reaches the internet; null while offline or before 1.150
 }
 
 export interface Notice {
