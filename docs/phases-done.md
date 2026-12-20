@@ -2105,6 +2105,42 @@ workers. A phone app later needs its code from somewhere other than the relay.
       codes: the list set to two scratch projects with one code; one of them ran from away with
       no code (walled, 6 s); a third refused with `remote.code_needed` before any upload, then
       added by one code with its job, and its next job asked none.
+- [x] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
+      sent to the node and files fetched back show their progress where the owner and the agent
+      look: the CLI (bytes of the whole, speed, time left, a resumed chunk said so; `--json`
+      progress events for agents), the job's card while it uploads ("sending 12 of 40 MB") and
+      M27.10's Active now. Needs the gateway to report bytes per transfer (M27.10 lists it).
+      Done when: from away, through the real relay, a large `check` and `fetch` each show their
+      progress in the terminal and on the dashboard, and a drop mid-way shows the resume.
+      Part 1, the terminal, built 2026-12-20 (1.151.0), with tests (design.md, Transfer
+      progress): client/transfer_progress.py for uploads, deltas and fetches, `--json` events
+      and `transfers`, the skill (contract 51). Seen the same day from the dev Mac through the
+      real relay: a 1 MB snapshot said its bytes, speed and time left every 10 s, "handed to the
+      link" once all of it was in the socket buffers, resumed at 917.5 KB after the link was
+      killed, and ended "done in 1m 12s"; a `fetch --json` gave its events and `transfers`, its
+      file matching the node's sha256. The node's count built 2026-12-20 (1.152.0), with tests:
+      coordinator/transfers.py, `transfer` in `status` and the queue, the client showing the
+      node's count during an upload (client/node_count.py). Seen 2026-12-20 (1.152.1) through
+      the real relay: `status` said a 1 MB upload at 72% as it moved, and the client "all 1.0
+      MB handed to the link; the node has 655.4 KB" (1.152.0 counted only a megabyte at a time,
+      fixed). Mockups 2026-12-20 (1.152.2): design-system/m27/transfer-progress.html, options A
+      to C, Fable's pick A (a sending line with a meter under the waiting row's name). Picked
+      2026-12-20 (the owner): A's line on the waiting row, C's route on the job's page (it
+      tells a relayed job apart at a glance), A's meter in it, relay mark 1; a fetch the same
+      route reversed. Built 2026-12-20 (1.153.0), with tests (design.md, Transfer progress,
+      part 3): the node's dropped state, quiet time and own speed, `via_relay` kept per job,
+      the line, the route and the mark; seen in Edge against the dev server's `relay` scene at
+      1432 and 390, dark and light. Open: Active now (M27.10) and the done-when.
+      Done 2026-12-20 (1.153.4): from the dev Mac through the real relay, on the deployed
+      dashboard in Edge. A 4 MB delta showed its sending line moving on its own (1.153.1: the
+      queue's redraw mark had no transfer), the link cut at 459 KB said "dropped" and "resuming
+      the upload at 589.8 KB" in the terminal and "resumed after a drop" on the row (1.153.1: a
+      resume refused while the node still read the old stream had sent the whole snapshot). A
+      1.5 MB fetch drew the route node to device with its bytes, speed and time left, cut at
+      262 KB and resumed, "Resumed after a drop, with nothing sent twice" (1.153.2: the node
+      counted a fetch by what it wrote into the buffers, now by what the device says arrived;
+      1.153.3: the speed between the relay's bursts; 1.153.4: no speed said during a stall);
+      every fetched file matched the job's sha256. Active now is M27.10's.
 
 ## M28: mulebox in Rust, piece by piece, to 2.0 (the user's decision, 2026-12-06)
 Rust from the relay and gateway (M27) on, then the rest of mulebox moved over one part at a time,

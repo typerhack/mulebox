@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.4 - 2026-12-20 - patch
+- seen in the real relay drill at a cut: the terminal said "2 B/s, about 149h 24m left" while next to nothing moved; under 16 bytes a second there is no speed and no time left, and a time left past a day is not said (client/transfer_progress.py)
+- M27.21 done: through the real relay a 4 MB delta and a 1.5 MB fetch showed their progress in the terminal and on the deployed dashboard, each cut and resumed with nothing sent twice, every fetched file matching (phases-done.md)
+
 ## 1.153.3 - 2026-12-20 - patch
 - seen in the real relay drill: a fetch's speed went missing, as bytes through the relay come in bursts (256 KB frames) read as several chunks at once, and the speed's window kept only two readings of one burst, which span no time; the last reading from before the window stays its start (client/transfer_progress.py, the node's count the same, coordinator/transfers.py)
 

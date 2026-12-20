@@ -204,3 +204,13 @@ def test_bytes_in_bursts_keep_a_speed_between_them():
             progress.advance(65_536)
             clock[0] += 0.001
     assert progress.speed() is not None and 7_000 < progress.speed() < 10_000
+
+
+def test_next_to_nothing_moving_says_no_speed_and_no_time_left():
+    clock = [0.0]
+    progress = Progress("download", 1_500_000, out=io.StringIO(), clock=lambda: clock[0], tty=False)
+    progress.at(262_000)
+    clock[0] = 100.0
+    progress.advance(40)  # a stall: 40 bytes in 100 s
+    assert progress.shown_speed() is None and progress.left_s() is None
+    assert progress.words() == "fetching the files: 262.0 KB of 1.5 MB (17%)"
