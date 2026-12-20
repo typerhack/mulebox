@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.148.2 - 2026-12-20 - patch
+- M16.17 run on the real node: a project's own mirror served a compose service's image and a build's `FROM` image, each said in the log; the dashboard left
+
 ## 1.148.1 - 2026-12-20 - patch
 - M33.16 in phases.md: a mark in the dashboard's header for whether the node reaches the internet, red when it does not (the owner's ask)
 
