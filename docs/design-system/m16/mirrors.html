@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: Docker mirrors in Settings (M16.17)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Every value comes from ../tokens.css; the sizes below are made of its tokens. */
+:root {
+  --line: calc(var(--space-1) / 4);                       /* 1px */
+  --hair: calc(var(--space-1) / 2);                       /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));              /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);                      /* 28px */
+  --ctl: calc(var(--space-1) * 8);                        /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);                 /* 44px */
+  --rail: calc(var(--space-7) * 6);                       /* 240px, the Settings window's list */
+  --lane: calc(var(--space-7) * 6);                       /* 240px, one list in option C */
+  --phone: calc(var(--pop-width) + var(--space-2) + var(--hair));  /* 390px */
+  --win-h: calc(var(--pop-height) + var(--space-7));      /* 680px */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--surface-0); color: var(--text-1); font: 400 var(--text-base)/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+.t2 { color: var(--text-2); } .sm { font-size: var(--text-sm); } .grow { flex: 1; min-width: 0; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.row { display: flex; align-items: center; gap: var(--space-2); }
+.wrap { flex-wrap: wrap; }
+
+/* The page around the mockups. */
+.doc { max-width: calc(var(--window-wide) + var(--pop-width) + var(--space-8)); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); display: grid; gap: var(--space-7); }
+.doc-top { display: flex; gap: var(--space-5); align-items: flex-start; }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+.doc-lead { max-width: 76ch; margin-top: var(--space-2); color: var(--text-2); }
+.part { display: grid; gap: var(--space-4); min-width: 0; }
+.part > h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.part > p { max-width: 76ch; color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+figure { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); max-width: 90ch; }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.verdict { padding: var(--space-4); border: var(--line) solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); display: grid; gap: var(--space-3); max-width: 90ch; }
+.verdict h2 { font-size: var(--text-lg); font-weight: 600; display: flex; align-items: center; gap: var(--space-2); }
+.verdict p, .verdict li { color: var(--text-2); } .verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { display: grid; gap: var(--space-2); }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Controls of the design system. */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; flex: none; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); flex: none; }
+.ib:hover { background: var(--surface-3); color: var(--text-1); }
+.grip { cursor: grab; }
+.link { color: var(--text-1); font-weight: 500; text-decoration: underline; text-underline-offset: var(--hair); }
+.field { display: flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-2); min-width: 0; flex: 1; }
+.field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--text-1); font: 400 var(--text-sm) var(--font-mono); }
+.field input::placeholder { color: var(--text-3); font-family: var(--font-ui); }
+.field:focus-within { border-color: var(--focus); box-shadow: 0 0 0 var(--line) var(--focus); }
+.field.bad, .field.bad:focus-within { border-color: var(--status-danger); box-shadow: 0 0 0 var(--line) var(--status-danger); }
+.field.find { flex: 0 1 calc(var(--rail) + var(--space-8) * 2); color: var(--text-3); font-size: var(--text-sm); }
+.field.pickp { flex: 0 1 auto; color: var(--text-1); cursor: pointer; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.err { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--status-danger); }
+.err > svg { margin-top: var(--hair); }
+.err:empty { display: none; }
+
+/* The Settings window: a head, the categories, one pane, a foot (M33.11). */
+.win { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: var(--win-h); max-width: var(--window-wide); border: var(--line) solid var(--border);
+  border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); overflow: hidden; min-width: 0; }
+.win-h { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-bottom: var(--line) solid var(--border); }
+.win-h h3 { font-size: var(--text-lg); font-weight: 600; }
+.win-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); border-top: var(--line) solid var(--border); background: var(--surface-2); }
+.win-b { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 0; }
+.rail { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) var(--space-2); border-right: var(--line) solid var(--border); background: var(--surface-2); overflow: auto; }
+.cat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); align-items: center; width: 100%; padding: var(--space-2); border-radius: var(--radius-m); }
+.cat:hover { background: var(--surface-3); }
+.cat > svg { grid-row: span 2; align-self: start; margin-top: var(--hair); color: var(--text-2); }
+.cat > b { font-weight: 500; }
+.cat > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 var(--line) var(--border-strong); }
+.cat[aria-current="true"] > b { font-weight: 600; } .cat[aria-current="true"] > svg { color: var(--text-1); }
+.parts { display: grid; gap: var(--hair); padding: 0 0 var(--space-1) var(--space-6); }
+.prt { display: flex; align-items: baseline; gap: var(--space-2); width: 100%; min-height: var(--ctl-s); padding: var(--space-1) var(--space-2); border-radius: var(--radius-m); font-size: var(--text-sm); color: var(--text-2); }
+.prt:hover { background: var(--surface-3); }
+.prt > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prt > small { font-size: var(--text-xs); white-space: nowrap; }
+.prt[aria-current="true"] { background: var(--surface-3); color: var(--text-1); font-weight: 600; }
+.prt.new { align-items: center; gap: var(--space-1); }
+.pane { padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; overflow: auto; min-width: 0; }
+.pane.boxed { border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.pane > header { display: grid; gap: var(--space-1); }
+.pane > header h4 { font-size: var(--text-base); font-weight: 600; }
+.pane > header p, .hint { font-size: var(--text-sm); color: var(--text-2); max-width: 68ch; }
+.sec { display: grid; gap: var(--space-2); min-width: 0; }
+.sub-h { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.sub-h small { font-weight: 400; font-size: var(--text-sm); }
+
+/* One list of sources, tried from the top. */
+.src { border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); min-width: 0; }
+.src > li { display: grid; grid-template-columns: var(--ctl-s) var(--space-4) minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); min-height: calc(var(--ctl) + var(--space-2)); padding: 0 var(--space-1); }
+.src > li + li { border-top: var(--line) solid var(--border); }
+.src .n { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.src .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; padding: var(--space-1) var(--space-1); }
+.src .what > .mono { color: var(--text-1); overflow-wrap: anywhere; }
+.src .what > small { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.src > li.then { display: flex; min-height: var(--ctl-s); padding: var(--space-1) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+.src > li.inh > .lock { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); color: var(--text-3); }
+.src > li.inh .what > .mono { color: var(--text-2); }
+.src > li.held { position: relative; z-index: 1; border-radius: var(--radius-m); background: var(--surface-1); box-shadow: var(--shadow-2), 0 0 0 var(--hair) var(--accent);
+  transform: translate(var(--space-2), calc(var(--space-2) * -1)); }
+.src > li.held .grip { cursor: grabbing; color: var(--text-1); }
+.src > li.gap { display: block; min-height: calc(var(--ctl) + var(--space-2)); padding: var(--space-1); }
+.src > li.gap::before { content: ""; display: block; height: var(--ctl); border: var(--line) dashed var(--border-strong); border-radius: var(--radius-m); }
+.only { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: var(--line) dashed var(--border-strong); border-radius: var(--radius-m); font-size: var(--text-sm); color: var(--text-2); }
+.only > svg { margin-top: var(--hair); }
+.only b { display: block; color: var(--text-1); font-weight: 500; }
+.menu { width: calc(var(--space-7) * 4); padding: var(--space-1); border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); box-shadow: var(--shadow-2); justify-self: end; }
+.menu > li { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-s); }
+.menu > li:hover { background: var(--surface-2); }
+.menu > li.sep { margin-top: var(--space-1); box-shadow: 0 calc(var(--line) * -1) 0 var(--border); color: var(--status-danger); }
+
+/* A: projects as rows that open, their order drawn as a chain. */
+.projs { border: var(--line) solid var(--border); border-radius: var(--radius-m); }
+.projs > li + li { border-top: var(--line) solid var(--border); }
+.proj-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); width: 100%; min-height: calc(var(--ctl) + var(--space-2)); padding: var(--space-1) var(--space-2); }
+.proj-h > b { font-weight: 500; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); flex: 1; min-width: 0; justify-content: flex-end; color: var(--text-3); }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-5); padding: 0 var(--space-2); border: var(--line) solid var(--border-strong); border-radius: var(--radius-full);
+  font: 400 var(--text-xs) var(--font-mono); color: var(--text-1); overflow-wrap: anywhere; }
+.chip.inh { border-style: dashed; border-color: var(--border); color: var(--text-2); }
+.proj-b { display: grid; gap: var(--space-2); padding: 0 var(--space-2) var(--space-3) calc(var(--space-6) + var(--space-2)); }
+.keys { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.keys > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* C: every list side by side. */
+.tabs { display: flex; gap: var(--space-5); border-bottom: var(--line) solid var(--border); }
+.tabs > button { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl); border-bottom: var(--hair) solid transparent; color: var(--text-2); }
+.tabs > button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text-1); font-weight: 600; }
+.tabs small { font-size: var(--text-xs); color: var(--text-2); }
+.lanes { display: grid; grid-auto-flow: column; grid-auto-columns: var(--lane); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); align-items: start; }
+.lane { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.lane > header { display: flex; align-items: center; gap: var(--space-2); padding-left: var(--space-1); }
+.lane > header b { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lane > header small { font-size: var(--text-xs); color: var(--text-2); white-space: nowrap; }
+.lane.new { border-style: dashed; background: none; color: var(--text-2); font-size: var(--text-sm); }
+.lane .src > li { grid-template-columns: var(--ctl-s) var(--space-3) minmax(0, 1fr) auto; }
+.lane .src .what > small { display: none; }
+.lane .src > li { gap: 0; } .lane .src .n { margin-right: var(--space-1); } .lane .src .what { padding-inline: 0; }
+
+/* Changes: who, from where, when. */
+.log > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); padding: var(--space-2) 0; border-top: var(--line) solid var(--border); }
+.log > li:last-child { border-bottom: var(--line) solid var(--border); }
+.log > li > svg { grid-row: span 2; margin-top: var(--hair); color: var(--text-2); }
+.log small { font-size: var(--text-sm); color: var(--text-2); }
+.log .mono { overflow-wrap: anywhere; }
+
+/* The phone: the category over the list, with a way back. */
+.phone { width: var(--phone); max-width: 100%; }
+.phone .win { height: auto; }
+.phone .win-b { grid-template-columns: minmax(0, 1fr); }
+.phone .pane { padding: var(--space-3); overflow: visible; }
+.phone .back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-touch); font-weight: 500; }
+.phone .ib { width: var(--ctl-touch); height: var(--ctl-touch); }
+.phone .src > li { grid-template-columns: var(--ctl-touch) var(--space-3) minmax(0, 1fr) auto; min-height: calc(var(--ctl-touch) + var(--space-1)); padding: 0; }
+.phone .src > li.inh > .lock { width: var(--ctl-touch); }
+.phone .src > li.then { min-height: var(--ctl-s); padding: var(--space-1) var(--space-3); }
+.phone .field, .phone .btn { height: var(--ctl-touch); }
+.phone .chain { justify-content: flex-start; flex-basis: 100%; }
+.phone .proj-b { padding-left: var(--space-2); }
+.phone .lanes { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.phone .rail { border-right: 0; background: none; }
+.phone .cat, .phone .prt { min-height: var(--ctl-touch); align-items: center; }
+@media (prefers-reduced-motion: no-preference) { .btn, .ib, .cat, .prt { transition: background var(--dur-fast) var(--ease); } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div class="grow">
+      <h1>Docker mirrors, in Settings</h1>
+      <p class="doc-lead">M16.17 (2026-12-20). Where nodes pull Docker Hub images from: one list for every node, and a project may have its own, which goes first. Three layouts for a new "Docker mirrors" category of the Settings window, each with nothing set yet, an address that cannot be used, and a phone. Example data. The windows work a little: the handle moves a row with the arrow keys, the Add field checks what is typed, B's lists, A's project rows and C's tabs can be pressed. Dragging by pointer is drawn, not wired.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+
+  <section class="part">
+    <h2>A, everything on one page</h2>
+    <p>The nodes' list, then the projects that have their own as rows that open, then the changes. A project's row says its whole order as a chain: solid for its own sources, dashed for what follows from every node's list.</p>
+    <figure><div data-fig="A" data-frame="win" data-open="example-app"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>B, one list at a time <span class="pick">Fable's pick</span></h2>
+    <p>The lists stand under the category on the left, as nodes do under Nodes today. The pane is one list, and that list is the order a job uses: a project's own sources on top, what follows from every node's list under them, locked. Press a list on the left.</p>
+    <figure><div data-fig="B" data-frame="win" data-scope="example-app"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>C, every list side by side</h2>
+    <p>One column per list, the nodes' first, each showing the order its jobs use. Changes are a tab of their own.</p>
+    <figure><div data-fig="C" data-frame="win"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>Nothing set yet, and an address that cannot be used</h2>
+    <p>Left: a node that has never been changed, Docker Hub alone and no project lists. Right: <span class="mono">http://mirror.example.com</span> typed into the Add field; the reason stands under the field while it is typed and Add stays off. The same check and words in all three. Type in any field to see the other reasons (a repeat, a space, <span class="mono">https://</span>).</p>
+    <div class="grid2">
+      <figure><figcaption><b>A, nothing set</b></figcaption><div data-fig="A" data-frame="pane" data-v="empty"></div></figure>
+      <figure><figcaption><b>A, an address refused</b><span>In the nodes' list.</span></figcaption><div data-fig="A" data-frame="pane" data-v="bad" data-open=""></div></figure>
+      <figure><figcaption><b>B, nothing set</b><span class="pick">Fable's pick</span><span>Only "Every node" stands under the category.</span></figcaption><div data-fig="B" data-frame="pane" data-v="empty" data-scope=""></div></figure>
+      <figure><figcaption><b>B, an address refused</b><span>In example-app's list.</span></figcaption><div data-fig="B" data-frame="pane" data-v="bad" data-scope="example-app"></div></figure>
+      <figure><figcaption><b>C, nothing set</b></figcaption><div data-fig="C" data-frame="pane" data-v="empty"></div></figure>
+      <figure><figcaption><b>C, an address refused</b><span>In example-app's column.</span></figcaption><div data-fig="C" data-frame="pane" data-v="bad"></div></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Moving and removing a source</h2>
+    <p>The same in all three, as the waiting list does it (M33.5): a handle to drag, the row held where it will land, the numbers already those it would get. By keyboard: focus the handle, then the up and down arrows. The three dots hold the same moves and Remove.</p>
+    <div class="grid2">
+      <figure><figcaption><b>A row held</b><span>docker.io dragged above the mirror in example-app's list.</span></figcaption><div class="pane boxed" id="held"></div></figure>
+      <figure><figcaption><b>The three dots, open</b></figcaption><div class="pane boxed" id="menu"></div></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>On a phone</h2>
+    <p>At 390 px the category opens over the list of categories, with a way back, as the Settings window does today. Handles and buttons are 44 px.</p>
+    <div class="phones">
+      <figure class="phone"><figcaption><b>A</b><span>One long page; a project's chain wraps under its name.</span></figcaption><div data-fig="A" data-frame="phone" data-open="example-app"></div></figure>
+      <figure class="phone"><figcaption><b>B, the lists</b><span class="pick">Fable's pick</span><span>The first screen: the category with its lists.</span></figcaption><div data-fig="B" data-frame="phonelist"></div></figure>
+      <figure class="phone"><figcaption><b>B, one list</b><span>What a tap on example-app opens.</span></figcaption><div data-fig="B" data-frame="phone" data-scope="example-app"></div></figure>
+      <figure class="phone"><figcaption><b>C</b><span>The columns stack; it becomes A without the folding.</span></figcaption><div data-fig="C" data-frame="phone"></div></figure>
+    </div>
+  </section>
+
+  <section class="verdict">
+    <h2>Fable's pick: B <span class="pick">Fable's pick</span></h2>
+    <p><b>Why.</b> In B the list you edit is the order the job uses, so "what does example-app pull from, and in what order" is never worked out in the head; and it is the pattern Settings already has (parts under a category), so nothing new is learned and it holds at any number of projects.</p>
+    <ul>
+      <li><b>A's strength, and cost.</b> Everything is in sight at once and the chain is a good summary. The cost: a list inside a list inside a page, and with many projects the nodes' list and the changes drift far apart.</li>
+      <li><b>C's strength, and cost.</b> Lists can be compared at a glance. The cost: 240 px per column, so a long address (<span class="mono">registry.example.net:5000/hub</span>) breaks over two lines and a fourth project scrolls sideways; on a phone it is A again.</li>
+      <li><b>What B takes from A.</b> The chain could stand as the second line of each list on the left if the owner misses the overview; drawn here as a count only.</li>
+      <li><b>For the owner to decide, whichever is picked.</b> Whether a change waits for the window's Save (as drawn, like every other setting) or is kept at once, as the CLI does; and whether removing <span class="mono">docker.io</span> from the nodes' list asks first, as jobs then never try Docker Hub.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const P = {
+  "grip": "<circle cx='9' cy='12' r='1'/><circle cx='9' cy='5' r='1'/><circle cx='9' cy='19' r='1'/><circle cx='15' cy='12' r='1'/><circle cx='15' cy='5' r='1'/><circle cx='15' cy='19' r='1'/>",
+  "dots": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "plus": "<path d='M5 12h14'/><path d='M12 5v14'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "search": "<path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/>",
+  "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+  "right": "<path d='m9 18 6-6-6-6'/>", "left": "<path d='m15 18-6-6 6-6'/>", "down": "<path d='m6 9 6 6 6-6'/>", "up": "<path d='m18 15-6-6-6 6'/>",
+  "top": "<path d='m17 11-5-5-5 5'/><path d='m17 18-5-5-5 5'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+  "terminal": "<path d='M12 19h8'/><path d='m4 17 6-6-6-6'/>",
+  "monitor": "<rect width='20' height='14' x='2' y='3' rx='2'/><path d='M8 21h8'/><path d='M12 17v4'/>",
+  "layers": "<path d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'/><path d='M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12'/><path d='M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17'/>",
+  "alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "order": "<path d='M11 5h10'/><path d='M11 12h10'/><path d='M11 19h10'/><path d='M4 4h1v5'/><path d='M4 9h2'/><path d='M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "branch": "<path d='M15 6a9 9 0 0 0-9 9V3'/><circle cx='18' cy='6' r='3'/><circle cx='6' cy='18' r='3'/>",
+  "folder": "<path d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+const ic = (name, small) => `<svg class="i${small ? " s" : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
+const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/* The node's answer, as `mulebox mirrors list --json` gives it: the nodes' list, each project's own, the changes. */
+const DATA = {
+  full: {
+    node: ["docker.io", "mirror.example.com"],
+    own: { "example-app": ["registry.example.net:5000/hub", "docker.io"], "web-shop": ["mirror.example.com"] },
+    changes: [
+      { icon: "monitor", who: "The owner, on the dashboard", when: "Today, 09:12", list: "", text: "Moved <span class='mono'>docker.io</span> to 1 in every node's list" },
+      { icon: "bot", who: "Claude Code on dev-1, an agent", when: "Yesterday, 18:40", list: "example-app", text: "Gave example-app its own list: <span class='mono'>registry.example.net:5000/hub</span>, <span class='mono'>docker.io</span>" },
+      { icon: "terminal", who: "alice on dev-1, mulebox in a terminal", when: "Yesterday, 18:38", list: "web-shop", text: "Gave web-shop its own list: <span class='mono'>mirror.example.com</span>" },
+      { icon: "monitor", who: "The owner, on the dashboard", when: "18 Dec, 11:05", list: "", text: "Added <span class='mono'>mirror.example.com</span> to every node's list, at 1" },
+    ],
+  },
+  empty: { node: ["docker.io"], own: {}, changes: [] },
+};
+const OTHERS = ["build-tools", "docs-site"];
+let dirty = 0;
+const own = (d, key) => (key ? d.own[key] : d.node);
+const rest = (d, key) => (key ? d.node.filter((source) => !d.own[key].includes(source)) : []);
+const name = (key) => (key ? key + "'s list" : "every node's list");
+const kind = (source) => (source === "docker.io" ? "Docker Hub" : "");
+
+/* What `common/image_sources.py` refuses, said under the field while it is typed. */
+function refuse(typed, list) {
+  const text = typed.trim();
+  if (!text) return "";
+  if (/^http:\/\//i.test(text)) return "Mirrors are reached over https only. Leave out <span class='mono'>http://</span>; a mirror without https cannot be used.";
+  if (/^https:\/\//i.test(text)) return "Leave out <span class='mono'>https://</span>. Every mirror is reached over https.";
+  if (/\s/.test(text)) return "An address has no spaces.";
+  if (list.includes(text.toLowerCase())) return `Already in this list, at ${list.indexOf(text.toLowerCase()) + 1}.`;
+  if (list.length >= 10) return "A list holds at most 10 sources. Remove one first.";
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?(\/[a-z0-9._\/-]+)?$/i.test(text) || !text.includes(".")) return "Not an address. Write a host, with a port or a path if it has one, such as <span class='mono'>mirror.example.com:5000/hub</span>.";
+  return "";
+}
+
+function row(source, at, of, opts) {
+  const label = `${source}, ${at} of ${of} in ${name(opts.key)}`;
+  if (opts.inherited) return `<li class="inh"><span class="lock" title="From every node's list">${ic("lock", true)}</span><span class="n">${at}</span>
+    <span class="what"><span class="mono">${source}</span><small>${kind(source)}</small></span><span></span></li>`;
+  return `<li${opts.held ? " class='held'" : ""}><button type="button" class="ib grip" data-list="${opts.key}" data-at="${at - 1}" data-k="${opts.key}|${source}" aria-label="Move ${label}. Up and down arrows move it.">${ic("grip")}</button>
+    <span class="n">${at}</span><span class="what"><span class="mono">${source}</span><small>${kind(source)}</small></span>
+    <button type="button" class="ib" aria-label="More for ${label}">${ic("dots")}</button></li>`;
+}
+function list(d, key, opts = {}) {
+  const mine = own(d, key), after = rest(d, key), of = mine.length + after.length;
+  const then = after.length ? `<li class="then">Then every node's list, what is not named above</li>` : "";
+  return `<ol class="src" aria-label="${name(key)}, tried from the top">${mine.map((source, i) => row(source, i + 1, of, { key })).join("")}${opts.flat ? "" : then}${
+    after.map((source, i) => row(source, mine.length + i + 1, of, { key, inherited: true })).join("")}</ol>`;
+}
+function add(d, key, typed = "") {
+  const why = refuse(typed, own(d, key));
+  return `<div class="add"><div class="row"><label class="field${why ? " bad" : ""}">${ic("plus", true)}<span class="sr" hidden>Add a mirror to ${name(key)}</span>
+    <input type="text" value="${esc(typed)}" placeholder="Add a mirror, such as mirror.example.com" autocomplete="off" spellcheck="false" data-add="${key}" aria-label="Add a mirror to ${name(key)}"></label>
+    <button type="button" class="btn" ${typed && !why ? "" : "disabled"}>Add</button></div>
+    <p class="err" role="alert">${why ? ic("alert", true) + "<span>" + why + "</span>" : ""}</p></div>`;
+}
+function changes(d, only) {
+  const rows = d.changes.filter((change) => only === undefined || change.list === only);
+  if (!rows.length) return `<p class="hint">${only === undefined || !d.changes.length ? "No changes yet. Each one is kept here with who made it: the owner, an agent or a terminal." : "No changes to this list yet."}</p>`;
+  return `<ul class="log">${rows.map((change) => `<li>${ic(change.icon)}<span>${change.text}</span><small>${change.who}. ${change.when}</small></li>`).join("")}</ul>`;
+}
+const NOTE = "Mirrors serve Docker Hub images only. An image of another registry, such as <span class='mono'>ghcr.io/example/app</span>, comes from where its name says.";
+const ALONE = `<div class="only">${ic("layers")}<span><b>Every node pulls from Docker Hub alone.</b>Add a mirror for when Docker Hub is slow or out of reach from a node. It is tried in the order of this list.</span></div>`;
+const newList = (label) => `<div class="row wrap"><button type="button" class="field pickp">${ic("folder", true)}<span>Choose a project</span>${ic("down", true)}</button><span class="hint">${label}</span></div>`;
+
+/* A: one page. */
+function paneA(d, ui, v) {
+  const projects = Object.keys(d.own);
+  const chain = (key) => [...own(d, key).map((s) => `<span class="chip">${s}</span>`), ...rest(d, key).map((s) => `<span class="chip inh">${s}</span>`)].join(ic("right", true));
+  const rows = projects.map((key) => { const open = ui.open === key; return `<li><button type="button" class="proj-h" data-open="${key}" aria-expanded="${open}">${ic(open ? "down" : "right", true)}<b>${key}</b><span class="chain">${chain(key)}</span></button>
+    ${open ? `<div class="proj-b">${list(d, key)}${add(d, key)}<div class="row wrap"><button type="button" class="btn ghost">Remove this list</button><span class="hint">${key} then uses every node's list.</span></div></div>` : ""}</li>`; }).join("");
+  return `<header><h4>Docker mirrors</h4><p>Where nodes pull Docker Hub images from, tried from the top. ${NOTE}</p></header>
+    <div class="sec"><h5 class="sub-h">Every node</h5>${list(d, "")}${add(d, "", v === "bad" ? "http://mirror.example.com" : "")}${d.node.length === 1 ? ALONE : ""}</div>
+    <div class="sec"><h5 class="sub-h">Projects with their own list <small>Its own sources go first, then what is left of every node's.</small></h5>
+      ${projects.length ? `<ul class="projs">${rows}</ul><div class="keys"><span><span class="chip">own</span></span><span><span class="chip inh">from every node's list</span></span></div>` : `<p class="hint">No project has its own list. Every project's jobs use every node's.</p>`}
+      ${newList("Give it its own list.")}</div>
+    <div class="sec"><h5 class="sub-h">Changes</h5>${changes(d)}</div>`;
+}
+
+/* B: one list at a time; the lists are parts of the category. */
+function paneB(d, ui, v) {
+  const key = ui.scope, projects = Object.keys(d.own), bad = v === "bad" ? "http://mirror.example.com" : "";
+  if (!key) return `<header><h4>Every node</h4><p>Every job's Docker Hub images are tried from these, from the top. ${NOTE}</p></header>
+    <div class="sec">${list(d, "")}${add(d, "", bad)}${d.node.length === 1 ? ALONE : ""}</div>
+    <p class="hint">${projects.length ? `Their own list goes first for ${projects.map((p) => `<button type="button" class="link" data-scope="${p}">${p}</button>`).join(" and ")}.` : "No project has its own list. Give one its own under Docker mirrors on the left; its sources then go before these."}</p>
+    <div class="sec"><h5 class="sub-h">Changes to this list</h5>${changes(d, "")}</div>`;
+  return `<header><h4>${key}</h4><p>Jobs of ${key} try these for Docker Hub images, from the top: its own, then what is left of <button type="button" class="link" data-scope="">every node's list</button>.</p></header>
+    <div class="sec">${list(d, key)}${add(d, key, bad)}</div>
+    <div class="row wrap"><button type="button" class="btn">Remove this list</button><span class="hint">${key} then uses every node's list.</span></div>
+    <div class="sec"><h5 class="sub-h">Changes to this list</h5>${changes(d, key)}</div>`;
+}
+function partsB(d, ui) {
+  const part = (key, label, count) => `<button type="button" class="prt" data-scope="${key}" aria-current="${ui.scope === key}"><span>${label}</span><small>${count}</small></button>`;
+  return `<div class="parts">${part("", "Every node", d.node.length)}${Object.keys(d.own).map((key) => part(key, key, `${d.own[key].length} of its own`)).join("")}
+    <button type="button" class="prt new">${ic("plus", true)}<span>A project's own list</span></button></div>`;
+}
+
+/* C: lanes. */
+function paneC(d, ui, v) {
+  const lane = (key) => `<section class="lane"><header>${ic(key ? "folder" : "server", true)}<b class="grow">${key || "Every node"}</b><small>${key ? "own list" : ""}</small>${key ? `<button type="button" class="ib" aria-label="More for ${key}'s list">${ic("dots")}</button>` : ""}</header>
+    ${list(d, key)}${add(d, key, v === "bad" && key === "example-app" ? "http://mirror.example.com" : "")}</section>`;
+  const lists = `<div class="lanes">${lane("")}${Object.keys(d.own).map(lane).join("")}<section class="lane new">${ic("plus")}<span>A project's own list. Its sources go before every node's.</span>${newList("")}</section></div>
+    ${d.node.length === 1 ? ALONE : ""}<p class="hint">${NOTE}</p>`;
+  return `<header><h4>Docker mirrors</h4><p>Where nodes pull Docker Hub images from. Each column is the order its jobs use, from the top; a lock marks what follows from every node's list.</p></header>
+    <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="lists" aria-selected="${ui.tab !== "changes"}">Lists</button><button type="button" role="tab" data-tab="changes" aria-selected="${ui.tab === "changes"}">Changes <small>${d.changes.length}</small></button></div>
+    ${ui.tab === "changes" ? changes(d) : lists}`;
+}
+
+const PANES = { A: paneA, B: paneB, C: paneC };
+function summary(d) {
+  const mirrors = d.node.filter((s) => s !== "docker.io").length, lists = Object.keys(d.own).length;
+  return mirrors || lists ? `${mirrors} ${mirrors === 1 ? "mirror" : "mirrors"}, ${lists} project ${lists === 1 ? "list" : "lists"}` : "Docker Hub alone";
+}
+function rail(opt, d, ui) {
+  const cats = [["order", "Order", "Quick jobs first"], ["server", "Nodes", "2 nodes"], ["drive", "Storage", "Asks before cleaning"], ["branch", "GitHub CI", "Smart"],
+    ["layers", "Docker mirrors", summary(d)], ["bot", "Agents", "Ask before a boost"], ["monitor", "This browser", "Dark"]];
+  return `<nav class="rail" aria-label="Settings">${cats.map(([icon, label, state]) => `<button type="button" class="cat" aria-current="${icon === "layers"}">${ic(icon)}<b>${label}</b><small>${state}</small></button>${
+    icon === "layers" && opt === "B" ? partsB(d, ui) : ""}`).join("")}</nav>`;
+}
+const foot = () => `<footer class="win-f"><span class="sm t2 grow">${dirty ? `${dirty} ${dirty === 1 ? "change" : "changes"} not saved` : "Nothing to save"}</span><button type="button" class="btn ghost" ${dirty ? "" : "disabled"}>Reset</button><button type="button" class="btn primary" ${dirty ? "" : "disabled"}>Save</button></footer>`;
+
+const figs = [...document.querySelectorAll("[data-fig]")].map((el) => ({ el, opt: el.dataset.fig, frame: el.dataset.frame, v: el.dataset.v || "full",
+  ui: { open: el.dataset.open ?? "", scope: el.dataset.scope ?? "", tab: "lists" } }));
+function draw(fig) {
+  const d = DATA[fig.v === "empty" ? "empty" : "full"], pane = PANES[fig.opt](d, fig.ui, fig.v);
+  if (fig.frame === "pane") fig.el.innerHTML = `<div class="pane boxed">${pane}</div>`;
+  else if (fig.frame === "win") fig.el.innerHTML = `<div class="win"><header class="win-h"><h3>Settings</h3><span class="grow"></span><span class="field find">${ic("search", true)}<span>Find a setting, project, branch or workflow</span></span>
+    <button type="button" class="ib" aria-label="Close">${ic("x")}</button></header><div class="win-b">${rail(fig.opt, d, fig.ui)}<div class="pane">${pane}</div></div>${foot()}</div>`;
+  else if (fig.frame === "phonelist") fig.el.innerHTML = `<div class="win"><header class="win-h"><h3 class="grow">Settings</h3><button type="button" class="ib" aria-label="Close">${ic("x")}</button></header>
+    <div class="win-b">${rail("B", d, { scope: null })}</div>${foot()}</div>`;
+  else fig.el.innerHTML = `<div class="win"><header class="win-h"><button type="button" class="back">${ic("left")}${fig.opt === "B" ? "Docker mirrors" : "Settings"}</button><span class="grow"></span><button type="button" class="ib" aria-label="Close">${ic("x")}</button></header>
+    <div class="win-b"><div class="pane">${pane}</div></div>${foot()}</div>`;
+}
+const drawAll = () => figs.forEach(draw);
+
+figs.forEach((fig) => {
+  fig.el.addEventListener("click", (event) => {
+    const at = event.target.closest("[data-open], [data-scope], [data-tab]");
+    if (!at || at.matches("div")) return;
+    if (at.dataset.open !== undefined) fig.ui.open = fig.ui.open === at.dataset.open ? "" : at.dataset.open;
+    if (at.dataset.scope !== undefined && fig.frame !== "phonelist") fig.ui.scope = at.dataset.scope;
+    if (at.dataset.tab) fig.ui.tab = at.dataset.tab;
+    draw(fig);
+  });
+  fig.el.addEventListener("keydown", (event) => {
+    const grip = event.target.closest(".grip"), step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!grip || !step || fig.v === "empty") return;
+    const items = own(DATA.full, grip.dataset.list), from = Number(grip.dataset.at), to = from + step;
+    event.preventDefault();
+    if (to < 0 || to >= items.length) return;
+    [items[from], items[to]] = [items[to], items[from]];
+    dirty += 1;
+    drawAll();
+    fig.el.querySelector(`[data-k="${grip.dataset.k}"]`)?.focus();
+  });
+  fig.el.addEventListener("input", (event) => {
+    const input = event.target.closest("[data-add]");
+    if (!input) return;
+    const d = DATA[fig.v === "empty" ? "empty" : "full"], why = refuse(input.value, own(d, input.dataset.add)), box = input.closest(".add");
+    box.querySelector(".field").classList.toggle("bad", Boolean(why));
+    box.querySelector(".err").innerHTML = why ? ic("alert", true) + "<span>" + why + "</span>" : "";
+    box.querySelector(".btn").disabled = Boolean(why) || !input.value.trim();
+  });
+});
+
+/* Two drawn states: a row held where it will land, and the three dots open. */
+const held = (source, at) => row(source, at, 3, { key: "example-app", held: true });
+document.getElementById("held").innerHTML = `<ol class="src">${held("docker.io", 1)}<li class="gap"></li>${row("registry.example.net:5000/hub", 2, 3, { key: "example-app" })}
+  <li class="then">Then every node's list, what is not named above</li>${row("mirror.example.com", 3, 3, { key: "example-app", inherited: true })}</ol>
+  <p class="hint">A held row moves among a list's own sources only; what follows from every node's list is changed there.</p>`;
+document.getElementById("menu").innerHTML = `<ol class="src">${row("docker.io", 1, 2, { key: "" })}${row("mirror.example.com", 2, 2, { key: "" })}</ol>
+  <ul class="menu" role="menu"><li role="menuitem">${ic("top", true)}Move to the top</li><li role="menuitem">${ic("up", true)}Move up</li><li role="menuitem">${ic("down", true)}Move down</li><li role="menuitem" class="sep">${ic("x", true)}Remove from this list</li></ul>`;
+
+const theme = document.getElementById("theme");
+function setTheme(to) { document.documentElement.dataset.theme = to; theme.innerHTML = to === "dark" ? ic("sun") + "Light" : ic("moon") + "Dark"; }
+theme.addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+if (new URLSearchParams(location.search).get("theme") === "light") setTheme("light"); else setTheme("dark");
+drawAll();
+</script>
+</body>
+</html>
