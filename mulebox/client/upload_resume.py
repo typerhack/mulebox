@@ -56,7 +56,20 @@ def send(remote: Any, job_id: str, path: Path, sha256: str,
         except RelayRefused as exc:
             if exc.error_code == "remote.not_allowed" and call == 0:
                 return remote.send_file([remote.program, old, *named], path)
-            raise
+            if exc.error_code != "request.conflict":
+                raise
+            # The node still reads the stream that dropped (through the relay it can take a
+            # while to end): a drop like any other, asked again a little later, never the whole
+            # snapshot sent again (seen 2026-12-20).
+            drops += 1
+            if drops >= TRIES:
+                raise
+            wait = min(2.0 ** drops, WAIT_MOST_S)
+            print(f"mulebox: the node still reads the stream that dropped; asking again in "
+                  f"{wait:.0f} s", file=sys.stderr)
+            sleep(wait)
+            offset = size
+            continue
         except ssh.SSHUnavailable:
             drops += 1
             if drops >= TRIES:

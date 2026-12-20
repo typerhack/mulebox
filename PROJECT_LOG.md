@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.153.1 - 2026-12-20 - patch
+- seen in the real relay drill: a resume refused because the node still read the stream that dropped (`request.conflict`) sent the whole snapshot again (14.7 MB for a 2 MB delta); the client counts it as a drop and asks again (client/upload_resume.py)
+- seen there too: the dashboard's sending line kept its first figure, as the queue's redraw mark had no transfer in it; it has, in steps of 2% of the whole, with a quiet transfer's time in 15 s steps and the relay mark (common/view_marks.py `transfer_mark`); troubleshooting.md
+
 ## 1.153.0 - 2026-12-20 - minor
 - transfers through the relay on the dashboard (M27.21, the owner's pick): a waiting row whose files are on the way says it under its name, "Sending", a meter, the bytes of the whole, the speed, the time left and a resume; amber with how long no byte came after 30 s, or "Connection dropped"; "Sent" once all is there (web/src/features/jobs/SendLine.tsx, lib/transfer.ts)
 - the job's page draws the route, the device away, the relay and the node at home, with the quiet leg on the device's side, the meter and one sentence; a finished job's fetch the route reversed, its page asked again while it moves (features/job/RoutePanel.tsx, useJob.ts)

@@ -22,7 +22,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     redraw every minute. A hold whose dev machine went quiet says since when (`hold.quiet_since`,
     coordinator/node_hold.py). A waiting row's start estimate to the minute (`estimate_mark`,
     dashboard/estimates.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
-    only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`).
+    only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`). A
+    transfer through the relay in steps (`transfer_mark`), and the relay mark (`via_relay`).
 
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
     """
@@ -32,7 +33,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
          j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
-         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j))
+         (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j),
+         transfer_mark(j.get("transfer")), j.get("via_relay"))
         for j in jobs
     )
 
@@ -51,6 +53,30 @@ def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
             tuple(found.get("unknown_ahead") or ()), bool(found.get("likely_cancelled")),
             tuple((c.get("kind"), c.get("node"), minute(c.get("start_at")))
                   for c in found.get("choices") or () if isinstance(c, dict)))
+
+
+TRANSFER_PCT_STEP = 2.0  # of a transfer's whole: 40 KB of 2 MB, a few seconds on a slow line
+TRANSFER_BYTES_STEP = 256 * 1024  # of one with no whole
+TRANSFER_QUIET_STEP_S = 15.0
+TRANSFER_STALL_S = 30.0  # as the dashboard calls one stalled (web/src/lib/transfer.ts STALL_S)
+
+
+def transfer_mark(transfer: Any) -> tuple[Any, ...] | None:
+    """A transfer through the relay (coordinator/transfers.py) for a view's fingerprint: its kind
+    and state, how far in steps, its resumes, and once quiet (stalled or dropped) for how long in
+    steps, so "No bytes for 45 s" counts on; the speed waits for the next event."""
+    if not isinstance(transfer, dict):
+        return None
+    done, total = number(transfer.get("bytes")), number(transfer.get("total"))
+    if done is not None and total:
+        amount: int | None = int(done / total * 100 // TRANSFER_PCT_STEP)
+    else:
+        amount = None if done is None else int(done // TRANSFER_BYTES_STEP)
+    quiet = number(transfer.get("quiet_s")) or 0.0
+    shown_quiet = transfer.get("state") == "dropped" or (
+        transfer.get("state") == "moving" and quiet >= TRANSFER_STALL_S)
+    return (transfer.get("kind"), transfer.get("state"), amount, transfer.get("resumes"),
+            int(quiet // TRANSFER_QUIET_STEP_S) if shown_quiet else None)
 
 
 def upgrade_mark(job: dict[str, Any]) -> tuple[Any, ...]:
