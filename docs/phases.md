@@ -159,7 +159,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       with `mirror.gcr.io` first in its own list, a service's `busybox:1.37` and a build's `FROM
       alpine:3.21` both missing on the node; its log said `image busybox:1.37 from mirror.gcr.io`
       and the same for alpine, both kept their own names, and the job passed in 38 s; list,
-      project and images removed after. Open: the dashboard (Fable's mockups first).
+      project and images removed after. Mockups 2026-12-20 (1.148.3): design-system/m16/
+      mirrors.html, options A to C, Fable's pick B (one list at a time under the category). Open:
+      the owner's pick, then the dashboard.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
@@ -786,6 +788,8 @@ work); M33.4 also asks Astra.
       Fable's opinion and mockups first (frontend-design skill, the design system). Done when: on
       the deployed dashboard in Edge the mark turns red within a minute of the node losing the
       internet and back when it returns.
+      Mockups 2026-12-20 (1.148.3): design-system/m33/internet.html, options A to C, Fable's pick
+      A (a mark of its own: a quiet cloud, red words when there is no internet, amber when partly).
 - [ ] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.148.3 - 2026-12-20 - patch
+- mockups to pick from, by Fable: Docker mirrors in Settings (design-system/m16/mirrors.html, M16.17) and the internet mark in the header (design-system/m33/internet.html, M33.16)
+
 ## 1.148.2 - 2026-12-20 - patch
 - M16.17 run on the real node: a project's own mirror served a compose service's image and a build's `FROM` image, each said in the log; the dashboard left
 
