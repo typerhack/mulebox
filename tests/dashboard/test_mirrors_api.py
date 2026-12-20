@@ -68,3 +68,17 @@ def test_each_list_keeps_its_own_recent_changes(call, store, staging):
     changes = _get(call)["changes"]
     assert [c["project"] for c in changes].count(None) == 20
     assert [c["project"] for c in changes].count("example-app") == 1
+
+
+def test_a_retired_project_is_offered_no_list(call, store):
+    """The picker for giving a project its own list leaves retired projects out, as the Order
+    window does (M33.4); seen on the real node, where 130 drills were offered."""
+    from mulebox.coordinator import retired
+    from tests.coordinator.test_retire import finished
+
+    finished(store, project="example-app")
+    finished(store, project="old-drill")
+    with store.write() as conn:
+        retired.take(conn, "old-drill", why=None, by=None, origin="owner", now=NOW - 5, files=[],
+                     files_bytes=0, snapshot_bytes=0)
+    assert _get(call)["known"] == ["example-app"]
