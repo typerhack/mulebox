@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.2 - 2026-12-20 - patch
+- `npm run build` never exited (CI's web job cancelled at its limit): the dev server's stand-in started a 30 s timer for the internet check as its file loaded, and the Vite config loads it for a build too; the timer starts with the dev server now (web/dev/mock.ts)
+
 ## 1.150.1 - 2026-12-20 - patch
 - a web test of the internet panel read the clock as its file loaded and expected "Checked 12 s ago" exactly; on a slow CI machine it read 13 s and failed; it now takes any number of seconds
 

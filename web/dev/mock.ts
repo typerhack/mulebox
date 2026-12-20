@@ -61,7 +61,6 @@ function panel() {
            ...asksLive() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
-setInterval(publish, 30_000);   // a node reports a new round of its internet check every 30 s (dev/internet.ts)
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "quiet") setInterval(() => { quietTick(queue.running); publish(); }, 2000);
 if (process.env.MULEBOX_MOCK_SCENE === "ends") setInterval(() => { endsTick(queue); publish(); }, 4000);
@@ -296,6 +295,9 @@ export function mockApi(): Plugin {
   return {
     name: "mulebox-mock-api",
     configureServer(server) {
+      // a node reports a new round of its internet check every 30 s (dev/internet.ts); started here,
+      // not as the file loads, as `vite build` loads it too and would never exit
+      setInterval(publish, 30_000);
       server.middlewares.use((req, res, next) => {
         if (req.url?.startsWith("/api/") || req.url?.startsWith("/healthz")) void handle(req, res, next);
         else next();
