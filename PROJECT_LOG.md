@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.150.1 - 2026-12-20 - patch
+- a web test of the internet panel read the clock as its file loaded and expected "Checked 12 s ago" exactly; on a slow CI machine it read 13 s and failed; it now takes any number of seconds
+
 ## 1.150.0 - 2026-12-20 - minor
 - whether the node reaches the internet (M33.16, the owner's ask and pick A): the worker checks by itself every 30 s beside its loop, a TLS handshake with Docker Hub, PyPI, npm, GitHub and the first mirror of the node's Docker mirrors, a host out only after two failed rounds in a row, each probe within one 5 s deadline on a daemon thread so a stuck name lookup never holds the round or shutdown, the next round 10 s after a failure (worker/internet.py, internet_probe.py); `internet` in every claim and heartbeat (common/internet.py), kept on the worker's row (coordinator/internet.py, schema 52), read as not known after 90 s, dropped when a claim or a job's heartbeat comes without it; Check now an ask of its own (`check-internet`, `internet_check`), answered only by a round that started after it
 - the dashboard's header: a mark between the route mark and the notices mark, a quiet cloud when connected, a red "No internet" box, an amber "Partly" one, a dashed circle when not known, summing the online nodes; its panel with each host, its use, its answer and Check now, and with Docker Hub out a way to Settings' Docker mirrors; a notice under Stops work or To know, and a toast and a Done lately line when it is back (web/src/features/internet/); the dev server's `/api/dev/internet`
