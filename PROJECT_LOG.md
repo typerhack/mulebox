@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.2 - 2026-12-21 - patch
+- docs: features.md and how-it-works.md say that jobs from away are walled, compose builds included
+
 ## 1.162.1 - 2026-12-21 - patch
 - M27.8 done: a Laravel-style compose project with its own Dockerfile (apt, composer) and a database passed from away through the real relay, built in its walled builder; its RUN lines reached the internet through the proxy and were refused the router and the node; nothing of the builder left after; moved to phases-done.md
 

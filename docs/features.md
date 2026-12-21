@@ -359,6 +359,10 @@ From the CLI or the dashboard:
   `mulebox doctor` and `mulebox status` say it too, so a failed download is not taken for a bug.
 - **On your own machines**: jobs travel over ssh to machines you own, or through a relay on your
   own VPS; no cloud service, no port open to the internet.
+- **Walled jobs from away, builds included**: a job sent from away runs in a container whose only
+  way out is mulebox's proxy to public addresses; a compose project's services are walled the same
+  way, for projects you allow, and a service with `build:` is built in a builder of the job's own
+  behind the same wall, never by the node's Docker ([install.md](install.md#builds-from-away)).
 - **Upgrade the node from away**: `mulebox remote upgrade <version> --code -` asks the node, through
   the relay and with one 2FA code, to upgrade itself to a release; it downloads it from GitHub,
   installs it only when your signature matches and the version is newer, when no job runs, with

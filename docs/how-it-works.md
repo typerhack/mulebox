@@ -70,4 +70,5 @@ only the jobs its dev machine sent; the order rules and a third lift in a row as
 only; a public one needs an isolated runner, a fresh confined container per job
 ([why](features.md#github-actions-on-the-same-machines)). Remote access is off until you turn away mode on: a
 dev machine is paired at home with a 2FA code, the relay on your VPS sees only ciphertext, and a
-device from away runs and reads only its own projects' jobs ([Away from home](away.md#away-from-home)).
+device from away runs and reads only its own projects' jobs, each walled off from your home network,
+image builds included ([Away from home](away.md#away-from-home)).
