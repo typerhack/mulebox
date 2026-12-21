@@ -11,6 +11,7 @@ passed. Ctrl-C while it waits cancels it; once it installs, the install goes on 
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 from mulebox.client import setup, setup_queued
@@ -54,6 +55,10 @@ def _ask(remote: Remote, type_: MessageType, job_id: str) -> dict[str, Any]:
 def describe(body: dict[str, Any]) -> str:
     """One line for where the row stands now."""
     state = body.get("state")
+    fetching = [row for row in body.get("steps") or []
+                if row.get("stage") == "prepare" and row.get("finished_at") is None]
+    if state == "queued" and fetching:  # a release the node fetches itself (M27.20)
+        return "the node fetches the signed release and checks it"
     if state == "queued":
         place = f"#{body['position']} in line" if body.get("position") else "in line"
         why = body.get("waiting_for")
@@ -77,20 +82,26 @@ def usual_text(usual: Any) -> str:
 
 
 def follow(remote: Remote, job_id: str, say: setup.Say,
-           sleep: Any = time.sleep, clock: Any = time.monotonic) -> dict[str, Any]:
-    """Say each change of the row until it ends; its last status."""
+           sleep: Any = time.sleep, clock: Any = time.monotonic,
+           ask: Callable[[], dict[str, Any]] | None = None,
+           later: str | None = None) -> dict[str, Any]:
+    """Say each change of the row until it ends; its last status. `ask` reads the row (its
+    `status` by default; from away, the device's `follow`, client/remote_upgrade.py), and `later`
+    says how to come back to it when the node stays silent."""
+    ask = ask or (lambda: _ask(remote, MessageType.STATUS, job_id))
+    later = later or f"`mulebox status {job_id}` says how the upgrade ended once it answers"
     told: str | None = None
     usual_said = False
     silent_since: float | None = None
     while True:
         try:
-            body = _ask(remote, MessageType.STATUS, job_id)
+            body = ask()
         except (MuleboxError, OSError) as exc:
             silent_since = silent_since if silent_since is not None else clock()
             if clock() - silent_since > SILENT_FOR_S:
                 raise setup.SetupError(
                     f"the node has not answered for {int(SILENT_FOR_S // 60)} min: {exc}. "
-                    f"`mulebox status {job_id}` says how the upgrade ended once it answers") from exc
+                    f"{later}") from exc
             if told != "silent":
                 say("the node does not answer now; asking again")
                 told = "silent"

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.0 - 2026-12-21 - minor
+- M27.20 step 6: `mulebox remote upgrade <version> --code -` asks from away, only through the relay, for the node to upgrade itself to a signed release (`--node`, default the cluster's one node; `--detach`; `--follow <job>`; `--json`); a code is asked once at a terminal when the gateway needs one, an older gateway is said as one to upgrade at home, the row followed through the node's restart with each step and the end said, a fetch or check that failed said with its reason (client/remote_upgrade.py; setup_follow.follow takes how to read the row)
+- the gateway lets a request's `dev_machine` field through an upgrade's strict check, as every request of the CLI carries one (serve/upgrade.rs); found while building the command
+- the skill and contract 52: only on the user's word naming the version, a silent node is no failure, `upgrade.no_answer` followed later and never asked again; error codes `upgrade.at_home`, `upgrade.no_answer`; away.md, commands.md, design.md
+
 ## 1.160.0 - 2026-12-21 - minor
 - M27.20 step 5, an upgrade asked from away: the gateway takes `upgrade` with action `release` (exactly the version, the node and the owner's 2FA code) or `follow` (a job id alone); for a release it asks the coordinator first whether the node can (`release_check`, which makes nothing and answers the new `upgrade_ok`), then checks the code, writes `upgrade_asked` with the device, node and version in its audit log, and passes the request on without the code (crates/mulebox-gateway/src/serve/upgrade.rs; `upgrade` on allow.rs's list)
 - the coordinator allows a device from away `release_check`, `release` and `follow` only, and a lan device key no upgrade; a device's row is stamped with its name and key's fingerprint whatever its body says, and only that key follows it; `follow` answers the row's steps, state, outcome and, for a fetch that failed, why (coordinator/principal.py, upgrade_release.py)

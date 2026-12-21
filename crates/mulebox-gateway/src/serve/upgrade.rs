@@ -26,6 +26,8 @@ pub struct Asked {
     pub check: Value,
 }
 
+const DEV_MACHINE: &str = "dev_machine";
+
 fn invalid(why: &str) -> Exit {
     refusal(
         "remote.request_invalid",
@@ -66,7 +68,14 @@ pub fn screen(line: &mut Value) -> Result<Option<Asked>, Exit> {
         .as_object()
         .cloned()
         .ok_or_else(|| invalid("has no body"))?;
-    let keys: Vec<&str> = body.keys().map(String::as_str).collect();
+    // every request of a dev machine says its mulebox, which the coordinator reads and takes off
+    // (coordinator/clients.py, `heard`): passed on as it is, and never counted as a field here
+    let said = body.get(DEV_MACHINE).cloned();
+    let keys: Vec<&str> = body
+        .keys()
+        .map(String::as_str)
+        .filter(|k| *k != DEV_MACHINE)
+        .collect();
     match text(&body, "action") {
         Some("follow") => {
             if keys.len() != 2 || !text(&body, "job_id").is_some_and(plain) {
@@ -92,6 +101,9 @@ pub fn screen(line: &mut Value) -> Result<Option<Asked>, Exit> {
             }
             let code = text(&body, "code").map(str::to_owned);
             line["body"] = json!({"action": "release", "worker": node, "version": version});
+            if let Some(said) = said {
+                line["body"][DEV_MACHINE] = said;
+            }
             let mut check = line.clone();
             check["body"]["action"] = json!("release_check");
             Ok(Some(Asked {
@@ -224,8 +236,15 @@ mod tests {
         ] {
             assert!(screen(&mut line(&body)).is_err(), "{body}");
         }
-        let mut follow = line(&json!({"action": "follow", "job_id": "job-01ABC"}));
+        let mut follow = line(&json!({"action": "follow", "job_id": "job-01ABC",
+                                      "dev_machine": {"version": "1.160.0"}}));
         assert!(screen(&mut follow).unwrap().is_none());
+        let mut said = line(
+            &json!({"action": "release", "version": "1.160.0", "node": "build-1",
+                                    "code": "1", "dev_machine": {"version": "1.160.0"}}),
+        );
+        screen(&mut said).unwrap();
+        assert_eq!(said["body"]["dev_machine"]["version"], "1.160.0");
     }
 
     #[test]

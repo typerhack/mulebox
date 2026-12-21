@@ -8,8 +8,11 @@
                             owner's root steps as one sudo line, then pairing
     mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
                             [--json]                           what a device may use from away
+    mulebox remote upgrade VERSION --code - [--node NAME] [--detach] [--json]   from away: the
+                            node upgrades itself to a signed release (remote_upgrade.py)
+    mulebox remote upgrade --follow JOB [--json]               follow one asked earlier
 
-Each goes over the user's own ssh login at home. Pairing and any 2FA code need the person;
+Each but `upgrade` goes over the user's own ssh login at home; `upgrade` only through the relay. Pairing and any 2FA code need the person;
 list, status and revoke (which lowers exposure) an agent may run alone (design.md, Agents and
 people).
 """
@@ -25,7 +28,10 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import json_end, remote_pair, remote_projects, remote_setup_run, setup_rust
+from mulebox.client import (json_end, remote_pair, remote_projects, remote_setup_run,
+                            remote_upgrade, setup_rust)
+from mulebox.client.guard import UsageError
+from mulebox.client.remote import Remote
 from mulebox.common.error_codes import CODES
 from mulebox.version import get_version
 from mulebox.client.guard import guarded
@@ -72,6 +78,16 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--code", help="the code your authenticator app shows now")
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
+    upgrade = actions.add_parser("upgrade", help="from away: the node upgrades itself to a "
+                                 "signed release when idle (one 2FA code)")
+    upgrade.add_argument("version", nargs="?", help="the release, such as 1.160.0")
+    upgrade.add_argument("--node", help="the node to upgrade (default: the cluster's one node)")
+    upgrade.add_argument("--code", metavar="CODE|-", help="the code your authenticator app "
+                         "shows now; `-` reads it from stdin, out of the command line")
+    upgrade.add_argument("--detach", action="store_true", help="ask, and do not follow it")
+    upgrade.add_argument("--follow", metavar="JOB", help="follow an upgrade asked earlier")
+    json_end.add(upgrade)
+    upgrade.set_defaults(func=guarded(_upgrade))
 
 
 def _say(line: str) -> None:
@@ -141,6 +157,30 @@ def _status(args: argparse.Namespace) -> int:
           f"{', '.join(found.get('projects') or []) or 'none'}")
     _say("`mulebox remote projects` picks the projects it may use from away")
     return 0
+
+
+def _upgrade(args: argparse.Namespace) -> int:
+    remote = Remote(load_client_config())
+    if args.follow:
+        job_id = args.follow
+    elif not args.version:
+        raise UsageError("name the release (`mulebox remote upgrade 1.160.0`), or `--follow JOB`")
+    else:
+        node = remote_upgrade.node_named(remote, args.node)
+        code = sys.stdin.readline().strip() if args.code == "-" else args.code
+        made = remote_upgrade.ask(remote, args.version, node, code, remote_upgrade.read_code,
+                                  _say)
+        job_id = made["job_id"]
+        _say(f"upgrade {job_id}: {node} fetches {args.version} from GitHub, checks the owner's "
+             "signature and installs it when no job runs")
+        json_end.record(job_id=job_id, node=node, version=args.version)
+        if args.detach:
+            _say(f"`mulebox remote upgrade --follow {job_id}` follows it")
+            return 0
+    body = remote_upgrade.follow(remote, job_id, _say)
+    json_end.record(job_id=job_id, node=body.get("worker"), version=body.get("version"),
+                    outcome=body.get("outcome"), why=body.get("why"), steps=body.get("steps"))
+    return remote_upgrade.ended(body, _say)
 
 
 def _ask_relay() -> str | None:

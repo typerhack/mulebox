@@ -89,6 +89,7 @@ See [Away from home](away.md) for setup.
 | `mulebox remote setup` | at home: remote access set up step by step, the root steps as one sudo line for you, then pairing |
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
 | `mulebox remote projects` | the projects a device may use from away; adding one asks your code, `--compose-on` allows its compose jobs |
+| `mulebox remote upgrade <version> --code -` | from away: the node upgrades itself to a signed release when idle (`--node`, `--detach`, `--follow <job>`, `--json`) |
 | `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
 | `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: the gateway's lock alone, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |

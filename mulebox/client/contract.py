@@ -113,7 +113,10 @@ from mulebox.common.status import STAGES
 # 51: transfer progress through the relay (M27.21): a snapshot, delta or fetch says its bytes,
 #     speed and time left on stderr, `{"event": "transfer", ...}` lines with --json, and the end
 #     object's `transfers`; a slow one is moving, not stuck
-SCHEMA = 51
+# 52: `mulebox remote upgrade <version> --code -` (from away only, through the relay; `--node`,
+#     `--detach`, `--follow <job>`, --json) has the node upgrade itself to a signed release with
+#     one 2FA code, which only the user gives; upgrade.at_home, upgrade.no_answer
+SCHEMA = 52
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

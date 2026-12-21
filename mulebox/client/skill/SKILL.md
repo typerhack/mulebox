@@ -63,6 +63,15 @@ anything on the LAN fail there; the job's log names what was refused. `remote.ap
 `remote.compose_build` and `remote.registry_private`: run that job at home.
 `remote.compose_refused`: the user allows a project's compose jobs from away at home (`mulebox
 remote projects --compose-on <project>`, one code), or you run it at home.
+From away the node can upgrade itself to a signed release: `mulebox remote upgrade <version>
+--code -` (the code on stdin; `--node <name>` when there are several nodes, `--detach`, then
+`--follow <job>`, `--json`). It needs the user's code, so only on their word naming that version;
+never pick a version yourself. It waits for running jobs, and the node's services restart, so
+the command says the node is silent a while: that is no failure. `upgrade.no_answer` means the
+outcome is not known yet: `--follow <job>` later, never ask again. `upgrade.not_signed`: wait for
+the user to sign the release, never in a loop. `upgrade.check_failed`: never retry, tell the user
+(it may be an attack). `upgrade.not_newer`, `upgrade.unsupported` and `upgrade.at_home` (at home
+the user upgrades with `mulebox setup`) are for the user.
 
 The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order, and
 install.md's "Remote access, in order" the whole path. You may run `mulebox relay plan` and
@@ -76,7 +85,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 51. Keep it current, in every session, before
+This skill was written for contract schema 52. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.

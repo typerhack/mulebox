@@ -162,6 +162,8 @@ it does not help. An error with no code:
 | `upgrade.fetch_failed` | 1 | the node could not download the release from GitHub | the message names the address and what the node got; ask again once the node reaches github.com | you |
 | `upgrade.check_failed` | 4 | a signature, version or digest of the release did not match | do not retry: it may be an attack; tell the owner, who checks the release on GitHub | you, then the user |
 | `upgrade.unsupported` | 4 | a part on the way is too old to upgrade from a release | upgrade the node once at home with `mulebox setup` | you |
+| `upgrade.at_home` | 2 | an upgrade is asked from away only through the relay; at home it is the owner's, over ssh | at home: `mulebox setup <node> --when-idle` | you |
+| `upgrade.no_answer` | 3 | the node did not answer for longer than an install takes, so how the upgrade ended is not known yet | `mulebox remote upgrade --follow <job>` once the node answers; never ask for the upgrade again meanwhile | you |
 | `upgrade.store_copy` | 1 | the store could not be kept for an upgrade's trial, or put back after it | free disk on the node and upgrade again; the message says what was found | you |
 
 ## The worker

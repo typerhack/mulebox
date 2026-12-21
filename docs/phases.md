@@ -573,8 +573,10 @@ from the skill alone.
       itself (worker/upgrade_fetch.py, release_fetch.py). Step 5 built 2026-12-21 (1.160.0), with
       tests: the gateway's `upgrade` request (serve/upgrade.rs: checked with the node first, then
       the code, the audit log, passed on without it), the coordinator's `release_check` and
-      `follow`, a device's row its key's alone (principal.py). Open: step 4 seen on the real node
-      (a release past the one it runs), step 6 (the CLI and skill) and the done-when.
+      `follow`, a device's row its key's alone (principal.py). Step 6 built 2026-12-21 (1.161.0),
+      with tests: `mulebox remote upgrade <version> --code -` (client/remote_upgrade.py), the
+      skill (contract 52). Not built: `--repair`. Open: step 4 seen on the real node (a release
+      past the one it runs) and the done-when through the real relay.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

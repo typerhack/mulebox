@@ -180,6 +180,11 @@ _ALL = (
          "on GitHub"),
     Code("upgrade.unsupported", REFUSED, "a part on the way is too old to upgrade from a release",
          "upgrade the node once at home with `mulebox setup`"),
+    Code("upgrade.at_home", USAGE, "an upgrade is asked from away only through the relay; at "
+         "home it is the owner's, over ssh", "at home: `mulebox setup <node> --when-idle`"),
+    Code("upgrade.no_answer", UNREACHABLE, "the node did not answer for longer than an install "
+         "takes, so how the upgrade ended is not known yet", "`mulebox remote upgrade --follow "
+         "<job>` once the node answers; never ask for the upgrade again meanwhile"),
     Code("upgrade.store_copy", FAILED, "the store could not be kept for an upgrade's trial, or "
          "put back after it", "free disk on the node and upgrade again; the message says what "
          "was found"),

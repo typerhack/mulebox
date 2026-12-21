@@ -4661,11 +4661,17 @@ goes ahead with the store kept so the trial can always go back.
   answers the row's job id, node, version, state, steps and outcome, and for a fetch or check that
   failed before its turn the error it ended with (`why`); a device reads only a row its own key
   asked for (principal.py).
+- **The command.** Built 1.161.0 (client/remote_upgrade.py, remote_commands.py): only through
+  the relay (`upgrade.at_home` at home), the node defaulting to the cluster's one, the code from
+  `--code -` or asked once at a terminal when the gateway says `remote.code_needed`, an older
+  gateway's `remote.not_allowed` said as `upgrade.unsupported`; followed with setup_follow.py's
+  loop through the device's `follow`, a fetch under way said as such. `--repair` is not built.
 - **No answer is not a failure.** The installer may take 25 minutes and the install lease is 30.
   While the node is silent the client says so with the row's id and the last step heard, and past
   the lease says the outcome is unknown, never failed, with `--follow <id>` to come back. A late
   result reconciles a lease that ran out (M32 keeps the ending until the coordinator has it). A
-  power cut during the venv swap is the installer's own recovery (M23.12), not the waiter's.
+  power cut during the venv swap is the installer's own recovery (M23.12), not the waiter's. Built 1.161.0:
+  silence past 30 minutes ends the command with `upgrade.no_answer` (exit 3) and the way back.
 - **A failed gateway step.** mulebox has moved on, so the same version answers "already". With
   `--repair`, the same version is allowed when the row's gateway step failed or was left out: only
   the gateway step runs again, from the same signed release, its outcome said apart.

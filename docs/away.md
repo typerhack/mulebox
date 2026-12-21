@@ -41,6 +41,12 @@ What holds from away:
   connection, as fast as the node's own upload allows. `fetch` brings only the files of jobs
   that device sent. Steering the line, holds,
   settings and the owner's commands stay at home.
+- **Upgrading the node.** `mulebox remote upgrade <version> --code -` has the node upgrade itself
+  to a released version, with one 2FA code: it downloads the release from GitHub, installs it only
+  if your signature on the release matches and the version is newer than the one it runs, waits
+  for running jobs, and keeps the 60-second trial that puts the version before back. The relay
+  carries only the request and its progress, never a file. The node is silent while its services
+  restart; `--follow <job>` comes back to an upgrade later.
 - **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
   projects`); adding one asks your 2FA code once, taking one off asks none.
 - **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your
