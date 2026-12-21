@@ -2105,6 +2105,51 @@ workers. A phone app later needs its code from somewhere other than the relay.
       codes: the list set to two scratch projects with one code; one of them ran from away with
       no code (walled, 6 s); a third refused with `remote.code_needed` before any upload, then
       added by one code with its job, and its next job asked none.
+- [x] M27.8 Remote jobs always run isolated in a container, whatever `.mulebox.yml` says, with no
+      access to the home network.
+      Built 2026-12-08 (1.78.0), with tests: a device's jobs get the needs `isolated` and
+      `walled` (coordinator/away_jobs.py); a walled job's network is `--internal`, its one way
+      out mulebox's egress proxy (worker/walled.py, egress_proxy.py), public IPv4 only; Apple
+      and compose jobs from away refused at submit. Seen on the node's real Docker with the
+      worker's own script: PyPI and git over HTTPS out, router and node refused, no direct route.
+      Seen 2026-12-08 (1.79.1) through the real relay on the deployed node, with M27.9's run: a
+      job from away walled, the router and the node refused by the proxy and directly. Compose jobs from away, staged (the
+      user's choice 2026-12-08, after Sol's and Fable's reviews; design.md, Remote jobs): 1. an
+      isolated compose job reads nothing of the node outside it (done 1.78.1); 2. walled service
+      networks (internal, no node address, the proxy for services, `NO_PROXY` with every service
+      name, registry hosts checked as public before a pull) and a per-project permission "compose
+      from away", off by default, confirmed once with a 2FA code, removed with none; projects
+      without `build:` then run from away; 3. a walled BuildKit builder (rootless, on the job's
+      internal network, its only way out the proxy), then `build:` projects too. Done when, for
+      compose: a Laravel-style project (its own Dockerfile with apt and composer, a database)
+      passes from away, and from a service the router and the node are refused.
+      Stage 2 built 2026-12-09 (1.94.0), with tests: the permission per device and project in the
+      gateway (`mulebox remote projects --compose-on`, one code; off with none), compose jobs
+      from away then walled on workers offering `walled-compose` (compose_walled.py).
+      Seen 2026-12-09 (1.95.0) on the real node with real Docker, the walls asked for from home
+      (`needs: [isolated, walled, walled-compose]`): the job reached its service by name directly
+      and PyPI through the proxy; the router and the node refused directly and by the proxy; the
+      service itself could not reach the router; nothing left behind. Seen 2026-12-20 (1.150.5)
+      through the real relay with the owner's permission (one code): a compose project's job
+      reached its service by name and PyPI through the proxy; from the service the router and
+      the node refused directly and by the proxy, each refusal in the job's log. Open: stage 3.
+      Stage 3 tried on the node 2026-12-21 (design.md, Compose from away, stage 3, reviewed by
+      Astra): BuildKit's rootless image on a walled network, RUN lines out only through the proxy,
+      the router and the node refused; it needs an AppArmor rule on Ubuntu 24.04, which the owner
+      installed with one sudo line. Built 2026-12-21 (1.162.0), with tests: walled_build.py and
+      builder_options.py (mulebox's own seccomp profile, no capability but SETUID and SETGID),
+      build_context.py (links never followed), build_archive.py (the image checked before
+      `docker load`), builder_probe.py (`walled-build` offered once a real build passed),
+      apparmor_rule.py with the line in `mulebox setup` and the script of `remote setup`, a line in
+      `doctor`; walled networks keep nothing of a project's `enable_ipv6`, `ipam` or
+      `driver_opts` (Astra's review).
+      Seen 2026-12-21 (1.162.0) through the real relay with the owner's three codes: a
+      Laravel-style project (its own Dockerfile with apt and composer, a Postgres service) passed
+      from away in 3m 11s, built in its walled builder; apt and composer reached the internet
+      through the proxy, the router and the node were refused from a RUN line, each refusal in the
+      job's log; its service reached the database by name; no builder, image, container or volume
+      left after. Done 2026-12-21 (1.162.1).
+
 - [x] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
       may not upgrade a node (`upgrade` and setup are the owner's, over ssh at home). A paired device
       asks, with one 2FA code, for the node to upgrade to a version; the relay carries only that

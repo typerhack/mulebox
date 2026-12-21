@@ -4171,7 +4171,9 @@ answer from 8.8.8.8 and no IPv6 way out; the image came back with `docker load` 
   registry whose name answers otherwise a second time could make the node's engine ask a LAN
   address for an image; pulling those through the builder too is a later step (parking lot).
 
-Done when, for stage 3: a Laravel-style project (its own Dockerfile with apt and composer, a
+Seen 2026-12-21 (1.162.0) through the real relay: a Laravel-style project passed from away in
+3m 11s, apt and composer through the proxy, the router and the node refused from a RUN line, and
+nothing of the builder left after. Done when, for stage 3, as it was: a Laravel-style project (its own Dockerfile with apt and composer, a
 database) passes from away through the real relay, its RUN lines reaching packages through the
 proxy and refused the router and the node, a malformed archive refused in the tests, and nothing
 of the builder left after.

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.1 - 2026-12-21 - patch
+- M27.8 done: a Laravel-style compose project with its own Dockerfile (apt, composer) and a database passed from away through the real relay, built in its walled builder; its RUN lines reached the internet through the proxy and were refused the router and the node; nothing of the builder left after; moved to phases-done.md
+
 ## 1.162.0 - 2026-12-21 - minor
 - M27.8 stage 3: a compose service with `build:`, sent from away, is built in a builder of the job's own on its walled network (BuildKit rootless, pinned by digest), its RUN lines out only through the egress proxy, never in the node's engine (worker/walled_build.py, builder_options.py)
 - the builder's sandbox: mulebox's own seccomp profile in place of Docker's (builder_seccomp.json), `systempaths=unconfined`, every capability dropped but SETUID and SETGID, and on a kernel that restricts user namespaces the AppArmor rule `mulebox-builder` (common/apparmor_rule.py), installed by `mulebox remote setup`'s script or the line `mulebox setup` prints (client/builder_rule.py)
