@@ -16,7 +16,9 @@ first (tools/mac_try.py), and signing needs a Mac with an Apple chip and Rosetta
    GitHub's own machines built it. The plain binaries' SHA-256 are read from that statement: the
    manifest names the plain binaries, as the node's upgrader never unpacks anything.
    Each macOS binary is downloaded, matched against that digest, and run with `--version`.
-4. The manifest is written (`mulebox-<version>-manifest.json`), signed with
+4. The wheel and the lock of its dependencies get entries of program `mulebox`
+   (tools/sign_wheel.py), from PyPI's and GitHub's digests and release.yml's attestation.
+5. The manifest is written (`mulebox-<version>-manifest.json`), signed with
    `mulebox-release sign`, checked with `mulebox-release verify` (the keys compiled in), and both
    files are put on the release. A release that has a manifest already is never changed.
 """
@@ -34,6 +36,7 @@ import tempfile
 from pathlib import Path
 
 import mac_try
+import sign_wheel
 
 REPO = "typerhack/mulebox"
 WORKFLOW = "binaries.yml"
@@ -126,18 +129,21 @@ def _download(tag: str, file: str, into: Path) -> None:
     _run("gh", "release", "download", tag, "--repo", REPO, "--pattern", file, "--dir", into)
 
 
-def verify_args(bundle: Path, tag: str, commit: str, digest: str) -> list[str]:
-    """`sigstore verify github`, pinned to this repository, binaries.yml, the tag and commit."""
+def verify_args(bundle: Path, tag: str, commit: str, digest: str,
+                workflow: str = WORKFLOW) -> list[str]:
+    """`sigstore verify github`, pinned to this repository, `workflow`, the tag and commit."""
     return ["sigstore", "verify", "github", "--bundle", str(bundle), "--repository", REPO,
             "--ref", f"refs/tags/{tag}", "--sha", commit, "--trigger", "push",
             "--cert-identity",
-            f"https://github.com/{REPO}/.github/workflows/{WORKFLOW}@refs/tags/{tag}",
+            f"https://github.com/{REPO}/.github/workflows/{workflow}@refs/tags/{tag}",
             f"sha256:{digest}"]
 
 
-def checked(tag: str, commit: str, digest: str, work: Path) -> tuple[dict, int]:
-    """The statement of an attestation of `digest` that sigstore accepts for this tag and
-    commit, and the bytes fetched. A tag pushed again can have several; any other is refused."""
+def checked(tag: str, commit: str, digest: str, work: Path,
+            workflow: str = WORKFLOW) -> tuple[dict, int]:
+    """The statement of an attestation of `digest` by `workflow` that sigstore accepts for this
+    tag and commit, and the bytes fetched. A tag pushed again can have several; any other is
+    refused."""
     try:
         raw = _run("gh", "api", f"repos/{REPO}/attestations/sha256:{digest}")
     except SystemExit as error:
@@ -148,12 +154,12 @@ def checked(tag: str, commit: str, digest: str, work: Path) -> tuple[dict, int]:
     for i, entry in enumerate(json.loads(raw)["attestations"]):
         path = work / f"{digest}-{i}.json"
         path.write_text(json.dumps(entry["bundle"]))
-        done = subprocess.run(verify_args(path, tag, commit, digest), capture_output=True,
-                              text=True)
+        done = subprocess.run(verify_args(path, tag, commit, digest, workflow),
+                              capture_output=True, text=True)
         if done.returncode == 0:
             return statement(entry["bundle"]), len(raw)
         refused += done.stderr.strip().splitlines()[-2:]
-    raise SystemExit(f"no attestation of {digest} by {WORKFLOW} at {tag} ({commit}): "
+    raise SystemExit(f"no attestation of {digest} by {workflow} at {tag} ({commit}): "
                      f"{' '.join(refused) or 'none on GitHub'}")
 
 
@@ -172,9 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     _run("git", "tag", "-v", args.tag, cwd=ROOT)
     commit = _run("git", "rev-list", "-n", "1", args.tag, cwd=ROOT)
     name = f"mulebox-{version}-manifest.json"
-    names = json.loads(_run("gh", "release", "view", args.tag, "--repo", REPO, "--json",
-                            "assets"))["assets"]
-    if any(a["name"] == name for a in names):
+    assets = json.loads(_run("gh", "api", f"repos/{REPO}/releases/tags/{args.tag}"))["assets"]
+    if any(a["name"] == name for a in assets):
         raise SystemExit(f"{args.tag} has a manifest already; a release is never changed")
     _run("cargo", "build", "-q", "--release", "--locked", "-p", "mulebox-release", "--bin",
          "mulebox-release", cwd=ROOT)
@@ -200,13 +205,22 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"checked {target}, and ran each of its binaries here", file=sys.stderr)
             else:
                 print(f"checked {target}", file=sys.stderr)
+        lock = subprocess.run(["git", "show", f"{args.tag}:{sign_wheel.LOCK}"], cwd=ROOT,
+                              capture_output=True, check=True).stdout
+        try:
+            files += sign_wheel.entries(
+                args.tag, commit, assets, lock,
+                lambda tag, sha, digest: checked(tag, sha, digest, work, sign_wheel.WORKFLOW)[0])
+        except ValueError as error:
+            raise SystemExit(f"{args.tag}: {error}") from None
+        print("checked the wheel and the lock of its dependencies", file=sys.stderr)
         out = work / name
         out.write_bytes(manifest(version, commit, files))
         _run(tool, "sign", "--key", args.key, out)
         sig = out.with_name(out.name + ".sig")
         print(_run(tool, "verify", out, sig), file=sys.stderr)
         _run("gh", "release", "upload", args.tag, out, sig, "--repo", REPO)
-    print(f"{args.tag}: {name} and its signature are on the release ({len(files)} binaries, "
+    print(f"{args.tag}: {name} and its signature are on the release ({len(files)} files, "
           f"{fetched // 1024} KB fetched: checksums, attestations and the Mac binaries)")
     return 0
 

@@ -559,6 +559,13 @@ from the skill alone.
       manifest, at home too; a jump across a store change goes ahead, the store copied first so a
       failed trial always comes back working (a node away cannot be reached if left broken).
       Done when, also: a failed trial across a store change comes back with its store.
+      Step 1 built 2026-12-21 (1.156.0), with tests: the wheel attested and put on the GitHub
+      release (release.yml's attest and github jobs); the manifest's `mulebox` entries, the wheel
+      and the dependency lock (tools/sign_wheel.py); every dependency hash-locked
+      (mulebox/machine/requirements.lock, tools/lock_deps.sh) and installed with
+      `--require-hashes` at home too. Open: seen on a real release, then steps 2 to 6 (the store
+      copied for the trial, mulebox-link on every node, the row and the node's fetch, the
+      gateway's request, the CLI and skill) and the done-when.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

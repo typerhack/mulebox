@@ -8,7 +8,7 @@
 # the ~/.mulebox/venv link, so a power cut at any moment leaves a whole mulebox (docs/design.md,
 # Sudden power loss). Never uses sudo. The one directory it deletes is an old venv of its own,
 # past the one in use and the one before it; otherwise only exact, known temp files are removed. node.toml.example must sit
-# and venv.sh must sit next to this script (`mulebox setup` sends them). The services (systemd units or launchd agents)
+# and venv.sh must sit next to this script (`mulebox setup` sends them, and requirements.lock). The services (systemd units or launchd agents)
 # are mulebox's own: `mulebox service install` writes and starts them (mulebox/services/).
 # venv.sh, beside this file, holds the venv steps.
 # Runs on the bash a Mac has (3.2), so nothing newer than that is used.
@@ -260,7 +260,7 @@ main() {
     [ -d "$MB_HOME" ] || mkdir -m 750 "$MB_HOME"
     mkdir -p "$MB_TMP"
     new_venv
-    install_wheel "$wheel"
+    install_wheel "$wheel" "$SCRIPT_DIR/requirements.lock"
     swap_venv
     prune_venvs
     write_node_config

@@ -158,7 +158,9 @@ def test_the_rust_tests_read_what_this_writes():
     assert fixture.read_bytes() == sign_release.manifest("1.76.0", "a" * 40, [
         ("mulebox-gateway", "x86_64-unknown-linux-musl", hashlib.sha256(b"gateway").hexdigest()),
         ("mulebox-gateway-upgrade", "x86_64-unknown-linux-musl",
-         hashlib.sha256(b"upgrader").hexdigest())])
+         hashlib.sha256(b"upgrader").hexdigest()),
+        ("mulebox", "py3-none-any", hashlib.sha256(b"wheel").hexdigest()),
+        ("mulebox", "requirements", hashlib.sha256(b"lock").hexdigest())])
 
 
 def test_the_targets_are_the_ones_binaries_yml_builds():

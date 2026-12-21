@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.156.0 - 2026-12-21 - minor
+- M27.20 step 1, the release side: every Python dependency of mulebox pinned with the SHA-256 of each of its files (mulebox/machine/requirements.lock, made by tools/lock_deps.sh), in the wheel and sent beside install.sh; a node's installer takes no other file (`pip --require-hashes`, venv.sh), at home too, and an older bundle with no lock installs as before
+- release.yml attests the wheel and puts it on the GitHub release of the tag, from jobs that run nothing of the repository; binaries.yml finds a release release.yml made first
+- tools/sign_release.py adds program `mulebox` to the signed manifest (tools/sign_wheel.py): the wheel, its digest from PyPI matched with GitHub's and named in release.yml's attestation (sigstore, pinned as for the binaries), and the lock, every file of it one PyPI has; same format 1, read by the upgraders already on nodes (the shared fixture holds both entries); docs/releasing.md, design.md
+
 ## 1.155.2 - 2026-12-21 - patch
 - M27.20 design note (design.md, Upgrading the node from away): a device asks with one code, the node fetches the signed release from GitHub itself and checks it with its own mulebox-link, every Python dependency hash-locked in the signed manifest (at home too), forward only, a store copied before a jump so a failed trial always comes back, a device read bound to who asked; reviewed by Astra, decided by the owner (phases.md)
 

@@ -124,6 +124,10 @@ Only after the user has said to release.
    [PyPI](https://pypi.org/project/mulebox/). There is no token: PyPI trusts the workflow
    through trusted publishing, set on PyPI for `typerhack/mulebox`, `release.yml` and the
    repository environment `pypi`, and only the publish job may ask for that identity.
+   Its attest job has GitHub sign a record of how the wheel was built, and its github job puts
+   the same wheel on the GitHub release of the tag (making the release if binaries.yml has not
+   yet): a node upgraded from away fetches it only from there (design.md, Upgrading the node
+   from away). Neither checks out or runs anything of the repository.
    The same tag starts [.github/workflows/binaries.yml](../.github/workflows/binaries.yml),
    which builds the Rust binaries for Linux (static, musl) and macOS on x86 and ARM, all on Linux
    machines, so a release never waits for GitHub's Macs (the owner's decision, 2026-12-19): the
@@ -211,6 +215,19 @@ machines built it. It writes `mulebox-<version>-manifest.json` with the SHA-256 
 binary, read from that statement, signs it with `mulebox-release sign` (Ed25519), checks the
 signature with the keys compiled into the programs, and puts the manifest and its `.sig` on the
 release. A release that has a manifest is never changed.
+
+The manifest also names mulebox itself, as program `mulebox` (`tools/sign_wheel.py`): target
+`py3-none-any`, the wheel, and target `requirements`, `mulebox/machine/requirements.lock` at the
+tag. The wheel's SHA-256 comes from PyPI, must be GitHub's own digest of the wheel on the release,
+and must be named in release.yml's attestation, checked by sigstore pinned to this repository,
+release.yml, the tag and its commit. Every file the lock names must be one PyPI gives for that
+pin. Nothing is downloaded for it but PyPI's JSON. So the release must have the wheel on it before
+it is signed: release.yml's github job puts it there.
+
+The lock pins every Python dependency of mulebox with the SHA-256 of each of its files, for every
+system a node may have; a node's installer takes no other file (`pip --require-hashes`, venv.sh).
+After any change to pyproject.toml's dependencies, run `tools/lock_deps.sh` (it needs `uv`);
+tests/install/test_requirements_lock.py fails until the lock pins what pyproject.toml does.
 
 Two keys are compiled in (`crates/mulebox-release/src/keys.rs`), made with `mulebox-release
 keygen --out <file>`: `main`, in `~/.config/mulebox-release/main.key` on the signing machine,

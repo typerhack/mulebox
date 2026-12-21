@@ -53,7 +53,7 @@ include = ["mulebox*"]
 [tool.setuptools.package-data]
 "mulebox.dashboard" = ["app/*", "app/assets/*", "app/fonts/*", "app/icons/*"]
 "mulebox.client" = ["skill/SKILL.md"]
-"mulebox.machine" = ["install.sh", "venv.sh", "*.example", "systemd/*"]
+"mulebox.machine" = ["install.sh", "venv.sh", "requirements.lock", "*.example", "systemd/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

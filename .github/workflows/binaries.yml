@@ -247,7 +247,8 @@ jobs:
         run: |
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-                 --title "mulebox ${TAG#v}" --notes-file notes/notes.md
+                 --title "mulebox ${TAG#v}" --notes-file notes/notes.md \
+            || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null  # release.yml made it
           # The text, unlike the files, follows the notes job: a release made before has it too.
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes/notes.md
           have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')

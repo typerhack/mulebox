@@ -153,6 +153,13 @@ fn a_manifest_as_tools_sign_release_writes_it_is_read() {
     assert_eq!(m.version, "1.76.0");
     let entry = m.entry("mulebox-gateway", TARGET).unwrap();
     assert_eq!(entry.sha256, sha256_hex(b"gateway"));
+    // The wheel and its dependency lock (M27.20): read by upgraders already on nodes.
+    let wheel = m.entry("mulebox", "py3-none-any").unwrap();
+    assert_eq!(wheel.sha256, sha256_hex(b"wheel"));
+    assert_eq!(
+        m.entry("mulebox", "requirements").unwrap().sha256,
+        sha256_hex(b"lock")
+    );
 }
 
 #[test]

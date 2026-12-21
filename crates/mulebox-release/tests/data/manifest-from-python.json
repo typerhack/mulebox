@@ -5,6 +5,16 @@
  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
  "files": [
   {
+   "program": "mulebox",
+   "target": "py3-none-any",
+   "sha256": "ba59926159d2aa256eb8739b8da7e2b574b960e1202c6d624cbe981cef996c91"
+  },
+  {
+   "program": "mulebox",
+   "target": "requirements",
+   "sha256": "0c030586945fe504b604ecc2e875c38ede400cd5cd73da9730302162e6b02c6f"
+  },
+  {
    "program": "mulebox-gateway",
    "target": "x86_64-unknown-linux-musl",
    "sha256": "4ea5ee68fea05586106890ded5733820bb77d919cda27bc4b8139b7cd33b8889"

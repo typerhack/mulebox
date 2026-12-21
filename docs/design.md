@@ -4592,11 +4592,15 @@ goes ahead with the store kept so the trial can always go back.
 - **What proves it.** The signed manifest (Upgrading the gateway with no password) gets entries
   for program `mulebox`: the wheel (`py3-none-any`) and a hash-locked list of every Python
   dependency (`requirements`), each with its SHA-256. Same format 1, as entries were always
-  program, target and digest. sign_release.py takes the wheel's digest from PyPI's attestation
-  (PEP 740, from trusted publishing, checked with sigstore pinned to this repository, release.yml,
-  the tag and its commit), checks the GitHub asset is the same bytes, and writes the lock (every
-  wheel of every dependency for the node's systems, with its hash, from PyPI's own digests). A
-  manifest with no `mulebox` entries (any release before this one) is refused from away.
+  program, target and digest, so the upgraders already on nodes read it. Built 1.156.0
+  (tools/sign_wheel.py): the wheel's digest from PyPI, which must be GitHub's own digest of the
+  wheel on the release and be named in release.yml's attestation, checked with sigstore pinned
+  to this repository, release.yml, the tag and its commit, as the binaries' are (in place of
+  PyPI's PEP 740 attestation, which needs a second verifier and proves the same workflow). The
+  lock is `mulebox/machine/requirements.lock`, in git and in the wheel (`tools/lock_deps.sh`,
+  uv's universal resolution with every file's hash): reviewed with the change that makes it,
+  tested in CI, and checked at signing to name only files PyPI has. A manifest with no `mulebox`
+  entries (any release before 1.156.0) is refused from away.
 - **In what order it is checked.** The manifest's signature, with the node's installed
   `mulebox-link verify-release` (keys compiled in), never a downloaded program; then that the
   requested version, the manifest's version and tag, and the wheel's own version are one; then
@@ -4606,7 +4610,8 @@ goes ahead with the store kept so the trial can always go back.
   installs `mulebox-link` on every node from now on, so a worker-only node checks too.
 - **Its dependencies too.** venv.sh installs with `--require-hashes` from the signed lock, so pip
   takes no file the owner did not sign; the dependencies themselves still come from PyPI's file
-  host, checked by hash. The same lock is used at home too, closing the same gap there.
+  host, checked by hash. The same lock is used at home too, closing the same gap there (built
+  1.156.0: setup sends it beside install.sh; an older bundle with none installs as before).
 - **Forward only.** Under the node's upgrade lock, just before the install: the version must be
   newer than the one running, as numbers (the same answers "already", older is refused,
   `upgrade.not_newer`). A downgrade stays the owner's, at home.

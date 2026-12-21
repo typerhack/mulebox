@@ -104,7 +104,7 @@ def _pack(folder: Path, rust: dict[str, bytes] | None = None) -> tuple[Path, str
     bundle = folder / "bundle.tar.gz"
     with tarfile.open(bundle, "w:gz") as tar:
         tar.add(built, built.name)
-        for name in ("install.sh", "venv.sh", "node.toml.example"):
+        for name in ("install.sh", "venv.sh", "requirements.lock", "node.toml.example"):
             tar.add(str(machine / name), name)
         for name, body in (rust or {}).items():
             file = folder / f"rust-{name}"

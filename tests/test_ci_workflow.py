@@ -157,7 +157,24 @@ def test_a_release_runs_on_tags_alone_and_only_its_publish_job_can_prove_who_it_
     assert all("run" not in step and "checkout" not in step["uses"] for step in publish["steps"])
     assert publish["steps"][-1]["uses"].startswith("pypa/gh-action-pypi-publish@")
     assert publish["steps"][-1]["with"] == {"skip-existing": True}  # a tag pushed again passes
-    assert not [step for step in steps(workflow) if "GH_TOKEN" in step.get("env", {})]
+    tokens = [name for name, job in workflow["jobs"].items()
+              for step in job["steps"] if "GH_TOKEN" in step.get("env", {})]
+    assert tokens == ["github"]  # only the job that puts the wheel on the release
+
+
+def test_the_wheel_is_attested_and_put_on_the_release_by_jobs_that_run_no_repository_code():
+    jobs = load(REPO / ".github" / "workflows" / "release.yml")["jobs"]
+    attest, github = jobs["attest"], jobs["github"]
+    assert attest["permissions"] == {"contents": "read", "id-token": "write",
+                                     "attestations": "write"}
+    assert attest["steps"][-1]["uses"].startswith("actions/attest-build-provenance@")
+    assert attest["steps"][-1]["with"] == {"subject-path": "dist/*.whl"}
+    assert github["permissions"] == {"contents": "write"} and set(github["needs"]) == {"attest", "publish"}
+    for job in (attest, github):
+        assert not [s for s in job["steps"] if "checkout" in s.get("uses", "")]
+        assert job["steps"][0]["uses"].startswith("actions/download-artifact@")
+    upload = github["steps"][-1]["run"]
+    assert "gh release upload" in upload and "grep -qxF" in upload  # never replaces a file
 
 
 def test_a_release_checks_its_tag_and_that_the_wheel_holds_the_dashboard():

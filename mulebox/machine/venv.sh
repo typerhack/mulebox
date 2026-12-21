@@ -46,11 +46,18 @@ new_venv() {
     "$NEW_VENV/bin/python" -m pip --version >/dev/null 2>&1 || venv_hint
 }
 
+# Install the wheel $1. With a hash-locked list of its dependencies, $2 (requirements.lock, sent
+# beside this file since 1.156.0, its digest in the signed manifest: design.md, Upgrading the node
+# from away), pip takes no file whose SHA-256 the list does not name; without one, as before.
 install_wheel() {
     local pip=("$NEW_VENV/bin/python" -m pip --disable-pip-version-check -q)
     # Dependencies first, then force the wheel itself so a rerun with the same version
     # still replaces the files (and writes the entry point for this venv's location).
-    "${pip[@]}" install "$1"
+    if [ -n "${2:-}" ] && [ -f "$2" ]; then
+        "${pip[@]}" install --require-hashes --no-deps -r "$2"
+    else
+        "${pip[@]}" install "$1"
+    fi
     "${pip[@]}" install --no-deps --force-reinstall "$1"
 }
 
