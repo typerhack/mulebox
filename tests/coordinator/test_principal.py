@@ -71,6 +71,12 @@ def test_a_worker_may_not_download_a_job_still_in_line(store, staging):
                             caller=BUILD_2) == 4
 
 
+def test_a_worker_may_not_ask_for_an_upgrade_to_a_release(store, staging):
+    body = {"action": "release", "worker": "build-2", "version": "9.9.9"}
+    assert refused(call(store, staging, request("upgrade", **body), BUILD_2))
+    assert not refused(call(store, staging, request("upgrade", **body), OWNER))
+
+
 def test_a_worker_may_not_answer_another_nodes_order(store, staging):
     with store.write() as conn:
         conn.execute("INSERT INTO project_orders (order_id, grp, worker, body, created_at) "

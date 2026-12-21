@@ -4586,6 +4586,13 @@ goes ahead with the store kept so the trial can always go back.
   first's id). The target node's worker sees the row in its claim loop and starts the waiter for
   it, detached as `upgrade-queue` does; a worker or coordinator restart finds the row again. The
   waiter keeps the row's lease while it fetches, and the row holds no slot until its turn.
+  Built 1.159.0: `upgrade` action `release` (coordinator/upgrade_release.py; argv `["upgrade",
+  <version>, "release"]`), handed out as `release_upgrades` with claims and heartbeats, the
+  waiter `mulebox upgrade-fetch` (worker/upgrade_fetch.py, release_order.py) fetching and
+  checking in release_fetch.py, marked as the row's `prepare` step, kept with `renew`, then
+  upgrade_wait.proceed as any queued upgrade; a fetch or check that fails ends the row failed
+  before its turn, with its error code in the log. The owner may ask for it today; the device's
+  fingerprint and the gateway's request come with step 5.
 - **What the node fetches, from where.** Only the release of that exact tag on GitHub, over https;
   redirects followed only to GitHub's own asset hosts; each file capped in size (the manifest 64
   KB, an archive 64 MB, the wheel 32 MB) and the whole fetch in time (10 minutes); staging removed

@@ -145,6 +145,13 @@ def _wait(args: argparse.Namespace) -> int:
     _, link, paths = open_node()
     bundle = Path(args.bundle)
     lock = upgrade_left.hold(bundle, job_id)  # let go as this process ends, however it ends
+    return proceed(link, job_id, bundle, paths, lock)
+
+
+def proceed(link: Any, job_id: str, bundle: Path, paths: NodePaths, lock: Any,
+            before_install: Any = None) -> int:
+    """The bundle's turn, install, steps after the trial and report, `lock` held throughout;
+    `before_install()`, a reason or None, is asked once the turn came (upgrade_fetch.py)."""
     if not wait_turn(link, job_id):
         safepath.remove_tree(bundle, paths.roots)
         lock.close()
@@ -154,7 +161,12 @@ def _wait(args: argparse.Namespace) -> int:
     book = upgrade_steps.StepLog(bundle)
     send = lambda: _send_steps(link, job_id, book)  # noqa: E731
     held = (lock.fileno(),)  # the installer and the programs hold the lock too
-    passed = _install(bundle, log, send, book, held)
+    why = before_install() if before_install is not None else None
+    if why:
+        log.write_text(f"mulebox: {why}\n")
+        passed = False
+    else:
+        passed = _install(bundle, log, send, book, held)
     upgrade_left.keep_result(bundle, passed)  # the trial's verdict, should this process stop
     if passed:
         _step(book, send, GATEWAY, lambda: _gateway(bundle, log), upgrade_gateway.wanted(bundle))

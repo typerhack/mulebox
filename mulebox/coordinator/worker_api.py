@@ -15,7 +15,7 @@ from mulebox.coordinator import kept as held
 from mulebox.coordinator import (ci_steps, files, health, image_sources, internet, leases,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
-                                 workers)
+                                 upgrade_release, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -50,6 +50,7 @@ def claim(req: Request) -> Message:
                    **health.hand_out(conn, worker, req.now),
                    **internet.reply_fields(conn, worker, req.now),
                    **project_orders.hand_out(conn, worker, req.now),
+                   **upgrade_release.hand_out(conn, worker, req.now),
                    **storage.reply_fields(conn, req.now),
                    **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
         pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}
@@ -110,7 +111,8 @@ def heartbeat(req: Request) -> Message:
                    # the supervisor reads no ask either: it would be taken and lost
                    **({} if job["kind"] == RUNNER_KIND
                       else {**health.hand_out(conn, job["worker"], req.now),
-                            **internet.reply_fields(conn, job["worker"], req.now)}),
+                            **internet.reply_fields(conn, job["worker"], req.now),
+                            **upgrade_release.hand_out(conn, job["worker"], req.now)}),
                    **storage.reply_fields(conn, req.now)}
         _activity(conn, req, job)
     return _status(req, job, **waiting)

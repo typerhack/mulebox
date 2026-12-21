@@ -157,6 +157,11 @@ it does not help. An error with no code:
 
 | Code | Exit | What it means | Fix | Who |
 | --- | --- | --- | --- | --- |
+| `upgrade.not_newer` | 4 | the node runs that version or a newer one, and an upgrade from away goes forward only | ask for a newer release; a downgrade is the owner's, at home with `mulebox setup` | you, then the user |
+| `upgrade.not_signed` | 4 | the release has no signed manifest yet | wait for the owner to sign the release, then ask once more; never ask in a loop | you, then the user |
+| `upgrade.fetch_failed` | 1 | the node could not download the release from GitHub | the message names the address and what the node got; ask again once the node reaches github.com | you |
+| `upgrade.check_failed` | 4 | a signature, version or digest of the release did not match | do not retry: it may be an attack; tell the owner, who checks the release on GitHub | you, then the user |
+| `upgrade.unsupported` | 4 | a part on the way is too old to upgrade from a release | upgrade the node once at home with `mulebox setup` | you |
 | `upgrade.store_copy` | 1 | the store could not be kept for an upgrade's trial, or put back after it | free disk on the node and upgrade again; the message says what was found | you |
 
 ## The worker

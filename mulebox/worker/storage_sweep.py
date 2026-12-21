@@ -70,6 +70,7 @@ class Storing(Clearing):
         self._take_orders(reply or {})
         if reply is None:
             return
+        self._take_release_upgrades(reply)
         state = self._store()
         state["sent"] = state["offered"]
         keeps = reply.get("storage_keeps")

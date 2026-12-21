@@ -19,7 +19,8 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import MessageType
 from mulebox.common.retire_feature import ACTION as RETIRE
-from mulebox.worker import project_work, retire
+from mulebox.common.upgrade_release_feature import REPLY_FIELD
+from mulebox.worker import project_work, release_order, retire, upgrade_left
 from mulebox.worker.link import LinkError, request
 
 LOG = get_logger("worker.orders")
@@ -109,6 +110,14 @@ class Ordering:
                 state["running"].pop(order_id, None)
             state["running"][order_id] = threading.Thread(target=work, daemon=True)
             state["running"][order_id].start()
+
+    def _take_release_upgrades(self, body: dict[str, Any]) -> None:
+        """An upgrade to a signed release handed out: its waiter started apart (M27.20)."""
+        if body.get(REPLY_FIELD):
+            if not hasattr(self, "_release_started"):
+                self._release_started: set[str] = set()
+            release_order.take(body, self.paths.staging / "upgrades", self._release_started,
+                               upgrade_left.installed_program())
 
     def _swept_order(self, order: dict[str, Any], order_id: str) -> None:
         code, output = self._sweep_order(order)  # storage_sweep.py

@@ -17,6 +17,9 @@ row with `job` "restart" and the services in its argv: it holds the machine the 
 waiter (services/restart_wait.py) restarts them in place of installing. `look` reads a row for the
 node that sent it, which may not ask `status` (principal.py).
 
+An upgrade to a signed release, which the node fetches itself (`release`, `renew`), is the same
+row too: upgrade_release.py (M27.20).
+
 A waiting upgrade can be cancelled, moved and paused like a job. A waiter that stops asking
 (the machine rebooted, the unit was stopped) lets its row go after TURN_LEASE_S, and one that
 dies mid-install after INSTALL_LEASE_S, so a lost upgrade never holds a machine for good.
@@ -31,7 +34,7 @@ from mulebox.common import systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.common.status import UPGRADE_STEPS
-from mulebox.coordinator import line, line_moves, queue, steps, workers
+from mulebox.coordinator import line, line_moves, queue, steps, upgrade_release, workers
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -191,7 +194,9 @@ def _done(req: Request) -> dict[str, Any]:
         job = _require(conn, req)
         if job["state"] == JobState.FINISHED and job["outcome"] == outcome:
             return status_body(job)  # said again after a reply lost in a restart
-        if job["state"] not in ACTIVE_STATES:
+        fetch_failed = (job["state"] == JobState.QUEUED and outcome == Outcome.FAILED
+                        and upgrade_release.is_release(job))  # before its turn (M27.20)
+        if job["state"] not in ACTIVE_STATES and not fetch_failed:
             raise Conflict(f"upgrade {job['job_id']} is {job['state']}, not installing")
         if text:  # before the ending, so a log is never lost to a restart in between; once
             req.staging.append_log(job["job_id"], 0, text.encode())  # (offset 0: said again, kept)
@@ -234,7 +239,16 @@ def expire(conn: sqlite3.Connection, now: float) -> list[str]:
     return [job["job_id"] for job in gone]
 
 
-_ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done, "step": _step}
+def _release(req: Request) -> dict[str, Any]:
+    return upgrade_release.create(req, pending, what, UPGRADE_KIND)
+
+
+def _renew(req: Request) -> dict[str, Any]:
+    return status_body(upgrade_release.renew(req, _require, TURN_LEASE_S))
+
+
+_ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done, "step": _step,
+            "release": _release, "renew": _renew}
 
 
 def upgrade(req: Request) -> Message:
@@ -242,7 +256,7 @@ def upgrade(req: Request) -> Message:
     if action not in _ACTIONS:
         raise BadRequest(f"field 'action' must be one of {', '.join(_ACTIONS)}")
     made = _ACTIONS[action](req)
-    if action == "queue":
+    if action in ("queue", "release"):
         said = {"restart": made["argv"][1:]} if made["job"] == RESTART_JOB else {}
         with req.store.read() as conn:  # `restart` said back: a coordinator before 1.85 drops it
             made = status_body(made, queue.position(conn, made, req.now), **said)

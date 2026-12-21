@@ -232,6 +232,8 @@ def _as_itself(store: Store, principal: Principal, msg: Message) -> None:
     said = msg.body.get("worker")
     if said is not None and said != principal.name:
         raise refused(principal, f"speak for worker {said!r}")
+    if msg.type is MessageType.UPGRADE and msg.body.get("action") == "release":
+        raise refused(principal, "ask for an upgrade to a release")  # the owner's (M27.20)
     if msg.type in _ABOUT_A_JOB or msg.type is MessageType.UPGRADE:
         check_job(store, principal, msg.body.get("job_id"))
     elif msg.type is MessageType.ORDER_DONE:

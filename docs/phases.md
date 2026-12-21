@@ -568,8 +568,11 @@ from the skill alone.
       (services/store_copy.py), a job lost to it said so (coordinator/went_back.py). Released 2026-12-21 as v1.157.0:
       the wheel on the GitHub release, the signed manifest naming it (GitHub's digest) and the
       lock (the tag's file's digest). Step 3 built 2026-12-21 (1.158.0): `mulebox-link` on every
-      node (client/setup_rust.py). Open: steps 4 to 6 (the row and the node's fetch, the
-      gateway's request, the CLI and skill) and the done-when.
+      node (client/setup_rust.py). Step 4 built 2026-12-21 (1.159.0), with tests: the release
+      row (coordinator/upgrade_release.py), the node's waiter fetching and checking the release
+      itself (worker/upgrade_fetch.py, release_fetch.py). Open: step 4 seen on the real node
+      (a release past the one it runs), steps 5 and 6 (the gateway's request with the code and
+      the device read, the CLI and skill) and the done-when.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

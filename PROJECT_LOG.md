@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.159.0 - 2026-12-21 - minor
+- M27.20 step 4, the node fetches a signed release itself: `upgrade` action `release` makes an upgrade row only for a node that announces `upgrade-release-v1` and runs an older mulebox, one per node, the owner's alone (a worker key is refused it); its row is handed to the node with claims and heartbeats (`release_upgrades`) and kept with `renew` while the node fetches (coordinator/upgrade_release.py)
+- the node's waiter `mulebox upgrade-fetch` (worker/upgrade_fetch.py, started by release_order.py) downloads only from the tag's GitHub release, redirects to GitHub's hosts only, each file capped; checks the manifest with its own mulebox-link, then the version, the wheel, its own version, the dependency lock and each gateway program against the signed digests (worker/release_fetch.py); builds the bundle a dev machine sends and goes on as a queued upgrade (upgrade_wait.proceed), forward only again just before the install; a failed fetch or check ends the row failed before its turn
+- error codes `upgrade.not_newer`, `upgrade.not_signed`, `upgrade.fetch_failed`, `upgrade.check_failed`, `upgrade.unsupported`; interfaces-m1.md, design.md
+
 ## 1.158.0 - 2026-12-21 - minor
 - M27.20 step 3: `mulebox setup` puts `mulebox-link` on every node, a worker alone and a Mac node too, beside the gateway, so a node checks a signed release with its own verifier before it upgrades from one (client/setup_rust.py; install.md, The binaries)
 - phases.md: v1.157.0 released and signed, its manifest naming the wheel and the dependency lock

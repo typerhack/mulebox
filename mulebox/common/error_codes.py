@@ -167,6 +167,19 @@ _ALL = (
          "path of its own was refused"),
     Code("service.failed", FAILED, "a mulebox service could not be installed or controlled",
          "`mulebox service status` and `mulebox service logs <name>` show why"),
+    Code("upgrade.not_newer", REFUSED, "the node runs that version or a newer one, and an "
+         "upgrade from away goes forward only", "ask for a newer release; a downgrade is the "
+         "owner's, at home with `mulebox setup`"),
+    Code("upgrade.not_signed", REFUSED, "the release has no signed manifest yet",
+         "wait for the owner to sign the release, then ask once more; never ask in a loop"),
+    Code("upgrade.fetch_failed", FAILED, "the node could not download the release from GitHub",
+         "the message names the address and what the node got; ask again once the node "
+         "reaches github.com"),
+    Code("upgrade.check_failed", REFUSED, "a signature, version or digest of the release did "
+         "not match", "do not retry: it may be an attack; tell the owner, who checks the release "
+         "on GitHub"),
+    Code("upgrade.unsupported", REFUSED, "a part on the way is too old to upgrade from a release",
+         "upgrade the node once at home with `mulebox setup`"),
     Code("upgrade.store_copy", FAILED, "the store could not be kept for an upgrade's trial, or "
          "put back after it", "free disk on the node and upgrade again; the message says what "
          "was found"),
