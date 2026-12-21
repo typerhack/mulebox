@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.155.2 - 2026-12-21 - patch
+- M27.20 design note (design.md, Upgrading the node from away): a device asks with one code, the node fetches the signed release from GitHub itself and checks it with its own mulebox-link, every Python dependency hash-locked in the signed manifest (at home too), forward only, a store copied before a jump so a failed trial always comes back, a device read bound to who asked; reviewed by Astra, decided by the owner (phases.md)
+
 ## 1.155.1 - 2026-12-21 - patch
 - the Remote access page's audit log names each request from away in words ("Sent a job for `example-app`", "Read the queue", "Fetched part of a job's files") in place of the gateway's stream name `rpc` or `rpc-download-resume` (web/src/lib/remoteAudit.ts)
 

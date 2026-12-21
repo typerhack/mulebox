@@ -504,7 +504,8 @@ from the skill alone.
       newest first, in pages), `compose` in its device rows, what each device holds in
       status.json; the Audit log tab, the limits and a device's projects and compose permission
       changed from the page with the owner's code where the gateway asks one, "following a log"
-      in Active now. Away mode is turned on only from a dev machine (`mulebox away on`), as it
+      in Active now. The audit log names each request in words, not `rpc` (1.155.1), seen on
+      the deployed dashboard. Away mode is turned on only from a dev machine (`mulebox away on`), as it
       switches the relay on the VPS too, which the node cannot reach. Open: the done-when on
       the deployed dashboard.
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
@@ -539,11 +540,11 @@ from the skill alone.
 - [x] M27.17 The gateway upgrades with no password (2026-12-07, 1.76.2)
 - [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
-- [ ] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
+- [~] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
       may not upgrade a node (`upgrade` and setup are the owner's, over ssh at home). A paired device
       asks, with one 2FA code, for the node to upgrade to a version; the relay carries only that
-      request and the answers, never a file. The node fetches the release itself (PyPI and the
-      GitHub release), installs only one whose manifest the owner signed and never one older than
+      request and the answers, never a file. The node fetches the release itself (the GitHub
+      release), installs only one whose manifest the owner signed and never one older than
       it runs, upgrades when idle as `setup --when-idle` does (programs and the gateway included),
       keeps the 60 s trial that puts the version before back, and reports each step and the end
       through the tracked upgrade of M32, which the device follows (`mulebox remote upgrade
@@ -552,6 +553,12 @@ from the skill alone.
       not come back). Done when: from a network away from home, through the real relay, the node
       upgrades to a signed release, the device sees each step and "upgraded", a downgrade or an
       unsigned version is refused, and a trial that fails leaves the version before running.
+      Design note 2026-12-21 (1.155.2): design.md, Upgrading the node from away, with Astra's
+      review folded in. Decided by the owner: GitHub only (a dev machine installed from PyPI is
+      fine, the node never installs from there); every Python dependency hash-locked in the signed
+      manifest, at home too; a jump across a store change goes ahead, the store copied first so a
+      failed trial always comes back working (a node away cannot be reached if left broken).
+      Done when, also: a failed trial across a store change comes back with its store.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

@@ -4556,11 +4556,104 @@ again at home), `remote.code_needed`, `remote.code_wrong`, `remote.not_allowed` 
 message and that it is LAN-only), `remote.project_not_allowed`, `relay.unreachable`,
 `relay.refused`.
 
+### Upgrading the node from away (M27.20, design note 2026-12-21)
+
+Today an upgrade is the owner's, over ssh at home: the dev machine builds the bundle and sends it.
+From away, a paired device asks the node to upgrade to a released version, with one 2FA code, and
+the node does the rest itself. The relay carries the request and the answers, never a file; the
+device never sends code to run. Reviewed by Astra (2026-12-21); its twelve points are folded in.
+Decided by the owner the same day: GitHub only, the dependency lock at home too, and a big jump
+goes ahead with the store kept so the trial can always go back.
+
+- **The request.** `mulebox remote upgrade <version> --code -` (`--detach` to not follow,
+  `--follow <id>` to come back to one, `--node` below). A device message `upgrade` with action
+  `release` and exactly two fields, the version (canonical `MAJOR.MINOR.PATCH`) and the node; any
+  other field refuses. The gateway checks the code itself (as for adding a project), binds what it
+  confirmed to the device, the node and the version, writes that in its audit log, and only then
+  passes the request on without the code. The remote entry (principal.py) allows a device
+  `upgrade` with action `release` and no other action; a LAN device key (M27.12) is refused it by
+  name, though its list starts from the device's. Before the code is taken, every hop must say it
+  can: the gateway, the coordinator and the target node announce `upgrade-release-v1` (Versions,
+  above), else the request is refused with what to upgrade once at home, and no code is spent.
+- **Delivered as a row.** The coordinator makes a durable upgrade row with `source: release`, the
+  version and the device's fingerprint, one waiting per node (a second asks answers with the
+  first's id). The target node's worker sees the row in its claim loop and starts the waiter for
+  it, detached as `upgrade-queue` does; a worker or coordinator restart finds the row again. The
+  waiter keeps the row's lease while it fetches, and the row holds no slot until its turn.
+- **What the node fetches, from where.** Only the release of that exact tag on GitHub, over https;
+  redirects followed only to GitHub's own asset hosts; each file capped in size (the manifest 64
+  KB, an archive 64 MB, the wheel 32 MB) and the whole fetch in time (10 minutes); staging removed
+  on any failure. The manifest and its signature, the wheel, and the gateway, its upgrader and
+  `mulebox-link` for the node's target. Nothing from PyPI: one host, the one the Rust parts
+  already come from. release.yml attaches the wheel it publishes to PyPI to the release. A dev
+  machine that installed mulebox from PyPI changes nothing: a node never installs from PyPI (setup
+  always puts the wheel in the node's own venv), and the release's wheel is the same bytes as
+  PyPI's, which signing checks.
+- **What proves it.** The signed manifest (Upgrading the gateway with no password) gets entries
+  for program `mulebox`: the wheel (`py3-none-any`) and a hash-locked list of every Python
+  dependency (`requirements`), each with its SHA-256. Same format 1, as entries were always
+  program, target and digest. sign_release.py takes the wheel's digest from PyPI's attestation
+  (PEP 740, from trusted publishing, checked with sigstore pinned to this repository, release.yml,
+  the tag and its commit), checks the GitHub asset is the same bytes, and writes the lock (every
+  wheel of every dependency for the node's systems, with its hash, from PyPI's own digests). A
+  manifest with no `mulebox` entries (any release before this one) is refused from away.
+- **In what order it is checked.** The manifest's signature, with the node's installed
+  `mulebox-link verify-release` (keys compiled in), never a downloaded program; then that the
+  requested version, the manifest's version and tag, and the wheel's own version are one; then
+  each file against its digest: the wheel before anything is read from it, an archive's `.sha256`
+  before it opens, its one plain file taken out with unpack_limits and checked against the
+  manifest before it is written, as client/upgrade_rust.py does on a dev machine. `mulebox setup`
+  installs `mulebox-link` on every node from now on, so a worker-only node checks too.
+- **Its dependencies too.** venv.sh installs with `--require-hashes` from the signed lock, so pip
+  takes no file the owner did not sign; the dependencies themselves still come from PyPI's file
+  host, checked by hash. The same lock is used at home too, closing the same gap there.
+- **Forward only.** Under the node's upgrade lock, just before the install: the version must be
+  newer than the one running, as numbers (the same answers "already", older is refused,
+  `upgrade.not_newer`). A downgrade stays the owner's, at home.
+- **Always a way back, even across a big jump.** From away nobody can reach the node if it is
+  left broken, so a failed trial must always bring the version before back working (the owner,
+  2026-12-21). A jump may cross a store change the running version cannot read (its floor,
+  `readable_from`, M23.7, rises). Then the installer copies the store first (SQLite's backup, with
+  the services stopped, beside the venv kept for the way back, its free disk checked first), and
+  going back puts that copy back with the version before. Jobs sent during the trial are not in
+  the copy: their senders get `job.unknown` with the reason ("the node went back to the version
+  before"), never a silent loss. Without such a store change nothing is copied, as today. The
+  copy goes once the trial passed. At home the same holds, as the installer is the same.
+- **The rights it needs.** None new. The fetch, the checks and the install run as the node's user
+  in the waiter, which builds the same bundle a dev machine sends (the installer's files from the
+  checked wheel, `mulebox.machine`) and goes on as `--when-idle` does: first in line, waiting for
+  running jobs, its steps reported (M32), the 60 s trial (M23.7), then the gateway through its
+  sudoers upgrader (M27.17). The gateway never fetches or installs anything.
+- **Following it from away.** A new device read, bound to the fingerprint that asked: the row's
+  steps, state and outcome only, never the installer's log or other jobs (M32's `look` also
+  returns running jobs, so it is not reused). The gateway's restart ends the session; the client
+  reconnects through the relay and reads on.
+- **No answer is not a failure.** The installer may take 25 minutes and the install lease is 30.
+  While the node is silent the client says so with the row's id and the last step heard, and past
+  the lease says the outcome is unknown, never failed, with `--follow <id>` to come back. A late
+  result reconciles a lease that ran out (M32 keeps the ending until the coordinator has it). A
+  power cut during the venv swap is the installer's own recovery (M23.12), not the waiter's.
+- **A failed gateway step.** mulebox has moved on, so the same version answers "already". With
+  `--repair`, the same version is allowed when the row's gateway step failed or was left out: only
+  the gateway step runs again, from the same signed release, its outcome said apart.
+- **Other nodes.** `--node <name>` upgrades a worker on the LAN the same way: its own waiter
+  fetches and checks for itself. One request, one node, one code.
+- **What a stolen device with a stolen phone can do:** install a newer genuine signed release,
+  which the owner would install anyway; each in the audit log with the device's name.
+- **Errors.** `upgrade.not_newer`, `upgrade.not_signed` (no manifest on
+  the release yet: the agent says to wait for the owner's signing, never retries in a loop),
+  `upgrade.fetch_failed` (the host and what the node got), `upgrade.check_failed` (a signature,
+  version or digest that does not match: never retried, said as a possible attack),
+  `upgrade.unsupported` (the hop that is too old).
+- **Tested beyond the happy path:** a missing attestation, a swapped asset on GitHub, a wheel
+  whose version is not the manifest's, a dependency file not in the lock, a cut download, an
+  older gateway or worker, a node that goes silent mid-install.
+
 ### Left out
 
 Hole punching (it makes a way into the home network and fails on filtered networks); the
-dashboard served from the VPS (a broken-into VPS could serve its own page); setup, upgrades and
-a shell from away; other people's workers. A phone app later must get its code from somewhere
+dashboard served from the VPS (a broken-into VPS could serve its own page); setup and a shell
+from away (upgrades from away: M27.20, above); other people's workers. A phone app later must get its code from somewhere
 other than the relay.
 
 ### Decided (the user, 2026-12-06: all seven as proposed)
