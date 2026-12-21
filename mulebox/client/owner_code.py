@@ -20,7 +20,7 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
-from mulebox.client.commands import UsageError
+from mulebox.client import code_arg
 from mulebox.client.remote import CoordinatorError
 
 NEEDED = frozenset({"boost.code_needed", "order.code_needed", "retire.code_needed"})
@@ -35,12 +35,7 @@ def add(parser: argparse.ArgumentParser, what: str) -> None:
 
 def given(args: argparse.Namespace) -> str | None:
     """The code from the command line or, for `-`, the first line of stdin."""
-    code = getattr(args, "code", None)
-    if code == "-":
-        code = sys.stdin.readline()
-        if not code.strip():
-            raise UsageError("--code - found no code on stdin")
-    return code.strip() if code else None
+    return code_arg.read(getattr(args, "code", None))
 
 
 def send(args: argparse.Namespace, call: Callable[[dict[str, Any]], dict[str, Any]],

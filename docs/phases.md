@@ -575,8 +575,9 @@ from the skill alone.
       the code, the audit log, passed on without it), the coordinator's `release_check` and
       `follow`, a device's row its key's alone (principal.py). Step 6 built 2026-12-21 (1.161.0),
       with tests: `mulebox remote upgrade <version> --code -` (client/remote_upgrade.py), the
-      skill (contract 52). Not built: `--repair`. Open: step 4 seen on the real node (a release
-      past the one it runs) and the done-when through the real relay.
+      skill (contract 52). Not built: `--repair`. Released 2026-12-21 as v1.161.0, the node and the gateway on it.
+      Open: step 4 seen on the real node (a release past the one it runs) and the done-when
+      through the real relay.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

@@ -673,6 +673,17 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 
 ## Remote access (from away)
 
+### `remote.code_wrong` right after `--code -`, with a code that was good
+- **Why**: before 1.161.1, only some commands read `--code -` from stdin; `mulebox away on`,
+  `remote pair`, `remote setup`, `remote projects` and `check --code` sent `-` itself as the code,
+  which the gateway counts as a wrong one (five lock codes for 15 minutes), and the good code
+  expired while it was retried.
+- **Confirm**: `mulebox --version` is below 1.161.1; the error came at once, before any prompt.
+- **Fix**: upgrade the dev machine (`uv tool install mulebox@latest --force`); since 1.161.1 every
+  `--code -` reads the first line of stdin (client/code_arg.py). Meanwhile give the code itself
+  (`--code 123456`), a fresh one.
+- **Who**: the agent upgrades; the user gives a fresh code.
+
 ### stderr says `going through the relay` while you are at home
 - **Why**: the node did not answer on its ssh port within 2 s.
 - **Confirm**: `ssh <node> true`

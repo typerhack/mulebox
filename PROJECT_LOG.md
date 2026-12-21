@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.1 - 2026-12-21 - patch
+- every `--code` reads `-` from stdin (client/code_arg.py, also used by owner_code.py): seen when `mulebox away on --code -` sent `-` itself as the code, which the gateway counted as a wrong one while the good code expired; `remote pair`, `remote setup`, `remote projects` and `check --code` did the same; troubleshooting.md entry
+- phases.md: v1.161.0 released, the node and the gateway on it
+
 ## 1.161.0 - 2026-12-21 - minor
 - M27.20 step 6: `mulebox remote upgrade <version> --code -` asks from away, only through the relay, for the node to upgrade itself to a signed release (`--node`, default the cluster's one node; `--detach`; `--follow <job>`; `--json`); a code is asked once at a terminal when the gateway needs one, an older gateway is said as one to upgrade at home, the row followed through the node's restart with each step and the end said, a fetch or check that failed said with its reason (client/remote_upgrade.py; setup_follow.follow takes how to read the row)
 - the gateway lets a request's `dev_machine` field through an upgrade's strict check, as every request of the CLI carries one (serve/upgrade.rs); found while building the command

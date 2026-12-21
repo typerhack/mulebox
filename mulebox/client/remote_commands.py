@@ -28,7 +28,7 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import (json_end, remote_pair, remote_projects, remote_setup_run,
+from mulebox.client import (code_arg, json_end, remote_pair, remote_projects, remote_setup_run,
                             remote_upgrade, setup_rust)
 from mulebox.client.guard import UsageError
 from mulebox.client.remote import Remote
@@ -46,7 +46,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                                            "authenticator app; the first time, sets it up)")
     pair.add_argument("--name", help="its name on the node (default: its device name or host "
                                      "name)")
-    pair.add_argument("--code", help="the code your authenticator app shows now")
+    pair.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows now; `-` reads it from stdin")
     json_end.add(pair)
     pair.set_defaults(func=guarded(_pair, kinds=remote_pair.KINDS))
     listing = actions.add_parser("list", help="the devices paired with the node")
@@ -62,7 +62,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     setup = actions.add_parser("setup", help="at home: set remote access up as far as it goes "
                                "without root; the rest as one sudo line for the owner")
     setup.add_argument("--relay", metavar="NAME", help="the relay's name, such as m.example.com")
-    setup.add_argument("--code", help="the code your authenticator app shows now, to pair")
+    setup.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows now, to pair; `-` reads it from stdin")
     setup.add_argument("--name", help="this dev machine's name on the node, when it pairs")
     setup.add_argument("--json", action="store_true")
     setup.set_defaults(func=guarded(_setup, kinds=remote_pair.KINDS))
@@ -75,7 +75,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--compose-on", action="append", default=[], metavar="PROJECT",
                         help="let it send this project's compose jobs from away, walled (a code)")
     chosen.add_argument("--compose-off", action="append", default=[], metavar="PROJECT")
-    chosen.add_argument("--code", help="the code your authenticator app shows now")
+    chosen.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows now; `-` reads it from stdin")
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
     upgrade = actions.add_parser("upgrade", help="from away: the node upgrades itself to a "
@@ -103,7 +103,8 @@ def read_code() -> str:
 
 
 def _pair(args: argparse.Namespace) -> int:
-    kept = remote_pair.pair(load_client_config(), _say, args.name, args.code, read_code)
+    kept = remote_pair.pair(load_client_config(), _say, args.name, code_arg.read(args.code),
+                            read_code)
     _say(f"paired {kept['device']} with {kept['node']}; trusted while used, until "
          f"{_when(kept['trust_ends'])} if unused (30 days unused or 90 in all, then pair again "
          "at home)")
@@ -167,7 +168,7 @@ def _upgrade(args: argparse.Namespace) -> int:
         raise UsageError("name the release (`mulebox remote upgrade 1.160.0`), or `--follow JOB`")
     else:
         node = remote_upgrade.node_named(remote, args.node)
-        code = sys.stdin.readline().strip() if args.code == "-" else args.code
+        code = code_arg.read(args.code)
         made = remote_upgrade.ask(remote, args.version, node, code, remote_upgrade.read_code,
                                   _say)
         job_id = made["job_id"]
@@ -194,7 +195,7 @@ def _setup(args: argparse.Namespace) -> int:
     person = remote_pair.interactive() and not args.json
     report = remote_setup_run.run(
         config, _say, version=get_version(), link=Path.home() / setup_rust.BIN / "mulebox-link",
-        relay=args.relay, code=args.code, name=args.name,
+        relay=args.relay, code=code_arg.read(args.code), name=args.name,
         ask_relay=_ask_relay if person else None, read_code=read_code if person else None)
     left = report.first_left()
     if args.json:
@@ -239,7 +240,7 @@ def _projects(args: argparse.Namespace) -> int:
         if wanted is None:
             return 0
     new = remote_projects.changed(found["projects"], args.add, args.remove, wanted)
-    reply = remote_projects.set_list(config, device, new, args.code,
+    reply = remote_projects.set_list(config, device, new, code_arg.read(args.code),
                                      read_code if remote_pair.interactive() else None, _say)
     _say(f"{device} may use from away: {', '.join(reply.get('projects') or []) or 'no project'}")
     if args.json:
@@ -249,7 +250,7 @@ def _projects(args: argparse.Namespace) -> int:
 
 def _compose(args: argparse.Namespace, config: Any, device: str, found: dict[str, Any]) -> int:
     new = remote_projects.changed(found["compose"], args.compose_on, args.compose_off, None)
-    reply = remote_projects.set_list(config, device, new, args.code,
+    reply = remote_projects.set_list(config, device, new, code_arg.read(args.code),
                                      read_code if remote_pair.interactive() else None, _say,
                                      key="compose")
     _say(f"{device} may send compose jobs from away, walled, of: "

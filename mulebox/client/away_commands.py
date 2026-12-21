@@ -16,7 +16,7 @@ import json
 import sys
 import time
 
-from mulebox.client import away, json_end, remote_pair
+from mulebox.client import away, code_arg, json_end, remote_pair
 from mulebox.client.guard import guarded
 from mulebox.client.remote_commands import read_code
 from mulebox.client.remote_pair import RemoteUsage
@@ -32,7 +32,8 @@ def register(sub: argparse._SubParsersAction) -> None:
                                        "from your authenticator app")
     on.add_argument("--for", dest="for_", metavar="TIME",
                     help="how long, such as 30m, 12h or 2d (at most 7d)")
-    on.add_argument("--code", help="the code your authenticator app shows now")
+    on.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows "
+                    "now; `-` reads it from stdin")
     on.add_argument("--vps", help="the ssh name of the relay's VPS (kept for next time)")
     json_end.add(on)
     on.set_defaults(func=guarded(_on, kinds=remote_pair.KINDS))
@@ -62,7 +63,7 @@ def _on(args: argparse.Namespace) -> int:
     target = away.vps(args.vps)
     if target is None:
         raise RemoteUsage("the relay's VPS is not known here", error_code="remote.vps_unknown")
-    done = away.turn_on(load_client_config(), target, seconds, args.code,
+    done = away.turn_on(load_client_config(), target, seconds, code_arg.read(args.code),
                         read_code if remote_pair.interactive() else None, _say)
     if not done["connected"]:
         _say("the gateway has not reached the relay yet; `mulebox away status` shows when it "

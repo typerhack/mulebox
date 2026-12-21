@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.client import (
+    code_arg,
     contract,
     github_status,
     github_waiting_lines,
@@ -125,10 +126,10 @@ def _on(parser: argparse.ArgumentParser) -> None:
 
 
 def _code(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--code", metavar="CODE",
+    parser.add_argument("--code", metavar="CODE|-",
                         help="away from home, for a project this dev machine may not use from "
                              "away yet: a code from the user's authenticator app, which adds it "
-                             "(asked once a project)")
+                             "(asked once a project); `-` reads it from stdin")
 
 
 def _keep(parser: argparse.ArgumentParser) -> None:
@@ -155,7 +156,7 @@ def connect(owner: bool = False, code: str | None = None) -> Remote:
     where this dev machine has a device key (client/remote.py). `code`: the one a submit from
     away carries to add its project (`--code`)."""
     remote = Remote(load_client_config(), owner=owner)
-    remote.project_code = code
+    remote.project_code = code_arg.read(code)
     return remote
 
 
