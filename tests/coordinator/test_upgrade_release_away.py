@@ -7,7 +7,7 @@ import json
 
 from mulebox.common.protocol import encode
 from mulebox.common.upgrade_release_feature import CAPABILITY
-from mulebox.coordinator import principal, queue, rpc
+from mulebox.coordinator import principal, queue, rpc, transfers
 from mulebox.coordinator.principal import OWNER
 
 from .helpers import request
@@ -42,6 +42,8 @@ def test_a_device_checks_then_asks_and_its_row_is_its_own(store, staging):
                            (made["job_id"],)).fetchone()
     assert row["client"] == "laptop"  # its certificate's name, not what it said
     assert row["fingerprint"] == "SHA256:laptop"  # the key it came with, not what it said
+    with store.read() as conn:  # its card says it came through the relay
+        assert transfers.sent_through(conn, [made["job_id"]]) == {made["job_id"]: "laptop"}
     kind, followed = call(store, staging, AWAY, action="follow", job_id=made["job_id"])
     assert kind == "status_ok" and followed["state"] == "queued"
     assert set(followed) == {"job_id", "worker", "version", "state", "steps"}

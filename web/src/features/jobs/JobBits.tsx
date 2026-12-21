@@ -41,7 +41,7 @@ export const JobId = ({ job }: { job: Job }) => (
 // card the icon alone, its words the tooltip), or the system of the dev machine that sent it.
 // Older clients do not say, and then it is only a dev machine.
 export function Source({ job, className, iconOnly }: { job: Job; className?: string; iconOnly?: boolean }) {
-  if (job.via_relay) {
+  if (job.via_relay && job.kind !== "upgrade") {
     const tip = `Sent from ${job.via_relay} through the relay`;
     return iconOnly ? (
       <span role="img" aria-label={tip} title={tip} className={cx("inline-flex items-center", className)}>
@@ -59,9 +59,12 @@ export function Source({ job, className, iconOnly }: { job: Job; className?: str
     : isCI(job) ? [Workflow, "CI", "A GitHub CI run"]
       : job.kind === "hold" ? [Laptop, job.client ?? "Dev machine", "Held from a dev machine with `mulebox hold`".replaceAll("`", "")]
       : [Laptop, job.client_os ?? "Dev machine", `Sent from a dev machine${job.client_os ? `, ${job.client_os}` : ""}`];
+  // an upgrade asked from away keeps its word, the relay's icon beside it (the owner, 2026-12-21)
+  const relayTip = job.via_relay ? `Asked from ${job.via_relay} through the relay` : null;
   return (
     <span title={tip} className={cx("inline-flex items-center gap-1 whitespace-nowrap", className)}>
       <Icon aria-hidden className="size-icon-s" />{word}
+      {relayTip && <span role="img" aria-label={relayTip} title={relayTip} className="inline-flex items-center"><Route aria-hidden className="size-icon-s" /></span>}
     </span>
   );
 }

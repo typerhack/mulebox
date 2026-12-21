@@ -23,7 +23,8 @@ from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.common.upgrade_release_feature import (CAPABILITY, REPLY_FIELD, SOURCE, newer,
                                                     version_tuple)
-from mulebox.coordinator import line, line_moves, steps, workers
+from mulebox.coordinator import line, line_moves, steps, transfers, workers
+from mulebox.coordinator.principal import DEVICE_ROLE
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -80,7 +81,7 @@ def create(req: Request, pending: Any, what: Any, kind: str) -> dict[str, Any]:
                            f"cancel it first: mulebox cancel {found['job_id']}")
         first = req.body.get("first", True) is not False
         ahead = line_moves.front(line.read(conn, req.now), {"job_id": ""}) if first else {}
-        return st.insert_job(conn, {
+        made = st.insert_job(conn, {
             "job_id": new_id("job"), "kind": kind, "pinned_worker": worker,
             "project": "mulebox", "job": "upgrade", "branch": version,
             "client": v.text(req.body, "client", SOURCE), "argv": ["upgrade", version, SOURCE],
@@ -89,6 +90,9 @@ def create(req: Request, pending: Any, what: Any, kind: str) -> dict[str, Any]:
             "state": JobState.QUEUED, "created_at": req.now, "queued_at": req.now,
             "client_lease_until": req.now + FETCH_LEASE_S,
         })
+        if req.caller.role == DEVICE_ROLE and req.caller.name:  # its card says "via relay"
+            transfers.mark_sent(conn, made["job_id"], req.caller.name)
+        return made
 
 
 def follow(req: Request, require: Any) -> dict[str, Any]:

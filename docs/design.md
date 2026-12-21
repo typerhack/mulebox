@@ -4660,7 +4660,9 @@ goes ahead with the store kept so the trial can always go back.
   reconnects through the relay and reads on. Built 1.160.0: `upgrade` action `follow` (job_id)
   answers the row's job id, node, version, state, steps and outcome, and for a fetch or check that
   failed before its turn the error it ended with (`why`); a device reads only a row its own key
-  asked for (principal.py).
+  asked for (principal.py). The row is marked as sent through the relay (transfers.py `relay_jobs`), so
+  its card keeps "Upgrade" with the relay's icon beside it, the device in its tooltip (the owner,
+  2026-12-21, 1.161.3).
 - **The command.** Built 1.161.0 (client/remote_upgrade.py, remote_commands.py): only through
   the relay (`upgrade.at_home` at home), the node defaulting to the cluster's one, the code from
   `--code -` or asked once at a terminal when the gateway says `remote.code_needed`, an older

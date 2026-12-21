@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.3 - 2026-12-21 - patch
+- an upgrade asked from away is marked as sent through the relay, and its card keeps "Upgrade" with the relay's icon beside it, "Asked from <device> through the relay" as its name (the owner's ask, seen on the first upgrade from away); coordinator/upgrade_release.py, JobBits.tsx; design.md
+
 ## 1.161.2 - 2026-12-21 - patch
 - the header keeps the remote-access mark while away mode is off, as a quiet icon alone (`globe-lock`, no box, no word), the door to the Remote access page's settings, audit log and settings history (the owner's ask); the node reports the route as `off` then, and nothing only when it has no gateway (dashboard/remote_route.py, RouteMark.tsx, lib/route.ts); design-system.md, design.md, interfaces-m2.md, phases.md (M27.10)
 

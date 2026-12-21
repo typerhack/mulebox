@@ -73,3 +73,13 @@ describe("an upgrade's card", () => {
       ["Prepare", "Send", "Install", "Restart services", "60 s trial", "Gateway", "Programs"]);
   });
 });
+
+describe("an upgrade asked from away", () => {
+  it("keeps its word and shows the relay beside it, the device in its name (the owner, 2026-12-21)", () => {
+    const job: Job = { job_id: "job-2", project: "mulebox", job: "upgrade", branch: "1.161.2", state: "queued",
+                       kind: "upgrade", via_relay: "alice-laptop", upgrade_steps: [] };
+    render(<TipProvider><JobCard job={job} cores={8} total={1} /></TipProvider>);
+    expect(screen.getByText("Upgrade")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Asked from alice-laptop through the relay" })).toBeTruthy();
+  });
+});
