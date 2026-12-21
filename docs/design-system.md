@@ -369,9 +369,11 @@ Drawn in the specimen, in both themes:
   down); the mark carries its level and count, and the panel says it with its action. What just happened is a toast at the
   bottom right (`--surface-1`, a hairline, `--shadow-2`, `circle-check` in `--status-passed`),
   with Undo where there is one; it goes by itself after 8 s, not under the pointer or the focus.
-  Left of the notices mark, the route mark of remote access (M27.10): `globe` and "Away until
-  21:30" in ink, `unplug` and "Relay unreachable" in the warning strip's colours; the whole
-  sentence from 1361px, one word under it, the icon alone on a phone. Away mode off, `globe-lock`
+  Left of the notices mark, the route mark of remote access (M27.10), drawn with the relay's own
+  icon as on a job card sent through it: `route` and "Away until 21:30" in ink once connected,
+  `route` and "Relay connecting" in `--text-2`, `unplug` and "Relay unreachable" in the warning
+  strip's colours; the whole
+  sentence from 1361px, one word under it, the icon alone on a phone. Away mode off, `route-off`
   alone in `--text-2` with no box and no word, as quiet as the cloud, the door to the page's
   settings and logs (the owner, 2026-12-21); absent with no gateway on the node
   (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).

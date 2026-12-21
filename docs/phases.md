@@ -494,7 +494,8 @@ from the skill alone.
       header, and the page opens from the header's mark alone, shown while the relay is in use
       (changed the same day by the owner, 1.154.1: a Settings entry as the door was bad UX).
       Changed 2026-12-21 (the owner): with away mode off the mark stays as a quiet icon alone
-      (`globe-lock`, no box, no word), so the page's settings, audit log and settings history
+      (`route-off` since 1.161.4, no box, no word; the relay's icon in every state, the owner's
+      pick, so off, connecting and connected each look different), so the page's settings, audit log and settings history
       are reachable when away mode is not in use; built 1.161.2, seen in Edge against the dev
       server's `remote-off` scene. The node already reports transfers with bytes and a job's origin
       (`transfer`, `via_relay`, M27.21).

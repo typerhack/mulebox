@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.4 - 2026-12-21 - patch
+- the header's remote-access mark draws the relay's own icon, as job cards sent through it do, so each state looks different: crossed out (`route-off`) while away mode is off, grey `route` while connecting, `route` in ink once connected, the amber plug when unreachable (the owner's pick, after the globe looked the same off and connecting); RouteMark.tsx, design-system.md, phases.md
+- a fetch's end waits for its last count to reach the node on a time of its own (client/node_count.py `LAST_S`), not the polling interval, which a test shortens: the gate failed once on a busy node when the last count came after that shortened wait
+
 ## 1.161.3 - 2026-12-21 - patch
 - an upgrade asked from away is marked as sent through the relay, and its card keeps "Upgrade" with the relay's icon beside it, "Asked from <device> through the relay" as its name (the owner's ask, seen on the first upgrade from away); coordinator/upgrade_release.py, JobBits.tsx; design.md
 

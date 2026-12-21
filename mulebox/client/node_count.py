@@ -26,6 +26,7 @@ from mulebox.common.protocol import MessageType
 
 FIRST_S = 3.0
 POLL_S = 5.0
+LAST_S = 5.0  # how long the end waits for the last count to be told, apart from POLL_S
 MISSES = 3
 
 
@@ -73,7 +74,7 @@ def telling(remote: Any, job_id: str, progress: Progress) -> Iterator[None]:
         yield
     finally:
         stop.set()
-        teller.join(timeout=POLL_S)
+        teller.join(timeout=LAST_S)
 
 
 def _tell(remote: Any, job_id: str, progress: Progress, stop: threading.Event) -> None:

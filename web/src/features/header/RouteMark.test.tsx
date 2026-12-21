@@ -36,6 +36,18 @@ describe("the remote-access route mark", () => {
     expect(mark.className).toContain("text-ink-2");
   });
 
+  it("draws the relay's own icon, crossed out while off, so off and connecting never look alike", () => {
+    const icon = (state: "off" | "connecting" | "away") => {
+      const { container, unmount } = render(<TipProvider><RouteMark route={{ state }} /></TipProvider>);
+      const svg = container.querySelector("svg")?.getAttribute("class") ?? "";
+      unmount();
+      return svg;
+    };
+    expect(icon("off")).toContain("lucide-route-off");
+    expect(icon("connecting")).toMatch(/lucide-route(?!-off)/);
+    expect(icon("away")).toMatch(/lucide-route(?!-off)/);
+  });
+
   it("turns amber when the relay cannot be reached, and is its icon alone on a phone", () => {
     expect(routeWords({ state: "unreachable" })).toEqual({ long: "Relay unreachable", short: "Unreachable", look: "warning" });
     expect(routeWords({ state: "unknown" }).long).toBe("Relay status unknown");
