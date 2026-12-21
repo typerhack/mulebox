@@ -46,7 +46,7 @@ def test_a_device_checks_then_asks_and_its_row_is_its_own(store, staging):
         assert transfers.sent_through(conn, [made["job_id"]]) == {made["job_id"]: "laptop"}
     kind, followed = call(store, staging, AWAY, action="follow", job_id=made["job_id"])
     assert kind == "status_ok" and followed["state"] == "queued"
-    assert set(followed) == {"job_id", "worker", "version", "state", "steps"}
+    assert set(followed) == {"job_id", "worker", "version", "state", "steps", "usual"}
     kind, body = call(store, staging, OTHER, action="follow", job_id=made["job_id"])
     assert kind == "error" and "another key" in body["message"]
 

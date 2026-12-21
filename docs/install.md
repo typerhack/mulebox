@@ -971,6 +971,35 @@ is refused: that needs the owner's own `sudo install`, as above.
 A release whose manifest is not signed yet (the maintainer signs each after CI built it) leaves
 the service at its version, and setup says so; run it again later.
 
+### Upgrading the node from away
+
+Away from home, with away mode on, a paired dev machine asks the node to upgrade itself:
+
+```sh
+mulebox remote upgrade 1.161.4 --code -     # the code from your authenticator app, on stdin
+```
+
+The relay carries the request and its progress only. The gateway first asks the node whether it
+can take that version (a node that announces `upgrade-release-v1`, a version newer than the one it
+runs), so no code is spent on one that cannot; then it checks the code, writes the device, node
+and version in its audit log, and passes the request on without the code. The node downloads that
+exact release from GitHub itself, checks its manifest with its own `mulebox-link verify-release`,
+then the version, the wheel, the dependency lock and the gateway's files against the signed
+digests, and goes in line first, as `mulebox setup --when-idle` does: it waits for running jobs,
+installs, keeps the 60 s trial that puts the version before back (the store too, when the new
+version changes it), and upgrades the gateway through its upgrader. The command follows each step
+through the restart and ends with `upgraded`; `--detach` returns at once and `--follow <job>`
+comes back to it; `--node <name>` picks a node when there are several.
+
+| What you see | What it means |
+| --- | --- |
+| `upgrade.not_newer` | the node runs that version or a newer one; a downgrade is the owner's, at home |
+| `upgrade.not_signed` | the release has no signed manifest yet; nothing was installed; ask again once it is signed |
+| `upgrade.check_failed` | a signature, version or digest did not match; nothing was installed; never retried, as it may be an attack |
+| `upgrade.unsupported` | the node or its gateway is older than upgrades from away: upgrade once at home with `mulebox setup` |
+| `upgrade.no_answer` | the node was silent longer than an install takes: the outcome is not known yet, never failed; `--follow <job>` later |
+| `upgrade.at_home` | the request went over ssh, not the relay: at home, `mulebox setup <node> --when-idle` |
+
 ### The gateway's service (remote access from away)
 
 With the relay installed ([relay.md](relay.md)) and the sudo step above done, the gateway runs as

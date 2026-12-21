@@ -45,8 +45,11 @@ What holds from away:
   to a released version, with one 2FA code: it downloads the release from GitHub, installs it only
   if your signature on the release matches and the version is newer than the one it runs, waits
   for running jobs, and keeps the 60-second trial that puts the version before back. The relay
-  carries only the request and its progress, never a file. The node is silent while its services
-  restart; `--follow <job>` comes back to an upgrade later.
+  carries only the request and its progress, never a file. A version that is not newer is refused
+  before any code is asked; one not signed yet is downloaded, refused before anything is
+  installed, and the node runs on as it was. The node is silent while its services restart;
+  `--follow <job>` comes back to an upgrade later. At home, `mulebox setup` upgrades as before
+  ([install.md](install.md#upgrading-the-node-from-away)).
 - **Projects you picked.** A device uses from away only the projects on its list (`mulebox remote
   projects`); adding one asks your 2FA code once, taking one off asks none.
 - **Walled jobs.** A job sent from away always runs in a container of its own, walled off from your

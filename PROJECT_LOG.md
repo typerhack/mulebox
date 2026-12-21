@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.5 - 2026-12-21 - patch
+- M27.20 done: the node upgraded itself from away through the real relay twice (1.161.0 to 1.161.2, 1.161.3 to 1.161.4), an older version refused before any code and the unsigned 1.161.4 refused before anything was installed; a failed trial stays with the installer's tests (the owner's decision); moved to phases-done.md, `--repair` to the parking lot
+- the device's `follow` of an upgrade gives its node's usual upgrade time, so the command no longer says "no usual time yet" on a node with many upgrades (coordinator/upgrade_release.py)
+- docs: install.md, Upgrading the node from away (how it works and each error); away.md; features.md; dashboard.md, Remote access (the header's relay icon in each state, the relay mark on cards); design.md, what the drills showed; interfaces-m1.md
+
 ## 1.161.4 - 2026-12-21 - patch
 - the header's remote-access mark draws the relay's own icon, as job cards sent through it do, so each state looks different: crossed out (`route-off`) while away mode is off, grey `route` while connecting, `route` in ink once connected, the amber plug when unreachable (the owner's pick, after the globe looked the same off and connecting); RouteMark.tsx, design-system.md, phases.md
 - a fetch's end waits for its last count to reach the node on a time of its own (client/node_count.py `LAST_S`), not the polling interval, which a test shortens: the gate failed once on a busy node when the last count came after that shortened wait

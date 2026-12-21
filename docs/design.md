@@ -4686,6 +4686,14 @@ goes ahead with the store kept so the trial can always go back.
   `upgrade.fetch_failed` (the host and what the node got), `upgrade.check_failed` (a signature,
   version or digest that does not match: never retried, said as a possible attack),
   `upgrade.unsupported` (the hop that is too old).
+- **Seen on the real node, through the real relay (2026-12-21).** From 1.161.0 to 1.161.2, then
+  1.161.3 to 1.161.4, each with one code: an older version refused before any code; a request
+  without a code stopped at `remote.code_needed`; the unsigned 1.161.4 downloaded and refused with
+  `upgrade.not_signed` before anything was installed, the node on as it was; once signed, the
+  node fetched, checked, waited for a running job, installed, passed its trial and upgraded its
+  gateway, the device following each step to `upgraded`; the audit log holds `upgrade_asked`. A
+  failed trial through the relay would need a broken release published for good, so it stays
+  covered by the installer's tests (the owner's decision, 2026-12-21).
 - **Tested beyond the happy path:** a missing attestation, a swapped asset on GitHub, a wheel
   whose version is not the manifest's, a dependency file not in the lock, a cut download, an
   older gateway or worker, a node that goes silent mid-install.

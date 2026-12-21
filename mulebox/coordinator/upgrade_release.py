@@ -23,7 +23,7 @@ from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.common.upgrade_release_feature import (CAPABILITY, REPLY_FIELD, SOURCE, newer,
                                                     version_tuple)
-from mulebox.coordinator import line, line_moves, steps, transfers, workers
+from mulebox.coordinator import line, line_moves, steps, transfers, upgrade_usual, workers
 from mulebox.coordinator.principal import DEVICE_ROLE
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
@@ -106,6 +106,7 @@ def follow(req: Request, require: Any) -> dict[str, Any]:
         found = {"job_id": job["job_id"], "worker": job["pinned_worker"],
                  "version": job["branch"], "state": job["state"],
                  "steps": steps.for_job(conn, job["job_id"]),
+                 "usual": upgrade_usual.for_upgrade(conn, job),  # "usually about 1m 26s here"
                  **({"outcome": job["outcome"]} if job["outcome"] else {})}
     if job["outcome"] == "failed" and job["started_at"] is None:  # its fetch or check
         head = req.staging.log_path(job["job_id"])

@@ -2105,6 +2105,57 @@ workers. A phone app later needs its code from somewhere other than the relay.
       codes: the list set to two scratch projects with one code; one of them ran from away with
       no code (walled, 6 s); a third refused with `remote.code_needed` before any upload, then
       added by one code with its job, and its next job asked none.
+- [x] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
+      may not upgrade a node (`upgrade` and setup are the owner's, over ssh at home). A paired device
+      asks, with one 2FA code, for the node to upgrade to a version; the relay carries only that
+      request and the answers, never a file. The node fetches the release itself (the GitHub
+      release), installs only one whose manifest the owner signed and never one older than
+      it runs, upgrades when idle as `setup --when-idle` does (programs and the gateway included),
+      keeps the 60 s trial that puts the version before back, and reports each step and the end
+      through the tracked upgrade of M32, which the device follows (`mulebox remote upgrade
+      <version> --code`, `--detach`). No ssh and no shell from away. Needs a design note first
+      (who may ask, what the node may fetch from where, the upgrader's rights, a node that does
+      not come back). Done when: from a network away from home, through the real relay, the node
+      upgrades to a signed release, the device sees each step and "upgraded", a downgrade or an
+      unsigned version is refused, and a trial that fails leaves the version before running.
+      Design note 2026-12-21 (1.155.2): design.md, Upgrading the node from away, with Astra's
+      review folded in. Decided by the owner: GitHub only (a dev machine installed from PyPI is
+      fine, the node never installs from there); every Python dependency hash-locked in the signed
+      manifest, at home too; a jump across a store change goes ahead, the store copied first so a
+      failed trial always comes back working (a node away cannot be reached if left broken).
+      Done when, also: a failed trial across a store change comes back with its store.
+      Step 1 built 2026-12-21 (1.156.0), with tests: the wheel attested and put on the GitHub
+      release (release.yml's attest and github jobs); the manifest's `mulebox` entries, the wheel
+      and the dependency lock (tools/sign_wheel.py); every dependency hash-locked
+      (mulebox/machine/requirements.lock, tools/lock_deps.sh) and installed with
+      `--require-hashes` at home too. Step 2 built 2026-12-21 (1.157.0), with tests: a jump
+      past the store's floor keeps the store for the trial and a failed trial puts it back
+      (services/store_copy.py), a job lost to it said so (coordinator/went_back.py). Released 2026-12-21 as v1.157.0:
+      the wheel on the GitHub release, the signed manifest naming it (GitHub's digest) and the
+      lock (the tag's file's digest). Step 3 built 2026-12-21 (1.158.0): `mulebox-link` on every
+      node (client/setup_rust.py). Step 4 built 2026-12-21 (1.159.0), with tests: the release
+      row (coordinator/upgrade_release.py), the node's waiter fetching and checking the release
+      itself (worker/upgrade_fetch.py, release_fetch.py). Step 5 built 2026-12-21 (1.160.0), with
+      tests: the gateway's `upgrade` request (serve/upgrade.rs: checked with the node first, then
+      the code, the audit log, passed on without it), the coordinator's `release_check` and
+      `follow`, a device's row its key's alone (principal.py). Step 6 built 2026-12-21 (1.161.0),
+      with tests: `mulebox remote upgrade <version> --code -` (client/remote_upgrade.py), the
+      skill (contract 52). Not built: `--repair`. Released 2026-12-21 as v1.161.0, the node and the gateway on it.
+      Seen 2026-12-21 through the real relay, with one code from the owner: `mulebox remote
+      upgrade 1.161.0` refused (`upgrade.not_newer`) before any code; `1.161.2` stopped at
+      `remote.code_needed`, then with the code the node fetched and checked v1.161.2 from
+      GitHub itself, waited for a running job, installed, passed its trial and upgraded the
+      gateway; the device followed each step through the restart to "upgraded", and the
+      gateway's audit log holds `upgrade_asked` with the device, node and version. Found there:
+      `away on --code -` sent `-` as the code (fixed 1.161.1), the card did not say the upgrade
+      came through the relay (1.161.3). Open: an unsigned version refused and a failed trial
+      coming back, through the relay.
+      Seen 2026-12-21 through the real relay, 1.161.3 to 1.161.4: the unsigned 1.161.4 refused
+      with `upgrade.not_signed` before anything was installed, then, signed, installed from away
+      (design.md, Seen on the real node). A failed trial through the relay is left to the
+      installer's tests, as it would need a broken release published for good (the owner's
+      decision, 2026-12-21). Done 2026-12-21 (1.161.5).
+
 - [x] M27.21 Transfer progress through the relay (the user's ask, 2026-12-09): a snapshot or delta
       sent to the node and files fetched back show their progress where the owner and the agent
       look: the CLI (bytes of the whole, speed, time left, a resumed chunk said so; `--json`

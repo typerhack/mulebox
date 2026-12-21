@@ -136,6 +136,23 @@ dashed circle: not known, never shown as connected. Press the mark for each host
 how it answered and when, and Check now. No internet is also a notice under Stops work, and when
 it is back a toast and a line under Done lately say how long it was out.
 
+## Remote access
+
+A mark in the header, left of the internet cloud, leads to the Remote access page. It draws the
+relay's own icon, the one a job card sent through the relay carries:
+
+- away mode off: the relay icon crossed out, grey, no words: the page's settings, audit log and
+  settings history stay one click away;
+- away mode on, the relay connecting: the relay icon, grey, "Relay connecting";
+- away mode on and connected: the relay icon in ink, "Away until 21:30";
+- the relay out of reach: the amber unplugged plug, "Relay unreachable", with the fix as a notice.
+
+On a phone the mark is its icon alone; its words are its tooltip. The page shows the route (the
+devices away, the relay, the node), what moves through the relay now, the paired devices with
+revoke, the settings and their history, and the gateway's audit log. A job or an upgrade asked
+from away has the relay icon on its card, the device in its tooltip. Away mode is turned on from a
+dev machine (`mulebox away on`), as it switches the relay on the VPS too.
+
 ## Storage and space
 
 The Storage page shows, per node, what mulebox holds on its disk and what happens to each part: the

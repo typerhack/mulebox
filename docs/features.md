@@ -359,6 +359,10 @@ From the CLI or the dashboard:
   `mulebox doctor` and `mulebox status` say it too, so a failed download is not taken for a bug.
 - **On your own machines**: jobs travel over ssh to machines you own, or through a relay on your
   own VPS; no cloud service, no port open to the internet.
+- **Upgrade the node from away**: `mulebox remote upgrade <version> --code -` asks the node, through
+  the relay and with one 2FA code, to upgrade itself to a release; it downloads it from GitHub,
+  installs it only when your signature matches and the version is newer, when no job runs, with
+  the trial that puts the version before back ([away.md](away.md)).
 - **A key of its own**: `mulebox setup` gives the dev machine a key for mulebox alone, limited on
   the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
   settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
