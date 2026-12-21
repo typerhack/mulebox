@@ -893,7 +893,9 @@ mulebox remote projects        # the projects this device may use from away: tic
 **The binaries.** Pairing uses two of mulebox's Rust programs: `mulebox-link` on the dev machine
 and `mulebox-gateway` on the node. `mulebox setup <host>` installs both, each built for its
 machine's system and chip (Linux or macOS, x86 or ARM): `mulebox-gateway` into the node's
-`~/.mulebox/bin/` and `mulebox-link` into the dev machine's. It downloads them over https from
+`~/.mulebox/bin/` and `mulebox-link` into the dev machine's. Every node, a worker alone too, also
+gets `mulebox-link` (since 1.158.0): with it a node checks a signed release itself, before it
+upgrades from one (design.md, Upgrading the node from away). It downloads them over https from
 the GitHub release of its own exact version (github.com/typerhack/mulebox, release `v<version>`),
 checks each against the SHA-256 published beside it, and uses none that fails the check; one
 already there at that version is kept. Every release's binaries also carry GitHub's signed record

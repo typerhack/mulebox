@@ -141,24 +141,25 @@ def node(monkeypatch):
 
 def test_the_node_gets_the_build_for_its_system_and_chip(node):
     said = []
-    get = release(Asset("mulebox-gateway", VERSION, LINUX), Asset("mulebox-slices", VERSION, LINUX))
-    assert setup_rust.for_node("build-1", said.append, VERSION, get=get) == [
-        "mulebox-gateway", "mulebox-slices"]
-    assert node.sent == {name: program(name) for name in ("mulebox-gateway", "mulebox-slices")}
-    assert said == [f"{name} {VERSION} is in ~/.mulebox/bin/ on build-1"
-                    for name in ("mulebox-gateway", "mulebox-slices")]
+    names = ("mulebox-gateway", "mulebox-link", "mulebox-slices")
+    get = release(*(Asset(name, VERSION, LINUX) for name in names))
+    assert setup_rust.for_node("build-1", said.append, VERSION, get=get) == list(names)
+    assert node.sent == {name: program(name) for name in names}
+    assert said == [f"{name} {VERSION} is in ~/.mulebox/bin/ on build-1" for name in names]
 
 
 def test_a_mac_node_gets_no_slices_service_which_is_linux_only(node):
     node.system = "Darwin\narm64"
-    get = release(Asset("mulebox-gateway", VERSION, "aarch64-apple-darwin"))
-    assert setup_rust.for_node("build-1", print, VERSION, get=get) == ["mulebox-gateway"]
-    assert list(node.sent) == ["mulebox-gateway"]
+    get = release(Asset("mulebox-gateway", VERSION, "aarch64-apple-darwin"),
+                  Asset("mulebox-link", VERSION, "aarch64-apple-darwin"))
+    assert setup_rust.for_node("build-1", print, VERSION, get=get) == ["mulebox-gateway",
+                                                                      "mulebox-link"]
+    assert list(node.sent) == ["mulebox-gateway", "mulebox-link"]
 
 
 def test_the_node_keeps_a_program_of_this_version(node):
     node.has = f"mulebox-gateway {VERSION}"
-    # mulebox-slices is not there and has no release here: said missing, never built in a test
+    # mulebox-link and mulebox-slices are not there and has no release here: said missing, never built in a test
     assert setup_rust.for_node("build-1", print, VERSION, get=release(),
                                builder=NoCargo) == ["mulebox-gateway"]
     assert node.sent is None
@@ -176,7 +177,7 @@ def test_setup_goes_on_when_nothing_could_be_had(node, tmp_path, monkeypatch):
     monkeypatch.setattr(setup_rust.Path, "home", lambda: tmp_path)
     said = []
     assert setup_rust.run("build-1", said.append, VERSION, get=release(), builder=NoCargo) == []
-    assert len(said) == 3 and all("missing" in line for line in said)  # gateway, slices, link
+    assert len(said) == 4 and all("missing" in line for line in said)  # node's 3, the dev link
 
 
 def test_an_ssh_failure_is_said_not_raised(monkeypatch, tmp_path):

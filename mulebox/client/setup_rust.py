@@ -1,5 +1,6 @@
-"""`mulebox setup`'s step for mulebox's Rust programs (docs/phases.md, M28.2): `mulebox-gateway`
-(and on Linux `mulebox-slices`, M16.14) into the node's `~/.mulebox/bin/`, built for the node's
+"""`mulebox setup`'s step for mulebox's Rust programs (docs/phases.md, M28.2): `mulebox-gateway`,
+`mulebox-link` (since 1.158.0, so every node checks a signed release with its own verifier, M27.20)
+and on Linux `mulebox-slices` (M16.14) into the node's `~/.mulebox/bin/`, built for the node's
 system and chip, and `mulebox-link` into this dev machine's, built for its own. Nobody copies a binary by hand.
 
 Each comes from the GitHub release of this mulebox's exact version, checked against its SHA-256
@@ -24,7 +25,7 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.rust_release import Asset, NoRelease, ReleaseError
 from mulebox.version import get_version
 
-NODE_PROGRAMS = ("mulebox-gateway", "mulebox-slices")
+NODE_PROGRAMS = ("mulebox-gateway", "mulebox-link", "mulebox-slices")
 LINUX_ONLY = ("mulebox-slices",)  # the root service of job slices (M16.14): systemd and cgroup v2
 DEV_PROGRAMS = ("mulebox-link",)
 BIN = ".mulebox/bin"

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.158.0 - 2026-12-21 - minor
+- M27.20 step 3: `mulebox setup` puts `mulebox-link` on every node, a worker alone and a Mac node too, beside the gateway, so a node checks a signed release with its own verifier before it upgrades from one (client/setup_rust.py; install.md, The binaries)
+- phases.md: v1.157.0 released and signed, its manifest naming the wheel and the dependency lock
+
 ## 1.157.0 - 2026-12-21 - minor
 - M27.20 step 2, always a way back: an upgrade whose store floor (migrate.READABLE_FROM) is above the store's schema keeps the store before the services restart, with the coordinator stopped but still enabled at boot, by SQLite's backup, after checking the disk has room; a failed trial puts it back before the version before starts, and a passed one drops it (services/store_copy.py, `mulebox service store-copy save|restore|drop`, run by install.sh with the new version's mulebox; `halt` in both service managers)
 - a job sent during such a trial is said to be lost to the way back, not just unknown (coordinator/went_back.py, in `job.not_found`); error code `upgrade.store_copy`; venv.sh's prune check reads its name from a here-string (shellcheck SC2337); design.md (Upgrades on trial)

@@ -4613,7 +4613,8 @@ goes ahead with the store kept so the trial can always go back.
   each file against its digest: the wheel before anything is read from it, an archive's `.sha256`
   before it opens, its one plain file taken out with unpack_limits and checked against the
   manifest before it is written, as client/upgrade_rust.py does on a dev machine. `mulebox setup`
-  installs `mulebox-link` on every node from now on, so a worker-only node checks too.
+  installs `mulebox-link` on every node from now on, so a worker-only node checks too (built
+  1.158.0, client/setup_rust.py).
 - **Its dependencies too.** venv.sh installs with `--require-hashes` from the signed lock, so pip
   takes no file the owner did not sign; the dependencies themselves still come from PyPI's file
   host, checked by hash. The same lock is used at home too, closing the same gap there (built

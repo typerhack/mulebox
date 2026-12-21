@@ -565,9 +565,11 @@ from the skill alone.
       (mulebox/machine/requirements.lock, tools/lock_deps.sh) and installed with
       `--require-hashes` at home too. Step 2 built 2026-12-21 (1.157.0), with tests: a jump
       past the store's floor keeps the store for the trial and a failed trial puts it back
-      (services/store_copy.py), a job lost to it said so (coordinator/went_back.py). Open: step 1
-      seen on a real release, then steps 3 to 6 (mulebox-link on every node, the row and the
-      node's fetch, the gateway's request, the CLI and skill) and the done-when.
+      (services/store_copy.py), a job lost to it said so (coordinator/went_back.py). Released 2026-12-21 as v1.157.0:
+      the wheel on the GitHub release, the signed manifest naming it (GitHub's digest) and the
+      lock (the tag's file's digest). Step 3 built 2026-12-21 (1.158.0): `mulebox-link` on every
+      node (client/setup_rust.py). Open: steps 4 to 6 (the row and the node's fetch, the
+      gateway's request, the CLI and skill) and the done-when.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
