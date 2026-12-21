@@ -371,7 +371,9 @@ Drawn in the specimen, in both themes:
   with Undo where there is one; it goes by itself after 8 s, not under the pointer or the focus.
   Left of the notices mark, the route mark of remote access (M27.10): `globe` and "Away until
   21:30" in ink, `unplug` and "Relay unreachable" in the warning strip's colours; the whole
-  sentence from 1361px, one word under it, the icon alone on a phone; absent with no route
+  sentence from 1361px, one word under it, the icon alone on a phone. Away mode off, `globe-lock`
+  alone in `--text-2` with no box and no word, as quiet as the cloud, the door to the page's
+  settings and logs (the owner, 2026-12-21); absent with no gateway on the node
   (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).
   Between the two, the internet mark (M33.16; the owner's pick, 2026-12-20, of
   [design-system/m33/internet.html](design-system/m33/internet.html): A, a mark of its own):

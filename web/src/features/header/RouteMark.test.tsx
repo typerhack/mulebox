@@ -27,6 +27,15 @@ describe("the remote-access route mark", () => {
     expect(mark.compareDocumentPosition(notices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("keeps a quiet icon while away mode is off, the door to the page's settings and logs", () => {
+    expect(routeWords({ state: "off" })).toEqual({ long: "Away mode off", short: "", look: "quiet" });
+    render(<TipProvider><RouteMark route={{ state: "off" }} /></TipProvider>);
+    const mark = screen.getByRole("link", { name: "Away mode off. Open Remote access" });
+    expect(mark.getAttribute("href")).toBe("#/remote");
+    expect(mark.textContent).toBe("");
+    expect(mark.className).toContain("text-ink-2");
+  });
+
   it("turns amber when the relay cannot be reached, and is its icon alone on a phone", () => {
     expect(routeWords({ state: "unreachable" })).toEqual({ long: "Relay unreachable", short: "Unreachable", look: "warning" });
     expect(routeWords({ state: "unknown" }).long).toBe("Relay status unknown");

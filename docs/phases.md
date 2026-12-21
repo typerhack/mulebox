@@ -492,7 +492,11 @@ from the skill alone.
       and header mark 1 (words in the bar: "Away until 21:30", "Relay unreachable"), both
       Fable's picks. Decided 2026-12-20 (the owner): away mode off shows as nothing in the
       header, and the page opens from the header's mark alone, shown while the relay is in use
-      (changed the same day by the owner, 1.154.1: a Settings entry as the door was bad UX). The node already reports transfers with bytes and a job's origin
+      (changed the same day by the owner, 1.154.1: a Settings entry as the door was bad UX).
+      Changed 2026-12-21 (the owner): with away mode off the mark stays as a quiet icon alone
+      (`globe-lock`, no box, no word), so the page's settings, audit log and settings history
+      are reachable when away mode is not in use; built 1.161.2, seen in Edge against the dev
+      server's `remote-off` scene. The node already reports transfers with bytes and a job's origin
       (`transfer`, `via_relay`, M27.21).
       Part 1 built 2026-12-20 (1.154.0), with tests: `GET /api/remote`, `POST
       /api/remote/revoke|away-off` (dashboard/remote_api.py, through gateway_admin's request

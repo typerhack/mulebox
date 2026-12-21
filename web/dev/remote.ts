@@ -2,7 +2,7 @@
 //   remote: away mode on until 9 hours from now, the relay connected; three trusted devices, one
 //          whose trust ends in 3 days, and one revoked; two transfers moving through the relay
 //          and a device connected with nothing moving; away mode's changes in the settings history.
-//   remote-off: away mode off, so the header shows nothing and the route is not dialled.
+//   remote-off: away mode off, so the header shows its quiet icon and the route is not dialled.
 //   remote-unreachable: away mode on, the relay unreachable with the gateway's last error.
 //   remote-none: no gateway on this node (`installed: false`).
 // `POST /api/remote/revoke`, `/away-off`, `/limits` and `/projects` change this data as the gateway
@@ -49,7 +49,7 @@ const state: Body = {
 };
 
 function route(): Body | null {
-  if (!state.away.on) return null;
+  if (!state.away.on) return { state: "off" };
   if (!state.service.connected) return { state: state.service.last_error ? "unreachable" : "connecting", until: state.away.until };
   return { state: "away", until: state.away.until };
 }

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.161.2 - 2026-12-21 - patch
+- the header keeps the remote-access mark while away mode is off, as a quiet icon alone (`globe-lock`, no box, no word), the door to the Remote access page's settings, audit log and settings history (the owner's ask); the node reports the route as `off` then, and nothing only when it has no gateway (dashboard/remote_route.py, RouteMark.tsx, lib/route.ts); design-system.md, design.md, interfaces-m2.md, phases.md (M27.10)
+
 ## 1.161.1 - 2026-12-21 - patch
 - every `--code` reads `-` from stdin (client/code_arg.py, also used by owner_code.py): seen when `mulebox away on --code -` sent `-` itself as the code, which the gateway counted as a wrong one while the good code expired; `remote pair`, `remote setup`, `remote projects` and `check --code` did the same; troubleshooting.md entry
 - phases.md: v1.161.0 released, the node and the gateway on it

@@ -4411,9 +4411,9 @@ home folders, write access to its store and the entry's folder only, no new priv
   jobs from away: the code typed on the page goes to the gateway with the request, and the
   gateway alone decides that it is needed (exposure.rs), so a page that forgot to ask changes
   nothing. Turning away mode on stays with `mulebox away on` on a dev machine, as it switches the
-  relay on the VPS too, which the node cannot reach. The page opens from the header's mark, shown only while away
-  mode is on (the owner, 1.154.1); with it off the header shows nothing and the page waits at
-  `#/remote`. The node cannot look at the VPS, so the page says "VPS not
+  relay on the VPS too, which the node cannot reach. The page opens from the header's mark (the owner, 1.154.1);
+  with away mode off the mark is a quiet icon alone, so the settings, audit log and settings
+  history stay one click away (the owner, 2026-12-21, 1.161.2, in place of nothing). The node cannot look at the VPS, so the page says "VPS not
   checked" and names `mulebox relay check`. Every route sits behind the dashboard's session.
 
 ### Versions

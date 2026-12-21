@@ -42,7 +42,7 @@ def gateway(monkeypatch):
 
 def test_the_route_is_nothing_while_away_mode_is_off_and_words_its_state_while_on():
     away = {"away": True, "until": NOW + 60, "service": dict(SERVICE)}
-    assert remote_route.route_of({"away": False, "service": SERVICE}, NOW) is None
+    assert remote_route.route_of({"away": False, "service": SERVICE}, NOW) == {"state": "off"}
     assert remote_route.route_of(away, NOW) == {"state": "away", "until": NOW + 60}
     away["service"].update(connected=False)
     assert remote_route.route_of(away, NOW)["state"] == "connecting"

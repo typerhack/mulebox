@@ -1,7 +1,8 @@
 """What the gateway says of away mode, for the header's route mark and the Remote access page
 (M27.10; remote_api.py serves the page): asked through the coordinator's request line to the
 gateway (coordinator/gateway_admin.py), as the dashboard's user may not read its store.
-`route_of` gives the mark: nothing while away mode is off.
+`route_of` gives the mark: `off` while away mode is off, so the header keeps a quiet door to the
+page (the owner, 2026-12-21); nothing on a node with no gateway.
 """
 
 from __future__ import annotations
@@ -37,10 +38,10 @@ def ask(command: str, **body: Any) -> dict[str, Any]:
 
 
 def route_of(away: dict[str, Any], now: float) -> dict[str, Any] | None:
-    """The header's mark: null while away mode is off; else away (the relay connected),
+    """The header's mark: off while away mode is off; else away (the relay connected),
     connecting, unreachable (the service's last error), or unknown (its report is stale)."""
     if not away.get("away"):
-        return None
+        return {"state": "off"}
     until = away.get("until")
     service = away.get("service") if isinstance(away.get("service"), dict) else {}
     at = service.get("at")

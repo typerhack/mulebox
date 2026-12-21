@@ -441,8 +441,9 @@ The panel feeds the Machines box, the lanes above and `/api/machines`.
   not rows: three requests folded into one notice count three. An answer to a request names its
   `setting`, and the page sends none while one for the same requests travels or once they are
   answered. The remote-access route mark beside it reads the machines
-  panel's `route` (1.154, M27.10, dashboard/remote_route.py): null while away mode is off or no
-  gateway is here (the header then shows nothing), else `{state, until}`, `state` `away` (the
+  panel's `route` (1.154, M27.10, dashboard/remote_route.py): null when no gateway is here (the
+  header then shows nothing), `{state: "off"}` while away mode is off (since 1.161.2, a quiet
+  icon), else `{state, until}`, `state` `away` (the
   gateway's relay link connected), `connecting`, `unreachable` (the service's last error) or
   `unknown` (its report older than 30 s, or not running); asked of the gateway at most every 10 s. A notice is an online worker on another mulebox than the coordinator,
   a dev machine seen in the last 14 days on another mulebox than the node, or a dev machine
