@@ -156,6 +156,7 @@ def _executor(paths: NodePaths) -> Any:
 
 def _serve(args: argparse.Namespace) -> int:
     from mulebox.worker.live_config import LiveConfig
+    from mulebox.worker import builder_probe
     from mulebox.worker.serve import serve
 
     setup_logging()
@@ -173,5 +174,6 @@ def _serve(args: argparse.Namespace) -> int:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     live = LiveConfig(Path(args.config) if args.config else node_config_path())
+    builder_probe.WATCH.enabled = True  # the real service proves walled builds (M27.8)
     serve(node, link, _executor(paths), paths=paths, stop=stop, docker=Docker(), live=live)
     return 0

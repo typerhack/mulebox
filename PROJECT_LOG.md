@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.0 - 2026-12-21 - minor
+- M27.8 stage 3: a compose service with `build:`, sent from away, is built in a builder of the job's own on its walled network (BuildKit rootless, pinned by digest), its RUN lines out only through the egress proxy, never in the node's engine (worker/walled_build.py, builder_options.py)
+- the builder's sandbox: mulebox's own seccomp profile in place of Docker's (builder_seccomp.json), `systempaths=unconfined`, every capability dropped but SETUID and SETGID, and on a kernel that restricts user namespaces the AppArmor rule `mulebox-builder` (common/apparmor_rule.py), installed by `mulebox remote setup`'s script or the line `mulebox setup` prints (client/builder_rule.py)
+- a build's context is a tar the worker makes without following links (build_context.py); the image back is checked before `docker load`: one image, named only with mulebox's tag, every blob matching its digest (build_archive.py)
+- a worker offers `walled-build` only after its probe built a RUN line in the real builder (builder_probe.py); `mulebox doctor` says whether each node builds walled; `remote.compose_build` now means the node cannot yet
+- walled networks keep nothing of a project's own `enable_ipv6`, `ipam` or `driver_opts`, as an IPv6 network would put an address of the node on its bridge (Astra's review)
+- contract schema 53, the skill; docs: install.md, Builds from away; away.md; troubleshooting.md; design.md, Compose from away, stage 3; errors.md
+
 ## 1.161.5 - 2026-12-21 - patch
 - M27.20 done: the node upgraded itself from away through the real relay twice (1.161.0 to 1.161.2, 1.161.3 to 1.161.4), an older version refused before any code and the unsigned 1.161.4 refused before anything was installed; a failed trial stays with the installer's tests (the owner's decision); moved to phases-done.md, `--repair` to the parking lot
 - the device's `follow` of an upgrade gives its node's usual upgrade time, so the command no longer says "no usual time yet" on a node with many upgrades (coordinator/upgrade_release.py)

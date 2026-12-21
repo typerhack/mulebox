@@ -29,6 +29,7 @@ import sys
 CAPABILITY = "isolated"
 WALLED = "walled"  # a job sent from away: no home network (M27.8)
 WALLED_COMPOSE = "walled-compose"  # ... a compose job too, its services walled (from 1.94.0)
+WALLED_BUILD = "walled-build"  # ... and its builds, in a walled builder (from 1.162.0, a probe)
 UNISOLATED = "unisolated"  # asked by `isolation: none`; offered where the floor is `none`
 NONE, CONTAINER = "none", "container"
 LEVELS = (NONE, CONTAINER)

@@ -159,6 +159,7 @@ def examine() -> tuple[list[Finding], int]:
     findings += _about_machines(project, facts) + reached
     findings += doctor.disks(facts.get("workers") or [])
     findings += doctor.internet_reach(facts.get("workers") or [])
+    findings += doctor.walled_builds(facts.get("workers") or [])
     findings += doctor.dashboard(facts)
     findings += ssh_kex.findings(remote.target, remote.connect_timeout_s)
     return findings, code or (EXIT_PROBLEM if doctor.worst(findings) == FAIL else 0)

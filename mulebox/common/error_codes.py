@@ -274,9 +274,11 @@ _ALL = (
          "jobs from away: the owner gives that per project, and such a job then runs walled",
          "ask your user: at home, `mulebox remote projects --compose-on <project>` with one "
          "code; or run it at home"),
-    Code("remote.compose_build", REFUSED, "a compose job from away cannot build an image yet "
-         "(`build:`), as a build reaches the home network", "run it at home, or use a built "
-         "image from a public registry for that service"),
+    Code("remote.compose_build", REFUSED, "a compose job from away builds an image (`build:`) "
+         "and the node that claimed it cannot build walled: its builder rule is missing or its "
+         "probe failed", "ask your user: `mulebox setup <node>` prints the one line that "
+         "installs the rule, `mulebox doctor` says whether builds from away work; or run it at "
+         "home"),
     Code("remote.registry_private", REFUSED, "a compose job from away pulls images only from "
          "registries at public addresses", "run it at home, or use a public registry"),
     Code("remote.limit", REFUSED, "this device is at one of its limits from away (sessions, "

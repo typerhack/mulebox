@@ -175,12 +175,13 @@ def run(target: str, say: Say, version: str | None = None, **ways) -> list[str]:
     """Both sides; never raises for what is missing, as only remote access needs them."""
     version = version or get_version()
     done: list[str] = []
-    from mulebox.client import gateway_upgrade  # it builds on this module
+    from mulebox.client import builder_rule, gateway_upgrade  # they build on this module
 
     link = Path.home() / BIN / "mulebox-link"
     for side in (lambda: for_node(target, say, version, **ways),
                  lambda: for_here(say, version, **ways),
-                 lambda: gateway_upgrade.run(target, say, version, link, **ways) and []):
+                 lambda: gateway_upgrade.run(target, say, version, link, **ways) and [],
+                 lambda: builder_rule.check(target, say, on_node) and []):
         try:
             done += side()
         except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:

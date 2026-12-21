@@ -116,7 +116,9 @@ from mulebox.common.status import STAGES
 # 52: `mulebox remote upgrade <version> --code -` (from away only, through the relay; `--node`,
 #     `--detach`, `--follow <job>`, --json) has the node upgrade itself to a signed release with
 #     one 2FA code, which only the user gives; upgrade.at_home, upgrade.no_answer
-SCHEMA = 52
+# 53: a compose service with `build:` runs from away, built in a walled builder of the job's own;
+#     `remote.compose_build` now means the node cannot build walled yet (its rule or probe).
+SCHEMA = 53
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

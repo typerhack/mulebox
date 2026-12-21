@@ -309,3 +309,11 @@ def test_a_node_that_takes_no_job_now_is_said_with_the_owners_fix():
     assert any("build-2 is in dev mode" in t and "--on build-2" in t for t in text)
     assert any(t.startswith("build-3 is resting:") and "1.2 GB free" in t for t in text)
     assert not any("build-4" in t for t in text)
+
+
+def test_builds_from_away_are_said_for_a_node_that_walls_compose():
+    walls = {"worker": "pc", "online": True, "capabilities": ["walled-compose"]}
+    builds = {**walls, "capabilities": ["walled-compose", "walled-build"]}
+    assert doctor.walled_builds([builds])[0].text == "pc builds images walled"
+    assert "mulebox setup pc" in doctor.walled_builds([walls])[0].text
+    assert doctor.walled_builds([{**walls, "capabilities": []}]) == []

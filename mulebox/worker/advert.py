@@ -14,7 +14,7 @@ from mulebox.common import compose, disk, slices_feature
 from mulebox.common.config import FOUND_ON_NODE, NodeConfig
 from mulebox.common.proc import HostLoad
 from mulebox.version import get_version
-from mulebox.worker import toolchains, xcode
+from mulebox.worker import builder_probe, toolchains, xcode
 from mulebox.worker.paths import NodePaths
 
 
@@ -45,6 +45,7 @@ def fields(node: NodeConfig, paths: NodePaths, load: HostLoad | None = None,
     offers = list(dict.fromkeys((*offers, *(name for name in FOUND_ON_NODE if tools.get(name)))))
     if slices and slices.get("state") == slices_feature.ON:
         offers.append(slices_feature.CAPABILITY)
+    offers += builder_probe.WATCH.offered(offers)  # walled builds, once proven here
     return {"worker": node.name, "capabilities": offers,
             "toolchains": tools, "version": get_version(), "disk_free": free,
             **({"load": sample} if sample is not None else {}),

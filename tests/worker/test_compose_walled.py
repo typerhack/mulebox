@@ -86,3 +86,25 @@ def test_a_registry_at_a_private_address_is_refused_before_any_pull():
         raise OSError("no such host")
 
     assert "does not resolve" in compose_walled.registry_problem(["x.example"], gone)
+
+
+def test_a_walled_network_keeps_nothing_of_the_projects_own_address_settings():
+    m = model(api={"image": "x", "networks": {"back": None}})
+    m["networks"]["back"] = {"enable_ipv6": True, "labels": {"k": "v"},
+                             "ipam": {"config": [{"subnet": "192.168.1.0/24"}]},
+                             "driver_opts": {"com.docker.network.bridge.inhibit_ipv4": "false",
+                                             "com.docker.network.bridge.name": "eth0"}}
+    compose_walled.apply(m)
+    back = m["networks"]["back"]
+    assert back["enable_ipv6"] is False and "ipam" not in back and back["labels"] == {"k": "v"}
+    assert back["driver_opts"] == {"com.docker.network.bridge.inhibit_ipv4": "true"}
+
+
+def test_a_build_is_kept_only_on_a_node_that_builds_walled():
+    with pytest.raises(ComposeError) as refused:
+        compose_walled.apply(model(api={"image": "x", "build": {"context": "."}}))
+    assert refused.value.error_code == "remote.compose_build"
+    assert "mulebox setup" in str(refused.value)
+    m = model(api={"image": "x", "build": {"context": "."}})
+    compose_walled.apply(m, builds=True)
+    assert m["services"]["api"]["build"] == {"context": "."}

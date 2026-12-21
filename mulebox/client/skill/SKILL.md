@@ -59,8 +59,10 @@ project, and it never asks again. At home the user picks the list (`mulebox remo
 `--json` shows it, and you may propose a `--set` for them to confirm with their code). `remote.limit` means wait for a job or stream of
 this dev machine to end. A job sent from away runs in a container with no home network: it
 reaches only public addresses, through a proxy mulebox sets (`HTTPS_PROXY`), so git over ssh and
-anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused`,
-`remote.compose_build` and `remote.registry_private`: run that job at home.
+anything on the LAN fail there; the job's log names what was refused. `remote.apple_refused` and
+`remote.registry_private`: run that job at home. A compose service that builds its image is built
+walled from away, in a builder on the job's network; `remote.compose_build` means the node cannot
+yet (tell the user: `mulebox setup <node>` prints the one sudo line it needs), or run it at home.
 `remote.compose_refused`: the user allows a project's compose jobs from away at home (`mulebox
 remote projects --compose-on <project>`, one code), or you run it at home.
 From away the node can upgrade itself to a signed release: `mulebox remote upgrade <version>
@@ -85,7 +87,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 52. Keep it current, in every session, before
+This skill was written for contract schema 53. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.

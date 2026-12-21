@@ -144,3 +144,11 @@ def test_the_relays_name_comes_without_its_port_or_path(home):
         "m.example.com")
     assert remote_setup.known_relay({"relay": "wss://m.example.com"}) == "m.example.com"
     assert remote_setup.known_relay({}) is None
+
+
+def test_the_root_script_installs_the_builder_rule_where_the_kernel_asks_for_it():
+    from mulebox.common import apparmor_rule
+    body = remote_setup_script.script("alice", "/home/alice", "a" * 64, "b" * 64,
+                                      "wss://m.example.com")
+    assert str(apparmor_rule.SYSCTL) in body and f"apparmor_parser -r {apparmor_rule.PATH}" in body
+    assert "profile mulebox-builder flags=(unconfined)" in body

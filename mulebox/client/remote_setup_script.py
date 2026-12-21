@@ -1,6 +1,7 @@
 """The owner's one sudo step of `mulebox remote setup` (M27.15): the script that does, on the
 coordinator's node, every step of remote access that needs root (docs/install.md, Remote access,
-in order, steps 4 to 6), and the one line that runs it.
+in order, steps 4 to 6), the AppArmor rule a walled build needs where the kernel asks for it
+(common/apparmor_rule.py), and the one line that runs it.
 
 The script is written into the node user's `~/.mulebox/upgrade/`, where a job could change it, so
 the line copies it into a root-owned file and checks it there against the SHA-256 this dev machine
@@ -16,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import shlex
 
+from mulebox.common import apparmor_rule
 from mulebox.client.gateway_upgrade import STAGING, SYSTEM_GATEWAY, SYSTEM_UPGRADER, UPGRADER
 
 NAME = "remote-setup.sh"
@@ -65,6 +67,14 @@ if [ ! -e "$STORE/relay.json" ]; then
   say "the relay: type the home token \`mulebox relay home add\` gave on the VPS (not shown)"
   $GW relay set --url {relay_url}
 fi
+if [ "$(cat {sysctl} 2>/dev/null || true)" = 1 ]; then
+  t=$(mktemp); printf %s {rule_text} > "$t"
+  if ! cmp -s "$t" {profile}; then
+    install -o root -g root -m 644 "$t" {profile}; apparmor_parser -r {profile}
+    say "installed the AppArmor rule a walled build from away needs ({profile})"
+  fi
+  rm -f "$t"
+fi
 {gateway} systemd-unit > {unit}.new && mv -f {unit}.new {unit}
 systemctl daemon-reload
 systemctl enable --now mulebox-gateway >/dev/null
@@ -82,7 +92,8 @@ def script(user: str, home: str, gateway_sha: str, upgrader_sha: str, relay_url:
                         gateway=SYSTEM_GATEWAY, gateway_sha=q(gateway_sha), rule=RULE,
                         upgrader=SYSTEM_UPGRADER, upgrader_name=UPGRADER,
                         upgrader_sha=q(upgrader_sha), entry_dir=ENTRY_DIR,
-                        relay_url=q(relay_url), unit=UNIT)
+                        relay_url=q(relay_url), unit=UNIT, sysctl=apparmor_rule.SYSCTL,
+                        rule_text=q(apparmor_rule.TEXT), profile=apparmor_rule.PATH)
 
 
 def owner_line(home: str, body: str, name: str = NAME) -> str:

@@ -12,7 +12,7 @@ from typing import Any
 
 from mulebox.client import machine_health
 from mulebox.client.skill_install import AHEAD, BEHIND, DIFFERS, MISSING, Copy
-from mulebox.common import disk, internet, systems, upgrade
+from mulebox.common import disk, internet, isolation, systems, upgrade
 from mulebox.common.config import FOUND_ON_NODE, SIMULATOR, XCODE, ProjectConfig
 from mulebox.common.dashboard_address import place
 from mulebox.common.env_rules import unknown_references
@@ -233,6 +233,24 @@ def internet_reach(workers: list[Worker]) -> list[Finding]:
             found.append(Finding(WARN, "internet", line))
         elif report.get("state") == internet.CONNECTED:
             found.append(Finding(OK, "internet", f"{name} reaches the internet"))
+    return found
+
+
+def walled_builds(workers: list[Worker]) -> list[Finding]:
+    """Whether a compose job from away that builds can run (M27.8): said for an online node that
+    walls compose jobs from away, by whether its probe proved its walled builder."""
+    found = []
+    for w in workers:
+        offers, name = w.get("capabilities") or [], str(w.get("worker"))
+        if not w.get("online") or isolation.WALLED_COMPOSE not in offers:
+            continue
+        if isolation.WALLED_BUILD in offers:
+            found.append(Finding(OK, "builds from away", f"{name} builds images walled"))
+        else:
+            found.append(Finding(OK, "builds from away", f"{name} cannot build images walled "
+                                 "yet: a compose project with `build:` runs from home only; "
+                                 f"`mulebox setup {name}` prints the line its kernel may need, "
+                                 "and the worker's log says why its probe failed"))
     return found
 
 

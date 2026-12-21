@@ -170,18 +170,19 @@ def rewrite(model: Model, job_id: str, labels: Mapping[str, str],
             shared: Sequence[Path] = (),
             machine_env: Mapping[str, str] | None = None,
             strict: bool = False, walled: bool = False,
-            parent: str | None = None) -> tuple[Model, list[str]]:
+            parent: str | None = None, builds: bool = False) -> tuple[Model, list[str]]:
     """The model a job runs, plus notes for its log. ComposeError for what is refused.
     `parent`: the job slot's slice, where every service goes.
     `strict`: an isolated job's, which reads nothing of the node outside it (compose_strict.py).
-    `walled`: one sent from away, its services with no home network (compose_walled.py)."""
+    `walled`: one sent from away, its services with no home network (compose_walled.py);
+    `builds`: this worker builds walled, so such a job's `build:` is kept (walled_build.py)."""
     result, notes = copy.deepcopy(model), []
     result["name"] = compose.project_name(job_id)
     compose_policy.check(result, checkout, shared)
     if strict or walled:
         compose_strict.check(result, checkout, shared)
     if walled:
-        notes += compose_walled.apply(result)
+        notes += compose_walled.apply(result, builds)
     _own_images(_services(result), job_id, notes)
     for name, spec in _services(result).items():
         _rewrite_service(name, spec, labels, assigned, checkout, notes)

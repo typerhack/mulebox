@@ -471,6 +471,16 @@ from the skill alone.
       through the real relay with the owner's permission (one code): a compose project's job
       reached its service by name and PyPI through the proxy; from the service the router and
       the node refused directly and by the proxy, each refusal in the job's log. Open: stage 3.
+      Stage 3 tried on the node 2026-12-21 (design.md, Compose from away, stage 3, reviewed by
+      Astra): BuildKit's rootless image on a walled network, RUN lines out only through the proxy,
+      the router and the node refused; it needs an AppArmor rule on Ubuntu 24.04, which the owner
+      installed with one sudo line. Built 2026-12-21 (1.162.0), with tests: walled_build.py and
+      builder_options.py (mulebox's own seccomp profile, no capability but SETUID and SETGID),
+      build_context.py (links never followed), build_archive.py (the image checked before
+      `docker load`), builder_probe.py (`walled-build` offered once a real build passed),
+      apparmor_rule.py with the line in `mulebox setup` and the script of `remote setup`, a line in
+      `doctor`; walled networks keep nothing of a project's `enable_ipv6`, `ipam` or
+      `driver_opts` (Astra's review). Open: the done-when, through the real relay.
 - [x] M27.9 Away mode from the dev machine, both locks with one command (2026-12-08, 1.79.1)
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode
       and its limits, whether it may be turned on from outside, limits per device, the audit log
@@ -867,6 +877,9 @@ work); M33.4 also asks Astra.
       failed job gives one notification whose click opens its page.
 
 ## Parking lot
+- Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a
+  service's own images pulled through the walled builder too, rather than by the node's engine
+  after a check of their registry.
 - `mulebox remote upgrade --repair` (M27.20's design): run only the gateway step again, from the
   same signed release, when it failed or was left out; not built, as no such failure was seen.
 - Sized and unsized jobs together (seen 2026-12-12): a job naming no size counts as one slot's

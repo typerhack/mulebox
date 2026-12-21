@@ -792,13 +792,25 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   program (relay.md, In Docker).
 - **Who**: the user.
 
-### `[remote.apple_refused]`, `[remote.compose_build]` or `[remote.registry_private]`
-- **Why**: an Apple job, an image built by a compose service (`build:`), and an image from a
-  registry on the LAN cannot be walled off from the home network. An Apple job runs on the Mac
-  itself, with the node user's files, keychain and network in reach, as there are no macOS
-  containers (install.md, Why Apple jobs are refused from away).
+### `[remote.apple_refused]` or `[remote.registry_private]`
+- **Why**: an Apple job and an image from a registry on the LAN cannot be walled off from the home
+  network. An Apple job runs on the Mac itself, with the node user's files, keychain and network
+  in reach, as there are no macOS containers (install.md, Why Apple jobs are refused from away).
 - **Fix**: run it at home; for a compose service, an image from a public registry.
 - **Who**: you, at home.
+
+### `[remote.compose_build]`: a compose job from away that builds is refused
+- **Why**: the node that claimed it cannot build walled (install.md, Builds from away): on Ubuntu
+  23.10 or later the AppArmor rule is missing, or the worker's probe of the builder failed. Seen
+  without the rule, in the builder's log: `[rootlesskit:parent] error: failed to start the child:
+  fork/exec /proc/self/exe: operation not permitted`.
+- **Confirm**: `mulebox doctor` says "cannot build images walled yet" for the node; on the node,
+  `journalctl --user -u mulebox-worker | grep "walled builds"` gives the probe's reason, and `cat
+  /proc/sys/kernel/apparmor_restrict_unprivileged_userns` says 1 where the rule is needed.
+- **Fix**: `mulebox setup <node>` prints the one line that installs the rule; the owner runs it on
+  the node, and the worker proves it at its next probe (restart it, `mulebox service restart
+  worker`, not to wait 6 hours). Or run the job at home.
+- **Who**: the owner, once per node.
 
 ### `[remote.compose_refused]`
 - **Why**: the owner allows compose jobs from away per device and project; this one is not.

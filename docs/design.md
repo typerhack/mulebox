@@ -4079,6 +4079,103 @@ pulls on the node's network. The job's script makes the proxy first, then `up --
 the networks, the proxy joins each as `mulebox-egress`, and the services start; the job's own
 container (isolated.py) reaches them by name, directly.
 
+**Compose from away, stage 3: builds (M27.8, design 2026-12-21, reviewed by Astra).** A service
+with `build:`, sent from away, is built in a builder of the job's own, on the job's walled network,
+never in the node's engine, whose builds run on the node's network. Tried on the node first
+(Ubuntu 24.04, kernel 7.0, Docker 29 with the containerd image store), with the builder's options
+below: its RUN lines fetched Alpine packages and PyPI through the egress proxy; the router and the
+node's dashboard were refused by it (403); with the proxy left out there was no route, no DNS
+answer from 8.8.8.8 and no IPv6 way out; the image came back with `docker load` and ran.
+
+- **The builder.** BuildKit's rootless image (`moby/buildkit:<version>-rootless`, pinned by
+  digest in the code, pulled by the node's engine down the node's mirrors as any image), one
+  container per job, `<job>-builder`, with the job's labels (its teardown removes it, `-v` with
+  it), in its slot's slice with the job's memory, CPU and process limits, on the job's walled
+  network only, its state in an anonymous volume removed with it. It runs as the image's own user
+  (1000), adds no capability, mounts nothing of the node but its config file, and has no Docker
+  credentials. BuildKit listens on a Unix socket in the builder's own mount namespace only.
+- **Its sandboxes.** Each RUN line runs in a sandbox of its own inside the builder: its own user,
+  mount and pid namespaces, so it sees neither BuildKit's daemon nor its socket. Not its own
+  network: rootless BuildKit runs every RUN line in the builder's network namespace (seen: a RUN
+  line has the builder's address), which is the job's walled network, so that is the wall. The
+  sandbox needs what a container does not get by default:
+  - **seccomp**: mulebox's own profile (`worker/builder_seccomp.json`) in place of Docker's,
+    whose rules refuse the namespace calls: everything allowed but the calls a build never needs
+    and that are most of the kernel's known holes (module and kexec loading, bpf, io_uring,
+    perf_event_open, userfaultfd, ptrace, process_vm_*, open_by_handle_at, the new mount API,
+    clock and swap changes, and others); the keyring calls answer "not supported", as runc
+    expects. Seen on the node: the sandbox starts, and with `seccomp=unconfined` left out.
+  - **`systempaths=unconfined`**: the sandbox mounts a `/proc` of its own, which the kernel
+    refuses over Docker's masked paths. Within the builder, `/proc/sys` and the like stay
+    read-only, and the builder runs as a user with no capability on the node.
+  - **The AppArmor rule**, `/etc/apparmor.d/mulebox-builder`, on a kernel that restricts
+    unprivileged user namespaces (`kernel.apparmor_restrict_unprivileged_userns` = 1, Ubuntu
+    23.10 and later): a profile by name, attached to nothing but a container started with
+    `--security-opt apparmor=mulebox-builder`, that allows user namespaces and confines nothing
+    else, the shape Ubuntu ships for buildah, podman and rootlesskit (`flags=(unconfined) {
+    userns, }`). Elsewhere the builder keeps Docker's default AppArmor profile.
+  - `no-new-privileges` cannot be set: the image maps its users with `newuidmap`, a setuid
+    program. BuildKit's mode with no sandbox per RUN line (`--oci-worker-no-process-sandbox`)
+    needs none of the above but lets a RUN line see and stop the daemon; left out.
+  Said plainly: no root and no capability on the node, but more of the kernel reachable from the
+  builder than from a job's own container. A virtual machine per build would be a stronger wall;
+  left out for its cost, as the owner's word ("compose from away", per project) already sits on
+  top of this one.
+- **Installing the rule** needs root once: the script of `mulebox remote setup` on a new node, and
+  for a node set up before, `mulebox setup <host>` prints the one line, the profile's text in it,
+  so no file on the node that a job could change is installed.
+- **Who offers it.** A worker offers `walled-build` only after a probe passed: when it starts, and
+  again when Docker, the kernel or the builder's digest changed, it starts the builder with the
+  exact options, on no network, and builds from a local context a RUN line that must print
+  (about 1.5 s). The rule's file alone proves neither that it is loaded nor that it works. A
+  compose job from away whose model builds needs `walled-build` on the worker that claimed it, or
+  is refused (`remote.compose_build`), naming the line that installs the rule; `mulebox doctor`
+  says whether builds from away work and why not. The permission stays the one of stage 2,
+  "compose from away", per device and project: a RUN line runs the project's code as a service
+  does, behind the same wall.
+- **A build.** The contexts are made into tars by the worker, in Python, before anything starts:
+  inside the checkout (compose_policy.py's check), links kept as links and never followed (one
+  pointing out of the context stays a dangling link in the builder), a Dockerfile outside the
+  context, a device, socket or pipe, or a hard link refused. Before the services start and after
+  the proxy, the builder starts and is asked until it answers; each context goes in as its tar,
+  with its Dockerfile, target, build args and labels. `HTTP_PROXY`, `HTTPS_PROXY` and their
+  lower-case forms point at the proxy by its address on the job's network, as BuildKit gives a RUN
+  line public DNS servers in place of Docker's, so the proxy's name does not resolve there (nor
+  does any outside name directly: the walled network has no route to a resolver). Base images
+  (and a `# syntax=` frontend, and a remote `ADD`) are fetched by the builder through the proxy, so
+  only from public addresses; of the node's Docker mirrors, only those with public addresses go
+  into the builder's config, in their order. What a build prints goes to the job's log, redacted
+  as every line. Refused in such a build, besides what compose_policy.py refuses for every build:
+  a remote context, `additional_contexts`, `secrets`, `cache_from`, `extra_hosts`, a `network`
+  other than the default, `isolation`, and `platforms` other than the node's own.
+- **The image back.** The builder writes the image as a Docker archive to its standard output,
+  into a file in the job's own folder (written by the worker, not by the job), at most
+  `unpack_limits`' size. Before `docker load` (worker/build_archive.py) the archive must hold only
+  regular files and folders, each name once, no absolute or `..` path; `manifest.json` exactly
+  one entry, its `RepoTags` exactly mulebox's tag; `index.json`, if present, exactly one
+  manifest, of a known media type, with no name annotation but that tag; no nested index; every
+  blob it names present, with its digest and size. Anything else is refused, as a RUN line that
+  escaped its sandbox into the builder could otherwise hand the node an archive that tags
+  `postgres:17` or mulebox's own image, which jobs from home would run. Layer contents are
+  unpacked by the node's engine as for any image pulled from a public registry, which stage 2
+  already does for a project's own images. The tag is the job's own (compose_file.py), so no job
+  from home uses it, and the job's teardown removes it. Then the service gets that image with
+  `pull_policy: never`, the builder is removed and the services start as in stage 2.
+- **Stage 2, hardened with it** (from the same review): a walled network keeps nothing of the
+  project's own `enable_ipv6`, `ipam` or `driver_opts`, as an IPv6 network would put an address of
+  the node on its bridge, the door `inhibit_ipv4` closes for IPv4.
+- **Not in it.** No layer cache between jobs: each build from away starts cold. A cache of the
+  project's own, kept between its jobs from away and never shared with builds from home, is a
+  later step (parking lot), once the cold build's cost is seen. The node's engine still pulls a
+  service's own images on the node's network after a check that their registry is public, so a
+  registry whose name answers otherwise a second time could make the node's engine ask a LAN
+  address for an image; pulling those through the builder too is a later step (parking lot).
+
+Done when, for stage 3: a Laravel-style project (its own Dockerfile with apt and composer, a
+database) passes from away through the real relay, its RUN lines reaching packages through the
+proxy and refused the router and the node, a malformed archive refused in the tests, and nothing
+of the builder left after.
+
 ### Away mode, two locks
 
 Off by default. `mulebox away on --for 12h` (at most 7 days) turns on two locks with one switch:

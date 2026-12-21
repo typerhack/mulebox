@@ -29,6 +29,7 @@ SCRIPT = "/run/mulebox/egress_proxy.py"
 MEMORY_MB = 256
 SHOWN = 20  # refused destinations told in the job's log, at most
 _VARIABLES = ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy")
+PROXY_VARIABLES = _VARIABLES  # the names a walled build is given too (walled_build.py)
 NO_PROXY = "localhost,127.0.0.1,::1"
 PROXY_NAMES = frozenset((*_VARIABLES, "NO_PROXY", "no_proxy"))  # a job's own are not passed
 

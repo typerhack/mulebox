@@ -1094,9 +1094,46 @@ code from your app (`--compose-off` takes it back, with none); the project must 
 list too (`--add <project>` first, its own code: the two are refused together). Such a job runs walled too, on a
 node with mulebox 1.94.0 or later: its services on internal networks of the job's with no address
 of the node, their way out the same proxy, the services reaching each other directly. Its images
-come only from registries at public addresses (`remote.registry_private`), and a service that
-builds its image (`build:`) is refused for now (`remote.compose_build`), as is one on the host's
-network or mapping a name to the node.
+come only from registries at public addresses (`remote.registry_private`), and one on the host's
+network or mapping a name to the node is refused. A service that builds its image (`build:`) is
+built in a builder of the job's own, walled the same way, on a node with mulebox 1.162.0 or later
+([Builds from away](#builds-from-away)).
+
+### Builds from away
+
+A compose service with `build:`, sent from away, is not built by the node's Docker, whose builds
+run on the node's network. Each job from away that builds starts a builder of its own (BuildKit's
+rootless image, pinned by digest) on the job's walled network: its RUN lines reach only public
+addresses, through the same proxy as the job, and nothing of your LAN, router or the node; the
+image it gives back is checked before the node loads it (one image, with exactly the name mulebox
+gave it), and the builder is removed with everything it held. Each RUN line runs in a sandbox of
+its own inside the builder, which needs, for that container alone: mulebox's own seccomp profile
+in place of Docker's, `/proc` paths Docker hides shown, the SETUID and SETGID capabilities kept,
+and, on a kernel that restricts unprivileged user namespaces (Ubuntu 23.10 and later), an AppArmor
+rule. The builder runs as a user with no capability on the node; it does reach more of the kernel
+than a job's own container (design.md, Compose from away, stage 3).
+
+The AppArmor rule, `/etc/apparmor.d/mulebox-builder`, lets only a container started under that
+name make user namespaces, and confines nothing else: the shape Ubuntu ships for buildah, podman
+and rootlesskit. It needs root once. `mulebox remote setup`'s script installs it on a new node;
+on a node set up before, `mulebox setup <node>` prints the line for the owner, here as it is:
+
+```sh
+sudo sh -c 'printf %s '"'"'abi <abi/4.0>,
+include <tunables/global>
+
+profile mulebox-builder flags=(unconfined) {
+  userns,
+}
+'"'"' > /etc/apparmor.d/mulebox-builder && apparmor_parser -r /etc/apparmor.d/mulebox-builder && echo '"'"'mulebox: the builder rule is loaded'"'"''
+```
+
+The worker offers builds from away (`walled-build`) only once it has proven them itself: when it
+starts, and every 6 hours, it starts the builder with a job's exact options, on no network, and
+builds a RUN line that must print (about 2 s; the builder's image is pulled once, about 80 MB).
+`mulebox doctor` says for each node whether it builds walled. Each build from away starts cold,
+with no layer cache from earlier jobs. To take the rule away: `sudo apparmor_parser -R
+/etc/apparmor.d/mulebox-builder && sudo rm /etc/apparmor.d/mulebox-builder`.
 
 **Why Apple jobs are refused from away.** A job from away is walled off because a stolen dev
 machine, or a copied key, could send one from anywhere. On Linux, Docker gives that wall: a fresh

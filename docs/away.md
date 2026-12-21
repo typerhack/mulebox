@@ -56,7 +56,8 @@ What holds from away:
   home network: its only way out is a proxy of mulebox's that reaches public addresses, never your
   LAN, router or the node's own services. A compose job runs from away walled the same way,
   services included, for projects on its list that you allow (`mulebox remote projects
-  --compose-on`, with a code); Apple jobs and services that build their image stay at home.
+  --compose-on`, with a code); a service that builds its image is built in a builder of the job's
+  own, behind the same wall ([install.md](install.md#builds-from-away)); Apple jobs stay at home.
 - **Why Apple jobs stay at home.** The wall exists because a stolen dev machine, or a copied key,
   could send a job from anywhere. On Linux, Docker gives that wall. A Mac cannot do the same for an
   Apple build: there are no macOS containers, and Xcode and the simulators need the real Mac, so an
