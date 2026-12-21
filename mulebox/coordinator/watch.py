@@ -27,10 +27,10 @@ from typing import BinaryIO
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError, decode
 from mulebox.coordinator import (api, attendance, leases, line, progress, queue, rerun, reuse,
-                                 start_estimate, steps, stuck_notices, usual)
+                                 start_estimate, steps, stuck_notices, usual, went_back)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
-from mulebox.coordinator.errors import CoordinatorError, NotFound
+from mulebox.coordinator.errors import CoordinatorError
 from mulebox.coordinator.lineio import read_line, write_message
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
@@ -108,7 +108,8 @@ def watch(store: Store, staging: Staging, msg: Message, stdin: BinaryIO, stdout:
     with_log = v.flag(msg.body, "log", True)
     found = store.get_job(job_id)
     if found is None:
-        raise NotFound(f"no job {job_id}", error_code="job.not_found")
+        with store.read() as conn:
+            raise went_back.no_job(conn, job_id)
     renew = renew or found["detached"]
     started = clock()
     if renew:

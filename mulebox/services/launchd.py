@@ -209,6 +209,9 @@ class LaunchdServices(LaunchdRunners):
     def stop(self, name: str) -> None:
         self._stop(label(name))
 
+    def halt(self, name: str) -> None:
+        self._unload(label(name))  # not disabled: loaded again at the next login
+
     def state(self, name: str) -> str:
         return self._state(label(name))
 

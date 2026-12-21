@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.157.0 - 2026-12-21 - minor
+- M27.20 step 2, always a way back: an upgrade whose store floor (migrate.READABLE_FROM) is above the store's schema keeps the store before the services restart, with the coordinator stopped but still enabled at boot, by SQLite's backup, after checking the disk has room; a failed trial puts it back before the version before starts, and a passed one drops it (services/store_copy.py, `mulebox service store-copy save|restore|drop`, run by install.sh with the new version's mulebox; `halt` in both service managers)
+- a job sent during such a trial is said to be lost to the way back, not just unknown (coordinator/went_back.py, in `job.not_found`); error code `upgrade.store_copy`; venv.sh's prune check reads its name from a here-string (shellcheck SC2337); design.md (Upgrades on trial)
+
 ## 1.156.0 - 2026-12-21 - minor
 - M27.20 step 1, the release side: every Python dependency of mulebox pinned with the SHA-256 of each of its files (mulebox/machine/requirements.lock, made by tools/lock_deps.sh), in the wheel and sent beside install.sh; a node's installer takes no other file (`pip --require-hashes`, venv.sh), at home too, and an older bundle with no lock installs as before
 - release.yml attests the wheel and puts it on the GitHub release of the tag, from jobs that run nothing of the repository; binaries.yml finds a release release.yml made first

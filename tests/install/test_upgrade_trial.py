@@ -66,3 +66,18 @@ def test_a_first_install_has_no_trial_and_nothing_to_go_back_to(tmp_path):
     again.mkdir()
     done, _, _ = upgrade(again, 0, previous=False, then="false")
     assert done.returncode == 1 and "no earlier version to go back to" in done.stderr
+
+
+def test_the_store_is_kept_by_the_new_version_and_dropped_once_the_trial_passed(tmp_path):
+    done, _, calls = upgrade(tmp_path, 0, then="keep_store; trial_services 0; drop_store")
+    assert done.returncode == 0, done.stderr
+    asked = [c.split(" --config")[0] for c in calls if "store-copy" in c]
+    assert asked == ["new service store-copy save", "new service store-copy drop"]
+
+
+def test_a_trial_that_fails_puts_the_store_back_with_the_new_version_before_going_back(tmp_path):
+    done, _, calls = upgrade(tmp_path, 1, then="keep_store; trial_services 0")
+    assert done.returncode == 1
+    restore = calls.index(next(c for c in calls if "store-copy restore" in c))
+    assert calls[restore].startswith("new service store-copy restore --config")
+    assert calls[-1].startswith("old service install --config") and restore < len(calls) - 1

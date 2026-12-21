@@ -20,8 +20,8 @@ from typing import Any
 
 from mulebox.common.protocol import JobState, Outcome, ProtocolError, check_transition
 from mulebox.coordinator import (gh_waiting, job_marks, migrate, retired, run_limits, steer_log,
-                                 transfers)
-from mulebox.coordinator.errors import Conflict, NotFound
+                                 transfers, went_back)
+from mulebox.coordinator.errors import Conflict
 
 # 2: reservations for GitHub runners; 3: job env; 4: worker reports; 5: detached; 6: steps;
 # 7: env order; 8: stop reason and activity; 9: told; 10: disk; 11: install;
@@ -239,7 +239,7 @@ def fetch_job(conn: sqlite3.Connection, job_id: str) -> dict[str, Any] | None:
 def require_job(conn: sqlite3.Connection, job_id: str) -> dict[str, Any]:
     job = fetch_job(conn, job_id)
     if job is None:
-        raise NotFound(f"no job {job_id}", error_code="job.not_found")
+        raise went_back.no_job(conn, job_id)
     return job
 
 

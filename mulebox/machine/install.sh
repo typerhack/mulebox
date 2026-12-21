@@ -229,6 +229,18 @@ trial_services() {  # since: when the services were restarted
         || die "the new version did not hold (see above)"
 }
 
+# The store kept for the trial when the version before could not read it once migrated
+# (services/store_copy.py), always by this install's own mulebox: the version before need not know.
+keep_store() {
+    [ -n "$PREVIOUS_VENV" ] || return 0
+    "$BIN" service store-copy save --config "$NODE_TOML" \
+        || die "the store could not be kept for the trial (see above)"
+}
+
+drop_store() {
+    "$BIN" service store-copy drop --config "$NODE_TOML" >/dev/null 2>&1 || true
+}
+
 undo_on_failure() {  # the EXIT trap: a failure while the new venv is in use undoes the upgrade
     local code=$?
     if [ "$code" -ne 0 ] && [ -n "$SWAPPED" ]; then
@@ -271,6 +283,7 @@ main() {
     local since
     since="$(date +%s)"
     step restart start
+    keep_store
     install_services
     step restart end
     if [ -n "$PREVIOUS_VENV" ]; then
@@ -279,6 +292,7 @@ main() {
         step trial end
     fi
     SWAPPED=""
+    drop_store
 }
 
 # Run main unless sourced (the tests source this file to call single functions).

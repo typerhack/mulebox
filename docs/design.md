@@ -177,7 +177,13 @@ working mulebox. It builds on the venv swap above: the venv before the upgrade s
   and the newer one finds nothing to redo when it comes back (M23.13). A schema step that only
   adds a column with a default, or a table, keeps that floor; one an older mulebox would misread
   raises it, and a version under it refuses the store as before. Versions before 1.109.13 know no
-  floor and refuse any newer store.
+  floor and refuse any newer store. Since 1.157.0 such a jump keeps the store first: when the new
+  version's floor is above the store's schema, the installer stops the coordinator (still enabled
+  at boot), copies the store with SQLite's backup beside it, after checking the disk has twice its
+  size free, and a failed trial puts that copy back before the version before starts; the copy
+  goes once the trial passed (services/store_copy.py, `mulebox service store-copy`, always run by
+  the new version's mulebox). A job sent during that trial is then gone, and asking for it says
+  so (coordinator/went_back.py) rather than "no job" alone.
 - **Only upgrades.** A first install has nothing to go back to, and a new worker's coordinator may
   not know it yet, so it has no trial.
 - **Jobs.** A queued upgrade holds the line through its trial, so no job starts under a version
@@ -4623,7 +4629,8 @@ goes ahead with the store kept so the trial can always go back.
   going back puts that copy back with the version before. Jobs sent during the trial are not in
   the copy: their senders get `job.unknown` with the reason ("the node went back to the version
   before"), never a silent loss. Without such a store change nothing is copied, as today. The
-  copy goes once the trial passed. At home the same holds, as the installer is the same.
+  copy goes once the trial passed. At home the same holds, as the installer is the same. Built
+  1.157.0 (Upgrades on trial, The store).
 - **The rights it needs.** None new. The fetch, the checks and the install run as the node's user
   in the waiter, which builds the same bundle a dev machine sends (the installer's files from the
   checked wheel, `mulebox.machine`) and goes on as `--when-idle` does: first in line, waiting for

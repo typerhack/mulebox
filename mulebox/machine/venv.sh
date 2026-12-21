@@ -96,6 +96,11 @@ roll_back() {
         say "mulebox install: there is no earlier version to go back to" >&2
         return 1
     fi
+    # The store kept for the trial goes back first, by this install's mulebox (store_copy.py).
+    if [ -n "$NEW_VENV" ] && [ -x "$NEW_VENV/bin/mulebox" ] \
+        && ! "$NEW_VENV/bin/mulebox" service store-copy restore --config "$NODE_TOML" >&2; then
+        say "mulebox install: the store kept for the trial could not be put back (see above)" >&2
+    fi
     ln -s "venvs/$PREVIOUS_VENV" "$link"
     "$back/bin/python" -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$link" "$VENV"
     sync
@@ -119,7 +124,7 @@ prune_venvs() {
         if [ "$name" = "$current" ] || [ "$name" = "$PREVIOUS_VENV" ]; then
             continue
         fi
-        printf '%s\n' "$name" | grep -Eq '^[0-9]{8}-[0-9]{6}-[0-9a-z]+$' || continue
+        grep -Eq '^[0-9]{8}-[0-9]{6}-[0-9a-z]+$' <<< "$name" || continue
         rm -rf -- "$path"  # the installer's one recursive delete (tests/install/test_scripts.py)
     done
 }

@@ -80,6 +80,9 @@ class Manager(Protocol):
     def stop(self, name: str) -> None:
         """Stop it, and keep it from starting again at boot or login."""
 
+    def halt(self, name: str) -> None:
+        """Stop it now; it still starts at boot or login (store_copy.py, during an upgrade)."""
+
     def state(self, name: str) -> str:
         """RUNNING, STOPPED or MISSING."""
 

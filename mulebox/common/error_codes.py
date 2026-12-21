@@ -167,6 +167,9 @@ _ALL = (
          "path of its own was refused"),
     Code("service.failed", FAILED, "a mulebox service could not be installed or controlled",
          "`mulebox service status` and `mulebox service logs <name>` show why"),
+    Code("upgrade.store_copy", FAILED, "the store could not be kept for an upgrade's trial, or "
+         "put back after it", "free disk on the node and upgrade again; the message says what "
+         "was found"),
     Code("worker.link", FAILED, "the worker could not reach its coordinator",
          "check `coordinator` in node.toml and that `ssh <coordinator>` works from this node"),
     Code("worker.key_refused", USAGE, "a worker key asked for something it may not do",

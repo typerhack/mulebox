@@ -153,6 +153,12 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `service.failed` | 1 | a mulebox service could not be installed or controlled | `mulebox service status` and `mulebox service logs <name>` show why | you |
 
+## Upgrade
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `upgrade.store_copy` | 1 | the store could not be kept for an upgrade's trial, or put back after it | free disk on the node and upgrade again; the message says what was found | you |
+
 ## The worker
 
 | Code | Exit | What it means | Fix | Who |

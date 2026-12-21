@@ -87,6 +87,9 @@ class SystemdServices:
     def stop(self, name: str) -> None:
         self._systemctl("disable", "--now", unit(name))
 
+    def halt(self, name: str) -> None:
+        self._systemctl("stop", unit(name))
+
     def state(self, name: str) -> str:
         if not (self.unit_dir / unit(name)).is_file():
             return MISSING

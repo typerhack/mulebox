@@ -6,6 +6,7 @@
     mulebox service status [<name>...]
     mulebox service logs [-f] [<name>...]     journalctl on Linux, the log files on macOS
     mulebox service trial --since T [--config FILE] [--seconds S]   an upgrade on trial (trial.py)
+    mulebox service store-copy save|restore|drop [--config FILE]   the store kept for the trial
 
 install.sh runs `install`; messages elsewhere name `restart` and `stop` rather than `systemctl`.
 """
@@ -21,7 +22,7 @@ from mulebox.common.config import load_node_config
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.services.base import SERVICES, check_name, settled_state, wanted
-from mulebox.services import trial as trial_run
+from mulebox.services import store_copy_cli, trial as trial_run
 from mulebox.services.manager import for_platform
 
 
@@ -60,6 +61,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     trial.add_argument("--seconds", type=float, default=trial_run.TRIAL_S)
     trial.add_argument("--config", help="node config file (default ~/.config/mulebox/node.toml)")
     trial.set_defaults(func=_trial)
+    store_copy_cli.register(actions, _fail)
 
 
 KINDS = (((MuleboxError, OSError), 1, "service.failed"),)  # common/error_report.py
