@@ -15,6 +15,7 @@ pub mod registry;
 mod session;
 pub mod state;
 mod status;
+mod upgrade;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};

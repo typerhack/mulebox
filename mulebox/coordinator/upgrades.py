@@ -248,7 +248,9 @@ def _renew(req: Request) -> dict[str, Any]:
 
 
 _ACTIONS = {"queue": _create, "turn": _turn, "look": _look, "done": _done, "step": _step,
-            "release": _release, "renew": _renew}
+            "release": _release, "renew": _renew,
+            "release_check": upgrade_release.check,
+            "follow": lambda req: upgrade_release.follow(req, _require)}
 
 
 def upgrade(req: Request) -> Message:
@@ -256,6 +258,8 @@ def upgrade(req: Request) -> Message:
     if action not in _ACTIONS:
         raise BadRequest(f"field 'action' must be one of {', '.join(_ACTIONS)}")
     made = _ACTIONS[action](req)
+    if action == "release_check":  # no row made, so no status
+        return req.reply(MessageType.UPGRADE_OK, made)
     if action in ("queue", "release"):
         said = {"restart": made["argv"][1:]} if made["job"] == RESTART_JOB else {}
         with req.store.read() as conn:  # `restart` said back: a coordinator before 1.85 drops it

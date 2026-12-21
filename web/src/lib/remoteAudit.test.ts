@@ -21,11 +21,14 @@ describe("the audit log's sentences", () => {
     expect(what({ op: "rpc", message: "queue" })).toBe("Read the queue");
     expect(what({ op: "rpc-download-resume" })).toBe("Fetched part of a job's files");
     expect(what({ op: "rpc-upload-delta", project: "example-app" })).toBe("Uploaded the changes since a snapshot for `example-app`");
+    expect(what({ op: "rpc", message: "upgrade" })).toBe("Asked for or followed an upgrade of a node");
     expect(what({ op: "rpc", message: "something_new" })).toBe("Sent `something_new`");
     expect(what({ op: "rpc-something-new" })).toBe("Opened `rpc-something-new`");
   });
 
   it("says sessions and the pairing log's changes", () => {
+    expect(auditWords(line({ event: "upgrade_asked", log: "pairing", device: "alice-laptop", detail: "upgrade build-1 to 1.160.0" }), NOW).what)
+      .toBe("Asked from away to upgrade build-1 to 1.160.0, with a code");
     expect(auditWords(line({ event: "session_open", device: "alice-laptop", from: "203.0.113.24" }), NOW).what).toBe("Connected from `203.0.113.24`");
     expect(auditWords(line({ event: "session_end", device: "alice-laptop", error: "closed" }), NOW)).toMatchObject({ verdict: "noted", says: "Ended: closed" });
     expect(auditWords(line({ event: "revoked", log: "pairing", device: "alice-old", by: "the owner on the dashboard" }), NOW))

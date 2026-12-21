@@ -329,3 +329,65 @@ async fn a_project_off_the_list_takes_one_code_from_away_then_none() {
         json!(["example-app", "vacation"])
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upgrade_from_away_is_checked_then_takes_one_code_which_never_reaches_the_node() {
+    let world = World::start("upgrade", true).await;
+    let mut session = world.session().await;
+    let release = |version: &str, code: &str| {
+        rpc_line(
+            "upgrade",
+            &json!({"action": "release", "version": version, "node": "build-1", "code": code}),
+        )
+    };
+    let (_, exit) = call(&mut session, "rpc", &[], &release("1.160.0", "")).await;
+    assert_eq!(
+        exit.error.as_deref(),
+        Some("remote.code_needed"),
+        "{exit:?}"
+    );
+    assert_eq!(
+        world.seen.lock().unwrap().headers.len(),
+        1,
+        "the check alone"
+    );
+    let code = common::app_code(&world.store(), now() + 30);
+    let (_, exit) = call(&mut session, "rpc", &[], &release("9.9.9", &code)).await;
+    assert_eq!(exit.error.as_deref(), Some("upgrade.not_newer"), "{exit:?}");
+    // That code was not spent on a node that cannot: it still serves.
+    let (out, exit) = call(&mut session, "rpc", &[], &release("1.160.0", &code)).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let echoed: Value = serde_json::from_slice(&out).unwrap();
+    let first = echoed["first"].as_str().unwrap();
+    assert!(
+        !first.contains(&code) && !first.contains("\"code\""),
+        "{first}"
+    );
+    assert!(first.contains("\"worker\":\"build-1\"") && first.contains("1.160.0"));
+    let audit = world
+        .store()
+        .read("audit.jsonl")
+        .unwrap()
+        .unwrap_or_default();
+    assert!(
+        audit
+            .lines()
+            .any(|l| l.contains("\"upgrade_asked\"") && l.contains("upgrade build-1 to 1.160.0")),
+        "{audit}"
+    );
+    let (_, exit) = call(
+        &mut session,
+        "rpc",
+        &[],
+        &rpc_line(
+            "upgrade",
+            &json!({"action": "queue", "worker": "build-1", "version": "1.160.0"}),
+        ),
+    )
+    .await;
+    assert_eq!(
+        exit.error.as_deref(),
+        Some("remote.request_invalid"),
+        "{exit:?}"
+    );
+}

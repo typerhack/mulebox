@@ -74,6 +74,7 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "code_wrong": return "Gave a wrong code";
     case "locked_out": return "Gave one wrong code too many: codes are locked for a while";
     case "code_while_locked": return "Gave a code while codes were locked";
+    case "upgrade_asked": return `Asked from away to ${e.detail ?? "upgrade a node"}, with a code`;
     default: return `${e.event.replaceAll("_", " ")}${e.detail ? `: ${e.detail}` : ""}`;
   }
 }
@@ -86,6 +87,7 @@ const MESSAGE_WORDS: Record<string, string> = {
   cancel: "Cancelled a job", job_ok: "Said a long job is fine", take: "Fetched a file a run brought back",
   group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
   projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
+  upgrade: "Asked for or followed an upgrade of a node",
 };
 const OP_WORDS: Record<string, string> = {
   "rpc-upload": "Uploaded a snapshot", "rpc-upload-plan": "Compared files before an upload",

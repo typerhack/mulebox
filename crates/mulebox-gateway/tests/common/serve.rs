@@ -222,6 +222,11 @@ async fn answer(mut stream: UnixStream, seen: &Mutex<Seen>) {
     } else {
         &[]
     };
+    if let Some(answer) = release_check(first) {
+        let _ = frames::write(&mut stream, &Frame::new(Kind::Data, answer.into_bytes())).await;
+        let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &Exit::default())).await;
+        return;
+    }
     let reply = json!({
         "header": header,
         "input": input.len(),
@@ -244,4 +249,20 @@ pub fn requests_log(dir: &Path) -> Vec<Value> {
         .lines()
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
+}
+
+/// The coordinator's answer to an upgrade's `release_check`: it can, except for 9.9.9, which the
+/// node already runs.
+fn release_check(first: &[u8]) -> Option<String> {
+    let line: Value = serde_json::from_slice(first).ok()?;
+    if line["type"] != "upgrade" || line["body"]["action"] != "release_check" {
+        return None;
+    }
+    let reply = if line["body"]["version"] == "9.9.9" {
+        json!({"type": "error", "body": {"error_code": "upgrade.not_newer",
+                                         "message": "build-1 already runs mulebox (9.9.9)"}})
+    } else {
+        json!({"type": "upgrade_ok", "body": {"can": true}})
+    };
+    Some(format!("{reply}\n"))
 }

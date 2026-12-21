@@ -27,7 +27,7 @@ pub const UPLOADS: [&str; 4] = [
 ];
 
 /// The messages a device may send over `rpc`: jobs of its projects, and reads filtered to them.
-pub const MESSAGES: [&str; 14] = [
+pub const MESSAGES: [&str; 15] = [
     "submit",
     "status",
     "watch",
@@ -42,6 +42,7 @@ pub const MESSAGES: [&str; 14] = [
     "projects",
     "machines",
     "asks",
+    "upgrade", // `release` with a code and `follow` alone (serve/upgrade.rs, M27.20)
 ];
 
 /// Whether `op` is a stream a device may open with `args`; each word plain (a job id, a hex

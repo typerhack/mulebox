@@ -106,5 +106,9 @@ def test_a_device_gets_job_operations_only(store, type_, body, allowed):
 
 def test_every_list_names_only_real_messages():
     assert principal.DEVICE_MESSAGES <= set(MessageType)
-    assert not principal.DEVICE_MESSAGES & {MessageType.CLAIM, MessageType.UPGRADE,
-                                            MessageType.MACHINE, MessageType.JOB_CONTROL}
+    assert not principal.DEVICE_MESSAGES & {MessageType.CLAIM, MessageType.MACHINE,
+                                            MessageType.JOB_CONTROL}
+    # an upgrade from away: a release and its read alone (M27.20), never from a lan device key
+    assert principal._ACTIONS[(principal.DEVICE_ROLE, MessageType.UPGRADE)] == {
+        "release_check", "release", "follow"}
+    assert MessageType.UPGRADE not in principal.LAN_DEVICE_MESSAGES

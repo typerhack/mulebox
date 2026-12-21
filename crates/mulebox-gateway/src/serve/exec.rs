@@ -2,7 +2,8 @@
 //! for `rpc` the message's type, read off its first line before anything reaches the node), then
 //! the device's counts (registry.rs: uploads and live views at once, an upload's bytes), then the
 //! request passed to the remote entry (entry.rs), its input under backpressure. A submit of a
-//! project not on the device's list is refused, or with one code added to it (projects.rs).
+//! project not on the device's list is refused, or with one code added to it (projects.rs); an
+//! upgrade to a release is confirmed with its code first (upgrade.rs).
 
 use std::sync::Arc;
 
@@ -50,6 +51,8 @@ pub struct Exec {
     add: Option<(String, Option<String>)>,
     /// The device's projects once one was added, for the entry.
     projects: Option<Vec<String>>,
+    /// An upgrade to a release, to confirm before it goes on (upgrade.rs).
+    upgrade: Option<super::upgrade::Asked>,
 }
 
 /// A refusal with its code, as `mulebox rpc` would end one: exit 4.
@@ -88,6 +91,7 @@ impl Exec {
             upload_limit: None,
             add: None,
             projects: None,
+            upgrade: None,
             open,
         };
         if allow::UPLOADS.contains(&exec.open.op.as_str()) {
@@ -196,6 +200,11 @@ impl Exec {
             if let Err(exit) = self.add_project(ctx).await {
                 return Taken::Refused(exit);
             }
+            if let Some(asked) = self.upgrade.take()
+                && let Err(exit) = super::upgrade::confirm(asked, ctx).await
+            {
+                return Taken::Refused(exit);
+            }
             if let Err(exit) = self.connect(ctx, first).await {
                 return Taken::Refused(exit);
             }
@@ -252,6 +261,11 @@ impl Exec {
         if kind == "watch" {
             let limit = ctx.shared.snapshot.borrow().limits.watches;
             self.hold(ctx, Count::Watch, limit, "live views")?;
+        }
+        if kind == "upgrade" {
+            self.upgrade = super::upgrade::screen(&mut parsed)?;
+            self.message = Some(kind);
+            return Ok(Some(serde_json::to_vec(&parsed).unwrap_or_default()));
         }
         self.project = parsed["body"]["project"].as_str().map(str::to_owned);
         let code = parsed["body"]

@@ -44,11 +44,13 @@ DEVICE_MESSAGES = frozenset({
     MessageType.SUBMIT, MessageType.STATUS, MessageType.WATCH, MessageType.LOGS,
     MessageType.CANCEL, MessageType.JOB_OK, MessageType.TAKE, MessageType.GROUP,
     MessageType.HEARTBEAT, MessageType.QUEUE, MessageType.HISTORY, MessageType.PROJECTS,
-    MessageType.MACHINES, MessageType.ASKS,
+    MessageType.MACHINES, MessageType.ASKS, MessageType.UPGRADE,
 })
 # Reads a device from away gets once they are filtered to its projects; until then the LAN's only.
 _LATER_FOR_DEVICES = frozenset({MessageType.STATS, MessageType.USAGE, MessageType.STORAGE})
-LAN_DEVICE_MESSAGES = DEVICE_MESSAGES | _LATER_FOR_DEVICES | frozenset({
+# Upgrades are the owner's at home: a lan device key never asks one, though its list starts from
+# the device's (design.md, Upgrading the node from away).
+LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEVICES | frozenset({
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
@@ -60,6 +62,8 @@ _ACTIONS = {
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
     (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
+    # a device from away asks a release with a code the gateway checked, and follows its own
+    (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
 }
 _DEFAULT_ACTION = {MessageType.ASKS: "read"}
 _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,
@@ -199,6 +203,12 @@ def _from_away(store: Store, principal: Principal, msg: Message) -> None:
                           "remote.limit")
     elif msg.type in _DEVICE_JOB_MESSAGES:
         check_job(store, principal, body.get("job_id"))
+    elif msg.type is MessageType.UPGRADE and body.get("action") == "follow":
+        with store.read() as conn:
+            row = conn.execute("SELECT fingerprint FROM jobs WHERE job_id = ? AND kind = "
+                               "'upgrade'", (body.get("job_id"),)).fetchone()
+        if row is not None and (not principal.key or row["fingerprint"] != principal.key):
+            raise refused(principal, "follow an upgrade another key asked for")
     elif msg.type is MessageType.QUEUE and body.get("news_for") not in (None, *projects):
         raise refused(principal, f"read the news of project {body.get('news_for')!r}",
                       "remote.project_not_allowed")
@@ -222,6 +232,12 @@ def stamp(principal: Principal, msg: Message) -> Message:
         body["client"] = principal.name
     if msg.type is MessageType.SUBMIT and principal.role == DEVICE_ROLE:
         body = away_jobs.shaped(body)  # isolated and walled, no rerun (away_jobs.py)
+    if msg.type is MessageType.UPGRADE and principal.role == DEVICE_ROLE:
+        body.pop("first", None)  # first in line, as every upgrade is by default
+        if body.get("action") == "release":  # whose it is, for `follow` (M27.20)
+            body.update(client=principal.name, key=principal.key or "")
+        else:
+            body.pop("key", None)
     said = body.get("dev_machine")
     if isinstance(said, dict):
         body["dev_machine"] = {**said, "client": principal.name}

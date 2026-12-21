@@ -4581,6 +4581,16 @@ goes ahead with the store kept so the trial can always go back.
   name, though its list starts from the device's. Before the code is taken, every hop must say it
   can: the gateway, the coordinator and the target node announce `upgrade-release-v1` (Versions,
   above), else the request is refused with what to upgrade once at home, and no code is spent.
+  Built 1.160.0 (crates/mulebox-gateway/src/serve/upgrade.rs): the gateway takes `upgrade` with
+  `release` (exactly `version`, `node` and `code`) or `follow` (`job_id` alone), and for a release
+  first asks the coordinator `release_check`, which makes nothing and answers `upgrade_ok` only
+  when the node announces `upgrade-release-v1` and the version is newer; only then is the code
+  checked (exposure.rs, counted with every other code), `upgrade_asked` written in the audit log
+  with the device, node and version, and the request passed on as `release` with `worker` and
+  `version` alone. An older gateway has `upgrade` off its allow list and refuses it
+  (`remote.not_allowed`) before any code is read, which is its way of saying it cannot. The
+  coordinator stamps the row with the device's name and key, whatever the body says, and allows a
+  device `release_check`, `release` and `follow` only.
 - **Delivered as a row.** The coordinator makes a durable upgrade row with `source: release`, the
   version and the device's fingerprint, one waiting per node (a second asks answers with the
   first's id). The target node's worker sees the row in its claim loop and starts the waiter for
@@ -4591,8 +4601,8 @@ goes ahead with the store kept so the trial can always go back.
   waiter `mulebox upgrade-fetch` (worker/upgrade_fetch.py, release_order.py) fetching and
   checking in release_fetch.py, marked as the row's `prepare` step, kept with `renew`, then
   upgrade_wait.proceed as any queued upgrade; a fetch or check that fails ends the row failed
-  before its turn, with its error code in the log. The owner may ask for it today; the device's
-  fingerprint and the gateway's request come with step 5.
+  before its turn, with its error code in the log. A device's row carries its key's fingerprint
+  since 1.160.0.
 - **What the node fetches, from where.** Only the release of that exact tag on GitHub, over https;
   redirects followed only to GitHub's own asset hosts; each file capped in size (the manifest 64
   KB, an archive 64 MB, the wheel 32 MB) and the whole fetch in time (10 minutes); staging removed
@@ -4647,7 +4657,10 @@ goes ahead with the store kept so the trial can always go back.
 - **Following it from away.** A new device read, bound to the fingerprint that asked: the row's
   steps, state and outcome only, never the installer's log or other jobs (M32's `look` also
   returns running jobs, so it is not reused). The gateway's restart ends the session; the client
-  reconnects through the relay and reads on.
+  reconnects through the relay and reads on. Built 1.160.0: `upgrade` action `follow` (job_id)
+  answers the row's job id, node, version, state, steps and outcome, and for a fetch or check that
+  failed before its turn the error it ended with (`why`); a device reads only a row its own key
+  asked for (principal.py).
 - **No answer is not a failure.** The installer may take 25 minutes and the install lease is 30.
   While the node is silent the client says so with the row's id and the last step heard, and past
   the lease says the outcome is unknown, never failed, with `--follow <id>` to come back. A late
