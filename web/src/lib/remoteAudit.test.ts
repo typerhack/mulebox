@@ -9,11 +9,20 @@ const line = (more: Partial<AuditEntry>): AuditEntry => ({ at: NOW - 60, event: 
 
 describe("the audit log's sentences", () => {
   it("says a request's who, what and verdict, with the error code in mono", () => {
-    expect(auditWords(line({ device: "alice-laptop", op: "submit", project: "example-app", digest: "9c41e07a5d2b", outcome: "done", exit: 0 }), NOW))
-      .toEqual({ who: "alice-laptop", what: "`submit` `example-app`, snapshot `9c41e07a`", verdict: "allowed", says: "Allowed" });
-    expect(auditWords(line({ device: "alice-mini", op: "submit", outcome: "refused", error: "remote.not_allowed" }), NOW))
-      .toMatchObject({ verdict: "refused", says: "Refused (`remote.not_allowed`)" });
-    expect(auditWords(line({ device: "alice-mini", op: "logs", outcome: "done", exit: 1 }), NOW).says).toBe("Allowed, ended with exit 1");
+    expect(auditWords(line({ device: "alice-laptop", op: "rpc", message: "submit", project: "example-app", digest: "9c41e07a5d2b", outcome: "done", exit: 0 }), NOW))
+      .toEqual({ who: "alice-laptop", what: "Sent a job for `example-app`, snapshot `9c41e07a`", verdict: "allowed", says: "Allowed" });
+    expect(auditWords(line({ device: "alice-mini", op: "rpc", outcome: "refused", error: "remote.not_allowed" }), NOW))
+      .toMatchObject({ what: "Sent a request", verdict: "refused", says: "Refused (`remote.not_allowed`)" });
+    expect(auditWords(line({ device: "alice-mini", op: "rpc", message: "logs", outcome: "done", exit: 1 }), NOW).says).toBe("Allowed, ended with exit 1");
+  });
+
+  it("names a request by its message or by what its stream moves, never as a bare `rpc`", () => {
+    const what = (more: Partial<AuditEntry>) => auditWords(line({ outcome: "done", ...more }), NOW).what;
+    expect(what({ op: "rpc", message: "queue" })).toBe("Read the queue");
+    expect(what({ op: "rpc-download-resume" })).toBe("Fetched part of a job's files");
+    expect(what({ op: "rpc-upload-delta", project: "example-app" })).toBe("Uploaded the changes since a snapshot for `example-app`");
+    expect(what({ op: "rpc", message: "something_new" })).toBe("Sent `something_new`");
+    expect(what({ op: "rpc-something-new" })).toBe("Opened `rpc-something-new`");
   });
 
   it("says sessions and the pairing log's changes", () => {

@@ -78,12 +78,33 @@ function pairingWhat(e: AuditEntry, now: number): string {
   }
 }
 
+// A request from away in words: an `rpc` stream by the message it carried, any other stream by
+// what it moves (crates/mulebox-gateway/src/allow.rs, MESSAGES and OPS). One the page does not
+// know is named as the gateway logged it.
+const MESSAGE_WORDS: Record<string, string> = {
+  submit: "Sent a job", status: "Read a job's status", watch: "Followed a log", logs: "Read a job's log",
+  cancel: "Cancelled a job", job_ok: "Said a long job is fine", take: "Fetched a file a run brought back",
+  group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
+  projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
+};
+const OP_WORDS: Record<string, string> = {
+  "rpc-upload": "Uploaded a snapshot", "rpc-upload-plan": "Compared files before an upload",
+  "rpc-upload-delta": "Uploaded the changes since a snapshot", "rpc-upload-resume": "Uploaded part of a snapshot",
+  "rpc-upload-delta-resume": "Uploaded part of the changes", "rpc-download-files": "Fetched a job's files",
+  "rpc-download-resume": "Fetched part of a job's files",
+};
+function requestDid(e: AuditEntry): string {
+  if (e.message) return MESSAGE_WORDS[e.message] ?? `Sent ${mono(e.message)}`;
+  if (!e.op || e.op === "rpc") return "Sent a request";
+  return OP_WORDS[e.op] ?? `Opened ${mono(e.op)}`;
+}
+
 // What a requests-log line did, in words.
 function requestWhat(e: AuditEntry): string {
   if (e.event === "session_open") return `Connected${e.from ? ` from ${mono(e.from)}` : ""}`;
   if (e.event === "session_end") return "Session ended";
   if (e.event === "session_refused") return `Tried to connect${e.from ? ` from ${mono(e.from)}` : ""}`;
-  const what = [mono(e.op || e.message || "a request"), mono(e.project)].filter(Boolean).join(" ");
+  const what = `${requestDid(e)}${e.project ? ` for ${mono(e.project)}` : ""}`;
   return e.digest ? `${what}, snapshot ${mono(e.digest.slice(0, 8))}` : what;
 }
 

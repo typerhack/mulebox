@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.155.1 - 2026-12-21 - patch
+- the Remote access page's audit log names each request from away in words ("Sent a job for `example-app`", "Read the queue", "Fetched part of a job's files") in place of the gateway's stream name `rpc` or `rpc-download-resume` (web/src/lib/remoteAudit.ts)
+
 ## 1.155.0 - 2026-12-20 - minor
 - the Remote access page, part 2 (M27.10): an Audit log tab (every session and request from away, every pairing, code and change, newest first, the refused ones apart); the limits for each device changed on the Settings tab, a device's projects and compose permission changed under it, a raise or an addition with the owner's code, which the gateway checks; Active now says a device following a log (web/src/features/remote/)
 - the gateway: an `audit` request reading the end of audit.jsonl and requests.jsonl, merged newest first, in pages that never split one second (crates/mulebox-gateway/src/audit_read.rs); a project taken off a device loses its compose permission too, so adding it again never brings compose back unasked; `compose` in `list`'s rows; what each device holds (uploads, live views) in status.json (registry.rs `held`)
