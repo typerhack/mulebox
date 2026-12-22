@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.6 - 2026-12-22 - patch
+- phases.md: M27.11 waits until the owner has a second node
+
 ## 1.162.5 - 2026-12-22 - patch
 - M33.5, M33.9, M33.10, M33.13 and M33.15 done: each seen on the real dashboard in Edge with drill jobs, moved to phases-done.md
 - phases.md: what a real power cut (M23.12), a Storage question (M33.6) and a network fault (M33.16) showed

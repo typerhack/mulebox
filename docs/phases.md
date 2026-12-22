@@ -494,6 +494,7 @@ from the skill alone.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
+      Waiting (the owner, 2026-12-22): there is no second node to build and check it with now.
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
 - [x] M27.14 Projects from away, picked by the owner (2026-12-20, 1.150.6)
 - [~] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
