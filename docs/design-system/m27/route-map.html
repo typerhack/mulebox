@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the route with several machines (M27.10, M27.11)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Every value comes from ../tokens.css; the sizes below are made of its tokens. */
+:root {
+  --line: calc(var(--space-1) / 4);                       /* 1px */
+  --hair: calc(var(--space-1) / 2);                       /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));              /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);                      /* 28px */
+  --ctl: calc(var(--space-1) * 8);                        /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);                 /* 44px */
+  --band: calc(var(--space-7) * 4);                       /* 160px, the relay's band in A */
+  --link: calc(var(--space-7) * 4);                       /* 160px, the relay to home */
+  --bead-gap: calc(var(--space-1) * 7);                   /* 28px between two beads */
+  --bead-time: calc(var(--dur-base) * 10);                /* 1.8s for one gap: about 16px a second */
+  --b-y: var(--space-5);                                  /* B: where a card's line leaves it */
+  --b-head: var(--space-7);                               /* B: a group's two lines of words */
+  --b-conn: calc(var(--space-6) * 2);                     /* B: the room the branches take */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--surface-0); color: var(--text-1); font: 400 var(--text-base)/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+.t2 { color: var(--text-2); } .sm { font-size: var(--text-sm); } .grow { flex: 1; min-width: 0; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+
+/* The page around the mockups (as placement.html). */
+.doc { max-width: calc(var(--window-wide) + var(--space-8) * 4); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
+.doc-top { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-start; }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+.doc-lead { max-width: 76ch; margin-top: var(--space-2); color: var(--text-2); }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.part > h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.part > h3 { font-size: var(--text-base); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.part > p { max-width: 76ch; color: var(--text-2); }
+.part > p b, figcaption b { color: var(--text-1); font-weight: 600; }
+.pick { display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { font-size: var(--text-sm); color: var(--text-2); max-width: 90ch; }
+figcaption p + p { margin-top: var(--space-1); }
+.verdict { padding: var(--space-4); border: var(--line) solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); display: grid; gap: var(--space-3); max-width: 90ch; }
+.verdict h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.verdict h3 { font-size: var(--text-base); font-weight: 600; margin-top: var(--space-2); }
+.verdict p, .verdict li { color: var(--text-2); } .verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { display: grid; gap: var(--space-2); }
+.ask-owner { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--line) solid var(--status-warning); border-radius: var(--radius-m);
+  background: var(--status-warning-soft); color: var(--text-1); max-width: 90ch; }
+.ask-owner > svg { margin-top: var(--hair); color: var(--status-warning); }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; flex: none; }
+.btn:hover { background: var(--surface-2); }
+.btn.sm { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); }
+.btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 var(--line) var(--accent); }
+.link { color: var(--text-1); font-weight: 500; text-decoration: underline; text-underline-offset: var(--hair); }
+
+/* One line of the picture. Solid: connected. Dashed: not connected. Amber dashed: trouble.
+   Beads: bytes move on it now, in that direction. Nothing else in the picture moves. */
+.net { container-type: inline-size; border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); min-width: 0; }
+.ln { position: relative; display: block; height: var(--space-3); min-width: var(--space-5); }
+.ln.v { width: var(--space-3); height: auto; min-width: 0; min-height: var(--space-6); }
+.seg { position: absolute; display: block; background: var(--border-strong); }
+.seg.x { height: var(--line); } .seg.y { width: var(--line); }
+.ln > .seg.x { left: 0; right: 0; top: calc(50% - var(--line) / 2); }
+.ln > .seg.y { top: 0; bottom: 0; left: calc(50% - var(--line) / 2); }
+.seg.x[data-s="off"] { background: repeating-linear-gradient(90deg, var(--border-strong) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.seg.y[data-s="off"] { background: repeating-linear-gradient(180deg, var(--border-strong) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.seg.x[data-s="warn"] { background: repeating-linear-gradient(90deg, var(--status-warning) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.seg.y[data-s="warn"] { background: repeating-linear-gradient(180deg, var(--status-warning) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.seg[data-s="lan"] { background: var(--border); }
+.seg[data-flow] { background: var(--status-running); }
+.seg[data-flow]::after { content: ""; position: absolute; }
+.seg.x[data-flow]::after { left: 0; right: 0; top: calc((var(--line) - var(--space-1)) / 2); height: var(--space-1);
+  background: radial-gradient(circle closest-side, var(--status-running) 96%, transparent) 0 0 / var(--bead-gap) var(--space-1) repeat-x; }
+.seg.y[data-flow]::after { top: 0; bottom: 0; left: calc((var(--line) - var(--space-1)) / 2); width: var(--space-1);
+  background: radial-gradient(circle closest-side, var(--status-running) 96%, transparent) 0 0 / var(--space-1) var(--bead-gap) repeat-y; }
+@keyframes bead-x { to { background-position-x: var(--bead-gap); } }
+@keyframes bead-y { to { background-position-y: var(--bead-gap); } }
+@media (prefers-reduced-motion: no-preference) {
+  .seg.x[data-flow]::after { animation: bead-x var(--bead-time) linear infinite; }
+  .seg.y[data-flow]::after { animation: bead-y var(--bead-time) linear infinite; }
+  .seg[data-flow="rev"]::after { animation-direction: reverse; }
+  .btn { transition: background var(--dur-fast) var(--ease); }
+}
+/* Reduced motion: no beads. The line keeps its colour, twice as thick, with the arrow at its end. */
+@media (prefers-reduced-motion: reduce) { .seg[data-flow]::after { display: none; } .ln > .seg.x[data-flow] { height: var(--hair); } .ln > .seg.y[data-flow] { width: var(--hair); } }
+.still .seg[data-flow]::after { display: none; }
+.still .ln > .seg.x[data-flow] { height: var(--hair); } .still .ln > .seg.y[data-flow] { width: var(--hair); }
+.ln > svg { position: absolute; top: calc(50% - var(--icon-s) / 2); right: 0; color: var(--status-running); background: var(--surface-1); }
+.ln[data-flow="rev"] > svg { right: auto; left: 0; }
+.ln.v > svg { top: auto; bottom: 0; left: calc(50% - var(--icon-s) / 2); right: auto; }
+
+/* A machine's state as an icon and a word. */
+.st { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; white-space: nowrap; }
+.st > svg { stroke-width: 1.75; }
+.st[data-st="move"] > svg { color: var(--status-running); }
+.st[data-st="up"] > svg { color: var(--status-passed); }
+.st[data-st="off"], .st[data-st="unknown"] { color: var(--text-2); font-weight: 500; }
+.st[data-st="warn"] > svg { color: var(--status-warning); }
+.name { display: inline-flex; align-items: center; gap: var(--space-2); font: 600 var(--text-sm) var(--font-mono); white-space: nowrap; }
+.name > svg { color: var(--text-2); }
+
+/* A: the lines board. Machines away on the left, each with its own line into the relay's band;
+   one link to home; home is a closed box. */
+.a { display: grid; grid-template-columns: minmax(0, 1.5fr) var(--band) var(--link) minmax(0, 1fr); align-items: stretch; }
+.a-away { display: grid; align-content: start; gap: var(--space-5); padding: var(--space-3) 0 var(--space-3) var(--space-3); min-width: 0; }
+.a-grp { display: grid; gap: var(--space-2); min-width: 0; }
+.a-grp > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding-right: var(--space-3); min-height: var(--ctl-s); }
+.a-grp > header h4 { font-size: var(--text-base); font-weight: 600; }
+.sw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); margin-left: auto; }
+.sw > b { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-1); font-weight: 500; }
+.a-rows { display: grid; gap: var(--space-2); }
+.a-row { display: grid; gap: var(--hair); min-width: 0; }
+.a-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hair) var(--space-3); padding-right: var(--space-3); font-size: var(--text-sm); color: var(--text-2); }
+.a-t > .mono { margin-left: auto; color: var(--text-1); }
+.a-none { padding-right: var(--space-3); font-size: var(--text-sm); color: var(--text-2); }
+.a-band, .a-relay { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3); border: var(--line) solid var(--border-strong); border-radius: var(--radius-m);
+  background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.a-band { margin: var(--space-3) 0; }
+.a-band h4, .a-relay h4, .a-home h4 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; color: var(--text-1); }
+.a-band .mono, .a-relay .mono { overflow-wrap: anywhere; }
+.a-relay { display: none; }
+.a-link { display: grid; align-content: start; justify-items: center; gap: var(--space-1); padding-top: var(--space-6); font-size: var(--text-sm); color: var(--text-2); text-align: center; min-width: 0; }
+.a-link > .ln { width: 100%; } .a-link > .ln.v { display: none; }
+.a-link > div { display: grid; justify-items: center; gap: var(--hair); padding: 0 var(--space-3); }
+.a-link .st { white-space: normal; }
+.a-home { display: grid; align-content: start; gap: var(--space-3); margin: var(--space-3) var(--space-3) var(--space-3) 0; padding: var(--space-3); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); min-width: 0; }
+.a-home h4 small { font-size: var(--text-sm); font-weight: 400; color: var(--text-2); }
+.a-coord { display: grid; gap: var(--hair); font-size: var(--text-sm); color: var(--text-2); }
+.a-nodes { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); }
+.a-nodes > li { display: grid; gap: var(--hair); font-size: var(--text-sm); color: var(--text-2); }
+.a-lan { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.a-lan > svg { margin-top: var(--hair); }
+@container (max-width: 720px) {
+  .a { grid-template-columns: minmax(0, 1fr) var(--ctl-touch); }
+  .a-band { position: relative; z-index: 1; margin: var(--space-3) var(--space-3) calc(var(--line) * -1) 0; padding: var(--space-3) 0; justify-items: center;
+    border-bottom-color: var(--surface-2); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .a-band > :not(h4), .a-band h4 > span { display: none; }
+  .a-relay { display: grid; grid-column: 1 / -1; margin: 0 var(--space-3); border-top-right-radius: 0; }
+  .a-link { grid-column: 1 / -1; grid-template-columns: var(--space-3) minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-3); padding: 0 var(--space-3) 0 var(--space-6); text-align: left; }
+  .a-link > .ln { display: none; } .a-link > .ln.v { display: block; align-self: stretch; min-height: var(--space-8); }
+  .a-link > div { justify-items: start; padding: var(--space-2) 0; }
+  .a-home { grid-column: 1 / -1; margin: 0 var(--space-3) var(--space-3); }
+  .sw { margin-left: 0; }
+  .a-t > .mono { margin-left: 0; }
+}
+@container (max-width: 480px) { .btn.sm { height: var(--ctl-touch); padding: 0 var(--space-3); } }
+.phone { width: min(calc(var(--pop-width) + var(--space-3) - var(--hair)), 100%); }   /* 390px */
+
+/* B: the branching map. Cards branch into the relay, one trunk, home nodes branch from the coordinator. */
+.scroll { overflow-x: auto; }
+.b-wrap { min-width: calc(var(--window-width) - var(--space-7)); padding: var(--space-3); display: grid; gap: var(--space-3); }
+.b-jobs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.b { display: grid; grid-template-columns: minmax(0, 1.25fr) auto calc(var(--space-7) * 2) auto minmax(0, 1fr); align-items: start; }
+.b-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--b-conn); }
+.b-col.home .b-row { grid-template-columns: var(--b-conn) minmax(0, 1fr); }
+.b-head { height: var(--b-head); font-size: var(--text-sm); color: var(--text-2); line-height: 1.3; }
+.b-head b { display: block; color: var(--text-1); font-weight: 600; }
+.b-card { display: grid; gap: var(--hair); margin-bottom: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--line) solid var(--border-strong); border-radius: var(--radius-m);
+  background: var(--surface-1); font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.b-card.hub { background: var(--surface-2); margin-top: var(--b-head); width: calc(var(--space-7) * 3 + var(--space-5)); }
+.b-card.hot { border-color: var(--accent); box-shadow: 0 0 0 var(--line) var(--accent); }
+.b-conn { position: relative; }
+.b-conn > .h { left: 0; right: var(--space-4); top: var(--b-y); }
+.b-conn > .h.far { right: 0; }
+.b-conn > .vu { right: var(--space-4); top: 0; height: var(--b-y); }
+.b-conn > .vd { right: var(--space-4); top: var(--b-y); bottom: 0; }
+.b-col.home .b-conn > .h { left: var(--space-4); right: 0; } .b-col.home .b-conn > .h.far { left: 0; }
+.b-col.home .b-conn > .vu, .b-col.home .b-conn > .vd { right: auto; left: var(--space-4); }
+.b-trunk { position: relative; margin-top: var(--b-head); padding: calc(var(--b-y) + var(--space-2)) var(--space-1) 0; font-size: var(--text-xs); color: var(--text-2); text-align: center; }
+.b-trunk > .seg { left: 0; right: 0; top: var(--b-y); }
+.seg.hot { background: var(--accent); } .seg.x.hot { height: var(--hair); } .seg.y.hot { width: var(--hair); }
+.seg.hot[data-flow]::after { background-image: radial-gradient(circle closest-side, var(--accent) 96%, transparent); }
+
+/* C: one row per journey. */
+.c { display: grid; gap: var(--space-4); padding: var(--space-3); }
+.c-sw { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.c-sw .sw { margin-left: 0; }
+.c-list { display: grid; gap: var(--space-3); }
+.c-row { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-m); min-width: 0; }
+.c-chain { display: flex; align-items: center; min-width: 0; }
+.c-chain > .ln { flex: 1; }
+.stn { display: grid; gap: 0; padding: var(--space-1) var(--space-2); border: var(--line) solid var(--border-strong); border-radius: var(--radius-m); font-size: var(--text-xs); color: var(--text-2); min-width: 0; }
+.stn.hub { background: var(--surface-2); }
+.stn .name { font-size: var(--text-xs); gap: var(--space-1); }
+.c-rest { display: grid; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.c-rest > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hair) var(--space-2); }
+.c-rest b { color: var(--text-1); font-weight: 600; }
+.b-card .st { white-space: normal; }
+@container (max-width: 480px) { .stn .name > svg { display: none; } .stn { padding: var(--space-1); } }
+
+/* The line's states, as a key. */
+.key { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-7) * 6), 100%), 1fr)); gap: var(--space-3) var(--space-5); padding: var(--space-3); }
+.key > li { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div class="grow">
+      <h1>The route, with every machine on it</h1>
+      <p class="doc-lead">M27.10 and M27.11 (2026-12-22). The picture on top of the Remote access page shows three stations today: devices away, the relay, the node. With nodes in other places it has to show who is on the relay and what is moving. Three drawings of one busy moment, then my pick in six more states. One shared network in each, never a graph per machine. Example data; only the theme, the beads and B's job buttons are wired.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+
+  <p class="ask-owner"><i data-i="alert"></i><span><b>To agree to:</b> the design system lets four things move by themselves. This adds a fifth: beads on a line while bytes move on it, in their direction. Nothing else in the picture moves.</span></p>
+
+  <section class="part">
+    <h2>Part 1. Three drawings of one busy moment</h2>
+    <p>The same facts in each: away mode is on, dev-1 uploads a snapshot and dev-2 is connected and idle; far nodes are let in, office-mac runs a job and sends its log home, office-1 is offline; home-1 and home-2 are at home.</p>
+
+    <h3>A, a lines board <span class="pick">Fable's pick</span></h3>
+    <p>Each machine away is a row with a line of its own into the relay. The row says the line's state as an icon and a word; a working line names its job and its bytes. Each group sits under the switch that lets it in. Home is a closed box: no line from the relay goes past the coordinator.</p>
+    <figure>
+      <div class="net" id="a-busy"></div>
+      <figcaption>
+        <p><b>Good.</b> One row answers "what is office-mac doing" without following a line with the eye. The two switches cannot be read as one, as each heads its own group. It folds and stacks with no second drawing (Part 2).</p>
+        <p><b>Cost.</b> It is a list more than a map: the link from the relay to home shows the sum, so a job's whole way is read from words ("starts on home-1"), not seen. Each machine adds about 40px of height until the fold.</p>
+      </figcaption>
+    </figure>
+
+    <h3>B, a branching map</h3>
+    <p>Machines branch into the relay, one trunk runs to the coordinator, home nodes branch from it. Pressing a job marks its whole way. Try the two buttons.</p>
+    <figure>
+      <div class="net scroll"><div class="b-wrap" id="b-busy"></div></div>
+      <figcaption>
+        <p><b>Good.</b> It looks like a network, and a marked journey shows "this goes to this" at a glance, to the node that runs it.</p>
+        <p><b>Cost.</b> Where branches join, beads from two machines share a line, so which machine is sending is read from the cards again. The last leg is not known until a node claims the job (dev-1's upload has no node yet; the mark is a guess). Lines to home nodes sit beside relay lines and need a different look and a label to not read as the relay. It needs a second drawing for a phone (here it scrolls) and a rule for ten cards.</p>
+      </figcaption>
+    </figure>
+
+    <h3>C, one row per journey</h3>
+    <p>No network at all: each transfer in progress is drawn as its own short way, and machines with nothing moving are words under it.</p>
+    <figure>
+      <div class="net" id="c-busy"></div>
+      <figcaption>
+        <p><b>Good.</b> The most literal answer to "this goes to this", and it grows with what is happening, not with how many machines are paired.</p>
+        <p><b>Cost.</b> The relay and the coordinator are drawn once per row, which reads as several relays. A quiet evening shows no picture. It repeats "Active now", the list right under the route on the page. Not worth its place beside that list.</p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="part">
+    <h2>Part 2. A in six more states <span class="pick">Fable's pick</span></h2>
+
+    <div class="grid2">
+      <figure><div class="net" id="a-one"></div>
+        <figcaption><p><b>One machine.</b> One row. The far nodes' group stays, as its switch is a setting even with no node let in.</p></figcaption></figure>
+      <figure><div class="net" id="a-none"></div>
+        <figcaption><p><b>Nothing connected.</b> Both switches off: every line dashed, the link to the relay not dialled, each group saying how to turn it on.</p></figcaption></figure>
+    </div>
+
+    <figure><div class="net" id="a-ten"></div>
+      <figcaption><p><b>Ten machines.</b> A line that moves or has trouble always keeps its own row. Idle ones fold into one row per group past two, named; so do those not connected. Seven rows for ten machines; "Show each" opens a group.</p></figcaption></figure>
+
+    <figure><div class="net" id="a-down"></div>
+      <figcaption><p><b>Relay unreachable.</b> The fault is on the one link home has: amber, dashed, with what was tried. Home cannot see who is on the relay, so every machine says so and nothing moves.</p></figcaption></figure>
+
+    <div class="grid2">
+      <figure><div class="net phone" id="a-phone"></div>
+        <figcaption><p><b>390 px wide.</b> The lines stay sideways and end in the relay as a slim rail on the right; its words, the link and home follow underneath, read downwards.</p></figcaption></figure>
+      <figure><div class="net still" id="a-still"></div>
+        <figcaption><p><b>Reduced motion.</b> The busy moment, standing still: a working line is thicker, in the running colour, with an arrow at the end it moves to. The icon and the words say the rest, as they do with motion on.</p></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Part 3. What a line can say <span class="pick">Fable's pick</span></h2>
+    <p>Six states in four looks, each with an icon and a word beside it, so colour and motion are never the only sign. Beads move at about 16px a second, with no glow and no fade.</p>
+    <div class="net"><ul class="key" id="key"></ul></div>
+  </section>
+
+  <section class="verdict">
+    <h2>What I would pick <span class="pick">Fable's pick</span></h2>
+    <ul>
+      <li><b>The drawing: A.</b> The question on this page is "who is on the relay and is it working", and a row per machine answers it in words a stranger can read. It keeps the two switches apart, keeps home visibly closed, and is the only one of the three that folds to ten machines and to a phone without a second design.</li>
+      <li><b>From B, worth taking into A:</b> the job named on a working line is a link to that job's page, and the home node that runs it names the machine it came from. The journey is then one press away without a map.</li>
+      <li><b>Not C:</b> it is "Active now" drawn again.</li>
+      <li><b>Motion: beads on a working line only,</b> one more thing that moves by itself, for you to agree to. With reduced motion: a thicker line and an arrow.</li>
+    </ul>
+    <h3>Cost of each</h3>
+    <ul>
+      <li><b>A:</b> about a day more than today's three stations; rows, the fold rule and the slim rail are new to the design system. No whole journey in the picture.</li>
+      <li><b>B:</b> the most work: branch lines that stretch with the cards, a phone drawing of its own, a fold rule for the fan, and a selection to keep in step with the queue.</li>
+      <li><b>C:</b> the least work, and the least gained.</li>
+    </ul>
+    <h3>Facts the server does not give yet</h3>
+    <ul>
+      <li><b>Far nodes on the page.</b> <span class="mono">GET /api/remote</span> lists dev machines only: no far node's certificate, connection or last-seen time, and no state of the far nodes' switch (M27.11, step 2 on).</li>
+      <li><b>Whether bytes move now, and which way.</b> A job's <span class="mono">transfer</span> gives the phase and bytes of the whole for a snapshot or a fetch. Nothing says bytes moved in the last seconds, and nothing counts a followed log or a far node's job log. The gateway writes its status every 5 s, so "now" would mean "in the last 5 s".</li>
+      <li><b>A far node's job on its line:</b> which job it holds and the bytes of its snapshot going out.</li>
+      <li><b>When a not-connected device was last here</b> is there (<span class="mono">last_used</span>); when the relay is unreachable, what was tried is there (<span class="mono">last_error</span>), the next try is not.</li>
+      <li><b>Dev machines at home</b> come by SSH, which the gateway never sees. A says so in a sentence and draws none.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const P = {
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "check": "<path d='M20 6 9 17l-5-5'/>",
+  "minus": "<path d='M5 12h14'/>",
+  "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+  "unlock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 9.9-1'/>",
+  "right": "<path d='m9 18 6-6-6-6'/>", "left": "<path d='m15 18-6-6 6-6'/>", "down": "<path d='m6 9 6 6 6-6'/>",
+  "alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "house": "<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>",
+  "apple": "<path d='M12 6.528V3a1 1 0 0 1 1-1h0'/><path d='M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21'/>",
+  "laptop": "<path d='M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z'/><path d='M20.054 15.987H3.946'/>",
+  "cloud": "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>",
+  "unplug": "<path d='m19 5 3-3'/><path d='m2 22 3-3'/><path d='M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z'/><path d='M7.5 13.5 10 11'/><path d='M10.5 16.5 13 14'/><path d='m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z'/>",
+  "dashed": "<circle cx='12' cy='12' r='10' stroke-dasharray='4 4'/>",
+  "upload": "<path d='M12 3v12'/><path d='m17 8-5-5-5 5'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>",
+  "download": "<path d='M12 15V3'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+const ic = (name, small) => `<svg class="i${small ? " s" : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
+const put = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+// One line: s is "off" (dashed), "warn" (amber dashed) or nothing (solid); flow is "fwd" (towards
+// home, or down) or "rev".
+const ln = (o = {}, v = false) => `<span class="ln${v ? " v" : ""}"${o.flow ? ` data-flow="${o.flow}"` : ""}><i class="seg ${v ? "y" : "x"}"${o.s ? ` data-s="${o.s}"` : ""}${o.flow ? ` data-flow="${o.flow}"` : ""}></i>${o.flow ? ic(v ? "down" : o.flow === "rev" ? "left" : "right", true) : ""}</span>`;
+const ICON = { up: "check", off: "minus", unknown: "dashed", warn: "unplug" };
+const st = (r) => `<span class="st" data-st="${r.st}">${ic(r.icon || ICON[r.st], true)}${r.word}</span>`;
+const name = (icon, text) => `<span class="name">${ic(icon, true)}${text}</span>`;
+const sw = (s) => `<span class="sw"><b>${ic(s.on ? "unlock" : "lock", true)}${s.word}</b>${s.more ? `<span>${s.more}</span>` : ""}${s.btn ? `<button class="btn sm">${s.btn}</button>` : ""}</span>`;
+
+// ---------- A ----------
+const aRow = (r) => `<li class="a-row"><div class="a-t">${name(r.kind, r.name)}${st(r)}<span>${r.more}</span>${r.bytes ? `<span class="mono">${r.bytes}</span>` : ""}${r.btn ? `<button class="link">${r.btn}</button>` : ""}</div>${ln(r)}</li>`;
+const aGroup = (title, g) => `<section class="a-grp"><header><h4>${title}</h4>${sw(g.sw)}</header>${g.rows.length ? `<ol class="a-rows">${g.rows.map(aRow).join("")}</ol>` : `<p class="a-none">${g.none}</p>`}</section>`;
+const relayWords = (m) => `<h4>${ic("cloud")}<span>Relay</span></h4><span class="mono">m.example.com</span><span>${m.relay || "Passes sealed bytes. It can read none of them."}</span>`;
+const A = (m) => `<div class="a">
+  <div class="a-away">${aGroup("Dev machines away", m.devs)}${aGroup("Nodes in other places", m.fars)}</div>
+  <div class="a-band">${relayWords(m)}</div>
+  <div class="a-relay">${relayWords(m)}</div>
+  <div class="a-link">${ln(m.link)}${ln(m.link, true)}<div>${st(m.link)}<span>${m.link.more}</span></div></div>
+  <section class="a-home"><h4>${ic("house")}At home <small>your own network</small></h4>
+    <div class="a-coord">${name("server", "Coordinator")}<span>${m.coord}</span></div>
+    <ul class="a-nodes">${m.nodes.map((n) => `<li>${name("server", n[0])}<span>${n[1]}</span></li>`).join("")}</ul>
+    <p class="a-lan">${ic("lock", true)}<span>Home nodes and dev machines at home reach the coordinator by SSH on this network. Nothing of theirs passes the relay.</span></p>
+  </section></div>`;
+
+const awayOn = { on: true, word: "Away mode on", more: "until 21:30", btn: "Turn off" };
+const awayOff = { on: false, word: "Away mode off", more: "Turn on from a dev machine: <span class='mono'>mulebox away on</span>" };
+const farOn = { on: true, word: "Far nodes let in", more: "since 12 Dec", btn: "Turn off" };
+const farOff = { on: false, word: "Far nodes not let in", btn: "Let them in" };
+const linkUp = { st: "up", word: "Connected", more: "since 09:12" };
+const dev1 = { kind: "laptop", name: "dev-1", st: "move", icon: "upload", word: "Uploading a snapshot", more: "<a class='link' href='#'>example-app, check</a>", bytes: "41 of 96 MB", flow: "fwd" };
+const dev2 = { kind: "laptop", name: "dev-2", st: "up", word: "Connected", more: "idle since 14:02" };
+const mac = { kind: "apple", name: "office-mac", st: "move", icon: "upload", word: "Sending a job's log", more: "<a class='link' href='#'>example-app, build-ios</a>, running 4m 12s", bytes: "212 KB so far", flow: "fwd" };
+const off1 = { kind: "server", name: "office-1", st: "off", icon: "unplug", word: "Offline", more: "last seen 3h ago", s: "off" };
+const homeBusy = [["home-1", "example-app, check, from dev-1: starts when the snapshot is in"], ["home-2", "Free, 2 slots"]];
+const busy = { devs: { sw: awayOn, rows: [dev1, dev2] }, fars: { sw: farOn, rows: [mac, off1] }, link: { ...linkUp, flow: "fwd" },
+  coord: "on home-1. Taking dev-1's snapshot, keeping office-mac's log.", nodes: homeBusy };
+put("a-busy", A(busy)); put("a-phone", A(busy)); put("a-still", A(busy));
+
+put("a-one", A({ devs: { sw: awayOn, rows: [dev2] }, fars: { sw: farOff, rows: [], none: "No node in another place is paired. A node elsewhere would take jobs through the relay, for the projects you pick." },
+  link: linkUp, coord: "on home-1. Nothing arriving.", nodes: [["home-1", "Free, 2 slots"]] }));
+
+const unknown = (r) => ({ kind: r.kind, name: r.name, st: "unknown", word: "Not known", more: r.why || "home sees no one while the relay is out of reach", s: "off" });
+put("a-down", A({ devs: { sw: awayOn, rows: [unknown({ ...dev1, why: "its upload stopped at 41 of 96 MB and goes on by itself when the relay is back" }), unknown(dev2)] },
+  fars: { sw: farOn, rows: [unknown({ ...mac, why: "its job runs on; the log is kept there until the relay is back" }), unknown(off1)] },
+  link: { st: "warn", word: "Relay unreachable", more: "since 14:31, trying every 20 s. Last answer: connection refused", s: "warn" },
+  relay: "Not answering home. The VPS can be checked from a dev machine: <span class='mono'>mulebox relay check</span>",
+  coord: "on home-1. Jobs from home run as always.", nodes: [["home-1", "Free, 2 slots"], ["home-2", "Free, 2 slots"]] }));
+
+put("a-none", A({ devs: { sw: awayOff, rows: [{ kind: "laptop", name: "dev-1, dev-2", st: "off", word: "Not connected", more: "2 paired, last here yesterday 18:40", s: "off" }] },
+  fars: { sw: farOff, rows: [{ kind: "server", name: "office-mac, office-1", st: "off", word: "Not let in", more: "2 paired", s: "off" }] },
+  link: { st: "off", word: "Not dialled", more: "home calls the relay only while a switch is on", s: "off" },
+  coord: "on home-1. Reached from home only.", nodes: [["home-1", "Free, 2 slots"], ["home-2", "Free, 2 slots"]] }));
+
+put("a-ten", A({ devs: { sw: awayOn, rows: [dev1,
+    { kind: "laptop", name: "dev-2", st: "move", icon: "download", word: "Fetching files", more: "<a class='link' href='#'>example-app, build</a>", bytes: "2 of 9 MB", flow: "rev" },
+    { kind: "laptop", name: "dev-3, dev-4, dev-5", st: "up", word: "3 connected", more: "idle", btn: "Show each" },
+    { kind: "laptop", name: "dev-6", st: "off", word: "Not connected", more: "last here Monday 09:15", s: "off" }] },
+  fars: { sw: farOn, rows: [mac, off1, { kind: "server", name: "office-2, office-3", st: "up", word: "2 connected", more: "free, 6 slots", btn: "Show each" }] },
+  link: { ...linkUp, more: "since 09:12. Bytes both ways", flow: "fwd" },
+  coord: "on home-1. Taking dev-1's snapshot, sending dev-2 its files, keeping office-mac's log.", nodes: homeBusy }));
+
+// ---------- B ----------
+// Rows on each side in order; a head row has no card. j lists the journeys a card is on.
+const seg = (cls, o) => `<i class="seg ${cls}"${o.s ? ` data-s="${o.s}"` : ""}${o.flow ? ` data-flow="${o.flow}"` : ""} data-j="${(o.j || []).join(" ")}"></i>`;
+function bCol(rows, home) {
+  const first = rows.findIndex((r) => r.card);
+  const users = (from) => rows.slice(from).filter((r) => r.card);
+  const piece = (cls, us) => { if (!us.length) return "";
+    const moving = us.some((u) => u.flow), dead = us.every((u) => u.s === "off");
+    return seg(cls, { s: home ? "lan" : dead ? "off" : "", flow: moving && !home ? "rev" : "", j: us.flatMap((u) => u.j || []) }); };
+  return `<div class="b-col${home ? " home" : ""}">${rows.map((r, i) => {
+    const conn = i < first ? "" : (r.card ? seg(`x h${i === first ? " far" : ""}`, { s: home ? "lan" : r.s, flow: home ? "" : r.flow, j: r.j }) : "")
+      + (i > first ? piece("y vu", users(i)) : "") + piece("y vd", users(i + 1));
+    const body = r.card ? `<div class="b-card" data-j="${(r.j || []).join(" ")}">${name(r.kind, r.name)}${st(r)}<span>${r.more}</span></div>` : `<div class="b-head"><b>${r.head}</b>${r.say}</div>`;
+    const c = `<div class="b-conn">${conn}</div>`;
+    return `<div class="b-row">${home ? c + body : body + c}</div>`; }).join("")}</div>`;
+}
+const card = (r, j, more) => ({ ...r, card: true, j, more: more || r.more.replace(/<[^>]+>/g, "") });
+put("b-busy", `<div class="b-jobs"><span>Mark a job's way:</span>
+    <button class="btn sm" data-pick="j1" aria-pressed="true">example-app, check, from dev-1</button>
+    <button class="btn sm" data-pick="j2" aria-pressed="false">example-app, build-ios, on office-mac</button></div>
+  <div class="b">${bCol([{ head: "Dev machines away", say: "Away mode on until 21:30" }, card(dev1, ["j1"], "example-app, check, 41 of 96 MB"), card(dev2, []),
+      { head: "Nodes in other places", say: "Let in since 12 Dec" }, card(mac, ["j2"]), card(off1, [])])}
+    <div class="b-card hub" data-j="j1 j2">${name("cloud", "Relay")}<span>m.example.com</span><span>Sealed bytes only</span></div>
+    <div class="b-trunk">${seg("x", { flow: "fwd", j: ["j1", "j2"] })}Connected since 09:12</div>
+    <div class="b-card hub" data-j="j1 j2">${name("server", "Coordinator")}<span>on home-1</span><span>Takes the snapshot, keeps the log</span></div>
+    ${bCol([{ head: "Nodes at home", say: "By SSH on your network, never the relay" }, card({ kind: "server", name: "home-1", st: "up", word: "Next", more: "" }, ["j1"], "example-app, check, when the snapshot is in"),
+      card({ kind: "server", name: "home-2", st: "up", word: "Free", more: "" }, [], "2 slots")], true)}</div>`);
+const bBox = document.getElementById("b-busy");
+const mark = (j) => { bBox.querySelectorAll("[data-j]").forEach((el) => el.classList.toggle("hot", el.dataset.j.split(" ").includes(j)));
+  bBox.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === j))); };
+bBox.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => mark(b.dataset.pick)));
+mark("j1");
+
+// ---------- C ----------
+const stn = (icon, n, say, hub) => `<span class="stn${hub ? " hub" : ""}">${name(icon, n)}<span>${say}</span></span>`;
+const cRow = (r) => `<li class="c-row"><div class="a-t">${st(r)}<span>${r.more}</span><span class="mono">${r.bytes}</span></div>
+  <div class="c-chain">${stn(r.kind, r.name, r.where)}${ln({ flow: "fwd" })}${stn("cloud", "Relay", "sealed", true)}${ln({ flow: "fwd" })}${stn("server", "Coordinator", "home-1", true)}</div></li>`;
+put("c-busy", `<div class="c"><div class="c-sw">${sw(awayOn)}${sw(farOn)}</div>
+  <ol class="c-list">${cRow({ ...dev1, where: "away" })}${cRow({ ...mac, where: "far node" })}</ol>
+  <ul class="c-rest"><li><b>Connected, nothing moving:</b>${name("laptop", "dev-2")}<span>since 14:02</span></li>
+    <li><b>Not connected:</b>${name("server", "office-1")}<span>offline, last seen 3h ago</span></li>
+    <li><b>At home, never through the relay:</b>${name("server", "home-1")}${name("server", "home-2")}</li></ul></div>`);
+
+// ---------- The key ----------
+put("key", [[{ st: "up", word: "Connected" }, "Solid. Nothing moving.", {}],
+  [{ st: "move", icon: "upload", word: "Uploading a snapshot" }, "Beads towards home: bytes move that way now.", { flow: "fwd" }],
+  [{ st: "move", icon: "download", word: "Fetching files" }, "Beads away from home.", { flow: "rev" }],
+  [{ st: "off", word: "Not connected" }, "Dashed. Also offline, not let in, not dialled.", { s: "off" }],
+  [{ st: "warn", word: "Relay unreachable" }, "Amber, dashed. Only where something is wrong.", { s: "warn" }],
+  [{ st: "unknown", word: "Not known" }, "Dashed, with its own icon: home cannot tell.", { s: "off" }]]
+  .map(([s, say, l]) => `<li>${st(s)}${ln(l)}<span>${say}</span></li>`).join(""));
+
+document.querySelectorAll("i[data-i]").forEach((el) => { el.outerHTML = ic(el.dataset.i, "s" in el.dataset); });
+const root = document.documentElement, theme = document.getElementById("theme");
+const asked = new URLSearchParams(location.search).get("theme");
+if (asked === "light" || asked === "dark") root.dataset.theme = asked;
+const paint = () => { const dark = root.dataset.theme === "dark"; theme.innerHTML = ic(dark ? "sun" : "moon") + (dark ? "Light" : "Dark"); };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; paint(); });
+paint();
+</script>
+</body>
+</html>

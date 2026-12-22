@@ -537,6 +537,11 @@ from the skill alone.
       agents pick a node with a reason by default; the 2FA code only for what sends more source
       away from home. Done when, also: an order set on the deployed dashboard is the one jobs
       follow, and each job says why it went where it did.
+      Picked 2026-12-22 (the owner) from design-system/m27/route-map.html, Fable's: A, a lines
+      board in place of the Remote access page's picture of the route: a row and a line into the
+      relay for each machine away, under the switch that lets it in, home as a closed box, beads
+      only while bytes move. Built with step 5. Done when, also: on the deployed dashboard, with
+      the stand-in node on a job, its line moves and says which job, and stands still when idle.
       The rule is only the default (the owner, 2026-12-22): an agent sees every node measured
       against its job (`mulebox nodes`) and may choose one for its own jobs, with its reason kept.
       Done when, also: from the skill alone an agent picks the stand-in node for a stated reason.
@@ -808,6 +813,20 @@ work); M33.4 also asks Astra.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
+
+## M35: The dashboard's password, from the dashboard (the owner's ask, 2026-12-22; after M27.11)
+mulebox already has an optional password for `lan` mode, set only by `mulebox dashboard password`
+on the node and a restart. Asked of Fable and Astra; both: keep it optional, make it easy to
+manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). Picked by the owner.
+- [ ] M35.1 Set, change and remove it in Settings, applied with no restart, with "Sign out
+      everywhere" and a word that plain HTTP can be read on the network. Setting it takes the
+      owner's 2FA code, so a passer-by on an open dashboard cannot lock the owner out; with no
+      2FA set up, only the node's command line sets it. Changing or removing it takes the
+      current password or the code. An agent may open the step for the user, who types the
+      password on the page; it never passes through the agent. Forgotten: `mulebox dashboard
+      password` on the node, as today. Mockups first. Done when: on a deployed dashboard with no
+      password, a wrong code sets none, the right one does and the next visit asks for it, an
+      agent opens the step from the skill alone, and removing it opens the page again.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
