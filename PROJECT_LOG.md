@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.7 - 2026-12-22 - patch
+- phases.md: M27.11 no longer waits for hardware: a systemd container cut off from the LAN stands in for the second node, tried on the dev machine; its done-when written; M27.2 can use it too
+
 ## 1.162.6 - 2026-12-22 - patch
 - phases.md: M27.11 waits until the owner has a second node
 

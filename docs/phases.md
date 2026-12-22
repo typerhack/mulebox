@@ -369,6 +369,7 @@ from the skill alone.
       were each refused with `worker.key_refused` and nothing written. The keys were taken off
       (authorized_keys back to its checksum) and no drill worker reached the store. Open: a real
       second worker running jobs on 1.61.0 (the node has none now; the next Mac node run covers it).
+      M27.11's stand-in node, before its LAN is cut, can serve as that second worker.
 - [x] M27.3 Inner TLS 1.3 with mutual certificates (2026-12-06, 1.63.1)
 - [x] M27.4 Pairing on the LAN only, with 2FA by an authenticator app (2026-12-06, 1.68.1)
 - [~] M27.5 The relay: `mulebox relay serve` on the VPS, its own system user, listening on
@@ -494,7 +495,16 @@ from the skill alone.
 - [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
-      Waiting (the owner, 2026-12-22): there is no second node to build and check it with now.
+      Checked with a stand-in for the second node (the owner's idea, 2026-12-22): an Ubuntu 24.04
+      container with systemd on the dev machine's Docker, new connections to private addresses
+      refused by its own iptables, so the coordinator is out of reach on the LAN and only the
+      internet, and so the relay, is left. Tried the same day: system and user services run, the
+      node's dashboard does not answer, the internet does. Set up with `--dev`, so it takes no
+      job but the drill's; removed after. It cannot show a slow or distant line. Design note first.
+      Done when: from such a node, a job of an allowed project runs through the real relay and
+      its result comes back; a project not on its list is never given to it; a job it did not claim
+      is refused to it; it gets no `[job_env]` value that was not allowed; and once revoked it is
+      cut off.
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
 - [x] M27.14 Projects from away, picked by the owner (2026-12-20, 1.150.6)
 - [~] M27.15 Setup an agent can drive (the user's ask, 2026-12-07): `mulebox remote setup` does
