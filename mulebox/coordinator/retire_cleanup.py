@@ -92,9 +92,12 @@ def hand_out(conn: sqlite3.Connection, worker: str, now: float) -> list[dict[str
     """The cleanups `worker` may run now, as project orders, marked handed. Only a project
     still retired, of the generation in force, on a node that announces the feature."""
     _expire(conn, now)
+    # Only the retirements with a cleanup waiting here are looked at: asked of every retirement
+    # ever, it read the whole job history once for each, with every claim.
     conn.execute(f"UPDATE retire_cleanups SET state = ?, at = ? WHERE worker = ? AND state IN "
-                 f"(?, ?) AND retirement IN (SELECT r.id FROM retirements r WHERE {TWIN})",
-                 (CANCELLED, now, worker, PENDING, FAILED))
+                 f"(?, ?) AND retirement IN (SELECT r.id FROM retire_cleanups w CROSS JOIN "
+                 f"retirements r ON r.id = w.retirement WHERE w.worker = ? AND w.state IN (?, ?) "
+                 f"AND {TWIN})", (CANCELLED, now, worker, PENDING, FAILED, worker, PENDING, FAILED))
     if not _supports(conn, worker):
         return []
     rows = conn.execute(

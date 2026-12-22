@@ -55,8 +55,8 @@ def gone(conn: sqlite3.Connection, now: float) -> dict[str, list[str]]:
         return {}
     runs: dict[tuple[str, str], dict[str, float]] = {}
     marks = ", ".join("?" * len(lists))
-    for row in conn.execute(
-            "SELECT project, branch, client, MAX(created_at) AS last FROM jobs WHERE kind = 'job' "
+    for row in conn.execute(  # `+kind`: from jobs_branches alone, not every job's row by kind
+            "SELECT project, branch, client, MAX(created_at) AS last FROM jobs WHERE +kind = 'job' "
             f"AND branch IS NOT NULL AND project IN ({marks}) AND created_at >= ? "
             "GROUP BY project, branch, client", (*lists, now - HISTORY_DAYS * 86400.0)):
         runs.setdefault((row["project"], row["branch"]), {})[row["client"]] = row["last"]

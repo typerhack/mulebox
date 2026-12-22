@@ -766,6 +766,17 @@ Confirm: `docker stats --no-stream` on the node while the job runs, against the 
 Fix (the owner): upgrade the node (`mulebox setup <host>`). For a job still short of its real use,
 run its containers from the project's folder, or as `compose:` services in `.mulebox.yml`.
 
+### `mulebox worker serve` keeps most of a core busy, and commands are slow to answer
+
+Why: from 1.137.0 to 1.162.9 each claim, twice a second, read the whole job history once for every
+project ever retired. With thousands of jobs and many retired projects a claim took seconds, and
+other requests waited for the store meanwhile.
+
+Confirm, on the node: `systemctl --user status mulebox-worker` shows CPU time near the time it has
+run; `mulebox machine list` says the node's version.
+
+Fix (the owner): upgrade the node (`mulebox setup <host>`).
+
 ### A running card's Output line stands still, or shows codes such as `[33m[2m`
 - **Why**: before 1.162.4 the dashboard redrew a card only when its stage, CPU, download or
   progress moved, so a job using little CPU kept an old line ("29s ago") while it went on

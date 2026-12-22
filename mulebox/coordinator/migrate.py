@@ -221,6 +221,14 @@ _INDEXES = (
     # are a few of the jobs, and each project asks CI about one or two jobs.
     "CREATE INDEX IF NOT EXISTS jobs_related ON jobs (project, narrows) WHERE scope IS NOT NULL",
     "CREATE INDEX IF NOT EXISTS gate_answers_job ON gate_answers (project, job)",
+    # Read with every claim, twice a second for each node, so never from the jobs themselves,
+    # whose rows are large: a project's names in another case (retire_cleanup.py), and each
+    # branch's last job (branch_lists.py). And the orders a node has yet to take.
+    "CREATE INDEX IF NOT EXISTS jobs_folded ON jobs (lower(project), project, created_at)",
+    "CREATE INDEX IF NOT EXISTS jobs_branches ON jobs (project, branch, client, created_at, "
+    "kind)",
+    "CREATE INDEX IF NOT EXISTS project_orders_waiting ON project_orders (worker, created_at) "
+    "WHERE taken_at IS NULL",
 )
 
 
