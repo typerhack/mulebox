@@ -97,12 +97,15 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
 
     if (held := node_hold.in_the_way(conn, job, now, order)) is not None:
         return held
-    reason = needs.waiting_for(needs.fleet_for(workers.listing(conn), job), job["needs"], now,
+    from mulebox.coordinator import far_nodes  # only the nodes its project may run on
+
+    fleet = needs.fleet_for(far_nodes.for_project(conn, workers.listing(conn), job["project"]), job)
+    reason = needs.waiting_for(fleet, job["needs"], now,
                                bool(job.get("pinned_worker")))
     if reason is None:
         from mulebox.coordinator import line, sizes  # sizes -> needs -> views
 
-        reason = sizes.waiting(conn, job, needs.fleet_for(workers.listing(conn), job), now,
+        reason = sizes.waiting(conn, job, fleet, now,
                                order or line.read(conn, now))
     if reason is None and job.get("reuses"):
         return (f"a rerun: it waits for {job['pinned_worker']}, which keeps the containers of "

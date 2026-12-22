@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.170.0 - 2026-12-22 - minor
+- `mulebox nodes`, every node, and `mulebox nodes for <job>`, each measured against a job: can it run there and why not, about when, is the branch's folder there, what it usually takes there, and which one the order gives it (M27.11, step 4, last part; coordinator/node_measure.py)
+- The start estimate follows the order of nodes and names the node (estimate_where.py), and `status` says why a job went where it did (job_places.py); a waiting job no longer names a node its project may not use as one to wait for
+
 ## 1.169.1 - 2026-12-22 - patch
 - A review of picked nodes, fixed with tests: an order saved by 1.168.0 is read again (it stopped every claim); a job's 5 minutes for its preferred node count once, however busy the others are; a home node the owner paused is not waited for; a pick that waits takes the place of the one before, its pin too
 - Only the owner answers a pick (`node.pick_owner`), through their own login and for a whole group at once; letting agents pick more takes the 2FA code from a dev machine's key

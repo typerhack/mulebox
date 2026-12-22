@@ -856,6 +856,9 @@ mulebox nodes order linux --reset     # back to the order made from the nodes' p
 
 A change that sends more source code away from home asks a code from your authenticator app.
 
+`mulebox nodes` lists every node, and `mulebox nodes for check` measures each against a job: can it
+run there, about when, and which one your order gives it.
+
 One job can go somewhere else: `mulebox check --prefer office-1 --why "needs Safari 18"` tries that
 node first, `--on office-1` uses that node alone, and `mulebox nodes pick <job> <node>` moves a job
 that still waits. Agents may do this for their own jobs when they say why. To change that:

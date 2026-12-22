@@ -153,6 +153,7 @@ def nodes_with(monkeypatch, active, placed=()):
     monkeypatch.setattr(se.health, "resting", lambda row: False)
     monkeypatch.setattr(se.health, "offers", lambda row: {"linux"})
     monkeypatch.setattr(se.far_nodes, "allowed", lambda conn: {})
+    monkeypatch.setattr(se.placement, "orders", lambda *a: {})
     return se.read_nodes(None, NOW, 4)
 
 
@@ -257,12 +258,14 @@ def test_a_row_never_placed_on_a_node_it_cannot_fit_on():
     assert starts(guesses)["after"] == (0, 30)
 
 
-def test_a_job_is_played_at_home_unless_only_a_node_in_another_place_can_run_it():
+def test_a_job_is_played_at_home_unless_home_is_late_or_cannot_run_it():
     far = node("office-1", free=(0,))
     far.projects = frozenset({"example-app"})
     rows = [{**row("a"), "project": "example-app"}, {**row("b"), "project": "other-app"}]
     guesses = play([node("build-1", free=(300,)), far], rows, {"a": 60, "b": 60}, NOW)
     assert starts(guesses) == {"a": (300, 360), "b": (360, 420)}
+    guesses = play([node("build-1", free=(900,)), far], rows, {"a": 60, "b": 60}, NOW)
+    assert starts(guesses) == {"a": (0, 60), "b": (900, 960)} and guesses["a"].node == "office-1"
     guesses = play([far], rows, {"a": 60, "b": 60}, NOW)
     assert starts(guesses)["a"] == (0, 60) and guesses["b"].why_none
 
@@ -271,6 +274,6 @@ def test_a_home_node_out_for_long_is_not_waited_for():
     home, far = node("build-1"), node("office-1", free=(0,))
     home.slots, far.projects = [Slot(None)], frozenset({"example-app"})
     rows = [{**row("a"), "project": "example-app"}]
-    assert play([home, far], rows, {"a": 60}, NOW)["a"].start is None  # at home, not known when
+    assert starts(play([home, far], rows, {"a": 60}, NOW)) == {"a": (300, 360)}  # home's 5 minutes
     home.out = True
     assert starts(play([home, far], rows, {"a": 60}, NOW)) == {"a": (0, 60)}

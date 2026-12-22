@@ -28,7 +28,7 @@ from mulebox.common import job_size, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (boosts, far_nodes, groups, holds, line, node_choice, project_pause, quick_lane,
+from mulebox.coordinator import (boosts, far_nodes, groups, holds, job_places, line, node_choice, project_pause, quick_lane,
                                  quick_place, rerun, retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
@@ -113,6 +113,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
                     and node_choice.leave_to(conn, choice, job, now) is None)
 
         def start(job: dict[str, Any]) -> dict[str, Any]:
+            job_places.write(conn, job["job_id"], choice.why.get(job["job_id"]))
             return st.transition(
                 conn, job, JobState.STARTING, worker=worker, attempt_id=new_id("att"),
                 worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version)

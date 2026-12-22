@@ -127,8 +127,7 @@ def _transfer_lines(body: dict[str, Any]) -> list[str]:
 
 
 def _pick_line(body: dict[str, Any]) -> list[str]:
-    said = node_where.text(body)
-    return [said] if said else []
+    return [said for said in (node_where.text(body), node_where.placed(body)) if said]
 
 
 def _status(args: argparse.Namespace) -> int:

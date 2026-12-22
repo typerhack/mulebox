@@ -178,6 +178,16 @@ def row_fields(job: dict[str, Any], now: float, by_agent: str | None = None) -> 
     return {"hold": found}
 
 
+def held_now(conn: sqlite3.Connection, node: str) -> str | None:
+    """Who holds the whole of `node` now, or None (a hold of some slots leaves the rest)."""
+    marks = ", ".join("?" for _ in ACTIVE_STATES)
+    for row in st.select_jobs(conn, f"kind = ? AND pinned_worker = ? AND state IN ({marks})",
+                              (HOLD_KIND, node, *(s.value for s in ACTIVE_STATES))):
+        if not row["hold_slots"]:
+            return f"held by {row['client']} ({row['job_id']})"
+    return None
+
+
 def in_the_way(conn: sqlite3.Connection, job: dict[str, Any], now: float,
                order: line.Line | None = None) -> str | None:
     """Why a waiting job waits for a hold, if it does: one holds a node it could run on, or

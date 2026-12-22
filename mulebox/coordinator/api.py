@@ -15,7 +15,7 @@ from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
-                                 job_control, job_marks,
+                                 job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
                                  files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
@@ -203,7 +203,8 @@ def status(req: Request) -> Message:
         kept = rerun.status_fields(conn, job, req.now)
         moved = progress.for_job(conn, job, rows, req.now, typical)
         steered = steer_log.of(conn, job["job_id"])
-        picked = picks.field(picks.of(conn, [job["job_id"]]), job["job_id"])
+        picked = {**picks.field(picks.of(conn, [job["job_id"]]), job["job_id"]),
+                  **job_places.field(conn, job)}
         found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
                  if place is not None else {})
         said_internet = internet.status_field(conn, job, req.now)

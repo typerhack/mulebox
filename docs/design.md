@@ -4920,8 +4920,19 @@ sets a system's order as it reads, `--reset` goes back.
   is refused from an agent (`node.pick_owner`);
   `never`, or a named node, is refused (`node.pick_refused`). A looser rule takes the 2FA code from a
   dev machine's key, and from anyone once there is a node in another place.
-- Still to come in step 4: `mulebox nodes [<job>]` with every node measured, and the line that says
-  why a job went where it did. Suggesting a change to the order comes with the page (step 5).
+- Suggesting a change to the order comes with the page (step 5).
+
+**Step 4, last part as built (1.170.0): what an agent sees, and why a job went there**
+- `mulebox nodes` is every node with its system, home or not, and free slots; `mulebox nodes for
+  <job>` (a job of the project, or the id of one that waits) measures each against it
+  (coordinator/node_measure.py): can it run there now and if not why, about when it would start,
+  whether the branch's folder is there, what its passed runs there usually take (3 at least), and
+  `first`, the node the order would most likely give it. `--json` adds the facts of `machine list`.
+  At home only: a dev machine that is away sees what `machines` shows.
+- The start estimate follows the order (estimate_where.py): the picked node, home, then the nodes in
+  other places once home is later than their wait. With several nodes it names the node.
+- `status` says why a job went where it did (`placed`, job_places.py): the first in the order, it
+  holds the branch's folder, no node before it could start it within the wait, or could run it.
 
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the

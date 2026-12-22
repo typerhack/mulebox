@@ -24,7 +24,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import (estimate_room, far_nodes, health, placement, holds, line, project_pause, quick_lane,
+from mulebox.coordinator import (estimate_room, estimate_where, far_nodes, health, holds, line,
+                                 picks, placement, project_pause, quick_lane,
                                  run_limits, sizes, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.queue import HOLD_KIND
@@ -53,7 +54,9 @@ class Node:
     budget: Budget | None = None  # its size, when it reported one (sizes.py)
     floor: float = 0.0  # no row starts here before the last one placed (estimate_room.py)
     projects: frozenset[str] | None = None  # the only ones a node in another place may run
-    out: bool = False  # resting, or silent too long for a job to be left to it
+    out: bool = False  # resting, paused, or silent too long for a job to be left to it
+    wait_s: float = placement.FAR_WAIT_S  # how long a row is left to those before it
+    first: bool = False  # in another place, and before every home node in the owner's order
     floor_by: str | None = None  # the row whose start is not known, when `floor` is infinite
 
     def copy(self) -> Node:
@@ -66,6 +69,7 @@ class Guess:
     end: float | None = None
     unknown_ahead: list[str] = field(default_factory=list)
     why_none: str | None = None  # paused, no node
+    node: str | None = None  # where it would most likely run
 
     def body(self, now: float) -> dict[str, Any]:
         out: dict[str, Any] = {}
@@ -85,10 +89,23 @@ def _nodes_for(row: dict[str, Any], nodes: list[Node]) -> list[Node]:
     if row["kind"] != "job" or pinned:
         return [n for n in nodes if n.name == pinned
                 and (row["kind"] != "job" or set(row["needs"]) <= n.offers)]
-    fit = [n for n in nodes if not n.dev and set(row["needs"]) <= n.offers
-           and (n.projects is None or row["project"] in n.projects)]
-    # home first, as a job goes to a node in another place only when home cannot start it soon
-    return [n for n in fit if n.projects is None and not n.out] or fit
+    return [n for n in nodes if not n.dev and set(row["needs"]) <= n.offers
+            and (n.projects is None or row["project"] in n.projects)]
+
+
+def _placed(fit: list[Node], row: dict[str, Any], now: float
+            ) -> tuple[Node, Slot, float | None, list[str]] | None:
+    """Where and when the row's size fits first among `fit` (estimate_room.py)."""
+    found = _earliest(fit)
+    return None if found is None else estimate_room.place(fit, *found, row, now)
+
+
+def _sent_to(fit: list[Node], row: dict[str, Any], now: float) -> tuple[list[Node], float]:
+    """`fit` as the order of nodes narrows it, with the time they take the row (estimate_where)."""
+    if row["kind"] != "job" or row.get("pinned_worker") or len(fit) < 2:
+        return fit, now
+    return estimate_where.narrow(fit, row, lambda nodes: (
+        found[2] if (found := _placed(nodes, row, now)) else None), now)
 
 
 def _earliest(nodes: list[Node]) -> tuple[Node, Slot] | None:
@@ -127,7 +144,7 @@ def play(nodes: list[Node], rows: list[dict[str, Any]], lengths: dict[str, float
         if _stopped(row, on_hold, paused):
             guess.why_none = "paused"
             continue
-        fit = _nodes_for(row, nodes)
+        fit, not_before = _sent_to(_nodes_for(row, nodes), row, now)
         found = _earliest(fit)
         if found is None:
             guess.why_none = "no node that could run it is up"
@@ -147,7 +164,8 @@ def play(nodes: list[Node], rows: list[dict[str, Any]], lengths: dict[str, float
             if node.budget is not None:  # it keeps the node's room, for a time not known
                 node.floor, node.floor_by = math.inf, row["job_id"]
             continue
-        guess.start = start
+        guess.start = start = max(start, not_before)
+        guess.node = node.name
         guess.end = start + length if length is not None else None
         _hold(node, taken, guess.end, row["job_id"], whole)
         node.floor = max(node.floor, start)
@@ -218,7 +236,11 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
     known = usual.lengths(conn, active)
     far = far_nodes.allowed(conn)
     nodes = []
-    for row in workers.listing(conn):
+    listed = workers.listing(conn)
+    steps = {s.worker: (s, order) for order in placement.orders(conn, listed, frozenset(far)).values()
+             for s in order.steps}
+    for row in listed:
+        step, order = steps.get(row["worker"], (placement.Step(row["worker"], 0.0), None))
         up = (workers.is_online(row, now) and not row.get("draining")
               and not health.resting(row))
         total = row["slots"] or cluster_slots
@@ -226,7 +248,10 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
         node = Node(row["worker"], frozenset(health.offers(row)),
                     [Slot(now if up else None) for _ in range(total)], workers.is_dev(row),
                     sizes.budget_of(row), projects=far.get(row["worker"]),
-                    out=health.resting(row) or placement.gone(row, now))
+                    out=bool(health.resting(row) or placement.gone(row, now)
+                             or row.get("draining")),
+                    wait_s=step.wait_s, first=order is not None and step.far and all(s.far for s in order.before(
+                        step.worker)) and not all(s.far for s in order.steps))
         if up:
             _take(node, [r for r in mine if r["job_id"] not in placed], known, now)
         else:
@@ -262,6 +287,13 @@ def _running_slot(job: dict[str, Any], length: float | None, now: float) -> Slot
     return Slot(max(now, (job.get("started_at") or now) + length))
 
 
+def with_picks(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rows with the node picked for each to go to first (`prefer`, picks.py)."""
+    found = picks.preferred(conn)
+    return [{**row, "prefer": found[row["job_id"]][0]} if row["job_id"] in found else row
+            for row in rows]
+
+
 def lengths_of(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, float | None]:
     """Usual lengths for the waiting rows, from at least `usual.MIN_RUNS` runs (upgrades: their
     node's own figure); None says not known."""
@@ -277,7 +309,7 @@ def estimates(conn: sqlite3.Connection, order: line.Line, now: float, cluster_sl
               on_hold: Held, paused: Held = frozenset()) -> dict[str, dict[str, Any]]:
     """`estimate` for every waiting row, keyed by job id (status and queue replies)."""
     nodes = read_nodes(conn, now, cluster_slots)
-    rows = [run_limits.attach(conn, row) for row in order.rows]
+    rows = with_picks(conn, [run_limits.attach(conn, row) for row in order.rows])
     lengths = lengths_of(conn, rows)
     guesses = play(nodes, rows, lengths, now, on_hold, paused)
     out = {}
@@ -286,6 +318,8 @@ def estimates(conn: sqlite3.Connection, order: line.Line, now: float, cluster_sl
         if guess is None:  # a hold waiting in line
             continue
         body = guess.body(now)
+        if guess.node and row["kind"] == "job" and sum(not n.dev for n in nodes) > 1:
+            body["node"] = guess.node
         far = guess.start is None or guess.start - now >= FAR_S
         if far and guess.why_none is None:
             if found := choices(nodes, row, guess, now):
@@ -301,7 +335,7 @@ def starts_on(conn: sqlite3.Connection, names: set[str], now: float) -> dict[str
     failure reads as nothing known (node_choice.py then waits its full wait)."""
     try:
         nodes = [n for n in read_nodes(conn, now, 1) if n.name in names]
-        rows = [run_limits.attach(conn, row) for row in line.read(conn, now).rows]
+        rows = with_picks(conn, [run_limits.attach(conn, r) for r in line.read(conn, now).rows])
         found = play(nodes, rows, lengths_of(conn, rows), now, holds.held(conn, now),
                      set(project_pause.paused(conn, now)))
     except Exception:  # noqa: BLE001 - a claim goes on without an estimate

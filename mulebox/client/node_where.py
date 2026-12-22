@@ -32,6 +32,14 @@ def fields(args: Any) -> dict[str, Any]:
     return {**picked, "by": actor.who(), **({"why": why} if why else {})}
 
 
+def placed(body: dict[str, Any]) -> str | None:
+    """`ran on office-1: no node before it could start it within 5m`, once a node took the job."""
+    found = body.get("placed")
+    if not isinstance(found, dict) or not found.get("why"):
+        return None
+    return f"{'runs' if body.get('state') != 'finished' else 'ran'} on {found.get('node')}: {found['why']}"
+
+
 def text(body: dict[str, Any]) -> str | None:
     """`node: office-mac first, chosen by Claude Code: needs Safari 18`; None with no pick."""
     pick = body.get("pick")

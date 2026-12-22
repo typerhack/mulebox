@@ -2,7 +2,8 @@
 
 `action`: `get`; `set` with `system` and `steps` (`[{"node": ..., "wait_s": ...}]`, from the top; the
 first one's wait counts for nothing, one left out stays as it is); `reset` with `system`, back to the order made from the
-priorities; `agents` with `level` and `never`, what an agent may pick for a job (picks.py). A
+priorities; `agents` with `level` and `never`, what an agent may pick for a job (picks.py);
+`measure`, every node against one job (node_measure.py). A
 change that sends more source away from home takes the owner's 2FA code from anyone
 who asks it, an agent and the dashboard alike (`placement.code_needed`); any other needs none. Every
 change is kept in the settings history with where it came from.
@@ -15,7 +16,7 @@ from typing import Any
 
 from mulebox.common import systems
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import code_check, far_nodes, picks, placement, setting_changes, workers
+from mulebox.coordinator import code_check, far_nodes, node_measure, picks, placement, setting_changes, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -76,8 +77,13 @@ def _asked(conn: sqlite3.Connection, action: str, body: dict[str, Any]
 
 def handle(req: Request) -> Message:
     action = v.text(req.body, "action", "get")
+    if action == "measure":
+        with req.store.read() as conn:
+            found = node_measure.measure(conn, node_measure.job_of(conn, req), req.now,
+                                         req.cluster_slots)
+            return req.reply(MessageType.PLACEMENT_OK, {**view(conn, req.now), **found})
     if action not in ("get", "set", "reset", "agents"):
-        raise BadRequest("field 'action' must be one of get, set, reset, agents")
+        raise BadRequest("field 'action' must be one of get, set, reset, agents, measure")
     if action == "agents":
         _agents(req)
     elif action != "get":

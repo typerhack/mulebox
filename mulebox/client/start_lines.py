@@ -23,6 +23,7 @@ def estimate_lines(body: dict[str, Any]) -> list[str]:
     if body.get("state") != "queued" or not isinstance(found, dict):
         return []
     start, end = number(found.get("start_s")), number(found.get("end_s"))
+    where = f" on {found['node']}" if found.get("node") else ""  # with several nodes
     if found.get("none") == "paused":
         return []
     if start is None:
@@ -33,7 +34,7 @@ def estimate_lines(body: dict[str, Any]) -> list[str]:
     else:
         when = "starts now" if start < 30 else f"starts in {_about(start)}"
         done = f", done in {_about(end)}" if end is not None else ", its own length not known yet"
-        out = [f"estimate: {when}{done}"]
+        out = [f"estimate: {when}{where}{done}"]
     out += [f"faster: {text}" for text in choice_texts(found.get("choices") or [])]
     if found.get("likely_cancelled"):
         out.append("github: likely cancelled by GitHub: its estimated end passes its "

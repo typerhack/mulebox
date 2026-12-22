@@ -23,7 +23,7 @@ import re
 import sys
 from typing import Any
 
-from mulebox.client import actor, json_end, node_where, owner_code
+from mulebox.client import actor, json_end, node_facts, node_where, owner_code
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
 from mulebox.common import systems
@@ -34,8 +34,9 @@ _UNIT = {"s": 1, "m": 60, "h": 3600}
 
 
 def register(sub: argparse._SubParsersAction) -> None:
-    nodes = sub.add_parser("nodes", help="where jobs go: the order in which nodes take them")
-    actions = nodes.add_subparsers(dest="nodes_command", metavar="<action>", required=True)
+    nodes = sub.add_parser("nodes", help="where jobs go: every node, and the order in which they take jobs")
+    actions = nodes.add_subparsers(dest="nodes_command", metavar="<action>")
+    node_facts.add(nodes, actions)
     order = actions.add_parser("order", help="show or set each system's order of nodes")
     order.add_argument("system", nargs="?", choices=systems.SYSTEMS)
     order.add_argument("steps", nargs="*", metavar="NODE [WAIT]",

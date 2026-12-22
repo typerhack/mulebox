@@ -538,7 +538,8 @@ from the skill alone.
       first part, built the same day (1.168.0), with tests: the order per system and when a job
       leaves home (`mulebox nodes order`); second part (1.169.0): a node picked for one job
       with why (`--prefer`, `mulebox nodes pick`) and what agents may pick (`mulebox nodes
-      agents`). Open: the rest of step 4 (`mulebox nodes`, why a job went where it did), steps 5 and 6.
+      agents`); last part (1.170.0): every node measured against a job (`mulebox nodes for`),
+      estimates by the order, and why a job went where it did. Open: steps 5 and 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source
