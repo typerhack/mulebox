@@ -527,6 +527,9 @@ from the skill alone.
       choices: projects picked per node, a switch of its own apart from away mode, a job only that
       node can run goes at once and one home could run only when home cannot start it within 5
       minutes, home's secrets never sent. Six steps there. Open: all of them.
+      The rule is only the default (the owner, 2026-12-22): an agent sees every node measured
+      against its job (`mulebox nodes`) and may choose one for its own jobs, with its reason kept.
+      Done when, also: from the skill alone an agent picks the stand-in node for a stated reason.
       Done when: from such a node, a job of an allowed project runs through the real relay and
       its result comes back; a project not on its list is never given to it; a job it did not claim
       is refused to it; it gets no `[job_env]` value that was not allowed; and once revoked it is

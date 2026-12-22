@@ -4841,6 +4841,30 @@ the real overhead is measured before it is refined.
   second. And a node says its own priority in its claim: whether a node is far is the
   coordinator's to know, from the certificate it came with.
 
+**The rule is the default; an agent may choose** (the owner, 2026-12-22: a fixed rule plus the
+agent's own judgment). The rule cannot know what the agent knows: that this change is about
+Safari, that the next five jobs need the same warm cache, that the user is waiting. So for its own
+jobs an agent picks a node by itself, with no question to the user; until this is built, the skill
+says to use `--on` only when the user asks.
+- **What it sees**: `mulebox nodes [<job>] --json`, every node measured against that job. `machine
+  list --json` has the facts already (tools and their versions, capabilities, slots, load, memory,
+  disk, internet); this adds the answer: the system and architecture, `home` or far, whether it can
+  run the job and if not why (a missing tool, the project not allowed, offline, paused, held),
+  slots free, about when the job would start there, whether the branch is warm there, how long the
+  job usually takes there, and which node the rule would pick. From a dev machine that is away,
+  only what `machines` shows it today.
+- **How it chooses**: `--prefer <node>` goes there first and falls back to the rule when that node
+  cannot start it within the 5 minutes; `--on <node>`, as today, is that node alone. `--why "..."`
+  is asked of an agent with either, and kept with the job beside who chose, so the owner sees
+  "office-mac, chosen by the agent: needs Safari 18" in `status` and on the card.
+- **What a choice never does**: run a project where the owner did not allow it, pass a hold, a
+  pause or a node in dev mode (those stay the user's), move ahead in the line, or touch another's
+  job. Choosing says where, never when.
+- A waiting job of the agent's own can be given another node, or back to the rule, without being
+  sent again.
+- The skill tells agents to leave it to the rule unless they have a reason they can say, and to
+  look at `mulebox nodes` first, as a job sent to a busy or cold node only waits longer.
+
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the
 other way round.
@@ -4885,7 +4909,7 @@ machine that is itself away on a Mac (refused as today).
 **In steps**: 1. the role, the certificate and the project list, in the gateway and the
 coordinator; 2. the switch, and the relay's end time following it; 3. the worker's link through
 the relay, and `add-node`; 4. when a job goes far, with its lines in `status`, `queue` and the
-start estimate; 5. the page, from mockups, the skill and docs; 6. the drill with the stand-in node
+start estimate, and the agent's choice (`mulebox nodes`, `--prefer`, `--why`); 5. the page, from mockups, the skill and docs; 6. the drill with the stand-in node
 (phases.md, M27.11). Until step 6 passed the feature is not announced.
 
 ### Left out

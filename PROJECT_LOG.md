@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.12 - 2026-12-22 - patch
+- design.md, phases.md (M27.11): the rule for which node runs a job is a default; an agent sees every node measured against its job and may choose one for its own jobs, its reason kept (the owner's decision)
+
 ## 1.162.11 - 2026-12-22 - patch
 - design.md: Nodes in other places (M27.11), the design note with the owner's four choices, after asking Fable and Astra when a job should go to a node that is not at home
 - phases.md: M27.11 started, its steps
