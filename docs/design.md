@@ -4805,6 +4805,89 @@ goes ahead with the store kept so the trial can always go back.
   whose version is not the manifest's, a dependency file not in the lock, a cut download, an
   older gateway or worker, a node that goes silent mid-install.
 
+### Nodes in other places (M27.11, design note 2026-12-22)
+
+Not built. A node of the owner's own that is not on the home network (an office machine, a Mac at
+another address) takes jobs from the home queue through the relay. Here it is called a **far
+node**. Asked of Fable and Astra; the four choices are the owner's (2026-12-22).
+
+**Decided by the owner.**
+1. **Projects**: a far node runs only the projects the owner picked for it, none at first; adding
+   one takes the 2FA code, taking one off none.
+2. **A switch of its own**, apart from away mode: on with the 2FA code until switched off. It lets
+   in far nodes alone; a dev machine from away still needs away mode. The relay then runs all the
+   time.
+3. **When a job goes there**: a job only a far node can run (macOS, Xcode, a toolchain or an
+   architecture home lacks) goes there at once; one home could run goes there only when home is
+   full (the rule below).
+4. **Home's secrets are never sent.** The coordinator's node's `[job_env]` stays in its own
+   node.toml. A far node's jobs get the `[job_env]` the owner typed on that node.
+
+**When a job goes far.** "Home is full" alone is too eager, as a home slot is often free within a
+minute and the far run pays the upload and a cold cache. So for a job some home node offers the
+needs of, the far node takes it only when home cannot start it within **5 minutes** by the start
+estimate (start_estimate.py, played over the home nodes alone), or, where the start is not known,
+once it has waited 5 minutes. The figure is the owner's, per far node. Astra would weigh it by the
+job's usual length (the greater of 2 minutes or half of it); one figure is said more easily, and
+the real overhead is measured before it is refined.
+- A home node that is offline or paused offers nothing. A hold on one counts its slots as taken.
+- Every waiting job says it in one line: "waits for home, about 2m", "goes to office-mac if home
+  is still full at 14:05", "only office-mac offers macos: this project is not allowed there",
+  "only office-mac offers xcode 16.2: offline, last seen 3h ago". A job is never failed for these.
+- `--on <node>` overrides the preference for home, never the project list. A boost changes the
+  order, not the place. Branch locks hold as on any node. GitHub runs stay on their own machine.
+- Today's `priority = "fallback"` cannot carry it: node_choice.py leaves a job only to a better
+  node that is free now, for 30 s, so with home full the far node would take it in the same
+  second. And a node says its own priority in its claim: whether a node is far is the
+  coordinator's to know, from the certificate it came with.
+
+**What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
+certificate of its own kind, so a dev machine's certificate never passes for a node's or the
+other way round.
+- It may send the worker's messages about jobs, as itself and only for jobs it holds, and
+  download only the snapshot of a job it claimed. Not the runner messages (`reserve`, `acquire`,
+  `release`, `runner_jobs`, `gh_queue`), `passed` or `upgrade`: no GitHub runner of home's is
+  there, and it is upgraded over the owner's own ssh.
+- The gateway checks the message list and the coordinator checks it again, with the projects from
+  the gateway's table: a claim is answered only with a job of a listed project, and the list is
+  read at every claim, so a project taken off is given no more.
+- Its pass is not proof for GitHub: `mulebox passed` counts passes of home nodes only, as a
+  broken-into far node can make its results up.
+- An older coordinator or gateway does not know the role and refuses it; the feature is announced
+  by the part that has it (Versions, above).
+
+**Adding one.** `mulebox remote add-node <ssh name>` on a dev machine at home that reaches both:
+mulebox-link makes the key on the far node, only its public half comes back, the gateway signs it
+after one 2FA code, and the certificate and the relay's address go to the node over the same ssh.
+Then its projects, from the node's project list as for a device (M27.14). `mulebox remote list`
+and the Remote access page show it with its projects and when it was last seen; `remote revoke`
+cuts it off as it does a device. Its trust does not run out while it is used, as no one is there
+to pair it again every 90 days: its certificate is renewed for the same key, and a node unused for
+30 days is added again.
+
+**On the wire.** The worker's link gets a third way to send its messages (worker/link.py), beside
+the local one and ssh: `mulebox-link`, which holds the session, as the dev machine's does. Asking
+for work twice a second is for the LAN: a far node asks every 5 s, at once after a job ends.
+Snapshots, kept files and logs use the resumable streams there are (M27.7).
+
+**When the line drops**, the job goes on and the node reports as soon as it is back. Past the
+worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is
+never run twice by itself, as on any node.
+
+**What it costs if the far machine is stolen**: the source and `env:` of the listed projects' jobs
+it is sent, until it is revoked; false results for those jobs. Not other projects, home's secrets,
+the home network, or the line.
+
+**Left out of the first version**: weighing the upload's size or a warm cache, moving a job that
+was already taken, running one twice to see which is first, GitHub runs, and jobs from a dev
+machine that is itself away on a Mac (refused as today).
+
+**In steps**: 1. the role, the certificate and the project list, in the gateway and the
+coordinator; 2. the switch, and the relay's end time following it; 3. the worker's link through
+the relay, and `add-node`; 4. when a job goes far, with its lines in `status`, `queue` and the
+start estimate; 5. the page, from mockups, the skill and docs; 6. the drill with the stand-in node
+(phases.md, M27.11). Until step 6 passed the feature is not announced.
+
 ### Left out
 
 Hole punching (it makes a way into the home network and fails on filtered networks); the

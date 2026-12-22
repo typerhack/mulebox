@@ -514,7 +514,7 @@ from the skill alone.
       switches the relay on the VPS too, which the node cannot reach. Open: the done-when on
       the deployed dashboard.
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
-- [ ] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
+- [~] M27.11 The owner's own nodes elsewhere as workers through the relay: each with its own
       certificate, bound to the jobs it claimed, a list of projects it may run, and no `[job_env]`
       secrets unless allowed.
       Checked with a stand-in for the second node (the owner's idea, 2026-12-22): an Ubuntu 24.04
@@ -522,7 +522,11 @@ from the skill alone.
       refused by its own iptables, so the coordinator is out of reach on the LAN and only the
       internet, and so the relay, is left. Tried the same day: system and user services run, the
       node's dashboard does not answer, the internet does. Set up with `--dev`, so it takes no
-      job but the drill's; removed after. It cannot show a slow or distant line. Design note first.
+      job but the drill's; removed after. It cannot show a slow or distant line.
+      Design note 2026-12-22 (1.162.11): design.md, Nodes in other places, with the owner's
+      choices: projects picked per node, a switch of its own apart from away mode, a job only that
+      node can run goes at once and one home could run only when home cannot start it within 5
+      minutes, home's secrets never sent. Six steps there. Open: all of them.
       Done when: from such a node, a job of an allowed project runs through the real relay and
       its result comes back; a project not on its list is never given to it; a job it did not claim
       is refused to it; it gets no `[job_env]` value that was not allowed; and once revoked it is

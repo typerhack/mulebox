@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.11 - 2026-12-22 - patch
+- design.md: Nodes in other places (M27.11), the design note with the owner's four choices, after asking Fable and Astra when a job should go to a node that is not at home
+- phases.md: M27.11 started, its steps
+
 ## 1.162.10 - 2026-12-22 - patch
 - a claim costs 20 ms in place of 2.4 s on a real node with 8,666 jobs and 144 retired projects: a query of 1.137.0 read the whole job history once for every project ever retired, twice a second, so the worker held most of a core and read 2.7 GB a claim, with the store's write lock held; only cleanups that wait are looked at now (retire_cleanup.py)
 - each branch's last job (branch_lists.py), a project's names in another case and the orders a node has yet to take are read from indexes of their own; tests hold a claim's cost level as the history grows (test_claim_cost.py)
