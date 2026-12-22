@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.168.0 - 2026-12-22 - minor
+- Where jobs go (M27.11, step 4, first part): one order of nodes per system with a wait between two (coordinator/placement.py, `mulebox nodes order`), made from the nodes' priorities until the owner sets one; a change that sends more source away from home takes the 2FA code (`placement.code_needed`)
+- A node in another place takes a job a home node could run only when home cannot start it within 5 minutes by the start estimate, and one no home node can run at once (node_choice.py); the estimate plays jobs at home, and never on a node their project may not use
+
 ## 1.167.0 - 2026-12-22 - minor
 - `mulebox remote add-node <ssh name>` (M27.11, step 3, last part): one command adds a node in another place, its key made there, signed after one 2FA code for the projects named, its certificate and the relay's address sent over ssh, mulebox installed with `relay = true`; run again it upgrades the node with no code (client/far_node.py)
 - `mulebox remote list` shows nodes in other places; install.sh takes `MULEBOX_RELAY` and `MULEBOX_NODE_NAME`

@@ -155,6 +155,8 @@ class MessageType(StrEnum):
     RETIRE_OK = "retire_ok"
     MIRRORS = "mirrors"
     MIRRORS_OK = "mirrors_ok"
+    PLACEMENT = "placement"
+    PLACEMENT_OK = "placement_ok"
     UPGRADE_OK = "upgrade_ok"  # `upgrade` action `release_check`: whether one may be asked (M27.20)
 
 
@@ -180,6 +182,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: read or change where images are pulled from (image_sources.py).
     MessageType.MIRRORS: frozenset(),
     MessageType.MIRRORS_OK: frozenset({"node"}),
+    # client -> coordinator: read or change the order of nodes (coordinator/placement_api.py).
+    MessageType.PLACEMENT: frozenset(),
+    MessageType.PLACEMENT_OK: frozenset({"systems"}),
     MessageType.UPGRADE_OK: frozenset({"can"}),
     # worker -> coordinator: the GitHub jobs queued for its runners (coordinator/gh_waiting.py).
     MessageType.GH_QUEUE: frozenset({"worker", "jobs"}),

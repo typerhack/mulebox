@@ -24,7 +24,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import (estimate_room, health, holds, line, project_pause, quick_lane,
+from mulebox.coordinator import (estimate_room, far_nodes, health, holds, line, project_pause, quick_lane,
                                  run_limits, sizes, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.queue import HOLD_KIND
@@ -52,6 +52,7 @@ class Node:
     dev: bool = False  # takes only the jobs sent to it
     budget: Budget | None = None  # its size, when it reported one (sizes.py)
     floor: float = 0.0  # no row starts here before the last one placed (estimate_room.py)
+    projects: frozenset[str] | None = None  # the only ones a node in another place may run
     floor_by: str | None = None  # the row whose start is not known, when `floor` is infinite
 
     def copy(self) -> Node:
@@ -83,7 +84,10 @@ def _nodes_for(row: dict[str, Any], nodes: list[Node]) -> list[Node]:
     if row["kind"] != "job" or pinned:
         return [n for n in nodes if n.name == pinned
                 and (row["kind"] != "job" or set(row["needs"]) <= n.offers)]
-    return [n for n in nodes if not n.dev and set(row["needs"]) <= n.offers]
+    fit = [n for n in nodes if not n.dev and set(row["needs"]) <= n.offers
+           and (n.projects is None or row["project"] in n.projects)]
+    # home first, as a job goes to a node in another place only when home cannot start it soon
+    return [n for n in fit if n.projects is None] or fit
 
 
 def _earliest(nodes: list[Node]) -> tuple[Node, Slot] | None:
@@ -188,6 +192,7 @@ def choices(nodes: list[Node], job: dict[str, Any], guess: Guess,
     if job["kind"] == "job" and job.get("pinned_worker"):
         for node in nodes:
             if (node.name != job["pinned_worker"] and set(job["needs"]) <= node.offers
+                    and (node.projects is None or job["project"] in node.projects)
                     and any(s.free_at is not None and s.free_at <= now for s in node.slots)):
                 out.append({"kind": "elsewhere", "node": node.name, "start_s": 0})
     if job["kind"] == "runner":
@@ -210,6 +215,7 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
     active = st.select_jobs(conn, f"{_ACTIVE} AND worker IS NOT NULL")
     placed = quick_lane.placed(conn)  # a job in a quick place holds no slot, but its boost counts
     known = usual.lengths(conn, active)
+    far = far_nodes.allowed(conn)
     nodes = []
     for row in workers.listing(conn):
         up = (workers.is_online(row, now) and not row.get("draining")
@@ -218,7 +224,7 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
         mine = [r for r in active if r["worker"] == row["worker"]]
         node = Node(row["worker"], frozenset(health.offers(row)),
                     [Slot(now if up else None) for _ in range(total)], workers.is_dev(row),
-                    sizes.budget_of(row))
+                    sizes.budget_of(row), projects=far.get(row["worker"]))
         if up:
             _take(node, [r for r in mine if r["job_id"] not in placed], known, now)
         else:
@@ -286,6 +292,20 @@ def estimates(conn: sqlite3.Connection, order: line.Line, now: float, cluster_sl
             body["likely_cancelled"] = True
         out[row["job_id"]] = body
     return out
+
+
+def starts_on(conn: sqlite3.Connection, names: set[str], now: float) -> dict[str, float | None]:
+    """When each waiting job would start with the nodes `names` alone; None when not known. A
+    failure reads as nothing known (node_choice.py then waits its full wait)."""
+    try:
+        nodes = [n for n in read_nodes(conn, now, 1) if n.name in names]
+        rows = [run_limits.attach(conn, row) for row in line.read(conn, now).rows]
+        found = play(nodes, rows, lengths_of(conn, rows), now, holds.held(conn, now),
+                     set(project_pause.paused(conn, now)))
+    except Exception:  # noqa: BLE001 - a claim goes on without an estimate
+        _log.exception("the start estimate failed for a claim")
+        return {}
+    return {job_id: guess.start for job_id, guess in found.items()}
 
 
 def for_line(conn: sqlite3.Connection, order: line.Line, now: float,

@@ -87,6 +87,9 @@ _ALL = (
          "ask them to run the command themselves at their terminal, where it asks the code "
          "unshown; or offer them a higher level for the project instead, which they set "
          "(`mulebox project priority <project> <level>`)"),
+    Code("placement.code_needed", REFUSED, "this change of the order of nodes would send more "
+         "source code away from home, which takes your user's 2FA code", "propose the change to "
+         "your user; they run the command at their terminal, where it asks the code unshown"),
     Code("order.code_needed", REFUSED, "the order rules and project levels are your user's: a "
          "change from a dev machine's key needs their 2FA code", "propose the change to your "
          "user; they make it on the dashboard, or run the command at their terminal, where it "

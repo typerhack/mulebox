@@ -61,6 +61,7 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEV
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.RETIRE, MessageType.MIRRORS,
+    MessageType.PLACEMENT,
 })
 # A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).
 FAR_WORKER_MESSAGES = frozenset({

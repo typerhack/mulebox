@@ -4887,6 +4887,22 @@ once, the coordinator keeps it (the relay reads nothing), and it is the only pla
 - With one node: a sentence, and how to add another.
 - Not in the first version: an order per project or toolchain, times of day, weights by load.
 
+**Step 4, first part as built (1.168.0): the order and when a job leaves home**
+(coordinator/placement.py, node_choice.py). `mulebox nodes order linux home-1 30s home-2 5m office-1`
+sets a system's order as it reads, `--reset` goes back.
+- With none set the order is made from the nodes' `priority`, as they are now rather than once, so
+  nothing changes at home until the owner sets one; nodes at home of one priority stay equals (the
+  branch's node, then the one with more room). `priority` goes with the page (step 5).
+- A home node leaves a job to one before it that is free now, for its wait. A far node leaves a job
+  while the nodes before it should start it within its wait, by the estimate played over them alone;
+  with a start not known, until the job was left that long. No node before it that is up and could
+  run the job: it takes it at once.
+- What sends more source away takes the code from anyone who asks, the owner's login included: a far
+  node ahead of a home node it was behind, a shorter wait before it, or a home node behind it left
+  waiting longer (`placement.code_needed`).
+- The start estimate plays a job at home whenever a home node could run it, so a job that will leave
+  says its start at home until it does; the line that says both is the next part.
+
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the
 other way round.

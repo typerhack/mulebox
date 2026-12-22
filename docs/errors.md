@@ -89,6 +89,12 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `boost.code_needed` | 4 | a third boost in a row of one project's jobs needs your user's 2FA code | tell your user which job and what the boost would change, and ask them to run the command themselves at their terminal, where it asks the code unshown; or offer them a higher level for the project instead, which they set (`mulebox project priority <project> <level>`) | you, then the user |
 
+## Placement
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `placement.code_needed` | 4 | this change of the order of nodes would send more source code away from home, which takes your user's 2FA code | propose the change to your user; they run the command at their terminal, where it asks the code unshown | you, then the user |
+
 ## Order
 
 | Code | Exit | What it means | Fix | Who |

@@ -73,7 +73,7 @@ def test_it_acts_only_on_a_job_it_claimed(store, staging):
                    lease="worker")
     assert code_of(lambda: send(store, staging, beat)) == "remote.not_allowed"
     mine = queued(store, staging)
-    claim(store, staging)
+    claim(store, staging, now=2000.0)  # build-2 is gone by then, or the job would stay home
     principal.check_job(store, FAR, mine)
 
 

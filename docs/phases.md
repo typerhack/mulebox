@@ -534,7 +534,10 @@ from the skill alone.
       every other command. Step 3, first part, built 2026-12-22 (1.165.0),
       with tests, one end to end through the real relay and gateway: the worker's link (`relay =
       true`), and its certificate renewed by itself (1.166.0). `mulebox remote add-node`
-      built the same day (1.167.0), with tests, not yet run on a real machine. Open: steps 4 to 6.
+      built the same day (1.167.0), with tests, not yet run on a real machine. Step 4,
+      first part, built the same day (1.168.0), with tests: the order per system and when a job
+      leaves home (`mulebox nodes order`). Open: the rest of step 4 (an agent's choice, `mulebox
+      nodes`, why a job went where it did), steps 5 and 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

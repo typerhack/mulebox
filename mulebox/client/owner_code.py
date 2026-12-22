@@ -1,7 +1,8 @@
 """The user's 2FA code for what a dev machine's key may not do alone (design.md, Who may boost):
 a third `boost`, `first` or `up` in a row of one project (`boost.code_needed`), a change of
 the order rules (`order.code_needed`) and retiring a project whose kept files would go
-(`retire.code_needed`, retire_commands.py).
+(`retire.code_needed`, retire_commands.py), and an order of nodes that sends more source away
+from home (`placement.code_needed`, node_order_commands.py).
 
 - `--code -` reads the code from stdin, so it is never in the command line, where a process
   list shows it while it is still good; `--code <code>` works too. The gateway takes a code once,
@@ -23,7 +24,8 @@ from typing import Any
 from mulebox.client import code_arg
 from mulebox.client.remote import CoordinatorError
 
-NEEDED = frozenset({"boost.code_needed", "order.code_needed", "retire.code_needed"})
+NEEDED = frozenset({"boost.code_needed", "order.code_needed", "retire.code_needed",
+                    "placement.code_needed"})
 FEATURE = "steer-rules"  # coordinator/principal.py STEER_FEATURE
 
 

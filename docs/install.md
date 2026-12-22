@@ -841,8 +841,20 @@ mulebox remote revoke office-1                         # refused from then on, n
 ```
 
 `--dev` starts it in dev mode, where it takes only jobs sent with `--on`. It keeps its certificate by
-itself; unused for 30 days, it is added again. Until the order of nodes is built (M27.11, step 4) it
-takes jobs like a node at home, so keep it in dev mode if you want it for some jobs only.
+itself; unused for 30 days, it is added again. It takes a job your nodes at home could run only when
+they cannot start it within 5 minutes, and one that only it can run at once.
+
+### Where jobs go
+
+`mulebox nodes order` shows, per system, which node a job goes to first. To set it, name the nodes
+from the top with the wait before the next one between them:
+
+```sh
+mulebox nodes order linux home-1 30s home-2 5m office-1
+mulebox nodes order linux --reset     # back to the order made from the nodes' priorities
+```
+
+A change that sends more source code away from home asks a code from your authenticator app.
 
 ## Pairing a dev machine for remote access
 
