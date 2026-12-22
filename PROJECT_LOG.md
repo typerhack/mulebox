@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.3 - 2026-12-22 - patch
+- phases.md: M31's heading and introduction are back, removed by mistake in 1.99.1, which left its tasks under M33
+
 ## 1.162.2 - 2026-12-21 - patch
 - docs: features.md and how-it-works.md say that jobs from away are walled, compose builds included
 

@@ -823,6 +823,21 @@ work); M33.4 also asks Astra.
       the check-ins and `--json`, never an event; the card's line with no bar, the job page's
       panel "counted, no total"; contract 40. Decided: no borrowed total for now (another `run`
       of the same runner may run other tests). Open: the done-when.
+
+## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
+Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
+optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
+GNOME top bar, KDE's or Xfce's tray, a Waybar or Omarchy module, the macOS menu bar. One command
+gives the data, over the route mulebox already has (SSH at home, the relay away), and each desktop
+gets the thinnest piece that shows it: no new port, no secret outside the CLI, no GNOME Shell
+extension of mulebox's own (its API breaks each release; the AppIndicator extension instead).
+It shows idle, running, needs you (a failure since last seen, an agent's ask, a pause) and
+unreachable, with counts, the last results of this device's jobs, the nodes, and the route (LAN or
+relay, away mode until when); old facts shown as old, never as a failure, and connectivity kept
+apart from a job's result. It acts only to open the dashboard or the latest failure, refresh, and
+pause or resume; logs, graphs, cancel, queue order, pairing, settings and away mode stay in the
+dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
+through the relay).
 - [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
       the JSON's schema and versions. Done when: the user picked one.
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
