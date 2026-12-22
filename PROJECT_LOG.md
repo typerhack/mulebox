@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.9 - 2026-12-22 - patch
+- phases.md: M16.18, a light place beside the slots for jobs that hold one and use almost no cores, after M27.11; asked of Fable and Astra
+- design-system/m16/light-place.html: its mockups, all of Fable's picks chosen by the owner, with the slots drawn as chips beside the rabbit and the feather
+
 ## 1.162.8 - 2026-12-22 - patch
 - a job's cores, memory and activity count the containers its own command starts (`docker compose up` or `docker run` in a script): a real load test read 0.1 cores and 40 MB while its nine containers used 2 cores and up to 3.9 GB; found by the project folder they came from, as one job at a time runs there (worker/own_containers.py), on a Mac node too; the dashboard's "used by jobs" memory counts them as well
 - they are outside a slice, so such a job's boost now says `partial` with their number; a slotted job's containers outside its slice add their memory, not only their CPU

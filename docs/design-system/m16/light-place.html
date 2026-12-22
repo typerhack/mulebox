@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the light place</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<style>
+/* What this page adds to ../m33/mock.css. Every colour, size, space, corner and duration is a
+   token of ../tokens.css or derived from one here, once. The only typed sizes are the width at
+   which the dashboard folds (760) and 1px hairlines. */
+:root {
+  --icon-l: calc(var(--icon) + var(--space-1));   /* 20px: a card's state icon */
+  --turn: calc(var(--dur-base) * 8);              /* the running icon */
+  --card-w: calc(var(--space-7) * 15.5);          /* 620px: a card in a lane's running half */
+  --half: calc(var(--space-3) / 2);               /* 6px: half a slot box */
+  --chip: calc(var(--space-1) * 4.5);             /* 18px: a place drawn as its icon */
+}
+svg.i.l { width: var(--icon-l); height: var(--icon-l); }
+.spin { animation: turn var(--turn) linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.part-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.single { margin-top: var(--space-5); }
+.narrow { max-width: calc(var(--card-w) * 1.2); }
+
+/* ---------- The Jobs box: one machine's lane, running beside waiting ---------- */
+.lane2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3) var(--space-5); align-items: start; }
+@media (max-width: 760px) { .lane2 { grid-template-columns: minmax(0, 1fr); } }
+.run { display: grid; gap: var(--space-2); min-width: 0; }
+.why { align-items: flex-start; }
+.why > svg { margin-top: var(--hair); }
+.why > span { flex: 1; min-width: 0; }
+.why b { color: var(--text-1); font-weight: 600; }
+
+/* The card, as web/src/features/jobs/JobCard.tsx draws it (m33/live-card.html). */
+.jc { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.jc > .i.l { margin-top: 1px; }
+.jc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); flex: 1; min-width: 0; }
+.jc .name span, .lite .name span { font-weight: 400; color: var(--text-2); }
+.bits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.bits > span:has(svg) { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.bits b { color: var(--text-1); font-weight: 600; }
+.jc-side { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.mk { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+.m3 { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 11ch; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.m3 > :first-child { color: var(--text-2); }
+.m3 > :last-child { text-align: right; font-weight: 500; }
+.meter.est > i { background: var(--meter-fill-soft); box-shadow: inset 0 0 0 1px var(--meter-fill); }
+/* A figure that is only part of the truth: the known part filled, the rest of the track hatched. */
+.meter.partial { background: repeating-linear-gradient(135deg, var(--meter-track) 0 var(--space-1), transparent var(--space-1) var(--space-2));
+  box-shadow: inset 0 0 0 1px var(--meter-track); }
+.src { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.src svg { margin-top: var(--hair); }
+.src b { color: var(--text-1); font-weight: 600; }
+.out { display: grid; grid-template-columns: 8ch minmax(0, 1fr) 11ch; gap: 0 var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+.out > :first-child { color: var(--text-2); }
+.out .ago { text-align: right; font-weight: 500; }
+.last { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); }
+@container (max-width: 440px) {
+  .m3 { grid-template-columns: 8ch minmax(0, 1fr) max-content; }
+  .out { grid-template-columns: 8ch minmax(0, 1fr); }
+  .out .last { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+}
+.jc-foot { flex-basis: 100%; display: grid; gap: var(--space-1); min-width: 0; padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.jc-v { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: var(--ctl-s); }
+.jc-v b { font-weight: 600; }
+.jc-v .fig { font-size: var(--text-sm); color: var(--text-2); }
+.jc-foot p { font-size: var(--text-sm); color: var(--text-2); }
+
+/* A slim row: the quick place's job today (design-system.md, The quick place). */
+.slim { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: calc(var(--space-1) * 9); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.slim .say { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.slim .tail { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; font-size: var(--text-sm); }
+.slim .tail b { font-weight: 600; }
+
+/* A: the shelf. A ruled group under the lane's cards for what runs beside the slots. */
+.shelf { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-m); min-width: 0; }
+.shelf-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+.shelf-h b { font-weight: 600; }
+.shelf-h span { font-size: var(--text-sm); color: var(--text-2); }
+.lite { container-type: inline-size; display: flex; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); min-width: 0; }
+.lite > .i { margin-top: var(--space-1); }
+.lite-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); flex: 1; min-width: 0; }
+.lite-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+
+/* ---------- The machine's slots and places ---------- */
+.slots i.half { width: var(--half); }
+.slots .gap { width: var(--space-1); border: 0; }
+.places { display: inline-flex; gap: var(--space-1); margin-left: var(--space-1); }
+.places.at-start { margin-left: 0; }
+.pl { display: inline-grid; place-items: center; width: var(--chip); height: var(--chip); border: 1px solid var(--border-strong); border-radius: var(--radius-s); color: var(--text-2); }
+.pl.busy { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); }
+.pl svg.i { width: var(--space-3); height: var(--space-3); stroke-width: 2; }
+.mstates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-l)), 1fr)); gap: var(--space-5) var(--space-4); align-items: start; }
+.mstates figure { display: grid; gap: var(--space-2); min-width: 0; }
+.mstates figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.mstates figcaption b { color: var(--text-1); font-weight: 600; }
+
+/* ---------- Naming a light job ---------- */
+.setwin { display: grid; grid-template-columns: var(--col-m) minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); overflow: hidden; }
+.cats { display: grid; align-content: start; gap: var(--hair); padding: var(--space-3) var(--space-2); background: var(--surface-2); }
+.cats h3 { padding: 0 var(--space-2) var(--space-2); font-size: var(--text-lg); font-weight: 600; }
+.cats a { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-m); text-decoration: none; color: var(--text-2); }
+.cats a[aria-current] { background: var(--surface-3); color: var(--text-1); font-weight: 600; }
+.setbody { display: grid; gap: var(--space-4); padding: var(--space-4); min-width: 0; align-content: start; }
+.setbody h3 { font-size: var(--text-lg); font-weight: 600; }
+.setbody .lead { color: var(--text-2); max-width: var(--read); }
+.back { display: none; }
+.setfoot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
+.lj { flex: 1 1 calc(var(--space-7) * 7); min-width: 0; display: grid; gap: var(--hair); }
+.lj p { font-size: var(--text-sm); color: var(--text-2); display: flex; align-items: flex-start; gap: var(--space-1); }
+.lj p svg { margin-top: var(--hair); }
+.lj p b { color: var(--text-1); font-weight: 600; }
+@media (max-width: 760px) {
+  .setwin { grid-template-columns: minmax(0, 1fr); box-shadow: none; }
+  .cats { display: none; }
+  .back { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); text-decoration: none; }
+}
+.menu.still { position: static; width: max-content; max-width: 100%; }
+.atjob { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5) var(--space-4); }
+.atjob figure { display: grid; gap: var(--space-2); align-content: start; width: var(--pop-width); max-width: 100%; }
+.atjob figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.atjob figcaption b { color: var(--text-1); font-weight: 600; }
+.pop.still { box-shadow: none; }
+.pop-b.lone { padding-top: var(--space-3); }
+
+/* ---------- Cards of part 5 ---------- */
+.cards5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--card-w) * 0.8)), var(--card-w))); gap: var(--space-5) var(--space-4); align-items: start; }
+.cards5 figure { display: grid; gap: var(--space-2); min-width: 0; }
+.cards5 figcaption { font-size: var(--text-sm); color: var(--text-2); }
+.cards5 figcaption b { color: var(--text-1); font-weight: 600; }
+.cards5 .bed { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The light place</h1>
+      <p class="doc-lead"><b>Picked 2026-12-22: every pick of Fable's (1 A, 3 option 2, 4 option 2), with the slots drawn as chips beside the rabbit and the feather.</b></p>
+  <p class="doc-lead">Some jobs hold one of a node's slots for minutes and use almost no cores, so other jobs wait while the node is idle. A light place lets one such job run beside the slots, taking none. In this first version you name the jobs that may be light; mulebox measures every run and stops running a job as light when the figures say otherwise. One light place per node, apart from the quick place, for agent jobs only. Every picture shows the same moment on build-1: two heavy jobs in its two slots, a light job 6 minutes in, and a quick job in the quick place.</p>
+      <nav class="doc-nav" aria-label="M16 mockups"><a href="start-estimate.html">M16.13 Start estimate</a><a href="mirrors.html">M16.17 Docker mirrors</a><a href="light-place.html" aria-current="page">The light place</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#p1">1. The running side</a><span class="what">A, a shelf under the cards</span><span class="pick">Fable's pick</span><span class="what">B, slim rows. C, a full card.</span></li>
+    <li><a href="#p2">2. Waiting rows</a><span class="what">Why a row is light, or named light and not run so.</span></li>
+    <li><a href="#p3">3. The machine's places</a><span class="what">1, half boxes. 2, an icon each</span><span class="pick">Fable's pick</span></li>
+    <li><a href="#p4">4. Naming a light job</a><span class="what">1, at the job. 2, one list in Settings</span><span class="pick">Fable's pick</span></li>
+    <li><a href="#p5">5. Honest cards</a><span class="what">A job that starts containers of its own, and a light job that turned heavy.</span></li>
+  </ul>
+  <p class="doc-lead">Quick and light are told apart the same way everywhere: the quick place has the rabbit and is about seconds, the light place has the feather and is about cores. The phone pictures are real 390 px pages; the theme switch redraws everything.</p>
+
+  <section class="part" id="p1">
+    <h2>1. The running side of the Jobs box</h2>
+    <p>Where a job in the light place is drawn while it runs. Unlike a quick job it stays for minutes, so the owner may want to see that it is alive.</p>
+
+    <section class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>A shelf under the cards</h3><span class="pick">Fable's pick</span>
+        <p class="opt-idea">The slots' cards stay as they are; under them one ruled group, "Beside the slots", holds the quick job as its row and the light job as a short card with its output line. Cost: the lane grows by the shelf whenever something runs beside, and the quick row moves from above the cards to below them.</p></div>
+      <dl class="facts">
+        <dt>Why this one</dt><dd><b>The two cards still read as the two slots, and the shelf says in one heading what both extras have in common: they take no slot.</b> The light job keeps the Output row that tells a quiet job from a dead one.</dd>
+        <dt>Quick or light</dt><dd>The rabbit row is one line and gone in seconds; the feather card has a name line, an output line and its measured cores and memory.</dd>
+        <dt>Phone</dt><dd>The shelf keeps its place under the cards; the output line wraps under its label.</dd>
+      </dl>
+      <div class="shots">
+        <figure><div class="shot-cap"><b>Desktop</b><span>The lane's note counts what runs beside apart.</span></div><div class="shot bare" data-screen="a"></div></figure>
+        <div class="phones"><figure class="phone" data-phone="a" data-h="1460"><figcaption><b>Phone, 390 px.</b></figcaption></figure></div>
+      </div>
+    </section>
+
+    <section class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>Slim rows above the cards</h3>
+        <p class="opt-idea">The light job gets the same one-line row the quick job has today, above the cards, and opens to a card on a click. Cost: an 8-minute job shows no output until opened, so it can look dead, and two near-identical rows differ only by icon and words.</p></div>
+      <dl class="facts">
+        <dt>Gain</dt><dd>The least room, and nothing new to learn: it is the quick place's row twice.</dd>
+        <dt>Quick or light</dt><dd>The icon and the words "in the quick place" or "in the light place"; the light row also shows its cores.</dd>
+        <dt>Phone</dt><dd>Each row wraps to two lines.</dd>
+      </dl>
+      <div class="shots">
+        <figure><div class="shot-cap"><b>Desktop</b></div><div class="shot bare" data-screen="b"></div></figure>
+        <div class="phones"><figure class="phone" data-phone="b" data-h="1420"><figcaption><b>Phone, 390 px.</b></figcaption></figure></div>
+      </div>
+    </section>
+
+    <section class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>A full card in the lane</h3>
+        <p class="opt-idea">The light job is a card like any other, marked "Light" at its right and saying it holds no slot; the quick job keeps today's row. Cost: three cards on a node of two slots reads as three slots, and the lane is the tallest of the three.</p></div>
+      <dl class="facts">
+        <dt>Gain</dt><dd>Everything a card has: cores as a meter, output, verdicts on its foot, with no new part on the page.</dd>
+        <dt>Quick or light</dt><dd>A row against a card. The light card differs from a slot's card only by its mark and one line.</dd>
+        <dt>Phone</dt><dd>Three full cards before the waiting list.</dd>
+      </dl>
+      <div class="shots">
+        <figure><div class="shot-cap"><b>Desktop</b></div><div class="shot bare" data-screen="c"></div></figure>
+        <div class="phones"><figure class="phone" data-phone="c" data-h="1600"><figcaption><b>Phone, 390 px.</b></figcaption></figure></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="part" id="p2">
+    <h2>2. Waiting rows</h2>
+    <p>One design, no options: the reason line every waiting row already has, led by the feather. A light row says what it waits for. A job you named light that is not run so says why, in figures, and waits for a slot like any job. Note the second row: it starts before the first, and takes nothing from it, as it needs no slot.</p>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>Desktop</b><span>build-1's line, with the Usual and Starts columns as today.</span></div><div class="shot bare"><div class="narrow" data-screen="wait"></div></div></figure>
+      <div class="phones"><figure class="phone" data-phone="wait" data-h="840"><figcaption><b>Phone, 390 px.</b> The figures fold under the name, as today.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="part" id="p3">
+    <h2>3. The machine's slots and places</h2>
+    <p>In the Machines panel, after a node's slot boxes. CPU, Memory, Disk and the rest of Machines stay exactly as they are. Each option in four states: the light place off, both places free, the light place busy, both busy.</p>
+
+    <section class="opt" id="m1">
+      <div class="opt-head"><span class="opt-letter">1</span><h3>Half boxes</h3>
+        <p class="opt-idea">Today's half-width box for the quick place, and a second one for the light place after a small gap. Cost: two identical boxes; which is which is only in the words beside them and the tooltip.</p></div>
+      <div class="single mstates" data-screen="m1"></div>
+    </section>
+
+    <section class="opt" id="m2">
+      <div class="opt-head"><span class="opt-letter">2</span><h3>An icon each</h3><span class="pick">Fable's pick</span>
+        <p class="opt-idea">Each slot and place is a small box holding its own icon, outlined when free and filled when busy: the chip for a slot, the rabbit for the quick place, the feather for the light place. Cost: it replaces the slot boxes and the quick place's half box you picked earlier.</p></div>
+      <dl class="facts">
+        <dt>Why this one</dt><dd><b>A place names itself without a tooltip, and it is the same icon as on the card and the waiting row.</b> The slots are chips of the same size, your change of 2026-12-22, so the row reads as one set.</dd>
+      </dl>
+      <div class="single mstates" data-screen="m2"></div>
+      <div class="single phones"><figure class="phone" data-phone="m2p" data-h="330"><figcaption><b>Phone, 390 px.</b> The panel at full width, both places busy.</figcaption></figure></div>
+    </section>
+  </section>
+
+  <section class="part" id="p4">
+    <h2>4. Naming a light job, and the switch</h2>
+    <p>You decide which jobs may be light; nothing is light until you say so. The measured runs are shown as the check on your choice. Two places it could live.</p>
+
+    <section class="opt" id="n1">
+      <div class="opt-head"><span class="opt-letter">1</span><h3>At the job</h3>
+        <p class="opt-idea">"Run as a light job" in a job's three dots, on its card, row or History line; it opens a small panel with what the job's last runs used. The node's switch sits in its Node settings. Cost: you must already know which job to open, and there is no one place that lists what is light.</p></div>
+      <div class="single atjob" data-screen="n1"></div>
+    </section>
+
+    <section class="opt" id="n2">
+      <div class="opt-head"><span class="opt-letter">2</span><h3>One list in Settings</h3><span class="pick">Fable's pick</span>
+        <p class="opt-idea">A "Light jobs" entry in the Settings window: each node's switch on top, then the jobs you named with how they did, then the jobs whose figures would fit, with how long each held a slot. Cost: one more Settings entry, and a longer list on a node with many projects.</p></div>
+      <dl class="facts">
+        <dt>Why this one</dt><dd><b>It answers the question you actually have, "which of my jobs waste a slot?", before you know the job's name,</b> and it is the one place that shows a named job that is not being run as light, with why.</dd>
+        <dt>With it</dt><dd>The three dots of option 1 stay as a shortcut that opens this list at that job. A change waits for Save, like every other setting.</dd>
+      </dl>
+      <div class="shots">
+        <figure><div class="shot-cap"><b>Desktop</b><span>The Settings window, Light jobs open.</span></div><div class="shot bare" data-screen="n2"></div></figure>
+        <div class="phones"><figure class="phone" data-phone="n2" data-h="1300"><figcaption><b>Phone, 390 px.</b> The entry as its own page, "Settings" to go back.</figcaption></figure></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="part" id="p5">
+    <h2>5. Cards that say what is known</h2>
+    <p>One design, no options. A job that starts containers of its own (its own <code>docker run</code> or build) is only partly measured: today its card can say "0.0" cores while a database runs unseen. And a job in the light place that starts using cores is never stopped; it counts as a slot from then on.</p>
+    <div class="single" data-screen="cards"></div>
+    <div class="single phones"><figure class="phone" data-phone="cards" data-h="1010"><figcaption><b>Phone, 390 px.</b> Both cards.</figcaption></figure></div>
+  </section>
+
+  <p class="foot">Mockup only: names, figures and commands are examples. Words and icons follow docs/design-system.md; the feather is new, for the light place.</p>
+</div>
+
+<script src="../m33/mock.js"></script>
+<script>
+// Lucide's own paths (outline), added to the icons of ../m33/mock.js.
+Object.assign(ICONS, {
+  rabbit: "<path d='M13 16a3 3 0 0 1 2.24 5'/><path d='M18 12h.01'/><path d='M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3'/><path d='M20 8.54V4a2 2 0 1 0-4 0v3'/><path d='M7.612 12.524a3 3 0 1 0-1.6 4.3'/>",
+  feather: "<path d='M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z'/><path d='M16 8 2 22'/><path d='M17.5 15H9'/>",
+  "eye-off": "<path d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/><path d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/><path d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/><path d='m2 2 20 20'/>",
+  "list-checks": "<path d='M13 5h8'/><path d='M13 12h8'/><path d='M13 19h8'/><path d='m3 17 2 2 4-4'/><path d='m3 7 2 2 4-4'/>",
+});
+
+const ring = (cls = "l") => ic("loader-circle", `${cls} status c-running spin`);
+const m3 = (name, v, text, cls = "") => `<div class="m3"><span>${name}</span><div class="meter ${cls}" style="--v:${v}%"><i></i></div><span class="num">${text}</span></div>`;
+const out = (line, ago) => `<div class="out"><span>Output</span><code class="last">${line}</code><span class="ago num">${ago} ago</span></div>`;
+const src = (icon, text) => `<p class="src">${ic(icon, "s")}<span>${text}</span></p>`;
+
+function card({ job, project, br, id, t, usual, cores, of = 8, rows = "", mark = "", extra = "", foot = "", coresRow }) {
+  return `<article class="jc">${ring()}
+    <div class="jc-b">
+      <p class="name">${job} <span>${project}</span></p>
+      <p class="bits"><span>${ic("git-branch", "s")}${br}</span><code>${id}</code></p>
+      <p class="bits"><span>${ic("bot", "s")}Claude Code on alice-dev</span><span>Running</span><span><b class="num">${t}</b> of usually ${usual}</span>${extra}</p>
+      ${coresRow ?? m3("Cores", cores / of * 100, cores.toFixed(1))}
+      ${rows}
+    </div>
+    <div class="jc-side">${mark}${dots(job)}</div>
+    ${foot ? `<div class="jc-foot">${foot}</div>` : ""}
+  </article>`;
+}
+
+// The moment every picture of part 1 shows.
+const HEAVY = [
+  card({ job: "test", project: "example-app", br: "main", id: "4f2a", t: "4m 10s", usual: "9m", cores: 4.9,
+    rows: m3("Progress", 46, "about 46%", "est") + src("list-checks", "about 46%, 566 tests so far of the 1230 its last pass ran") }),
+  card({ job: "build", project: "docs-site", br: "nav-rework", id: "4f2c", t: "2m 40s", usual: "5m", cores: 2.6,
+    rows: out("transforming (812) src/pages/guide.mdx", "1s") }),
+].join("");
+const LIGHT = { job: "guards", project: "example-app", br: "fix/path-guards", id: "4f21", t: "6m 02s", usual: "8m", cores: 0.3,
+  line: "ok 212 - refuses a path outside its root" };
+const quickRow = (where) => `<div class="slim">${ring("s")}${jobName("docs-site", "lint")}<span class="say">${ic("rabbit", "s")}${where}</span>
+  <span class="tail"><b class="num">8s</b><span class="t2">of usually 12s</span>${dots("lint")}</span></div>`;
+
+const WAITING = [
+  [1, "example-app", "e2e", "main", "clock", "in order of arrival", "11m", "in about 5m"],
+  [2, "docs-site", "links", "nav-rework", "feather", "<b>light:</b> runs beside the slots; waits for the light place, which example-app / guards holds", "4m", "in about 2m"],
+  [3, "example-app", "smoke", "fix/path-guards", "feather", "<b>named light, waits for a slot:</b> it used 2.3 cores once in its last 5 runs", "6m", "in about 9m"],
+  [4, "docs-site", "preview", "nav-rework", "eye-off", "<b>named light, waits for a slot:</b> it starts containers of its own, which mulebox cannot measure", "7m", "in about 14m"],
+];
+const wrow = ([pos, project, job, br, icon, why, usual, starts]) => `<div class="wait-row"><span class="pos">${pos}</span>
+  <div class="wait-main">${jobName(project, job)}${branch(br)}<span class="why">${ic(icon, "s")}<span>${why}</span></span></div>
+  <div class="wait-side"><span class="wait-time lead">usually ${usual}</span><span class="wait-time">starts ${starts}</span>${moves(pos === 1)}${dots(job)}</div></div>`;
+const waitBox = (rows = WAITING) => `<div class="wait-box"><p class="sub-h">Waiting</p><div class="wait">${rows.map(wrow).join("")}</div></div>`;
+
+const RUNNING = {
+  a: () => `${HEAVY}<section class="shelf" aria-label="Beside the slots"><p class="shelf-h"><b>Beside the slots</b><span>These take no slot.</span></p>
+      ${quickRow("in the quick place")}
+      <article class="lite">${ring("")}<div class="lite-b">
+        <p class="lite-top"><span class="name">${LIGHT.job} <span>${LIGHT.project}</span></span>${branch(LIGHT.br)}<span class="sm"><b class="num">${LIGHT.t}</b> <span class="t2">of usually ${LIGHT.usual}</span></span></p>
+        ${out(LIGHT.line, "1s")}
+        <p class="bits"><span>${ic("feather", "s")}<b>Light</b></span><span class="num">0.3 cores</span><span class="num">110 MB</span></p>
+      </div>${dots("guards")}</article></section>`,
+  b: () => `${quickRow("in the quick place, beside 2 full slots")}
+    <div class="slim">${ring("s")}${jobName(LIGHT.project, LIGHT.job)}<span class="say">${ic("feather", "s")}in the light place</span>
+      <span class="tail"><span class="t2 num">0.3 cores</span><b class="num">${LIGHT.t}</b><span class="t2">of usually ${LIGHT.usual}</span>${ib("chevron-down", "Open the card of guards")}${dots("guards")}</span></div>
+    ${HEAVY}`,
+  c: () => `${quickRow("in the quick place, beside 2 full slots")}${HEAVY}${card({ ...LIGHT,
+      mark: `<span class="mk" title="In the light place">${ic("feather", "s")}Light</span>`,
+      extra: `<span>${ic("feather", "s")}Beside the slots, holds none</span>`,
+      rows: m3("Memory", 4, "110 MB") + out(LIGHT.line, "1s") })}`,
+};
+const NOTES = { a: "2 running, 2 beside the slots, 3 waiting", b: "2 running, 1 in the quick place, 1 in the light place, 3 waiting", c: "3 running, 1 of them light, 1 in the quick place, 3 waiting" };
+const jobsBox = (k) => panel("Jobs", "list", "", `${tabs([["Queue", 7], ["History"], ["Holds"]], "Queue")}
+  <div class="lane-top"><strong>build-1</strong>${ic("house", "s")}<span class="note">${NOTES[k]}</span></div>
+  <div class="lane2"><div class="run">${RUNNING[k]()}</div>${waitBox(WAITING.slice(0, 3))}</div>`, { strong: true, cls: "s3" });
+
+// Part 3: a node in the Machines panel, its slots and places in one of two styles.
+const WORDS = { "off free": "", "free free": "", "free busy": ", light place busy", "busy busy": ", both places busy", "busy free": ", quick place busy" };
+function machine(style, quick, light) {
+  const busy = (s) => (s === "busy" ? " busy" : "");
+  const places = style === 1
+    ? `<i class="half${busy(quick)}" title="Quick place, ${quick}"></i>${light === "off" ? "" : `<i class="gap"></i><i class="half${busy(light)}" title="Light place, ${light}"></i>`}`
+    : "";
+  const icons = style === 2
+    ? `<span class="places"><span class="pl${busy(quick)}" title="Quick place, ${quick}">${ic("rabbit")}</span>${light === "off" ? "" : `<span class="pl${busy(light)}" title="Light place, ${light}">${ic("feather")}</span>`}</span>`
+    : "";
+  const slot = `<span class="pl busy" title="Slot, busy">${ic("cpu")}</span>`;
+  const slots = style === 2 ? `<span class="places at-start">${slot}${slot}</span>`
+    : `<span class="slots"><i class="busy"></i><i class="busy"></i>${places}</span>`;
+  const words = quick === "busy" && light === "off" ? ", quick place busy" : WORDS[`${light === "off" ? "off" : quick} ${light === "off" ? "free" : light}`] ?? "";
+  return panel("Machines", "server", "1 of 1 online",
+    `<div><div class="machine"><div class="row"><span class="row tight"><b class="b">build-1</b>${ic("house", "s")}</span>
+      <span class="row tight end sm">${ic("loader-circle", "s status c-running")}Running${ib("pause", "Pause build-1")}${ib("settings-2", "Settings of build-1")}</span></div>
+      ${meter("CPU", 96)}${meter("Mem", 58)}
+      <div class="row sm t2"><span class="row tight">${slots}${icons}<span>${words.startsWith(", both") ? "2 of 2 slots, both places busy" : `2 of 2 slots busy${words}`}</span></span></div></div></div>`);
+}
+const MSTATES = [["Light place off.", "As today: the quick place alone.", "free", "off"], ["Both free.", "", "free", "free"],
+  ["Light place busy.", "", "free", "busy"], ["Both busy.", "The moment of part 1.", "busy", "busy"]];
+const mstates = (style) => MSTATES.map(([b, rest, q, l]) => `<figure><figcaption><b>${b}</b> ${rest}</figcaption>${machine(style, q, l)}</figure>`).join("");
+
+// Part 4.
+const lj = (project, job, icon, text, on) => `<div><div class="lj">${jobName(project, job)}<p>${ic(icon, "s")}<span>${text}</span></p></div>${sw(on, `${project} / ${job} may run as light`)}</div>`;
+const lightSettings = () => `<div class="setwin">
+  <nav class="cats" aria-label="Settings"><h3>Settings</h3>
+    <a href="#">${ic("server", "s")}Nodes</a><a href="#">${ic("list-ordered", "s")}Queue order</a><a href="#" aria-current="page">${ic("feather", "s")}Light jobs</a>
+    <a href="#">${ic("package", "s")}Docker mirrors</a><a href="#">${ic("hard-drive", "s")}Storage</a></nav>
+  <div class="setbody">
+    <a class="back" href="#">${ic("arrow-left", "s")}Settings</a>
+    <div class="stack s1"><h3>Light jobs</h3><p class="lead">A light job runs beside a node's slots and takes none. You name the jobs; mulebox measures every run and runs a job in a slot again when it stops being light.</p></div>
+    <div class="stack s1"><p class="sub-h">The light place, per node</p>
+      <div class="rows boxed">
+        <div><div class="lj"><b class="b">build-1</b><p><span>One light job at a time, when 1 GB of memory is free. Never beside a boosted job or a hold.</span></p></div>${sw(true, "Light place on build-1")}</div>
+        <div><div class="lj"><b class="b">build-2</b><p><span>Off. Its jobs all take a slot.</span></p></div>${sw(false, "Light place on build-2")}</div>
+      </div></div>
+    <div class="stack s1"><p class="sub-h">Jobs you named</p>
+      <div class="rows boxed">
+        ${lj("example-app", "guards", "feather", "<b>Runs as light.</b> Last 5 runs: at most 0.4 cores and 110 MB, usually 8m.", true)}
+        ${lj("docs-site", "links", "feather", "<b>Runs as light.</b> Last 5 runs: at most 0.2 cores and 90 MB, usually 4m.", true)}
+        ${lj("example-app", "smoke", "triangle-alert", "<b>Not run as light:</b> it used 2.3 cores once in its last 5 runs. It takes a slot until 5 runs in a row stay under 1 core.", true)}
+        ${lj("docs-site", "preview", "eye-off", "<b>Not run as light:</b> it starts containers of its own, which mulebox cannot measure.", true)}
+      </div></div>
+    <div class="stack s1"><p class="sub-h">Would fit, by their last 20 runs</p>
+      <div class="rows boxed">
+        ${lj("example-app", "lint-shell", "lightbulb", "At most 0.3 cores and 80 MB. Held a slot for 3h 10m in the last 14 days, 50m of it while other jobs waited.", false)}
+        ${lj("docs-site", "spell", "lightbulb", "At most 0.5 cores and 140 MB. Held a slot for 1h 05m in the last 14 days.", false)}
+      </div></div>
+  </div>
+  <footer class="setfoot">${btn("Save", { tone: "primary" })}${btn("Cancel", { tone: "ghost" })}<span class="sm t2">Nothing changed.</span></footer>
+</div>`;
+const atJob = () => `
+  <figure><figcaption><b>The three dots of a job.</b> One new line, with the feather.</figcaption>
+    <div class="menu still" role="menu"><span>${ic("zap", "s")}Boost</span><span>${ic("pause", "s")}Pause</span><span class="on">${ic("feather", "s")}Run as a light job</span><span>${ic("ban", "s")}Cancel</span></div></figure>
+  <figure><figcaption><b>What it opens.</b> The figures first, then the choice.</figcaption>
+    <div class="pop still"><div class="pop-h"><h3 class="grow">Run guards as a light job?</h3>${ib("x", "Close")}</div>
+      <div class="pop-b"><p class="sm t2">A light job runs beside build-1's slots and takes none. mulebox checks every run and gives it a slot again when it stops being light.</p>
+        <div class="stack s1"><div class="fact"><span>Last 5 runs, most cores</span><span class="num">0.4</span></div><div class="fact"><span>Most memory</span><span class="num">110 MB</span></div>
+          <div class="fact"><span>Containers of its own</span><span>None seen</span></div><div class="fact"><span>Held a slot, last 14 days</span><span class="num">7h 50m</span></div></div></div>
+      <div class="pop-f">${btn("Run as light", { tone: "primary", small: true })}${btn("Cancel", { tone: "ghost", small: true })}</div></div></figure>
+  <figure><figcaption><b>The node's switch.</b> A line in Node settings of build-1.</figcaption>
+    <div class="pop still"><div class="pop-b lone"><div class="row"><div class="lj"><b class="b">Light place</b><p><span>One named light job at a time runs beside the slots.</span></p></div>${sw(true, "Light place on build-1")}</div></div></div></figure>`;
+
+// Part 5.
+const cards5 = () => `
+  <figure><figcaption><b>A job that starts containers of its own.</b> The figure is said to be part of the truth, and why. You named it light; it is given a slot.</figcaption>
+    <div class="bed">${card({ job: "preview", project: "docs-site", br: "nav-rework", id: "4f30", t: "3m 20s", usual: "7m", cores: 0.2,
+      coresRow: m3("Cores", 2.5, "0.2 or more", "partial"),
+      rows: src("eye-off", "<b>Not fully measured.</b> It starts containers of its own (seen: docker run), which mulebox cannot count. 0.2 cores is what its own processes use.")
+        + src("feather", "Named light, run in a slot: a job that cannot be measured cannot be checked.")
+        + out("waiting for the preview server on port 4321", "4s") })}</div></figure>
+  <figure><figcaption><b>A light job that turned heavy.</b> It keeps running. It left the light place and counts as a slot; its card is now a slot's card.</figcaption>
+    <div class="bed">${card({ job: "guards", project: "example-app", br: "fix/path-guards", id: "4f21", t: "6m 30s", usual: "8m", cores: 3.4,
+      rows: out("compiling 48 fixtures", "1s"),
+      foot: `<div class="jc-v">${ic("triangle-alert", "s status c-warning")}<b>No longer light</b><span class="fig num">3.4 cores for 20s; a light job stays under 1</span></div>
+        <p>It counts as a slot from now, so build-1 is one over and starts nothing new until a slot is free. Its next runs take a slot until 5 in a row stay light.</p>` })}</div></figure>`;
+
+const wrap = (body) => (phone) => (phone ? app({ phone: true, top: false, body }) : body);
+Mock.start({
+  a: wrap(jobsBox("a")), b: wrap(jobsBox("b")), c: wrap(jobsBox("c")),
+  wait: wrap(panel("Jobs", "list", "", `<div class="lane-top"><strong>build-1</strong>${ic("house", "s")}<span class="note">4 waiting for it, usually about 28m in all</span></div>${waitBox()}`, { strong: true, cls: "s3" })),
+  m1: wrap(mstates(1)), m2: wrap(mstates(2)), m2p: wrap(machine(2, "busy", "busy")),
+  n1: wrap(atJob()), n2: wrap(lightSettings()),
+  cards: wrap(`<div class="cards5">${cards5()}</div>`),
+});
+</script>
+</body>
+</html>
