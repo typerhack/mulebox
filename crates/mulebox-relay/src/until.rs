@@ -5,6 +5,11 @@
 //! from the dev machine sets it over SSH. With no file the relay runs until it is stopped, as when
 //! the owner starts it by hand (`mulebox relay on` removes the file).
 //!
+//! Beside it, `nodes`: the owner lets in nodes in other places (design.md, Nodes in other places),
+//! which need the relay all the time. While the mark is there no end time stops the relay. The same
+//! command sets it (`nodes on`) and takes it away (`nodes off`) in place of a time, so the sudo
+//! rule's line, also Docker's, stays as it is; a relay from before the mark refuses the words.
+//!
 //! The service checks it every few seconds and stops cleanly once the time is reached; its
 //! `Restart=on-failure` leaves it stopped. A file that does not read as a time counts as ended,
 //! as stopping only lowers exposure.
@@ -18,9 +23,35 @@ use std::time::Duration;
 use crate::Error;
 
 pub const FILE: &str = "until";
+pub const NODES: &str = "nodes";
 /// The longest away mode (7 days, as the gateway's), with an hour for clocks that differ.
 pub const MAX_S: i64 = 7 * 86_400 + 3600;
 const CHECK_EVERY: Duration = Duration::from_secs(5);
+
+/// What the command's stdin asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Told {
+    Until(i64),
+    Nodes(bool),
+}
+
+/// Carries out what `input` says: an end time, `nodes on` or `nodes off`.
+///
+/// # Errors
+/// As [`set`], or a mark that cannot be written or removed.
+pub fn tell(state: &Path, input: &str, now: i64) -> Result<Told, Error> {
+    match input.trim() {
+        "nodes on" => {
+            write(state, NODES, "on")?;
+            Ok(Told::Nodes(true))
+        }
+        "nodes off" => match fs::remove_file(state.join(NODES)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(Told::Nodes(false)),
+        },
+        _ => set(state, input, now).map(Told::Until),
+    }
+}
 
 /// Takes the end time from `input` and writes it whole; the time kept.
 ///
@@ -38,23 +69,30 @@ pub fn set(state: &Path, input: &str, now: i64) -> Result<i64, Error> {
             "the end time must be in the future and at most 7 days ahead",
         ));
     }
-    let path = state.join(FILE);
+    write(state, FILE, &until.to_string())?;
+    Ok(until)
+}
+
+fn write(state: &Path, name: &str, text: &str) -> Result<(), Error> {
     // A name of this process's own, so two at once never write or move each other's file.
-    let temp = state.join(format!(".{FILE}.{}.tmp", std::process::id()));
+    let temp = state.join(format!(".{name}.{}.tmp", std::process::id()));
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
         .open(&temp)?;
-    writeln!(file, "{until}")?;
+    writeln!(file, "{text}")?;
     file.sync_all()?;
-    fs::rename(&temp, path)?;
-    Ok(until)
+    fs::rename(&temp, state.join(name))?;
+    Ok(())
 }
 
-/// Whether the time in the folder is reached: false with no file.
+/// Whether the time in the folder is reached: false with no file, or while nodes need the relay.
 #[must_use]
 pub fn ended(state: &Path, now: i64) -> bool {
+    if state.join(NODES).is_file() {
+        return false;
+    }
     match fs::read_to_string(state.join(FILE)) {
         Ok(text) => text
             .trim()
@@ -123,6 +161,30 @@ mod tests {
         assert!(set(d.path(), &(900 + MAX_S + 1).to_string(), 900).is_err());
         assert!(set(d.path(), "soon", 900).is_err());
         assert!(!d.path().join(FILE).exists());
+    }
+
+    #[test]
+    fn nodes_keep_it_past_the_end_until_they_are_switched_off() {
+        let d = dir();
+        set(d.path(), "1000", 900).unwrap();
+        assert_eq!(
+            tell(d.path(), "nodes on\n", 900).unwrap(),
+            Told::Nodes(true)
+        );
+        assert!(!ended(d.path(), 1000));
+        assert_eq!(tell(d.path(), "1100", 1000).unwrap(), Told::Until(1100));
+        assert!(
+            !ended(d.path(), 5000),
+            "a time set meanwhile does not end it"
+        );
+        for _ in 0..2 {
+            assert_eq!(
+                tell(d.path(), "nodes off", 5000).unwrap(),
+                Told::Nodes(false)
+            );
+        }
+        assert!(ended(d.path(), 5000), "away mode's end counts again");
+        assert!(tell(d.path(), "nodes maybe", 900).is_err());
     }
 
     #[test]

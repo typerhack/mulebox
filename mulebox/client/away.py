@@ -12,7 +12,8 @@ command, at home.
   refused, so the dev machine need not know how the VPS runs it.
 
 On turns the gateway on first, so a wrong code changes nothing on the VPS; a relay that will not
-start turns the gateway off again. Off turns off both, whatever one of them answers. The VPS's
+start turns the gateway off again. Off turns off both, whatever one of them answers, but leaves the
+relay running while the owner lets in nodes in other places (far_switch.py). The VPS's
 ssh name is given once (`--vps`) and kept in `~/.mulebox/remote/away.json`.
 """
 
@@ -85,7 +86,22 @@ def _sudo(target: str, argv: list[str], stdin: bytes | None = None,
 
 
 def relay_on(target: str, until: int, run: Run | None = None) -> None:
-    told = f"{until}\n".encode()
+    tell(target, str(until), run)
+    service(target, "start", run)
+
+
+def relay_off(target: str, run: Run | None = None) -> None:
+    service(target, "stop", run)
+
+
+def service(target: str, act: str, run: Run | None = None) -> None:
+    """One of the sudo rule's acts (relay/sudo_rule.py, ACTS) on the relay's service."""
+    _sudo(target, ["systemctl", act, SERVICE], run=run)
+
+
+def tell(target: str, what: str, run: Run | None = None) -> None:
+    """The relay's end time, or `nodes on|off`, on its command's stdin."""
+    told = f"{what}\n".encode()
     try:
         _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"], told, run)
     except RemoteError as first:
@@ -93,11 +109,6 @@ def relay_on(target: str, until: int, run: Run | None = None) -> None:
             _sudo(target, docker.until_argv("docker"), told, run)
         except RemoteError:
             raise first from None
-    _sudo(target, ["systemctl", "start", SERVICE], run=run)
-
-
-def relay_off(target: str, run: Run | None = None) -> None:
-    _sudo(target, ["systemctl", "stop", SERVICE], run=run)
 
 
 def relay_state(target: str, run: Run | None = None) -> str:
@@ -127,7 +138,7 @@ def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | 
         raise
     say(f"the relay on {target} is on, and stops by itself at the same time")
     return {"away": True, "until": until, "relay": "on", "vps": target,
-            "connected": _connected(config)}
+            "connected": connected(config)}
 
 
 def turn_off(config: ClientConfig, target: str | None, say: Say,
@@ -148,7 +159,12 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
         gateway = "not switched"
         failed.append(exc)
     relay = "not known"
-    if target:
+    nodes = gateway == "off" and far_nodes_on(config)
+    if nodes:
+        relay = relay_state(target, run) if target else relay
+        say("the relay keeps running for your nodes in other places; it lets in no dev machine "
+            "now (`mulebox remote nodes off` ends that too)")
+    elif target:
         try:
             relay_off(target, run)
             relay = "off"
@@ -163,10 +179,11 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
     if away_from_home:
         say("the node's own lock was not reached (away from home, its ssh is out of reach); "
             "with the relay off nothing reaches the node from outside, and the lock ends by "
-            "itself at its time, or with `mulebox away off` at home")
+            "itself at its time, or with `mulebox away off` at home; nodes in other places, if you "
+            "let them in, are cut off too, until `mulebox remote nodes on` at home")
     elif failed:
         raise failed[0]
-    return {"away": False, "relay": relay, "gateway": gateway, "vps": target}
+    return {"away": False, "relay": relay, "gateway": gateway, "vps": target, "nodes": nodes}
 
 
 def status(config: ClientConfig, target: str | None,
@@ -179,7 +196,15 @@ def status(config: ClientConfig, target: str | None,
             "limits": reply.get("limits")}
 
 
-def _connected(config: ClientConfig, wait_s: float = CONNECT_WAIT_S) -> bool:
+def far_nodes_on(config: ClientConfig) -> bool:
+    """Whether the gateway lets in nodes in other places; False from one that cannot say."""
+    try:
+        return bool(remote_pair.ask(config, {"command": "nodes_status"}).get("nodes"))
+    except MuleboxError:
+        return False
+
+
+def connected(config: ClientConfig, wait_s: float = CONNECT_WAIT_S) -> bool:
     """Whether the gateway reached the relay within `wait_s`."""
     ends = time.monotonic() + wait_s
     while True:

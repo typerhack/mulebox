@@ -114,12 +114,20 @@ function awayEntry(change: Change): Entry {
            confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
 }
 
+// Nodes in other places let in or not (`mulebox remote nodes`): `new` is "on" or "off".
+function farNodesEntry(change: Change): Entry {
+  return { title: change.new === "off" ? "Nodes in other places: not let in." : "Nodes in other places: let in until switched off.",
+           how: "They take jobs through the relay.",
+           confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
+}
+
 // A settings history entry: what changed, how, and who confirmed, with when it took effect.
 const later = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
 const via = (by: string) => (by.startsWith("the dashboard") ? `on ${by}` : `with ${by}`);
 export interface Entry { title: string; how: string; confirm: string; note: string | null; inForce: string | null }
 export function entry(change: Change): Entry {
   if (change.setting === "away") return awayEntry(change);
+  if (change.setting === "far_nodes") return farNodesEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`

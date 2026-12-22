@@ -527,7 +527,11 @@ from the skill alone.
       choices: projects picked per node, a switch of its own apart from away mode, a job only that
       node can run goes at once and one home could run only when home cannot start it within 5
       minutes, home's secrets never sent. Six steps there. Step 1 built 2026-12-22 (1.163.0), with
-      tests: the role, its certificate, its projects and the gateway's switch. Open: steps 2 to 6.
+      tests: the role, its certificate, its projects and the gateway's switch. Step 2 built 2026-12-22 (1.164.0), with tests: `mulebox remote
+      nodes on|off`, the relay kept running and back after its VPS restarts. Drilled
+      the same day on a throwaway Ubuntu with systemd and real sudo: past away mode's end and a
+      restart the relay ran on, with the switch off it stopped and stayed off, and sudo refused
+      every other command. Open: steps 3 to 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

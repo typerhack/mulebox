@@ -12,12 +12,14 @@ from .conftest import NAME
 from .helpers import plan, run
 
 
-def test_the_rule_names_exactly_three_commands():
+def test_the_rule_names_exactly_these_commands():
     text = sudo_rule.text("alice", "/usr/bin/systemctl")
     rules = [line for line in text.splitlines() if line and not line.startswith("#")]
     assert rules == [
         "alice ALL=(root) NOPASSWD: /usr/bin/systemctl start mulebox-relay.service, "
-        "/usr/bin/systemctl stop mulebox-relay.service",
+        "/usr/bin/systemctl stop mulebox-relay.service, "
+        "/usr/bin/systemctl enable mulebox-relay.service, "
+        "/usr/bin/systemctl disable mulebox-relay.service",
         "alice ALL=(mulebox-relay) NOPASSWD: /usr/local/bin/mulebox-relay --state "
         "/var/lib/mulebox-relay until",
     ]
@@ -79,6 +81,18 @@ def test_switching_on_by_hand_forgets_an_earlier_end(vps, pem):
     until.write_text("1\n")
     state.switch(vps, True)
     assert not until.exists()
+
+
+def test_off_by_hand_is_off_for_nodes_in_other_places_too(vps, pem):
+    run(vps, name=NAME, cert=pem[0], key=pem[1])
+    nodes = vps.layout.at(f"{paths.STATE}/{paths.NODES_FILE}")
+    nodes.parent.mkdir(parents=True, exist_ok=True)
+    nodes.write_text("on\n")
+    state.switch(vps, True)
+    assert nodes.exists(), "on by hand leaves them let in"
+    state.switch(vps, False)
+    assert not nodes.exists()
+    assert ("systemctl", "disable", paths.SERVICE) in vps.ran, "and it stays off at boot"
 
 
 def test_an_install_as_root_keeps_the_rule_listed_so_uninstall_removes_it(vps, pem):

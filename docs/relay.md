@@ -223,12 +223,18 @@ sudo "$(command -v mulebox)" relay off              # stop it: all remote access
 Day to day the owner switches it from the dev machine with `mulebox away on|off` (install.md,
 The gateway's service), with no password: install writes `/etc/sudoers.d/mulebox-relay` for the
 user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows exactly
-`systemctl start|stop mulebox-relay.service` and `mulebox-relay --state /var/lib/mulebox-relay
-until` (as the relay's user: the time it stops by itself, on stdin) and nothing else. Every program
+`systemctl start|stop|enable|disable mulebox-relay.service` and `mulebox-relay --state
+/var/lib/mulebox-relay until` (as the relay's user: the time it stops by itself, or `nodes on|off`,
+on stdin) and nothing else. Every program
 in it belongs to root; mulebox itself, in the owner's home, is not one, as a rule for it would be
 root for anyone with the owner's user. Started by hand with `relay on`, the relay runs until
 switched off; started by `away on`, it stops by itself when away mode ends. Uninstall removes the
 rule. A relay installed before 1.79.0 gets it from `relay install` again.
+
+`mulebox remote nodes on|off` (from 1.164.0, for nodes in other places, not usable yet) switches
+the relay to run all the time: no end time stops it, and it starts when the VPS does. `mulebox away
+off` then leaves it running. `relay off` here stops it for all, also at the next start of the VPS;
+`relay status --json` says `at_boot`. A relay installed before 1.164.0 needs `relay install` again.
 
 A home is one coordinator; its token (`mbh1_...`) is shown once and kept nowhere but its hash. It
 is for the coordinator's gateway: give it to `mulebox-gateway ... relay set --url

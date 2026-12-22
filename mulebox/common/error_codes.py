@@ -289,8 +289,8 @@ _ALL = (
          "the relay", "ask your user: away mode is turned on at home (`mulebox remote-gateway "
          "away on` on the node)"),
     Code("remote.nodes_off", UNREACHABLE, "nodes in other places are switched off on the "
-         "coordinator's node, so the gateway lets none in", "for the owner: switch them on at "
-         "home, with a code from the authenticator app"),
+         "coordinator's node, so the gateway lets none in", "for the owner: `mulebox remote "
+         "nodes on` at home, with a code from the authenticator app"),
     Code("remote.node_name", REFUSED, "a node at home and a node in another place cannot have "
          "one name, as jobs belong to a node by its name", "for the owner: revoke it (`mulebox "
          "remote revoke <name>`) and add it again under another name"),

@@ -4946,6 +4946,20 @@ yet: nothing pairs one or sends its requests until step 3.
   finishes a pairing begun as a node signs a device, so step 3 checks the role in the last reply
   too and revokes the key when it is not `node`.
 
+**Step 2 as built (1.164.0): the switch.** `mulebox remote nodes on|off|status` on a dev machine at
+home (client/far_switch.py), the gateway's lock and the relay together, as away mode does it.
+- The relay runs all the time while it is on: a mark, `nodes`, beside away mode's end time in its
+  state folder (crates/mulebox-relay/src/until.rs) keeps that time from stopping it, and its
+  service is enabled, so it is back when the VPS restarts. The mark is set on the `until` command's
+  stdin (`nodes on`), so the sudo rule and Docker's line stay as they are; `systemctl
+  enable|disable` of that one service are new in the rule, so the owner runs `relay install` again.
+- The two switches never undo each other: `away off` leaves the relay running while nodes are let
+  in, `nodes off` while away mode is on. `away off` from away, where the node is out of reach,
+  still stops the relay, as it is then the only lock at hand; it says the nodes are cut off too.
+- On takes the code first, so a wrong one changes nothing on the VPS; a relay too old for it turns
+  the gateway's switch off again, unless it was on before.
+- Each switch goes into the settings history (`far_nodes`), beside away mode's.
+
 **When the line drops**, the job goes on and the node reports as soon as it is back. Past the
 worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is
 never run twice by itself, as on any node.
@@ -4959,7 +4973,8 @@ was already taken, running one twice to see which is first, GitHub runs, and job
 machine that is itself away on a Mac (refused as today).
 
 **In steps**: 1. the role, the certificate and the project list, in the gateway and the
-coordinator; 2. the switch, and the relay's end time following it; 3. the worker's link through
+coordinator; 2. the switch, and the relay
+running all the time while it is on (both built); 3. the worker's link through
 the relay, and `add-node`; 4. when a job goes far, with its lines in `status`, `queue` and the
 start estimate, the order per system in place of `priority`, and the agent's choice (`mulebox
 nodes`, `--prefer`, `--why`); 5. the pages (Where jobs go as picked, A), the skill and docs; 6. the drill with the stand-in node

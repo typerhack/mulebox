@@ -50,7 +50,10 @@ from mulebox.coordinator.node import open_local
 SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
 SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
-                      "away_status", "limits", "relay_forget", "projects", "audit"})
+                      "away_status", "nodes_on", "nodes_off", "nodes_status",
+                      "limits", "relay_forget", "projects", "audit"})
+SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
+            "nodes_on": "far_nodes", "nodes_off": "far_nodes"}
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60
@@ -72,7 +75,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                             "the owner's ssh); or, on the node, `away on|off|status` and "
                             "`limits` of the gateway (`mulebox away` on the dev machine switches "
                             "it and the relay together)")
-    p.add_argument("words", nargs="*", help="away on|off|status, or limits")
+    p.add_argument("words", nargs="*", help="away on|off|status, nodes on|off|status, or limits")
     p.add_argument("--for", dest="for_", default=None, metavar="TIME",
                    help="with `away on`: how long, such as 30m, 12h or 2d (12h if left out)")
     p.add_argument("--code", default=None,
@@ -200,7 +203,7 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str],
         code, reply = run(locate(env), ask)
     except MuleboxError as exc:
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}
-    if reply.get("ok") and ask["command"] in ("away_on", "away_off"):
+    if reply.get("ok") and ask["command"] in SWITCHES:
         remember(ask, reply, node_config)
     if reply.get("ok") and ask["command"] == "projects":
         reply["node_projects"] = node_projects(node_config)
@@ -208,16 +211,20 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str],
 
 
 def remember(ask: dict, reply: dict, node_config: Path | None) -> None:
-    """Away mode switched, in the settings history beside every other change (the gateway's
+    """Away mode or the nodes' switch, in the settings history beside every other change (the gateway's
     own audit log has it too). Best effort: a node with no store yet has no history."""
-    new = str(reply.get("until")) if ask["command"] == "away_on" else "off"  # on: until when
+    setting = SWITCHES[ask["command"]]
+    if ask["command"].endswith("_off"):
+        new = "off"
+    else:
+        new = str(reply.get("until")) if setting == "away" else "on"  # away is on until a time
     try:  # never in the way of the gateway's answer, which is what counts
         store, _ = open_local(load_node_config(node_config))
     except (MuleboxError, OSError, sqlite3.Error):
         return
     try:
         with store.write() as conn:
-            setting_changes.record(conn, node=None, setting="away", old=None, new=new,
+            setting_changes.record(conn, node=None, setting=setting, old=None, new=new,
                                    how="away", at=time.time(), by=ask.get("by"))
     except (MuleboxError, OSError, sqlite3.Error):
         pass
@@ -246,11 +253,14 @@ def asked(args: argparse.Namespace) -> dict:
                 **({"seconds": seconds(args.for_)} if args.for_ else {}), **code}
     if words in (("away", "off"), ("away", "status")):
         return {"command": f"away_{words[1]}"}
+    if len(words) == 2 and words[0] == "nodes" and words[1] in ("on", "off", "status"):
+        return {"command": f"nodes_{words[1]}", **(code if words[1] == "on" else {})}
     if words == ("limits",):
         change = {name: getattr(args, name) for name in LIMITS
                   if getattr(args, name) is not None}
         return {"command": "limits", **({"set": change, **code} if change else {})}
-    raise GatewayError("give `away on [--for 12h]`, `away off`, `away status` or `limits "
+    raise GatewayError("give `away on [--for 12h]`, `away off`, `away status`, "
+                       "`nodes on|off|status` or `limits "
                        "[--uploads N] [--watches N] [--queued-jobs N] [--sessions N]`",
                        error_code="usage.invalid")
 

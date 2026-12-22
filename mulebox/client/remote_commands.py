@@ -8,6 +8,7 @@
                             owner's root steps as one sudo line, then pairing
     mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
                             [--json]                           what a device may use from away
+    mulebox remote nodes [on|off|status]                         nodes in other places let in or not
     mulebox remote upgrade VERSION --code - [--node NAME] [--detach] [--json]   from away: the
                             node upgrades itself to a signed release (remote_upgrade.py)
     mulebox remote upgrade --follow JOB [--json]               follow one asked earlier
@@ -28,8 +29,8 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import (code_arg, json_end, remote_pair, remote_projects, remote_setup_run,
-                            remote_upgrade, setup_rust)
+from mulebox.client import (code_arg, far_switch_commands, json_end, remote_pair, remote_projects,
+                            remote_setup_run, remote_upgrade, setup_rust)
 from mulebox.client.guard import UsageError
 from mulebox.client.remote import Remote
 from mulebox.common.error_codes import CODES
@@ -78,6 +79,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--code", metavar="CODE|-", help="the code your authenticator app shows now; `-` reads it from stdin")
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
+    far_switch_commands.register(actions, _say, read_code, _when)
     upgrade = actions.add_parser("upgrade", help="from away: the node upgrades itself to a "
                                  "signed release when idle (one 2FA code)")
     upgrade.add_argument("version", nargs="?", help="the release, such as 1.160.0")

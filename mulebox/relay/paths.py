@@ -18,6 +18,7 @@ STATE = "/var/lib/mulebox-relay"
 ACME = "/var/lib/mulebox-relay-acme"
 STATUS = "/run/mulebox-relay/status.json"
 UNTIL_FILE = "until"
+NODES_FILE = "nodes"  # there while nodes in other places need the relay: no end time stops it
 UNTIL = f"{STATE}/{UNTIL_FILE}"  # when away mode's relay stops by itself (crates/mulebox-relay until.rs)
 UNIT = f"/etc/systemd/system/{SERVICE}"
 # nginx reads these folders in name order, and with no `default_server` the first block loaded for

@@ -110,7 +110,8 @@ fn the_relay_stops_by_itself_once_its_time_is_reached() {
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
-    let soon = mulebox_relay::unix_now() + 2;
+    // Far enough ahead for a program just built to start on a busy machine.
+    let soon = mulebox_relay::unix_now() + 6;
     std::io::Write::write_all(set.stdin.as_mut().unwrap(), soon.to_string().as_bytes()).unwrap();
     let out = set.wait_with_output().unwrap();
     assert!(out.status.success());

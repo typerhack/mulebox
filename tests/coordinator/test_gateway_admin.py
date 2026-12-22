@@ -137,7 +137,10 @@ def test_the_owners_words_on_the_node_become_the_gateways_requests():
     assert gateway_admin.asked(_words("limits", uploads=3, code="123456")) == {
         "command": "limits", "set": {"uploads": 3}, "code": "123456"}
     assert gateway_admin.asked(_words("limits", code="123456")) == {"command": "limits"}
-    for bad in (_words("away"), _words("shell"), _words("away", "on", for_="soon")):
+    assert gateway_admin.asked(_words("nodes", "on", code="123456")) == {"command": "nodes_on",
+                                                                         "code": "123456"}
+    assert gateway_admin.asked(_words("nodes", "off")) == {"command": "nodes_off"}
+    for bad in (_words("away"), _words("nodes"), _words("shell"), _words("away", "on", for_="soon")):
         with pytest.raises(gateway_admin.GatewayError):
             gateway_admin.asked(bad)
 
@@ -162,7 +165,7 @@ def test_a_code_is_asked_only_at_a_terminal_and_only_when_needed(monkeypatch):
 def test_away_switched_goes_into_the_settings_history(store, staging, monkeypatch):
     from mulebox.coordinator import setting_changes
 
-    replies = iter([(0, {"ok": True, "away": True, "until": 2_000_000_000}),
+    replies = iter([(0, {"ok": True, "nodes": True}), (0, {"ok": True, "away": True, "until": 2_000_000_000}),
                     (0, {"ok": True, "away": False}),
                     (1, {"ok": False, "error": "remote.code_wrong"})])
     monkeypatch.setattr(gateway_admin, "locate", lambda env: None)
@@ -171,11 +174,14 @@ def test_away_switched_goes_into_the_settings_history(store, staging, monkeypatc
     monkeypatch.setattr(gateway_admin, "open_local",
                         lambda node, readonly=False: (Store(staging.db_path).open(), staging))
     env = {"SSH_CONNECTION": "192.168.1.50 50000 192.168.1.10 22"}
-    for ask in ({"command": "away_on", "code": "123456"}, {"command": "away_off"},
+    for ask in ({"command": "nodes_on", "code": "123456"},
+                {"command": "away_on", "code": "123456"}, {"command": "away_off"},
                 {"command": "away_on", "code": "000000"}):
         gateway_admin.answer(json.dumps(ask), None, env)
     with store.read() as conn:
         away = [r for r in setting_changes.recent(conn) if r["setting"] == "away"]
+        assert [r["new"] for r in setting_changes.recent(conn) if r["setting"] == "far_nodes"] == [
+            "on"]
         assert not any(setting_changes.undoable(conn, r) for r in away)
     assert [r["new"] for r in reversed(away)] == ["2000000000", "off"], \
         "a refused code changes nothing"

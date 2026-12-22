@@ -1,7 +1,8 @@
 """The relay's systemd service and its settings file. The service runs the relay as its own
 system user with next to no rights: no new privileges, the system read-only but its own state
 folder, no home, its own /tmp, only the address families it needs. It is installed but neither
-enabled nor started: the relay is off until it is switched on (docs/design.md, Away mode)."""
+enabled nor started: the relay is off until it is switched on (docs/design.md, Away mode), and
+enabled at boot only while nodes in other places are let in (`mulebox remote nodes on`)."""
 
 from __future__ import annotations
 

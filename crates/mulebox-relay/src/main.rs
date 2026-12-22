@@ -8,7 +8,7 @@
 //!     mulebox-relay --state <dir> home remove <name>
 //!     mulebox-relay --state <dir> home list [--json]
 //!     mulebox-relay --state <dir> until             the time it stops by itself, on stdin
-//!                                                   (until.rs; away mode)
+//!                                                   (until.rs; away mode), or `nodes on|off`
 //!
 //! Exit 0 when done, 1 when it failed (`[relay.<code>]` on stderr), 2 for a usage error.
 
@@ -119,12 +119,15 @@ async fn stopped() {
     }
 }
 
-/// The end time from stdin into the state folder (until.rs).
+/// The end time, or `nodes on|off`, from stdin into the state folder (until.rs).
 fn set_until(state: &Path) -> Result<(), Error> {
     let mut input = String::new();
     std::io::stdin().take(64).read_to_string(&mut input)?;
-    let until = until::set(state, &input, mulebox_relay::unix_now())?;
-    println!("{}", serde_json::json!({ "until": until }));
+    let told = match until::tell(state, &input, mulebox_relay::unix_now())? {
+        until::Told::Until(until) => serde_json::json!({ "until": until }),
+        until::Told::Nodes(on) => serde_json::json!({ "nodes": on }),
+    };
+    println!("{told}");
     Ok(())
 }
 

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.164.0 - 2026-12-22 - minor
+- `mulebox remote nodes on|off|status` (M27.11, step 2; nothing can be paired yet): lets in the owner's nodes in other places until switched off, the gateway's lock with a 2FA code and the relay together (client/far_switch.py)
+- mulebox-relay: a `nodes` mark keeps away mode's end from stopping it; the sudo rule also allows `systemctl enable|disable` of its service, so it starts with the VPS while the switch is on (`relay install` again on the VPS)
+- `mulebox away off` leaves the relay running while nodes in other places are let in; `mulebox relay off` on the VPS stops it for all, at boot too; `relay status` has `at_boot`
+
 ## 1.163.1 - 2026-12-22 - patch
 - design.md, phases.md (M27.11): one order of nodes per system, kept by the coordinator in place of a node's priority, with its page's mockups (design-system/m27/placement.html) and the owner's picks
 

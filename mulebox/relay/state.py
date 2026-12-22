@@ -1,7 +1,8 @@
 """Whether the relay is installed, on, and who is connected: `mulebox relay status`, readable
 without root from installed.json, systemd and the relay's status file. And `on` and `off`,
-which start and stop its service; it is never enabled at boot, so it stays off after a restart
-of the VPS until switched on again."""
+which start and stop its service. It starts at boot only while the owner lets in nodes in other
+places (`mulebox remote nodes on`); else it stays off after a restart of the VPS until switched on
+again. `off` here is off for all: it ends that too."""
 
 from __future__ import annotations
 
@@ -25,7 +26,9 @@ def status(system: System) -> dict:
              "name": record.get("name"), "cdn": record.get("cdn"), "port": record.get("port"),
              "version": record.get("version"), "docker": bool(record.get("docker")),
              "on": active.out.strip() == "active",
-             "service": active.out.strip() or "unknown"}
+             "service": active.out.strip() or "unknown",
+             "at_boot": system.run(["systemctl", "is-enabled", paths.SERVICE],
+                                   changes=False).out.strip() == "enabled"}
     if found["on"]:
         try:
             now = json.loads(system.layout.at(paths.STATUS).read_text())
@@ -42,21 +45,24 @@ def switch(system: System, on: bool) -> None:
     if not system.layout.at(paths.INSTALLED).exists():
         raise RelayError("the relay is not installed here", error_code="relay.not_installed")
     if on:  # by hand: on until switched off, whatever end an earlier away mode left
-        _forget_until(system)
+        _forget(system, paths.UNTIL_FILE)
+    else:  # off stays off: no node in another place brings it back, now or at boot
+        _forget(system, paths.NODES_FILE)
+        system.run(["systemctl", "disable", paths.SERVICE])
     done = system.run(["systemctl", "start" if on else "stop", paths.SERVICE])
     if done.code != 0:
         raise RelayError(f"the relay did not {'start' if on else 'stop'}: {done.err.strip()}",
                          fix="`journalctl -u mulebox-relay` shows why")
 
 
-def _forget_until(system: System) -> None:
+def _forget(system: System, name: str) -> None:
     record = inspect.installed(system) or {}
     folder = paths.STATE
     if record.get("docker"):  # in the homes' volume, which root reads where Docker keeps it
         folder = docker.volume_folder(system, record.get("docker_path") or docker.DOCKERS[0])
         if folder is None:
             return  # no volume yet: no end either
-    system.layout.at(f"{folder}/{paths.UNTIL_FILE}").unlink(missing_ok=True)
+    system.layout.at(f"{folder}/{name}").unlink(missing_ok=True)
 
 
 def after_install(system: System, homes_found: list[str] | None) -> list[str]:

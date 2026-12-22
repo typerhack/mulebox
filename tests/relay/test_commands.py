@@ -62,11 +62,12 @@ def test_status_reads_the_record_the_service_and_the_status_file(vps):
     assert found["on"] and found["homes_online"] == ["home-a"] and found["connections"] == 3
 
 
-def test_on_and_off_start_and_stop_the_service_only(vps):
+def test_on_and_off_by_hand_and_off_is_off_at_boot_too(vps):
     installed(vps)
     state.switch(vps, True)
     state.switch(vps, False)
     assert vps.commands("systemctl") == [("systemctl", "start", paths.SERVICE),
+                                         ("systemctl", "disable", paths.SERVICE),
                                          ("systemctl", "stop", paths.SERVICE)]
 
 

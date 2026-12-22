@@ -212,7 +212,7 @@ it does not help. An error with no code:
 | `remote.registry_private` | 4 | a compose job from away pulls images only from registries at public addresses | run it at home, or use a public registry | you |
 | `remote.limit` | 4 | this device is at one of its limits from away (sessions, uploads at once, watch streams or queued jobs) | wait for one of its jobs or streams to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes them | you, then the user |
 | `remote.away_off` | 3 | away mode is off, so the node holds no connection to the relay | ask your user: away mode is turned on at home (`mulebox remote-gateway away on` on the node) | the user |
-| `remote.nodes_off` | 3 | nodes in other places are switched off on the coordinator's node, so the gateway lets none in | for the owner: switch them on at home, with a code from the authenticator app | the user |
+| `remote.nodes_off` | 3 | nodes in other places are switched off on the coordinator's node, so the gateway lets none in | for the owner: `mulebox remote nodes on` at home, with a code from the authenticator app | the user |
 | `remote.node_name` | 4 | a node at home and a node in another place cannot have one name, as jobs belong to a node by its name | for the owner: revoke it (`mulebox remote revoke <name>`) and add it again under another name | the user |
 | `remote.session_ended` | 3 | the session reached its longest time (24 hours) | run the command again: it opens a new session | you |
 | `remote.session` | 3 | the session with the node broke: its inner TLS failed or the connection was cut | run the command again; if it fails each time, the relay or a network on the way changes the bytes, and nothing reaches the node | you |

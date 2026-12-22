@@ -2,10 +2,12 @@
 `mulebox away on|off` on the dev machine switches the relay over SSH with `sudo -n`, so no
 password is typed and no command is remembered on the VPS.
 
-It allows exactly three command lines and nothing else:
-- `systemctl start mulebox-relay.service` and `systemctl stop mulebox-relay.service`, as root;
+It allows exactly these command lines and nothing else:
+- `systemctl start|stop|enable|disable mulebox-relay.service`, as root; `enable` and `disable` are
+  for nodes in other places (`mulebox remote nodes on|off`), whose relay is back after the VPS
+  restarts;
 - `mulebox-relay --state /var/lib/mulebox-relay until`, as the relay's own user, which takes the
-  time the relay stops by itself on stdin (crates/mulebox-relay/src/until.rs); with the relay in
+  time the relay stops by itself, or `nodes on|off`, on stdin (crates/mulebox-relay/src/until.rs); with the relay in
   Docker, one fixed `docker run` of the installed image on its volume with no network, as root
   (docker.py, `until_argv`), its `,`, `:` and `=` escaped as sudoers reads them.
 
@@ -26,6 +28,7 @@ from mulebox.relay.system import System
 
 PATH = "/etc/sudoers.d/mulebox-relay"   # no dot in the name: sudo skips files with one
 VISUDO = "visudo"
+ACTS = ("start", "stop", "enable", "disable")
 USER_NAME = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 SYSTEMCTLS = ("/usr/bin/systemctl", "/bin/systemctl")
 
@@ -57,10 +60,10 @@ def text(owner_name: str, systemctl_path: str, docker_path: str | None = None) -
         raise ValueError(f"not a user name: {owner_name!r}")
     unit = paths.SERVICE
     return (f"# mulebox relay: {paths.HEADER}.\n"
-            f"# Lets {owner_name} switch the relay with no password (`mulebox away on|off` from "
-            "the dev machine), and nothing else.\n"
-            f"{owner_name} ALL=(root) NOPASSWD: {systemctl_path} start {unit}, "
-            f"{systemctl_path} stop {unit}\n"
+            f"# Lets {owner_name} switch the relay with no password (`mulebox away on|off` and "
+            "`mulebox remote nodes on|off` from the dev machine), and nothing else.\n"
+            f"{owner_name} ALL=(root) NOPASSWD: "
+            + ", ".join(f"{systemctl_path} {act} {unit}" for act in ACTS) + "\n"
             + (f"{owner_name} ALL=(root) NOPASSWD: {_line(docker.until_argv(docker_path))}\n"
                if docker_path else
                f"{owner_name} ALL=({paths.USER}) NOPASSWD: {paths.BINARY} --state {paths.STATE} "

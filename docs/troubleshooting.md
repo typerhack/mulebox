@@ -815,6 +815,14 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
   off); the gateway's lock was turned off again.
 - **Who**: the user.
 
+### `mulebox remote nodes on` fails with `[remote.relay_switch]`
+- **Why**: the relay on the VPS, or its sudo rule, is from before 1.164.0: neither knows nodes in
+  other places.
+- **Confirm**: on the VPS, `mulebox relay status` names the relay's version.
+- **Fix**: on the VPS, upgrade mulebox, then `sudo "$(command -v mulebox)" relay install` again
+  (relay.md, Upgrading the relay). The gateway's switch was turned off again.
+- **Who**: the user.
+
 ### `mulebox relay plan --docker` or `install --docker` fails with `[relay.docker]`
 - **Why**: Docker is not installed on the VPS, is installed but not running, or this mulebox
   version's release names no relay image (a version from a checkout, or one before 1.96.0).

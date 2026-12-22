@@ -110,10 +110,11 @@ def test_off_needs_no_code_and_stops_both(world, capsys):
     away.vps("vps-1")
     world.gateway = [{"ok": True, "away": False}]
     assert main(["away", "off", "--json"]) == 0
-    assert world.asked == [{"command": "away_off"}]
+    assert world.asked == [{"command": "away_off"}, {"command": "nodes_status"}]
     assert world.ran == [("sudo -n systemctl stop mulebox-relay.service", None)]
     assert json.loads(capsys.readouterr().out) == {"away": False, "relay": "off",
-                                                   "gateway": "off", "vps": "vps-1"}
+                                                   "gateway": "off", "vps": "vps-1",
+                                                   "nodes": False}
 
 
 def test_off_stops_the_relay_even_when_the_node_does_not_answer(world):
