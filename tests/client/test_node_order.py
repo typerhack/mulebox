@@ -7,17 +7,16 @@ from mulebox.client.node_order_commands import render, steps_of
 
 
 def test_the_wait_stands_between_two_nodes():
-    assert steps_of(["home-1", "45s", "home-2", "5m", "office-1"], {"office-1"}) == [
-        {"node": "home-1", "wait_s": 30}, {"node": "home-2", "wait_s": 45},
+    assert steps_of(["home-1", "45s", "home-2", "5m", "office-1"]) == [
+        {"node": "home-1"}, {"node": "home-2", "wait_s": 45},
         {"node": "office-1", "wait_s": 300}]
-    assert steps_of(["a", "office-1", "b"], {"office-1"})[1:] == [
-        {"node": "office-1", "wait_s": 300}, {"node": "b", "wait_s": 30}]
+    assert steps_of(["a", "b"]) == [{"node": "a"}, {"node": "b"}]
 
 
 @pytest.mark.parametrize("words", [["5m", "a"], ["a", "5m"], ["a", "5m", "1m", "b"]])
 def test_a_wait_with_no_node_beside_it_is_refused(words):
     with pytest.raises(UsageError):
-        steps_of(words, set())
+        steps_of(words)
 
 
 def test_it_reads_from_the_top():

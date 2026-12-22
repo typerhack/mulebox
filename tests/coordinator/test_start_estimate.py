@@ -265,3 +265,12 @@ def test_a_job_is_played_at_home_unless_only_a_node_in_another_place_can_run_it(
     assert starts(guesses) == {"a": (300, 360), "b": (360, 420)}
     guesses = play([far], rows, {"a": 60, "b": 60}, NOW)
     assert starts(guesses)["a"] == (0, 60) and guesses["b"].why_none
+
+
+def test_a_home_node_out_for_long_is_not_waited_for():
+    home, far = node("build-1"), node("office-1", free=(0,))
+    home.slots, far.projects = [Slot(None)], frozenset({"example-app"})
+    rows = [{**row("a"), "project": "example-app"}]
+    assert play([home, far], rows, {"a": 60}, NOW)["a"].start is None  # at home, not known when
+    home.out = True
+    assert starts(play([home, far], rows, {"a": 60}, NOW)) == {"a": (0, 60)}

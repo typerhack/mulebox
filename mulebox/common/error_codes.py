@@ -90,6 +90,9 @@ _ALL = (
     Code("placement.code_needed", REFUSED, "this change of the order of nodes would send more "
          "source code away from home, which takes your user's 2FA code", "propose the change to "
          "your user; they run the command at their terminal, where it asks the code unshown"),
+    Code("placement.changed", REFUSED, "the order of nodes, or the nodes, changed while the code "
+         "was checked, so nothing was saved", "look at `mulebox nodes order`, then ask again with "
+         "a new code"),
     Code("order.code_needed", REFUSED, "the order rules and project levels are your user's: a "
          "change from a dev machine's key needs their 2FA code", "propose the change to your "
          "user; they make it on the dashboard, or run the command at their terminal, where it "

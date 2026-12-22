@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS workers (
 """ + migrate.JOB_STEPS + ";\n" + run_limits.TABLE + ";\n" + job_marks.TABLE + ";\n" \
     + steer_log.TABLE + ";\n" + steer_log.INDEX + ";\n" + gh_waiting.TABLE + ";\n" \
     + transfers.TABLE + ";\n" + far_nodes.TABLE + ";\n" + far_nodes.JOBS_TABLE \
+    + ";\n" + far_nodes.WAITS_TABLE \
     + ";\n" + placement.TABLE
 _JOB_COLUMNS = frozenset(
     "job_id idempotency_key project job argv fingerprint base_commit client branch setup "

@@ -1,7 +1,7 @@
 """The `placement` request: the order of nodes per system, read or changed (placement.py).
 
 `action`: `get`; `set` with `system` and `steps` (`[{"node": ..., "wait_s": ...}]`, from the top; the
-first one's wait counts for nothing); `reset` with `system`, back to the order made from the
+first one's wait counts for nothing, one left out stays as it is); `reset` with `system`, back to the order made from the
 priorities. A change that sends more source away from home takes the owner's 2FA code from anyone
 who asks it, an agent and the dashboard alike (`placement.code_needed`); any other needs none. Every
 change is kept in the settings history with where it came from.
@@ -34,24 +34,28 @@ def view(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
         for system, order in found.items() if order.steps}, "features": [STEER_FEATURE]}
 
 
-def _steps(body: dict[str, Any], known: set[str]) -> list[tuple[str, float]]:
+def _steps(body: dict[str, Any], old: Order) -> placement.Kept:
     given = body.get("steps")
     if not isinstance(given, list) or not given:
         raise BadRequest("field 'steps' must be a list of nodes, from the top")
-    out: list[tuple[str, float]] = []
+    now = {s.worker: s for s in old.steps}
+    out: placement.Kept = []
     for entry in given:
         if not isinstance(entry, dict) or not isinstance(entry.get("node"), str):
             raise BadRequest("each step is {\"node\": name, \"wait_s\": seconds}")
-        name, wait = entry["node"], entry.get("wait_s", 0)
-        if name not in known:
+        name, wait = entry["node"], entry.get("wait_s")
+        if name not in now:
             raise BadRequest(f"no {body['system']} node is called {name!r}",
                              error_code="node.unknown")
-        if name in dict(out):
+        if name in [s[0] for s in out]:
             raise BadRequest(f"{name} is named twice")
+        if wait is None:
+            wait = now[name].wait_s
         if isinstance(wait, bool) or not isinstance(wait, int | float) or not (
                 0 <= wait <= placement.MAX_WAIT_S):
             raise BadRequest(f"the wait before {name} must be from 0 to 24 hours, in seconds")
-        out.append((name, float(wait)))
+        # nothing waits before the first, so what it had is kept for when it is moved down
+        out.append((name, float(wait if out else now[name].wait_s), now[name].far))
     return out
 
 
@@ -60,16 +64,12 @@ def _plain(order: Order) -> list[list[Any]]:
 
 
 def _asked(conn: sqlite3.Connection, action: str, body: dict[str, Any]
-           ) -> tuple[Order, Order, list[tuple[str, float]] | None]:
+           ) -> tuple[Order, Order, placement.Kept | None]:
     """The order now, the order asked for, and what is kept of it."""
     system = body["system"]
     rows, far = workers.listing(conn), frozenset(far_nodes.allowed(conn))
     old = placement.resolve(system, rows, far, placement.saved(conn, system))
-    kept = None
-    if action == "set":
-        kept = _steps(body, {s.worker for s in old.steps})
-        first = kept[0][0]  # its wait counts only once another node comes before it
-        kept[0] = (first, placement.FAR_WAIT_S if first in far else placement.HOME_WAIT_S)
+    kept = _steps(body, old) if action == "set" else None
     return old, placement.resolve(system, rows, far, kept), kept
 
 
@@ -102,7 +102,7 @@ def _change(req: Request, action: str) -> None:
         old, new, kept = _asked(conn, action, req.body)  # as it is now, not before the code
         if set(placement.loosens(old, new)) - set(confirmed):
             raise BadRequest("the order was changed meanwhile; look at it and ask again",
-                             error_code="placement.code_needed")
+                             error_code="placement.changed")
         placement.save(conn, system, kept, str(req.caller), req.now)
         if (_plain(old), old.chosen) != (_plain(new), new.chosen):
             setting_changes.record(conn, node=None, setting=SETTING, how="placement", at=req.now,

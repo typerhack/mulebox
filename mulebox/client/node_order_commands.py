@@ -6,7 +6,8 @@
                                        cannot start it within the wait written between them
     mulebox nodes order linux --reset                         back to the order made from priorities
 
-A wait left out is 30 seconds before a node at home, 5 minutes before one in another place. A change
+A wait left out stays as it is (at first 30 seconds before a node at home, 5 minutes before one in
+another place). A change
 that sends more source away from home takes a 2FA code (`--code -`, owner_code.py).
 """
 
@@ -25,7 +26,6 @@ from mulebox.common.protocol import MessageType
 
 _WAIT = re.compile(r"(\d+)(s|m|h)")
 _UNIT = {"s": 1, "m": 60, "h": 3600}
-HOME_WAIT_S, FAR_WAIT_S = 30, 300
 
 
 def register(sub: argparse._SubParsersAction) -> None:
@@ -43,8 +43,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     order.set_defaults(func=guarded(_order))
 
 
-def steps_of(words: list[str], far: set[str]) -> list[dict[str, Any]]:
-    """`home-1 30s home-2` as the request has it: each node with the wait before it."""
+def steps_of(words: list[str]) -> list[dict[str, Any]]:
+    """`home-1 30s home-2` as the request has it: each node, with the wait before it if written."""
     out: list[dict[str, Any]] = []
     wait: int | None = None
     for n, word in enumerate(words):
@@ -54,8 +54,7 @@ def steps_of(words: list[str], far: set[str]) -> list[dict[str, Any]]:
             continue
         if found:
             raise UsageError(f"the wait {word} stands between two nodes, such as: home-1 30s home-2")
-        out.append({"node": word, "wait_s": wait if wait is not None else
-                    FAR_WAIT_S if word in far else HOME_WAIT_S})
+        out.append({"node": word, **({} if wait is None else {"wait_s": wait})})
         wait = None
     return out
 
@@ -96,9 +95,8 @@ def _order(args: argparse.Namespace) -> int:
         raise UsageError("--reset goes with no nodes")
     body = send(action="get")
     if args.steps or args.reset:
-        far = {s["node"] for order in body["systems"].values() for s in order["steps"] if s["far"]}
         change = ({"action": "reset"} if args.reset else
-                  {"action": "set", "steps": steps_of(args.steps, far)})
+                  {"action": "set", "steps": steps_of(args.steps)})
         now = body
         body = owner_code.send(args, lambda code: send(**change, system=args.system, **code),
                                lambda: now)

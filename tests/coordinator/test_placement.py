@@ -4,7 +4,7 @@ and which changes take the owner's code."""
 import pytest
 
 from mulebox.common.protocol import MessageType
-from mulebox.coordinator import api, code_check, placement, principal
+from mulebox.coordinator import api, code_check, placement, principal, workers
 from mulebox.coordinator.placement import Order, Step, loosens, resolve
 
 from .helpers import queued, request
@@ -54,7 +54,7 @@ def test_with_none_set_it_is_made_from_the_priorities_home_first():
 
 
 def test_a_new_node_has_its_place_and_a_gone_one_is_passed_over():
-    kept = [("office-1", 300.0), ("gone", 5.0), ("b", 60.0)]
+    kept = [("office-1", 300.0, True), ("gone", 5.0, False), ("b", 60.0, False)]
     rows = [row("office-1"), row("office-2"), row("b"), row("new")]
     order = resolve("linux", rows, {"office-1", "office-2"}, kept)
     assert names(order) == ["office-1", "b", "new", "office-2"] and order.chosen
@@ -87,7 +87,7 @@ def test_with_home_full_for_a_time_not_known_it_goes_after_the_wait(store, stagi
     queued(store, staging, now=10.0, branch="main")
     claim(store, staging, "home-1", 11.0, slots=1, caps=LINUX)
     queued(store, staging, now=12.0, branch="other")
-    for now in (20.0, 200.0, 319.0):
+    for now in (20.0, 70.0, 120.0, 170.0, 220.0, 270.0, 319.0):
         claim(store, staging, "home-1", now, slots=1, free=0, caps=LINUX)
         assert far_claim(store, staging, now).type is MessageType.CLAIM_NONE, now
     claim(store, staging, "home-1", 320.0, slots=1, free=0, caps=LINUX)
@@ -176,3 +176,89 @@ def test_a_bad_order_changes_nothing(store, staging, body):
     claim(store, staging, "home-1", 10.0, caps=LINUX)
     assert ask(store, staging, **body).type is MessageType.ERROR
     assert not ask(store, staging).body["systems"]["linux"]["chosen"]
+
+
+def silent(store, now, *names):
+    with store.write() as conn:
+        for name in names:
+            conn.execute("UPDATE workers SET last_seen = ? WHERE worker = ?", (now, name))
+
+
+def test_a_look_from_another_place_changes_nothing_between_home_nodes(store, staging):
+    """home-2 holds the branch; home-1 still leaves the job to it after a far node saw it wait."""
+    for n, name in enumerate(("home-1", "home-2")):
+        claim(store, staging, name, 9.0, slots=1, free=0, caps=LINUX)
+        old_job(store, name, "main", now=5.0 + n)
+    mine = queued(store, staging, now=13.0, branch="main")
+    assert far_claim(store, staging, 14.0).type is MessageType.CLAIM_NONE
+    with store.read() as conn:
+        assert conn.execute("SELECT deferred_at FROM jobs WHERE job_id = ?",
+                            (mine,)).fetchone()[0] is None
+    silent(store, 40.0, "home-2")
+    assert claim(store, staging, "home-1", 40.0, slots=1, caps=LINUX).type is MessageType.CLAIM_NONE
+
+
+def test_the_wait_starts_again_for_a_job_that_was_not_on_offer(store, staging):
+    """Paused for minutes, or left between home nodes long ago: home is free, so it stays."""
+    claim(store, staging, "home-1", 10.0, slots=1, caps=LINUX)
+    mine = queued(store, staging, now=11.0)
+    assert far_claim(store, staging, 12.0).type is MessageType.CLAIM_NONE
+    with store.write() as conn:
+        conn.execute("UPDATE jobs SET deferred_at = 12 WHERE job_id = ?", (mine,))
+    silent(store, 400.0, "home-1")
+    assert far_claim(store, staging, 400.0).type is MessageType.CLAIM_NONE
+
+
+@pytest.mark.parametrize("state", ["silent", "draining"])
+def test_a_short_silence_or_an_upgrade_at_home_sends_nothing_away(store, staging, state):
+    claim(store, staging, "home-1", 10.0, slots=1, caps=LINUX)
+    queued(store, staging, now=11.0)
+    if state == "draining":
+        with store.write() as conn:
+            conn.execute("UPDATE workers SET draining = 1, last_seen = 60")
+    assert far_claim(store, staging, 60.0).type is MessageType.CLAIM_NONE
+
+
+def test_a_home_node_that_comes_back_in_another_place_loses_its_place(store, staging, codes):
+    claim(store, staging, "home-1", 49.0, caps=LINUX)
+    claim(store, staging, "office-1", 49.0, caps=LINUX)
+    done = ask(store, staging, action="set", system="linux",
+               steps=steps(("office-1", 0), ("home-1", 30)))
+    assert done.type is MessageType.PLACEMENT_OK and not codes
+    with store.write() as conn:
+        workers.forget(conn, "office-1")
+    far_claim(store, staging, 60.0)
+    found = ask(store, staging, now=61.0).body["systems"]["linux"]["steps"]
+    assert [(s["node"], s["wait_s"]) for s in found] == [("home-1", 30.0), ("office-1", 300.0)]
+
+
+def test_a_wait_not_written_stays_as_it_is(store, staging, codes):
+    for name in ("home-1", "home-2"):
+        claim(store, staging, name, 49.0, caps=LINUX)
+    far_claim(store, staging, 49.0)
+    ask(store, staging, action="set", system="linux",
+        steps=steps(("home-1", 0), ("home-2", 45), ("office-1", 900)))
+    done = ask(store, staging, action="set", system="linux",
+               steps=[{"node": n} for n in ("home-2", "home-1", "office-1")])
+    assert [s["wait_s"] for s in done.body["systems"]["linux"]["steps"]] == [45, 30, 900]
+    assert not codes
+
+
+def test_an_order_tightened_while_the_code_was_checked_is_not_loosened(store, staging, monkeypatch):
+    """The code covered office-1 alone; meanwhile office-2 was put behind home."""
+    second = principal.far_worker("office-2", frozenset({"example-app"}), "sha256:cc")
+    claim(store, staging, "home-1", 49.0, caps=LINUX)
+    far_claim(store, staging, 49.0)
+    far_claim(store, staging, 49.0, caller=second)
+    first = [("office-2", 300.0, True), ("home-1", 30.0, False), ("office-1", 300.0, True)]
+
+    def put(kept):
+        with store.write() as conn:
+            placement.save(conn, "linux", kept, "owner", 49.0)
+    put(first)
+    monkeypatch.setattr(code_check, "confirm", lambda *_, **__: put([first[1], first[0], first[2]]))
+    refused = ask(store, staging, action="set", system="linux", code="123456",
+                  steps=steps(("office-2", 0), ("office-1", 300), ("home-1", 30)))
+    assert refused.body["error_code"] == "placement.changed"
+    now = ask(store, staging).body["systems"]["linux"]["steps"]
+    assert [s["node"] for s in now] == ["home-1", "office-2", "office-1"]

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.168.2 - 2026-12-22 - patch
+- A review of the order of nodes, fixed with tests: a node in another place counts its own wait (`far_waits`), so its look at a job no longer ends the rules between home nodes, nor takes a job home could start now; a home node paired again elsewhere loses its place in the order; a home node silent for a moment or draining no longer sends every waiting job away at once
+- `mulebox nodes order`: a wait left out stays as it is; an order changed while the code was checked says so (`placement.changed`)
+
 ## 1.168.1 - 2026-12-22 - patch
 - A changed order of nodes reads as a sentence in the dashboard's settings history, with who changed it (web/src/lib/asksText.ts)
 

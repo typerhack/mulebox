@@ -94,6 +94,7 @@ it does not help. An error with no code:
 | Code | Exit | What it means | Fix | Who |
 | --- | --- | --- | --- | --- |
 | `placement.code_needed` | 4 | this change of the order of nodes would send more source code away from home, which takes your user's 2FA code | propose the change to your user; they run the command at their terminal, where it asks the code unshown | you, then the user |
+| `placement.changed` | 4 | the order of nodes, or the nodes, changed while the code was checked, so nothing was saved | look at `mulebox nodes order`, then ask again with a new code | you |
 
 ## Order
 

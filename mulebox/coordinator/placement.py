@@ -5,6 +5,8 @@ takes it when those before it cannot start it within that node's wait (node_choi
 - The owner's order is kept per system (`placement`, a table an older mulebox ignores). A node it
   does not name comes after the nodes of its kind it does: one at home after the last home node,
   one in another place at the end. One that is gone is passed over.
+- A step is kept with whether its node was at home then. A name that comes back as the other kind
+  has no place of its own any more: a home node paired again elsewhere starts at the end.
 - With none set, the order is made from the nodes' `priority` (preferred, normal, fallback), then
   the nodes in other places. Home nodes of one priority then stay equals, as before the order:
   the branch's node or the one with more room goes first.
@@ -57,12 +59,21 @@ class Order:
         return next((s for s in self.steps if s.worker == worker), None)
 
 
-def saved(conn: sqlite3.Connection, system: str) -> list[tuple[str, float]] | None:
+Kept = list[tuple[str, float, bool]]  # the owner's steps: node, wait, in another place
+
+
+def gone(row: dict[str, Any], now: float, wait_s: float = FAR_WAIT_S) -> bool:
+    """Whether a home node has been silent too long to leave a job to; a restart, an upgrade or a
+    short network gap is no reason to send work away."""
+    return now - (row.get("last_seen") or now) > wait_s
+
+
+def saved(conn: sqlite3.Connection, system: str) -> Kept | None:
     row = conn.execute("SELECT steps FROM placement WHERE system = ?", (system,)).fetchone()
-    return None if row is None else [(str(w), float(s)) for w, s in json.loads(row["steps"])]
+    return None if row is None else [(str(w), float(s), bool(f)) for w, s, f in json.loads(row["steps"])]
 
 
-def save(conn: sqlite3.Connection, system: str, steps: list[tuple[str, float]] | None,
+def save(conn: sqlite3.Connection, system: str, steps: Kept | None,
          by: str | None, now: float) -> None:
     if steps is None:
         conn.execute("DELETE FROM placement WHERE system = ?", (system,))
@@ -78,7 +89,7 @@ def system_of(row: dict[str, Any]) -> str:
 
 
 def resolve(system: str, rows: list[dict[str, Any]], far: set[str] | frozenset[str],
-            kept: list[tuple[str, float]] | None) -> Order:
+            kept: Kept | None) -> Order:
     """The order in force for `system`, over the `workers` rows known now."""
     mine = {r["worker"]: r for r in rows if system_of(r) == system}
 
@@ -88,7 +99,8 @@ def resolve(system: str, rows: list[dict[str, Any]], far: set[str] | frozenset[s
     def step(name: str, wait: float | None = None) -> Step:
         is_far = name in far
         return Step(name, (FAR_WAIT_S if is_far else HOME_WAIT_S) if wait is None else wait, is_far)
-    steps = [step(name, wait) for name, wait in kept or [] if name in mine]
+    steps = [step(name, wait) for name, wait, was_far in kept or []
+             if name in mine and was_far == (name in far)]
     named = {s.worker for s in steps}
     for name in sorted(set(mine) - named, key=rank):
         at = len(steps)

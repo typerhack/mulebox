@@ -4895,8 +4895,11 @@ sets a system's order as it reads, `--reset` goes back.
   branch's node, then the one with more room). `priority` goes with the page (step 5).
 - A home node leaves a job to one before it that is free now, for its wait. A far node leaves a job
   while the nodes before it should start it within its wait, by the estimate played over them alone;
-  with a start not known, until the job was left that long. No node before it that is up and could
-  run the job: it takes it at once.
+  with a start not known, until it left the job that long without a break (`far_waits`, its own
+  count: a job paused or back in line is counted anew, and home's rules see nothing of it). No node
+  before it could run the job: it takes it at once. A home node draining, or silent for less than
+  the wait, still counts, so a restart or an upgrade at home sends nothing away at once.
+- A place is kept with whether the node was at home: a home node paired again elsewhere starts last.
 - What sends more source away takes the code from anyone who asks, the owner's login included: a far
   node ahead of a home node it was behind, a shorter wait before it, or a home node behind it left
   waiting longer (`placement.code_needed`).

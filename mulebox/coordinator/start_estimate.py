@@ -24,7 +24,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import (estimate_room, far_nodes, health, holds, line, project_pause, quick_lane,
+from mulebox.coordinator import (estimate_room, far_nodes, health, placement, holds, line, project_pause, quick_lane,
                                  run_limits, sizes, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.queue import HOLD_KIND
@@ -53,6 +53,7 @@ class Node:
     budget: Budget | None = None  # its size, when it reported one (sizes.py)
     floor: float = 0.0  # no row starts here before the last one placed (estimate_room.py)
     projects: frozenset[str] | None = None  # the only ones a node in another place may run
+    out: bool = False  # resting, or silent too long for a job to be left to it
     floor_by: str | None = None  # the row whose start is not known, when `floor` is infinite
 
     def copy(self) -> Node:
@@ -87,7 +88,7 @@ def _nodes_for(row: dict[str, Any], nodes: list[Node]) -> list[Node]:
     fit = [n for n in nodes if not n.dev and set(row["needs"]) <= n.offers
            and (n.projects is None or row["project"] in n.projects)]
     # home first, as a job goes to a node in another place only when home cannot start it soon
-    return [n for n in fit if n.projects is None] or fit
+    return [n for n in fit if n.projects is None and not n.out] or fit
 
 
 def _earliest(nodes: list[Node]) -> tuple[Node, Slot] | None:
@@ -224,7 +225,8 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
         mine = [r for r in active if r["worker"] == row["worker"]]
         node = Node(row["worker"], frozenset(health.offers(row)),
                     [Slot(now if up else None) for _ in range(total)], workers.is_dev(row),
-                    sizes.budget_of(row), projects=far.get(row["worker"]))
+                    sizes.budget_of(row), projects=far.get(row["worker"]),
+                    out=health.resting(row) or placement.gone(row, now))
         if up:
             _take(node, [r for r in mine if r["job_id"] not in placed], known, now)
         else:

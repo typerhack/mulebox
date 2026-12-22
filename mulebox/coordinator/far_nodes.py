@@ -34,6 +34,17 @@ CREATE TABLE IF NOT EXISTS far_nodes (
 )
 """
 JOBS_TABLE = "CREATE TABLE IF NOT EXISTS far_jobs (job_id TEXT PRIMARY KEY)"
+# How long each far node has left each job to home without a break (node_choice.py).
+WAITS_TABLE = """
+CREATE TABLE IF NOT EXISTS far_waits (
+    job_id TEXT NOT NULL,
+    worker TEXT NOT NULL,
+    since REAL NOT NULL,
+    seen REAL NOT NULL,
+    PRIMARY KEY (job_id, worker)
+)
+"""
+WAIT_GAP_S = 60.0  # not on offer for longer (paused, back in line, the node full): counted anew
 MAX_SLOTS = 64
 MAX_LOG = 512 << 20  # bytes of one job's log: home's disk keeps it
 # An SQL condition on `jobs`: held by a home node.
@@ -89,6 +100,20 @@ def claimed(conn: sqlite3.Connection, job_id: str) -> None:
 def ran_far(conn: sqlite3.Connection, job_id: str) -> bool:
     return conn.execute("SELECT 1 FROM far_jobs WHERE job_id = ?",
                         (job_id,)).fetchone() is not None
+
+
+def waited(conn: sqlite3.Connection, job_id: str, worker: str, now: float) -> float:
+    """Seconds `worker` has been leaving the job to home, as `left` noted it."""
+    row = conn.execute("SELECT since FROM far_waits WHERE job_id = ? AND worker = ? AND seen >= ?",
+                       (job_id, worker, now - WAIT_GAP_S)).fetchone()
+    return 0.0 if row is None else now - row["since"]
+
+
+def left(conn: sqlite3.Connection, job_id: str, worker: str, now: float) -> None:
+    conn.execute("DELETE FROM far_waits WHERE seen < ?", (now - WAIT_GAP_S,))
+    conn.execute("INSERT INTO far_waits (job_id, worker, since, seen) VALUES (?, ?, ?, ?) "
+                 "ON CONFLICT (job_id, worker) DO UPDATE SET seen = excluded.seen",
+                 (job_id, worker, now, now))
 
 
 def forget(conn: sqlite3.Connection, worker: str) -> None:

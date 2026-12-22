@@ -19,8 +19,10 @@ mode takes no other job, so no node waits for it.
 
 A node in another place (far_nodes.py) also leaves a job to a node before it that is busy, when
 that one should start it within this node's wait (5 minutes unless the owner says else) by the
-start estimate, played over the nodes before it alone; with a start that is not known, until the
-job was left for that long. A job that no node before it could run at all it takes at once.
+start estimate, played over the nodes before it alone; with a start that is not known, until it
+left the job for that long. That wait is its own (far_nodes.left): `deferred_at` is home's, and a
+look from elsewhere changes nothing between home nodes. A job that no node before it could run it
+takes at once; a home node draining, or silent for less than the wait, still could.
 """
 
 from __future__ import annotations
@@ -87,8 +89,15 @@ def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None
     if worker in far:
         choice.before = []
     for row in rows:
-        if (row["worker"] == worker or (row["worker"] in far and not (strict and row["worker"] in ahead)) or not workers.is_online(row, now) or row.get("draining")
-                or workers.is_dev(row) or health.resting(row)):
+        name = row["worker"]
+        if name == worker or workers.is_dev(row) or health.resting(row):
+            continue
+        if name in far and not (strict and name in ahead):
+            continue
+        if choice.before is not None and name not in far:
+            if placement.gone(row, now, choice.wait_s):
+                continue
+        elif not workers.is_online(row, now) or row.get("draining"):
             continue
         held, boosted = conn.execute(
             f"SELECT COUNT(*), MAX(boost) FROM jobs WHERE {_ACTIVE} AND worker = ?",
@@ -127,14 +136,11 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     it is left, `deferred_at` is set."""
     if job.get("pinned_worker"):
         return None
+    if choice.before is not None:
+        return _leave_home(conn, choice, job, now)
     waited = now - (job.get("deferred_at") or now)
     why = None
-    if choice.before is not None:
-        if waited < choice.wait_s and any(p.runs(job) for p in choice.before):
-            start = _start_before(conn, choice, job, now)
-            if start is None or start - now <= choice.wait_s:
-                why = "a node before it in the order"
-    elif waited < choice.wait_s and any(p.runs(job) for p in choice.better):
+    if waited < choice.wait_s and any(p.runs(job) for p in choice.better):
         why = "a node before it in the order"
     elif waited < HOLD_S and (fitting := [p for p in choice.peers if p.runs(job)]):
         holder = branch_node(conn, job["project"], job["branch"])
@@ -146,6 +152,21 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     if why is not None and job.get("deferred_at") is None:
         st.update_job(conn, job["job_id"], deferred_at=now)
     return why
+
+
+def _leave_home(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
+                now: float) -> str | None:
+    """`leave_to` for a node in another place. The wait also ends a start that keeps slipping,
+    such as behind a job that runs past its usual length."""
+    if not any(p.runs(job) for p in choice.before or ()):
+        return None
+    if far_nodes.waited(conn, job["job_id"], choice.worker, now) >= choice.wait_s:
+        return None
+    start = _start_before(conn, choice, job, now)
+    if start is not None and start - now > choice.wait_s:
+        return None
+    far_nodes.left(conn, job["job_id"], choice.worker, now)
+    return "a node before it in the order"
 
 
 def _start_before(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
