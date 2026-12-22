@@ -40,13 +40,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from mulebox.common.compose import LABEL_COMPOSE_WORKDIR
 from mulebox.common.mounts import is_within
 from mulebox.common.usage import Peaks
 from mulebox.worker import cgroups, darwin_jobs
 from mulebox.worker.background import Polled
 from mulebox.worker.docker import Docker
 
-WORKDIR_LABEL = "com.docker.compose.project.working_dir"
+WORKDIR_LABEL = LABEL_COMPOSE_WORKDIR
 _RUNNER = "runner"
 NET = "net:job"  # bytes in and out of an isolated runner's own network
 MEMORY = "memory"  # bytes held now, a gauge: never summed as CPU

@@ -135,7 +135,7 @@ class Daemon:
         self.release.wait(5)
         if self.failing:
             raise OSError("no daemon")
-        return ["abc"]
+        return ["abc\tjob-1"]
 
 
 def settled(containers):

@@ -17,6 +17,13 @@ from mulebox.common.ids import is_valid_id
 from mulebox.common.safepath import Roots, UnsafePath
 
 
+def projects_root(roots: dict[str, str]) -> str | None:
+    """The projects' root; beside `jobs` on a machine set up before there were project homes."""
+    if "projects" in roots or "jobs" not in roots:
+        return roots.get("projects")
+    return str(Path(roots["jobs"]).parent / "projects")
+
+
 @dataclass(frozen=True)
 class NodePaths:
     roots: Roots
@@ -30,7 +37,7 @@ class NodePaths:
     def from_config(cls, roots: dict[str, str]) -> NodePaths:
         """Build from NodeConfig.roots; every root is checked by `Roots.from_config`."""
         if "projects" not in roots:  # a machine set up before there were project homes
-            roots = {**roots, "projects": str(Path(roots["jobs"]).parent / "projects")}
+            roots = {**roots, "projects": projects_root(roots)}
             os.makedirs(roots["projects"], exist_ok=True)
         checked = Roots.from_config(roots)
         named = {key: Path(os.path.realpath(roots[key])) for key in

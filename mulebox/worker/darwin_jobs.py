@@ -86,8 +86,10 @@ def group_memory(pgids: set[int], table: list[Process]) -> int:
 class ContainerStats(background.Polled[dict[str, dict[str, float]]]):
     """The engine's numbers for the containers `ids()` names now, asked beside the loop."""
 
-    def __init__(self, ids: Callable[[], list[str] | None], engine: Engine | None = None) -> None:
+    def __init__(self, ids: Callable[[], list[str] | None], engine: Engine | None = None,
+                 needed: bool = True) -> None:
         engine = engine or Engine()
+        self.needed = needed  # False: the job is measured without them too (own_containers.py)
         super().__init__(lambda: self._ask_all(ids, engine))
 
     @staticmethod
@@ -123,9 +125,9 @@ class JobReader:
         memory = float(group_memory({group}, table))
         if self._containers is not None:
             stats = self._containers.value()
-            if stats is None:
+            if stats is None and self._containers.needed:
                 return None
-            for container, numbers in stats.items():
+            for container, numbers in (stats or {}).items():
                 reading[f"{_SERVICE}{container}"] = numbers["cpu_s"]
                 if "net" in numbers:
                     reading[f"{_NET}{container}"] = numbers["net"]

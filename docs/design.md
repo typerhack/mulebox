@@ -542,9 +542,13 @@ dashboard. It is a judgement with its evidence, and stops nothing: the rules abo
 - **The limit.** `stuck_after_min` in `[limits]` of the coordinator's node.toml, written to `meta`
   like the others. A project whose jobs are quiet for long on purpose sets `stuck_after_min:` in
   `.mulebox.yml`, per job or for all; it can raise the node's limit, never lower it.
-- **Blind spot.** A `docker run` or `docker build` the job starts itself has no mulebox label, so
-  only its output and the `docker` client's own I/O count (worker/job_meter.py); a long silent
-  build of its own can read as `stuck`. The verdict shows its evidence, so an agent can tell.
+- **Containers the job starts itself** count as its own when they came from its project folder
+  (worker/own_containers.py): Compose ran inside it, or they mount something of it, or they share
+  the Compose project of one that did. One job at a time runs in that folder.
+- **Blind spot.** A `docker build` the job starts itself runs in Docker's service, and a `docker
+  run` that mounts nothing of the folder says nothing of where it came from, so only their output
+  and the `docker` client's own I/O count (worker/job_meter.py); a long silent build of its own
+  can read as `stuck`. The verdict shows its evidence, so an agent can tell.
 
 ## A quiet job that is working (M33.13, the owner's pick 2026-12-16)
 
@@ -2598,8 +2602,9 @@ in the design system.
      rerun's home) holds; step 5 adds the runners' rounds and listeners.
    - A Compose project's own `cgroup_parent` never reaches the rewrite: compose_policy.py
      refuses it, so there is nothing to replace.
-   - `boost_outside` counts the job's labelled containers found outside its slice. A job's own
-     `docker run` with no label cannot be found at all, so it is not counted: outside and unseen.
+   - `boost_outside` counts the job's containers found outside its slice: labelled ones, and
+     those it started itself from its folder (worker/own_containers.py), which Docker puts in its
+     own place. A `docker run` that mounts nothing of the folder is outside and unseen.
    - The machine report's `slices` (with every claim, kept in `workers.slices`, schema 50,
      passed unchanged in `machines_ok`): `{"setting": bool, "state": "on" | "off" |
      "unavailable", "why": str | null, "version": str | null, "weight": int}`, `why` plain words
@@ -2840,10 +2845,13 @@ from another guess. So every job and every GitHub run keeps what it really used.
   Agent jobs and GitHub runs alike (the user's decision): CI runs hold slots too, so M23.2 sizes
   them as well.
 - **What counts as the job.** The same as for its activity (worker/job_meter.py): its own
-  processes (its unit on Linux, its process group on a Mac) and its compose services, found by
-  label; for a GitHub run, the runner's service or its isolated place, and the containers whose
-  Compose folder is in the runner's `_work` (runners/runner_meter.py). The same blind spot: a
-  plain `docker run` or `docker build` of its own is not counted.
+  processes (its unit on Linux, its process group on a Mac), its compose services, found by
+  label, and the containers its command started itself from its project folder
+  (worker/own_containers.py, since 1.162.8: a load test ran nine of its own at 2 cores while its
+  card and `mulebox usage` read 0.1); for a GitHub run, the runner's service or its isolated place, and the containers whose
+  Compose folder is in the runner's `_work` (runners/runner_meter.py). Not counted: a
+  `docker build` of its own, a `docker run` that mounts nothing of a job's folder, and any plain
+  `docker run` of a GitHub run.
 - **Cores** are the job's CPU seconds over each 10 s reading, so a peak is the busiest 10 s, not
   a spike of a few milliseconds: a size is about what a job keeps busy, and a short spike shares
   well. A run shorter than two readings has no cores and says so, never 0.

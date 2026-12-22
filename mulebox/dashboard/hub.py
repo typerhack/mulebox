@@ -34,6 +34,7 @@ from mulebox.dashboard.data import DashboardData
 from mulebox.dashboard.events import EventBus
 from mulebox.dashboard.machine_history import MachineHistory
 from mulebox.dashboard.metrics import Sampler, disk_usage, jobs_memory_for
+from mulebox.worker.paths import projects_root
 
 _log = get_logger(__name__)
 QUEUE_S = 1.0
@@ -111,7 +112,8 @@ class Hub:
     async def docker_step(self) -> None:
         listing = await self.docker_list()
         self.docker = None if listing is None else len(listing)
-        ids = docker.job_containers(listing or [], self.roots.get("runners"))
+        ids = docker.job_containers(listing or [], self.roots.get("runners"),
+                                    projects_root(self.roots))
         queue = self.current_queue() or {}
         runners = [job["runner"] for job in queue.get("running", [])
                    if job.get("kind") == "runner" and job.get("runner")]

@@ -6,11 +6,13 @@ near idle, so a stuck job looked active for its whole life. So only the job coun
 - its own processes, the systemd unit: at least UNIT_CPU_SHARE of a core, or IO_ACTIVE_KIB_S
   read and written (cgroups.py `io_bytes`). A sleeping process uses nothing measurable and a
   quiet download a few percent of CPU, and a slow one next to none, so its bytes count too.
-- its compose services, found by label: at least SERVICE_CPU_SHARE of a core together, as
-  databases waiting in containers use a little all the time, or NET_ACTIVE_KIB_S of their traffic.
+- its containers, mulebox's for it and those its own command started from its folder
+  (own_containers.py): at least SERVICE_CPU_SHARE of a core together, as databases waiting in
+  containers use a little all the time, or NET_ACTIVE_KIB_S of their traffic.
 
-Blind spot, accepted by the user: a `docker run` or `docker build` of the job's own has no label
-and runs outside the unit. It counts only through its output.
+Blind spot, accepted by the user: a `docker build` of the job's own runs in Docker's service, and
+a `docker run` that mounts nothing of the folder says nothing of where it came from. They count
+only through their output.
 
 `busy_at` is None when part of this is unknown, and unknown is never idle (worker/activity.py).
 
@@ -35,11 +37,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import compose
 from mulebox.common.usage import Peaks
-from mulebox.worker import background, cgroups
+from mulebox.worker import cgroups
 from mulebox.worker.docker import Docker
 from mulebox.worker.executor import unit_name
+from mulebox.worker.own_containers import ContainerList
 
 SAMPLE_S = 10.0  # also how current a job's card is on the dashboard (web/src/lib/doing.ts)
 UNIT_CPU_SHARE = 0.01  # of one core
@@ -50,39 +52,22 @@ _UNIT, _SERVICE, _NET, _IO = "unit", "service:", "net:", "io:"
 _MEMORY = "memory"  # bytes held now; never summed as growth (no other source starts with it)
 _WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core: a gauge too
 _OUTSIDE = "outside"  # with a slot: its containers outside the slot's slice, a count
-_SERVICE_LABEL = "com.docker.compose.service"
 
 Reading = dict[str, float]  # counters by source; a source may come and go
 Reader = Callable[[], Reading | None]
 
 
-class ContainerList(background.Polled[list[str]]):
-    """The job's containers, by label, asked of Docker beside the loop (background.Polled), each
-    with its compose service's name, kept in `names` from the last answer."""
-
-    def __init__(self, docker: Docker, job_id: str) -> None:
-        super().__init__(labelled(docker, job_id, named=True))
-        self.names: dict[str, str] = {}
-
-    def ids(self) -> list[str] | None:
-        lines = self.value()
-        if lines is None:
-            return None
-        found = [line.split(None, 1) for line in lines]
-        self.names = {parts[0]: parts[1] for parts in found if len(parts) == 2}
-        return [parts[0] for parts in found if parts]
-
-
 def read_slot(slot: str, containers: ContainerList | None) -> Reading | None:
     """The counters of a job in a slot: its slice for CPU, memory and wait, its unit's
     processes for their bytes, its containers for their traffic; a container outside the slice
-    is counted (`outside`) and its CPU added, as the slice does not hold it."""
+    is counted (`outside`) and its CPU and memory added, as the slice does not hold them."""
     group = cgroups.slot_group(slot)
     used = cgroups.cpu_seconds(group)
     ids = containers.ids() if containers is not None else []
     if used is None or ids is None:
         return None
     reading: Reading = {_UNIT: used, _OUTSIDE: 0.0}
+    beside = 0  # bytes held by the containers outside the slice
     for pid, value in (cgroups.io_bytes(cgroups.slot_unit_group(slot)) or {}).items():
         reading[f"{_IO}{pid}"] = float(value)
     for container in ids:
@@ -97,9 +82,10 @@ def read_slot(slot: str, containers: ContainerList | None) -> Reading | None:
             cpu = cgroups.cpu_seconds(found)
             if cpu is not None:
                 reading[f"{_SERVICE}{container}"] = cpu
+            beside += cgroups.memory_bytes(found) or 0
     memory, waiting = cgroups.memory_bytes(group), cgroups.cpu_waiting_pct(group)
     if memory is not None:
-        reading[_MEMORY] = float(memory)
+        reading[_MEMORY] = float(memory + beside)
     if waiting is not None:
         reading[_WAITING] = waiting
     return reading
@@ -261,25 +247,20 @@ class JobMeter:
             self.moved, self.moved_at = max(found, key=lambda item: item[0])[1], now
 
 
-def labelled(docker: Docker, job_id: str, named: bool = False) -> Callable[[], list[str]]:
-    """The job's containers' ids; `named`: each line also its compose service, if it has one."""
-    shown = (("--format", f'{{{{.ID}}}} {{{{.Label "{_SERVICE_LABEL}"}}}}') if named
-             else ("--quiet",))
-    return lambda: docker.lines("ps", *shown, "--no-trunc", "--filter",
-                                f"label={compose.LABEL_JOB}={job_id}")
-
-
 def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None,
-            slot: Callable[[], str | None] = lambda: None) -> JobMeter:
+            slot: Callable[[], str | None] = lambda: None,
+            folder: Callable[[], Path | None] = lambda: None) -> JobMeter:
     """The job's meter: from cgroups on Linux, from its slot's slice once `slot` gives one; on a
     Mac, from its process group, which only the executor knows (darwin_exec.py `pgid_of`), and
-    the engine's numbers (darwin_jobs.py)."""
+    the engine's numbers (darwin_jobs.py). `folder` is the project's folder it runs in, once
+    known: containers started from there are its own too. `uses_docker`: mulebox makes some."""
+    containers = ContainerList(docker, job_id, folder, needed=uses_docker) if docker else None
     pgid_of = getattr(executor, "pgid_of", None)
     if pgid_of is not None:
         from mulebox.worker import darwin_jobs
 
-        stats = darwin_jobs.ContainerStats(labelled(docker, job_id)) if uses_docker else None
+        stats = (darwin_jobs.ContainerStats(containers.now, needed=uses_docker)
+                 if containers is not None else None)
         return JobMeter(darwin_jobs.JobReader(lambda: pgid_of(unit_name(job_id)), stats))
-    containers = ContainerList(docker, job_id) if uses_docker else None
     return JobMeter(lambda: read_job(job_id, containers, slot()),
                     (lambda: containers.names) if containers is not None else dict)

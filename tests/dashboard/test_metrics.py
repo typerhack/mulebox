@@ -1,5 +1,6 @@
 from collections import namedtuple
 
+from mulebox.common.compose import LABEL_COMPOSE_WORKDIR
 from mulebox.dashboard import docker
 from mulebox.dashboard.metrics import (
     Sampler, cpu_percent, disk_usage, jobs_memory, parse_cpu, parse_memory, parse_swap,
@@ -115,6 +116,16 @@ def test_job_containers_by_label_and_by_runner_work_folder():
                {"Id": "d", "Labels": None}, {"Labels": {}}]
     assert docker.job_containers(listing, root) == ["a", "b"]
     assert docker.job_containers(listing, None) == ["a"]
+
+
+def test_job_containers_a_job_started_itself_count():
+    tree = "/data/projects/example-app/trees/main-1"
+    listing = [{"Id": "own", "Labels": {LABEL_COMPOSE_WORKDIR: f"{tree}/load"}},
+               {"Id": "bind", "Labels": None, "Mounts": [{"Type": "bind", "Source": tree}]},
+               {"Id": "made", "Labels": {"mulebox.job": "job-1", LABEL_COMPOSE_WORKDIR: tree}},
+               {"Id": "other", "Labels": {LABEL_COMPOSE_WORKDIR: "/srv/stack"},
+                "Mounts": [{"Type": "volume"}]}]
+    assert docker.job_containers(listing, None, "/data/projects") == ["made", "own", "bind"]
 
 
 def test_docker_df_total_matches_docker_system_df():

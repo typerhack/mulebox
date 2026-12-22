@@ -246,8 +246,9 @@ is there or not.
 - **Activity** is the job's, not the machine's: new output, its own processes using at least 1% of
   a core or reading and writing 4 KiB/s (sockets too, so a slow download counts; not on a Mac
   node), its compose services using at least a tenth of a core together, or their traffic
-  reaching 4 KiB/s. A `docker run` or `docker build` of the job's own is seen only through its
-  output. While a job cannot be measured, and during `images`, nothing counts as idle; such a job
+  reaching 4 KiB/s. Containers the job starts itself count when Compose ran in the project's
+  folder or they mount something of it; a `docker build`, or a `docker run` that mounts nothing
+  of it, is seen only through its output. While a job cannot be measured, and during `images`, nothing counts as idle; such a job
   stops only after 24 hours with its question unanswered (`unattended_max_hours`).
 - **A job that looks stuck is said early.** Once a running job has done nothing for
   `stuck_after_min` (2; `[limits]` in the coordinator's `node.toml`, and a project may set more in

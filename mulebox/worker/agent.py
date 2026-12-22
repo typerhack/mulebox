@@ -202,7 +202,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                         keep_files=[p for p in claim.get("keep_files") or [] if isinstance(p, str)],
                         uses_simulator=simulator.wanted(claim))
         job.meter = job_meter.for_job(job_id, job.uses_docker, self.docker, self.executor,
-                                      lambda: job.slot)
+                                      lambda: job.slot, lambda: job.tree)
         self.active[job_id] = job
         job.steps.begin(PREPARE, now)
         LOG.info("claimed %s (%s, attempt %s)", job_id, project, attempt_id)

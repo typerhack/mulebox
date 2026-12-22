@@ -15,9 +15,10 @@ from typing import Any
 
 import aiohttp
 
-from mulebox.common.compose import LABEL_JOB
+from mulebox.common.compose import LABEL_COMPOSE_PROJECT, LABEL_JOB
 from mulebox.common.docker_socket import DEFAULT_SOCKET, socket_path
 from mulebox.runners.runner_meter import WORKDIR_LABEL, runner_containers
+from mulebox.worker.own_containers import Seen, started_in
 
 TIMEOUT_S = 2.0
 DF_TIMEOUT_S = 30.0  # `/system/df` sizes every image layer: 0.7 s on a machine with 59 images
@@ -49,9 +50,11 @@ async def running_containers(path: str | None) -> int | None:
     return None if found is None else len(found)
 
 
-def job_containers(listing: list[dict[str, Any]], runners_root: str | None) -> list[str]:
+def job_containers(listing: list[dict[str, Any]], runners_root: str | None,
+                   projects_root: str | None = None) -> list[str]:
     """Ids of the containers of mulebox jobs (their label) and of GitHub runners' jobs (Compose's
-    working folder inside a runner's `_work`, as runners/runner_meter.py finds them)."""
+    working folder inside a runner's `_work`, as runners/runner_meter.py finds them), and those a
+    job started itself from a project's folder (worker/own_containers.py)."""
     ids = [c["Id"] for c in listing if isinstance(c.get("Id"), str)
            and LABEL_JOB in (c.get("Labels") or {})]
     if runners_root:
@@ -59,7 +62,18 @@ def job_containers(listing: list[dict[str, Any]], runners_root: str | None) -> l
                  for c in listing if isinstance(c.get("Id"), str) and c["Id"] not in ids]
         ids += [cid for found in runner_containers(lines, Path(runners_root)).values()
                 for cid in found]
+    if projects_root:
+        ids += [one.id for one in started_in(map(_seen, listing), Path(projects_root))
+                if one.id and one.id not in ids]
     return ids
+
+
+def _seen(container: dict[str, Any]) -> Seen:
+    labels, cid = container.get("Labels") or {}, container.get("Id")
+    return Seen(cid if isinstance(cid, str) else "", labels.get(LABEL_JOB, ""),
+                labels.get(LABEL_COMPOSE_PROJECT, ""), labels.get(WORKDIR_LABEL, ""),
+                sources=tuple(mount["Source"] for mount in container.get("Mounts") or []
+                              if isinstance(mount.get("Source"), str)))
 
 
 def df_total(body: Any) -> int | None:

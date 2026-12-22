@@ -752,6 +752,20 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   where the node stands.
 - **Who**: the person who installs mulebox on the dev machine.
 
+### A job's card or `mulebox usage` shows far fewer cores or less memory than the node is using
+
+Why: before 1.162.8 mulebox counted only the containers it made for a job, not those the job's own
+command started (`docker compose up` or `docker run` in a script). Since then those started from
+the project's folder, or that mount something of it, count too. Still not counted: a `docker
+build`, which runs in Docker's own service, and a `docker run` that mounts nothing of the folder.
+Runs from before the upgrade keep the low figures they were recorded with.
+
+Confirm: `docker stats --no-stream` on the node while the job runs, against the job's CPU in
+`mulebox status <job-id>`; `mulebox machine list` says each node's version.
+
+Fix (the owner): upgrade the node (`mulebox setup <host>`). For a job still short of its real use,
+run its containers from the project's folder, or as `compose:` services in `.mulebox.yml`.
+
 ### A running card's Output line stands still, or shows codes such as `[33m[2m`
 - **Why**: before 1.162.4 the dashboard redrew a card only when its stage, CPU, download or
   progress moved, so a job using little CPU kept an old line ("29s ago") while it went on
