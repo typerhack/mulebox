@@ -47,7 +47,7 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
                            slot=lambda runner: runner_slots.round_slot(paths.runners / runner),
                            slots=slots)
     agent = Agent(node, link, executor, paths, docker=docker,
-                  supervisor=Supervisor(node.name, paths.runners, alive=alive_for_platform(),
+                  supervisor=None if node.relay else Supervisor(node.name, paths.runners, alive=alive_for_platform(),
                                         redactor=lambda: StreamRedactor(
                                             secret_values(node.job_env)),
                                         meter=RunnerMeter.for_platform(
@@ -74,8 +74,9 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
     while not stop.is_set():
         try:
             agent.step()
-            places.sync()
-            github.sync()
+            if not node.relay:  # GitHub's runners are for nodes at home
+                places.sync()
+                github.sync()
             if tend is not None:
                 tend()
         except (MuleboxError, OSError) as exc:

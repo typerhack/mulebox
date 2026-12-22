@@ -170,7 +170,7 @@ it does not help. An error with no code:
 
 | Code | Exit | What it means | Fix | Who |
 | --- | --- | --- | --- | --- |
-| `worker.link` | 1 | the worker could not reach its coordinator | check `coordinator` in node.toml and that `ssh <coordinator>` works from this node | you |
+| `worker.link` | 1 | the worker could not reach its coordinator | check `coordinator` in node.toml and that `ssh <coordinator>` works from this node; with `relay = true`, that nodes in other places are let in (`mulebox remote nodes`) | you |
 | `worker.key_refused` | 2 | a worker key asked for something it may not do | a worker key runs only `mulebox rpc`; set the worker up again with `mulebox setup <worker> --worker-of <coordinator>` | you |
 | `worker.key_invalid` | 2 | the worker's name or public key is not valid | give its name and one ssh public key line (`ssh-ed25519 AAAA...`) on stdin | you |
 

@@ -22,7 +22,8 @@ Choices where docs/interfaces.md is silent:
 - ssh targets (``coordinator``) must be non-empty, without whitespace, and must not start
   with ``-`` so they can never be read as an ssh option.
 - ``roles`` is a non-empty list without duplicates. A node without the ``coordinator``
-  role must set ``coordinator`` (the ssh target of the coordinator machine).
+  role must set ``coordinator`` (the ssh target of the coordinator machine), or ``relay = true``,
+  a node in another place, which reaches it through the relay (worker/relay_link.py).
 - ``roots`` needs all of ``jobs``, ``cache``, ``staging``, ``runners``; each must be
   absolute, not ``/`` and without ``..`` components.
 - ``dashboard`` defaults to ``mode = "local"``, ``port = 8090``, ``lan_range = None``;
@@ -181,6 +182,7 @@ class NodeConfig:
     isolation: str = isolation_rules.NONE  # the floor for every job here (common/isolation.py)
     coordinator: str | None = None
     coordinator_key: str | None = None  # a worker's own key for it (`mulebox setup --worker-of`)
+    relay: bool = False  # in another place: the coordinator is reached through the relay (M27.11)
     dashboard: dict[str, Any] = field(default_factory=dict)
     job_env: dict[str, str] = field(default_factory=dict)
     job_path: tuple[str, ...] = ()  # before the service's PATH in each job (config_node.py)
@@ -351,6 +353,7 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
         isolation=_floor(reader),
         coordinator=reader.ssh_target("coordinator", None),
         coordinator_key=reader.absolute_path("coordinator_key"),
+        relay=reader.boolean("relay", False),
         dashboard=config_node.dashboard(reader),
         job_env=config_project.job_env(reader),
         job_path=config_node.job_path(reader),
@@ -362,6 +365,9 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
     if config.dev and "coordinator" in config.roles:
         reader.fail("dev", "is for other nodes: this one is the coordinator, which every job "
                     "goes through")
-    if config.coordinator is None and "coordinator" not in config.roles:
+    if config.relay and ("coordinator" in config.roles or config.coordinator is not None):
+        reader.fail("relay", "is for a node in another place: it has no 'coordinator' role and "
+                    "names no `coordinator`, as the relay leads to it")
+    if config.coordinator is None and not config.relay and "coordinator" not in config.roles:
         reader.fail("coordinator", "is required on a node without the 'coordinator' role")
     return config

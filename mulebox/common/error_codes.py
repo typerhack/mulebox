@@ -189,7 +189,8 @@ _ALL = (
          "put back after it", "free disk on the node and upgrade again; the message says what "
          "was found"),
     Code("worker.link", FAILED, "the worker could not reach its coordinator",
-         "check `coordinator` in node.toml and that `ssh <coordinator>` works from this node"),
+         "check `coordinator` in node.toml and that `ssh <coordinator>` works from this node; "
+         "with `relay = true`, that nodes in other places are let in (`mulebox remote nodes`)"),
     Code("worker.key_refused", USAGE, "a worker key asked for something it may not do",
          "a worker key runs only `mulebox rpc`; set the worker up again with "
          "`mulebox setup <worker> --worker-of <coordinator>`"),

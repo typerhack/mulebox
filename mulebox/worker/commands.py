@@ -124,7 +124,7 @@ def _cache_clear(args: argparse.Namespace) -> int:
 
 
 def open_link(node: NodeConfig, paths: NodePaths) -> Any:
-    """SSH link to a remote coordinator, or the local link to the store on this machine.
+    """SSH link to a remote coordinator, one through the relay (`relay = true`), or the local link to the store on this machine.
 
     The local store and staging come from `coordinator.node.open_local`.
     """
@@ -132,6 +132,10 @@ def open_link(node: NodeConfig, paths: NodePaths) -> Any:
 
     if node.coordinator is not None:
         return SSHLink(node.coordinator, DEFAULT_REMOTE_BIN, key=node.coordinator_key)
+    if node.relay:
+        from mulebox.worker import relay_link
+
+        return relay_link.RelayLink(relay_link.folder(), paths.staging)
     from mulebox.coordinator.node import open_local
 
     store, staging = open_local(node)

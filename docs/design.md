@@ -4960,6 +4960,18 @@ home (client/far_switch.py), the gateway's lock and the relay together, as away 
   the gateway's switch off again, unless it was on before.
 - Each switch goes into the settings history (`far_nodes`), beside away mode's.
 
+**Step 3, first part as built (1.165.0): the worker's link.** `relay = true` in a node's node.toml, in
+place of `coordinator`, makes its worker reach the coordinator by `mulebox-link call`
+(worker/relay_link.py), with what pairing made in `~/.mulebox/far/`, apart from a dev machine's own
+pairing. An older mulebox refuses the setting, so it never takes such a node for a coordinator's.
+- It asks for work every 5 s, at once when what it runs changed, and sends a job's log every 2 s.
+- A job's snapshot comes beside the worker's loop: over a home line it can take longer than the
+  120 s lease, and the heartbeats of every job there must go on. A job cancelled meanwhile stops
+  its download. A snapshot cut off half way starts again from nothing, with the job
+  `interrupted`; one that resumes is left for when that is seen to matter.
+- It tends no GitHub runner: those are for nodes at home.
+- Left of step 3: the certificate renewed by itself, and `mulebox remote add-node`.
+
 **When the line drops**, the job goes on and the node reports as soon as it is back. Past the
 worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is
 never run twice by itself, as on any node.

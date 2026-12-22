@@ -20,6 +20,8 @@ class Ending:
         if job.handle is not None and self.executor.poll(job.handle) is None:
             job.controls.release(job, self.executor, self.docker)  # a paused job cannot stop
             self.executor.stop(job.handle)
+        if self.pace.far:
+            self.link.drop(job.job_id)
         job.duration_s = max(0.0, now - job.started_at)
         job.tailer.finish()
         exit_code = pull_failure.checked(outcome, exit_code, job.tailer)

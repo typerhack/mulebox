@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.165.0 - 2026-12-22 - minor
+- A worker can reach its coordinator through the relay (M27.11, step 3, first part; no command sets one up yet): `relay = true` in node.toml, worker/relay_link.py; it asks for work every 5 s and downloads a job's snapshot beside its loop, so heartbeats go on over a slow line
+- tests/coordinator/test_far_node_e2e.py: a node in another place through the real link, relay and gateway, from pairing to being revoked
+
 ## 1.164.1 - 2026-12-22 - patch
 - phases.md, design-system.md: the route picture with every machine on it (design-system/m27/route-map.html), a lines board picked, with beads as the fifth thing that moves by itself; M35, the dashboard's password from Settings, on the roadmap after M27.11
 

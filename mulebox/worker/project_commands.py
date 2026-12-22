@@ -60,7 +60,7 @@ def _local(node: NodeConfig) -> tuple[Any, Any]:
     from mulebox.coordinator.errors import BadRequest
     from mulebox.coordinator.node import open_local
 
-    if node.coordinator is not None:
+    if node.coordinator is not None or node.relay:
         raise BadRequest("run this on the coordinator's machine")
     return open_local(node)
 

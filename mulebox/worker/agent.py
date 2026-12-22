@@ -46,6 +46,7 @@ from mulebox.common.redact import StreamRedactor, secret_values
 from mulebox.worker.logtail import LogTailer
 from mulebox.worker.paths import NodePaths
 from mulebox.worker.ports import PortPool
+from mulebox.worker.relay_link import CLAIM_EVERY_S, LOG_EVERY_S, Pace
 
 LOG, POLL_S = get_logger("worker.agent"), 0.5
 FINISHING_POLL_S = 0.05  # an agent is waiting for this result, on nothing but this loop
@@ -61,6 +62,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                  supervisor: Any = None, docker: Docker | None = None,
                  live: live_config.LiveConfig | None = None) -> None:
         self.node, self.link, self.executor, self.paths = node, link, executor, paths
+        self.pace = Pace(link)  # a node in another place asks less often (relay_link.py)
         self.live = live  # node.toml followed while running (live_config.py), or None
         self.clock = clock
         self.supervisor = supervisor  # runners.supervise.Supervisor, or None
@@ -143,7 +145,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
             except LinkError:
                 pass
         if self._online(now) and not self._housekeeping(now) and (
-                self._free_slots() > 0 or self._place_free()):
+                self._free_slots() > 0 or self._place_free()) and self.pace.due(
+                "claim", now, CLAIM_EVERY_S, (len(self.active), len(self.finishing))):
             self._claim(now)
 
     def _settings(self, reply: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -213,7 +216,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         except MuleboxError as exc:
             self._not_started(job, exc, now)
             return
-        if not gaps and not job.unkept:
+        ahead = self.link.ahead if self.pace.far else None  # a slow line: beside the loop
+        if not gaps and not job.unkept and ahead is None:
             job.launch(now)
             return
         if gaps:
@@ -223,7 +227,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                         "after it\n")
         job.install = background.start_thread(lambda: (
             self._clean_all_kept(job.unkept),
-            gaps and toolchains.install_missing(self.paths, gaps, self.install_toolchain)))
+            gaps and toolchains.install_missing(self.paths, gaps, self.install_toolchain),
+            ahead and ahead(job_id)))
 
     def _launch(self, job: ActiveJob, claim: dict[str, Any], log_path: Path, now: float) -> None:
         try:
@@ -250,7 +255,10 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
     def _after_install(self, job: ActiveJob, now: float) -> None:
         task, job.install = job.install, None
         self._released(job.unkept)
-        if task.error is not None:
+        if isinstance(task.error, LinkError):
+            LOG.error("job %s: %s", job.job_id, task.error)
+            self._end(job, Outcome.INTERRUPTED, None, now)
+        elif task.error is not None:
             self._not_started(job, task.error, now)
         else:
             job.steps.begin(PREPARE, now)
@@ -260,7 +268,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self.meter.update(now)
         job.meter.update(now, job.steps.stage)
         job.last_output = now if job.tailer.read_new() else job.last_output
-        if self._online(now):
+        if self._online(now) and self.pace.due(f"log {job.job_id}", now, LOG_EVERY_S):
             try:
                 job.tailer.send(self._sender(now))
             except LinkError:
