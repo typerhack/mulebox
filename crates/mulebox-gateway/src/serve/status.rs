@@ -34,6 +34,7 @@ pub fn write(shared: &Shared, running: bool) {
         "version": mulebox_common::VERSION,
         "at": shared.now(),
         "away": snap.away_on,
+        "nodes": snap.nodes_on,
         "relay": snap.relay.as_ref().map(|r| r.url.clone()),
         "connected": link.connected_since.is_some(),
         "connected_since": link.connected_since,

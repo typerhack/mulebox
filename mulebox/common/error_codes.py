@@ -288,6 +288,12 @@ _ALL = (
     Code("remote.away_off", UNREACHABLE, "away mode is off, so the node holds no connection to "
          "the relay", "ask your user: away mode is turned on at home (`mulebox remote-gateway "
          "away on` on the node)"),
+    Code("remote.nodes_off", UNREACHABLE, "nodes in other places are switched off on the "
+         "coordinator's node, so the gateway lets none in", "for the owner: switch them on at "
+         "home, with a code from the authenticator app"),
+    Code("remote.node_name", REFUSED, "a node at home and a node in another place cannot have "
+         "one name, as jobs belong to a node by its name", "for the owner: revoke it (`mulebox "
+         "remote revoke <name>`) and add it again under another name"),
     Code("remote.session_ended", UNREACHABLE, "the session reached its longest time (24 hours)",
          "run the command again: it opens a new session"),
     Code("remote.session", UNREACHABLE, "the session with the node broke: its inner TLS failed or "

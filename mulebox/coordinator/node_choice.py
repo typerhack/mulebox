@@ -25,7 +25,7 @@ from typing import Any
 
 from mulebox.common import node_settings as ns
 from mulebox.coordinator import store as st
-from mulebox.coordinator import health, workers
+from mulebox.coordinator import far_nodes, health, workers
 from mulebox.coordinator.store import ACTIVE_STATES
 
 GRACE_S = 30.0  # left to a better-ranked node at most this long
@@ -52,15 +52,16 @@ class Choice:
 def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None,
          free: int) -> Choice:
     """The nodes that could take a job now: online, not paused, running no boosted job, with
-    a free slot; `priority` as this node's claim says it, else as stored."""
+    a free slot, and at home (no job is left to a node in another place); `priority` as this node's claim says it, else as stored."""
     rows = workers.listing(conn)
     if priority is None:
         priority = next(((r.get("settings") or {}).get("priority") for r in rows
                          if r["worker"] == worker), None)
     mine = ns.rank(priority)
     choice = Choice(worker, free)
+    far = far_nodes.allowed(conn)
     for row in rows:
-        if (row["worker"] == worker or not workers.is_online(row, now) or row.get("draining")
+        if (row["worker"] == worker or row["worker"] in far or not workers.is_online(row, now) or row.get("draining")
                 or workers.is_dev(row) or health.resting(row)):
             continue
         held, boosted = conn.execute(

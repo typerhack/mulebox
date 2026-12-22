@@ -12,8 +12,9 @@ use mulebox_relay::wire::DeviceToken;
 use tokio::sync::watch;
 
 use crate::away::{self, Away};
-use crate::devices::{self, Device, Devices, State};
+use crate::devices::{self, Device, Devices, Role, State};
 use crate::limits::{self, Limits};
+use crate::nodes;
 use crate::relay_link::{self, RelayConfig};
 use crate::store::peek_json;
 use crate::{Error, Now, Settings};
@@ -26,6 +27,8 @@ pub struct Snapshot {
     pub limits: Limits,
     /// Worked out at the time it was read: whether away mode is on, and the keys trusted then.
     pub away_on: bool,
+    /// Whether the nodes' switch is on (nodes.rs).
+    pub nodes_on: bool,
     pub trusted: BTreeSet<String>,
     /// Why the store did not read, if it did not: the service then holds no connection.
     pub broken: Option<String>,
@@ -48,12 +51,12 @@ impl Snapshot {
         let devices: Devices = peek_json(dir, devices::FILE)?.unwrap_or_default();
         let away = away::peek(dir)?;
         let trusted = devices
-            .devices
-            .iter()
+            .all()
             .filter(|d| d.state(now, settings) == State::Trusted)
             .map(|d| d.fingerprint.clone())
             .collect();
         Ok(Self {
+            nodes_on: nodes::peek(dir)?,
             away_on: away.as_ref().is_some_and(|a| a.on(now)),
             away,
             relay: peek_json(dir, relay_link::FILE)?,
@@ -67,7 +70,25 @@ impl Snapshot {
     /// Whether the service should hold a connection to the relay.
     #[must_use]
     pub fn dial(&self) -> bool {
-        self.away_on && self.relay.is_some() && self.broken.is_none()
+        (self.away_on || self.nodes_on) && self.relay.is_some() && self.broken.is_none()
+    }
+
+    /// Whether the switch of `role` is on: away mode for dev machines, the nodes' for nodes.
+    ///
+    /// # Errors
+    /// `remote.away_off` or `remote.nodes_off`.
+    pub fn lets_in(&self, role: Role) -> Result<(), Error> {
+        match role {
+            Role::Device if !self.away_on => Err(Error::refused(
+                "remote.away_off",
+                "away mode is off on the node",
+            )),
+            Role::Node if !self.nodes_on => Err(Error::refused(
+                "remote.nodes_off",
+                "nodes in other places are switched off on the coordinator's node",
+            )),
+            _ => Ok(()),
+        }
     }
 
     /// The device of `fingerprint`, if it is trusted now; else the refusal, by its code.
@@ -77,10 +98,7 @@ impl Snapshot {
     pub fn check(&self, fingerprint: &str) -> Result<&Device, Error> {
         let device = self
             .devices
-            .devices
-            .iter()
-            .rev()
-            .find(|d| d.fingerprint == fingerprint)
+            .by_fingerprint(fingerprint)
             .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
         if self.trusted.contains(fingerprint) {
             Ok(device)
@@ -97,13 +115,13 @@ impl Snapshot {
         }
     }
 
-    /// The device tokens the relay is to admit: those of trusted devices, named by the device.
+    /// The device tokens the relay is to admit: those of trusted devices and nodes whose switch is
+    /// on, named by the device.
     #[must_use]
     pub fn tokens(&self) -> Vec<DeviceToken> {
         self.devices
-            .devices
-            .iter()
-            .filter(|d| self.trusted.contains(&d.fingerprint))
+            .all()
+            .filter(|d| self.trusted.contains(&d.fingerprint) && self.lets_in(d.role).is_ok())
             .filter_map(|d| {
                 d.relay_hash.as_ref().map(|hash| DeviceToken {
                     id: d.name.clone(),

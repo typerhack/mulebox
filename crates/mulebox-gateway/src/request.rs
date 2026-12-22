@@ -9,6 +9,7 @@
 //! {"command": "away_on", "by": "...", "seconds": 43200, "code": "123456"}   (M27.6; `mulebox away` is M27.9)
 //! {"command": "away_off", "by": "..."}
 //! {"command": "away_status"}
+//! {"command": "nodes_on", "by": "...", "code": "123456"}   (M27.11; `nodes_off`, `nodes_status` take none)
 //! {"command": "audit", "limit": 100, "before": 1767000000}   (both logs, newest first; M27.10)
 //! {"command": "limits", "by": "...", "set": {"uploads": 2, ...}, "code": ...}   (`set` left out: read them)
 //! {"command": "relay_forget", "by": "..."}
@@ -17,7 +18,7 @@
 //! {"command": "confirm", "by": "...", "what": "boost of job j-1", "asker": "device ...", "code": ...}   (M16.13)
 //! ```
 //!
-//! What raises exposure (`away_on`, a `limits` change that raises any limit, a `projects` list
+//! What raises exposure (`away_on`, `nodes_on`, a `limits` change that raises any limit, a `projects` list
 //! that adds one) needs the owner's 2FA code in `code` (exposure.rs): the node's user, jobs
 //! included, may send any request through sudo, so only what lowers exposure passes without one.
 //!
@@ -33,7 +34,7 @@ use serde_json::{Value, json};
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
-use crate::{admin, audit_read, away, exposure, limits, projects, relay_link};
+use crate::{admin, audit_read, away, exposure, limits, nodes, projects, relay_link};
 
 /// Requests are small; anything longer is refused before it is parsed.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -53,6 +54,12 @@ struct Named {
 #[derive(Deserialize)]
 struct AwayOn {
     seconds: Option<i64>,
+    #[serde(default)]
+    code: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct CodeAsk {
     #[serde(default)]
     code: Option<String>,
 }
@@ -161,6 +168,14 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
             )?;
             away::on(store, ask.seconds, &by, now)
         }
+        "nodes_on" => {
+            let ask = parse::<CodeAsk>(line)?;
+            let what = "letting in nodes in other places";
+            exposure::require_code(store, ask.code.as_deref(), what, &by, now, s)?;
+            nodes::on(store, &by, now)
+        }
+        "nodes_off" => nodes::off(store, &by, now),
+        "nodes_status" => nodes::status(store),
         "away_off" => away::off(store, &by, now),
         "away_status" => away::status(store, now),
         "audit" => {

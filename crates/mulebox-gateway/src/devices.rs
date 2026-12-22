@@ -2,6 +2,10 @@
 //! revoked ones kept so their jobs keep a name. A device stays trusted while it is used: its
 //! trust ends 30 days after it was last used or 90 days after it was paired, whichever is first,
 //! and then it is paired again at home.
+//!
+//! The owner's own nodes in other places (design.md, Nodes in other places) are in the same file
+//! under a key of their own, `nodes`: a gateway from before them reads `devices` alone, so one put
+//! back by a failed upgrade knows no such key and refuses it, never taking a node for a device.
 
 use serde::{Deserialize, Serialize};
 
@@ -21,9 +25,32 @@ pub fn valid_name(name: &str) -> bool {
         && !name.starts_with(['.', '-'])
 }
 
+/// What a paired key is: it decides what it may ask (allow.rs) and which switch lets it in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role {
+    /// A dev machine away from home, let in by away mode.
+    #[default]
+    Device,
+    /// A node of the owner's in another place, let in by the nodes' switch (nodes.rs).
+    Node,
+}
+
+impl Role {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Device => "device",
+            Self::Node => "node",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
     pub name: String,
+    #[serde(default)]
+    pub role: Role,
     /// `sha256:<hex>` of the device key's public key info.
     pub fingerprint: String,
     pub algorithm: String,
@@ -101,27 +128,48 @@ impl Device {
 #[derive(Default, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Devices {
     pub devices: Vec<Device>,
+    #[serde(default)]
+    pub nodes: Vec<Device>,
 }
 
 impl Devices {
-    /// The device that is not revoked under `name`.
+    /// Every paired key, devices then nodes, each list oldest first.
+    pub fn all(&self) -> impl DoubleEndedIterator<Item = &Device> {
+        self.devices.iter().chain(&self.nodes)
+    }
+
+    fn all_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut Device> {
+        self.devices.iter_mut().chain(&mut self.nodes)
+    }
+
+    /// The device or node that is not revoked under `name`: a name is one of them, never both.
     #[must_use]
     pub fn live(&self, name: &str) -> Option<&Device> {
-        self.devices
-            .iter()
+        self.all()
             .find(|d| d.name == name && d.revoked_at.is_none())
     }
 
-    #[must_use]
-    pub fn by_fingerprint(&self, fingerprint: &str) -> Option<&Device> {
-        self.devices.iter().find(|d| d.fingerprint == fingerprint)
+    pub fn live_mut(&mut self, name: &str) -> Option<&mut Device> {
+        self.all_mut()
+            .find(|d| d.name == name && d.revoked_at.is_none())
     }
 
-    /// Adds a newly paired device. One by that name already there is revoked first, as pairing
-    /// again replaces it.
+    /// The pairing a key stands for: the one not revoked, else its newest.
+    #[must_use]
+    pub fn by_fingerprint(&self, fingerprint: &str) -> Option<&Device> {
+        self.all()
+            .filter(|d| d.fingerprint == fingerprint)
+            .max_by_key(|d| (d.revoked_at.is_none(), d.paired_at))
+    }
+
+    /// Adds a newly paired device or node. One by that name already there is revoked first, as
+    /// pairing again replaces it.
     pub fn add(&mut self, device: Device, now: Now) {
         self.revoke_where(&device.name, now, "paired again");
-        self.devices.push(device);
+        match device.role {
+            Role::Device => self.devices.push(device),
+            Role::Node => self.nodes.push(device),
+        }
     }
 
     /// Revokes the live device `name`; the revoked device, or None when there was none.
@@ -130,10 +178,7 @@ impl Devices {
     }
 
     fn revoke_where(&mut self, name: &str, now: Now, why: &str) -> Option<Device> {
-        let device = self
-            .devices
-            .iter_mut()
-            .find(|d| d.name == name && d.revoked_at.is_none())?;
+        let device = self.live_mut(name)?;
         device.revoked_at = Some(now);
         device.revoked_why = Some(why.to_owned());
         Some(device.clone())
@@ -151,10 +196,9 @@ impl Devices {
         settings: &Settings,
     ) -> Result<&Device, Error> {
         let device = self
-            .devices
-            .iter_mut()
-            .rev() // the newest pairing of a key first
-            .find(|d| d.fingerprint == fingerprint)
+            .all_mut()
+            .filter(|d| d.fingerprint == fingerprint)
+            .max_by_key(|d| (d.revoked_at.is_none(), d.paired_at)) // as `by_fingerprint`
             .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
         match device.state(now, settings) {
             State::Revoked => Err(Error::refused(

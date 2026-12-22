@@ -1,6 +1,6 @@
 //! A device's trust: 30 days unused or 90 days in all, revocation, and what the gateway admits.
 
-use mulebox_gateway::devices::{Device, Devices, State, valid_name};
+use mulebox_gateway::devices::{Device, Devices, Role, State, valid_name};
 use mulebox_gateway::{DAY, Error};
 
 mod common;
@@ -9,6 +9,7 @@ use common::{T0, settings};
 fn device(name: &str, fingerprint: &str, paired_at: i64) -> Device {
     Device {
         name: name.into(),
+        role: Role::Device,
         fingerprint: fingerprint.into(),
         algorithm: "ed25519".into(),
         projects: vec![],

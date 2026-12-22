@@ -526,7 +526,8 @@ from the skill alone.
       Design note 2026-12-22 (1.162.11): design.md, Nodes in other places, with the owner's
       choices: projects picked per node, a switch of its own apart from away mode, a job only that
       node can run goes at once and one home could run only when home cannot start it within 5
-      minutes, home's secrets never sent. Six steps there. Open: all of them.
+      minutes, home's secrets never sent. Six steps there. Step 1 built 2026-12-22 (1.163.0), with
+      tests: the role, its certificate, its projects and the gateway's switch. Open: steps 2 to 6.
       The rule is only the default (the owner, 2026-12-22): an agent sees every node measured
       against its job (`mulebox nodes`) and may choose one for its own jobs, with its reason kept.
       Done when, also: from the skill alone an agent picks the stand-in node for a stated reason.

@@ -11,7 +11,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common import disk, systems
-from mulebox.coordinator import health, internet
+from mulebox.coordinator import far_nodes, health, internet
 
 OFFLINE_AFTER_S = 15.0  # workers poll every 1 s, or heartbeat every 3 s while busy
 
@@ -76,8 +76,11 @@ def is_online(worker: dict[str, Any], now: float) -> bool:
 
 def cluster_limit(conn: sqlite3.Connection, now: float, at_least: int) -> int:
     """Jobs the whole cluster may hold at once: the slots of every online worker, as they last
-    reported them, and never fewer than `at_least` (the coordinator machine's own `slots`)."""
-    reported = sum(w["slots"] for w in listing(conn) if w["slots"] and is_online(w, now))
+    reported them, and never fewer than `at_least` (the coordinator machine's own `slots`). Nodes
+    in other places are counted by themselves (far_nodes.py)."""
+    far = far_nodes.allowed(conn)
+    reported = sum(w["slots"] for w in listing(conn) if w["slots"] and is_online(w, now)
+                   and w["worker"] not in far)
     return max(at_least, reported)
 
 
@@ -181,3 +184,4 @@ def set_draining(conn: sqlite3.Connection, worker: str, on: bool) -> bool:
 
 def forget(conn: sqlite3.Connection, worker: str) -> None:
     conn.execute("DELETE FROM workers WHERE worker = ?", (worker,))
+    far_nodes.forget(conn, worker)

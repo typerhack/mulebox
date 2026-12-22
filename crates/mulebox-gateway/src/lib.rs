@@ -20,6 +20,7 @@ pub mod devices;
 pub mod error;
 pub mod exposure;
 pub mod limits;
+pub mod nodes;
 pub mod pairing;
 pub mod projects;
 pub mod relay_link;

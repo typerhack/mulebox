@@ -57,7 +57,10 @@ pub async fn accept(
             Err(e) => return refused(None, &e.to_string()),
         };
     let snap = shared.snapshot.borrow().clone();
-    let device = match snap.check(&fingerprint) {
+    let checked = snap
+        .check(&fingerprint)
+        .and_then(|d| snap.lets_in(d.role).map(|()| d));
+    let device = match checked {
         Ok(d) if d.name == label => d.clone(),
         Ok(d) => {
             let why = format!("the relay named {label}, the certificate {}", d.name);

@@ -49,12 +49,16 @@ def keeps(conn: sqlite3.Connection) -> list[dict[str, Any]]:
              "since": row["created_at"]} for row in rows]
 
 
-def reply_fields(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
+def reply_fields(conn: sqlite3.Connection, now: float,
+                 only: frozenset[str] | None = None) -> dict[str, Any]:
     """What every claim's and heartbeat's reply carries for the worker's sweep: the keep marks
-    and the branches no dev machine has any more (branch_lists.py)."""
-    return {"storage_keeps": [{"project": k["project"], "branch": k["branch"]}
-                              for k in keeps(conn)],
-            "storage_gone": branch_lists.gone(conn, now)}
+    and the branches no dev machine has any more (branch_lists.py); of the projects in `only`,
+    for a node in another place."""
+    def told(rows: Any) -> list[dict[str, Any]]:
+        return [row for row in rows if only is None or row["project"] in only]
+    return {"storage_keeps": told({"project": k["project"], "branch": k["branch"]}
+                                  for k in keeps(conn)),
+            "storage_gone": told(branch_lists.gone(conn, now))}
 
 
 def _names(conn: sqlite3.Connection, nodes: list[dict[str, Any]]) -> dict[str, dict[str, str]]:

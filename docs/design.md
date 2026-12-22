@@ -4007,7 +4007,7 @@ role has a default-deny list:
 | Role | May | May not |
 | --- | --- | --- |
 | Remote device | `submit`, the upload plan, upload and delta, `status`, `watch`, `logs` and `job_ok` of its projects' jobs, `cancel` of the jobs it sent (since M16.13), `take`, `group`, downloading the files kept by jobs it sent (not those of the owner's other devices, so a device stolen reads only its own; since 1.77.4), and reading `queue`, `history`, `projects`, `machines`, `stats`, `usage`, `storage` (filtered to its projects); `storage ask` | anything that changes a node or the line for others: `machine`, `drain`, `node_settings`, `queue_rules`, `project_order`, `project_pause`, `job_control`, `hold`, `upgrade`, `storage_keep`, answering asks, `reach`, the runner messages, setup and upgrades, a shell |
-| Remote worker (M27.11) | today's worker list, bound to itself: claims as itself, downloads and reports only for jobs it claimed | anything else |
+| Node in another place (`far-worker`, M27.11, since 1.163.0) | the worker messages about jobs (`claim`, `heartbeat`, `job_update`, `log_chunk`, `steps`, `result`, `taken`, `order_done`, `retire` with `current`), as itself, given only jobs of its projects; downloads and kept files only of jobs it claimed | anything else: the runner messages, `queue`, `passed`, `upgrade`, a home node's name |
 | LAN device key (M27.12) | the table in A key of mulebox's own: jobs, reads, the line's and the projects' controls, holds, asking for space | the owner's requests, a worker's, a shell, any port but the dashboard's |
 | LAN (the user's own SSH login) | everything | nothing: the owner |
 
@@ -4893,6 +4893,36 @@ to pair it again every 90 days: its certificate is renewed for the same key, and
 the local one and ssh: `mulebox-link`, which holds the session, as the dev machine's does. Asking
 for work twice a second is for the LAN: a far node asks every 5 s, at once after a job ends.
 Snapshots, kept files and logs use the resumable streams there are (M27.7).
+
+**Step 1 as built (1.163.0): who a far node is, in the gateway and the coordinator.** Not usable
+yet: nothing pairs one or sends its requests until step 3.
+- The gateway pairs a key as a `device` or a `node` (`role` in `pair_begin`, said back in the
+  reply, so who adds a node stops when an older gateway ignored it), with a certificate of the
+  node's kind. Nodes are kept in devices.json under a key of their own, `nodes`: a gateway from
+  before them, put back by a failed upgrade, reads `devices` alone and refuses the key. One that
+  then writes the file drops them, and they are added again.
+- The switch is `nodes.json` (`nodes_on` with a code, `nodes_off`, `nodes_status`; nodes.rs). The
+  gateway holds its line to the relay while away mode or the switch is on, lists to the relay only
+  the tokens of those let in now, and ends a session when its own switch goes off
+  (`remote.nodes_off`).
+- Its requests reach the coordinator's entry as version 2 of the header with `role: node`; an
+  older entry reads version 1 alone and refuses them, where it would else see a device.
+- The coordinator knows a far node only from that (coordinator/far_nodes.py), never from what it
+  says. A name is a home node's or a far one's, never both (`remote.node_name`), as a job belongs
+  to its worker by name. It may act on a job it claimed, not on one only pinned to it.
+- What a far node says of itself is taken for its own work only, as a broken-into one says what it
+  likes (a review by Fable before it shipped): its slots and jobs are left out of the home nodes'
+  limit, it claims no more jobs than its slots (64 at most), no home node leaves a job to it, what
+  it offers lets in only jobs of its projects, a job's log is held to 512 MiB, and it hears of
+  the keep marks, branches and orders of its own projects alone.
+- A job a far node claimed is marked for good (`far_jobs`), so it stays so when the node is
+  removed: its pass is left out of `mulebox passed`, and no run at home is held to its count of
+  tests. A failure there still counts as a doubt. `mulebox check` does give its result back for
+  the same files, as it is the result the owner was already given.
+- Left as they are: its step times count in a job's usual length; and after an upgrade that went
+  back, an older coordinator counts its passes of the last 24 hours, and an older gateway that
+  finishes a pairing begun as a node signs a device, so step 3 checks the role in the last reply
+  too and revokes the key when it is not `node`.
 
 **When the line drops**, the job goes on and the node reports as soon as it is back. Past the
 worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is

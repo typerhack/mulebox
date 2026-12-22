@@ -2,13 +2,13 @@
 //! `begin` takes the device's public key, `finish` the app's code, and signs its certificate. The
 //! root and 2FA secret are `init`'s (setup.rs), the first pairing's only when trying it out.
 
-use mulebox_tls::{Algorithm, MAX_LEAF_DAYS, PublicKey, Role};
+use mulebox_tls::{Algorithm, MAX_LEAF_DAYS, PublicKey, Role as CertRole};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::authority::{self, Authority};
-use crate::devices::{self, Device, Devices};
+use crate::devices::{self, Device, Devices, Role};
 use crate::relay_link::{self, RelayConfig};
 use crate::store::Store;
 use crate::two_factor::{self, Outcome, TwoFactor};
@@ -28,6 +28,10 @@ pub struct Begin {
     pub public_key: String,
     #[serde(default)]
     pub projects: Vec<String>,
+    /// A dev machine, or a node in another place. The reply says it back: a gateway from before
+    /// nodes ignores it, so who pairs a node goes on only when the reply says `node`.
+    #[serde(default)]
+    pub role: Role,
     /// How the authenticator app names the entry: the node, as the dev machine calls it.
     #[serde(default)]
     pub label: String,
@@ -50,6 +54,8 @@ struct Pending {
     public_key: String,
     fingerprint: String,
     projects: Vec<String>,
+    #[serde(default)]
+    role: Role,
     by: String,
     expires_at: Now,
     setup: bool,
@@ -107,6 +113,14 @@ pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Res
     let fingerprint = key.fingerprint();
     let projects = checked_projects(ask.projects)?;
     let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
+    if let Some(other) = table.live(&ask.name)
+        && other.role != ask.role
+    {
+        return Err(refused(
+            "remote.device_invalid",
+            format!("{} is paired already, as a {}", ask.name, other.role.name()),
+        ));
+    }
     if let Some(other) = table.by_fingerprint(&fingerprint.text())
         && other.name != ask.name
         && other.revoked_at.is_none()
@@ -133,6 +147,7 @@ pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Res
     let authority: Authority = authority::load_or_make(store, now, by)?;
     let mut reply = json!({
         "device": ask.name,
+        "role": ask.role.name(),
         "fingerprint": fingerprint.text(),
         "short": fingerprint.short(),
         "gateway_pin": authority.gateway_pin.text(),
@@ -158,6 +173,7 @@ pub fn begin(store: &Store, ask: Begin, by: &str, now: Now, s: &Settings) -> Res
         public_key: ask.public_key,
         fingerprint: fingerprint.text(),
         projects,
+        role: ask.role,
         by: by.to_owned(),
         expires_at: now + s.pairing_minutes * 60,
         setup,
@@ -211,15 +227,19 @@ pub fn finish(
     let days = u32::try_from(s.total_days)
         .unwrap_or(MAX_LEAF_DAYS)
         .min(MAX_LEAF_DAYS);
-    let cert =
-        authority
-            .root
-            .issue(Role::Device, &pending.name, &key, days, authority::at(now)?)?;
+    let kind = match pending.role {
+        Role::Device => CertRole::Device,
+        Role::Node => CertRole::Node,
+    };
+    let cert = authority
+        .root
+        .issue(kind, &pending.name, &key, days, authority::at(now)?)?;
     // Its relay token, made now and shown only in this reply; the store keeps its hash.
     let (relay_token, relay_hash) = relay_link::device_token();
     let relay: Option<RelayConfig> = store.read_json(relay_link::FILE)?;
     let device = Device {
         name: pending.name,
+        role: pending.role,
         fingerprint: pending.fingerprint,
         algorithm: pending.algorithm,
         projects: pending.projects,
@@ -247,6 +267,7 @@ pub fn finish(
     store.remove(PENDING)?;
     Ok(json!({
         "device": device.name,
+        "role": device.role.name(),
         "fingerprint": device.fingerprint,
         "certificate": authority::pem("CERTIFICATE", &cert),
         "root_certificate": authority.root.cert_pem(),

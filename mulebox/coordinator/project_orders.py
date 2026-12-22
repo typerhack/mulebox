@@ -29,7 +29,7 @@ from typing import Any
 
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import holds, projects, retire_cleanup, workers
+from mulebox.coordinator import far_nodes, holds, projects, retire_cleanup, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -65,7 +65,8 @@ def control(req: Request) -> Message:
         if body["action"] == "clean":
             body["used"] = {project: {branch or "": when for branch, when in seen.items()}
                             for project, seen in projects.branches(conn).items()}
-        rows = workers.listing(conn)
+        # a node in another place: only orders for a project it may run
+        rows = far_nodes.for_project(conn, workers.listing(conn), body.get("project"))
         online = [w["worker"] for w in rows if workers.is_online(w, req.now)
                   and body.get("node") in (None, w["worker"])]
         if body.get("node") and not online:

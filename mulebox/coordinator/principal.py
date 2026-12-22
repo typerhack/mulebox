@@ -22,6 +22,11 @@ from how it reached the node, never from what its message says:
   are counted against the gateway's limit. Its jobs run isolated and walled off from the home
   network, and an Apple or compose job is refused (away_jobs.py). The gateway checks the same list first
   (crates/mulebox-gateway, allow.rs).
+- `far-worker`: a node of the owner's in another place, through the gateway and the remote entry
+  (M27.11), named from its certificate, with the projects the owner lets it run. A worker's
+  messages about jobs, as itself, on jobs it claimed: none of the GitHub runners', no upgrade, and
+  no word on whether files passed. A claim gives it only jobs of its projects (queue.py), and its
+  name is never a home node's (far_nodes.py).
 
 Every list denies what it does not name. design.md, A key of mulebox's own, has the table.
 """
@@ -32,13 +37,14 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import away_jobs
+from mulebox.coordinator import away_jobs, far_nodes
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.worker_keys import WORKER_MESSAGES
 
 OWNER_ROLE, WORKER_ROLE, DEVICE_ROLE = "owner", "worker", "device"
 LAN_DEVICE_ROLE = "lan-device"
+FAR_WORKER_ROLE = "far-worker"
 
 DEVICE_MESSAGES = frozenset({
     MessageType.SUBMIT, MessageType.STATUS, MessageType.WATCH, MessageType.LOGS,
@@ -56,22 +62,29 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEV
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.RETIRE, MessageType.MIRRORS,
 })
+# A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).
+FAR_WORKER_MESSAGES = frozenset({
+    MessageType.CLAIM, MessageType.JOB_UPDATE, MessageType.LOG_CHUNK, MessageType.STEPS,
+    MessageType.RESULT, MessageType.HEARTBEAT, MessageType.TAKEN, MessageType.ORDER_DONE,
+    MessageType.RETIRE,
+})
 # Messages a role may send with only some actions; any other action is refused.
 _ACTIONS = {
     (DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),  # never answer an ask
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
     (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
+    (FAR_WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
 }
 _DEFAULT_ACTION = {MessageType.ASKS: "read"}
 _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,
-                  LAN_DEVICE_ROLE: LAN_DEVICE_MESSAGES}
+                  LAN_DEVICE_ROLE: LAN_DEVICE_MESSAGES, FAR_WORKER_ROLE: FAR_WORKER_MESSAGES}
 # What a lan device reads of a node's settings: the node's name only, no change.
 _SETTINGS_READ = frozenset({"worker", "dev_machine"})
 _REFUSED_CODES = {WORKER_ROLE: "worker.key_refused", LAN_DEVICE_ROLE: "device.key_refused",
-                  DEVICE_ROLE: "remote.not_allowed"}
+                  DEVICE_ROLE: "remote.not_allowed", FAR_WORKER_ROLE: "remote.not_allowed"}
 # Jobs a device's message is about, by the body's `job_id`.
 _DEVICE_JOB_MESSAGES = frozenset({
     MessageType.STATUS, MessageType.WATCH, MessageType.LOGS, MessageType.CANCEL,
@@ -89,7 +102,7 @@ _ABOUT_A_JOB = frozenset({
 class Principal:
     role: str
     name: str | None = None
-    projects: frozenset[str] | None = None  # a device from away: the projects it may use
+    projects: frozenset[str] | None = None  # a device from away, a far node: its projects
     max_queued: int | None = None  # ... and how many of its jobs may wait in line
     compose: frozenset[str] = frozenset()  # ... and whose compose jobs it may send (M27.8)
     key: str | None = None  # a device's key or certificate fingerprint, where it is known
@@ -115,6 +128,10 @@ def lan_device(name: str, key: str | None = None) -> Principal:
 def device(name: str, projects: frozenset[str], max_queued: int,
            compose: frozenset[str] = frozenset(), key: str | None = None) -> Principal:
     return Principal(DEVICE_ROLE, name, projects, max_queued, compose, key)
+
+
+def far_worker(name: str, projects: frozenset[str], key: str | None = None) -> Principal:
+    return Principal(FAR_WORKER_ROLE, name, projects, key=key)
 
 
 # Said in replies by a coordinator that holds dev machine keys to the owner's rules (M16.13).
@@ -175,7 +192,7 @@ def check(store: Store, principal: Principal, msg: Message) -> None:
         action = msg.body.get("action", _DEFAULT_ACTION.get(msg.type))
         if action not in actions:
             raise refused(principal, f"send {msg.type} with action {action!r}")
-    if principal.role == WORKER_ROLE:
+    if principal.role in (WORKER_ROLE, FAR_WORKER_ROLE):
         _as_itself(store, principal, msg)
     elif principal.role == LAN_DEVICE_ROLE:
         _as_a_device(principal, msg)
@@ -248,6 +265,16 @@ def _as_itself(store: Store, principal: Principal, msg: Message) -> None:
     said = msg.body.get("worker")
     if said is not None and said != principal.name:
         raise refused(principal, f"speak for worker {said!r}")
+    if principal.role == FAR_WORKER_ROLE:
+        with store.read() as conn:
+            far_nodes.refuse_home_name(conn, principal.name or "")
+        if msg.type is MessageType.HEARTBEAT and msg.body.get("lease") != "worker":
+            raise refused(principal, "send a dev machine's heartbeat")
+    elif msg.type is MessageType.CLAIM:
+        with store.read() as conn:
+            if far_nodes.is_far(conn, principal.name or ""):
+                raise BadRequest(f"a node in another place is called {principal.name} already",
+                                 error_code="remote.node_name")
     if msg.type is MessageType.UPGRADE and msg.body.get("action") == "release":
         raise refused(principal, "ask for an upgrade to a release")  # the owner's (M27.20)
     if msg.type in _ABOUT_A_JOB or msg.type is MessageType.UPGRADE:
@@ -266,7 +293,7 @@ def holder(job: dict[str, Any]) -> str | None:
 
 
 def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool = False,
-              fetching: bool = False) -> None:
+              fetching: bool = False, snapshot: bool = False) -> None:
     """Raise unless a worker `principal` holds the job, or a lan device sent it, or it is of a
     device's projects (and, `sending` its files or `fetching` the files it kept, the device sent
     it: a device stolen cannot read what jobs of the owner's other devices kept). The owner
@@ -289,6 +316,16 @@ def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool 
         if (sending or fetching) and job["client"] != principal.name:
             what = "send the files of" if sending else "fetch the files kept by"
             raise refused(principal, f"{what} job {job_id}, which another dev machine sent")
+    elif principal.role == FAR_WORKER_ROLE:
+        # Only a job it claimed: one pinned to it and still in line may be of a project it is
+        # not allowed. And never a home node's job, were it paired under that node's name.
+        with store.read() as conn:
+            far_nodes.refuse_home_name(conn, principal.name or "")
+        if job["worker"] != principal.name:
+            raise refused(principal, f"act on job {job_id}, which it did not claim")
+        if snapshot and job["project"] not in (principal.projects or ()):  # taken off since
+            raise refused(principal, f"have the files of project {job['project']!r}",
+                          "remote.project_not_allowed")
     elif principal.role != WORKER_ROLE or holder(dict(job)) != principal.name:
         raise refused(principal, f"act on job {job_id}, which it does not hold")
 

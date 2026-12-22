@@ -19,7 +19,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
-from mulebox.coordinator import gate_mode, reuse
+from mulebox.coordinator import far_nodes, gate_mode, reuse
 from mulebox.coordinator.gate_answers import asker, record
 from mulebox.coordinator.principal import WORKER_ROLE
 from mulebox.coordinator import store as st
@@ -73,6 +73,8 @@ def answer(conn: sqlite3.Connection, fields: dict[str, Any], now: float) -> dict
                     "job_id": job["job_id"]}
         if job["outcome"] != Outcome.PASSED:
             continue  # cancelled, stopped: no verdict
+        if far_nodes.ran_far(conn, job["job_id"]):
+            continue  # a node in another place, broken into, can make a pass up (M27.11)
         why = unverified(job)
         if why is not None:
             return {"passed": False, "why": f"the latest pass of these files does not count: "

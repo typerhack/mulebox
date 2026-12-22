@@ -1,4 +1,4 @@
-//! Which projects a device may use from away, picked by the owner (design.md, Decided, 3; M27.14).
+//! Which projects a device may use from away, or a node in another place may run, picked by the owner (design.md, Decided, 3; M27.14).
 //! At home the owner reads and sets a device's list (`projects`); adding any project raises
 //! exposure, so it takes the owner's 2FA code, and taking projects off takes none. From away, a
 //! submit of a project not on the list is refused with `remote.code_needed`, and the same submit
@@ -7,7 +7,7 @@
 use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
-use crate::devices::{self, Devices};
+use crate::devices::{self, Devices, Role};
 use crate::store::Store;
 use crate::{Error, Now, Settings, exposure, pairing};
 
@@ -36,21 +36,20 @@ pub fn set_compose(
     wanted.sort();
     wanted.dedup();
     let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
-    let had = table
-        .live(name)
-        .ok_or_else(|| not_paired(name))?
-        .compose
-        .clone();
+    let found = table.live(name).ok_or_else(|| not_paired(name))?;
+    if found.role != Role::Device {
+        return Err(Error::refused(
+            "remote.request_invalid",
+            format!("{name} is a node: compose from away is a dev machine's permission"),
+        ));
+    }
+    let had = found.compose.clone();
     let added: Vec<&String> = wanted.iter().filter(|p| !had.contains(p)).collect();
     if !added.is_empty() {
         let what = "letting a device send compose jobs from away";
         exposure::require_code(store, code, what, by, now, s)?;
     }
-    let device = table
-        .devices
-        .iter_mut()
-        .find(|d| d.name == name && d.revoked_at.is_none())
-        .ok_or_else(|| not_paired(name))?;
+    let device = table.live_mut(name).ok_or_else(|| not_paired(name))?;
     device.compose.clone_from(&wanted);
     let detail = format!("compose from away: {}", wanted.join(", "));
     let mut record = Record::new(now, "compose_set");
@@ -101,7 +100,7 @@ pub fn set(
         exposure::require_code(
             store,
             code,
-            "letting a device use more projects",
+            "letting a device or node use more projects",
             by,
             now,
             s,
@@ -137,7 +136,7 @@ pub fn add_from_away(
     let mut table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
     let device = table
         .by_fingerprint(fingerprint)
-        .filter(|d| d.revoked_at.is_none())
+        .filter(|d| d.revoked_at.is_none() && d.role == Role::Device)
         .ok_or_else(|| Error::refused("remote.not_paired", "this key is not paired"))?;
     let (name, mut list) = (device.name.clone(), device.projects.clone());
     if list.iter().any(|p| p == project) {
@@ -182,11 +181,7 @@ fn write(
     by: &str,
     now: Now,
 ) -> Result<(), Error> {
-    let device = table
-        .devices
-        .iter_mut()
-        .find(|d| d.name == name && d.revoked_at.is_none())
-        .ok_or_else(|| not_paired(name))?;
+    let device = table.live_mut(name).ok_or_else(|| not_paired(name))?;
     // A project taken off loses its compose permission too, so adding it again (with a code)
     // never brings compose back unasked.
     device.compose.retain(|c| projects.contains(c));

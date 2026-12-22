@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, groups, history_api, pause_notes,
+from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
                                  job_control, job_marks,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_settings,
@@ -116,7 +116,12 @@ def submit(req: Request) -> Message:
             return _already(req, conn, same, fields)
         again = rerun.plan(conn, fields, req.now) if job is None and fields["from_stage"] else None
         if job is None:
-            fleet, on = workers.listing(conn), fields["pinned_worker"]
+            on, known = fields["pinned_worker"], workers.listing(conn)
+            fleet = far_nodes.for_project(conn, known, fields["project"])
+            if on and any(w["worker"] == on for w in known) and not any(
+                    w["worker"] == on for w in fleet):
+                raise NoWorker(f"{on} is in another place and may not run project "
+                               f"{fields['project']!r}", error_code="remote.project_not_allowed")
             refused = (needs.on_refusal(fleet, on, fields["needs"]) if on
                        else needs.refusal(fleet, fields["needs"]))
             if on and refused and not any(w["worker"] == on for w in fleet):

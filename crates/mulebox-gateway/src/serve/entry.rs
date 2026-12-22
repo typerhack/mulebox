@@ -13,10 +13,13 @@ use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 
-use crate::devices::Device;
+use crate::devices::{Device, Role};
 
 /// The version of what the gateway tells the entry, beside the frames.
 pub const VERSION: u32 = 1;
+/// The version a node's requests carry: an entry from before nodes in other places reads version 1
+/// alone and refuses it, where it would else take the node for a device.
+pub const NODE_VERSION: u32 = 2;
 
 /// What goes from a request's session to the entry.
 pub enum ToEntry {
@@ -40,6 +43,7 @@ struct Header<'a> {
     v: u32,
     op: &'a str,
     args: &'a [String],
+    role: &'a str,
     device: &'a str,
     fingerprint: &'a str,
     projects: &'a [String],
@@ -61,7 +65,11 @@ pub async fn open(
 ) -> std::io::Result<(OwnedReadHalf, OwnedWriteHalf)> {
     let mut stream = UnixStream::connect(path).await?;
     let header = Header {
-        v: VERSION,
+        v: match device.role {
+            Role::Device => VERSION,
+            Role::Node => NODE_VERSION,
+        },
+        role: device.role.name(),
         op: &open.op,
         args: &open.args,
         device: &device.name,

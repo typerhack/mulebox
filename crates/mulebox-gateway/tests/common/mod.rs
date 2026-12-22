@@ -9,6 +9,7 @@ pub mod tls;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use mulebox_gateway::devices::Role;
 use mulebox_gateway::pairing::{self, Begin, Finish};
 use mulebox_gateway::store::Store;
 use mulebox_gateway::{Now, Settings, totp, two_factor};
@@ -70,6 +71,7 @@ pub fn begin_ask(name: &str, key: &Key, setup_ok: bool) -> Begin {
         algorithm: key.algorithm().name().into(),
         public_key: mulebox_common::hex::encode(key.public().bits()),
         projects: vec!["example-app".into()],
+        role: Role::Device,
         label: "build-1".into(),
         setup_ok,
     }

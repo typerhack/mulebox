@@ -8,7 +8,7 @@ connection per request, in the frames of mulebox-remote/1 (common/remote_frames.
 header with the stream (`rpc`, `rpc-upload`, ...), its words, and the device's name, key,
 projects and queued-jobs limit, as the gateway's devices table has them; then the input. The
 request runs through the same handlers `mulebox rpc` runs over SSH (rpc.py), as the `device`
-principal (principal.py), which checks it again; the output goes back, then `Exit`.
+principal (principal.py; `far-worker` for a node in another place), which checks it again; the output goes back, then `Exit`.
 
 The coordinator's service starts it (daemon.py) when that folder exists, or, for trying remote
 access out with the gateway's store under the node's own user (`~/.mulebox/gateway`), in
@@ -42,10 +42,13 @@ SYSTEM_DIR = Path("/var/lib/mulebox-remote")
 SOCKET = "entry.sock"
 GATEWAY_USER = "mulebox-gateway"
 VERSION = 1
+NODE_VERSION = 2  # a node in another place: an entry from before them refuses it
 # The streams a device may open from away, with their number of words (allow.rs, OPS).
 OPS = {"rpc": 0, "rpc-upload": 2, "rpc-upload-plan": 1, "rpc-upload-delta": 3,
        "rpc-upload-resume": 4, "rpc-upload-delta-resume": 5, "rpc-download-files": 1,
        "rpc-download-resume": 2}
+# The streams a node in another place may open (allow.rs, NODE_OPS): a worker's.
+NODE_OPS = {"rpc": 0, "rpc-download": 1, "rpc-upload-files": 2}
 MAX_AT_ONCE = 32
 DRAIN_S = 5.0
 
@@ -104,22 +107,27 @@ def header(body: bytes) -> tuple[str, list[str], principal.Principal]:
         said = json.loads(body)
     except ValueError:
         said = None
-    if not isinstance(said, dict) or said.get("v") != VERSION:
+    far = isinstance(said, dict) and said.get("v") == NODE_VERSION and said.get("role") == "node"
+    if not isinstance(said, dict) or not (far or (
+            said.get("v") == VERSION and said.get("role", "device") == "device")):
         raise Refused("remote.request_invalid", "the gateway's header is not one this node reads")
     op, args = said.get("op"), said.get("args")
-    if op not in OPS or not isinstance(args, list) or len(args) != OPS[op] or not all(
+    ops = NODE_OPS if far else OPS
+    if op not in ops or not isinstance(args, list) or len(args) != ops[op] or not all(
             isinstance(a, str) and a and len(a) <= 128 for a in args):
         raise Refused("remote.not_allowed", f"`{op}` with those words is not open from away")
     name, projects, queued = said.get("device"), said.get("projects"), said.get("queued_jobs")
     if not (isinstance(name, str) and name and isinstance(projects, list)
             and all(isinstance(p, str) for p in projects) and isinstance(queued, int)):
         raise Refused("remote.request_invalid", "the gateway's header names no device")
+    key = said.get("fingerprint")
+    key = key if isinstance(key, str) and key else None
+    if far:
+        return op, args, principal.far_worker(name, frozenset(projects), key)
     compose = said.get("compose_projects") or []  # a gateway before 1.94.0 sends none
     if not (isinstance(compose, list) and all(isinstance(p, str) for p in compose)):
         raise Refused("remote.request_invalid", "the gateway's header is not one this node reads")
-    key = said.get("fingerprint")
-    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose),
-                                      key if isinstance(key, str) and key else None)
+    return op, args, principal.device(name, frozenset(projects), queued, frozenset(compose), key)
 
 
 def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig,
@@ -130,6 +138,11 @@ def _run(op: str, args: list[str], caller: principal.Principal, node: NodeConfig
         if op == "rpc":
             return rpc.run_rpc(store, staging, stdin, stdout, stderr, cluster_slots=node.slots,
                                dashboard=dashboard_address.where(node.dashboard), caller=caller)
+        if op == "rpc-download":
+            return rpc.run_download(store, staging, *args, stdout, stderr, caller=caller)
+        if op == "rpc-upload-files":
+            return rpc.run_upload_files(store, staging, *args, stdin, stdout, stderr,
+                                        caller=caller)
         if op == "rpc-upload":
             return rpc.run_upload(store, staging, *args, stdin, stdout, stderr, caller=caller)
         if op == "rpc-upload-resume":

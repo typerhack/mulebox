@@ -72,7 +72,7 @@ impl Exec {
     /// # Errors
     /// The refusal to send back: a stream not open from away, a limit reached, the entry down.
     pub async fn start(open: Open, serial: u64, ctx: &Ctx<'_>) -> Result<Self, Exit> {
-        if !allow::op_allowed(&open.op, &open.args) {
+        if !allow::op_allowed(ctx.device.role, &open.op, &open.args) {
             return Err(refusal(
                 "remote.not_allowed",
                 format!("`{}` with those words is not open from away", open.op),
@@ -252,10 +252,13 @@ impl Exec {
             )
         })?;
         let kind = parsed["type"].as_str().unwrap_or_default().to_owned();
-        if !allow::message_allowed(&kind) {
+        if !allow::message_allowed(ctx.device.role, &kind) {
             return Err(refusal(
                 "remote.not_allowed",
-                format!("`{kind}` is for the LAN only: a device from away may not send it"),
+                format!(
+                    "`{kind}` is for the LAN only: a {} from away may not send it",
+                    ctx.device.role.name()
+                ),
             ));
         }
         if kind == "watch" {

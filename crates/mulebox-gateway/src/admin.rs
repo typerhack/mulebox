@@ -5,13 +5,13 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::authority;
-use crate::devices::{self, Devices};
+use crate::devices::{self, Device, Devices};
 use crate::relay_link::{self, RelayConfig};
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
 use crate::{Error, Now, Settings};
 
-/// Every device, with its state and when its trust ends, and the state of 2FA.
+/// Every device and node, with its state and when its trust ends, and the state of 2FA.
 ///
 /// # Errors
 /// When the store does not read.
@@ -19,28 +19,10 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
     let table: Devices = store.read_json(devices::FILE)?.unwrap_or_default();
     let factor: Option<TwoFactor> = store.read_json(two_factor::FILE)?;
     let authority = authority::load(store)?;
-    let rows: Vec<Value> = table
-        .devices
-        .iter()
-        .map(|d| {
-            json!({
-                "name": d.name,
-                "fingerprint": d.fingerprint,
-                "short": d.short(),
-                "algorithm": d.algorithm,
-                "projects": d.projects,
-                "compose": d.compose,
-                "paired_at": d.paired_at,
-                "last_used": d.last_used,
-                "trust_ends": d.trust_ends(s),
-                "state": d.state(now, s).name(),
-                "revoked_at": d.revoked_at,
-                "revoked_why": d.revoked_why,
-            })
-        })
-        .collect();
+    let rows = |list: &[Device]| -> Vec<Value> { list.iter().map(|d| row(d, now, s)).collect() };
     Ok(json!({
-        "devices": rows,
+        "devices": rows(&table.devices),
+        "nodes": rows(&table.nodes),
         "two_factor": match factor { None => "none", Some(f) if !f.confirmed => "waiting", Some(_) => "set" },
         "root": authority.as_ref().map(|a| a.root.fingerprint().text()),
         "gateway_pin": authority.as_ref().map(|a| a.gateway_pin.text()),
@@ -48,6 +30,23 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
         "total_days": s.total_days,
         "relay": store.read_json::<RelayConfig>(relay_link::FILE)?.map(|r| r.url),
     }))
+}
+
+fn row(d: &Device, now: Now, s: &Settings) -> Value {
+    json!({
+        "name": d.name,
+        "fingerprint": d.fingerprint,
+        "short": d.short(),
+        "algorithm": d.algorithm,
+        "projects": d.projects,
+        "compose": d.compose,
+        "paired_at": d.paired_at,
+        "last_used": d.last_used,
+        "trust_ends": d.trust_ends(s),
+        "state": d.state(now, s).name(),
+        "revoked_at": d.revoked_at,
+        "revoked_why": d.revoked_why,
+    })
 }
 
 /// Revokes a device: refused from now on. Lowers exposure, so it needs no code.

@@ -29,6 +29,7 @@ from typing import Any
 
 from mulebox.common import test_counts
 from mulebox.common.protocol import Outcome
+from mulebox.coordinator import far_nodes
 from mulebox.coordinator import validate as v
 
 EXIT_TESTS = 8
@@ -64,10 +65,12 @@ def _last_pass(conn: sqlite3.Connection, job: dict[str, Any], branch: str | None
                ) -> dict[str, Any] | None:
     if not branch:
         return None
+    # A run at home is never held to one of a node in another place, whose word it would be.
+    home = "" if far_nodes.ran_far(conn, job["job_id"]) else f"AND {far_nodes.HOME_JOB} "
     row = conn.execute(
         "SELECT job_id, branch, tests, finished_at FROM jobs WHERE project = ? AND job = ? AND branch = ? "
         "AND outcome = 'passed' AND job_id != ? AND tests LIKE '%\"runners\"%' "
-        "AND scope IS NULL ORDER BY finished_at DESC LIMIT 1",
+        f"AND scope IS NULL {home}ORDER BY finished_at DESC LIMIT 1",
         (job["project"], job["job"], branch, job["job_id"])).fetchone()
     if row is None:
         return None

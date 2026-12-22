@@ -175,18 +175,13 @@ impl Session {
         }
     }
 
-    /// Checked on every change of the store: still trusted, and away mode still on.
+    /// Checked on every change of the store: still trusted, and the switch that let it in on.
     fn still_allowed(&self, snap: &Snapshot) -> Result<(), End> {
         if let Err(e) = snap.check(&self.device.fingerprint) {
             return Err(End::Bye(e.code(), e.to_string()));
         }
-        if !snap.away_on {
-            return Err(End::Bye(
-                "remote.away_off",
-                "away mode was switched off on the node".into(),
-            ));
-        }
-        Ok(())
+        snap.lets_in(self.device.role)
+            .map_err(|e| End::Bye(e.code(), e.to_string()))
     }
 
     /// Writes one frame. A write that ends means the device is taking what is sent (the relay

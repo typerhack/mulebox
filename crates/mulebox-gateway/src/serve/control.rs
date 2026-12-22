@@ -103,10 +103,10 @@ async fn hold(
         let snap = snapshot.borrow_and_update().clone();
         if !snap.dial() || snap.relay.as_ref() != Some(relay) {
             let _ = tx.send(Message::Close(None)).await;
-            return if snap.away_on {
+            return if snap.away_on || snap.nodes_on {
                 "the relay's settings changed".to_owned()
             } else {
-                "away mode is off".to_owned()
+                "away mode and the nodes' switch are off".to_owned()
             };
         }
         let tokens = snap.tokens();

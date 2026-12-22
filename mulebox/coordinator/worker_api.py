@@ -12,7 +12,8 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ci_steps, files, health, image_sources, internet, leases,
+from mulebox.coordinator import (ci_steps, far_nodes, files, health, image_sources, internet,
+                                 leases,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
                                  upgrade_release, workers)
@@ -20,14 +21,27 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, Conflict
+from mulebox.coordinator.node_settings import MAX_REPORTED
+from mulebox.coordinator.principal import FAR_WORKER_ROLE
 from mulebox.coordinator.queue import RUNNER_KIND
 from mulebox.coordinator.views import status_body
+
+
+def _far_projects(req: Request) -> frozenset[str] | None:
+    """The projects of a node in another place (far_nodes.py), None for a node at home."""
+    return (req.caller.projects or frozenset()) if req.caller.role == FAR_WORKER_ROLE else None
 
 
 def claim(req: Request) -> Message:
     worker = v.text(req.body, "worker")
     capabilities = v.strings(req.body, "capabilities")
-    free_slots = v.integer(req.body, "free_slots", low=0)
+    allowed = _far_projects(req)
+    most = MAX_REPORTED if allowed is None else far_nodes.MAX_SLOTS
+    free_slots = v.integer(req.body, "free_slots", low=0, high=most)
+    slots = v.integer(req.body, "slots", None, low=0, high=most)
+    if allowed is not None:
+        with req.store.write() as conn:
+            far_nodes.enter(conn, worker, req.caller.key, allowed, req.now)
     if req.body.get("restarted") is True:  # first claim after a worker (re)start
         recovery.release_worker(req.store, worker, req.now)
         with req.store.write() as conn:  # the orders it held died with it
@@ -39,9 +53,12 @@ def claim(req: Request) -> Message:
                       disk_free=v.integer(req.body, "disk_free", None, low=0),
                       load=v.load(req.body), commands=v.commands(req.body), priority=(settings or {}).get("priority"),
                       dev=bool((settings or {}).get("dev")),
-                      slots=v.integer(req.body, "slots", None, low=0), health=req.body,
-                      place=req.body.get("quick_place") is True)
+                      slots=slots, health=req.body,
+                      place=req.body.get("quick_place") is True,
+                      projects=allowed)
     with req.store.write() as conn:  # after the claim, which records a new worker
+        if allowed is not None and job is not None:
+            far_nodes.claimed(conn, job["job_id"])
         storage.keep_report(conn, worker, req.body)
         workers.save_slices(conn, worker, slices_feature.clean(req.body.get("slices")))
         held.save(conn, worker, req.body, req.now)
@@ -50,8 +67,8 @@ def claim(req: Request) -> Message:
                    **health.hand_out(conn, worker, req.now),
                    **internet.reply_fields(conn, worker, req.now),
                    **project_orders.hand_out(conn, worker, req.now),
-                   **upgrade_release.hand_out(conn, worker, req.now),
-                   **storage.reply_fields(conn, req.now),
+                   **({} if allowed is not None else upgrade_release.hand_out(conn, worker, req.now)),
+                   **storage.reply_fields(conn, req.now, allowed),
                    **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
         pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}
     if job is None:
@@ -94,6 +111,7 @@ def _activity(conn: Any, req: Request, job: dict[str, Any]) -> None:
 
 
 def heartbeat(req: Request) -> Message:
+    allowed = _far_projects(req)
     with req.store.write() as conn:
         job = _current_job(conn, req, reservations=True)
         job = leases.renew_worker_in(conn, job, req.now)
@@ -112,8 +130,9 @@ def heartbeat(req: Request) -> Message:
                    **({} if job["kind"] == RUNNER_KIND
                       else {**health.hand_out(conn, job["worker"], req.now),
                             **internet.reply_fields(conn, job["worker"], req.now),
-                            **upgrade_release.hand_out(conn, job["worker"], req.now)}),
-                   **storage.reply_fields(conn, req.now)}
+                            **({} if allowed is not None else
+                               upgrade_release.hand_out(conn, job["worker"], req.now))}),
+                   **storage.reply_fields(conn, req.now, allowed)}
         _activity(conn, req, job)
     return _status(req, job, **waiting)
 
@@ -134,12 +153,16 @@ def log_chunk(req: Request) -> Message:
     data = req.body.get("data")
     if not isinstance(data, str):
         raise BadRequest("field 'data' must be a string")
+    raw = data.encode("utf-8")
+    if _far_projects(req) is not None and offset + len(raw) > far_nodes.MAX_LOG:
+        raise BadRequest("the log is over what home keeps of a job in another place",
+                         error_code="remote.limit")
     with req.store.write() as conn:
         job = _current_job(conn, req, reservations=True)  # a runner's steps (runners/live_log.py)
         late = reservations.takes_late_log(job, req.now)
         if job["state"] not in st.ACTIVE_STATES and not late:
             raise Conflict(f"job {job['job_id']} is {job['state']}; log chunks are not accepted")
-        size = req.staging.append_log(job["job_id"], offset, data.encode("utf-8"))
+        size = req.staging.append_log(job["job_id"], offset, raw)
         st.update_job(conn, job["job_id"], log_size=size)
         job = st.require_job(conn, job["job_id"])
         if not late:
