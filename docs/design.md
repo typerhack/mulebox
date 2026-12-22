@@ -4970,7 +4970,12 @@ pairing. An older mulebox refuses the setting, so it never takes such a node for
   its download. A snapshot cut off half way starts again from nothing, with the job
   `interrupted`; one that resumes is left for when that is seen to matter.
 - It tends no GitHub runner: those are for nodes at home.
-- Left of step 3: the certificate renewed by itself, and `mulebox remote add-node`.
+- **Its certificate** (1.166.0): once a day the worker asks `renew` with when the one it holds ends
+  (worker/cert_keeper.py); with 30 days or fewer left the gateway answers by itself, never passing
+  it on, with a new one for the same key (renewal.rs), at most one a day. The date is the node's
+  word, so one it could not save is made again. A node's trust ends 30 days after its last use
+  alone; a dev machine's rules stay.
+- Left of step 3: `mulebox remote add-node`.
 
 **When the line drops**, the job goes on and the node reports as soon as it is back. Past the
 worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is

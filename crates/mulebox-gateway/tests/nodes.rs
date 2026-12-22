@@ -8,7 +8,7 @@ use common::{T0, TempStore, app_code, begin_ask, device_key, pair, protected, se
 use mulebox_gateway::devices::{self, Devices, Role};
 use mulebox_gateway::pairing::{self, Begin, Finish};
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Now, admin, now, request};
+use mulebox_gateway::{Now, admin, now, renewal, request};
 use mulebox_remote::device;
 use mulebox_tls::Key;
 use serde_json::{Value, json};
@@ -98,6 +98,50 @@ fn the_switch_takes_a_code_on_and_none_off() {
     );
 }
 
+#[test]
+fn a_node_in_use_keeps_its_trust_by_renewing_and_an_unused_or_revoked_one_does_not() {
+    let day = 86_400;
+    let kept = TempStore::new();
+    let (store, key, s) = (kept.open(), device_key(), settings());
+    let paired = pair_node(&store, "office-1", &key, T0);
+    let fp = key.fingerprint().text();
+    let mut held = paired["certificate_ends"].as_i64().unwrap();
+    let mut renewed = 0;
+    let mut at = T0;
+    while at < T0 + 400 * day {
+        at += day;
+        let reply = renewal::renew(&store, &fp, &held.to_string(), at, &s).unwrap();
+        if reply["certificate"].is_string() {
+            assert!(held - at <= 30 * day, "only when little is left");
+            held = reply["until"].as_i64().unwrap();
+            renewed += 1;
+            // Asked twice, it is not made twice.
+            let again = renewal::renew(&store, &fp, &at.to_string(), at + 5, &s).unwrap();
+            assert!(again["certificate"].is_null());
+        }
+    }
+    assert!((5..=7).contains(&renewed), "{renewed}");
+    // One that could not save the new certificate still holds the old one: it gets another.
+    let again = renewal::renew(&store, &fp, &(at + 5 * day).to_string(), at + 2 * day, &s).unwrap();
+    assert!(again["certificate"].is_string());
+    let gone = renewal::renew(&store, &fp, &held.to_string(), at + 40 * day, &s).unwrap_err();
+    assert_eq!(gone.code(), "remote.trust_expired");
+    let _ = request::answer(
+        &store,
+        &json!({"command": "revoke", "name": "office-1"}).to_string(),
+        at + 2 * day,
+        &s,
+    );
+    let gone = renewal::renew(&store, &fp, "0", at + 2 * day, &s).unwrap_err();
+    assert_eq!(gone.code(), "remote.revoked");
+    // A dev machine is paired again at home, as before.
+    let laptop = device_key();
+    pair(&store, "alice-laptop", &laptop, at + 3 * day);
+    let own = laptop.fingerprint().text();
+    let no = renewal::renew(&store, &own, "0", at + 3 * day, &s).unwrap_err();
+    assert_eq!(no.code(), "remote.not_allowed");
+}
+
 /// The world's store with a node paired in it, and that node's credentials to connect with.
 fn office(world: &World) -> device::Credentials {
     let key = device_key();
@@ -155,6 +199,15 @@ async fn each_switch_lets_in_only_its_own() {
     }
     let (_, exit) = call(&mut session, "rpc-download-files", &["job-1"], &[]).await;
     assert_eq!(exit.error.as_deref(), Some("remote.not_allowed"));
+    assert_eq!(world.seen.lock().unwrap().headers.len(), asked);
+    // Its certificate is the gateway's own to answer.
+    let (out, exit) = call(&mut session, "renew", &[&now().to_string()], &[]).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let reply: Value = serde_json::from_slice(&out).unwrap();
+    assert!(
+        reply["certificate"].is_null(),
+        "paired today: none is due, whatever it says"
+    );
     assert_eq!(world.seen.lock().unwrap().headers.len(), asked);
     // Switched off, the session it holds serves nothing more.
     mulebox_gateway::nodes::off(&world.store(), "test", now()).unwrap();

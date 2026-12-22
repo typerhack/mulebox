@@ -22,7 +22,12 @@ pub const RESUMES: [(&str, usize); 2] = [("rpc-upload-resume", 2), ("rpc-upload-
 
 /// The streams a node in another place may open: a worker's. Which
 /// job each is about, the coordinator holds to the jobs the node claimed.
-pub const NODE_OPS: [(&str, usize); 3] = [("rpc", 0), ("rpc-download", 1), ("rpc-upload-files", 2)];
+pub const NODE_OPS: [(&str, usize); 4] = [
+    ("rpc", 0),
+    ("rpc-download", 1),
+    ("rpc-upload-files", 2),
+    (crate::renewal::OP, 1), // the gateway's own, never passed on
+];
 
 /// The streams that are uploads, counted against a device's uploads at once and their bytes.
 pub const UPLOADS: [&str; 5] = [

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.166.0 - 2026-12-22 - minor
+- A node in another place renews its certificate by itself (M27.11, step 3, second part): the gateway answers `renew` with a new one for the same key when 30 days or fewer are left (renewal.rs), asked once a day beside the worker's loop (worker/cert_keeper.py); its trust ends only after 30 days unused
+- common/private_file.py: the writing of a file only its owner reads, shared by a dev machine's pairing and a node's
+
 ## 1.165.0 - 2026-12-22 - minor
 - A worker can reach its coordinator through the relay (M27.11, step 3, first part; no command sets one up yet): `relay = true` in node.toml, worker/relay_link.py; it asks for work every 5 s and downloads a job's snapshot beside its loop, so heartbeats go on over a slow line
 - tests/coordinator/test_far_node_e2e.py: a node in another place through the real link, relay and gateway, from pairing to being revoked

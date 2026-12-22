@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from mulebox.common.protocol import MessageType
+from mulebox.worker.cert_keeper import CertKeeper
 from mulebox.worker.link import LinkError, request as ask_for
 from mulebox.worker.relay_link import RelayLink
 
@@ -56,7 +57,9 @@ def test_a_node_in_another_place_runs_a_job_of_its_project_and_no_other(pairing_
         assert code == 0 and done["role"] == "node", done
         for name, text in (("device.crt", done["certificate"]),
                            ("root.crt", done["root_certificate"]),
-                           ("pairing.json", json.dumps({"gateway_pin": done["gateway_pin"]})),
+                           ("pairing.json", json.dumps(
+                               {"gateway_pin": done["gateway_pin"],
+                                "certificate_ends": done["certificate_ends"]})),
                            ("relay.json", json.dumps({"url": done["relay"],
                                                       "token": done["relay_token"]}))):
             (creds / name).write_text(text)
@@ -95,6 +98,21 @@ def test_a_node_in_another_place_runs_a_job_of_its_project_and_no_other(pairing_
         with store.read() as conn:
             assert conn.execute("SELECT outcome FROM jobs WHERE job_id = ?",
                                 (job,)).fetchone()[0] == "passed"
+        # Its certificate has 5 days left: the worker's own check gets another, and works with it.
+        table = json.loads((gw / "devices.json").read_text())
+        soon = int(time.time()) + 5 * 86_400
+        table["nodes"][0]["cert_until"] = soon
+        (gw / "devices.json").write_text(json.dumps(table))
+        kept = json.loads((creds / "pairing.json").read_text())
+        (creds / "pairing.json").write_text(json.dumps({**kept, "certificate_ends": soon}))
+        CertKeeper(far).check()
+        renewed = json.loads((creds / "pairing.json").read_text())
+        assert renewed["certificate_ends"] > time.time() + 80 * 86_400
+        assert (creds / "device.crt").read_text() != done["certificate"]
+        shutil.copytree(creds, folder / "again", ignore=shutil.ignore_patterns("hold.*"))
+        fresh = RelayLink(folder / "again", folder / "staging", str(LINK))  # a session of its own
+        assert fresh.call(ask_for(MessageType.CLAIM, worker="office-1", capabilities=["node"],
+                                  free_slots=1, slots=1)).type is MessageType.CLAIM_NONE
         assert ask({"command": "revoke", "name": "office-1"})[0] == 0
         time.sleep(1.5)
         with pytest.raises(LinkError):

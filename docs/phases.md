@@ -533,7 +533,8 @@ from the skill alone.
       restart the relay ran on, with the switch off it stopped and stayed off, and sudo refused
       every other command. Step 3, first part, built 2026-12-22 (1.165.0),
       with tests, one end to end through the real relay and gateway: the worker's link (`relay =
-      true`). Open: the rest of step 3 (certificate renewal, `add-node`), steps 4 to 6.
+      true`), and its certificate renewed by itself (1.166.0). Open: `add-node` of step 3, steps 4
+      to 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

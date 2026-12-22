@@ -20,6 +20,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from mulebox.common import private_file
+
 DIR = "~/.mulebox/remote"
 KEY, NEW_KEY, CERT, ROOT, PAIRING = ("device.key", "device.key.new", "device.crt", "root.crt",
                                      "pairing.json")
@@ -33,15 +35,7 @@ def folder() -> Path:
     return path
 
 
-def write(path: Path, text: str) -> None:
-    temp = path.with_name(f".{path.name}.tmp")
-    temp.unlink(missing_ok=True)
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as out:
-        out.write(text)
-        out.flush()
-        os.fsync(out.fileno())
-    os.replace(temp, path)
+write = private_file.write
 
 
 def read() -> dict[str, Any] | None:

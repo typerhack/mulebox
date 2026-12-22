@@ -65,7 +65,7 @@ fn refused(code: &'static str, message: impl Into<String>) -> Error {
     Error::refused(code, message)
 }
 
-fn public_key(algorithm: &str, bits_hex: &str) -> Result<PublicKey, Error> {
+pub(crate) fn public_key(algorithm: &str, bits_hex: &str) -> Result<PublicKey, Error> {
     let invalid = |why: &str| refused("remote.device_invalid", why.to_owned());
     let algorithm = Algorithm::from_name(algorithm).ok_or_else(|| invalid("unknown algorithm"))?;
     let bits = hex::decode(bits_hex).ok_or_else(|| invalid("the public key is not hex"))?;
@@ -250,6 +250,8 @@ pub fn finish(
         revoked_why: None,
         relay_hash: Some(relay_hash),
         compose: Vec::new(),
+        // Kept for a node alone, whose certificate is made again without it (renewal.rs).
+        public_key: (pending.role == Role::Node).then_some(pending.public_key),
     };
     let mut record = Record::new(now, "paired");
     record.device = Some(&device.name);
@@ -276,6 +278,7 @@ pub fn finish(
         "projects": device.projects,
         "paired_at": device.paired_at,
         "trust_ends": device.trust_ends(s),
+        "certificate_ends": device.cert_until,
         "unused_days": s.unused_days,
         "total_days": s.total_days,
         "relay": relay.map(|r| r.url),

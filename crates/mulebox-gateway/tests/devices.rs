@@ -20,6 +20,7 @@ fn device(name: &str, fingerprint: &str, paired_at: i64) -> Device {
         revoked_why: None,
         relay_hash: None,
         compose: Vec::new(),
+        public_key: None,
     }
 }
 

@@ -12,10 +12,12 @@ A call costs a trip over the internet and a snapshot may take minutes on a home 
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import threading
 from pathlib import Path
+from typing import Any
 
 from mulebox.common import protocol, relay_call, rust_bins
 from mulebox.common.errors import MuleboxError
@@ -88,6 +90,17 @@ class RelayLink:
     def upload_files(self, job_id: str, source: Path, sha256: str) -> Message:
         return self._message(self._run("rpc-upload-files", job_id, sha256, source=source,
                                        timeout_s=DOWNLOAD_TIMEOUT_S))
+
+    def renew(self, held_until: int) -> dict[str, Any]:
+        """The gateway's answer on this node's certificate (cert_keeper.py)."""
+        out = self._run("renew", str(held_until))
+        try:
+            reply = json.loads(out)
+        except ValueError as exc:
+            raise LinkError(f"bad reply on the certificate: {exc}") from exc
+        if not isinstance(reply, dict):
+            raise LinkError("bad reply on the certificate")
+        return reply
 
     # -- a job's snapshot ---------------------------------------------------------------
     def _file(self, job_id: str) -> Path:

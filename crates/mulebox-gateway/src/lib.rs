@@ -24,6 +24,7 @@ pub mod nodes;
 pub mod pairing;
 pub mod projects;
 pub mod relay_link;
+pub mod renewal;
 pub mod request;
 pub mod serve;
 pub mod setup;

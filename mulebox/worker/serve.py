@@ -20,6 +20,7 @@ from mulebox.runners.supervise import Supervisor, alive_for_platform, place_cont
 from mulebox.services.base import Manager
 from mulebox.services.manager import for_platform
 from mulebox.worker.agent import Agent
+from mulebox.worker.cert_keeper import CertKeeper
 from mulebox.worker.docker import Docker
 from mulebox.worker.executor import Executor
 from mulebox.worker.link import CoordinatorLink
@@ -70,11 +71,14 @@ def serve(node: NodeConfig, link: CoordinatorLink, executor: Executor, *,
                          slots=slots)
     tend = getattr(services, "tend", None)  # listening runners in their layout (M16.14)
     github = GhWatch(node.name, link, paths, services)  # GitHub's queue for jit and once runners (M16.12)
+    certificate = CertKeeper(link) if node.relay else None  # in another place (M27.11)
     LOG.info("worker %s ready (%d slot(s))", node.name, node.slots)
     while not stop.is_set():
         try:
             agent.step()
-            if not node.relay:  # GitHub's runners are for nodes at home
+            if certificate is not None:
+                certificate.tick(agent.clock())
+            else:  # GitHub's runners are for nodes at home
                 places.sync()
                 github.sync()
             if tend is not None:

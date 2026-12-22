@@ -72,6 +72,9 @@ pub struct Device {
     /// owner gives one with a code (projects.rs); none for a device paired before 1.94.0.
     #[serde(default)]
     pub compose: Vec<String>,
+    /// A node's public key, in hex, to renew its certificate for (renewal.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_key: Option<String>,
 }
 
 /// Whether a device may connect now.
@@ -105,12 +108,15 @@ impl Device {
             .join(" ")
     }
 
-    /// When its trust runs out, if it is used no more.
+    /// When its trust runs out, if it is used no more. A node's has no end while it is used, as
+    /// no one is there to pair it again; its certificate is renewed (renewal.rs).
     #[must_use]
     pub fn trust_ends(&self, settings: &Settings) -> Now {
-        (self.last_used + settings.unused_days * DAY)
-            .min(self.paired_at + settings.total_days * DAY)
-            .min(self.cert_until)
+        let unused = (self.last_used + settings.unused_days * DAY).min(self.cert_until);
+        match self.role {
+            Role::Device => unused.min(self.paired_at + settings.total_days * DAY),
+            Role::Node => unused,
+        }
     }
 
     #[must_use]

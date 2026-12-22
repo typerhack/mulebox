@@ -29,8 +29,8 @@ struct Saved {
     gateway_until: Option<Now>,
 }
 
-/// Renewed when this little of the gateway's certificate is left.
-const RENEW_DAYS: i64 = 30;
+/// Renewed when this little of the gateway's certificate, or a node's (renewal.rs), is left.
+pub const RENEW_DAYS: i64 = 30;
 
 /// What the gateway's TLS serves with.
 pub struct Identity {
@@ -128,7 +128,7 @@ pub fn load_or_make(store: &Store, now: Now, by: &str) -> Result<Authority, Erro
 }
 
 /// When a certificate made at `now` for [`MAX_LEAF_DAYS`] ends (issue starts it 5 minutes back).
-fn until(now: Now) -> Now {
+pub(crate) fn until(now: Now) -> Now {
     now - 300 + i64::from(MAX_LEAF_DAYS) * DAY
 }
 

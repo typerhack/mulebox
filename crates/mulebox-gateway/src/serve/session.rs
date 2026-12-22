@@ -23,6 +23,7 @@ use super::registry::Held;
 use super::state::Snapshot;
 use crate::devices::Device;
 use crate::store::Store;
+use crate::{allow, renewal};
 
 /// How often a session marks its device used, which keeps its trust from running out.
 const MARK_USED: Duration = Duration::from_mins(10);
@@ -263,6 +264,9 @@ impl Session {
         if let Ok(now) = fresh.check(&self.device.fingerprint) {
             self.device = now.clone(); // its projects as they are now (projects.rs)
         }
+        if open.op == renewal::OP && allow::op_allowed(self.device.role, &open.op, &open.args) {
+            return self.renew(&open).await;
+        }
         self.serial += 1;
         let ctx = Ctx {
             shared: &self.shared,
@@ -281,6 +285,34 @@ impl Session {
             }
         }
         Ok(())
+    }
+
+    /// A node's certificate, answered by the gateway itself (renewal.rs).
+    async fn renew(&mut self, open: &Open) -> Result<(), End> {
+        let (dir, now, settings) = (
+            self.shared.dir.clone(),
+            self.shared.now(),
+            self.shared.config.settings,
+        );
+        let (key, held) = (self.device.fingerprint.clone(), open.args[0].clone());
+        let done = tokio::task::spawn_blocking(move || {
+            Store::open(&dir).and_then(|s| renewal::renew(&s, &key, &held, now, &settings))
+        })
+        .await
+        .map_err(|e| End::Quiet(format!("renewing a certificate: {e}")))?;
+        let (exit, outcome) = match done {
+            Ok(reply) => {
+                self.send(&Frame::json(Kind::Data, &reply)).await?;
+                (frames::Exit::default(), "done")
+            }
+            Err(e) => (super::exec::refusal(e.code(), e.to_string()), "refused"),
+        };
+        let line = Line {
+            op: Some(&open.op),
+            ..Line::default()
+        };
+        self.log(line, outcome, &exit);
+        self.send(&Frame::json(Kind::Exit, &exit)).await
     }
 
     async fn deliver(&mut self, out: Out) -> Result<(), End> {
