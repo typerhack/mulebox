@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.168.1 - 2026-12-22 - patch
+- A changed order of nodes reads as a sentence in the dashboard's settings history, with who changed it (web/src/lib/asksText.ts)
+
 ## 1.168.0 - 2026-12-22 - minor
 - Where jobs go (M27.11, step 4, first part): one order of nodes per system with a wait between two (coordinator/placement.py, `mulebox nodes order`), made from the nodes' priorities until the owner sets one; a change that sends more source away from home takes the 2FA code (`placement.code_needed`)
 - A node in another place takes a job a home node could run only when home cannot start it within 5 minutes by the start estimate, and one no home node can run at once (node_choice.py); the estimate plays jobs at home, and never on a node their project may not use

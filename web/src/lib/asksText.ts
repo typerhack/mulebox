@@ -121,6 +121,19 @@ function farNodesEntry(change: Change): Entry {
            confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
 }
 
+// The order of nodes (`mulebox nodes order`): `new` is a system and its nodes from the top, each with
+// the seconds a job waits before it may take one.
+interface NodeOrder { system: string; steps: [string, number][] }
+const waits = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`);
+function nodeOrderEntry(change: Change): Entry {
+  const { system, steps } = change.new as unknown as NodeOrder;
+  const said = steps.map(([node, wait], n) => (n ? `${node} after ${waits(wait)}` : node)).join(", then ");
+  const from = (change.by ?? "").replace(/^device /, "");
+  return { title: `${system === "macos" ? "macOS" : "Linux"} jobs go to ${said}.`, how: "Where jobs go.",
+           confirm: !from ? "Nobody confirmed." : from === "owner" ? "Changed by the owner." : `Changed from ${from === "dashboard" ? "the dashboard" : from}.`,
+           note: null, inForce: null };
+}
+
 // A settings history entry: what changed, how, and who confirmed, with when it took effect.
 const later = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
 const via = (by: string) => (by.startsWith("the dashboard") ? `on ${by}` : `with ${by}`);
@@ -128,13 +141,14 @@ export interface Entry { title: string; how: string; confirm: string; note: stri
 export function entry(change: Change): Entry {
   if (change.setting === "away") return awayEntry(change);
   if (change.setting === "far_nodes") return farNodesEntry(change);
+  if (change.setting === "node_order") return nodeOrderEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`
     : `${what}: ${valueText(change.setting, change.old)} to ${valueText(change.setting, change.new)}.`;
   const by = change.by ?? "";
   const how = {
-    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", undo: "An earlier change undone.",
+    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", undo: "An earlier change undone.",
     approved: `${asked}approved as asked.`, approved_other: `${asked}approved at another value.`,
     declined: `${asked}declined.`, allowed: `${asked}applied without asking, as you allowed.`,
   }[change.how] ?? "";
