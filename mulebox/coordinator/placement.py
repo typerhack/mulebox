@@ -70,7 +70,10 @@ def gone(row: dict[str, Any], now: float, wait_s: float = FAR_WAIT_S) -> bool:
 
 def saved(conn: sqlite3.Connection, system: str) -> Kept | None:
     row = conn.execute("SELECT steps FROM placement WHERE system = ?", (system,)).fetchone()
-    return None if row is None else [(str(w), float(s), bool(f)) for w, s, f in json.loads(row["steps"])]
+    return None if row is None else [
+        # 1.168.0 kept no kind: such a node is taken as one at home, so a far one starts last
+        (str(step[0]), float(step[1]), bool(step[2]) if len(step) > 2 else False)
+        for step in json.loads(row["steps"])]
 
 
 def save(conn: sqlite3.Connection, system: str, steps: Kept | None,

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.169.1 - 2026-12-22 - patch
+- A review of picked nodes, fixed with tests: an order saved by 1.168.0 is read again (it stopped every claim); a job's 5 minutes for its preferred node count once, however busy the others are; a home node the owner paused is not waited for; a pick that waits takes the place of the one before, its pin too
+- Only the owner answers a pick (`node.pick_owner`), through their own login and for a whole group at once; letting agents pick more takes the 2FA code from a dev machine's key
+
 ## 1.169.0 - 2026-12-22 - minor
 - A node picked for one job, with who and why (M27.11, step 4, second part): `--prefer <node>` goes there first and by the order when it cannot start within 5 minutes, `--why` with it or `--on`, `mulebox nodes pick` for a job that waits (coordinator/node_pick.py, picks.py; `pick` in `status`)
 - What an agent may pick is the owner's: `mulebox nodes agents allow|ask|never`, `--never-pick`, `mulebox nodes approve|decline <job>`; an agent must say why (`node.why_needed`, `node.pick_refused`), and a looser rule takes the 2FA code once a node is in another place

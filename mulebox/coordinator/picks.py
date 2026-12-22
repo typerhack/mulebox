@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS node_picks (
     why TEXT,
     by TEXT NOT NULL,
     origin TEXT NOT NULL,
-    at REAL NOT NULL
+    at REAL NOT NULL,
+    left_at REAL
 )
 """
 IN_FORCE, WAITING, DECLINED = "in_force", "waiting", "declined"
@@ -44,13 +45,13 @@ def looser(old: dict[str, Any], new: dict[str, Any]) -> bool:
 
 
 def write(conn: sqlite3.Connection, job_id: str, pick: dict[str, Any]) -> None:
-    """Keep the pick; one in force for a node alone pins the job there."""
+    """Keep the pick in place of any before it; one in force for a node alone pins the job there,
+    and with any other the job goes by the order (or to the preferred node first)."""
     conn.execute("INSERT OR REPLACE INTO node_picks (job_id, node, only, state, why, by, origin, "
                  "at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                  (job_id, pick["node"], int(pick["only"]), pick["state"], pick["why"],
                   json.dumps(pick["by"], sort_keys=True), pick["origin"], pick["at"]))
-    if pick["state"] == IN_FORCE:
-        pin(conn, job_id, pick["node"] if pick["only"] else None)
+    pin(conn, job_id, pick["node"] if pick["only"] and pick["state"] == IN_FORCE else None)
 
 
 def pin(conn: sqlite3.Connection, job_id: str, node: str | None) -> None:
@@ -77,8 +78,15 @@ def field(picks: dict[str, dict[str, Any]], job_id: str) -> dict[str, Any]:
     return {"pick": picks[job_id]} if job_id in picks else {}
 
 
-def preferred(conn: sqlite3.Connection) -> dict[str, str]:
-    """Each waiting job with a node it goes to first."""
-    return {row["job_id"]: row["node"] for row in conn.execute(
-        "SELECT p.job_id, p.node FROM node_picks p JOIN jobs j ON j.job_id = p.job_id "
+def preferred(conn: sqlite3.Connection) -> dict[str, tuple[str, float | None]]:
+    """Each waiting job with a node it goes to first, and since when others leave it there."""
+    return {row["job_id"]: (row["node"], row["left_at"]) for row in conn.execute(
+        "SELECT p.job_id, p.node, p.left_at FROM node_picks p JOIN jobs j ON j.job_id = p.job_id "
         "WHERE p.only = 0 AND p.state = ? AND j.state = ?", (IN_FORCE, JobState.QUEUED.value))}
+
+
+def leave(conn: sqlite3.Connection, job_id: str, now: float) -> None:
+    """The first time a node leaves the job to the one picked for it: its wait counts from here,
+    once for the job whichever nodes look at it after."""
+    conn.execute("UPDATE node_picks SET left_at = ? WHERE job_id = ? AND left_at IS NULL",
+                 (now, job_id))

@@ -3,6 +3,7 @@ goes, and what it never does."""
 
 import pytest
 
+from mulebox.common.ids import new_id
 from mulebox.common.protocol import MessageType
 from mulebox.coordinator import api, code_check, principal
 from mulebox.coordinator.errors import BadRequest
@@ -112,8 +113,8 @@ def test_a_refused_pick_changes_nothing(store, staging):
     assert shown(store, staging, job)["pick"]["node"] == "home-1"
 
 
-def level(store, staging, **body):
-    return ask(store, staging, action="agents", **body)
+def level(store, staging, caller=principal.OWNER, **body):
+    return ask(store, staging, action="agents", caller=caller, **body)
 
 
 def test_with_ask_the_job_goes_by_the_order_until_the_owner_answers(store, staging):
@@ -149,6 +150,8 @@ def test_the_owner_may_allow_no_pick_or_not_that_node(store, staging, rule):
 def test_letting_agents_pick_more_takes_the_code_once_a_node_is_elsewhere(store, staging, codes):  # noqa: F811
     claim(store, staging, "home-1", 9.0, caps=LINUX)
     level(store, staging, level="never")
+    refused = level(store, staging, caller=KEY, level="allow")  # an agent's key, never by itself
+    assert refused.body["error_code"] == "placement.code_needed"
     assert level(store, staging, level="allow").type is MessageType.PLACEMENT_OK  # all at home
     far_claim(store, staging, 9.0)
     assert level(store, staging, level="ask", never=["office-1"]).type is MessageType.PLACEMENT_OK
@@ -172,3 +175,62 @@ def test_a_repeat_with_the_same_key_keeps_its_answer(store, staging):
     for _ in range(2):
         reply = api.handle(store, staging, request("submit", **body), 10.0, caller=KEY)
         assert reply.body["prefer"] == "home-1"
+
+
+def test_its_wait_counts_once_however_busy_the_other_node_is(store, staging):
+    """home-1 takes other jobs meanwhile; past 5 minutes the job is home-1's next."""
+    nodes(store, staging)
+    queued(store, staging, now=9.0, branch="busy", on="home-2")
+    assert claim(store, staging, "home-2", 9.5, caps=LINUX, slots=1).type is MessageType.CLAIM_OK
+    mine = waiting(store, staging, prefer="home-2", branch="x")
+    for n in range(5):
+        queued(store, staging, now=11.0 + n, branch=f"b{n}")
+    got = []
+    for now in range(20, 420, 100):
+        claim(store, staging, "home-2", float(now), caps=LINUX, slots=1, free=0)
+        got.append(claim(store, staging, "home-1", float(now), caps=LINUX).body["job_id"])
+        with store.write() as conn:
+            conn.execute("UPDATE jobs SET state = 'finished' WHERE worker = 'home-1'")
+    assert got.index(mine) == 3
+
+
+def test_a_paused_preferred_node_is_not_waited_for(store, staging):
+    nodes(store, staging)
+    with store.write() as conn:
+        conn.execute("UPDATE workers SET draining = 1 WHERE worker = 'home-2'")
+    waiting(store, staging, prefer="home-2")
+    assert claim(store, staging, "home-1", 11.0, caps=LINUX).type is MessageType.CLAIM_OK
+
+
+def test_an_agent_never_answers_a_pick(store, staging):
+    nodes(store, staging)
+    level(store, staging, level="ask")
+    job = waiting(store, staging, prefer="home-2", why="warm cache", by=AGENT)
+    refused = pick(store, staging, job, "approve", caller=principal.OWNER, by=AGENT)
+    assert refused.body["error_code"] == "node.pick_owner"
+
+
+def test_a_pick_that_waits_takes_the_place_of_the_one_before(store, staging):
+    nodes(store, staging)
+    level(store, staging, level="ask")
+    job = waiting(store, staging, on="home-2")
+    pick(store, staging, job, prefer="office-1", why="Safari", by=AGENT)
+    pick(store, staging, job, "decline", caller=principal.OWNER)
+    assert claim(store, staging, "home-1", 21.0, caps=LINUX).type is MessageType.CLAIM_OK
+
+
+def test_a_group_is_answered_at_once(store, staging):
+    nodes(store, staging)
+    level(store, staging, level="ask")
+    group = new_id("grp")
+    jobs = [waiting(store, staging, prefer="home-2", why="warm", by=AGENT, group=group,
+                    folder=f"s{n}", job=f"check:s{n}") for n in range(2)]
+    assert pick(store, staging, group, "approve", caller=principal.OWNER).body["pick"]["state"] == "in_force"
+    assert {shown(store, staging, job)["pick"]["state"] for job in jobs} == {"in_force"}
+
+
+def test_an_earlier_result_says_no_pick(store, staging):
+    nodes(store, staging)
+    waiting(store, staging, reuse=True)
+    again = submit(store, staging, reuse=True, prefer="home-1")
+    assert "already" in again.body and again.body["prefer"] == "home-1" and "pick" not in again.body

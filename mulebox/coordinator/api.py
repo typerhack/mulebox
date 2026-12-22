@@ -143,7 +143,8 @@ def submit(req: Request) -> Message:
                                              "detached": job["detached"], **news,
                                              **({"on": job["pinned_worker"]}
                                                 if job["pinned_worker"] else {}),
-                                             **node_pick.echo(pick),
+                                             **node_pick.echo(pick, picks.of(
+                                                 conn, [job["job_id"]]).get(job["job_id"])),
                                              **({"rerun": again} if again else {}),
                                              **({"brought_back": back} if back else {}),
                                              **groups.echo(job), **git_files.echo(job),

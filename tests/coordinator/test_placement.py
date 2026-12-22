@@ -87,11 +87,11 @@ def test_with_home_full_for_a_time_not_known_it_goes_after_the_wait(store, stagi
     queued(store, staging, now=10.0, branch="main")
     claim(store, staging, "home-1", 11.0, slots=1, caps=LINUX)
     queued(store, staging, now=12.0, branch="other")
-    for now in (20.0, 70.0, 120.0, 170.0, 220.0, 270.0, 319.0):
+    for now in (20.0, 200.0, 311.0):
         claim(store, staging, "home-1", now, slots=1, free=0, caps=LINUX)
         assert far_claim(store, staging, now).type is MessageType.CLAIM_NONE, now
-    claim(store, staging, "home-1", 320.0, slots=1, free=0, caps=LINUX)
-    assert far_claim(store, staging, 321.0).type is MessageType.CLAIM_OK
+    claim(store, staging, "home-1", 312.0, slots=1, free=0, caps=LINUX)
+    assert far_claim(store, staging, 313.0).type is MessageType.CLAIM_OK
 
 
 @pytest.mark.parametrize("needs, caps", [(["xcode"], ["macos", "xcode"]),
@@ -209,14 +209,15 @@ def test_the_wait_starts_again_for_a_job_that_was_not_on_offer(store, staging):
     assert far_claim(store, staging, 400.0).type is MessageType.CLAIM_NONE
 
 
-@pytest.mark.parametrize("state", ["silent", "draining"])
-def test_a_short_silence_or_an_upgrade_at_home_sends_nothing_away(store, staging, state):
+@pytest.mark.parametrize("paused", [False, True])
+def test_a_short_silence_at_home_sends_nothing_away_but_a_paused_node_is_not_waited_for(
+        store, staging, paused):
     claim(store, staging, "home-1", 10.0, slots=1, caps=LINUX)
     queued(store, staging, now=11.0)
-    if state == "draining":
+    if paused:
         with store.write() as conn:
             conn.execute("UPDATE workers SET draining = 1, last_seen = 60")
-    assert far_claim(store, staging, 60.0).type is MessageType.CLAIM_NONE
+    assert (far_claim(store, staging, 60.0).type is MessageType.CLAIM_OK) is paused
 
 
 def test_a_home_node_that_comes_back_in_another_place_loses_its_place(store, staging, codes):
@@ -262,3 +263,13 @@ def test_an_order_tightened_while_the_code_was_checked_is_not_loosened(store, st
     assert refused.body["error_code"] == "placement.changed"
     now = ask(store, staging).body["systems"]["linux"]["steps"]
     assert [s["node"] for s in now] == ["home-1", "office-2", "office-1"]
+
+
+def test_an_order_kept_before_nodes_had_a_kind_is_read(store, staging):
+    claim(store, staging, "home-1", 49.0, caps=LINUX)
+    far_claim(store, staging, 49.0)
+    with store.write() as conn:
+        conn.execute("INSERT INTO placement (system, steps, by, at) VALUES ('linux', ?, 'owner', 1)",
+                     ('[["office-1", 30.0], ["home-1", 45.0]]',))
+    found = ask(store, staging).body["systems"]["linux"]["steps"]
+    assert [(s["node"], s["wait_s"]) for s in found] == [("home-1", 45.0), ("office-1", 300.0)]

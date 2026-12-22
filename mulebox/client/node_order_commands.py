@@ -8,7 +8,7 @@
     mulebox nodes agents [allow|ask|never] [--never-pick a,b]  what an agent may pick for a job
     mulebox nodes pick <job> <node> [--only] --why "..."       a node for a job that waits
     mulebox nodes pick <job> --order                           back to the order
-    mulebox nodes approve|decline <job>                        the owner's answer, with `ask`
+    mulebox nodes approve|decline <job or group>               the owner's answer, with `ask`
 
 A wait left out stays as it is (at first 30 seconds before a node at home, 5 minutes before one in
 another place). A change
@@ -52,7 +52,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     agents.add_argument("--never-pick", metavar="NODES",
                         help="nodes no agent picks, by comma; `none` for no such node")
     agents.add_argument("--json", action="store_true", help="stable keys for tools")
-    owner_code.add(agents, "letting agents pick more, with a node in another place")
+    owner_code.add(agents, "letting agents pick more")
     agents.set_defaults(func=guarded(_agents))
     pick = actions.add_parser("pick", help="pick the node of a job that waits")
     pick.add_argument("job_id")
@@ -167,11 +167,12 @@ def _pick(args: argparse.Namespace) -> int:
 
 
 def _answer(args: argparse.Namespace) -> int:
-    return _told(args, args.action, {"by": actor.who()})
+    return _told(args, args.action, {"by": actor.who()}, owner=True)
 
 
-def _told(args: argparse.Namespace, action: str, said: dict[str, Any]) -> int:
-    body = connect().call(request(MessageType.NODE_PICK, job_id=args.job_id, action=action,
+def _told(args: argparse.Namespace, action: str, said: dict[str, Any],
+          owner: bool = False) -> int:
+    body = connect(owner=owner).call(request(MessageType.NODE_PICK, job_id=args.job_id, action=action,
                                   **said)).body
     json_end.record(job_id=args.job_id, action=action, pick=body.get("pick"))
     print(f"mulebox: job {args.job_id}: "

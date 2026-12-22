@@ -20,7 +20,7 @@ from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.placement import Order
-from mulebox.coordinator.principal import STEER_FEATURE, code_asker, origin
+from mulebox.coordinator.principal import STEER_FEATURE, code_asker, dev_key, origin
 
 SETTING = "node_order"
 
@@ -119,8 +119,8 @@ def _confirm(req: Request, what: str) -> None:
 
 
 def _agents(req: Request) -> None:
-    """What an agent's pick does. Looser takes the code while there is a node in another place;
-    adding one takes a code of its own."""
+    """What an agent's pick does. Looser takes the code from a dev machine's key, which agents use
+    all day, and from anyone while there is a node in another place."""
     with req.store.read() as conn:
         old, far = picks.level(conn), far_nodes.allowed(conn)
         known = {w["worker"] for w in workers.listing(conn)}
@@ -131,11 +131,11 @@ def _agents(req: Request) -> None:
     if unknown := set(never) - known - set(old["never"]):
         raise BadRequest(f"no node is called {', '.join(sorted(unknown))}", error_code="node.unknown")
     new = {"level": level, "never": never}
-    if confirmed := bool(far) and picks.looser(old, new):
+    if confirmed := picks.looser(old, new) and (bool(far) or dev_key(req.caller)):
         _confirm(req, "letting agents pick more nodes")
     with req.store.write() as conn:
         now = picks.level(conn)
-        if far_nodes.allowed(conn) and picks.looser(now, new) and not (confirmed and now == old):
+        if (far_nodes.allowed(conn) or dev_key(req.caller)) and picks.looser(now, new) and not (confirmed and now == old):
             raise BadRequest("what agents may pick was changed meanwhile; look at it and ask again",
                              error_code="placement.changed")
         picks.set_level(conn, new)

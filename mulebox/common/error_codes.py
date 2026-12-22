@@ -94,6 +94,9 @@ _ALL = (
          "add --why \"<why this node>\", or leave the node to the order of nodes"),
     Code("node.pick_refused", REFUSED, "your user lets no agent pick a node, or not this one",
          "send the job without --on or --prefer; tell your user if it matters"),
+    Code("node.pick_owner", REFUSED, "an agent answered a pick that waits for your user",
+         "tell your user the job, the node and why; they run `mulebox nodes approve <job>` at "
+         "their terminal"),
     Code("placement.changed", REFUSED, "the order of nodes, or the nodes, changed while the code "
          "was checked, so nothing was saved", "look at `mulebox nodes order`, then ask again with "
          "a new code"),

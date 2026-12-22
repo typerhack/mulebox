@@ -4895,10 +4895,10 @@ sets a system's order as it reads, `--reset` goes back.
   branch's node, then the one with more room). `priority` goes with the page (step 5).
 - A home node leaves a job to one before it that is free now, for its wait. A far node leaves a job
   while the nodes before it should start it within its wait, by the estimate played over them alone;
-  with a start not known, until it left the job that long without a break (`far_waits`, its own
-  count: a job paused or back in line is counted anew, and home's rules see nothing of it). No node
-  before it could run the job: it takes it at once. A home node draining, or silent for less than
-  the wait, still counts, so a restart or an upgrade at home sends nothing away at once.
+  with a start not known, until the job waited in line that long. A known start that keeps slipping
+  ends after the wait too, by the far node's own count (`far_waits`), which home's rules never see.
+  No node before it could run the job: it takes it at once. A home node silent for less than the
+  wait still counts, so a restart sends nothing away at once; one the owner paused does not.
 - A place is kept with whether the node was at home: a home node paired again elsewhere starts last.
 - What sends more source away takes the code from anyone who asks, the owner's login included: a far
   node ahead of a home node it was behind, a shorter wait before it, or a home node behind it left
@@ -4912,12 +4912,14 @@ sets a system's order as it reads, `--reset` goes back.
   back to the order. Kept with the job with who and why, and said in `status` and `queue --json`
   (`pick`).
 - A preferred node gets the job whatever the order says; any other leaves it there while it should
-  start within 5 minutes by the estimate, then it goes by the order. Picking changes no place in line.
+  start within 5 minutes by the estimate, counted once for the job, then it goes by the order. A
+  paused node is not waited for. Picking changes no place in line.
 - An agent (one whose request says so, as with a pause) must say why (`node.why_needed`).
 - `mulebox nodes agents allow|ask|never` and `--never-pick a,b`: with `ask` the job goes by the order
-  until the owner's `mulebox nodes approve|decline <job>`, which a dev machine's key may not send;
-  `never`, or a named node, is refused (`node.pick_refused`). A looser rule takes the 2FA code once
-  there is a node in another place, whose adding takes a code itself.
+  until the owner's `mulebox nodes approve|decline <job>`, which goes by the owner's own login and
+  is refused from an agent (`node.pick_owner`);
+  `never`, or a named node, is refused (`node.pick_refused`). A looser rule takes the 2FA code from a
+  dev machine's key, and from anyone once there is a node in another place.
 - Still to come in step 4: `mulebox nodes [<job>]` with every node measured, and the line that says
   why a job went where it did. Suggesting a change to the order comes with the page (step 5).
 

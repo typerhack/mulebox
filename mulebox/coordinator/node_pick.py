@@ -22,6 +22,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
+from mulebox.common.ids import is_valid_id
 from mulebox.common.protocol import JobState, Message, MessageType
 from mulebox.coordinator import (far_nodes, needs, pause_notes, picks, sizes, steer_log,
                                  steer_rules, workers)
@@ -76,11 +77,13 @@ def asked(conn: sqlite3.Connection, body: dict[str, Any], who_from: str, now: fl
             "origin": who_from, "at": now}
 
 
-def echo(pick: dict[str, Any] | None) -> dict[str, Any]:
-    """What `submit` answers, so the client knows the pick was kept."""
+def echo(pick: dict[str, Any] | None, kept: dict[str, Any] | None = None) -> dict[str, Any]:
+    """What `submit` answers: the node asked for, so the client knows it was understood, and the
+    pick kept with the job (none for an earlier result, or a rerun, which runs where it was kept)."""
     if pick is None:
         return {}
-    return {"on" if pick["only"] else "prefer": pick["node"], "pick": pick}
+    return {"on" if pick["only"] else "prefer": pick["node"],
+            **({"pick": kept} if kept else {})}
 
 
 def handle(req: Request) -> Message:
@@ -89,32 +92,50 @@ def handle(req: Request) -> Message:
     action = v.text(req.body, "action")
     if action not in ("pick", "order", "approve", "decline"):
         raise BadRequest("field 'action' must be one of pick, order, approve, decline")
+    asked_for = v.text(req.body, "job_id")
+    by = pause_notes.clean_by(req.body.get("by"))
+    if action in ("approve", "decline") and by.get("agent"):
+        raise BadRequest("the owner answers an agent's pick, not an agent",
+                         error_code="node.pick_owner")
     with req.store.write() as conn:
-        job = st.require_job(conn, v.job_id(req.body))
-        steer_rules.own(conn, req.caller, job, "pick a node for")
-        if job["kind"] != "job" or job["state"] not in _WAITS or job["cancel_requested"]:
-            raise Conflict(f"job {job['job_id']} does not wait in line; a node is picked only for a "
-                           "waiting job")
-        if job.get("reuses"):
-            raise Conflict(f"job {job['job_id']} reruns what {job['pinned_worker']} kept, so it "
-                           "runs there")
-        now = picks.of(conn, [job["job_id"]]).get(job["job_id"])
-        if action == "pick":
-            pick = asked(conn, req.body, origin(req.caller), req.now)
-            if pick is None:
-                raise BadRequest("name the node: `prefer` or `on`")
-        elif action != "order":
-            if now is None or now["state"] != WAITING:
-                raise Conflict(f"job {job['job_id']} has no pick that waits for an answer")
-            pick = {**now, "state": IN_FORCE if action == "approve" else DECLINED}
-        if action == "order":
-            picks.drop(conn, job["job_id"])
+        if is_valid_id(asked_for, "grp"):  # every shard that waits (groups.py)
+            jobs = [job for job in st.select_jobs(conn, "group_id = ?", (asked_for,))
+                    if job["state"] in _WAITS]
+            if not jobs:
+                raise Conflict(f"no shard of {asked_for} waits in line")
         else:
-            if pick["state"] != DECLINED:
-                runnable(conn, pick["node"], job["project"], job["needs"], job["size"])
-            picks.write(conn, job["job_id"], pick)
-        steer_log.record(conn, job["job_id"], f"node {action}", origin(req.caller), req.now,
-                         {"by": pause_notes.clean_by(req.body.get("by")),
-                          **({} if action == "order" else {"node": pick["node"]})})
-        body = {"job_id": job["job_id"], **picks.field(picks.of(conn, [job["job_id"]]), job["job_id"])}
+            jobs = [st.require_job(conn, v.job_id(req.body))]
+        for job in jobs:
+            _change(conn, req, job, action, by)
+        kept = picks.of(conn, [job["job_id"] for job in jobs])
+        body = {"job_id": asked_for, **picks.field(kept, jobs[0]["job_id"])}
     return req.reply(MessageType.NODE_PICK_OK, body)
+
+
+def _change(conn: sqlite3.Connection, req: Request, job: dict[str, Any], action: str,
+            by: dict[str, str]) -> None:
+    steer_rules.own(conn, req.caller, job, "pick a node for")
+    if job["kind"] != "job" or job["state"] not in _WAITS or job["cancel_requested"]:
+        raise Conflict(f"job {job['job_id']} does not wait in line; a node is picked only for a "
+                       "waiting job")
+    if job.get("reuses"):
+        raise Conflict(f"job {job['job_id']} reruns what {job['pinned_worker']} kept, so it "
+                       "runs there")
+    now = picks.of(conn, [job["job_id"]]).get(job["job_id"])
+    if action == "pick":
+        pick = asked(conn, req.body, origin(req.caller), req.now)
+        if pick is None:
+            raise BadRequest("name the node: `prefer` or `on`")
+    elif action != "order":
+        if now is None or now["state"] != WAITING:
+            raise Conflict(f"job {job['job_id']} has no pick that waits for an answer")
+        pick = {**now, "state": IN_FORCE if action == "approve" else DECLINED}
+    if action == "order":
+        picks.drop(conn, job["job_id"])
+    else:
+        if pick["state"] != DECLINED:
+            runnable(conn, pick["node"], job["project"], job["needs"], job["size"])
+        picks.write(conn, job["job_id"], pick)
+    steer_log.record(conn, job["job_id"], f"node {action}", origin(req.caller), req.now,
+                     {"by": by,
+                      **({} if action == "order" else {"node": pick["node"]})})
