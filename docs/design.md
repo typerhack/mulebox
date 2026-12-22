@@ -4906,6 +4906,21 @@ sets a system's order as it reads, `--reset` goes back.
 - The start estimate plays a job at home whenever a home node could run it, so a job that will leave
   says its start at home until it does; the line that says both is the next part.
 
+**Step 4, second part as built (1.169.0): an agent's choice** (coordinator/node_pick.py, picks.py).
+- `--prefer <node>`, or `--on <node>` for that node alone, with `--why`, on `check`, `run` and
+  `warm`; `mulebox nodes pick <job> <node> [--only] --why "..."` for a job that waits, `--order`
+  back to the order. Kept with the job with who and why, and said in `status` and `queue --json`
+  (`pick`).
+- A preferred node gets the job whatever the order says; any other leaves it there while it should
+  start within 5 minutes by the estimate, then it goes by the order. Picking changes no place in line.
+- An agent (one whose request says so, as with a pause) must say why (`node.why_needed`).
+- `mulebox nodes agents allow|ask|never` and `--never-pick a,b`: with `ask` the job goes by the order
+  until the owner's `mulebox nodes approve|decline <job>`, which a dev machine's key may not send;
+  `never`, or a named node, is refused (`node.pick_refused`). A looser rule takes the 2FA code once
+  there is a node in another place, whose adding takes a code itself.
+- Still to come in step 4: `mulebox nodes [<job>]` with every node measured, and the line that says
+  why a job went where it did. Suggesting a change to the order comes with the page (step 5).
+
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the
 other way round.

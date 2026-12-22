@@ -13,7 +13,7 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import (attention, events, gitinfo, json_end, report, shard_commands,
+from mulebox.client import (attention, events, gitinfo, json_end, node_where, report, shard_commands,
                             start_lines, transfer_progress, usage_commands)
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
@@ -126,6 +126,11 @@ def _transfer_lines(body: dict[str, Any]) -> list[str]:
     return [f"  transfer: {said}"] if said else []
 
 
+def _pick_line(body: dict[str, Any]) -> list[str]:
+    said = node_where.text(body)
+    return [said] if said else []
+
+
 def _status(args: argparse.Namespace) -> int:
     if shard_commands.is_group(args.job_id):
         return shard_commands.status(connect(), args.job_id, args.json, sys.stdout)
@@ -134,6 +139,7 @@ def _status(args: argparse.Namespace) -> int:
         print(json.dumps(status.row(body, time.time()), indent=2, sort_keys=True))
     else:
         print("\n".join([_status_line(args.job_id, body), *report.place_lines(body),
+                         *_pick_line(body),
                          *start_lines.estimate_lines(body), *report.clock_lines(body, time.time()),
                          *report.stage_lines(body, time.time()),
                          *attention.status_lines(body), *_usage_lines(body),

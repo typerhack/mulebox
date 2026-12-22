@@ -2,7 +2,7 @@
 a third `boost`, `first` or `up` in a row of one project (`boost.code_needed`), a change of
 the order rules (`order.code_needed`) and retiring a project whose kept files would go
 (`retire.code_needed`, retire_commands.py), and an order of nodes that sends more source away
-from home (`placement.code_needed`, node_order_commands.py).
+from home, or a looser rule for agents (`placement.code_needed`, node_order_commands.py).
 
 - `--code -` reads the code from stdin, so it is never in the command line, where a process
   list shows it while it is still good; `--code <code>` works too. The gateway takes a code once,

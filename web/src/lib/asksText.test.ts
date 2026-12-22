@@ -9,5 +9,7 @@ test("a changed order of nodes reads as an order, from whoever changed it", () =
   expect(entry(change)).toMatchObject({
     title: "Linux jobs go to home-1, then home-2 after 45 s, then office-1 after 5 min.", confirm: "Changed from alice-laptop.",
   });
+  const agents = { ...change, setting: "agent_nodes", new: { level: "ask", never: ["office-1"] } as unknown as string };
+  expect(entry(agents).title).toBe("Agents may pick a job's node once you agree; never office-1.");
   expect(entry({ ...change, by: "dashboard" }).confirm).toBe("Changed from the dashboard.");
 });

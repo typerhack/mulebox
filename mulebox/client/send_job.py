@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import delta, report
+from mulebox.client import delta, node_where, report
 from mulebox.client.remote import CoordinatorError, request
 from mulebox.client.snapshot import Snapshot
 from mulebox.common.protocol import Message, MessageType
@@ -16,11 +16,11 @@ class Remote(Protocol):
 
 
 def submit(remote: Any, body: dict[str, Any]) -> Message:
-    """Send `body`; a job sent `--on` a node whose coordinator did not keep it is cancelled."""
+    """Send `body`; a job sent to a node that its coordinator did not keep is cancelled."""
     reply = remote.call(request(MessageType.SUBMIT, **body))
-    on = body.get("on")
-    if on and reply.body.get("on") != on:
-        too_old(remote, reply.body["job_id"], "--on")
+    for mark in node_where.MARKS:
+        if body.get(mark) and reply.body.get(mark) != body[mark]:
+            too_old(remote, reply.body["job_id"], f"--{mark}")
     return reply
 
 

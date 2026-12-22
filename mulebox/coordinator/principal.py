@@ -61,7 +61,7 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEV
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.RETIRE, MessageType.MIRRORS,
-    MessageType.PLACEMENT,
+    MessageType.PLACEMENT, MessageType.NODE_PICK,
 })
 # A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).
 FAR_WORKER_MESSAGES = frozenset({
@@ -74,6 +74,7 @@ _ACTIONS = {
     (DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),  # never answer an ask
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
+    (LAN_DEVICE_ROLE, MessageType.NODE_PICK): frozenset({"pick", "order"}),  # not answer one
     (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
     (FAR_WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),
     # a device from away asks a release with a code the gateway checked, and follows its own

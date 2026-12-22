@@ -14,6 +14,10 @@ it could run to another node that is free now, for a short while:
 Every wait counts from the first time a node left the job (`jobs.deferred_at`), not from its
 arrival, so a job that sat behind a busy line still gets its preferred node, and a node that can
 never take it (an upgrade ahead of it there, a GitHub slot) never strands it. A job sent with
+A job with a node picked for it (`--prefer`, node_pick.py) goes there first in the same way: any
+other node leaves it to that one while it should start there within 5 minutes, and that one takes it
+whatever the order says.
+
 `--on <node>` (`pinned_worker`) is for that node alone and none of this applies. A node in dev
 mode takes no other job, so no node waits for it.
 
@@ -33,7 +37,7 @@ from typing import Any
 
 from mulebox.common import node_settings as ns
 from mulebox.coordinator import store as st
-from mulebox.coordinator import far_nodes, health, placement, workers
+from mulebox.coordinator import far_nodes, health, picks, placement, workers
 from mulebox.coordinator.store import ACTIVE_STATES
 
 GRACE_S = 30.0  # left to a better-ranked node at most this long
@@ -62,7 +66,9 @@ class Choice:
     peers: list[Peer] = field(default_factory=list)  # free, same level
     wait_s: float = GRACE_S  # how long a job is left to a `better` one
     before: list[Peer] | None = None  # a node in another place: those before it, busy or not
-    starts: dict[str, float | None] | None = None  # ... and when they would start each job
+    preferred: dict[str, str] = field(default_factory=dict)  # job: the node picked for it
+    picked: dict[str, Peer] = field(default_factory=dict)  # those nodes, busy or not
+    starts: dict[frozenset[str], dict[str, float | None]] = field(default_factory=dict)
 
 
 def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None,
@@ -88,10 +94,14 @@ def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None
         choice.wait_s = step.wait_s
     if worker in far:
         choice.before = []
+    choice.preferred = picks.preferred(conn)
+    wanted = set(choice.preferred.values())
     for row in rows:
         name = row["worker"]
         if name == worker or workers.is_dev(row) or health.resting(row):
             continue
+        if name in wanted and not placement.gone(row, now):
+            choice.picked[name] = Peer(name, frozenset(health.offers(row)), 0, far.get(name))
         if name in far and not (strict and name in ahead):
             continue
         if choice.before is not None and name not in far:
@@ -136,8 +146,15 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     it is left, `deferred_at` is set."""
     if job.get("pinned_worker"):
         return None
+    pick = choice.preferred.get(job["job_id"])
+    if pick == choice.worker:
+        return None
+    if pick is not None and _soon_on(conn, choice, job, now, pick, [
+            p for p in (choice.picked.get(pick),) if p], placement.FAR_WAIT_S):
+        return f"{pick}, picked for it"
     if choice.before is not None:
-        return _leave_home(conn, choice, job, now)
+        return ("a node before it in the order" if _soon_on(
+            conn, choice, job, now, far_nodes.HOME, choice.before, choice.wait_s) else None)
     waited = now - (job.get("deferred_at") or now)
     why = None
     if waited < choice.wait_s and any(p.runs(job) for p in choice.better):
@@ -154,27 +171,28 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     return why
 
 
-def _leave_home(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
-                now: float) -> str | None:
-    """`leave_to` for a node in another place. The wait also ends a start that keeps slipping,
-    such as behind a job that runs past its usual length."""
-    if not any(p.runs(job) for p in choice.before or ()):
-        return None
-    if far_nodes.waited(conn, job["job_id"], choice.worker, now) >= choice.wait_s:
-        return None
-    start = _start_before(conn, choice, job, now)
-    if start is not None and start - now > choice.wait_s:
-        return None
-    far_nodes.left(conn, job["job_id"], choice.worker, now)
-    return "a node before it in the order"
+def _soon_on(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any], now: float,
+             whom: str, peers: list[Peer], wait_s: float) -> bool:
+    """Whether `peers` should start `job` within `wait_s`, so this node leaves it to them. The wait
+    also ends a start that is not known or keeps slipping, such as behind a job that runs past its
+    usual length; once over, it stays over while the job is on offer."""
+    if not any(p.runs(job) for p in peers):
+        return False
+    over = far_nodes.waited(conn, job["job_id"], choice.worker, whom, now) >= wait_s
+    if not over:
+        start = _start_on(conn, choice, job, now, frozenset(p.name for p in peers))
+        if start is not None and start - now > wait_s:
+            return False
+    far_nodes.left(conn, job["job_id"], choice.worker, whom, now)
+    return not over
 
 
-def _start_before(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
-                  now: float) -> float | None:
-    """When the nodes before a node in another place would start `job`, or None when that is not
-    known. The line is played over them once a claim."""
-    if choice.starts is None:
+def _start_on(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any], now: float,
+              names: frozenset[str]) -> float | None:
+    """When the nodes `names` alone would start `job`, or None when that is not known. The line is
+    played over them once a claim."""
+    if names not in choice.starts:
         from mulebox.coordinator import start_estimate  # it reads the queue, which reads this
 
-        choice.starts = start_estimate.starts_on(conn, {p.name for p in choice.before or ()}, now)
-    return choice.starts.get(job["job_id"])
+        choice.starts[names] = start_estimate.starts_on(conn, set(names), now)
+    return choice.starts[names].get(job["job_id"])

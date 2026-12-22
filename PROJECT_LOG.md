@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.169.0 - 2026-12-22 - minor
+- A node picked for one job, with who and why (M27.11, step 4, second part): `--prefer <node>` goes there first and by the order when it cannot start within 5 minutes, `--why` with it or `--on`, `mulebox nodes pick` for a job that waits (coordinator/node_pick.py, picks.py; `pick` in `status`)
+- What an agent may pick is the owner's: `mulebox nodes agents allow|ask|never`, `--never-pick`, `mulebox nodes approve|decline <job>`; an agent must say why (`node.why_needed`, `node.pick_refused`), and a looser rule takes the 2FA code once a node is in another place
+
 ## 1.168.2 - 2026-12-22 - patch
 - A review of the order of nodes, fixed with tests: a node in another place counts its own wait (`far_waits`), so its look at a job no longer ends the rules between home nodes, nor takes a job home could start now; a home node paired again elsewhere loses its place in the order; a home node silent for a moment or draining no longer sends every waiting job away at once
 - `mulebox nodes order`: a wait left out stays as it is; an order changed while the code was checked says so (`placement.changed`)

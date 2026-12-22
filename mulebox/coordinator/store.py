@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.common.protocol import JobState, Outcome, ProtocolError, check_transition
-from mulebox.coordinator import (far_nodes, gh_waiting, job_marks, migrate, placement, retired,
-                                 run_limits, steer_log, transfers, went_back)
+from mulebox.coordinator import (far_nodes, gh_waiting, job_marks, migrate, picks, placement,
+                                 retired, run_limits, steer_log, transfers, went_back)
 from mulebox.coordinator.errors import Conflict
 
 # 2: reservations for GitHub runners; 3: job env; 4: worker reports; 5: detached; 6: steps;
@@ -99,7 +99,8 @@ CREATE TABLE IF NOT EXISTS workers (
     + steer_log.TABLE + ";\n" + steer_log.INDEX + ";\n" + gh_waiting.TABLE + ";\n" \
     + transfers.TABLE + ";\n" + far_nodes.TABLE + ";\n" + far_nodes.JOBS_TABLE \
     + ";\n" + far_nodes.WAITS_TABLE \
-    + ";\n" + placement.TABLE
+    + ";\n" + placement.TABLE \
+    + ";\n" + picks.TABLE
 _JOB_COLUMNS = frozenset(
     "job_id idempotency_key project job argv fingerprint base_commit client branch setup "
     "install toolchain needs timeout_min state outcome exit_code duration_s worker attempt_id "

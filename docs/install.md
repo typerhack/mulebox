@@ -856,6 +856,16 @@ mulebox nodes order linux --reset     # back to the order made from the nodes' p
 
 A change that sends more source code away from home asks a code from your authenticator app.
 
+One job can go somewhere else: `mulebox check --prefer office-1 --why "needs Safari 18"` tries that
+node first, `--on office-1` uses that node alone, and `mulebox nodes pick <job> <node>` moves a job
+that still waits. Agents may do this for their own jobs when they say why. To change that:
+
+```sh
+mulebox nodes agents ask                    # a pick waits for `mulebox nodes approve <job>`
+mulebox nodes agents never                  # jobs always go by the order
+mulebox nodes agents --never-pick office-1  # no agent picks this one
+```
+
 ## Pairing a dev machine for remote access
 
 Remote access (docs/design.md, Remote access through a relay; roadmap M27) lets a dev machine use

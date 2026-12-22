@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import (attention, fetch, json_end, report, rerun_lines, send_job, sent_files,
+from mulebox.client import (attention, fetch, json_end, node_where, report, rerun_lines, send_job, sent_files,
                             summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
@@ -81,13 +81,14 @@ def run_job(
     warm: bool = False,
     options: JobOptions | None = None,
     take: tuple[str, ...] = (),
-    on: str | None = None,
+    where: dict[str, Any] | None = None,
     fewer_tests: str | None = None,
     from_stage: str | None = None,
     keep: tuple[str, ...] = (),
     extra: dict[str, Any] | None = None,
 ) -> int:
-    """Run a job on the nodes as if it ran here; return its exit code. `on`: that node only.
+    """Run a job on the nodes as if it ran here; return its exit code. `where`: the node picked
+    for it (node_where.py).
 
     With `detach`, return 0 once the job is queued, with its id on stdout. With `warm`, `target`
     runs only up to its command: toolchains, images, `install` and `setup`. `extra`: more of
@@ -113,12 +114,12 @@ def run_job(
         reply = send_job.submit(remote, submit_body(
             project, job, argv, snap, detach,
             reuse=isinstance(target, str) and not (again or warm or fewer_tests or from_stage),
-            take=take, on=on, fewer_tests=fewer_tests, from_stage=from_stage, **(extra or {})))
+            take=take, where=where, fewer_tests=fewer_tests, from_stage=from_stage, **(extra or {})))
         watcher.job_id = reply.body["job_id"]
         if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
             send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
         for said in (rerun_lines.submitted(reply.body, from_stage),
-                     retire_feature.brought_back_line(reply.body)):
+                     retire_feature.brought_back_line(reply.body), node_where.text(reply.body)):
             if said:
                 report.status(io.err, said)
         already = reply.body.get("already")

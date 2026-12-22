@@ -65,7 +65,7 @@ class Shard:
 
 def run(project: ProjectConfig, name: str, root: Path, remote: Any,
         streams: Streams | None = None, *, detach: bool = False, again: bool = False,
-        on: str | None = None, fewer_tests: str | None = None,
+        where: dict[str, Any] | None = None, fewer_tests: str | None = None,
         keep: tuple[str, ...] = ()) -> int:
     """Send every shard of job `name` and follow them; the group's exit code."""
     io = streams or Streams()
@@ -81,7 +81,7 @@ def run(project: ProjectConfig, name: str, root: Path, remote: Any,
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")
         for shard, command in groups:
             body = submit_body(project, shards.job_name(name, shard), ["bash", "-e", "-c", command],
-                               snap, detach, reuse=False, on=on,
+                               snap, detach, reuse=False, where=where,
                                fewer_tests=fewer_tests, group=group,
                                folder=shards.folder_of(groups, shard))
             reply = send_job.submit(remote, body).body

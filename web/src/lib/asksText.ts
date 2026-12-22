@@ -134,6 +134,14 @@ function nodeOrderEntry(change: Change): Entry {
            note: null, inForce: null };
 }
 
+// Which nodes an agent may pick for a job (`mulebox nodes agents`).
+function agentNodesEntry(change: Change): Entry {
+  const { level, never } = change.new as unknown as { level: "allow" | "ask" | "never"; never: string[] };
+  const said = { allow: "may pick a job's node, with a reason", ask: "may pick a job's node once you agree", never: "pick no node" }[level];
+  return { ...nodeOrderEntry({ ...change, new: { system: "linux", steps: [] } as unknown as string }),
+           title: `Agents ${said}${level !== "never" && never.length ? `; never ${never.join(", ")}` : ""}.` };
+}
+
 // A settings history entry: what changed, how, and who confirmed, with when it took effect.
 const later = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
 const via = (by: string) => (by.startsWith("the dashboard") ? `on ${by}` : `with ${by}`);
@@ -142,6 +150,7 @@ export function entry(change: Change): Entry {
   if (change.setting === "away") return awayEntry(change);
   if (change.setting === "far_nodes") return farNodesEntry(change);
   if (change.setting === "node_order") return nodeOrderEntry(change);
+  if (change.setting === "agent_nodes") return agentNodesEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`

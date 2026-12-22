@@ -90,6 +90,10 @@ _ALL = (
     Code("placement.code_needed", REFUSED, "this change of the order of nodes would send more "
          "source code away from home, which takes your user's 2FA code", "propose the change to "
          "your user; they run the command at their terminal, where it asks the code unshown"),
+    Code("node.why_needed", REFUSED, "an agent picked a node for a job and did not say why",
+         "add --why \"<why this node>\", or leave the node to the order of nodes"),
+    Code("node.pick_refused", REFUSED, "your user lets no agent pick a node, or not this one",
+         "send the job without --on or --prefer; tell your user if it matters"),
     Code("placement.changed", REFUSED, "the order of nodes, or the nodes, changed while the code "
          "was checked, so nothing was saved", "look at `mulebox nodes order`, then ask again with "
          "a new code"),

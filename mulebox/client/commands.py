@@ -24,6 +24,7 @@ from mulebox.client import (
     json_end,
     queue_view,
     related_run,
+    node_where,
     report,
     rerun_lines,
     shards,
@@ -61,7 +62,7 @@ def register(sub: argparse._SubParsersAction) -> None:
                             "were removed on purpose; the reason is kept with the job")
     check.add_argument("--shard", metavar="NAME",
                        help="run one shard of a sharded job alone, as a job named <job>:<NAME>")
-    _on(check)
+    node_where.add(check)
     _code(check)
     _from_stage(check)
     _keep(check)
@@ -73,7 +74,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     warm.add_argument("job", nargs="?", default="check", help="job name (default: check)")
     warm.add_argument("--detach", action="store_true",
                       help="print the job id once it is queued and leave it running")
-    _on(warm)
+    node_where.add(warm)
     warm.set_defaults(func=guarded(_warm, notices=True))
 
     run = sub.add_parser("run", help="run an ad-hoc command on a node")
@@ -86,7 +87,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     run.add_argument("--take", action="append", default=[], metavar="PATH",
                      help="once the command passed, copy this file back into the project "
                           "(repeat for more), e.g. --take api/composer.lock")
-    _on(run)
+    node_where.add(run)
     _code(run)
     _from_stage(run)
     _keep(run)
@@ -118,11 +119,6 @@ def register(sub: argparse._SubParsersAction) -> None:
                            "mulebox, for agents")
     terms.add_argument("--json", action="store_true", help="stable keys for tools")
     terms.set_defaults(func=guarded(_contract))
-
-
-def _on(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--on", metavar="NODE",
-                        help="run it on this node only, as `mulebox machine list` names it")
 
 
 def _code(parser: argparse.ArgumentParser) -> None:
@@ -204,20 +200,20 @@ def _full_check(args: argparse.Namespace, project: Any, root: Path, job: str) ->
         return github_status.around(
             project, root, name, args.detach, sys.stderr,
             lambda: shards.run(project, name, root, connect(code=args.code), detach=args.detach,
-                               again=args.again, on=args.on, fewer_tests=args.fewer_tests,
+                               again=args.again, where=node_where.fields(args), fewer_tests=args.fewer_tests,
                                keep=tuple(args.keep)))
     return github_status.around(
         project, root, name, args.detach, sys.stderr,
         lambda: run_job(project, name, root, connect(code=args.code), detach=args.detach,
                         again=args.again,
-                        on=args.on, fewer_tests=args.fewer_tests, from_stage=args.from_stage,
+                        where=node_where.fields(args), fewer_tests=args.fewer_tests, from_stage=args.from_stage,
                         keep=tuple(args.keep), extra=extra),
         rerun=bool(args.from_stage))
 
 
 def _warm(args: argparse.Namespace) -> int:
     project, root = _named_job(args.job)
-    return run_job(project, args.job, root, connect(), detach=args.detach, warm=True, on=args.on)
+    return run_job(project, args.job, root, connect(), detach=args.detach, warm=True, where=node_where.fields(args))
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -240,7 +236,7 @@ def _run(args: argparse.Namespace) -> int:
     except ValueError as exc:
         raise UsageError(str(exc)) from None
     return run_job(project, argv, root, connect(code=args.code), detach=args.detach,
-                   options=BARE if args.bare else None, take=take, on=args.on,
+                   options=BARE if args.bare else None, take=take, where=node_where.fields(args),
                    from_stage=args.from_stage, keep=tuple(args.keep))
 
 

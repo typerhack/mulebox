@@ -2,7 +2,8 @@
 
 `action`: `get`; `set` with `system` and `steps` (`[{"node": ..., "wait_s": ...}]`, from the top; the
 first one's wait counts for nothing, one left out stays as it is); `reset` with `system`, back to the order made from the
-priorities. A change that sends more source away from home takes the owner's 2FA code from anyone
+priorities; `agents` with `level` and `never`, what an agent may pick for a job (picks.py). A
+change that sends more source away from home takes the owner's 2FA code from anyone
 who asks it, an agent and the dashboard alike (`placement.code_needed`); any other needs none. Every
 change is kept in the settings history with where it came from.
 """
@@ -14,7 +15,7 @@ from typing import Any
 
 from mulebox.common import systems
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import code_check, far_nodes, placement, setting_changes, workers
+from mulebox.coordinator import code_check, far_nodes, picks, placement, setting_changes, workers
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -31,7 +32,7 @@ def view(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     return {"systems": {system: {"chosen": order.chosen, "steps": [
         {"node": s.worker, "far": s.far, "wait_s": s.wait_s, "online": online[s.worker],
          **({"projects": sorted(far[s.worker])} if s.far else {})} for s in order.steps]}
-        for system, order in found.items() if order.steps}, "features": [STEER_FEATURE]}
+        for system, order in found.items() if order.steps}, "agents": picks.level(conn), "features": [STEER_FEATURE]}
 
 
 def _steps(body: dict[str, Any], old: Order) -> placement.Kept:
@@ -75,9 +76,11 @@ def _asked(conn: sqlite3.Connection, action: str, body: dict[str, Any]
 
 def handle(req: Request) -> Message:
     action = v.text(req.body, "action", "get")
-    if action not in ("get", "set", "reset"):
-        raise BadRequest("field 'action' must be one of get, set, reset")
-    if action != "get":
+    if action not in ("get", "set", "reset", "agents"):
+        raise BadRequest("field 'action' must be one of get, set, reset, agents")
+    if action == "agents":
+        _agents(req)
+    elif action != "get":
         _change(req, action)
     with req.store.read() as conn:
         return req.reply(MessageType.PLACEMENT_OK, view(conn, req.now))
@@ -93,11 +96,7 @@ def _change(req: Request, action: str) -> None:
     if confirmed:
         what = (f"sending more {system} jobs to {', '.join(confirmed)}: "
                 + ", ".join(f"{s.worker} after {s.wait_s:.0f}s" for s in new.steps))
-        code = str(req.body.get("code") or "").strip()
-        if not code:
-            raise BadRequest(f"{what} needs your user's 2FA code, as more source would leave home",
-                             error_code="placement.code_needed")
-        code_check.confirm(code, what[:200], str(req.caller), asker=code_asker(req.caller))
+        _confirm(req, what)
     with req.store.write() as conn:
         old, new, kept = _asked(conn, action, req.body)  # as it is now, not before the code
         if set(placement.loosens(old, new)) - set(confirmed):
@@ -109,3 +108,37 @@ def _change(req: Request, action: str) -> None:
                                    old={"system": system, "steps": _plain(old)},
                                    new={"system": system, "steps": _plain(new)},
                                    by=origin(req.caller))
+
+
+def _confirm(req: Request, what: str) -> None:
+    code = str(req.body.get("code") or "").strip()
+    if not code:
+        raise BadRequest(f"{what} needs your user's 2FA code, as more source would leave home",
+                         error_code="placement.code_needed")
+    code_check.confirm(code, what[:200], str(req.caller), asker=code_asker(req.caller))
+
+
+def _agents(req: Request) -> None:
+    """What an agent's pick does. Looser takes the code while there is a node in another place;
+    adding one takes a code of its own."""
+    with req.store.read() as conn:
+        old, far = picks.level(conn), far_nodes.allowed(conn)
+        known = {w["worker"] for w in workers.listing(conn)}
+    level = v.text(req.body, "level", old["level"])
+    never = sorted(set(v.strings(req.body, "never"))) if "never" in req.body else old["never"]
+    if level not in picks.LEVELS:
+        raise BadRequest(f"field 'level' must be one of {', '.join(picks.LEVELS)}")
+    if unknown := set(never) - known - set(old["never"]):
+        raise BadRequest(f"no node is called {', '.join(sorted(unknown))}", error_code="node.unknown")
+    new = {"level": level, "never": never}
+    if confirmed := bool(far) and picks.looser(old, new):
+        _confirm(req, "letting agents pick more nodes")
+    with req.store.write() as conn:
+        now = picks.level(conn)
+        if far_nodes.allowed(conn) and picks.looser(now, new) and not (confirmed and now == old):
+            raise BadRequest("what agents may pick was changed meanwhile; look at it and ask again",
+                             error_code="placement.changed")
+        picks.set_level(conn, new)
+        if now != new:
+            setting_changes.record(conn, node=None, setting="agent_nodes", how="placement",
+                                   at=req.now, old=now, new=new, by=origin(req.caller))

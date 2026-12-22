@@ -16,8 +16,8 @@ from mulebox.common.protocol import JobState, Message, MessageType, ProtocolErro
 from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
                                  job_control, job_marks,
-                                 leases, line, line_rules, machine_api, needs, node_hold, node_settings,
-                                 files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
+                                 leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
+                                 files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof, transfers,
@@ -97,7 +97,7 @@ def submit(req: Request) -> Message:
         "detached": v.flag(body, "detached"),
         "take": _take(body),
         "keep_files": files.asked(body),  # `keep:` and `--keep` (files.py)
-        "pinned_worker": v.text(body, "on", None),  # `--on <node>`: that node only
+        "pinned_worker": None,  # `--on <node>`: that node only (node_pick.py)
         "from_stage": rerun.asked(body),  # `--from-stage`: a rerun of a kept job (rerun.py)
         **groups.asked(body),  # a shard of a sharded job (groups.py)
         **git_files.asked(body), **git_files.scope(body),  # the commit the files are, and their git tree (client/git_tree.py)
@@ -108,33 +108,31 @@ def submit(req: Request) -> Message:
             clients.seen(conn, fields["client"], said, req.now)
         if names is not None:
             branch_lists.seen(conn, fields["project"], fields["client"], names, req.now)
+        pick = node_pick.asked(conn, body, origin(req.caller), req.now)
+        if pick is not None and pick["only"] and pick["state"] == picks.IN_FORCE:
+            fields["pinned_worker"] = pick["node"]
         job = st.find_by_key(conn, fields["idempotency_key"])
         # a group never reuses: a reused job stays in its own group, and this one would miss it
         fresh = job is None and v.flag(body, "reuse") and not fields.get("group_id")
         same = reuse.earlier(conn, fields, req.now) if fresh else None
         if same is not None:
-            return _already(req, conn, same, fields)
+            return _already(req, conn, same, fields, pick)
         again = rerun.plan(conn, fields, req.now) if job is None and fields["from_stage"] else None
         if job is None:
-            on, known = fields["pinned_worker"], workers.listing(conn)
-            fleet = far_nodes.for_project(conn, known, fields["project"])
-            if on and any(w["worker"] == on for w in known) and not any(
-                    w["worker"] == on for w in fleet):
-                raise NoWorker(f"{on} is in another place and may not run project "
-                               f"{fields['project']!r}", error_code="remote.project_not_allowed")
-            refused = (needs.on_refusal(fleet, on, fields["needs"]) if on
-                       else needs.refusal(fleet, fields["needs"]))
-            if on and refused and not any(w["worker"] == on for w in fleet):
-                raise NoWorker(refused, error_code="node.unknown")
-            if refused:
+            for node in {n for n in (fields["pinned_worker"], pick and pick["node"]) if n}:
+                node_pick.runnable(conn, node, fields["project"], fields["needs"], fields["size"])
+            fleet = far_nodes.for_project(conn, workers.listing(conn), fields["project"])
+            if refused := needs.refusal(fleet, fields["needs"]):
                 raise NoWorker(refused)
-            if refused := sizes.refusal(fleet, fields["needs"], fields["size"], on):
+            if refused := sizes.refusal(fleet, fields["needs"], fields["size"], None):
                 raise NoWorker(refused, error_code="job.too_big")
             job = st.insert_job(conn, {
                 **fields, "job_id": new_id("job"), "state": JobState.UPLOADING,
                 "created_at": req.now, "client_lease_until": req.now + leases.CLIENT_LEASE_S,
             })
             job_marks.set_sender(conn, job["job_id"], steer_rules.sender(req.caller))
+            if pick is not None and not job.get("reuses"):  # a rerun runs where it was kept
+                picks.write(conn, job["job_id"], pick)
             if req.caller.role == DEVICE_ROLE and req.caller.name:
                 transfers.mark_sent(conn, job["job_id"], req.caller.name)
         back = retired.brought_back(conn, job["job_id"])  # a retired project starts cold
@@ -145,18 +143,20 @@ def submit(req: Request) -> Message:
                                              "detached": job["detached"], **news,
                                              **({"on": job["pinned_worker"]}
                                                 if job["pinned_worker"] else {}),
+                                             **node_pick.echo(pick),
                                              **({"rerun": again} if again else {}),
                                              **({"brought_back": back} if back else {}),
                                              **groups.echo(job), **git_files.echo(job),
                                              "dashboard": req.dashboard})
 
 
-def _already(req: Request, conn: Any, job: dict[str, Any], fields: dict[str, Any]) -> Message:
+def _already(req: Request, conn: Any, job: dict[str, Any], fields: dict[str, Any],
+             pick: dict[str, Any] | None) -> Message:
     """`submit` found the same job (reuse.py): no new job, and this one's id and result."""
     reuse.told(conn, [job] if job["state"] == JobState.FINISHED else [], req.now)
     return req.reply(MessageType.SUBMIT_OK, {
         "job_id": job["job_id"], "state": job["state"], "detached": fields["detached"],
-        **({"on": fields["pinned_worker"]} if fields["pinned_worker"] else {}),
+        **node_pick.echo(pick),
         "already": result_body(job), **groups.echo(fields),
         **_news(conn, fields["project"], req.now),
         "dashboard": req.dashboard})
@@ -202,6 +202,7 @@ def status(req: Request) -> Message:
         kept = rerun.status_fields(conn, job, req.now)
         moved = progress.for_job(conn, job, rows, req.now, typical)
         steered = steer_log.of(conn, job["job_id"])
+        picked = picks.field(picks.of(conn, [job["job_id"]]), job["job_id"])
         found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
                  if place is not None else {})
         said_internet = internet.status_field(conn, job, req.now)
@@ -211,7 +212,7 @@ def status(req: Request) -> Message:
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
-        **({"steered": steered} if steered else {}), **said_internet, **moving,
+        **({"steered": steered} if steered else {}), **said_internet, **moving, **picked,
         "dashboard": req.dashboard})
 
 
@@ -257,11 +258,13 @@ def queue_list(req: Request) -> Message:
         moving = transfers.live(conn, req.now)
         listed = queue.listing(conn, limit, order, since)
         through = transfers.sent_through(conn, [job["job_id"] for job, _ in listed])
+        picked = picks.of(conn, [job["job_id"] for job, _ in listed])
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job), **start_estimate.field_of(found, job),
-                 **transfers.fields(job["job_id"], moving, through)}
+                 **transfers.fields(job["job_id"], moving, through),
+                 **picks.field(picked, job["job_id"])}
                 for job, pos in listed]
         github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}
@@ -330,6 +333,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.GATE: gate_mode.handle,
     MessageType.MIRRORS: image_sources.handle,
     MessageType.PLACEMENT: placement_api.handle,
+    MessageType.NODE_PICK: node_pick.handle,
     MessageType.RETIRE: retire_api.handle,
     MessageType.GH_QUEUE: gh_queue.handle,
     MessageType.CANCEL: cancel,

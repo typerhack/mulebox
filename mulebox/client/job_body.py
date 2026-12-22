@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import platform
 from collections.abc import Sequence
+from typing import Any
 
 from mulebox.client import dev_machine
 from mulebox.client.snapshot import Snapshot
@@ -52,7 +53,7 @@ def client_os() -> str:
 
 def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapshot,
                 detach: bool = False, reuse: bool = False, take: tuple[str, ...] = (),
-                on: str | None = None, fewer_tests: str | None = None,
+                where: dict[str, Any] | None = None, fewer_tests: str | None = None,
                 from_stage: str | None = None, group: str | None = None,
                 folder: str | None = None, scope: str | None = None,
                 narrows: str | None = None) -> dict:
@@ -89,7 +90,7 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         **({"reuse": True} if reuse else {}),
         **({"take": list(take)} if take else {}),
         **({"keep": list(project.keep)} if project.keep else {}),  # common/keep_files.py
-        **({"on": on} if on else {}),  # this node only (coordinator/api.py)
+        **(where or {}),  # the node picked for it (client/node_where.py)
         **({"from_stage": from_stage} if from_stage else {}),  # coordinator/rerun.py
         **({"group": group} if group else {}),  # a shard (client/shards.py)
         **({"folder": folder} if folder else {}),

@@ -157,6 +157,8 @@ class MessageType(StrEnum):
     MIRRORS_OK = "mirrors_ok"
     PLACEMENT = "placement"
     PLACEMENT_OK = "placement_ok"
+    NODE_PICK = "node_pick"
+    NODE_PICK_OK = "node_pick_ok"
     UPGRADE_OK = "upgrade_ok"  # `upgrade` action `release_check`: whether one may be asked (M27.20)
 
 
@@ -185,6 +187,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: read or change the order of nodes (coordinator/placement_api.py).
     MessageType.PLACEMENT: frozenset(),
     MessageType.PLACEMENT_OK: frozenset({"systems"}),
+    # client -> coordinator: the node of one waiting job (coordinator/node_pick.py).
+    MessageType.NODE_PICK: frozenset({"job_id", "action"}),
+    MessageType.NODE_PICK_OK: frozenset({"job_id"}),
     MessageType.UPGRADE_OK: frozenset({"can"}),
     # worker -> coordinator: the GitHub jobs queued for its runners (coordinator/gh_waiting.py).
     MessageType.GH_QUEUE: frozenset({"worker", "jobs"}),

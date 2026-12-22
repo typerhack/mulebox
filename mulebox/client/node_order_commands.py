@@ -5,6 +5,10 @@
                                        that can run it, and to the next one when those before it
                                        cannot start it within the wait written between them
     mulebox nodes order linux --reset                         back to the order made from priorities
+    mulebox nodes agents [allow|ask|never] [--never-pick a,b]  what an agent may pick for a job
+    mulebox nodes pick <job> <node> [--only] --why "..."       a node for a job that waits
+    mulebox nodes pick <job> --order                           back to the order
+    mulebox nodes approve|decline <job>                        the owner's answer, with `ask`
 
 A wait left out stays as it is (at first 30 seconds before a node at home, 5 minutes before one in
 another place). A change
@@ -16,9 +20,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from typing import Any
 
-from mulebox.client import owner_code
+from mulebox.client import actor, json_end, node_where, owner_code
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
 from mulebox.common import systems
@@ -41,6 +46,27 @@ def register(sub: argparse._SubParsersAction) -> None:
     order.add_argument("--json", action="store_true", help="stable keys for tools")
     owner_code.add(order, "a change that sends more source away from home")
     order.set_defaults(func=guarded(_order))
+    agents = actions.add_parser("agents", help="show or set which nodes an agent may pick")
+    agents.add_argument("level", nargs="?", choices=("allow", "ask", "never"),
+                        help="allow: with a reason; ask: once you agree; never")
+    agents.add_argument("--never-pick", metavar="NODES",
+                        help="nodes no agent picks, by comma; `none` for no such node")
+    agents.add_argument("--json", action="store_true", help="stable keys for tools")
+    owner_code.add(agents, "letting agents pick more, with a node in another place")
+    agents.set_defaults(func=guarded(_agents))
+    pick = actions.add_parser("pick", help="pick the node of a job that waits")
+    pick.add_argument("job_id")
+    pick.add_argument("node", nargs="?")
+    pick.add_argument("--only", action="store_true", help="that node alone, as --on")
+    pick.add_argument("--order", action="store_true", help="back to the order of nodes")
+    pick.add_argument("--why", metavar="TEXT", help="why (an agent must say it)")
+    pick.set_defaults(func=guarded(_pick, notices=True))
+    json_end.add(pick)
+    for action in ("approve", "decline"):
+        answer = actions.add_parser(action, help=f"{action} the node an agent picked for a job")
+        answer.add_argument("job_id")
+        json_end.add(answer)
+        answer.set_defaults(func=guarded(_answer, notices=True), action=action)
 
 
 def steps_of(words: list[str]) -> list[dict[str, Any]]:
@@ -103,4 +129,51 @@ def _order(args: argparse.Namespace) -> int:
     elif args.system:
         body = {**body, "systems": {k: v for k, v in body["systems"].items() if k == args.system}}
     print(json.dumps(body, indent=2, sort_keys=True) if args.json else "\n".join(render(body)))
+    return 0
+
+
+def _agents(args: argparse.Namespace) -> int:
+    remote = connect()
+
+    def send(**body: Any) -> dict[str, Any]:
+        return remote.call(request(MessageType.PLACEMENT, **body)).body
+    body = send(action="get")
+    if args.level or args.never_pick is not None:
+        named = [n.strip() for n in (args.never_pick or "").split(",") if n.strip()]
+        change = {**({"level": args.level} if args.level else {}),
+                  **({} if args.never_pick is None else
+                     {"never": [] if named == ["none"] else named})}
+        now = body
+        body = owner_code.send(args, lambda code: send(action="agents", **change, **code),
+                               lambda: now)
+    found = body["agents"]
+    if args.json:
+        print(json.dumps(found, indent=2, sort_keys=True))
+        return 0
+    print({"allow": "an agent may pick a job's node, with a reason",
+           "ask": "an agent's pick waits until you agree; the job goes by the order meanwhile",
+           "never": "no agent picks a node; jobs go by the order"}[found["level"]])
+    if found["never"] and found["level"] != "never":
+        print(f"never picked by an agent: {', '.join(found['never'])}")
+    return 0
+
+
+def _pick(args: argparse.Namespace) -> int:
+    if bool(args.node) == args.order:
+        raise UsageError("name a node, or --order to go back to the order of nodes")
+    where = argparse.Namespace(why=args.why, **{"on" if args.only else "prefer": args.node})
+    said = {"by": actor.who()} if args.order else node_where.fields(where)
+    return _told(args, "order" if args.order else "pick", said)
+
+
+def _answer(args: argparse.Namespace) -> int:
+    return _told(args, args.action, {"by": actor.who()})
+
+
+def _told(args: argparse.Namespace, action: str, said: dict[str, Any]) -> int:
+    body = connect().call(request(MessageType.NODE_PICK, job_id=args.job_id, action=action,
+                                  **said)).body
+    json_end.record(job_id=args.job_id, action=action, pick=body.get("pick"))
+    print(f"mulebox: job {args.job_id}: "
+          f"{node_where.text(body) or 'goes by the order of nodes'}", file=sys.stderr)
     return 0
