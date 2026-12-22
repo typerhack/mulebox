@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.5 - 2026-12-22 - patch
+- M33.5, M33.9, M33.10, M33.13 and M33.15 done: each seen on the real dashboard in Edge with drill jobs, moved to phases-done.md
+- phases.md: what a real power cut (M23.12), a Storage question (M33.6) and a network fault (M33.16) showed
+
 ## 1.162.4 - 2026-12-22 - patch
 - a running card's Output row froze at an old line ("guard 11 checked, 29s ago" for a job printing every second) when the job used little CPU: the stream sent a new queue only when the stage, CPU, download or progress moved; the last line and when it came now count too (common/view_marks.py `output_mark`), at most once per worker report and only while the card has the row; found in M33.9's check on the real dashboard
 - the last line and a stage's failing line are kept without terminal codes, which vitest's colours left on the card as `[33m[2m`; one module takes them out for the summary, the test counts and the worker (common/ansi.py)

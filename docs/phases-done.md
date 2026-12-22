@@ -2553,6 +2553,100 @@ Open tasks in [phases.md](phases.md).
       marked "Full gate" with the green "Passed"; its page wrote out that it is not a pass of the
       gate. A project whose CI has never asked the node, and which has no related job, gets no
       mark (by design: the node has not seen its gate). Done 2026-12-16.
+- [x] M33.5 Drag to reorder the waiting list (the user's ask, 2026-12-09): a waiting row is dragged
+      to its place in its machine's line, beside First, Up and Down in the three dots, with the
+      usual times of M33.1 shown while it moves. Same rules as moving by hand (only waiting jobs
+      move, a moved job is marked "moved by hand"); usable by keyboard too, and on a phone a
+      handle in place of the whole row. Fable's opinion and mockups first. Done when: on the
+      deployed dashboard in Edge a job dragged from fifth to first runs next, and `mulebox queue`
+      shows the same order.
+      Mockups 2026-12-13 (1.116.1): design-system/m33/drag-order.html, options A to C, Fable's
+      pick A (a handle, a gap and start times while held). Picked 2026-12-15 (the user): A. Built
+      2026-12-15 (1.128.0), with tests: the handle, the held row where it lands, the starts it
+      would change (the node's own estimate, asked as the row moves), the boosted rows' limit,
+      the keyboard, the arrows' moves on the drop; seen in Edge against the dev server's `starts`
+      scene, by pointer and by keyboard.
+      Run 2026-12-22 (1.162.4) on the real dashboard in Edge: a job dragged from fifth to first
+      twice; `mulebox queue` listed it first, "moved on the dashboard", and it started before the
+      others. Seen: the drop is sent as single moves, so the row stood third for about 4 s first.
+- [x] M33.9 A running card that looks dead (the user, 2026-12-12). A example-app `guards`
+      job (plain shell tests in its own unit, boosted from the dashboard) ran its command with
+      output every second, while its card showed only "Running 3m 35s of usually 5m" and "Cores
+      0.0": no stage, no sign of output, no progress (one past run, too few for an estimate).
+      `mulebox status` had it all: "stage command, last output 1s ago, job CPU 0% of a core",
+      and the last line. The tests really use little CPU; the card just never says the job is
+      alive. Fix: when a card has no progress to show, it says the stage and when output last
+      came (with the last line, redacted, as `status` gives it), and a job using almost no CPU
+      while it writes reads as working, not stalled (with M16.14's "boosted, using what it
+      asks"). Fable's opinion and mockups first. Done when: on the deployed dashboard in Edge, a
+      running job with no progress estimate and little CPU shows its stage and recent output.
+      Mockups 2026-12-13 (1.116.1): design-system/m33/live-card.html, options A to C, Fable's
+      pick A (an Output row). Picked 2026-12-15 (the user): A. Built 2026-12-15 (1.126.0), with
+      tests: `last_line` and `output_at` in the card's `doing`, the Output row and the boosted
+      line, seen in Edge against the dev server's `looks` scene at 1432 and on a phone, dark and
+      light.
+      Checked 2026-12-22 on the real dashboard: the row froze at an old line for a job using little
+      CPU, and showed vitest's colour codes; both fixed 1.162.4.
+      Run again 2026-12-22 (1.162.4) in Edge: jobs using no CPU showed "Running" and their newest
+      line, 1 to 5 s old as they printed, vitest's without colour codes ("case 9 501ms").
+- [x] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
+      vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
+      no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466
+      tests so far of the 7997 its last pass ran)". Why: vitest prints no counter of its own, so
+      a percentage needs the last pass of the same job and the same argv (coordinator/progress.py
+      `last_counts`) or 3 passed runs of it for stages (usual.py, also by argv); every `run` is a
+      new command, so neither exists, and common/progress.py gives None. The worker still counts
+      the vitest lines, but with no total nothing is shown, so the card reads as no signal at all.
+      Fix: with tests counted and no total, say the count ("466 tests so far, nothing earlier to
+      measure against") on the card, the job page, `status` and `--json`, never as a percentage;
+      to decide in the design whether a `run` may borrow a total (the same runner and the same test
+      paths in an earlier run of the project). Done when: on the real node a `mulebox run` of a
+      vitest command shows its count moving in the CLI and on the dashboard in Edge, with no
+      percentage, and a `run` repeated after a pass shows one.
+      Built 2026-12-13 (1.113.0), with tests: progress source `count` (`pct` null) in `status`,
+      the check-ins and `--json`, never an event; the card's line with no bar, the job page's
+      panel "counted, no total"; contract 40. Decided: no borrowed total for now (another `run`
+      of the same runner may run other tests).
+      Run 2026-12-22 (1.162.4) on the real dashboard in Edge: a new vitest `run` went from 30 to 40
+      "tests so far by vitest, nothing earlier to measure against", with no percentage; the same
+      command after a pass said "about 83%, 100 tests so far of the 120 its last pass ran".
+- [x] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
+      and print a line only every minute or two, so a card looks dead and feels stuck though the
+      job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of
+      the job's own moves (its CPU, its containers' traffic, its reads and writes: "Quiet, still
+      working: reading and writing 3.1 MB/s"), or that this quiet is usual for the stage from 3 or
+      more passed runs (a new figure per stage, the longest gap between lines: "Quiet 1m 10s.
+      Usual here: up to 2m 30s between lines"); "Looks stuck" then follows that usual gap. A
+      runner's progress dots (PHPUnit, Pest, pytest) counted as tests passed so far. Never a bare
+      "Working"; nothing while output is fresh, a progress bar shows, evidence is missing or
+      another verdict applies; the same words in `status` and `--json`. Fable's and Astra's
+      opinions taken (2026-12-16); mockups of both places (the card's foot with the verdicts, or a
+      line under Output) first. Done when: on the deployed dashboard in Edge a real quiet stage
+      says why it is fine, and a really stuck job still says "Looks stuck".
+      Mockups 2026-12-16 (1.133.5): design-system/m33/quiet-working.html, Fable's pick 1. Picked
+      the same day (the owner): 1, a verdict on the card's foot ("Quiet, as usual", "Quiet, still
+      working"). And a line of a runner's progress dots is never shown as the Output line (the
+      owner: not wanted at all); the card says what the dots mean instead ("About 120 tests
+      passed so far"). Built 2026-12-16 (1.134.0), with tests: both
+      verdicts, the stuck limit following the usual gap, the dots, Astra's review fixed; seen in
+      Edge against the dev server's `quiet` scene.
+      Run 2026-12-22 (1.162.4) on the real dashboard in Edge: real jobs said "Quiet, still working"
+      with "using 1.4 cores", "its browser service is moving data" and "reading and writing 18.2
+      KB/s", while a job that only slept said "Looks stuck, quiet 2m 20s" beside one of them.
+- [x] M33.15 A card shows how its job ended before it leaves (the owner, 2026-12-16): when a
+      running job ends, the turning ring by its title becomes the passed or failed icon with a
+      short reveal, and the card holds a moment, with its result and time, before it leaves the
+      lane, so the owner sees what happened; with reduced motion the icon swaps without animation.
+      Adds one thing that moves by itself to the design system's motion rules (the owner's ask).
+      Mockups: design-system/m33/job-ends.html. Picked 2026-12-16 (the owner): A, the ring
+      closes into the result's colour and its mark draws itself; the card holds (5 s, a failure
+      8 s, a cancel 4 s) and then gives its place back (C, Fable's pick, too much). Built
+      2026-12-16 (1.136.0), with tests: the hold, its pauses, the tab marks, Astra's review
+      fixed; seen in Edge against the dev server's `ends` scene. Done when: on the deployed
+      dashboard in Edge a real job's card is seen passing and another failing this way.
+      Run 2026-12-22 on the real dashboard in Edge: cards held with the passed mark ("Passed in 1m
+      07s") and the failed one ("Failed in 17s") after their jobs ended, then left.
+
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
 optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
