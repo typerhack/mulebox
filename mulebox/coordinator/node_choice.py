@@ -87,6 +87,7 @@ class Choice:
     starts: dict[frozenset[str], dict[str, float | None]] = field(default_factory=dict)
     alone: bool = True  # no other node is known: nothing to say about where a job goes
     leads: bool = False  # the first of the owner's order
+    others: list[Peer] = field(default_factory=list)  # every other node that takes jobs now
     why: dict[str, str] = field(default_factory=dict)  # why this node takes each job it does
 
 
@@ -100,9 +101,7 @@ def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None
     found = placement.orders(conn, rows, frozenset(far))
     order = next((o for o in found.values() if o.step(worker)), None)
     step = order.step(worker) if order is not None else None
-    ahead = {s.worker for s in order.before(worker)} if order is not None else set()
-    if worker in far and step is not None:  # a job for any system: home's other nodes too
-        ahead |= {s.worker for o in found.values() if o is not order for s in o.steps if not s.far}
+    ahead = placement.ahead(found, worker, worker in far)
     if priority is None:
         priority = next(((r.get("settings") or {}).get("priority") for r in rows
                          if r["worker"] == worker), None)
@@ -124,6 +123,8 @@ def read(conn: sqlite3.Connection, worker: str, now: float, priority: str | None
         if name in wanted and not placement.gone(row, now):
             choice.picked[name] = Peer(name, frozenset(health.offers(row)), room(conn, row),
                                        far.get(name))
+        if workers.is_online(row, now):
+            choice.others.append(Peer(name, frozenset(health.offers(row)), 0, far.get(name)))
         if name in far and not (strict and name in ahead):
             continue
         if choice.before is not None and name not in far:
@@ -176,9 +177,11 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     pick, since = choice.preferred.get(job["job_id"], (None, None))
     if pick == choice.worker:
         return None
-    if pick is not None and _to_picked(conn, choice, job, now, pick, since):
-        return f"{pick}, picked for it"
-    past = f"{pick}, picked for it, could not start it within 5 minutes; " if pick else ""
+    past = ""
+    if pick is not None:
+        if (missed := _to_picked(conn, choice, job, now, pick, since)) is None:
+            return f"{pick}, picked for it"
+        past = f"{pick}, picked for it, {missed}; "
     if choice.before is not None:
         if (why := _to_home(conn, choice, job, now)) is None:
             return "a node before it in the order"
@@ -198,7 +201,10 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
     if why is not None and job.get("deferred_at") is None:
         st.update_job(conn, job["job_id"], deferred_at=now)
     if why is None and not choice.alone:
-        reason = ("the first in the order of nodes" if choice.leads
+        reason = ("no other node can run it now" if not any(p.runs(job) for p in choice.others)
+                  else "the first in the order of nodes" if choice.leads
+                  else f"no node before it took it within {units.duration(choice.wait_s)}"
+                  if any(p.runs(job) for p in choice.better)
                   else "it holds the branch's folder" if choice.worker == branch_node(
                       conn, job["project"], job["branch"]) else "it was free first")
         choice.why[job["job_id"]] = past + reason
@@ -206,20 +212,21 @@ def leave_to(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
 
 
 def _to_picked(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any], now: float,
-               pick: str, since: float | None) -> bool:
-    """Whether this node leaves `job` to the one picked for it: while that one should start it
-    within the wait, counted once for the job from the first time it was left."""
+               pick: str, since: float | None) -> str | None:
+    """Why the node picked for `job` did not get it, or None when this node leaves it to that one:
+    while it should start the job within the wait, counted once from the first time it was left."""
+    wait = units.duration(placement.FAR_WAIT_S)
     peer = choice.picked.get(pick)
     if peer is None or not peer.runs(job):
-        return False
+        return "could not take it now"
     if since is not None and now - since >= placement.FAR_WAIT_S:
-        return False
+        return f"did not start it within {wait}"
     if peer.free < 1:  # else it may take it now, with no need to play the line
         start = _start_on(conn, choice, job, now, frozenset({pick}))
         if start is not None and start - now > placement.FAR_WAIT_S:
-            return False
+            return f"would have started it later than {wait}"
     picks.leave(conn, job["job_id"], now)
-    return True
+    return None
 
 
 def _to_home(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
@@ -234,6 +241,7 @@ def _to_home(conn: sqlite3.Connection, choice: Choice, job: dict[str, Any],
         return "no node before it can run it now"
     late = f"no node before it could start it within {units.duration(choice.wait_s)}"
     if far_nodes.waited(conn, job["job_id"], choice.worker, now) >= choice.wait_s:
+        far_nodes.left(conn, job["job_id"], choice.worker, now)  # over for good, while on offer
         return late
     start = _start_on(conn, choice, job, now, frozenset(p.name for p in peers))
     if start is None:

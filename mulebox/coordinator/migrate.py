@@ -255,6 +255,18 @@ def readable_from(conn: sqlite3.Connection) -> int:
     return int(row[0]) if row is not None else current_version(conn)
 
 
+def old_shapes(conn: sqlite3.Connection) -> None:
+    """Bring two tables made by 1.168.2 to 1.169.0 to today's shape, before the schema is made:
+    `far_waits` (counts of the last minute only) is made again, `node_picks` gets `left_at`."""
+    def columns(table: str) -> set[str]:
+        return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+    if "whom" in columns("far_waits"):
+        conn.execute("DROP TABLE far_waits")
+    if (picks := columns("node_picks")) and "left_at" not in picks:
+        conn.execute("ALTER TABLE node_picks ADD COLUMN left_at REAL")
+
+
 def upgrade(conn: sqlite3.Connection, target: int, floor: int = READABLE_FROM) -> int:
     """Bring the schema to `target` inside the caller's transaction; return the old version.
     A store from a newer mulebox that this one may still use is left as it is."""

@@ -4929,8 +4929,9 @@ sets a system's order as it reads, `--reset` goes back.
   whether the branch's folder is there, what its passed runs there usually take (3 at least), and
   `first`, the node the order would most likely give it. `--json` adds the facts of `machine list`.
   At home only: a dev machine that is away sees what `machines` shows.
-- The start estimate follows the order (estimate_where.py): the picked node, home, then the nodes in
-  other places once home is later than their wait. With several nodes it names the node.
+- The start estimate follows the order (estimate_where.py): the picked node, then each node by its
+  place: one at home leaves a job only to a node before it that is free now, one in another place
+  once those before it are later than its wait. With several nodes it names the node.
 - `status` says why a job went where it did (`placed`, job_places.py): the first in the order, it
   holds the branch's folder, no node before it could start it within the wait, or could run it.
 

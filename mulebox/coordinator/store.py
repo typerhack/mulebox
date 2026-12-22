@@ -142,6 +142,7 @@ class Store:
         self._conn = conn
         try:
             with self.write() as tx:
+                migrate.old_shapes(tx)
                 for statement in _SCHEMA.split(";"):
                     if statement.strip():
                         tx.execute(statement)

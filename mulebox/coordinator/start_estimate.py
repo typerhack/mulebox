@@ -56,7 +56,7 @@ class Node:
     projects: frozenset[str] | None = None  # the only ones a node in another place may run
     out: bool = False  # resting, paused, or silent too long for a job to be left to it
     wait_s: float = placement.FAR_WAIT_S  # how long a row is left to those before it
-    first: bool = False  # in another place, and before every home node in the owner's order
+    before: frozenset[str] | None = None  # the nodes a row is left to first; None: home's, if far
     floor_by: str | None = None  # the row whose start is not known, when `floor` is infinite
 
     def copy(self) -> Node:
@@ -237,8 +237,8 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
     far = far_nodes.allowed(conn)
     nodes = []
     listed = workers.listing(conn)
-    steps = {s.worker: (s, order) for order in placement.orders(conn, listed, frozenset(far)).values()
-             for s in order.steps}
+    orders = placement.orders(conn, listed, frozenset(far))
+    steps = {s.worker: (s, order) for order in orders.values() for s in order.steps}
     for row in listed:
         step, order = steps.get(row["worker"], (placement.Step(row["worker"], 0.0), None))
         up = (workers.is_online(row, now) and not row.get("draining")
@@ -250,8 +250,9 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
                     sizes.budget_of(row), projects=far.get(row["worker"]),
                     out=bool(health.resting(row) or placement.gone(row, now)
                              or row.get("draining")),
-                    wait_s=step.wait_s, first=order is not None and step.far and all(s.far for s in order.before(
-                        step.worker)) and not all(s.far for s in order.steps))
+                    wait_s=step.wait_s, before=(
+                        frozenset(placement.ahead(orders, step.worker, step.far))
+                        if order is not None and (order.chosen or step.far) else None))
         if up:
             _take(node, [r for r in mine if r["job_id"] not in placed], known, now)
         else:
@@ -290,7 +291,8 @@ def _running_slot(job: dict[str, Any], length: float | None, now: float) -> Slot
 def with_picks(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The rows with the node picked for each to go to first (`prefer`, picks.py)."""
     found = picks.preferred(conn)
-    return [{**row, "prefer": found[row["job_id"]][0]} if row["job_id"] in found else row
+    return [{**row, "prefer": found[row["job_id"]][0],
+             "prefer_since": found[row["job_id"]][1]} if row["job_id"] in found else row
             for row in rows]
 
 

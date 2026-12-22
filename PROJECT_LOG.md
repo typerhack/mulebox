@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.170.1 - 2026-12-22 - patch
+- A store opened by 1.168.2 or 1.169.0 keeps working: two tables whose shape changed since are brought up to date at the start (coordinator/migrate.py, `old_shapes`); without it no job started
+- The start estimate leaves a job to each node as a claim does, by its place in the order, also with a node in another place first; the line on why a job went where it did gives the real reason a picked node missed it
+- A node in another place whose wait for home is over no longer waits again a minute later; `mulebox nodes for` counts a worker too old for a job, and says a node in dev mode takes it only with `--on`
+
 ## 1.170.0 - 2026-12-22 - minor
 - `mulebox nodes`, every node, and `mulebox nodes for <job>`, each measured against a job: can it run there and why not, about when, is the branch's folder there, what it usually takes there, and which one the order gives it (M27.11, step 4, last part; coordinator/node_measure.py)
 - The start estimate follows the order of nodes and names the node (estimate_where.py), and `status` says why a job went where it did (job_places.py); a waiting job no longer names a node its project may not use as one to wait for

@@ -56,6 +56,8 @@ def line(node: dict[str, Any], for_a_job: bool) -> str:
         return f"{node['node']}: {', '.join(facts)}"
     if not node["can_run"]:
         return f"{node['node']}: {', '.join(facts)}; cannot run it now: {node['why_not']}"
+    if node.get("only_on"):
+        facts.append(f"in dev mode, only with --on {node['node']}")
     start = node.get("start_s")
     facts.append("start not known" if start is None else "starts now" if start < 30
                  else f"starts in about {units.duration(start)}")

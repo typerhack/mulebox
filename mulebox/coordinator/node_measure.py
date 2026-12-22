@@ -16,7 +16,7 @@ import statistics
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (far_nodes, health, holds, line, needs, node_choice, node_hold,
+from mulebox.coordinator import (far_nodes, groups, health, holds, line, needs, node_choice, node_hold,
                                  pause_notes, picks, placement, project_pause, run_limits, sizes,
                                  start_estimate, usual, workers)
 from mulebox.coordinator import store as st
@@ -67,6 +67,8 @@ def measure(conn: sqlite3.Connection, job: dict[str, Any] | None, now: float,
     for row, entry in zip(rows, out):
         why = _why_not(conn, row, job, row["worker"] in fleet, now)
         entry["can_run"] = why is None
+        if why is None and workers.is_dev(row):
+            entry["only_on"] = True  # a node in dev mode takes a job sent with --on alone
         if why is not None:
             entry["why_not"] = why
         elif (start := starts.get(row["worker"])) is not None:
@@ -95,8 +97,8 @@ def _why_not(conn: sqlite3.Connection, row: dict[str, Any], job: dict[str, Any],
     if row.get("draining"):
         return ("paused " + pause_notes.describe(row["drain_note"]) if row.get("drain_note")
                 else "paused")
-    if workers.is_dev(row):
-        return "in dev mode: it takes only a job sent with --on"
+    if not (health.may_take(job, row["version"]) and groups.may_take(job, row["version"])):
+        return "its mulebox is too old for this job"
     if health.resting(row) or not set(job["needs"]) <= set(health.offers(row)):
         return health.reason([row], job["needs"]) or "resting"
     return node_hold.held_now(conn, name)
@@ -129,14 +131,14 @@ def _usual_there(conn: sqlite3.Connection, job: dict[str, Any], worker: str) -> 
 def _first(conn: sqlite3.Connection, rows: list[dict[str, Any]], measured: list[dict[str, Any]],
            far: frozenset[str], job: dict[str, Any]) -> str | None:
     """The node the order would most likely give the job."""
-    by_name = {e["node"]: e for e in measured if e["can_run"]}
+    by_name = {e["node"]: e for e in measured if e["can_run"] and not e.get("only_on")}
     pick = picks.of(conn, [job["job_id"]]).get(job["job_id"])
     prefer = pick["node"] if pick and pick["state"] == picks.IN_FORCE else None
     found = placement.orders(conn, rows, far)
     steps = [(s, order.chosen) for order in found.values() for s in order.steps
              if s.worker in by_name]
     if not any(chosen for _, chosen in steps):  # equals at home: the soonest, then the branch's
-        steps.sort(key=lambda s: (s[0].far, _soon(by_name[s[0].worker]) // 30,
+        steps.sort(key=lambda s: (s[0].far, _bucket(by_name[s[0].worker]),
                                   not by_name[s[0].worker]["warm"], -by_name[s[0].worker]["free"]))
     names = [(s.worker, s.wait_s) for s, _ in steps]
     if prefer in by_name:
@@ -148,6 +150,12 @@ def _first(conn: sqlite3.Connection, rows: list[dict[str, Any]], measured: list[
                             and _soon(by_name[name]) < _soon(by_name[best])):
             best = name
     return best
+
+
+def _bucket(entry: dict[str, Any]) -> float:
+    """Starts within the same half minute count as equal (inf // 30 is not a number)."""
+    soon = _soon(entry)
+    return soon if math.isinf(soon) else soon // 30
 
 
 def _soon(entry: dict[str, Any]) -> float:

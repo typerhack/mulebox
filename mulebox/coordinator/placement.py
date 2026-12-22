@@ -118,6 +118,18 @@ def orders(conn: sqlite3.Connection, rows: list[dict[str, Any]],
     return {system: resolve(system, rows, far, saved(conn, system)) for system in systems.SYSTEMS}
 
 
+def ahead(found: dict[str, Order], worker: str, far: bool) -> set[str]:
+    """The nodes a job is left to before `worker` takes it: those before it in its order and, for
+    a node in another place, home's nodes of the other systems, for a job that runs on any."""
+    order = next((o for o in found.values() if o.step(worker)), None)
+    if order is None:
+        return set()
+    names = {s.worker for s in order.before(worker)}
+    if far:
+        names |= {s.worker for o in found.values() if o is not order for s in o.steps if not s.far}
+    return names
+
+
 def loosens(old: Order, new: Order) -> list[str]:
     """The nodes in other places that `new` would send more jobs to than `old`: moved ahead of
     a home node, waiting less, or with a home node behind them left waiting longer."""
