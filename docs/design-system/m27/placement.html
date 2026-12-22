@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: Where jobs go (M27.11)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Every value comes from ../tokens.css; the sizes below are made of its tokens. */
+:root {
+  --line: calc(var(--space-1) / 4);                       /* 1px */
+  --hair: calc(var(--space-1) / 2);                       /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));              /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);                      /* 28px */
+  --ctl: calc(var(--space-1) * 8);                        /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);                 /* 44px */
+  --rail: calc(var(--space-7) * 6);                       /* 240px, the Settings window's list */
+  --card: calc(var(--space-7) * 7);                       /* 280px, a node's card in option B */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--surface-0); color: var(--text-1); font: 400 var(--text-base)/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+.t2 { color: var(--text-2); } .sm { font-size: var(--text-sm); } .grow { flex: 1; min-width: 0; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.wrap { flex-wrap: wrap; }
+
+/* The page around the mockups. */
+.doc { max-width: calc(var(--window-wide) + var(--space-8) * 4); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
+.doc-top { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-start; }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+.doc-lead { max-width: 76ch; margin-top: var(--space-2); color: var(--text-2); }
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.part > h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.part > h3 { font-size: var(--text-base); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.part > p { max-width: 76ch; color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+figure { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); max-width: 90ch; }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.verdict { padding: var(--space-4); border: var(--line) solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); display: grid; gap: var(--space-3); max-width: 90ch; }
+.verdict h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.verdict p, .verdict li { color: var(--text-2); } .verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { display: grid; gap: var(--space-2); }
+@media (max-width: 900px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Controls of the design system. */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; flex: none; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border-color: transparent; background: none; }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); flex: none; }
+.ib:hover { background: var(--surface-3); color: var(--text-1); }
+.grip { cursor: grab; }
+.link { color: var(--text-1); font-weight: 500; text-decoration: underline; text-underline-offset: var(--hair); }
+.val { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl-s); padding: 0 var(--space-2); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-1); font: 500 var(--text-sm) var(--font-mono); white-space: nowrap; }
+.val > svg { color: var(--text-2); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 0 var(--space-1); }
+.seg > button { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-m); color: var(--text-2); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+.seg > button::before { content: ""; width: var(--icon-s); height: var(--icon-s); padding: var(--hair); border: calc(var(--icon-stroke) * 1px) solid var(--border-strong); border-radius: var(--radius-full); background-clip: content-box; }
+.seg > button[aria-checked="true"] { color: var(--text-1); font-weight: 600; }
+.seg > button[aria-checked="true"]::before { border-color: var(--accent); background-color: var(--accent); }
+.seg > button[aria-checked="false"]:hover { background: var(--surface-3); color: var(--text-1); }
+.chk { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); min-height: var(--ctl-s); }
+.chk > i { display: inline-grid; place-items: center; width: var(--icon); height: var(--icon); border: var(--line) solid var(--border-strong); border-radius: var(--radius-s); color: var(--accent-ink); }
+.chk[aria-checked="true"] > i { background: var(--accent); border-color: var(--accent); }
+.chk[aria-checked="false"] > i > svg { visibility: hidden; }
+
+/* Home or far, as a small mark with its word. */
+.where { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.where.far { color: var(--text-1); }
+.pips { display: inline-flex; align-items: center; gap: var(--hair); }
+.pips > i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); border: var(--line) solid var(--border-strong); }
+.pips > i.on { background: var(--meter-fill); border-color: var(--meter-fill); }
+.slots { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-5); padding: 0 var(--space-2); border: var(--line) solid var(--border-strong); border-radius: var(--radius-full);
+  font: 400 var(--text-xs) var(--font-mono); color: var(--text-1); white-space: nowrap; }
+.chip.far { border-style: dashed; }
+.chip.chg { border-color: var(--accent); box-shadow: 0 0 0 var(--line) var(--accent); }
+
+/* The Settings window: a head, the categories, one pane, a foot (M33.11). */
+.win { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-width: var(--window-wide); border: var(--line) solid var(--border);
+  border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); overflow: hidden; min-width: 0; }
+.win-h { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-bottom: var(--line) solid var(--border); }
+.win-h h3 { font-size: var(--text-lg); font-weight: 600; }
+.win-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); border-top: var(--line) solid var(--border); background: var(--surface-2); }
+.win-b { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 0; }
+.rail { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) var(--space-2); border-right: var(--line) solid var(--border); background: var(--surface-2); }
+.cat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); align-items: center; width: 100%; padding: var(--space-2); border-radius: var(--radius-m); }
+.cat > svg { grid-row: span 2; align-self: start; margin-top: var(--hair); color: var(--text-2); }
+.cat > b { font-weight: 500; }
+.cat > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 var(--line) var(--border-strong); }
+.cat[aria-current="true"] > b { font-weight: 600; }
+.parts { display: grid; gap: var(--hair); padding: 0 0 var(--space-1) var(--space-6); }
+.prt { display: flex; align-items: baseline; gap: var(--space-2); width: 100%; min-height: var(--ctl-s); padding: var(--space-1) var(--space-2); border-radius: var(--radius-m); font-size: var(--text-sm); color: var(--text-2); }
+.prt > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prt > small { font-size: var(--text-xs); white-space: nowrap; }
+.prt[aria-current="true"] { background: var(--surface-3); color: var(--text-1); font-weight: 600; }
+.back { display: none; align-items: center; gap: var(--space-1); min-height: var(--ctl-touch); font-weight: 500; }
+.pane { padding: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; min-width: 0; }
+.pane.boxed { border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.pane > header { display: grid; gap: var(--space-1); }
+.pane > header h4 { font-size: var(--text-base); font-weight: 600; }
+.pane > header p, .hint { font-size: var(--text-sm); color: var(--text-2); max-width: 68ch; }
+.sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+.sub-h { font-size: var(--text-sm); font-weight: 600; color: var(--text-1); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.sub-h small { font-weight: 400; font-size: var(--text-sm); color: var(--text-2); }
+.sub-h > svg { color: var(--text-2); }
+
+/* A: one box per system, its nodes tried from the top, the wait written between them. */
+.ord { border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); min-width: 0; }
+.ord > li + li { border-top: var(--line) solid var(--border); }
+.step { display: grid; grid-template-columns: var(--ctl-s) var(--space-4) minmax(0, 1fr) auto; align-items: start; gap: var(--space-1); padding: var(--space-1); }
+.step > .ib, .step > .n { margin-top: var(--space-1); }
+.step > .n { height: var(--ctl-s); display: grid; place-items: center end; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-2); }
+.step-b { display: grid; gap: var(--space-1); padding: var(--space-1); min-width: 0; }
+.step-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: var(--ctl-s); }
+.step-t > .mono { color: var(--text-1); font-weight: 500; }
+.step-x { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.then { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--ctl); padding: var(--space-1) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+
+/* B: one card per node. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card), 100%), 1fr)); gap: var(--space-3); }
+.ncard { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); min-width: 0; }
+.ncard > header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.ncard > header b { font: 600 var(--text-base) var(--font-mono); }
+.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); min-height: var(--ctl-s); }
+.kv.tall { grid-template-columns: minmax(0, 1fr); }
+
+/* C: the way a job takes, drawn; a stop opens under it. */
+.route { display: flex; align-items: stretch; gap: var(--space-2); min-width: 0; }
+.stop { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-2) var(--space-3); border: var(--line) solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); min-width: 0; }
+.stop.far { border-style: dashed; }
+.stop[aria-expanded="true"] { box-shadow: 0 0 0 var(--hair) var(--accent); border-color: var(--accent); border-style: solid; }
+.stop > b { font: 600 var(--text-sm) var(--font-mono); }
+.leg { flex: 1; display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-width: var(--space-8); font-size: var(--text-xs); color: var(--text-2); text-align: center; }
+.leg::after { content: ""; width: 100%; height: var(--line); background: var(--border-strong); }
+.leg.relay::after { background: repeating-linear-gradient(90deg, var(--border-strong) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+.leg.pad { visibility: hidden; }
+.open { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+
+/* Part 2: a suggestion waiting for an answer, and the save that asks the code. */
+.ask { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); min-width: 0; }
+.ask-h { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); }
+.ask-h > svg { grid-row: span 2; margin-top: var(--hair); color: var(--text-2); }
+.ask-h small { font-size: var(--text-sm); color: var(--text-2); }
+.quote { padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-1); }
+.ba { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; font-size: var(--text-sm); color: var(--text-2); }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); color: var(--text-3); min-width: 0; }
+.chain > small { font: 400 var(--text-xs) var(--font-mono); color: var(--text-2); white-space: nowrap; }
+.chain > small.chg { color: var(--text-1); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: var(--hair); }
+.note { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--line) solid var(--status-warning); border-radius: var(--radius-m); background: var(--status-warning-soft); font-size: var(--text-sm); color: var(--text-1); }
+.note > svg { margin-top: var(--hair); color: var(--status-warning); }
+.goes { border: var(--line) solid var(--border); border-radius: var(--radius-m); }
+.goes > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-2) var(--space-3); font-size: var(--text-sm); color: var(--text-2); }
+.goes > li + li { border-top: var(--line) solid var(--border); }
+.goes b { font: 500 var(--text-sm) var(--font-mono); color: var(--text-1); }
+.code { display: flex; gap: var(--space-1); }
+.code > i { display: grid; place-items: center; width: var(--ctl); height: calc(var(--ctl) + var(--space-1)); border: var(--line) solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font: 500 var(--text-lg) var(--font-mono); font-style: normal; }
+.code > i.at { border-color: var(--focus); box-shadow: 0 0 0 var(--line) var(--focus); }
+
+/* Part 3: the line on a job. */
+.jcard { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); min-width: 0; }
+.jcard-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.jcard-t > b { font-weight: 600; } .jcard-t > svg { color: var(--status-running); }
+.jcard-t > .time { margin-left: auto; font: 400 var(--text-sm) var(--font-mono); color: var(--text-2); }
+.facts { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.fact { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.fact > svg { margin-top: var(--hair); }
+.fact b { font: 500 var(--text-sm) var(--font-mono); color: var(--text-1); }
+.fact.why { color: var(--text-1); }
+.wait { border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.wait > li { display: grid; grid-template-columns: var(--space-5) minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: start; padding: var(--space-2) var(--space-3); }
+.wait > li + li { border-top: var(--line) solid var(--border); }
+.wait .n { font: 400 var(--text-sm) var(--font-mono); color: var(--text-2); text-align: right; }
+.wait .t { display: grid; gap: var(--hair); min-width: 0; }
+.wait .t > span:first-child { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; }
+.wait .t b { font-weight: 600; }
+.wait .starts { font: 400 var(--text-sm) var(--font-mono); color: var(--text-2); white-space: nowrap; }
+.only { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: var(--line) dashed var(--border-strong); border-radius: var(--radius-m); font-size: var(--text-sm); color: var(--text-2); }
+.only > svg { margin-top: var(--hair); }
+.only b { display: block; color: var(--text-1); font-weight: 500; }
+
+/* Narrow: the category opens over the list, as the Settings window does on a phone. */
+@media (max-width: 720px) {
+  .win-b { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .back { display: inline-flex; }
+  .pane { padding: var(--space-3); }
+  .btn, .val, .seg > button { height: var(--ctl-touch); }
+  .ib { width: var(--ctl-touch); height: var(--ctl-touch); }
+  .step { grid-template-columns: var(--ctl-touch) var(--space-3) minmax(0, 1fr) auto; padding: 0; }
+  .step > .n { height: var(--ctl-touch); margin-top: 0; } .step > .ib { margin-top: 0; }
+  .step-b { padding: calc(var(--space-3) + var(--line)) var(--space-1) var(--space-2); }
+  .step-t { min-height: 0; }
+  .route { flex-direction: column; }
+  .leg { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: var(--space-2); min-height: var(--ctl-s); padding-left: var(--space-3); text-align: left; }
+  .leg::after, .leg.pad { display: none; }
+  .leg::before { content: ""; width: var(--line); height: var(--ctl-s); background: var(--border-strong); }
+  .ba { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .wait > li { grid-template-columns: var(--space-4) minmax(0, 1fr); }
+  .wait .starts { grid-column: 2; }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .ib { transition: background var(--dur-fast) var(--ease); } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div class="grow">
+      <h1>Where jobs go</h1>
+      <p class="doc-lead">M27.11 (2026-12-22). One order of nodes per system, kept by the coordinator: a job goes to the first node in its system's order that can run it, and moves on when that node cannot start it within the wait written between them. It takes the place of a node's Priority and of the far node's 5 minutes. Four parts: the page under Nodes in Settings (A, B, C), an agent's suggestion and the save that asks the code, the line on a job, and one node. Example data; nothing is wired but the theme.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+
+  <section class="part">
+    <h2>Part 1. The page, under Nodes</h2>
+    <p>The same facts in each: Linux with home-1, home-2 and office-1 in another place, macOS with office-mac alone. A node is home or far, shows its free slots, and a far node the projects it may run.</p>
+
+    <h3>A, a box per system, an order in each <span class="pick">Fable's pick</span></h3>
+    <p>Each system is one list, read from the top, as a Docker mirrors list is. The wait stands between two nodes, in words, where it applies. A far node's row carries what only a far node has: its projects.</p>
+    <figure>
+      <div class="win">
+        <div class="win-h"><h3 class="grow">Settings</h3><button class="ib" aria-label="Close"><i data-i="x"></i></button></div>
+        <div class="win-b">
+          <nav class="rail" aria-label="Categories">
+            <button class="cat"><i data-i="order"></i><b>Order</b><small>Fair, 3 rules</small></button>
+            <button class="cat" aria-current="true"><i data-i="server"></i><b>Nodes</b><small>4 nodes</small></button>
+            <div class="parts">
+              <button class="prt" aria-current="true"><span>Where jobs go</span><small>2 systems</small></button>
+              <button class="prt"><span>home-1</span><small>2 slots</small></button>
+              <button class="prt"><span>home-2</span><small>2 slots</small></button>
+              <button class="prt"><span>office-1</span><small>4 slots, far</small></button>
+              <button class="prt"><span>office-mac</span><small>2 slots, far</small></button>
+            </div>
+            <button class="cat"><i data-i="drive"></i><b>Storage</b><small>4 nodes</small></button>
+            <button class="cat"><i data-i="flow"></i><b>GitHub CI</b><small>Smart</small></button>
+            <button class="cat"><i data-i="layers"></i><b>Docker mirrors</b><small>Docker Hub alone</small></button>
+            <button class="cat"><i data-i="bot"></i><b>Agents</b><small>Ask me first</small></button>
+            <button class="cat"><i data-i="monitor"></i><b>This browser</b><small>Dark, Bar meters</small></button>
+          </nav>
+          <div class="pane">
+            <button class="back"><i data-i="left"></i>Nodes</button>
+            <header><h4>Where jobs go</h4><p>A job goes to the first node in its system's order that can run it. If that node cannot start it within the wait, the next one may take it. Changes count from the next job.</p></header>
+
+            <div class="sec">
+              <div class="sub-h"><i data-i="terminal"></i>Linux jobs <small>3 nodes, tried from the top</small></div>
+              <ol class="ord">
+                <li class="step"><button class="ib grip" aria-label="Move home-1"><i data-i="grip"></i></button><span class="n">1</span>
+                  <div class="step-b"><div class="step-t"><span class="mono">home-1</span><span class="where"><i data-i="house" data-s></i>Home</span><span class="slots"><span class="pips"><i class="on"></i><i class="on"></i></span>0 of 2 free</span></div></div>
+                  <button class="ib" aria-label="More for home-1"><i data-i="dots"></i></button></li>
+                <li class="then">If it cannot start there within <button class="val">30 s<i data-i="down" data-s></i></button></li>
+                <li class="step"><button class="ib grip" aria-label="Move home-2"><i data-i="grip"></i></button><span class="n">2</span>
+                  <div class="step-b"><div class="step-t"><span class="mono">home-2</span><span class="where"><i data-i="house" data-s></i>Home</span><span class="slots"><span class="pips"><i class="on"></i><i></i></span>1 of 2 free</span></div></div>
+                  <button class="ib" aria-label="More for home-2"><i data-i="dots"></i></button></li>
+                <li class="then">If home cannot start it within <button class="val">5 min<i data-i="down" data-s></i></button> <span>it leaves home, through the relay</span></li>
+                <li class="step"><button class="ib grip" aria-label="Move office-1"><i data-i="grip"></i></button><span class="n">3</span>
+                  <div class="step-b"><div class="step-t"><span class="mono">office-1</span><span class="where far"><i data-i="globe" data-s></i>Far</span><span class="slots"><span class="pips"><i></i><i></i><i></i><i></i></span>4 of 4 free</span></div>
+                    <div class="step-x">Only these projects: <span class="chip">example-app</span><span class="chip">shop</span><button class="link">Change</button></div></div>
+                  <button class="ib" aria-label="More for office-1"><i data-i="dots"></i></button></li>
+              </ol>
+            </div>
+
+            <div class="sec">
+              <div class="sub-h"><i data-i="apple"></i>macOS jobs <small>1 node</small></div>
+              <ol class="ord">
+                <li class="step"><span></span><span class="n">1</span>
+                  <div class="step-b"><div class="step-t"><span class="mono">office-mac</span><span class="where far"><i data-i="globe" data-s></i>Far</span><span class="slots"><span class="pips"><i class="on"></i><i></i></span>1 of 2 free</span></div>
+                    <div class="step-x">Only these projects: <span class="chip">example-app</span><button class="link">Change</button></div>
+                    <div class="step-x">The only macOS node, so its jobs go there at once.</div></div>
+                  <button class="ib" aria-label="More for office-mac"><i data-i="dots"></i></button></li>
+              </ol>
+            </div>
+
+            <div class="sec">
+              <div class="sub-h"><i data-i="bot"></i>When an agent picks a node for its own job</div>
+              <div class="seg" role="radiogroup" aria-label="Agents may choose a node">
+                <button role="radio" aria-checked="true">Allow, with a reason</button>
+                <button role="radio" aria-checked="false">Ask me first</button>
+                <button role="radio" aria-checked="false">Never</button>
+              </div>
+              <p class="hint">The agent's reason is kept on the job. A choice never runs a project where you did not allow it, and never moves a job ahead in the line.</p>
+              <span class="chk" role="checkbox" aria-checked="true"><i><i data-i="check" data-s></i></i>Except home-2: agents never pick it (it is your desktop)</span>
+            </div>
+          </div>
+        </div>
+        <div class="win-f"><span class="grow sm t2">No unsaved changes</span><button class="btn ghost">Discard</button><button class="btn primary">Save</button></div>
+      </div>
+    </figure>
+
+    <h3>B, a card per node</h3>
+    <p>The owner's "boxes": every node is a box with its own fields, grouped by system. The order is a number on each card, so it is read by comparing cards, and a wait belongs to the node that waits.</p>
+    <figure>
+      <div class="pane boxed">
+        <header><h4>Where jobs go</h4><p>Each node says its place for its system's jobs and how long a job waits for the nodes before it.</p></header>
+        <div class="sec"><div class="sub-h"><i data-i="terminal"></i>Linux</div>
+          <div class="cards">
+            <div class="ncard"><header><b class="grow">home-1</b><span class="where"><i data-i="house" data-s></i>Home</span></header>
+              <span class="slots"><span class="pips"><i class="on"></i><i class="on"></i></span>0 of 2 free</span>
+              <div class="kv">Place for Linux jobs<button class="val">1st<i data-i="down" data-s></i></button></div>
+              <div class="kv">Takes a job<span class="mono">at once</span></div>
+              <div class="kv">Agents may pick it<span class="chk" aria-checked="true"><i><i data-i="check" data-s></i></i></span></div></div>
+            <div class="ncard"><header><b class="grow">home-2</b><span class="where"><i data-i="house" data-s></i>Home</span></header>
+              <span class="slots"><span class="pips"><i class="on"></i><i></i></span>1 of 2 free</span>
+              <div class="kv">Place for Linux jobs<button class="val">2nd<i data-i="down" data-s></i></button></div>
+              <div class="kv">Takes a job the 1st cannot start in<button class="val">30 s<i data-i="down" data-s></i></button></div>
+              <div class="kv">Agents may pick it<span class="chk" aria-checked="false"><i><i data-i="check" data-s></i></i></span></div></div>
+            <div class="ncard"><header><b class="grow">office-1</b><span class="where far"><i data-i="globe" data-s></i>Far</span></header>
+              <span class="slots"><span class="pips"><i></i><i></i><i></i><i></i></span>4 of 4 free</span>
+              <div class="kv">Place for Linux jobs<button class="val">3rd<i data-i="down" data-s></i></button></div>
+              <div class="kv">Takes a job home cannot start in<button class="val">5 min<i data-i="down" data-s></i></button></div>
+              <div class="kv tall"><span class="row wrap">Projects <span class="chip">example-app</span><span class="chip">shop</span><button class="link">Change</button></span></div>
+              <div class="kv">Agents may pick it<span class="chk" aria-checked="true"><i><i data-i="check" data-s></i></i></span></div></div>
+          </div></div>
+        <div class="sec"><div class="sub-h"><i data-i="apple"></i>macOS</div>
+          <div class="cards">
+            <div class="ncard"><header><b class="grow">office-mac</b><span class="where far"><i data-i="globe" data-s></i>Far</span></header>
+              <span class="slots"><span class="pips"><i class="on"></i><i></i></span>1 of 2 free</span>
+              <div class="kv">Place for macOS jobs<span class="mono">the only one</span></div>
+              <div class="kv tall"><span class="row wrap">Projects <span class="chip">example-app</span><button class="link">Change</button></span></div>
+              <div class="kv">Agents may pick it<span class="chk" aria-checked="true"><i><i data-i="check" data-s></i></i></span></div></div>
+          </div></div>
+        <div class="sec"><div class="sub-h"><i data-i="bot"></i>When an agent picks a node for its own job</div>
+          <div class="seg" role="radiogroup"><button role="radio" aria-checked="true">Allow, with a reason</button><button role="radio" aria-checked="false">Ask me first</button><button role="radio" aria-checked="false">Never</button></div></div>
+      </div>
+    </figure>
+
+    <h3>C, the way drawn</h3>
+    <p>Each system is a line from left to right, the waits written on the line, the stretch through the relay dashed. A stop opens under the line. It reads as a picture first and a form second.</p>
+    <figure>
+      <div class="pane boxed">
+        <header><h4>Where jobs go</h4><p>A job starts at the left. Press a node to change it, drag it to move it.</p></header>
+        <div class="sec"><div class="sub-h"><i data-i="terminal"></i>Linux jobs</div>
+          <div class="route">
+            <button class="stop"><b>home-1</b><span class="where"><i data-i="house" data-s></i>Home</span><span class="slots">0 of 2 free</span></button>
+            <span class="leg">after 30 s</span>
+            <button class="stop"><b>home-2</b><span class="where"><i data-i="house" data-s></i>Home</span><span class="slots">1 of 2 free</span></button>
+            <span class="leg relay">after 5 min, through the relay</span>
+            <button class="stop far" aria-expanded="true"><b>office-1</b><span class="where far"><i data-i="globe" data-s></i>Far</span><span class="slots">4 of 4 free</span></button>
+          </div>
+          <div class="open">
+            <div class="sub-h"><span class="mono">office-1</span><small>3rd for Linux jobs, in another place</small></div>
+            <div class="kv">Takes a job home cannot start within<button class="val">5 min<i data-i="down" data-s></i></button></div>
+            <div class="step-x">Only these projects: <span class="chip">example-app</span><span class="chip">shop</span><button class="link">Change</button></div>
+            <span class="chk" aria-checked="true"><i><i data-i="check" data-s></i></i>Agents may pick it</span>
+          </div></div>
+        <div class="sec"><div class="sub-h"><i data-i="apple"></i>macOS jobs</div>
+          <div class="route">
+            <span class="leg relay">at once, through the relay</span>
+            <button class="stop far"><b>office-mac</b><span class="where far"><i data-i="globe" data-s></i>Far</span><span class="slots">1 of 2 free</span></button>
+            <span class="leg pad"></span><span class="leg pad"></span>
+          </div></div>
+        <div class="sec"><div class="sub-h"><i data-i="bot"></i>When an agent picks a node for its own job</div>
+          <div class="seg" role="radiogroup"><button role="radio" aria-checked="true">Allow, with a reason</button><button role="radio" aria-checked="false">Ask me first</button><button role="radio" aria-checked="false">Never</button></div></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="part">
+    <h2>Part 2. The agent's side</h2>
+    <p>An agent may suggest a change to the order; it follows the Agents setting (ask, or allow and record). A change that sends source code further away asks the owner's code, from an agent and on the dashboard alike, and says first which projects it moves.</p>
+    <div class="grid2">
+      <figure><figcaption><b>A suggestion, waiting</b><span class="pick">Fable's pick</span><span>In the notices panel under To answer, and at the top of Where jobs go.</span></figcaption>
+        <div class="ask">
+          <div class="ask-h"><i data-i="bot"></i><b>An agent suggests a shorter wait before office-1</b><small>Claude Code on dev-1, for shop. Today, 14:02</small></div>
+          <div class="quote">"shop's gate waited over 4 minutes behind home's slots 14 times this week, and runs in 3 minutes on office-1."</div>
+          <div class="ba">
+            <span>Now</span><span class="chain"><span class="chip">home-1</span><small>30 s</small><i data-i="right" data-s></i><span class="chip">home-2</span><small>5 min</small><i data-i="right" data-s></i><span class="chip far">office-1</span></span>
+            <span>Suggested</span><span class="chain"><span class="chip">home-1</span><small>30 s</small><i data-i="right" data-s></i><span class="chip">home-2</span><small class="chg">1 min</small><i data-i="right" data-s></i><span class="chip far">office-1</span></span>
+          </div>
+          <p class="hint">Until you answer, jobs go as they do now. Accepting asks your code, as more jobs would leave home.</p>
+          <div class="row wrap"><button class="btn primary">Accept</button><button class="btn">Decline</button><button class="btn ghost">Open in Settings</button></div>
+        </div>
+      </figure>
+      <figure><figcaption><b>The save that asks the code</b><span class="pick">Fable's pick</span><span>After Accept, or after the owner's own Save of such a change.</span></figcaption>
+        <div class="ask">
+          <div class="ask-h"><i data-i="shield"></i><b>More jobs would leave home</b><small>Linux jobs: the wait before office-1, from 5 min to 1 min</small></div>
+          <div class="note"><i data-i="alert"></i><span>A job that runs on office-1 sends that project's source code there, through the relay.</span></div>
+          <div class="sec"><div class="sub-h">Projects that would go to office-1 sooner</div>
+            <ul class="goes">
+              <li><b>example-app</b><span>about 9 of last week's 61 jobs would have gone there, 2 did</span></li>
+              <li><b>shop</b><span>about 14 of last week's 38 jobs would have gone there, 3 did</span></li>
+            </ul>
+            <p class="hint">No other project: office-1 runs only these two. Home's secrets are never sent.</p></div>
+          <div class="sec"><div class="sub-h">Your 6-digit code</div>
+            <div class="code" aria-label="Code"><i>4</i><i>1</i><i>7</i><i class="at"></i><i></i><i></i></div></div>
+          <div class="row wrap"><button class="btn primary">Save with the code</button><button class="btn">Keep editing</button></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Part 3. On a job: why it went there</h2>
+    <p>One line, kept with the job: the node, then the reason. The same words in <span class="mono">mulebox status</span>, on a running card and on a waiting row. Three reasons: the order, an agent's choice, and a node that alone can run it.</p>
+    <div class="grid3">
+      <figure><figcaption><b>The order</b></figcaption>
+        <div class="jcard"><div class="jcard-t"><i data-i="play"></i><b>shop</b><span class="mono t2">main</span><span class="time">1m 12s</span></div>
+          <div class="facts"><div class="fact"><i data-i="terminal" data-s></i><span>mulebox check, usually 3m</span></div>
+            <div class="fact why"><i data-i="route" data-s></i><span><b>office-1</b>: home could not start it within 5 min</span></div></div></div></figure>
+      <figure><figcaption><b>An agent's choice</b></figcaption>
+        <div class="jcard"><div class="jcard-t"><i data-i="play"></i><b>example-app</b><span class="mono t2">fix-safari-menu</span><span class="time">0m 41s</span></div>
+          <div class="facts"><div class="fact"><i data-i="terminal" data-s></i><span>mulebox run, usually 6m</span></div>
+            <div class="fact why"><i data-i="bot" data-s></i><span><b>office-mac</b>, chosen by the agent: needs Safari 18</span></div></div></div></figure>
+      <figure><figcaption><b>Only this node can</b></figcaption>
+        <div class="jcard"><div class="jcard-t"><i data-i="play"></i><b>example-app</b><span class="mono t2">ios-build</span><span class="time">4m 03s</span></div>
+          <div class="facts"><div class="fact"><i data-i="terminal" data-s></i><span>mulebox check, usually 11m</span></div>
+            <div class="fact why"><i data-i="lock" data-s></i><span><b>office-mac</b>: the only node with xcode 16.2</span></div></div></div></figure>
+    </div>
+    <figure><figcaption><b>Waiting rows</b><span>The line says where the job waits and what would move it.</span></figcaption>
+      <ol class="wait">
+        <li><span class="n">1</span><span class="t"><span><b>shop</b><span class="mono t2">main</span></span><span class="fact why sm"><i data-i="route" data-s></i><span>Waits for home. Goes to <b>office-1</b> if home is still full at 14:05</span></span></span><span class="starts">in about 2m</span></li>
+        <li><span class="n">2</span><span class="t"><span><b>example-app</b><span class="mono t2">cart-totals</span></span><span class="fact why sm"><i data-i="bot" data-s></i><span>Waits for <b>home-1</b>, chosen by the agent: the branch is set up there</span></span></span><span class="starts">in about 6m</span></li>
+        <li><span class="n">3</span><span class="t"><span><b>example-app</b><span class="mono t2">ios-build</span></span><span class="fact why sm"><i data-i="lock" data-s></i><span>Only <b>office-mac</b> has xcode 16.2: offline, last seen 3 h ago</span></span></span><span class="starts">not known</span></li>
+      </ol>
+    </figure>
+  </section>
+
+  <section class="part">
+    <h2>Part 4. With one node</h2>
+    <p>No order to set and nothing for an agent to pick, so no lists and no agent level: one sentence, and how the page comes to life.</p>
+    <div class="grid2">
+      <figure><div class="pane boxed">
+        <header><h4>Where jobs go</h4><p>Every job runs on <span class="mono">home-1</span>, your only node.</p></header>
+        <div class="only"><i data-i="plus"></i><span><b>An order appears here with a second node</b>Add one at home with <span class="mono">mulebox setup &lt;host&gt;</span>, or one in another place with <span class="mono">mulebox remote add-node &lt;host&gt;</span>.</span></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <section class="verdict">
+    <h2>Fable's pick: A <span class="pick">Fable's pick</span></h2>
+    <p><b>Why.</b> What is set is an order, and a list is the plainest picture of an order: the first row is tried first. The wait is written where it happens, between two rows, so "after how long does a job leave home" is one sentence on the page. It is the pattern Docker mirrors already taught (a handle, the arrow keys, the three dots), and it is the same at 390 px.</p>
+    <ul>
+      <li><b>B's strength, and cost.</b> It is the owner's own picture, a box per node, and each node's facts sit together. The cost: the order is spread over cards as numbers, two cards can claim the same place, and the wait reads as a node's property when it is a gap between two.</li>
+      <li><b>C's strength, and cost.</b> The dashed stretch shows at a glance where a job leaves home. The cost: a fourth node wraps or scrolls, every change needs a stop opened first, and on a phone it turns into A with less on each row.</li>
+      <li><b>What A takes from them.</b> From B, the node's own facts on its row; from C, the sentence "it leaves home, through the relay" on the wait before the first far node.</li>
+      <li><b>For the owner to decide.</b> Whether two nodes may share a place (drawn here as never: one node per row); whether the exception per node stays in version one; and whether Accept on a suggestion that needs no code saves at once or opens Settings first.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const P = {
+  "grip": "<circle cx='9' cy='12' r='1'/><circle cx='9' cy='5' r='1'/><circle cx='9' cy='19' r='1'/><circle cx='15' cy='12' r='1'/><circle cx='15' cy='5' r='1'/><circle cx='15' cy='19' r='1'/>",
+  "dots": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "plus": "<path d='M5 12h14'/><path d='M12 5v14'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "check": "<path d='M20 6 9 17l-5-5'/>",
+  "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+  "right": "<path d='m9 18 6-6-6-6'/>", "left": "<path d='m15 18-6-6 6-6'/>", "down": "<path d='m6 9 6 6 6-6'/>",
+  "bot": "<path d='M12 8V4H8'/><rect width='16' height='12' x='4' y='8' rx='2'/><path d='M2 14h2'/><path d='M20 14h2'/><path d='M15 13v2'/><path d='M9 13v2'/>",
+  "terminal": "<path d='M12 19h8'/><path d='m4 17 6-6-6-6'/>",
+  "monitor": "<rect width='20' height='14' x='2' y='3' rx='2'/><path d='M8 21h8'/><path d='M12 17v4'/>",
+  "layers": "<path d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'/><path d='M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12'/><path d='M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17'/>",
+  "alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "order": "<path d='M11 5h10'/><path d='M11 12h10'/><path d='M11 19h10'/><path d='M4 4h1v5'/><path d='M4 9h2'/><path d='M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "flow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "house": "<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>",
+  "globe": "<circle cx='12' cy='12' r='10'/><path d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/><path d='M2 12h20'/>",
+  "apple": "<path d='M12 6.528V3a1 1 0 0 1 1-1h0'/><path d='M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21'/>",
+  "shield": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/>",
+  "route": "<circle cx='6' cy='19' r='3'/><path d='M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15'/><circle cx='18' cy='5' r='3'/>",
+  "play": "<path d='M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+const ic = (name, small) => `<svg class="i${small ? " s" : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
+document.querySelectorAll("i[data-i]").forEach((el) => { el.outerHTML = ic(el.dataset.i, "s" in el.dataset); });
+
+const root = document.documentElement, theme = document.getElementById("theme");
+const asked = new URLSearchParams(location.search).get("theme");
+if (asked === "light" || asked === "dark") root.dataset.theme = asked;
+const paint = () => { const dark = root.dataset.theme === "dark"; theme.innerHTML = ic(dark ? "sun" : "moon") + (dark ? "Light" : "Dark"); };
+theme.addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; paint(); });
+paint();
+</script>
+</body>
+</html>

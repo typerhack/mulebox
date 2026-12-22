@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.163.1 - 2026-12-22 - patch
+- design.md, phases.md (M27.11): one order of nodes per system, kept by the coordinator in place of a node's priority, with its page's mockups (design-system/m27/placement.html) and the owner's picks
+
 ## 1.163.0 - 2026-12-22 - minor
 - nodes in other places (M27.11, step 1): the gateway and the coordinator know a node in another place as a role of its own, with its own certificate, its own switch (a 2FA code turns it on) and the projects the owner picked; it is given only their jobs, acts only on jobs it claimed, never takes a home node's name, and its passes are no proof for smart CI. Nothing pairs one yet
 - what such a node says of itself never holds back or misleads the home nodes: its slots, jobs, tools and test counts are kept apart (found in a review before it shipped); any node's claim naming over 4096 slots is refused

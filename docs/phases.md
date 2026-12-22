@@ -528,6 +528,11 @@ from the skill alone.
       node can run goes at once and one home could run only when home cannot start it within 5
       minutes, home's secrets never sent. Six steps there. Step 1 built 2026-12-22 (1.163.0), with
       tests: the role, its certificate, its projects and the gateway's switch. Open: steps 2 to 6.
+      Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
+      jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
+      agents pick a node with a reason by default; the 2FA code only for what sends more source
+      away from home. Done when, also: an order set on the deployed dashboard is the one jobs
+      follow, and each job says why it went where it did.
       The rule is only the default (the owner, 2026-12-22): an agent sees every node measured
       against its job (`mulebox nodes`) and may choose one for its own jobs, with its reason kept.
       Done when, also: from the skill alone an agent picks the stand-in node for a stated reason.

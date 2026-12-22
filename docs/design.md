@@ -4841,7 +4841,7 @@ the real overhead is measured before it is refined.
   second. And a node says its own priority in its claim: whether a node is far is the
   coordinator's to know, from the certificate it came with.
 
-**The rule is the default; an agent may choose** (the owner, 2026-12-22: a fixed rule plus the
+**The order is the default; an agent may choose** (the owner, 2026-12-22: a fixed rule plus the
 agent's own judgment). The rule cannot know what the agent knows: that this change is about
 Safari, that the next five jobs need the same warm cache, that the user is waiting. So for its own
 jobs an agent picks a node by itself, with no question to the user; until this is built, the skill
@@ -4864,6 +4864,28 @@ says to use `--on` only when the user asks.
   sent again.
 - The skill tells agents to leave it to the rule unless they have a reason they can say, and to
   look at `mulebox nodes` first, as a job sent to a busy or cold node only waits longer.
+
+**Where jobs go: one order per system** (the owner, 2026-12-22, after Fable's and Astra's
+opinions; mockups [placement.html](design-system/m27/placement.html), picked A). The owner sets it
+once, the coordinator keeps it (the relay reads nothing), and it is the only place for it.
+- An order for Linux jobs and one for macOS jobs: the nodes one after another, with a wait between
+  two. A job goes to the first node in its system's order that can run it, and may move on when
+  that node cannot start it within the wait. The 5 minutes above are the wait before the first
+  far node; between home nodes it is 30 s, as today.
+- It takes the place of `priority` (preferred, normal, fallback): the order is made from it once,
+  then the setting goes. Slots, tools, pauses, holds, dev mode and a far node's projects stay
+  what they are: they say who can run a job, never who goes first.
+- **When an agent picks a node**: allowed with a reason (the default), ask me first (the job
+  follows the order meanwhile) or never, for every node, with nodes that are never picked.
+- **An agent may suggest a change** to the order, with why; it waits under To answer, as a request
+  for space does, or applies and is recorded where the owner lets agents (the Agents setting).
+- **The 2FA code** is asked, on the dashboard and of an agent alike, for a change that sends more
+  source away from home: a far node moved ahead of a home one, a shorter wait before a far node,
+  a looser rule for agents, a project added to a far node. The page says first which projects
+  would start to go. Reordering home nodes asks none.
+- A job keeps one line saying why it went where it did; a waiting one, what would move it.
+- With one node: a sentence, and how to add another.
+- Not in the first version: an order per project or toolchain, times of day, weights by load.
 
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the
@@ -4939,7 +4961,8 @@ machine that is itself away on a Mac (refused as today).
 **In steps**: 1. the role, the certificate and the project list, in the gateway and the
 coordinator; 2. the switch, and the relay's end time following it; 3. the worker's link through
 the relay, and `add-node`; 4. when a job goes far, with its lines in `status`, `queue` and the
-start estimate, and the agent's choice (`mulebox nodes`, `--prefer`, `--why`); 5. the page, from mockups, the skill and docs; 6. the drill with the stand-in node
+start estimate, the order per system in place of `priority`, and the agent's choice (`mulebox
+nodes`, `--prefer`, `--why`); 5. the pages (Where jobs go as picked, A), the skill and docs; 6. the drill with the stand-in node
 (phases.md, M27.11). Until step 6 passed the feature is not announced.
 
 ### Left out
