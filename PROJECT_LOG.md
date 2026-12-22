@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.167.0 - 2026-12-22 - minor
+- `mulebox remote add-node <ssh name>` (M27.11, step 3, last part): one command adds a node in another place, its key made there, signed after one 2FA code for the projects named, its certificate and the relay's address sent over ssh, mulebox installed with `relay = true`; run again it upgrades the node with no code (client/far_node.py)
+- `mulebox remote list` shows nodes in other places; install.sh takes `MULEBOX_RELAY` and `MULEBOX_NODE_NAME`
+
 ## 1.166.0 - 2026-12-22 - minor
 - A node in another place renews its certificate by itself (M27.11, step 3, second part): the gateway answers `renew` with a new one for the same key when 30 days or fewer are left (renewal.rs), asked once a day beside the worker's loop (worker/cert_keeper.py); its trust ends only after 30 days unused
 - common/private_file.py: the writing of a file only its owner reads, shared by a dev machine's pairing and a node's

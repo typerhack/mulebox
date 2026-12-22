@@ -7,8 +7,9 @@ import time
 
 import pytest
 
-from mulebox.common import config
+from mulebox.common import config, relay_call
 from mulebox.common.protocol import Message, MessageType, encode
+from mulebox.worker import relay_link
 from mulebox.worker.agent import Agent
 from mulebox.worker.executor import SubprocessExecutor
 from mulebox.worker.link import LinkError, request
@@ -51,21 +52,59 @@ def test_a_snapshot_is_whole_or_an_error_and_leaves_nothing(made, tmp_path):
     assert not (tmp_path / "half").exists()
 
 
+def left(tmp_path):
+    folder = tmp_path / "staging" / "relay"
+    return list(folder.iterdir()) if folder.exists() else []
+
+
 def test_a_job_that_ended_stops_its_download(made, tmp_path):
     link, errors = made("printf half; exec sleep 30\n"), []
+    ahead = link.expect("job-1")
+    load = link._loads["job-1"]
 
-    def load():
+    def run():
         try:
-            link.ahead("job-1")
+            ahead()
         except LinkError as exc:
             errors.append(exc)
-    thread = threading.Thread(target=load)
+    thread = threading.Thread(target=run)
     thread.start()
-    while not link._loading:
+    while load.proc is None:
         time.sleep(0.01)
     link.drop("job-1")
     thread.join(5)
-    assert errors and not thread.is_alive() and not list((tmp_path / "staging/relay").iterdir())
+    assert errors and not thread.is_alive() and not left(tmp_path)
+
+
+def test_a_job_that_ended_before_its_download_began_downloads_nothing(made, tmp_path):
+    """Cancelled while its toolchain installed; claimed again, it downloads as any other."""
+    link = made(f"echo x >> {tmp_path}/runs; printf snapshot\n")
+    ahead = link.expect("job-1")
+    link.drop("job-1")
+    again = link.expect("job-1")
+    with pytest.raises(LinkError, match="not wanted"):
+        ahead()
+    assert not (tmp_path / "runs").exists() and not left(tmp_path)
+    again()
+    link.fetch_snapshot("job-1", tmp_path / "got")
+    assert (tmp_path / "got").read_bytes() == b"snapshot"
+    assert (tmp_path / "runs").read_text() == "x\n", "downloaded once"
+
+
+@pytest.mark.parametrize("words, kind", [
+    ("sends too much [remote.limit]", relay_call.RelayRefused),
+    ("no relay [relay.unreachable]", LinkError)])
+def test_a_refused_upload_ends_and_a_lost_line_is_tried_again(made, tmp_path, monkeypatch, words,
+                                                              kind):
+    monkeypatch.setattr(relay_link, "REFUSED_FOR_S", 1.5)
+    monkeypatch.setattr(relay_link, "REFUSED_WAIT_S", 1.6)
+    link = made(f'echo x >> {tmp_path}/runs; cat >/dev/null; echo "mulebox-link: {words}" >&2; '
+                "exit 3\n")
+    (tmp_path / "pack").write_bytes(b"files")
+    with pytest.raises(kind) as raised:
+        link.upload_files("job-1", tmp_path / "pack", "a" * 64)
+    assert isinstance(raised.value, LinkError) is (kind is LinkError)
+    assert len((tmp_path / "runs").read_text().split()) == (1 if kind is LinkError else 2)
 
 
 def test_the_worker_asks_seldom_and_at_once_when_a_job_ended():
@@ -83,7 +122,7 @@ def test_a_slow_snapshot_never_holds_up_the_heartbeats(node, fake_link, paths):
     """The lease is 120 s: a download over a home line takes longer than that."""
     go = threading.Event()
     fake_link.far, fake_link.drop = True, lambda job_id: None
-    fake_link.ahead = lambda job_id: go.wait(20)
+    fake_link.expect = lambda job_id: lambda: go.wait(20)
     now = [1_000_000.0]
     agent = Agent(node, fake_link, SubprocessExecutor(grace_s=0.5), paths, clock=lambda: now[0])
     fake_link.claims.append(claim_body(["true"]))

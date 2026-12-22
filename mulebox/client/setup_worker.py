@@ -34,9 +34,9 @@ ONLINE_WAIT_S = 45.0
 _MAKE_KEY = (f'k="$HOME/{KEY}"; mkdir -p "$(dirname "$k")" && '
              '{ [ -f "$k" ] || ssh-keygen -q -t ed25519 -N "" -C mulebox-worker -f "$k"; } && '
              'cat "$k.pub" && printf "%s\\n" "$HOME"')
-_NAME = ('n="$(hostname -s 2>/dev/null || hostname)"; '
-         f'"$HOME/.mulebox/venv/bin/python" -c "from mulebox.common.config import '
-         'load_node_config; print(load_node_config().name)" 2>/dev/null || printf "%s\\n" "$n"')
+NAME_SCRIPT = ('n="$(hostname -s 2>/dev/null || hostname)"; '
+               f'"$HOME/.mulebox/venv/bin/python" -c "from mulebox.common.config import '
+               'load_node_config; print(load_node_config().name)" 2>/dev/null || printf "%s\\n" "$n"')
 
 
 def coordinator_address(coordinator: str) -> str:
@@ -54,7 +54,7 @@ def marker_name(target: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "-", target).strip("-.") or "worker"
 
 
-def _run(target: str, script: str, stdin: bytes | None = None) -> str:
+def run_there(target: str, script: str, stdin: bytes | None = None) -> str:
     return ssh.run_remote(target, ["sh", "-c", script], stdin=stdin,
                           timeout_s=setup.LOGIN_TIMEOUT_S,
                           connect_timeout_s=setup.CONNECT_S).stdout.decode()
@@ -62,7 +62,7 @@ def _run(target: str, script: str, stdin: bytes | None = None) -> str:
 
 def make_key(worker: str) -> tuple[str, str]:
     """The worker's public key line and the absolute path of its private key."""
-    lines = _run(worker, _MAKE_KEY).splitlines()
+    lines = run_there(worker, _MAKE_KEY).splitlines()
     if len(lines) < 2 or not lines[-1].startswith("/"):
         raise SetupError(f"could not make a key on {worker} (is ssh-keygen there?)")
     return lines[0], f"{lines[-1].rstrip('/')}/{KEY}"
@@ -100,7 +100,7 @@ def wait_online(coordinator: str, name: str) -> dict | None:
         time.sleep(3.0)
 
 
-def _ask_dev(coordinator: str, name: str) -> None:
+def ask_dev(coordinator: str, name: str) -> None:
     """Ask the coordinator to put `name` in dev mode; nothing for a node it does not know yet
     (its new node.toml says so) or one too old to have it (asked again once upgraded)."""
     try:
@@ -116,12 +116,12 @@ def run(worker: str, coordinator: str, say: Say, address: str | None = None,
         say(f"checking the login to {target}")
         setup.check_login(target)
     address = address or coordinator_address(coordinator)
-    name = _run(worker, _NAME).strip().splitlines()[-1]
+    name = run_there(worker, NAME_SCRIPT).strip().splitlines()[-1]
     if not now and (jobs := worker_jobs(coordinator, name)):
         raise SetupError(f"{len(jobs)} job(s) are running on {worker}, and an upgrade would "
                          "stop them. Wait for them, or add --now.")
     if dev:
-        _ask_dev(coordinator, name)  # a node known already: no job between now and its upgrade
+        ask_dev(coordinator, name)  # a node known already: no job between now and its upgrade
     try:
         say(f"making a key on {worker} for {coordinator}")
         public_key, key_path = make_key(worker)
@@ -131,7 +131,7 @@ def run(worker: str, coordinator: str, say: Say, address: str | None = None,
         setup.install(worker, {"MULEBOX_COORDINATOR": address, "MULEBOX_COORDINATOR_KEY": key_path,
                                **({"MULEBOX_DEV": "1"} if dev else {})})
         setup.find_offers(worker, say)
-        name = _run(worker, _NAME).strip().splitlines()[-1]
+        name = run_there(worker, NAME_SCRIPT).strip().splitlines()[-1]
     except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:
         if isinstance(exc, SetupError):
             raise
@@ -144,7 +144,7 @@ def run(worker: str, coordinator: str, say: Say, address: str | None = None,
             f"worker` says why; often {address} cannot be reached from there "
             "(give another with --coordinator-address)")
     if dev and not row.get("dev"):  # a node.toml kept from before, on a node older than 1.23
-        _ask_dev(coordinator, name)
+        ask_dev(coordinator, name)
     say(f"{name} is in the queue: {row.get('slots')} slot(s), offers "
         f"{', '.join(row.get('capabilities') or []) or 'plain jobs'}")
     if dev:

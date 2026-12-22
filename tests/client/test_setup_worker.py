@@ -31,7 +31,7 @@ def test_marker_name():
 def test_steps_in_order(monkeypatch):
     calls = []
     monkeypatch.setattr(setup, "check_login", lambda t: calls.append(("login", t)))
-    monkeypatch.setattr(setup_worker, "_run", lambda t, s, stdin=None: "build-2\n")
+    monkeypatch.setattr(setup_worker, "run_there", lambda t, s, stdin=None: "build-2\n")
     monkeypatch.setattr(setup_worker, "worker_jobs", lambda c, n: [])
     monkeypatch.setattr(setup_worker, "make_key", lambda w: (
         calls.append(("key", w)) or ("ssh-ed25519 AAAA k", "/home/alice/.config/mulebox/coordinator_key")))
@@ -50,13 +50,13 @@ def test_steps_in_order(monkeypatch):
 def test_dev_starts_the_node_in_dev_mode(monkeypatch):
     calls, asked = [], []
     monkeypatch.setattr(setup, "check_login", lambda t: None)
-    monkeypatch.setattr(setup_worker, "_run", lambda t, s, stdin=None: "build-2\n")
+    monkeypatch.setattr(setup_worker, "run_there", lambda t, s, stdin=None: "build-2\n")
     monkeypatch.setattr(setup_worker, "worker_jobs", lambda c, n: [])
     monkeypatch.setattr(setup_worker, "make_key", lambda w: ("ssh-ed25519 AAAA k", "/k"))
     monkeypatch.setattr(setup_worker, "authorize", lambda c, n, k: None)
     monkeypatch.setattr(setup, "install", lambda t, env: calls.append(env))
     monkeypatch.setattr(setup, "find_offers", lambda t, say: None)
-    monkeypatch.setattr(setup_worker, "_ask_dev", lambda c, n: asked.append(n))
+    monkeypatch.setattr(setup_worker, "ask_dev", lambda c, n: asked.append(n))
     monkeypatch.setattr(setup_worker, "wait_online", lambda c, n: {"slots": 2, "dev": True})
     said = []
     setup_worker.run("build-2", "pc", said.append, address="pc", dev=True)
@@ -66,7 +66,7 @@ def test_dev_starts_the_node_in_dev_mode(monkeypatch):
 
 def test_running_jobs_stop_an_upgrade(monkeypatch):
     monkeypatch.setattr(setup, "check_login", lambda t: None)
-    monkeypatch.setattr(setup_worker, "_run", lambda t, s, stdin=None: "build-2\n")
+    monkeypatch.setattr(setup_worker, "run_there", lambda t, s, stdin=None: "build-2\n")
     monkeypatch.setattr(setup_worker, "worker_jobs", lambda c, n: ["job-1"])
     with pytest.raises(SetupError, match="--now"):
         setup_worker.run("build-2", "pc", print, address="ssh://alice@192.168.1.50:22")

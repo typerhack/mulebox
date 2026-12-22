@@ -4975,7 +4975,21 @@ pairing. An older mulebox refuses the setting, so it never takes such a node for
   it on, with a new one for the same key (renewal.rs), at most one a day. The date is the node's
   word, so one it could not save is made again. A node's trust ends 30 days after its last use
   alone; a dev machine's rules stay.
-- Left of step 3: `mulebox remote add-node`.
+
+**Step 3, last part as built (1.167.0): `mulebox remote add-node <ssh name>`** (client/far_node.py), as
+Adding one, above, says, with these choices:
+- The projects are named with the pairing, so one code covers both: `--projects`, else ticked at a
+  terminal, else none yet. The gateway's request keeps a node's list as asked, where a device's
+  comes from what it sent before.
+- Everything that can be refused is refused before the code is spent: a machine that is a node at
+  home, a name a home node or another
+  far node has (pairing would cut that one off), no relay known, running jobs without `--now`.
+- The far node's programs come before its key, and its certificate before the install, so its worker
+  starts with all it needs. Stopped half way, the same command goes on; with a pairing still good
+  it asks no code, which is also how the node is upgraded.
+- With the switch off a new node is set up and waits; an upgrade is refused (`remote.nodes_off`), as
+  its trial would end with the worker not having reached the coordinator, and be undone.
+- `mulebox remote list` shows nodes with their projects.
 
 **When the line drops**, the job goes on and the node reports as soon as it is back. Past the
 worker's lease (120 s) the job ends `interrupted`, said as "connection to office-mac lost", and is

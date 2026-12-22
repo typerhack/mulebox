@@ -6,7 +6,7 @@ from `~/.mulebox/remote/`, where the same user's dev machine would keep its own 
 A call costs a trip over the internet and a snapshot may take minutes on a home line, so:
 - the worker asks for work every CLAIM_EVERY_S, at once when a job ended, and sends a job's log
   every LOG_EVERY_S, not twice a second as on the LAN (`Pace`);
-- a snapshot is downloaded beside the loop (`ahead`), as heartbeats must go on within the lease;
+- a snapshot is downloaded beside the loop (`expect`), as heartbeats must go on within the lease;
   `fetch_snapshot` then takes the file. A job that ends first stops its download (`drop`).
 """
 
@@ -16,6 +16,9 @@ import json
 import os
 import subprocess
 import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -27,12 +30,23 @@ from mulebox.worker.link import DOWNLOAD_TIMEOUT_S, RPC_TIMEOUT_S, LinkError, pr
 
 CLAIM_EVERY_S = 5.0
 LOG_EVERY_S = 2.0
+REFUSED_FOR_S = 600.0  # a node at its limit of uploads is let in again within this, or never
+REFUSED_WAIT_S = 10.0
 SNAPSHOT_TIMEOUT_S = 6 * 3600.0  # the held session ends a line that is dead; this, one stuck
 FOLDER = "far"
 
 
 def folder(home: Path | None = None) -> Path:
     return (home or Path.home()) / ".mulebox" / FOLDER
+
+
+@dataclass
+class _Download:
+    """One claim's snapshot; its fields change under the link's lock."""
+    path: Path
+    proc: subprocess.Popen[bytes] | None = None
+    whole: bool = False
+    dropped: bool = False
 
 
 class RelayLink:
@@ -43,8 +57,7 @@ class RelayLink:
         self.staging = staging / "relay"
         self.program = program or rust_bins.find("mulebox-link")
         self._lock = threading.Lock()
-        self._loading: dict[str, subprocess.Popen[bytes]] = {}
-        self._dropped: set[str] = set()
+        self._loads: dict[str, _Download] = {}
         for left in self.staging.glob("*.part"):  # an earlier worker's
             left.unlink(missing_ok=True)
 
@@ -52,10 +65,13 @@ class RelayLink:
         return [self.program, "call", "--dir", str(self.creds), op, *words]
 
     def _failed(self, what: str, stderr: bytes, code: int) -> LinkError:
+        """The link's own words; a refusal, not a line that is down, is its `__cause__`."""
         try:
             relay_call.raise_said(stderr, LinkError, code)
         except MuleboxError as exc:
-            return LinkError(f"{what}: {exc}", error_code=exc.error_code)
+            failed = LinkError(f"{what}: {exc}", error_code=exc.error_code)
+            failed.__cause__ = exc
+            return failed
         said = stderr.decode("utf-8", errors="replace").strip()
         return LinkError(f"{what}: {said[-500:] or f'exit {code}'}")
 
@@ -88,8 +104,20 @@ class RelayLink:
         return self._message(self._run("rpc", data=protocol.encode(msg)))
 
     def upload_files(self, job_id: str, source: Path, sha256: str) -> Message:
-        return self._message(self._run("rpc-upload-files", job_id, sha256, source=source,
-                                       timeout_s=DOWNLOAD_TIMEOUT_S))
+        """LinkError for a line that is down, which the agent tries again. A refusal by the gateway
+        is waited out for a while, as other uploads may end, then raised as one: a pack over the
+        owner's limit would otherwise be sent for ever, holding the job's slot."""
+        end = time.monotonic() + REFUSED_FOR_S
+        while True:
+            try:
+                return self._message(self._run("rpc-upload-files", job_id, sha256, source=source,
+                                               timeout_s=DOWNLOAD_TIMEOUT_S))
+            except LinkError as exc:
+                if not isinstance(exc.__cause__, relay_call.RelayRefused):
+                    raise
+                if time.monotonic() >= end:
+                    raise exc.__cause__ from None
+            time.sleep(REFUSED_WAIT_S)
 
     def renew(self, held_until: int) -> dict[str, Any]:
         """The gateway's answer on this node's certificate (cert_keeper.py)."""
@@ -103,52 +131,62 @@ class RelayLink:
         return reply
 
     # -- a job's snapshot ---------------------------------------------------------------
-    def _file(self, job_id: str) -> Path:
-        return self.staging / f"{job_id}.part"
+    def expect(self, job_id: str) -> Callable[[], None]:
+        """Called by the loop as it claims a job: what downloads its snapshot, for a thread
+        beside the loop. `drop`, at any moment from now on, makes it stop and leave nothing."""
+        load = _Download(self.staging / f"{job_id}-{new_id('dl')}.part")
+        with self._lock:
+            self._loads[job_id] = load
+        return lambda: self._load(job_id, load)
 
-    def ahead(self, job_id: str) -> None:
-        """Downloads the job's snapshot; run beside the loop (agent.py, `_start`)."""
+    def _load(self, job_id: str, load: _Download) -> None:
         self.staging.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path = self._file(job_id)
-        path.unlink(missing_ok=True)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
-            with os.fdopen(fd, "wb") as out, self._lock:
-                if job_id in self._dropped:
+            with self._lock:
+                if load.dropped:
                     raise LinkError(f"the snapshot of {job_id} is not wanted any more")
-                proc = self._loading[job_id] = subprocess.Popen(
-                    self._command("rpc-download", job_id), stdin=subprocess.DEVNULL, stdout=out,
-                    stderr=subprocess.PIPE)
-            _, stderr = proc.communicate(timeout=SNAPSHOT_TIMEOUT_S)
+                fd = os.open(load.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "wb") as out:
+                    proc = load.proc = subprocess.Popen(
+                        self._command("rpc-download", job_id), stdin=subprocess.DEVNULL,
+                        stdout=out, stderr=subprocess.PIPE)
+            try:
+                _, stderr = proc.communicate(timeout=SNAPSHOT_TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                raise
             if proc.returncode != 0:
                 raise self._failed(f"the snapshot of {job_id}", stderr, proc.returncode)
+            with self._lock:
+                load.whole = not load.dropped
         except (OSError, subprocess.SubprocessError) as exc:
-            self.drop(job_id)
             raise LinkError(f"the snapshot of {job_id} did not come: {exc}") from exc
         finally:
-            with self._lock:
-                self._loading.pop(job_id, None)
-                gone = job_id in self._dropped
-                self._dropped.discard(job_id)
-            if gone:
-                path.unlink(missing_ok=True)
+            if not load.whole:
+                load.path.unlink(missing_ok=True)
 
     def fetch_snapshot(self, job_id: str, dest: Path) -> None:
-        if not self._file(job_id).is_file():
-            self.ahead(job_id)
+        with self._lock:
+            load = self._loads.get(job_id)
+        if load is None or not load.whole:
+            self.expect(job_id)()
+            load = self._loads[job_id]
         try:
-            os.replace(self._file(job_id), dest)
+            os.replace(load.path, dest)
         except OSError as exc:
             raise LinkError(f"cannot take the snapshot of {job_id}: {exc}") from exc
 
     def drop(self, job_id: str) -> None:
-        """The job is over: its download, if one still runs, stops, and its file goes."""
+        """The job is over: its download stops, or never starts, and its file goes."""
         with self._lock:
-            proc = self._loading.get(job_id)
-            if proc is not None:
-                self._dropped.add(job_id)
-                proc.kill()
-        self._file(job_id).unlink(missing_ok=True)
+            load = self._loads.pop(job_id, None)
+            if load is None:
+                return
+            load.dropped = True
+            if load.proc is not None:
+                load.proc.kill()  # nothing when it ended already
+        load.path.unlink(missing_ok=True)
 
 
 class Pace:
@@ -167,3 +205,6 @@ class Pace:
             return False
         self._last[what] = (now, state)
         return True
+
+    def forget(self, what: str) -> None:
+        self._last.pop(what, None)

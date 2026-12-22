@@ -108,7 +108,7 @@ it does not help. An error with no code:
 
 | Code | Exit | What it means | Fix | Who |
 | --- | --- | --- | --- | --- |
-| `setup.failed` | 1 | setting up or upgrading the node did not finish | fix what the message names and run the same `mulebox setup` again | you |
+| `setup.failed` | 1 | setting up or upgrading the node did not finish | fix what the message names and run the same command again | you |
 
 ## Feedback
 

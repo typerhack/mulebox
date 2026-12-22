@@ -8,6 +8,8 @@
                             owner's root steps as one sudo line, then pairing
     mulebox remote projects [--set a,b | --add P | --remove P] [--device NAME] [--code CODE]
                             [--json]                           what a device may use from away
+    mulebox remote add-node SSH-NAME [--projects a,b] [--code CODE] [--dev] [--json]   at home: a
+                            node in another place added, or upgraded (far_node.py)
     mulebox remote nodes [on|off|status]                         nodes in other places let in or not
     mulebox remote upgrade VERSION --code - [--node NAME] [--detach] [--json]   from away: the
                             node upgrades itself to a signed release (remote_upgrade.py)
@@ -29,7 +31,7 @@ from typing import Any
 
 from pathlib import Path
 
-from mulebox.client import (code_arg, far_switch_commands, json_end, remote_pair, remote_projects,
+from mulebox.client import (code_arg, far_node_commands, far_switch_commands, json_end, remote_pair, remote_projects,
                             remote_setup_run, remote_upgrade, setup_rust)
 from mulebox.client.guard import UsageError
 from mulebox.client.remote import Remote
@@ -80,6 +82,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     chosen.add_argument("--json", action="store_true")
     chosen.set_defaults(func=guarded(_projects, kinds=remote_pair.KINDS))
     far_switch_commands.register(actions, _say, read_code, _when)
+    far_node_commands.register(actions, _say, read_code, _print_rows)
     upgrade = actions.add_parser("upgrade", help="from away: the node upgrades itself to a "
                                  "signed release when idle (one 2FA code)")
     upgrade.add_argument("version", nargs="?", help="the release, such as 1.160.0")
@@ -125,6 +128,7 @@ def _list(args: argparse.Namespace) -> int:
         sys.stdout.write(json.dumps(_public(reply), indent=2) + "\n")
         return 0
     rows = reply.get("devices", [])
+    nodes = [{**row, "node": True} for row in reply.get("nodes") or []]
     _say(f"2FA: {reply.get('two_factor')}; "
          f"{'protected' if reply.get('protected') else 'under the node user (not protected)'}")
     if reply.get("two_factor") == "none" and reply.get("protected"):
@@ -132,8 +136,10 @@ def _list(args: argparse.Namespace) -> int:
              "... init`): docs/install.md, Pairing a dev machine")
     if not rows:
         _say("no device is paired; `mulebox remote pair` at home pairs this one")
-    for row in rows:
+    for row in [*rows, *nodes]:
         mark = "  (this dev machine)" if row.get("here") else ""
+        if row.get("node"):
+            mark = f"  (node; runs {', '.join(row.get('projects') or []) or 'no project yet'})"
         until = (f"until {_when(row.get('trust_ends'))}" if row.get("state") == "trusted"
                  else f"since {_when(row.get('revoked_at') or row.get('trust_ends'))}")
         print(f"{row['name']:<28} {row['state']:<8} {until}  {row.get('short')}{mark}")

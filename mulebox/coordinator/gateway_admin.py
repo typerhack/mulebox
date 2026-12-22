@@ -168,7 +168,7 @@ def prepare(line: str, node_config: Path | None, env: Mapping[str, str],
         raise GatewayError("not a request `mulebox remote` sends",
                            error_code="remote.request_invalid")
     ask["by"] = by or who_asked(env)
-    if ask["command"] == "pair_begin":
+    if ask["command"] == "pair_begin" and ask.get("role") != "node":  # a node's, the owner names
         ask["projects"] = projects_of(str(ask.get("name", "")), node_config)
     return ask
 
@@ -205,7 +205,7 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str],
         return 1, {"ok": False, "error": exc.error_code, "message": str(exc)}
     if reply.get("ok") and ask["command"] in SWITCHES:
         remember(ask, reply, node_config)
-    if reply.get("ok") and ask["command"] == "projects":
+    if reply.get("ok") and ask["command"] in ("projects", "nodes_status"):
         reply["node_projects"] = node_projects(node_config)
     return code, reply
 

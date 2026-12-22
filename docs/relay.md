@@ -231,7 +231,7 @@ root for anyone with the owner's user. Started by hand with `relay on`, the rela
 switched off; started by `away on`, it stops by itself when away mode ends. Uninstall removes the
 rule. A relay installed before 1.79.0 gets it from `relay install` again.
 
-`mulebox remote nodes on|off` (from 1.164.0, for nodes in other places, not usable yet) switches
+`mulebox remote nodes on|off` (from 1.164.0, for nodes in other places) switches
 the relay to run all the time: no end time stops it, and it starts when the VPS does. `mulebox away
 off` then leaves it running. `relay off` here stops it for all, also at the next start of the VPS;
 `relay status --json` says `at_boot`. A relay installed before 1.164.0 needs `relay install` again.

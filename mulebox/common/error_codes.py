@@ -107,7 +107,7 @@ _ALL = (
     Code("node.unknown", REFUSED, "no node has that name",
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",
-         "fix what the message names and run the same `mulebox setup` again"),
+         "fix what the message names and run the same command again"),
     Code("feedback.failed", USAGE, "the feedback draft or post could not be made",
          "read the message; `mulebox feedback guide` has the steps"),
     # A job that could not start (exit 5): the worker's last word in its log (common/start_note.py).

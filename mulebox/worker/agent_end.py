@@ -22,6 +22,7 @@ class Ending:
             self.executor.stop(job.handle)
         if self.pace.far:
             self.link.drop(job.job_id)
+            self.pace.forget(f"log {job.job_id}")
         job.duration_s = max(0.0, now - job.started_at)
         job.tailer.finish()
         exit_code = pull_failure.checked(outcome, exit_code, job.tailer)

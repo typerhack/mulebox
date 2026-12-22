@@ -216,7 +216,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         except MuleboxError as exc:
             self._not_started(job, exc, now)
             return
-        ahead = self.link.ahead if self.pace.far else None  # a slow line: beside the loop
+        ahead = self.link.expect(job_id) if self.pace.far else None  # a slow line: beside the loop
         if not gaps and not job.unkept and ahead is None:
             job.launch(now)
             return
@@ -228,7 +228,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         job.install = background.start_thread(lambda: (
             self._clean_all_kept(job.unkept),
             gaps and toolchains.install_missing(self.paths, gaps, self.install_toolchain),
-            ahead and ahead(job_id)))
+            ahead and ahead()))
 
     def _launch(self, job: ActiveJob, claim: dict[str, Any], log_path: Path, now: float) -> None:
         try:

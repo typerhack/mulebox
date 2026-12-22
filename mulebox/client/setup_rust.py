@@ -129,15 +129,16 @@ def send(target: str, name: str, body: bytes, version: str) -> None:
         raise ReleaseError(f"{name} on {target} says {said!r}, not version {version}")
 
 
-def for_node(target: str, say: Say, version: str, **ways) -> list[str]:
-    """The node's programs; the names now in place."""
+def for_node(target: str, say: Say, version: str, names: tuple[str, ...] = NODE_PROGRAMS,
+             **ways) -> list[str]:
+    """The node's programs (`names`); those now in place."""
     built = node_target(target)
     if built is None:
-        say(f"{target} is a system or chip mulebox builds no {', '.join(NODE_PROGRAMS)} for: "
+        say(f"{target} is a system or chip mulebox builds no {', '.join(names)} for: "
             "remote access is not available there")
         return []
     done = []
-    for name in NODE_PROGRAMS:
+    for name in names:
         if name in LINUX_ONLY and "linux" not in built:
             continue
         if node_has(target, name, version):

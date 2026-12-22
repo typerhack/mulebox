@@ -15,6 +15,8 @@
 # Environment: MULEBOX_PYTHON picks the Python to use (default python3). MULEBOX_COORDINATOR
 # (an ssh target) and MULEBOX_COORDINATOR_KEY (an absolute key path) make a new node.toml a
 # worker of that coordinator, with no coordinator or dashboard of its own (`setup --worker-of`).
+# MULEBOX_RELAY=1 makes it a worker that reaches its coordinator through the relay instead
+# (`remote add-node`); MULEBOX_NODE_NAME names it in place of its host name.
 # MULEBOX_DEV=1 starts a new node.toml in dev mode (`setup --dev`).
 set -euo pipefail
 
@@ -137,6 +139,12 @@ render_node_config() {  # template name home -> TOML on stdout
         text="${text//roles = \[\"coordinator\", \"worker\"\]/$worker}"
         text="${text//mode = \"local\"/mode = \"off\"}"
     fi
+    if [ "${MULEBOX_RELAY:-}" = 1 ]; then
+        local far
+        far="roles = [\"worker\"]"$'\n'"relay = true"
+        text="${text//roles = \[\"coordinator\", \"worker\"\]/$far}"
+        text="${text//mode = \"local\"/mode = \"off\"}"
+    fi
     if [ "${MULEBOX_DEV:-}" = 1 ]; then
         text="${text//# dev = false/dev = true}"
     fi
@@ -150,7 +158,7 @@ write_node_config() {
         return 0
     fi
     local draft="$NODE_TOML.new.$$"
-    render_node_config "$SCRIPT_DIR/node.toml.example" "$(node_name)" "$HOME" > "$draft"
+    render_node_config "$SCRIPT_DIR/node.toml.example" "${MULEBOX_NODE_NAME:-$(node_name)}" "$HOME" > "$draft"
     if ! node_info "$draft" >/dev/null; then
         rm -f "$draft"
         die "the generated node config did not validate (see above)"

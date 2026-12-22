@@ -826,6 +826,24 @@ Steps 6 and 7 must come in this order: a device gets the relay's address and its
 at pairing, so one paired before step 6 pairs again. At home, `mulebox away status --json` and
 `mulebox remote status --json` say where things stand.
 
+### A node in another place
+
+A machine of yours that is not on the home network, such as one at an office, can take jobs through
+the same relay. It runs only the projects you pick, gets none of the home node's `[job_env]`, and
+needs 1.167.0 or later on the coordinator's node, the relay's VPS and this dev machine. At home, on a
+dev machine that reaches both the coordinator's node and the new one over ssh:
+
+```sh
+mulebox remote nodes on                                # a code; stays on until `nodes off`
+mulebox remote add-node office-1 --projects example-app  # another code; run it again to upgrade
+mulebox remote projects --device office-1 --add other-app  # a code
+mulebox remote revoke office-1                         # refused from then on, no code
+```
+
+`--dev` starts it in dev mode, where it takes only jobs sent with `--on`. It keeps its certificate by
+itself; unused for 30 days, it is added again. Until the order of nodes is built (M27.11, step 4) it
+takes jobs like a node at home, so keep it in dev mode if you want it for some jobs only.
+
 ## Pairing a dev machine for remote access
 
 Remote access (docs/design.md, Remote access through a relay; roadmap M27) lets a dev machine use
