@@ -20,11 +20,12 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from mulebox.common.ansi import strip_codes
+
 Counts = dict[str, dict[str, int]]
 Lines = dict[str, list[str]]
 MAX_LINES = 5
 
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 _N = r"(\d+)"
 
 # pytest: "==== 3462 passed, 5 skipped in 62.57s ====", or the same without the rules (-q).
@@ -161,7 +162,7 @@ class _Tally:
 
 def plain(raw: str) -> str:
     """A line as runners' patterns read it: no colour codes, no line break."""
-    return _ANSI.sub("", raw).rstrip("\r\n")
+    return strip_codes(raw).rstrip("\r\n")
 
 
 def read(lines: Iterable[str]) -> tuple[Counts, Lines]:

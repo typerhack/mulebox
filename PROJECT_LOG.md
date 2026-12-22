@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.162.4 - 2026-12-22 - patch
+- a running card's Output row froze at an old line ("guard 11 checked, 29s ago" for a job printing every second) when the job used little CPU: the stream sent a new queue only when the stage, CPU, download or progress moved; the last line and when it came now count too (common/view_marks.py `output_mark`), at most once per worker report and only while the card has the row; found in M33.9's check on the real dashboard
+- the last line and a stage's failing line are kept without terminal codes, which vitest's colours left on the card as `[33m[2m`; one module takes them out for the summary, the test counts and the worker (common/ansi.py)
+- troubleshooting.md: both; phases.md: M33.9, what its check found
+
 ## 1.162.3 - 2026-12-22 - patch
 - phases.md: M31's heading and introduction are back, removed by mistake in 1.99.1, which left its tasks under M33
 

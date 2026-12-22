@@ -103,3 +103,18 @@ def test_a_transfer_through_the_relay_redraws_in_steps_and_counts_its_quiet():
     job = {"job_id": "job-1", "state": "uploading"}
     assert fingerprint([job]) != fingerprint([{**job, "transfer": row}])
     assert fingerprint([job]) != fingerprint([{**job, "via_relay": "alice-laptop"}])
+
+
+def test_a_card_hears_each_new_line_of_a_job_that_uses_no_cpu():
+    def mark(line, at, progress=None):
+        doing = {"stage": "command", "cpu_pct": 0.0, "last_line": line, "output_at": at,
+                 "progress": progress}
+        return view_marks.fingerprint([{**job("running", started_at=1.0), "doing": doing}])
+
+    first = mark("guard 11 checked", 100.0)
+    assert first == mark("guard 11 checked", 101.0)  # the same line, its age ticks in the viewer
+    assert first != mark("guard 12 checked", 101.0)
+    assert first != mark("guard 11 checked", 110.0)  # printed again: fresh, not an old line
+    # A percentage hides the Output row, so its lines redraw nothing.
+    pct = {"source": "counter", "pct": 40}
+    assert mark("a", 100.0, pct) == mark("b", 110.0, pct)

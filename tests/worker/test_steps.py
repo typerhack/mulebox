@@ -326,3 +326,12 @@ def test_the_tailer_hides_dots_only_once_a_runner_started(tmp_path):
     other.steps.begin("command", 0.0)
     other.read_new()
     assert other.steps.last_line == "Saving..."
+
+
+def test_the_last_line_has_no_terminal_codes():
+    tracker = StepTracker("m")
+    tracker.begin("command", 1.0)
+    tracker.line(" \x1b[33m\x1b[2m\u2713\x1b[22m\x1b[39m case 9\x1b[33m 501\x1b[2mms\x1b[22m\x1b[39m\n")
+    assert tracker.last_line == "\u2713 case 9 501ms"
+    tracker.line("\x1b[2K\x1b[0m\n")  # codes alone: nothing a person can read
+    assert tracker.last_line == "\u2713 case 9 501ms"

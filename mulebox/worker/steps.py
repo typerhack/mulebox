@@ -31,6 +31,7 @@ import re
 import secrets
 from typing import Any
 
+from mulebox.common.ansi import strip_codes
 from mulebox.common.network_errors import LOST
 from mulebox.common.status import CLEANUP, FETCHING, FIX_NOTE, MAX_FAILING_LINE, STAGES
 
@@ -118,7 +119,7 @@ class StepTracker:
         return f"{kept}\n" if kept else ""
 
     def _remember(self, text: str, hidden: bool = False) -> None:
-        stripped = text.strip()
+        stripped = strip_codes(text).strip()  # a card and a failing line show it as text
         if stripped.startswith(FIX_NOTE):  # what to do, not what failed (common/start_note.py)
             return
         if hidden:  # a runner's dots: counted, never shown

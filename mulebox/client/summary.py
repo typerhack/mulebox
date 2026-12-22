@@ -22,6 +22,7 @@ import re
 from typing import Any
 
 from mulebox.client import fetch, report, rerun_lines, test_lines
+from mulebox.common.ansi import strip_codes
 from mulebox.common.network_errors import LOST
 from mulebox.common.status import CONTAINER_LOGS_NOTE, ENDED_BADLY, FIX_NOTE, NOT_STARTED_NOTE
 
@@ -34,7 +35,6 @@ HINT_LINES = 6  # a network failure ends the job; one earlier in a log was survi
 SIMILAR_RUN = 3  # shorter runs of similar lines stay: they may be different test failures
 STAGE_START = "start"
 
-_ANSI = re.compile(r"\x1b(\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(\x07|\x1b\\)|[@-Z\\^_])")
 _DIGITS = re.compile(r"\d+")
 _LAYER_WORDS = ("Pulling fs layer|Pulling|Waiting|Downloading|Verifying Checksum|Extracting|"
                 "Pull complete|Download complete|Already exists")
@@ -84,7 +84,7 @@ def _printable(line: str) -> str:
 
 def _clean(raw: str) -> str:
     """What a terminal would show of one line: the last `\\r` piece, without escapes."""
-    shown = _ANSI.sub("", raw).rstrip("\r")
+    shown = strip_codes(raw).rstrip("\r")
     return _printable(shown.rsplit("\r", 1)[-1]).rstrip()
 
 

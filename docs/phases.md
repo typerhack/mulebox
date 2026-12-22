@@ -805,6 +805,8 @@ work); M33.4 also asks Astra.
       tests: `last_line` and `output_at` in the card's `doing`, the Output row and the boosted
       line, seen in Edge against the dev server's `looks` scene at 1432 and on a phone, dark and
       light. Open: the done-when.
+      Checked 2026-12-22 on the real dashboard: the row froze at an old line for a job using little
+      CPU, and showed vitest's colour codes; both fixed 1.162.4. Open: the done-when again, on it.
 - [~] M33.10 No progress for a `mulebox run` command (the user, 2026-12-12). A shop `run` job (a
       vitest command through `mulebox run --`) ran 5 minutes with no Progress row on its card and
       no `progress` in `status`, while the shop `test` job beside it said "about 5% (vitest: 466

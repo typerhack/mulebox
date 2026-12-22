@@ -90,12 +90,14 @@ DOWNLOAD_PCT_STEP = 5.0  # of a download's total
 DOWNLOAD_BYTES_STEP = 4 * 1024 * 1024  # of one with no total
 PROGRESS_PCT_STEP = 5  # of a running job's progress
 PROGRESS_COUNT_STEP = 50  # tests, of a count with no percentage (common/progress.py, 5.)
+OUTPUT_STEP_S = 5.0  # of when the last line came; the card's cursor blinks for 10 s
 
 
 def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
     """A card's stage, step and CPU in steps of DOING_CPU_STEP, its download, its progress
     in steps of PROGRESS_PCT_STEP with its source (coordinator/progress.py), and its wait for a
-    core as the boosted line words it (common/boost_use.py `shown`), for a view's fingerprint."""
+    core as the boosted line words it (common/boost_use.py `shown`), for a view's fingerprint.
+    With no percentage the card has its Output row, so what it says counts too (`output_mark`)."""
     doing = job.get("doing")
     if not isinstance(doing, dict):
         return None
@@ -108,7 +110,16 @@ def doing_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
             None if number(moved.get("pct")) is not None or number(moved.get("done")) is None
             else int(moved["done"] // PROGRESS_COUNT_STEP),
             boost_use.shown(doing.get("cpu_waiting_pct")), doing.get("boost_reach"),
-            doing.get("boost_outside"))
+            doing.get("boost_outside"),
+            output_mark(doing) if number(moved.get("pct")) is None else None)
+
+
+def output_mark(doing: dict[str, Any]) -> tuple[Any, ...]:
+    """The card's Output row (M33.9): the last line, and when it came in steps of OUTPUT_STEP_S,
+    so a job that prints the same line again reads as fresh. A worker reports every 3 s, so a job
+    that prints all the time redraws no more often than that."""
+    at = number(doing.get("output_at"))
+    return doing.get("last_line"), None if at is None else int(at // OUTPUT_STEP_S)
 
 
 def download_mark(download: Any) -> tuple[Any, ...] | None:

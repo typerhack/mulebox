@@ -752,6 +752,15 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   where the node stands.
 - **Who**: the person who installs mulebox on the dev machine.
 
+### A running card's Output line stands still, or shows codes such as `[33m[2m`
+- **Why**: before 1.162.4 the dashboard redrew a card only when its stage, CPU, download or
+  progress moved, so a job using little CPU kept an old line ("29s ago") while it went on
+  printing; and the worker kept the colour codes in the line.
+- **Confirm**: `mulebox status <job>` gives a newer last line than the card, and `mulebox machine
+  list` shows a node older than 1.162.4.
+- **Fix**: upgrade the node to 1.162.4 or later.
+- **Who**: the owner (`mulebox setup <node>`).
+
 ### The dashboard shows an upload from away stuck at one figure while `mulebox status` moves
 - **Why**: before 1.153.1 the dashboard redrew its queue only when a job changed, and a
   transfer's bytes were not counted as a change, so the sending line kept its first figure.
