@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.6 - 2026-12-23 - patch
+- Roadmap: M27.11 done, its drill passed through the real relay (docs/phases-done.md)
+
 ## 1.175.5 - 2026-12-23 - patch
 - Roadmap: M33.17, the Machines box keeps its size with several nodes (the owner's ask)
 

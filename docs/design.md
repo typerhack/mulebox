@@ -5088,7 +5088,7 @@ running all the time while it is on (both built); 3. the worker's link through
 the relay, and `add-node`; 4. when a job goes far, with its lines in `status`, `queue` and the
 start estimate, the order per system in place of `priority`, and the agent's choice (`mulebox
 nodes`, `--prefer`, `--why`); 5. the pages (Where jobs go as picked, A), the skill and docs; 6. the drill with the stand-in node
-(phases.md, M27.11). Until step 6 passed the feature is not announced.
+(phases.md, M27.11). Step 6 passed on 2026-12-23.
 
 ### Left out
 
