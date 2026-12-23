@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.171.1 - 2026-12-23 - patch
+- phases.md: an example name in place of a node's own
+
 ## 1.171.0 - 2026-12-23 - minor
 - "Where jobs go" in the dashboard's Settings, under Nodes (M27.11, step 5, first page; web/src/features/placement/): the order of nodes per system with the wait between two, moved by hand or keyboard, a far node's projects, and what agents may pick; one sentence with a single node
 - A change that sends more source away from home asks the 2FA code in place, naming the projects it moves and their jobs of the last 7 days; `GET|POST /api/placement` (dashboard/placement_api.py), and a `base` on the `placement` request, so a change made meanwhile is never overwritten
