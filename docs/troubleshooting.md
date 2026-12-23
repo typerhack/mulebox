@@ -725,6 +725,15 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([install.md, The gateway's service](install.md#the-gateways-service-remote-access-from-away)).
 - **Who**: the user.
 
+### A node in another place ends each job `interrupted` after a few seconds
+
+What you see: the node is online in `mulebox nodes`, its log (`mulebox service logs worker` there)
+repeats `coordinator refused claim: internal error: TypeError`, and a job given to it is
+`interrupted`. Why: before 1.175.3 the coordinator failed while it answered such a node, once any
+branch of any project had been deleted on a dev machine: the job was given out, the node never
+heard of it. Fix (anyone): upgrade the coordinator's node, `mulebox setup <host> --when-idle`; the
+other node needs nothing.
+
 ### `[remote.not_allowed]`
 - **Why**: from away only job commands of this dev machine's projects are open; steering the line,
   `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at

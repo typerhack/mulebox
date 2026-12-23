@@ -49,6 +49,24 @@ def test_it_is_given_only_jobs_of_its_projects(store, staging):
     assert reply.type is MessageType.CLAIM_OK and reply.body["job_id"] == mine
 
 
+def test_its_sweep_is_told_of_its_own_projects_alone(store, staging):
+    # Every home has branches deleted since: the drill of 2026-12-23 found each claim refused.
+    for project in ("example-app", "other-app"):
+        for at, branch, left in ((10.0, "feature/a", ["main", "feature/a"]), (20.0, "main", ["main"])):
+            submit(store, staging, now=at, project=project, branch=branch, branches=left)
+    with store.write() as conn:
+        conn.execute("UPDATE jobs SET state = 'finished', outcome = 'passed'")
+        for project in ("example-app", "other-app"):
+            conn.execute("INSERT INTO storage_keeps (project, branch, created_at) VALUES (?, 'main', 5)",
+                         (project,))
+    reply = claim(store, staging, now=30.0)
+    assert reply.type is MessageType.CLAIM_NONE, reply.body
+    assert reply.body["storage_gone"] == {"example-app": ["feature/a"]}
+    assert reply.body["storage_keeps"] == [{"project": "example-app", "branch": "main"}]
+    home = claim(store, staging, BUILD, now=30.0)
+    assert set(home.body["storage_gone"]) == {"example-app", "other-app"}
+
+
 def test_a_job_sent_to_it_by_name_is_held_to_its_projects_too(store, staging):
     claim(store, staging)
     job = queued(store, staging, project="other-app")

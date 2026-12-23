@@ -54,11 +54,13 @@ def reply_fields(conn: sqlite3.Connection, now: float,
     """What every claim's and heartbeat's reply carries for the worker's sweep: the keep marks
     and the branches no dev machine has any more (branch_lists.py); of the projects in `only`,
     for a node in another place."""
-    def told(rows: Any) -> list[dict[str, Any]]:
-        return [row for row in rows if only is None or row["project"] in only]
-    return {"storage_keeps": told({"project": k["project"], "branch": k["branch"]}
-                                  for k in keeps(conn)),
-            "storage_gone": told(branch_lists.gone(conn, now))}
+    def told(project: str) -> bool:
+        return only is None or project in only
+    return {"storage_keeps": [{"project": k["project"], "branch": k["branch"]}
+                              for k in keeps(conn) if told(k["project"])],
+            "storage_gone": {project: branches
+                             for project, branches in branch_lists.gone(conn, now).items()
+                             if told(project)}}
 
 
 def _names(conn: sqlite3.Connection, nodes: list[dict[str, Any]]) -> dict[str, dict[str, str]]:

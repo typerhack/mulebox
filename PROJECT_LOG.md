@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.3 - 2026-12-23 - patch
+- Fixed: a node in another place got no answer to any claim, and a job given to it ended interrupted, once a branch of any project had been deleted (`storage_gone` is per project, not a list of rows). Found by M27.11's drill on the real relay
+
 ## 1.175.2 - 2026-12-23 - patch
 - The Remote access page names the relay without `:443`, which broke in two lines in its box (seen on the deployed dashboard)
 
