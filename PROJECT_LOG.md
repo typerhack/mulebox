@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.9 - 2026-12-23 - patch
+- GitHub refuses a force push to `main` and its deletion, for everyone (the owner's decision); docs/releasing.md says how to pause that for a history rewrite
+
 ## 1.175.8 - 2026-12-23 - patch
 - Fixed a test that failed on a busy Mac in CI (a kept file's pack after a lost link): packing could start and end within one step of the worker's loop, unseen by the test. It now waits for the test; nothing in mulebox changed
 

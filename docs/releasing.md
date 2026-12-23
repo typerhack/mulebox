@@ -178,6 +178,20 @@ and signed again, with their dates. The files differ in that name alone. GitHub'
 (attestations) of those releases name the commits from before. A clone from before that day is made
 again, or moved with `git fetch --tags --force` and `git reset --keep origin/main`.
 
+### Rewriting history again
+
+A ruleset on GitHub, "main: no force push, no deletion", refuses both on `main` for everyone, the
+owner and their agents included (2026-12-23). Tags are not covered. A rewrite is only ever the owner's
+decision; for one, pause the ruleset, push, and turn it on again at once:
+
+```sh
+id=$(gh api repos/typerhack/mulebox/rulesets --jq '.[] | select(.name | startswith("main:")) | .id')
+gh api -X PUT repos/typerhack/mulebox/rulesets/$id -f enforcement=disabled --jq .enforcement
+git push --force-with-lease origin main
+gh api -X PUT repos/typerhack/mulebox/rulesets/$id -f enforcement=active --jq .enforcement
+gh api repos/typerhack/mulebox/rules/branches/main --jq '.[].type'   # deletion, non_fast_forward
+```
+
 ## Signed tags
 
 Release tags are signed with an SSH key kept only for that (M6.6, from the first release after
