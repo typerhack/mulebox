@@ -32,6 +32,12 @@ const state: Body = {
     { ...device("alice-old-laptop", 120, 40 * DAY, -10, ["example-app"], "9e11b0c4"), state: "revoked",
       revoked_at: now() - 20 * DAY, revoked_why: "lost on a train" },
   ],
+  nodes: [
+    { ...device("office-1", 12, 4, 80, ["example-app"], "b81c44de"), online: true, last_seen: now(), slots: 2,
+      jobs: [{ job_id: "job-01EXAMPLE00000000000F4A901", project: "example-app", job: "build", started_at: now() - 252, snapshot: null, log: { bytes: 212_000, quiet_s: 1 } }] },
+    { ...device("office-2", 9, 3 * 3600, 81, ["example-api"], "44d0aa17"), online: false, last_seen: now() - 3 * 3600, slots: 1, jobs: [] },
+  ],
+  far: { on: WHICH !== "remote-off", since: now() - 10 * DAY, set_by: "alice-laptop at home" },
   away: away ? { on: true, until: now() + 9 * 3600, set_by: "alice-laptop at home" } : { on: false, until: null, set_by: null },
   relay: "wss://m.example.com",
   limits: { sessions: 8, uploads: 2, upload_bytes: 2 * 1024 ** 3, watches: 8, queued_jobs: 20 },
@@ -49,8 +55,9 @@ const state: Body = {
 };
 
 function route(): Body | null {
-  if (!state.away.on) return { state: "off" };
+  if (!state.away.on && !state.far.on) return { state: "off" };
   if (!state.service.connected) return { state: state.service.last_error ? "unreachable" : "connecting", until: state.away.until };
+  if (!state.away.on) return { state: "nodes" };
   return { state: "away", until: state.away.until };
 }
 
@@ -77,7 +84,7 @@ function limits(said: Body): Body | null {
 }
 
 function projects(said: Body): Body | null {
-  const found = state.devices.find((d: Body) => d.name === said.name && d.state === "trusted");
+  const found = [...state.devices, ...state.nodes].find((d: Body) => d.name === said.name && d.state === "trusted");
   if (!found) return { error: "remote.not_paired", message: `no paired device is called "${said.name}"` };
   const key = "compose" in said ? "compose" : "projects", wanted: string[] = said.compose ?? said.set;
   const added = wanted.some((name) => !found[key].includes(name));
@@ -94,11 +101,15 @@ export function remotePost(path: string, said: Body): Body | null {
   if (path.endsWith("/projects")) return projects(said);
   if (path.endsWith("/away-off")) {
     state.away = { on: false, until: null, set_by: null };
-    state.service.connected = false;
+    state.service.connected = state.far.on;
     state.service.sessions = [];
     return null;
   }
-  const found = state.devices.find((d: Body) => d.name === said.name);
+  if (path.endsWith("/nodes-off")) {
+    state.far = { on: false, since: null, set_by: null };
+    return null;
+  }
+  const found = [...state.devices, ...state.nodes].find((d: Body) => d.name === said.name);
   if (!found || found.state !== "trusted") return { error: "remote.no_device", message: `no trusted device named ${said.name}` };
   Object.assign(found, { state: "revoked", revoked_at: now(), revoked_why: "revoked on the dashboard" });
   state.service.sessions = state.service.sessions.filter((s: Body) => s.device !== said.name);

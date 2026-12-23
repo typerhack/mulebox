@@ -239,3 +239,23 @@ def test_the_gateways_lists_are_the_coordinators():
     ops = allow.split("pub const NODE_OPS")[1].split("];")[0]
     assert {op: int(n) for op, n in re.findall(r'\("([a-z-]+)", (\d)\)', ops)} \
         == remote_entry.NODE_OPS
+
+
+def test_a_snapshot_on_its_way_to_it_is_counted_and_one_for_home_is_not(store, staging):
+    import io
+
+    from mulebox.coordinator import rpc, transfers
+    job = queued(store, staging, project="example-app")
+    claim(store, staging)
+    out = io.BytesIO()
+    assert rpc.run_download(store, staging, job, out, caller=FAR) == rpc.EXIT_OK
+    with store.read() as conn:
+        kind, device, sent, total, state = conn.execute(
+            "SELECT kind, device, bytes, total, state FROM relay_transfers").fetchone()
+        assert transfers.to_nodes(conn, 1000.0) == {}  # done: nothing moves any more
+    assert (kind, device, state) == ("to-node", "office-1", "done")
+    assert sent == total == len(out.getvalue())
+    other = queued(store, staging, project="example-app", branch="other")
+    assert rpc.run_download(store, staging, other, io.BytesIO()) == rpc.EXIT_OK
+    with store.read() as conn:
+        assert conn.execute("SELECT count(*) FROM relay_transfers").fetchone()[0] == 1

@@ -1,46 +1,8 @@
-/* The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html): the route
-   drawn as three stations joined by two links, Active now, the devices' rows. Lines are drawn as
-   filled marks (a solid one, or a dashed one as a gradient), never as a border on one side.
+/* The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html): Active
+   now, the devices' rows, the settings. The route on top is board.css.
    Values are tokens or sizes named in theme.css. */
 
 @layer components {
-  .rr { display: grid; align-items: stretch;
-    grid-template-columns: minmax(0, 1fr) var(--spacing-col-s) minmax(0, 1fr) var(--spacing-col-s) minmax(0, 1.25fr); }
-  .rr-station { display: grid; align-content: start; gap: var(--space-2); min-width: 0; padding: var(--space-3);
-    border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); }
-  .rr-station h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2);
-    font-size: var(--text-base); font-weight: var(--font-weight-semibold); }
-  .rr-station h3 small { font-size: var(--text-sm); font-weight: var(--font-weight-normal); color: var(--text-2); }
-
-  .rr-link { position: relative; display: grid; align-content: start; justify-items: center; gap: var(--space-1);
-    padding: var(--space-4) var(--space-1) 0; font-size: var(--text-sm); text-align: center; }
-  .rr-link > i { position: absolute; left: 0; right: 0; top: calc(var(--space-4) + var(--spacing-ctl-s) / 2);
-    height: 1px; background: var(--text-1); }
-  .rr-link > b { font-weight: var(--font-weight-semibold); }
-  .rr-link > span:not(.rr-knot) { color: var(--text-2); overflow-wrap: anywhere; }
-  .rr-knot { position: relative; display: inline-grid; place-items: center; width: var(--spacing-ctl-s); height: var(--spacing-ctl-s);
-    border: 1px solid var(--text-1); border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-1); }
-  .rr-link[data-look="idle"], .rr-link[data-look="trying"] { color: var(--text-2); }
-  .rr-link[data-look="idle"] > i, .rr-link[data-look="trying"] > i {
-    background: repeating-linear-gradient(to right, var(--border-strong) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
-  .rr-link[data-look="idle"] .rr-knot, .rr-link[data-look="trying"] .rr-knot { border-color: var(--border-strong); color: var(--text-2); }
-  .rr-link[data-look="down"] > i {
-    background: repeating-linear-gradient(to right, var(--status-warning) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
-  .rr-link[data-look="down"] .rr-knot { border-color: var(--status-warning); background: var(--status-warning-soft); color: var(--status-warning); }
-
-  @variant max-lg {
-    .rr { grid-template-columns: minmax(0, 1fr); }
-    .rr-link { grid-template-columns: var(--spacing-ctl-s) minmax(0, 1fr); justify-items: start; gap: 0 var(--space-3);
-      padding: var(--space-2) 0 var(--space-2) var(--space-5); text-align: left; }
-    .rr-link > i { left: calc(var(--space-5) + var(--spacing-ctl-s) / 2); right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
-    .rr-link[data-look="idle"] > i, .rr-link[data-look="trying"] > i {
-      background: repeating-linear-gradient(to bottom, var(--border-strong) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
-    .rr-link[data-look="down"] > i {
-      background: repeating-linear-gradient(to bottom, var(--status-warning) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
-    .rr-knot { grid-row: 1 / span 2; }
-    .rr-link > :not(.rr-knot):not(i) { grid-column: 2; }
-  }
-
   /* A list under a heading: rows divided by hairlines. */
   .rl > li + li { border-top: 1px solid var(--border); }
   .rl-row { display: grid; align-items: center; gap: var(--space-1) var(--space-4); padding-block: var(--space-2); min-width: 0; }

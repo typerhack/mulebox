@@ -4956,6 +4956,12 @@ dashboard/placement_api.py), the first part of Nodes in the Settings window once
   Approving is the owner's `set` from the order it was made for: with that order changed since, it
   no longer counts. The same change declined is refused for 7 days. A dev machine's key suggests and
   never answers.
+- **The lines board (1.174.0)** (dashboard/remote_nodes.py, web/src/lib/remoteBoard.ts): the Remote
+  access page's route, a row and a line for each machine away. Movement is what home counts: a
+  snapshot sent to a far node keeps a row of its own kind in `relay_transfers`, never shown as the
+  job's own transfer; its log moves while the file kept at home grew in the last 10 s. Files a job
+  keeps come home uncounted. With the relay out of reach every machine is "Not known". Turning the
+  switch on stays a command, as it switches the relay on the VPS too.
 - A node's Priority left the dashboard; the order made from it, with none set, stays until the setting
   goes.
 

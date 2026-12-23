@@ -26,7 +26,7 @@ from mulebox.coordinator import api, delta, files, principal, remote_views, resu
 from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
-from mulebox.coordinator.principal import OWNER, Principal
+from mulebox.coordinator.principal import FAR_WORKER_ROLE, OWNER, Principal
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.views import status_body
@@ -166,7 +166,8 @@ def run_download(store: Store, staging: Staging, job_id: str, stdout: BinaryIO,
         elif kept:
             files.send(store, staging, job_id, stdout)
         else:
-            uploads.send_snapshot(store, staging, job_id, stdout)
+            uploads.send_snapshot(store, staging, job_id, stdout,
+                                  far=caller.name if caller.role == FAR_WORKER_ROLE else None)
         stdout.flush()
         return EXIT_OK
     except CoordinatorError as exc:

@@ -2,9 +2,10 @@
 // its projects, when it was last used, a chevron that opens its projects (DeviceProjects: added,
 // taken off and allowed compose from here), pairing and key, and
 // Revoke, asked inline first), then the revoked and expired ones, muted, with why. Revoking
-// lowers exposure, so it asks no code; pairing again happens only at home.
+// lowers exposure, so it asks no code; pairing again happens only at home. Nodes in other places
+// (M27.11) are listed the same way under their own head: the projects they may run, no compose.
 
-import { ChevronDown, ChevronRight, Folder, KeyRound, Laptop, ShieldOff, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, KeyRound, Laptop, Server, ShieldOff, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { ago, day, plural } from "../../lib/format";
@@ -14,10 +15,12 @@ import { Button, IconButton } from "../../ui/Button";
 import { Empty } from "../../ui/Panel";
 import { DeviceProjects } from "./DeviceProjects";
 
-function Under({ device, known, now, can }: { device: Device; known: KnownProject[]; now: number; can: boolean }) {
+interface One { device: Device; known: KnownProject[]; now: number; can: boolean; node?: boolean }
+
+function Under({ device, known, now, can, node }: One) {
   return (
     <div className="rl-under" id={`dev-${device.name}`}>
-      <DeviceProjects device={device} known={known} can={can} now={now} />
+      <DeviceProjects device={device} known={known} can={can} now={now} node={node} />
       <div className="grid content-start gap-1 text-sm text-ink-2">
         <h4 className="font-semibold text-ink-1">Pairing</h4>
         {device.paired_at && <p>Paired {day(device.paired_at, now)} at home.</p>}
@@ -50,15 +53,15 @@ function RevokeAsk({ device, onKeep }: { device: Device; onKeep: () => void }) {
   );
 }
 
-function Row({ device, known, now, can }: { device: Device; known: KnownProject[]; now: number; can: boolean }) {
+function Row({ device, known, now, can, node }: One) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const trust = trustWords(device, now), count = device.projects?.length ?? 0, compose = device.compose?.length ?? 0;
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const Kind = node ? Server : Laptop, Chevron = open ? ChevronDown : ChevronRight;
   return (
     <li>
       <div className="rl-row rl-dev">
-        <span className="inline-flex min-w-0 items-center gap-2"><Laptop aria-hidden className="size-icon flex-none text-ink-2" /><b className="truncate font-semibold">{device.name}</b></span>
+        <span className="inline-flex min-w-0 items-center gap-2"><Kind aria-hidden className="size-icon flex-none text-ink-2" /><b className="truncate font-semibold">{device.name}</b></span>
         <span className="rl-fact flex items-start gap-2 text-sm text-ink-2">
           {trust.soon ? <TriangleAlert aria-hidden className="status-icon mt-hair size-icon-s flex-none text-warning" />
             : <KeyRound aria-hidden className="mt-hair size-icon-s flex-none" />}
@@ -73,33 +76,43 @@ function Row({ device, known, now, can }: { device: Device; known: KnownProject[
         </span>
       </div>
       {can && asking && <RevokeAsk device={device} onKeep={() => setAsking(false)} />}
-      {open && <Under device={device} known={known} now={now} can={can} />}
+      {open && <Under device={device} known={known} now={now} can={can} node={node} />}
     </li>
   );
 }
 
-export function Devices({ body, now, can }: { body: RemoteBody; now: number; can: boolean }) {
-  const { trusted, gone } = sortDevices(body.devices ?? []);
-  if (!trusted.length && !gone.length) {
-    return <Empty title="No device is paired yet." hint="Pair a dev machine at home: `mulebox remote pair`." />;
-  }
+function List({ title, how, rows, body, now, can, node }: { title: string; how: string; rows: Device[]; body: RemoteBody; now: number; can: boolean; node?: boolean }) {
+  const { trusted, gone } = sortDevices(rows), Kind = node ? Server : Laptop;
   return (
-    <section aria-label="Devices" className="grid gap-1">
+    <section aria-label={title} className="grid gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-sm text-ink-2">Paired at home with <code className="font-mono text-ink-1">mulebox remote pair</code></p>
+        <p className="text-sm text-ink-2"><b className="font-semibold text-ink-1">{title}</b> paired at home with <code className="font-mono text-ink-1">{how}</code></p>
         <span className="num text-sm text-ink-2">{trusted.length} trusted{gone.length ? `, ${gone.length} no longer` : ""}</span>
       </div>
       <ul className="rl">
-        {trusted.map((device) => <Row key={device.name} device={device} known={body.known ?? []} now={now} can={can} />)}
+        {trusted.map((device) => <Row key={device.name} device={device} known={body.known ?? []} now={now} can={can} node={node} />)}
         {gone.map((device) => (
-          <li key={device.name}>
+          <li key={`${device.name}-${device.paired_at}`}>
             <div className="rl-row rl-dev gone">
-              <span className="inline-flex min-w-0 items-center gap-2"><Laptop aria-hidden className="size-icon flex-none" /><b className="truncate font-medium">{device.name}</b></span>
+              <span className="inline-flex min-w-0 items-center gap-2"><Kind aria-hidden className="size-icon flex-none" /><b className="truncate font-medium">{device.name}</b></span>
               <span className="flex items-start gap-2 text-sm"><ShieldOff aria-hidden className="mt-hair size-icon-s flex-none" />{trustWords(device, now).text}</span>
             </div>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+export function Devices({ body, now, can }: { body: RemoteBody; now: number; can: boolean }) {
+  const devices = body.devices ?? [], nodes = body.nodes ?? [];
+  if (!devices.length && !nodes.length) {
+    return <Empty title="No device is paired yet." hint="Pair a dev machine at home: `mulebox remote pair`." />;
+  }
+  return (
+    <div className="grid gap-5">
+      {devices.length > 0 && <List title="Dev machines" how="mulebox remote pair" rows={devices} body={body} now={now} can={can} />}
+      {nodes.length > 0 && <List title="Nodes in other places" how="mulebox remote add-node" rows={nodes} body={body} now={now} can={can} node />}
+    </div>
   );
 }

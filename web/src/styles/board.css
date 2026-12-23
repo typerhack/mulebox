@@ -1,0 +1,88 @@
+/* The lines board on the Remote access page (M27.11; A of docs/design-system/m27/route-map.html).
+   Lines are filled marks (solid, or dashed as a gradient), never a border on one side. Beads
+   move while bytes do, slowly: the one thing here that moves by itself. Values are
+   tokens or sizes named in theme.css. */
+
+@layer components {
+  .lb-net { container-type: inline-size; min-width: 0; }
+  .lb { display: grid; grid-template-columns: minmax(0, 1.5fr) var(--spacing-col-s) var(--spacing-col-s) minmax(0, 1fr); align-items: stretch;
+    font-size: var(--text-sm); color: var(--text-2); }
+  .lb h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2);
+    font-size: var(--text-base); font-weight: var(--font-weight-semibold); color: var(--text-1); }
+  .lb h3 small { font-size: var(--text-sm); font-weight: var(--font-weight-normal); color: var(--text-2); }
+
+  .lb-away { display: grid; align-content: start; gap: var(--space-5); padding-block: var(--space-3); min-width: 0; }
+  .lb-grp { display: grid; gap: var(--space-2); min-width: 0; }
+  .lb-grp > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+    min-height: var(--spacing-ctl-s); padding-right: var(--space-3); }
+  .lb-sw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+  .lb-sw > b { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: var(--font-weight-medium); color: var(--text-1); }
+  .lb-ask { flex-basis: 100%; }
+  .lb-none { padding-right: var(--space-3); }
+  .lb-rows { display: grid; gap: var(--space-2); }
+  .lb-row { display: grid; gap: var(--spacing-hair); min-width: 0; }
+  .lb-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-hair) var(--space-3); padding-right: var(--space-3); }
+  .lb-name { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; font: var(--font-weight-semibold) var(--text-sm) var(--font-mono); color: var(--text-1); overflow-wrap: anywhere; }
+  .lb-name > svg { color: var(--text-2); }
+  .lb-bytes { margin-left: auto; font-family: var(--font-mono); color: var(--text-1); }
+  .lb-st { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: var(--font-weight-semibold); color: var(--text-1); }
+  .lb-st[data-st="move"] > svg { color: var(--status-running); }
+  .lb-st[data-st="up"] > svg { color: var(--status-passed); }
+  .lb-st[data-st="warn"] > svg { color: var(--status-warning); }
+  .lb-st[data-st="off"], .lb-st[data-st="unknown"] { font-weight: var(--font-weight-medium); color: var(--text-2); }
+
+  .lb-ln { --dash: var(--border-strong); position: relative; display: block; height: var(--space-3); }
+  .lb-ln > i { position: absolute; inset: calc(50% - 1px / 2) 0 auto; height: 1px; background: var(--border-strong); }
+  .lb-ln[data-look="warn"] { --dash: var(--status-warning); }
+  .lb-ln[data-look] > i { background: repeating-linear-gradient(to right, var(--dash) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+  .lb-ln[data-flow] > i { background: var(--status-running); }
+  .lb-ln[data-flow] > i::after { content: ""; position: absolute; inset: calc((1px - var(--space-1)) / 2) 0 auto; height: var(--space-1);
+    background: radial-gradient(circle closest-side, var(--status-running) 96%, transparent) 0 0 / var(--spacing-ctl-s) var(--space-1) repeat-x;
+    animation: lb-bead calc(var(--dur-base) * 10) linear infinite; }
+  .lb-ln[data-flow="away"] > i::after { animation-direction: reverse; }
+  .lb-ln > svg { display: none; position: absolute; top: calc(50% - var(--spacing-icon-s) / 2); right: 0; color: var(--status-running); background: var(--surface-1); }
+  .lb-ln[data-flow="away"] > svg { right: auto; left: 0; }
+  .lb-down { display: none; }
+
+  .lb-band, .lb-relay, .lb-home { display: grid; align-content: start; min-width: 0; padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+  .lb-band, .lb-relay { gap: var(--space-1); background: var(--surface-2); }
+  .lb-relay { display: none; }
+  .lb-link { display: grid; align-content: start; gap: var(--space-1); padding-top: var(--space-6); min-width: 0; text-align: center; }
+  .lb-link > div { display: grid; justify-items: center; gap: var(--spacing-hair); padding-inline: var(--space-3); overflow-wrap: anywhere; }
+  .lb-home { gap: var(--space-3); }
+  .lb-item { display: grid; gap: var(--spacing-hair); }
+  .lb-nodes { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); }
+  .lb-lan { display: flex; align-items: flex-start; gap: var(--space-2); }
+
+  /* A narrow panel: the relay a slim rail the lines end in, then its words, the link and home. */
+  @container (width < 45rem) {
+    .lb { grid-template-columns: minmax(0, 1fr) var(--spacing-ctl-touch); }
+    .lb-band { position: relative; z-index: 1; margin-bottom: -1px; padding-inline: 0; justify-items: center;
+      border-bottom-color: var(--surface-2); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .lb-band > :not(h3), .lb-band > h3 > span { display: none; }
+    .lb-relay { display: grid; grid-column: 1 / -1; border-top-right-radius: 0; }
+    .lb-relay > h3 > svg { display: none; }
+    .lb-link { grid-column: 1 / -1; grid-template-columns: var(--space-3) minmax(0, 1fr); gap: var(--space-3); padding: 0 var(--space-6); text-align: left; }
+    .lb-link > .lb-ln { display: none; }
+    .lb-link > .lb-down { display: block; height: auto; min-height: var(--space-8); }
+    .lb-link > div { align-content: center; justify-items: start; padding: 0; }
+    .lb-home { grid-column: 1 / -1; }
+    .lb-down > i { inset: 0 auto 0 calc(50% - 1px / 2); width: 1px; height: auto; }
+    .lb-down[data-look] > i { background: repeating-linear-gradient(to bottom, var(--dash) 0 var(--space-1), transparent var(--space-1) var(--space-2)); }
+    .lb-down[data-flow] > i::after { inset: 0 auto 0 calc((1px - var(--space-1)) / 2); width: var(--space-1); height: auto;
+      background: radial-gradient(circle closest-side, var(--status-running) 96%, transparent) 0 0 / var(--space-1) var(--spacing-ctl-s) repeat-y; animation-name: lb-bead-down; }
+    .lb-down > svg { top: auto; bottom: 0; rotate: 90deg; }
+    .lb-down[data-flow="away"] > svg { top: 0; bottom: auto; }
+    .lb-bytes { margin-left: 0; }
+  }
+
+  /* No motion: the line twice as thick, with its arrow. */
+  @media (prefers-reduced-motion: reduce) {
+    .lb-ln[data-flow] > i { height: 2px; }
+    .lb-down[data-flow] > i { width: 2px; height: auto; }
+    .lb-ln[data-flow] > i::after { display: none; }
+    .lb-ln > svg { display: block; }
+  }
+}
+@keyframes lb-bead { to { background-position-x: var(--spacing-ctl-s); } }
+@keyframes lb-bead-down { to { background-position-y: var(--spacing-ctl-s); } }

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.174.0 - 2026-12-23 - minor
+- The Remote access page draws the route as a lines board (M27.11, step 5; the owner's pick, route-map.html A): a row and a line into the relay for each dev machine away and each node in another place, under the switch that lets it in, home a closed box. Beads move only while bytes do; with reduced motion a thicker line and an arrow
+- `GET /api/remote` has the nodes in other places, their switch and what each is on: a snapshot going to one is counted (coordinator/transfers.py), its log by the file kept at home (dashboard/remote_nodes.py)
+- From the page: nodes in other places let in no more (no code), one revoked, its projects changed; the Settings history says when they were let in. The header's mark also says trouble with the relay while only those nodes are let in
+
 ## 1.173.0 - 2026-12-23 - minor
 - An agent may suggest a change to the order of nodes (M27.11, step 5; coordinator/order_asks.py): `mulebox nodes suggest linux home-1 1m office-1 --why "..."`, one waiting suggestion per system, its answer read with `mulebox nodes order`
 - The owner answers under To answer in the notices, at the top of Where jobs go, or with `mulebox nodes approve|decline linux`; the order now and as suggested side by side. Where the Agents setting lets agents, it applies at once, never one that sends more source away from home: that asks the code in place

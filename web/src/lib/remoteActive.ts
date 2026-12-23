@@ -22,13 +22,14 @@ export function activeRows(snapshot: QueueSnapshot | null, body: RemoteBody): Ac
     moving.push({ kind: "transfer", device: job.transfer?.device || job.via_relay || view.device, job, view });
   }
   const watching: ActiveRow[] = [];
+  const nodes = new Set((body.nodes ?? []).map((node) => node.name));  // theirs are lines of the board
   for (const held of body.service?.held ?? []) {
-    if (!held.device || !(held.watches > 0) || watching.some((row) => row.device === held.device)) continue;
+    if (!held.device || nodes.has(held.device) || !(held.watches > 0) || watching.some((row) => row.device === held.device)) continue;
     watching.push({ kind: "watching", device: held.device, logs: held.watches });
   }
   const busy = new Set([...moving, ...watching].map((row) => row.device));
   const idle: ActiveRow[] = [];
-  const seen = new Set<string>();
+  const seen = new Set(nodes);
   for (const session of body.service?.sessions ?? []) {
     if (!session.device || busy.has(session.device) || seen.has(session.device)) continue;
     seen.add(session.device);

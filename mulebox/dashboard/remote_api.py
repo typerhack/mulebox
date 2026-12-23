@@ -6,12 +6,14 @@ relay): what the gateway knows, read through the coordinator's request line to i
                                  and the route; `installed: false` with no gateway on this node
     POST /api/remote/revoke      {"name": device}: refuse it from now on (lowers exposure: no code)
     POST /api/remote/away-off    away mode off (lowers exposure: no code)
+    POST /api/remote/nodes-off   nodes in other places not let in any more (no code)
     GET  /api/remote/audit       both gateway logs, newest first: `?before=<at>` for earlier ones
     POST /api/remote/limits      {"set": {...}, "code"}: a raised limit needs the owner's code
     POST /api/remote/projects    {"name", "set" | "compose": [...], "code"}: an added project needs
                                  the code, one taken off none (remote_change.py)
 
-Turning away mode on stays with `mulebox away on` on a dev machine: it switches the relay on the
+Turning away mode on stays with `mulebox away on` on a dev machine, and letting nodes in other
+places in with `mulebox remote nodes on`: each switches the relay on the
 VPS too, which the node cannot reach. The gateway decides which change needs the 2FA code, never
 the page. Every route sits behind the dashboard's own session, never
 on the sign-in page or `/healthz`: devices and away times tell who is out (phases.md, M27.10).
@@ -27,18 +29,21 @@ from typing import Any
 from aiohttp import web
 
 from mulebox.coordinator import line_rules, retired
-from mulebox.dashboard import cancel, keys, remote_change
+from mulebox.dashboard import cancel, keys, remote_change, remote_nodes
 from mulebox.dashboard.remote_route import ask, installed, route_of
 
 DEVICE_FIELDS = ("name", "short", "fingerprint", "projects", "compose", "paired_at", "last_used",
                  "trust_ends", "state", "revoked_at", "revoked_why")
 SERVICE_FIELDS = ("running", "version", "at", "connected", "connected_since", "last_error",
                   "sessions", "held")
+NODE_FIELDS = tuple(key for key in DEVICE_FIELDS if key != "compose")
 AUDIT_MOST = 500
 
 
-def view(now: float, known: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """The page's body (module docstring)."""
+def view(now: float, known: list[dict[str, Any]] | None = None,
+         at_work: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """The page's body (module docstring). `at_work`: what each node in another place is on
+    (remote_nodes.py)."""
     if not installed():
         return {"installed": False, "route": None}
     listed, away = ask("list"), ask("away_status")
@@ -47,17 +52,24 @@ def view(now: float, known: list[dict[str, Any]] | None = None) -> dict[str, Any
         return {"installed": True, "error": failed.get("message") or failed.get("error"),
                 "route": None}
     service = away.get("service") if isinstance(away.get("service"), dict) else {}
+    switch = ask("nodes_status")  # a gateway before 1.163 knows none: refused, so no switch
+    far = ({"on": bool(switch.get("nodes")), "since": switch.get("since"),
+            "set_by": switch.get("set_by")} if switch.get("ok", True) else None)
     return {
         "installed": True, "protected": bool(listed.get("protected")),
         "two_factor": listed.get("two_factor"),
         "devices": [{key: d.get(key) for key in DEVICE_FIELDS}
                     for d in listed.get("devices") or [] if isinstance(d, dict)],
+        "nodes": [{**{key: d.get(key) for key in NODE_FIELDS},
+                   **((at_work or {}).get(str(d.get("name"))) or {})}
+                  for d in listed.get("nodes") or [] if isinstance(d, dict)],
+        "far": far,
         "away": {"on": bool(away.get("away")), "until": away.get("until"),
                  "set_by": away.get("set_by")},
         "relay": (away.get("relay") or {}).get("url") if isinstance(away.get("relay"), dict) else None,
         "limits": away.get("limits") if isinstance(away.get("limits"), dict) else None,
         "service": {key: service.get(key) for key in SERVICE_FIELDS} if service else None,
-        "route": route_of(away, now),
+        "route": route_of(away, now, bool(far and far["on"])),
         "known": known or [],
     }
 
@@ -76,7 +88,8 @@ async def read(request: web.Request) -> web.Response:
     def go() -> dict[str, Any]:
         with data.store.read() as conn:
             known = known_projects(conn, now)
-        return view(now, known)
+            at_work = remote_nodes.at_work(conn, data.staging, now)
+        return view(now, known, at_work)
 
     return web.json_response(await asyncio.to_thread(go))
 
@@ -117,11 +130,18 @@ async def away_off(request: web.Request) -> web.Response:
     return remote_change.done(await asyncio.to_thread(ask, "away_off"), "away mode off")
 
 
+async def nodes_off(request: web.Request) -> web.Response:
+    cancel.check(request)
+    return remote_change.done(await asyncio.to_thread(ask, "nodes_off"),
+                              "nodes in other places not let in")
+
+
 def add_routes(app: web.Application, editable: bool) -> None:
     app.router.add_get("/api/remote", read)
     app.router.add_get("/api/remote/audit", audit)
     if editable:
         app.router.add_post("/api/remote/revoke", revoke)
         app.router.add_post("/api/remote/away-off", away_off)
+        app.router.add_post("/api/remote/nodes-off", nodes_off)
         app.router.add_post("/api/remote/limits", remote_change.limits)
         app.router.add_post("/api/remote/projects", remote_change.projects)

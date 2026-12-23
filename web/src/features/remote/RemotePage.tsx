@@ -1,5 +1,5 @@
 // The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html, the
-// owner's pick): the route on top (the devices away, the relay, the node with away mode) with
+// owner's pick): the route on top as a lines board (RouteBoard, M27.11) with
 // Active now under it, then tabs for Devices, Settings, Audit log and Settings history. Opened
 // from the header's route mark, shown while away mode is on. With no gateway on the node it says
 // how to set remote access up; a gateway that refused is said in its words.
@@ -20,7 +20,7 @@ import { AuditLog } from "./AuditLog";
 import { Devices } from "./Devices";
 import { RemoteHistory } from "./RemoteHistory";
 import { RemoteSettings } from "./RemoteSettings";
-import { RouteView } from "./RouteView";
+import { RouteBoard } from "./RouteBoard";
 
 type Tab = "devices" | "settings" | "audit" | "changes";
 const ICON = <Globe aria-hidden className="size-icon" />;
@@ -55,12 +55,12 @@ export function RemotePage() {
     return <Plain title="The gateway did not answer the dashboard." lines={[body.error, "Away mode and devices are still in force as the gateway last set them; `mulebox away status` on a dev machine says them."]} />;
   }
   const node = machines.find((m) => m.host)?.name ?? machines[0]?.name ?? "The node";
-  const trusted = sortDevices(body.devices ?? []).trusted.length;
+  const trusted = sortDevices(body.devices ?? []).trusted.length + sortDevices(body.nodes ?? []).trusted.length;
   return (
     <>
       <Panel title="Remote access" label="Remote access" icon={ICON} strong note={noteOf(body, now)}>
         <div className="grid gap-4">
-          <RouteView body={body} node={node} now={now} can={can} />
+          <RouteBoard body={body} node={node} machines={machines} now={now} can={can} />
           <ActiveNow body={body} now={now} />
         </div>
       </Panel>

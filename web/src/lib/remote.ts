@@ -11,6 +11,11 @@ export interface Device {
   paired_at?: number | null; last_used?: number | null; trust_ends?: number | null; state: DeviceState;
   revoked_at?: number | null; revoked_why?: string | null;
 }
+// One of the owner's nodes in other places (M27.11): paired as a device is, with what it is on
+// (dashboard/remote_nodes.py; left out until it was here once). A count's `quiet_s`: since the last byte.
+export interface Count { bytes: number; total?: number | null; quiet_s: number }
+export interface FarJob { job_id: string; project?: string | null; job?: string | null; started_at?: number | null; snapshot?: Count | null; log?: Count | null }
+export interface FarNode extends Device { online?: boolean; last_seen?: number | null; slots?: number; jobs?: FarJob[] }
 export interface Limits { sessions: number; uploads: number; upload_bytes: number; watches: number; queued_jobs: number }
 export interface Service {
   running?: boolean; version?: string | null; at?: number | null; connected?: boolean;
@@ -24,6 +29,8 @@ export interface RemoteBody {
   protected?: boolean;
   two_factor?: "none" | "waiting" | "set";
   devices?: Device[];
+  nodes?: FarNode[];
+  far?: { on: boolean; since?: number | null; set_by?: string | null } | null;  // nodes in other places let in; null with a gateway before 1.163
   away?: { on: boolean; until?: number | null; set_by?: string | null };
   relay?: string | null;
   limits?: Limits | null;
@@ -45,10 +52,13 @@ export const when = (at: number, now: number) => {
   return said.startsWith("today ") ? said.slice(6) : said;
 };
 
-// "Away until 21:30" or "LAN only", the panel's note.
+// Whether home holds the relay at all: for dev machines away, or nodes in other places.
+export const byRelay = (body: RemoteBody) => Boolean(body.away?.on || body.far?.on);
+
+// "Away until 21:30", "Nodes in other places let in" or "LAN only", the panel's note.
 export function noteOf(body: RemoteBody, now: number): string {
   const away = body.away;
-  if (!away?.on) return "LAN only";
+  if (!away?.on) return body.far?.on ? "Nodes in other places let in" : "LAN only";
   return away.until ? `Away until ${when(away.until, now)}` : "Away mode on";
 }
 
@@ -65,10 +75,10 @@ const fresh = (service: Service | null | undefined, now: number) =>
   Boolean(service?.running) && typeof service?.at === "number" && now - service.at <= STALE_S;
 
 // The link from the relay to the node: connected, unreachable, connecting, not dialled while
-// away mode is off, or unknown when the gateway's report is stale.
+// both switches are off, or unknown when the gateway's report is stale.
 export function relayLink(body: RemoteBody, now: number): LinkWords {
   const service = body.service;
-  if (!body.away?.on) return { look: "idle", word: "Not dialled", more: "the gateway stays silent while away mode is off" };
+  if (!byRelay(body)) return { look: "idle", word: "Not dialled", more: "home calls the relay only while a switch is on" };
   if (!fresh(service, now)) {
     const at = service?.at;
     return { look: "idle", word: "Status unknown",
@@ -79,25 +89,6 @@ export function relayLink(body: RemoteBody, now: number): LinkWords {
   }
   if (service?.last_error) return { look: "down", word: "Unreachable", more: service.last_error };
   return { look: "trying", word: "Connecting", more: "the gateway is dialling the relay" };
-}
-
-// The link from the devices to the relay.
-export function deviceLink(body: RemoteBody, now: number): LinkWords {
-  const names = connected(body), relay = relayLink(body, now);
-  if (!body.away?.on) return { look: "idle", word: "None connected", more: "away mode is off" };
-  if (relay.look === "down") return { look: "idle", word: "None connected", more: "nothing gets through" };
-  if (relay.look !== "on") return { look: "idle", word: "None connected", more: "until the relay answers" };
-  if (!names.length) return { look: "idle", word: "None connected", more: "waiting for a device" };
-  const most = body.limits?.sessions;
-  return { look: "on", word: `${names.length} connected`, more: most ? `${plural(most, "session")} at most each` : "" };
-}
-
-// What the Devices station says under its name.
-export function devicesSay(body: RemoteBody): string {
-  const names = connected(body);
-  if (names.length) return names.join(", ");
-  const trusted = (body.devices ?? []).filter((d) => d.state === "trusted").length;
-  return trusted ? `${trusted} trusted, none connected` : "No device paired yet";
 }
 
 // Away mode's time: until when, and what is left of it.
@@ -127,7 +118,7 @@ export function trustWords(device: Device, now: number): { soon: boolean; text: 
 }
 
 // Trusted devices first, by last use; then the revoked and expired, newest first.
-export function sortDevices(devices: Device[]): { trusted: Device[]; gone: Device[] } {
+export function sortDevices<D extends Device>(devices: D[]): { trusted: D[]; gone: D[] } {
   const used = (d: Device) => d.last_used ?? d.paired_at ?? 0;
   return {
     trusted: devices.filter((d) => d.state === "trusted").sort((a, b) => used(b) - used(a)),
@@ -135,11 +126,13 @@ export function sortDevices(devices: Device[]): { trusted: Device[]; gone: Devic
   };
 }
 
-// The settings history's rows for remote access: away mode on until a time, or off.
+// The settings history's rows for remote access: away mode on until a time, or off; nodes in
+// other places let in, or not.
 export interface RemoteChange { id: string; on: boolean; title: string; by: string | null; at: string }
 export function remoteChanges(changes: { id: string; setting: string; new: string | null; by: string | null; at: number }[],
                               now: number): RemoteChange[] {
-  return changes.filter((c) => c.setting === "away").sort((a, b) => b.at - a.at).map((c) => {
+  return changes.filter((c) => c.setting === "away" || c.setting === "far_nodes").sort((a, b) => b.at - a.at).map((c) => {
+    if (c.setting === "far_nodes") return { id: c.id, on: c.new !== "off", by: c.by, at: dayTime(c.at, now), title: `Nodes in other places ${c.new === "off" ? "not let in" : "let in"}` };
     const until = Number(c.new), on = c.new !== "off" && c.new !== null && Number.isFinite(until) && until > 0;
     return { id: c.id, on, by: c.by, at: dayTime(c.at, now),
              title: on ? `Away mode on until ${dayTime(until, now)}` : "Away mode off" };

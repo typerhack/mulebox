@@ -14,7 +14,7 @@ import os
 import re
 import secrets
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import BinaryIO
@@ -115,13 +115,17 @@ class Staging:
         with os.fdopen(fd, "rb") as handle:
             yield handle
 
-    def copy_upload(self, job_id: str, out: BinaryIO) -> int:
-        """Write the job's snapshot to `out`; return the number of bytes."""
+    def copy_upload(self, job_id: str, out: BinaryIO,
+                    sent: Callable[[int], None] | None = None) -> int:
+        """Write the job's snapshot to `out`, telling `sent` the bytes so far; return their
+        number."""
         total = 0
         with self.open_upload(job_id) as handle:
             while chunk := handle.read(_CHUNK):
                 out.write(chunk)
                 total += len(chunk)
+                if sent is not None:
+                    sent(total)
         return total
 
     def remove_upload(self, job_id: str) -> None:

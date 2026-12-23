@@ -17,7 +17,7 @@ import { AddProjects } from "./AddProjects";
 import { CodeField, Refused, codeReady } from "./CodeField";
 import { Command } from "./Command";
 
-interface Props { device: Device; known: KnownProject[]; can: boolean; now: number }
+interface Props { device: Device; known: KnownProject[]; can: boolean; now: number; node?: boolean }  // node: in another place, which runs them
 
 function ComposeAsk({ device, project, compose, onDone }: { device: string; project: string; compose: string[]; onDone: () => void }) {
   const [code, setCode] = useState("");
@@ -45,7 +45,7 @@ function ComposeAsk({ device, project, compose, onDone }: { device: string; proj
   );
 }
 
-function Line({ device, project, ran, can }: { device: Device; project: string; ran: string | null; can: boolean }) {
+function Line({ device, project, ran, can, node }: { device: Device; project: string; ran: string | null; can: boolean; node?: boolean }) {
   const label = useId();
   const compose = device.compose ?? [], on = compose.includes(project);
   const [asking, setAsking] = useState(false);
@@ -70,8 +70,8 @@ function Line({ device, project, ran, can }: { device: Device; project: string; 
         </span>
         {can ? (
           <span className="inline-flex items-center gap-2">
-            <span id={label} className="text-sm text-ink-2">Compose from away</span>
-            <Switch checked={on} onChange={flip} labelledBy={label} disabled={busy} />
+            {!node && <span id={label} className="text-sm text-ink-2">Compose from away</span>}
+            {!node && <Switch checked={on} onChange={flip} labelledBy={label} disabled={busy} />}
             <IconButton small label={`Take ${project} off ${device.name}'s list`} tip="Take off the list. Asks no code" disabled={busy}
               onClick={() => void lower(() => setProjects(device.name, (device.projects ?? []).filter((name) => name !== project)))}>
               <X aria-hidden className="size-icon-s" />
@@ -85,7 +85,7 @@ function Line({ device, project, ran, can }: { device: Device; project: string; 
   );
 }
 
-export function DeviceProjects({ device, known, can, now }: Props) {
+export function DeviceProjects({ device, known, can, now, node }: Props) {
   const [adding, setAdding] = useState(false);
   const projects = device.projects ?? [];
   const ranOf = (name: string) => {
@@ -95,9 +95,9 @@ export function DeviceProjects({ device, known, can, now }: Props) {
   const left = known.filter((k) => !projects.includes(k.name));
   return (
     <div className="grid content-start gap-1">
-      <h4 className="text-sm font-semibold">Projects it may use from away</h4>
-      {projects.length ? <ul className="rl">{projects.map((name) => <Line key={name} device={device} project={name} ran={ranOf(name)} can={can} />)}</ul>
-        : <p className="text-sm text-ink-2">None yet. A job from away is refused until its project is on this list.</p>}
+      <h4 className="text-sm font-semibold">{node ? "Projects it may run" : "Projects it may use from away"}</h4>
+      {projects.length ? <ul className="rl">{projects.map((name) => <Line key={name} device={device} project={name} ran={ranOf(name)} can={can} node={node} />)}</ul>
+        : <p className="text-sm text-ink-2">{node ? "None yet, so no job goes there." : "None yet. A job from away is refused until its project is on this list."}</p>}
       {can ? (
         adding ? <AddProjects device={device.name} projects={projects} left={left} now={now} onDone={() => setAdding(false)} />
           : <p className="pt-1"><Button onClick={() => setAdding(true)} aria-expanded={adding}><Plus aria-hidden className="size-icon-s" />Add a project</Button></p>

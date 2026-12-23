@@ -16,7 +16,7 @@ import { Tip } from "../../ui/Tip";
 export const REMOTE_HREF = "#/remote";
 // The relay's own icon, as on a job card sent through it ("via relay"): crossed out while away
 // mode is off, grey while it connects, in ink once connected (the owner's pick, 2026-12-21).
-const ICON: Record<RouteState, LucideIcon> = { off: RouteOff, away: Route, connecting: Route, unreachable: Unplug, unknown: CircleDashed };
+const ICON: Record<RouteState, LucideIcon> = { off: RouteOff, away: Route, nodes: Route, connecting: Route, unreachable: Unplug, unknown: CircleDashed };
 const BOX: Record<RouteLook, string> = {
   calm: "border-line-strong bg-surface-1 text-ink-1", quiet: "border-transparent text-ink-2",
   warning: "border-warning bg-warning-soft text-ink-1",

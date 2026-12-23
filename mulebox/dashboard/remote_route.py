@@ -2,7 +2,8 @@
 (M27.10; remote_api.py serves the page): asked through the coordinator's request line to the
 gateway (coordinator/gateway_admin.py), as the dashboard's user may not read its store.
 `route_of` gives the mark: `off` while away mode is off, so the header keeps a quiet door to the
-page (the owner, 2026-12-21); nothing on a node with no gateway.
+page (the owner, 2026-12-21); nothing on a node with no gateway. The relay is held as well while
+nodes in other places are let in (M27.11), so trouble with it is then said with away mode off too.
 """
 
 from __future__ import annotations
@@ -37,20 +38,21 @@ def ask(command: str, **body: Any) -> dict[str, Any]:
     return reply
 
 
-def route_of(away: dict[str, Any], now: float) -> dict[str, Any] | None:
-    """The header's mark: off while away mode is off; else away (the relay connected),
-    connecting, unreachable (the service's last error), or unknown (its report is stale)."""
-    if not away.get("away"):
-        return {"state": "off"}
-    until = away.get("until")
+def route_of(away: dict[str, Any], now: float, nodes: bool | None = None) -> dict[str, Any] | None:
+    """The header's mark: off while neither away mode nor the switch for nodes in other places
+    (`nodes`, else as the service last said) is on; else away (the relay connected; `nodes` with
+    away mode off), connecting, unreachable (the service's last error), or unknown (its report is
+    stale)."""
     service = away.get("service") if isinstance(away.get("service"), dict) else {}
+    if not away.get("away") and not (service.get("nodes") if nodes is None else nodes):
+        return {"state": "off"}
+    until = away.get("until") if away.get("away") else None
     at = service.get("at")
     if not service.get("running") or not isinstance(at, (int, float)) or now - at > STALE_S:
         return {"state": "unknown", "until": until}
     if service.get("connected"):
-        return {"state": "away", "until": until}
+        return {"state": "away" if away.get("away") else "nodes", "until": until}
     return {"state": "unreachable" if service.get("last_error") else "connecting", "until": until}
-
 
 
 class RouteCache:

@@ -204,7 +204,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   }
   if (path === "/api/remote") return json(res, remoteBody());
   if (path === "/api/remote/audit") return json(res, remoteAudit(url.searchParams.get("before")));
-  if (["/api/remote/revoke", "/api/remote/away-off", "/api/remote/limits", "/api/remote/projects"].includes(path)) {
+  if (["/api/remote/revoke", "/api/remote/away-off", "/api/remote/nodes-off", "/api/remote/limits", "/api/remote/projects"].includes(path)) {
     if (!post) return text(res, "405: Method Not Allowed", 405);
     const refused = remotePost(path, await body(req));
     if (refused) return json(res, refused, 409);

@@ -8,7 +8,7 @@ not heartbeat during a long upload).
 from typing import Any, BinaryIO
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import queue, upload_lock
+from mulebox.coordinator import queue, transfers, upload_lock
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import Conflict, NotFound
 from mulebox.coordinator.leases import CLIENT_LEASE_S
@@ -49,12 +49,21 @@ def _accept(store: Store, staging: Staging, job_id: str, sha256: str, stream: Bi
         raise
 
 
-def send_snapshot(store: Store, staging: Staging, job_id: str, out: BinaryIO) -> int:
-    """Write the job's snapshot to `out`; return the byte count."""
+def send_snapshot(store: Store, staging: Staging, job_id: str, out: BinaryIO,
+                  far: str | None = None) -> int:
+    """Write the job's snapshot to `out`; return the byte count. One for `far`, a node in another
+    place, is counted as it goes (transfers.py)."""
     check_job_id(job_id)
     if store.get_job(job_id) is None:
         raise NotFound(f"no job {job_id}", error_code="job.not_found")
-    return staging.copy_upload(job_id, out)
+    if far is None:
+        return staging.copy_upload(job_id, out)
+    size = staging.upload_path(job_id).stat().st_size
+    counter = transfers.Counter(store, job_id, transfers.TO_NODE, far, size, 0)
+    try:
+        return staging.copy_upload(job_id, out, counter.at)
+    finally:
+        counter.end()
 
 
 def require_uploading(job: dict[str, Any] | None, job_id: str) -> None:

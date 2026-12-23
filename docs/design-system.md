@@ -199,7 +199,7 @@ One radius per level, stepped by size:
 - Only five things move by themselves: the running icon turns, meters glide, the cursor after a
   fresh output line blinks (`--dur-base` times 6, M33.9), a job's end on its card, once (the
   owner's agreement, 2026-12-16; M33.15, below), and beads on a line of the route picture while
-  bytes move on it, in their direction (the owner's pick, 2026-12-22; M27.11, not built yet). With
+  bytes move on it, in their direction (the owner's pick, 2026-12-22; M27.11, `web/src/styles/board.css`). With
   reduced motion the icon stands still, the cursor does not blink, the beads become a thicker line
   with its arrow, a job's end swaps its icon at once and values change at once. Nothing
   fades in on load.

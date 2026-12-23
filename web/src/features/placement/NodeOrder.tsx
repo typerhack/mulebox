@@ -7,10 +7,12 @@ import { ChevronDown, ChevronUp, ChevronsUp, Ellipsis, Globe, GripVertical, Hous
 
 import { beforeWait, leavesHome, systemName, waitText, waitsFor, type Step } from "../../lib/placement";
 import type { Machine } from "../../lib/types";
+import { closeSettings } from "../../state/settings";
 import { IconButton } from "../../ui/Button";
 import { cx } from "../../ui/cx";
 import { ActionMenu, type MenuItem } from "../../ui/Menu";
 import { moved, useReorder } from "../../ui/useReorder";
+import { REMOTE_HREF } from "../header/RouteMark";
 import { Slots } from "../machines/parts";
 
 interface Props { system: string; steps: Step[]; machines: Machine[]; can: boolean; onChange: (steps: Step[]) => void }
@@ -73,6 +75,7 @@ export function NodeOrder({ system, steps, machines, can, onChange }: Props) {
                   <span className="ord-line">
                     {step.projects?.length ? <>Only these projects: {step.projects.map((project) => <code key={project} className="ord-chip">{project}</code>)}</>
                       : "No project yet, so no job goes there."}
+                    <a href={REMOTE_HREF} className="font-medium text-ink-1 underline" onClick={closeSettings}>Change</a>
                   </span>
                 )}
                 {step.far && steps.length === 1 && <span className="ord-line">The only {systemName(system)} node, so its jobs go there at once.</span>}

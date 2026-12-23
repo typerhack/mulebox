@@ -23,6 +23,8 @@ def gateway(monkeypatch):
                "away_status": {"ok": True, "away": True, "until": NOW + 3600, "set_by": "the owner",
                                "relay": {"url": "wss://m.example.com", "set_at": NOW - 9}, "token": "never shown",
                                "limits": {"sessions": 8}, "service": SERVICE},
+               "nodes_status": {"ok": True, "nodes": False, "since": None, "set_by": None},
+               "nodes_off": {"ok": True, "nodes": False},
                "revoke": {"ok": True, "revoked": "alice-laptop"}, "away_off": {"ok": True, "away": False},
                "audit": {"ok": True, "entries": [{"at": NOW - 5, "event": "revoked", "log": "pairing"}],
                          "more": True},
@@ -74,6 +76,57 @@ def test_the_page_has_devices_away_mode_limits_and_the_service_never_the_token(g
     assert body["relay"] == "wss://m.example.com" and body["route"]["state"] == "away"
     assert body["service"]["sessions"] == [{"device": "alice-laptop", "since": NOW - 60}]
     assert "never shown" not in str(body) and "pid" not in body["service"]
+
+
+def test_the_relay_s_trouble_is_said_while_only_nodes_in_other_places_are_let_in():
+    away = {"away": False, "until": None, "service": {**SERVICE, "nodes": True}}
+    assert remote_route.route_of(away, NOW) == {"state": "nodes", "until": None}
+    assert remote_route.route_of(away, NOW, nodes=False) == {"state": "off"}
+    away["service"].update(connected=False, last_error="relay refused")
+    assert remote_route.route_of(away, NOW, nodes=True) == {"state": "unreachable", "until": None}
+
+
+def test_a_node_in_another_place_has_its_line_with_what_moves(gateway, call, store, staging):
+    from tests.coordinator.helpers import queued, request
+    from tests.coordinator.test_far_worker import FAR, send
+    from mulebox.coordinator import transfers
+
+    gateway[0]["list"]["nodes"] = [{**DEVICE, "name": "office-1"}, {**DEVICE, "name": "office-2"}]
+    gateway[0]["nodes_status"] = {"ok": True, "nodes": True, "since": NOW - 99, "set_by": "alice"}
+    job = queued(store, staging, NOW, project="example-app")
+    send(store, staging, request("claim", worker="office-1", capabilities=["node", "docker"],
+                                 free_slots=1), FAR, NOW)
+    counter = transfers.Counter(store, job, transfers.TO_NODE, "office-1", 4000, 0, lambda: NOW)
+    staging.append_log(job, 0, b"hello")
+
+    async def go(client):
+        return await (await client.get("/api/remote")).json()
+    body = call(go)
+    assert body["far"] == {"on": True, "since": NOW - 99, "set_by": "alice"}
+    busy, unseen = body["nodes"]
+    assert busy["online"] and busy["projects"] == ["example-app"] and "compose" not in busy
+    [on] = busy["jobs"]
+    assert (on["job_id"], on["snapshot"]) == (job, {"bytes": 0, "total": 4000, "quiet_s": 0.0})
+    assert on["log"]["bytes"] == 5
+    assert "online" not in unseen  # paired, and never here yet
+    with store.read() as conn:
+        assert transfers.live(conn, NOW) == {}  # not the job's own transfer on its card
+    counter.at(4000)
+    counter.end()
+    assert call(go)["nodes"][0]["jobs"][0]["snapshot"] is None
+
+
+def test_nodes_are_let_in_no_more_from_the_page(gateway, lan):
+    status, body, _ = post(lan, "/api/remote/nodes-off", {})
+    assert status == 200 and body["nodes"] is False and gateway[1] == [("nodes_off", {})]
+
+
+def test_an_older_gateway_knows_no_switch_for_nodes(gateway, call):
+    gateway[0]["nodes_status"] = {"ok": False, "error": "remote.request_invalid", "message": "unknown command"}
+
+    async def go(client):
+        return await (await client.get("/api/remote")).json()
+    assert call(go)["far"] is None
 
 
 def test_no_gateway_here_says_so(monkeypatch, call):

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { awayWords, deviceLink, devicesSay, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
+import { awayWords, hostOf, noteOf, relayLink, remoteChanges, sortDevices, trustWords,
          type Device, type RemoteBody } from "./remote";
 import { activeCount, activeRows, idleFor, logsLive } from "./remoteActive";
 import type { Job, QueueSnapshot } from "./types";
@@ -23,24 +23,16 @@ describe("the route's links", () => {
       .toEqual({ look: "down", word: "Unreachable", more: "502 from m.example.com" });
     expect(relayLink(body({ service: { running: true, at: NOW, connected: false } }), NOW).word).toBe("Connecting");
     expect(relayLink(body({ away: { on: false } }), NOW).word).toBe("Not dialled");
+    expect(relayLink(body({ away: { on: false }, far: { on: true } }), NOW).word).toBe("Connected");
     expect(relayLink(body({ service: { running: true, at: NOW - 31, connected: true } }), NOW).word).toBe("Status unknown");
     expect(relayLink(body({ service: null }), NOW).more).toBe("the gateway's service has not reported");
-  });
-
-  it("counts each connected device once, and none while the relay is down or away mode off", () => {
-    const sessions = [{ device: "alice-laptop" }, { device: "alice-laptop" }, { device: "alice-desktop" }];
-    const up = body({ service: { running: true, at: NOW, connected: true, sessions } });
-    expect(deviceLink(up, NOW)).toEqual({ look: "on", word: "2 connected", more: "8 sessions at most each" });
-    expect(devicesSay(up)).toBe("alice-laptop, alice-desktop");
-    expect(deviceLink(body({ away: { on: false } }), NOW).more).toBe("away mode is off");
-    expect(deviceLink(body({ service: { running: true, at: NOW, connected: false, last_error: "x", sessions } }), NOW).more).toBe("nothing gets through");
-    expect(devicesSay(body({ devices: [device(), device({ name: "b", state: "revoked" })] }))).toBe("1 trusted, none connected");
   });
 
   it("names the relay's host and away mode's time", () => {
     expect(hostOf("wss://m.example.com/relay")).toBe("m.example.com");
     expect(hostOf(null)).toBeNull();
     expect(noteOf(body({ away: { on: false } }), NOW)).toBe("LAN only");
+    expect(noteOf(body({ away: { on: false }, far: { on: true } }), NOW)).toBe("Nodes in other places let in");
     expect(noteOf(body(), NOW)).toMatch(/^Away until \d/);
     expect(awayWords(body(), NOW).left).toBe("1h 00m left");
     expect(awayWords(body({ away: { on: false } }), NOW)).toEqual({ title: "Away mode is off", left: null });
@@ -64,7 +56,7 @@ describe("a device's trust", () => {
 });
 
 describe("the rest", () => {
-  it("keeps only away mode's changes in the history", () => {
+  it("keeps only remote access's changes in the history", () => {
     const rows = remoteChanges([
       { id: "1", setting: "max_size", new: "9GB", by: null, at: NOW },
       { id: "2", setting: "away", new: "off", by: "the owner on the dashboard", at: NOW - 10 },

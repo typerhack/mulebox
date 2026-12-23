@@ -147,9 +147,12 @@ relay's own icon, the one a job card sent through the relay carries:
 - away mode on and connected: the relay icon in ink, "Away until 21:30";
 - the relay out of reach: the amber unplugged plug, "Relay unreachable", with the fix as a notice.
 
-On a phone the mark is its icon alone; its words are its tooltip. The page shows the route (the
-devices away, the relay, the node), what moves through the relay now, the paired devices with
-revoke, the settings and their history, and the gateway's audit log. A job or an upgrade asked
+On a phone the mark is its icon alone; its words are its tooltip. With away mode off and nodes in other places let in, the mark is the grey relay icon,
+and turns amber the same way. The page shows the route as a lines board: each dev machine away and
+each node in another place has a line into the relay, with beads on it only while bytes move, under
+the switch that lets it in; one link leads home. Turning a switch off is a button, turning it on a
+command on a dev machine. Under it are what moves through the relay now, the paired devices and nodes with
+their projects and revoke, the settings and their history, and the gateway's audit log. A job or an upgrade asked
 from away has the relay icon on its card, the device in its tooltip. Away mode is turned on from a
 dev machine (`mulebox away on`), as it switches the relay on the VPS too.
 

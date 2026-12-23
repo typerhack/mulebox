@@ -62,6 +62,7 @@ async function act(url: string, body: unknown): Promise<string | null> {
 }
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
+export const letNodesOut = () => act("/api/remote/nodes-off", {});
 export const turnAwayOff = () => act("/api/remote/away-off", {});
 
 const withCode = (code: string) => (code ? { code } : {});

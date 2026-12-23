@@ -6,7 +6,8 @@
 
 import { clockTime } from "./format";
 
-export type RouteState = "off" | "away" | "connecting" | "unreachable" | "unknown";
+// nodes: away mode is off and the relay is held for the owner's nodes in other places (M27.11)
+export type RouteState = "off" | "away" | "nodes" | "connecting" | "unreachable" | "unknown";
 export interface RemoteRoute {
   state: RouteState;          // away: away mode is on and the relay is connected
   until?: number | null;      // when away mode ends, in seconds
@@ -19,6 +20,7 @@ export interface RouteWords { long: string; short: string; look: RouteLook }
 export function routeWords(route: RemoteRoute): RouteWords {
   switch (route.state) {
     case "off": return { long: "Away mode off", short: "", look: "quiet" };
+    case "nodes": return { long: "Away mode off, nodes in other places let in", short: "", look: "quiet" };
     case "away": return route.until ? { long: `Away until ${clockTime(route.until)}`, short: clockTime(route.until), look: "calm" }
       : { long: "Away mode on", short: "Away", look: "calm" };
     case "connecting": return { long: "Relay connecting", short: "Connecting", look: "quiet" };

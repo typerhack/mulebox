@@ -70,6 +70,8 @@ KEPT_S = 600.0
 ENDED_S = 10.0
 KEEP_S = 86400.0
 KINDS = ("upload", "delta", "download")
+TO_NODE = "to-node"  # a snapshot on its way to a node in another place (M27.11): never on the job's
+                     # card as its transfer, only on that node's line (`to_nodes`)
 
 
 class Counter:
@@ -127,7 +129,7 @@ def live(conn: sqlite3.Connection, now: float,
          job_ids: list[str] | None = None) -> dict[str, dict[str, Any]]:
     """The transfer worth showing of each job (the latest), by job id (module docstring)."""
     query = ("SELECT job_id, kind, device, bytes, total, bytes_s, started_at, updated_at, "
-             "resumes, state FROM relay_transfers WHERE ((state != 'done' AND updated_at >= ?) "
+             "resumes, state FROM relay_transfers WHERE kind != 'to-node' AND ((state != 'done' AND updated_at >= ?) "
              "OR (state = 'done' AND updated_at >= ?) OR EXISTS (SELECT 1 FROM relay_seen s "
              "WHERE s.job_id = relay_transfers.job_id AND s.kind = relay_transfers.kind "
              "AND s.at >= ?))")
@@ -155,6 +157,15 @@ def live(conn: sqlite3.Connection, now: float,
                          "started_at": started, "updated_at": updated, "resumes": resumes,
                          "state": state, "quiet_s": round(max(0.0, now - updated), 1)}
     return found
+
+
+def to_nodes(conn: sqlite3.Connection, now: float) -> dict[str, dict[str, Any]]:
+    """The snapshots on their way to nodes in other places, by job id."""
+    rows = conn.execute("SELECT job_id, bytes, total, updated_at FROM relay_transfers WHERE "
+                        "kind = ? AND state = 'moving' AND updated_at >= ?",
+                        (TO_NODE, now - KEPT_S))
+    return {job_id: {"bytes": done, "total": total, "quiet_s": round(max(0.0, now - at), 1)}
+            for job_id, done, total, at in rows}
 
 
 def seen(conn: sqlite3.Connection, job_id: str, device: str | None, told: Any,
