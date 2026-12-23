@@ -162,8 +162,8 @@ def test_a_sweep_is_due_an_hour_after_the_last_or_when_space_runs_short(worker, 
     state["first"] = False
     assert agent._sweep_due(state) == "hourly"
     state["next"], state["last"], state["low_check"] = float("inf"), 0.0, 0.0
-    agent.node = replace(agent.node, storage=StoragePolicy(keep_free="90%"))
-    assert agent._sweep_due(state) == "low"  # this disk is surely not 90% free
+    agent.node = replace(agent.node, storage=StoragePolicy(keep_free="1000000gb"))
+    assert agent._sweep_due(state) == "low"  # no disk has that free
     state["last"] = time.time()
     state["low_check"] = 0.0
     assert agent._sweep_due(state) is None  # not again within LOW_EVERY_S

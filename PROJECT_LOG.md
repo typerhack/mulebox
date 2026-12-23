@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.4 - 2026-12-23 - patch
+- Fixed: a request over 256 KB sent through the relay arrived empty, so a file taken back (`--take`) from a node in another place never came home: the gateway passed the whole line on as one frame. Found by M27.11's drill
+- A project not allowed on a node in another place is said with a code and fix of its own (`node.project_not_allowed`), not a dev machine's; the notice that such a node is on an older mulebox names `mulebox remote add-node`
+- The skill, from a fresh agent's trial: where to see what a node offers, when to use `--on` rather than `--prefer`, and that both work with `mulebox run`
+
 ## 1.175.3 - 2026-12-23 - patch
 - Fixed: a node in another place got no answer to any claim, and a job given to it ended interrupted, once a branch of any project had been deleted (`storage_gone` is per project, not a list of rows). Found by M27.11's drill on the real relay
 

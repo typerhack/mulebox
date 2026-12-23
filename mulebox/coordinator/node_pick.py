@@ -44,7 +44,7 @@ def runnable(conn: sqlite3.Connection, node: str, project: str, wanted: list[str
     named = any(w["worker"] == node for w in fleet)
     if not named and any(w["worker"] == node for w in known):
         raise NoWorker(f"{node} is in another place and may not run project {project!r}",
-                       error_code="remote.project_not_allowed")
+                       error_code="node.project_not_allowed")
     if refused := needs.on_refusal(fleet, node, wanted):
         raise NoWorker(refused, **({} if named else {"error_code": "node.unknown"}))
     if refused := sizes.refusal(fleet, wanted, size, node):

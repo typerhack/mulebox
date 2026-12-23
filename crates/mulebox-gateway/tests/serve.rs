@@ -56,6 +56,21 @@ async fn a_request_reaches_the_entry_as_the_device_its_certificate_names() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_request_line_over_one_frame_reaches_the_entry_whole() {
+    let world = World::start("long", true).await;
+    let mut session = world.session().await;
+    // As a node's part of a file taken back: 512 KB as base64 (worker/take_back.py).
+    let line = rpc_line(
+        "status",
+        &json!({"job_id": "job-1", "data": "x".repeat(700_000)}),
+    );
+    let (out, exit) = call(&mut session, "rpc", &[], &line).await;
+    assert_eq!(exit.code, 0, "{exit:?}");
+    let echoed: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(echoed["input"], line.len());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn what_is_not_open_from_away_never_reaches_the_node() {
     let world = World::start("deny", true).await;
     let mut session = world.session().await;

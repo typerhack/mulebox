@@ -734,6 +734,15 @@ branch of any project had been deleted on a dev machine: the job was given out, 
 heard of it. Fix (anyone): upgrade the coordinator's node, `mulebox setup <host> --when-idle`; the
 other node needs nothing.
 
+### `not taken back: ...` for a file made on a node in another place
+
+What you see: the job passed and its log says `taken back: <file>`, but `mulebox run --take` ends
+with `not taken back`; the node's log repeats `coordinator refused taken: no request line on stdin`.
+Why: the gateway before 1.175.4 dropped a request over 256 KB, so a file over about 190 KB never came
+home. Fix (the owner): release 1.175.4 or later on the coordinator's node, gateway included
+(`mulebox setup <host>`). `not taken back: <file> is over 16.8 MB` in the job's log is a limit, not
+this fault: use `--keep` and `mulebox fetch`.
+
 ### `[remote.not_allowed]`
 - **Why**: from away only job commands of this dev machine's projects are open; steering the line,
   `hold`, project and queue settings, `stats`, `usage`, `storage` and the owner's commands work at

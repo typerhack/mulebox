@@ -127,11 +127,12 @@ pub fn read_back(mut from: OwnedReadHalf, to: mpsc::Sender<Out>, serial: u64) ->
 pub fn write_on(mut to: OwnedWriteHalf, mut from: mpsc::Receiver<ToEntry>) -> JoinHandle<()> {
     tokio::spawn(async move {
         while let Some(next) = from.recv().await {
-            let frame = match next {
-                ToEntry::Data(bytes) => Frame::new(Kind::Data, bytes),
-                ToEntry::End => Frame::new(Kind::End, Vec::new()),
+            // An `rpc` line comes whole, once its type was read, and may be over one frame.
+            let sent = match next {
+                ToEntry::Data(bytes) => frames::write_data(&mut to, &bytes).await,
+                ToEntry::End => frames::write(&mut to, &Frame::new(Kind::End, Vec::new())).await,
             };
-            if frames::write(&mut to, &frame).await.is_err() {
+            if sent.is_err() {
                 return;
             }
         }

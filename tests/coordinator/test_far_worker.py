@@ -176,7 +176,7 @@ def test_a_job_is_not_accepted_for_what_only_it_offers_without_the_project(store
     reply = api.handle(store, staging, request("submit", **body), 1000.0)
     assert reply.type is MessageType.ERROR and reply.body["error_code"] == "job.no_node"
     reply = api.handle(store, staging, request("submit", **{**body, "on": "office-1"}), 1000.0)
-    assert reply.body["error_code"] == "remote.project_not_allowed"
+    assert reply.body["error_code"] == "node.project_not_allowed"
     submit(store, staging, needs=["xcode"])  # example-app may go there
 
 

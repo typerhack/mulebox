@@ -93,6 +93,10 @@ _ALL = (
     Code("node.why_needed", REFUSED, "an agent picked a node, or suggested an "
          "order of nodes, and did not say why",
          "add --why \"<why>\", or leave it to the order of nodes"),
+    Code("node.project_not_allowed", REFUSED, "that node is in another place and your user has not "
+         "allowed this project there", "send the job without --on or --prefer; for the owner, at "
+         "home: `mulebox remote projects --device <node> --add <project>`, with a code from the "
+         "authenticator app"),
     Code("node.pick_refused", REFUSED, "your user lets no agent pick a node, or not this one",
          "send the job without --on or --prefer; tell your user if it matters"),
     Code("node.pick_owner", REFUSED, "an agent answered a pick or a suggested order that "

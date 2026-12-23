@@ -34,6 +34,11 @@ def test_each_kind_with_its_fix():
     assert "mulebox setup <host>" in found[3]["fix"]
 
 
+def test_a_node_in_another_place_is_upgraded_by_its_own_command():
+    found = notices.notices(V, [worker("0.81.0")], [], NOW, {"build-1"})
+    assert "mulebox remote add-node" in found[0]["fix"] and "mulebox setup" not in found[0]["fix"]
+
+
 def test_an_offline_worker_is_left_out():
     assert notices.notices(V, [worker("0.1.0", seen=NOW - 3600)], [], NOW) == []
 

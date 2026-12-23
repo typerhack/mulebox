@@ -399,9 +399,11 @@ project's source code through the relay, and runs only projects the user allowed
 
 - `mulebox nodes for <job>` (or a waiting job's id; `--json`) measures every node against the job:
   can it run there, about when, is the branch's folder there, which one the order gives it. Read
-  it before you pick; `mulebox nodes` lists the nodes. The `nodes` commands answer at home only.
+  it before you pick (for a `mulebox run` command, any job of the project). `mulebox machine list`
+  shows what each node offers, such as Docker. The `nodes` commands answer at home only.
 - For your own job you may pick one: `mulebox check --prefer <node> --why "<reason>"` tries it
-  first and falls back to the order, `--on <node>` waits for it alone, `mulebox nodes pick <job>
+  first and falls back to the order, `--on <node>` waits for it alone, for when another node would
+  give the wrong answer; both work with `mulebox run` too. `mulebox nodes pick <job>
   <node> --why "..."` moves one that still waits, `--order` puts it back. The reason is required
   (`node.why_needed`) and the user reads it on the job: name what the job needs or gains ("needs
   Safari 18", "home starts it in 20 minutes, office-1 now"), and tell the user you picked. A short

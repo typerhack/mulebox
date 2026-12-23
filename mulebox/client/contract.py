@@ -121,7 +121,7 @@ from mulebox.common.status import STAGES
 # 54: the order of nodes (M27.11): `mulebox nodes`, `nodes for <job>`, `nodes order` (each --json);
 #     an agent picks a node for its own job with why (`--prefer`, `--on`, `nodes pick`) and
 #     suggests an order (`nodes suggest`), the user answers; `pick` and `placed` in status --json;
-#     node.why_needed, node.pick_refused, node.pick_owner, placement.code_needed, placement.changed;
+#     node.why_needed, node.project_not_allowed, node.pick_refused, node.pick_owner, placement.code_needed, placement.changed;
 #     `machine config --priority` is gone
 SCHEMA = 54
 FULL_GATE = "check"

@@ -45,6 +45,7 @@ it does not help. An error with no code:
 | `node.too_old` | 4 | the node's mulebox is too old for what was asked | `mulebox setup <host>` upgrades it to this dev machine's mulebox | you |
 | `node.internal` | 4 | the node failed on the request | run it again once; if it fails again, `mulebox feedback guide` | you |
 | `node.why_needed` | 4 | an agent picked a node, or suggested an order of nodes, and did not say why | add --why "<why>", or leave it to the order of nodes | you |
+| `node.project_not_allowed` | 4 | that node is in another place and your user has not allowed this project there | send the job without --on or --prefer; for the owner, at home: `mulebox remote projects --device <node> --add <project>`, with a code from the authenticator app | you, then the user |
 | `node.pick_refused` | 4 | your user lets no agent pick a node, or not this one | send the job without --on or --prefer; tell your user if it matters | you, then the user |
 | `node.pick_owner` | 4 | an agent answered a pick or a suggested order that waits for your user | tell your user what and why; they answer on the dashboard, or run `mulebox nodes approve <job or system>` at their terminal | you, then the user |
 | `node.unknown` | 4 | no node has that name | `mulebox machine list` names the nodes | you |

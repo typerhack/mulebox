@@ -233,7 +233,7 @@ async fn answer(mut stream: UnixStream, seen: &Mutex<Seen>) {
         "first": String::from_utf8_lossy(first),
     })
     .to_string();
-    let _ = frames::write(&mut stream, &Frame::new(Kind::Data, reply.into_bytes())).await;
+    let _ = frames::write_data(&mut stream, reply.as_bytes()).await;
     let exit = Exit {
         code: 0,
         project: Some("example-app".into()),

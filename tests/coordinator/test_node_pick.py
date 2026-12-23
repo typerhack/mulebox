@@ -79,8 +79,8 @@ def test_an_agent_says_why_and_a_person_need_not(store, staging):
 
 @pytest.mark.parametrize("body, code", [
     ({"prefer": "nobody"}, "node.unknown"),
-    ({"prefer": "office-1", "project": "secret-app"}, "remote.project_not_allowed"),
-    ({"on": "office-1", "project": "secret-app"}, "remote.project_not_allowed"),
+    ({"prefer": "office-1", "project": "secret-app"}, "node.project_not_allowed"),
+    ({"on": "office-1", "project": "secret-app"}, "node.project_not_allowed"),
     ({"prefer": "home-1", "needs": ["xcode"]}, "job.no_node")])
 def test_a_node_that_could_never_run_it_is_refused(store, staging, body, code):
     nodes(store, staging)

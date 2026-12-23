@@ -10,6 +10,7 @@ notice is only ever two real installs that disagree. Empty when all is in step.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from mulebox.common import upgrade
@@ -19,13 +20,15 @@ from mulebox.coordinator.workers import is_online
 DANGER, WARNING = "danger", "warning"
 
 
-def _worker(worker: dict[str, Any], version: str) -> dict[str, str] | None:
+def _worker(worker: dict[str, Any], version: str, far: Collection[str]) -> dict[str, str] | None:
     found = worker.get("version")
     if not found or found == version:
         return None
     return {"kind": "worker", "level": DANGER, "name": worker["worker"],
             "text": f"Worker {worker['worker']} runs mulebox {found}, the coordinator {version}.",
-            "fix": "Run `mulebox setup` for it from a dev machine on the current mulebox."}
+            "fix": ("Run `mulebox remote add-node <ssh name>` for it at home, from a dev machine on "
+                    "the current mulebox." if worker["worker"] in far else
+                    "Run `mulebox setup` for it from a dev machine on the current mulebox.")}
 
 
 def _client(client: dict[str, Any], version: str) -> list[dict[str, str]]:
@@ -46,6 +49,7 @@ def _client(client: dict[str, Any], version: str) -> list[dict[str, str]]:
 
 
 def notices(version: str, workers: list[dict[str, Any]], clients: list[dict[str, Any]],
-            now: float) -> list[dict[str, str]]:
-    found = [n for w in workers if is_online(w, now) and (n := _worker(w, version))]
+            now: float, far: Collection[str] = ()) -> list[dict[str, str]]:
+    """`far` names the nodes in other places, which another command upgrades."""
+    found = [n for w in workers if is_online(w, now) and (n := _worker(w, version, far))]
     return found + [n for client in clients for n in _client(client, version)]  # dangers first
