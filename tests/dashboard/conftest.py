@@ -164,6 +164,8 @@ class FakeCanceller:
         if msg.type is MessageType.MIRRORS:
             return self._answer((msg.type.value, msg.body), MessageType.MIRRORS_OK,
                                 {"node": msg.body.get("sources") or ["docker.io"]})
+        if msg.type is MessageType.PLACEMENT:
+            return self._answer((msg.type.value, msg.body), MessageType.PLACEMENT_OK, {"systems": {}})
         kind = {MessageType.STORAGE_KEEP: MessageType.STORAGE_KEEP_OK,
                 MessageType.PROJECT_ORDER: MessageType.PROJECT_ORDER_OK}[msg.type]
         return self._answer((msg.type.value, msg.body), kind,

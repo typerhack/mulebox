@@ -15,7 +15,7 @@ const server = (first: NodeSettings) => heldServer(() => first, "/api/machines/"
 const disabled = (role: string, name: string) => (screen.getByRole(role, { name }) as HTMLButtonElement).disabled;
 const save = () => act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
 const PENDING = view({ pending: { slots: 3 }, pending_since: 1 });
-const TAKEN = view({ current: { slots: 3, priority: "normal" } });
+const TAKEN = view({ current: { slots: 3, dev: false } });
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); tokenStore.set(undefined); });
 
@@ -27,12 +27,12 @@ describe("a node's settings window while things move", () => {
     fireEvent.click(screen.getByRole("button", { name: "One slot more" }));
     await save();
     await waitFor(() => expect(api.posts()).toHaveLength(1));
-    expect(disabled("radio", "Fallback")).toBe(true);
+    expect(disabled("radio", "On")).toBe(true);
     expect(disabled("button", "One slot more")).toBe(true);
     expect(disabled("textbox", "Slots")).toBe(true);
     expect(screen.queryByRole("button", { name: /Use the suggested/ })).toBeNull();
     await api.posts()[0].answer(PENDING);
-    expect(disabled("radio", "Fallback")).toBe(false);
+    expect(disabled("radio", "On")).toBe(false);
     expect(disabled("button", "One slot more")).toBe(false);
   });
 
@@ -40,7 +40,7 @@ describe("a node's settings window while things move", () => {
     const api = server(view());
     const shown = await open();
     api.hold();
-    shown.rerender(row(machine({ priority: "preferred" })));
+    shown.rerender(row(machine({ version: "1.17.0" })));
     await waitFor(() => expect(api.gets()).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "One slot more" }));
     await save();
@@ -85,12 +85,12 @@ describe("a node's settings window while things move", () => {
     const api = server(PENDING);
     await open(machine({ settings_pending: true }));
     api.hold();
-    fireEvent.click(screen.getByRole("radio", { name: "Fallback" }));
+    fireEvent.click(screen.getByRole("radio", { name: "On" }));
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS); });
     expect(api.gets()).toHaveLength(1);
     await api.gets()[0].answer({ ...PENDING, error: "node.toml is a symlink" });
     expect(screen.getByRole("alert").textContent).toContain("build-2 could not take the change. node.toml is a symlink.");
-    expect(cell("Priority", "Runs with")).toContain("Fallback unsaved");
+    expect(cell("Dev mode", "Runs with")).toContain("On unsaved");
     // An answer that is slow does not get a second request on top of it.
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS); });
     await act(async () => { await vi.advanceTimersByTimeAsync(POLL_MS); });

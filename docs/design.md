@@ -4935,6 +4935,18 @@ sets a system's order as it reads, `--reset` goes back.
 - `status` says why a job went where it did (`placed`, job_places.py): the first in the order, it
   holds the branch's folder, no node before it could start it within the wait, or could run it.
 
+**Step 5, first page as built (1.171.0): Where jobs go** (web/src/features/placement/,
+dashboard/placement_api.py), the first part of Nodes in the Settings window once there are two nodes.
+- It sends the `placement` request as the owner on the dashboard, with the `base` it was made from: one
+  that changed since is refused (`placement.changed`). Every edit waits for the window's Save.
+- Which change takes the code stays the coordinator's to say: Save sends it with none, the answer
+  `code_needed` changes nothing, and the page asks for it under the list, once for each such change.
+- Beside the code it names the far node's projects with their jobs of the last 7 days and how many ran
+  there. How many more would go is not said: that needs the week played again, and a guess would
+  read as a fact.
+- A node's Priority left the dashboard; the order made from it, with none set, stays until the setting
+  goes.
+
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the
 other way round.

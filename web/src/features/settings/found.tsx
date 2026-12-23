@@ -17,8 +17,10 @@ import { useAsksBody } from "../../state/asks";
 import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
 import { NODE_PART } from "../../lib/mirrors";
+import { WHERE_NAME, WHERE_PART, systemName } from "../../lib/placement";
 import { editNode, useNodeEdits } from "../../state/nodeEdits";
 import { editRules, flipSwitch, orderStore, pickMode } from "../../state/order";
+import { stepsOf, usePlacement } from "../../state/placementEdits";
 import { setMeters, setTheme, useLook } from "../../lib/prefs";
 import { Segmented } from "../../ui/Segmented";
 import { AGENTS_CHOICES, AGENTS_QUESTION } from "./AgentsPane";
@@ -90,6 +92,17 @@ function useCiFound(can: boolean): FoundItem[] {
   ];
 }
 
+function useWhereFound(nodes: number): FoundItem[] {
+  const state = usePlacement();
+  if (!state.body || nodes < 2) return [];
+  return Object.keys(state.body.systems).map((system) => {
+    const list = stepsOf(state, system).map((step) => step.node), name = `${WHERE_NAME}, ${systemName(system)}`;
+    return { key: `where-${system}`, cat: "nodes" as const, name, says: `Tried in this order: ${list.join(", ")}`,
+      words: words(name, "order of nodes priority preferred fallback agent picks a node", ...list),
+      at: { cat: "nodes" as const, part: WHERE_PART }, control: null };
+  });
+}
+
 function useMirrorsFound(): FoundItem[] {
   const state = useMirrors();
   if (!state.body) return [];
@@ -128,8 +141,8 @@ function useOwnFound(): FoundItem[] {
 // Everything findable, in the window's order of categories.
 export function useFound(machines: Machine[]): FoundItem[] {
   const can = Boolean(useStore(tokenStore));
-  const order = useOrderFound(can), nodes = useNodesFound(machines), ci = useCiFound(can), mirrors = useMirrorsFound(), own = useOwnFound();
-  return [...order, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...mirrors, ...own];
+  const order = useOrderFound(can), nodes = useNodesFound(machines), where = useWhereFound(machines.length), ci = useCiFound(can), mirrors = useMirrorsFound(), own = useOwnFound();
+  return [...order, ...where, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...mirrors, ...own];
 }
 
 // What `typed` finds: every word of it in the item's words.

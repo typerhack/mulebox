@@ -6,6 +6,7 @@
 import { isDirty } from "../lib/order";
 import { unsaved as orderUnsaved } from "../lib/orderCategories";
 import { NODE_PART } from "../lib/mirrors";
+import { WHERE_PART } from "../lib/placement";
 import { KEYS_OF, listed, placeName, type Cat } from "../lib/settingsCats";
 import { changes } from "../lib/nodeSettings";
 import { createStore, until, useStore } from "../lib/store";
@@ -15,9 +16,10 @@ import { discardGate, gateChanges, gateStore, saveGate } from "./gateEdits";
 import { discardMirrors, mirrorChanges, mirrorsStore, saveMirrors } from "./mirrorEdits";
 import { discardNodes, nodeEditsStore, saveNode } from "./nodeEdits";
 import { discardRules, orderStore, saveRules } from "./order";
+import { CODE_ASKED, discardPlacement, placementChanges, placementStore, savePlacement } from "./placementEdits";
 import { discardRetire, retireChange, retireDraftStore, retiredStore, saveRetire } from "./retired";
 
-// What failed, by where: "order", "ci", "mirrors", "agents", "retiring", or "node:<name>" (its Nodes and Storage both).
+// What failed, by where: "order", "ci", "mirrors", "agents", "retiring", "where" (jobs go), or "node:<name>" (its Nodes and Storage both).
 export interface SaveState { saving: boolean; failed: Record<string, string>; said: string | null }
 export const EMPTY_SAVE: SaveState = { saving: false, failed: {}, said: null };
 export const saveStore = createStore<SaveState>(EMPTY_SAVE);
@@ -30,7 +32,7 @@ export function forgetSave(): void {
   saveStore.set(EMPTY_SAVE);
 }
 
-// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "storage:<node>", "mirrors:<list>", "ci", "agents", "retiring".
+// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "nodes:*where", "storage:<node>", "mirrors:<list>", "ci", "agents", "retiring".
 export function unsavedPlaces(): Set<string> {
   const found = new Set<string>();
   const { body, draft } = orderStore.get();
@@ -44,6 +46,7 @@ export function unsavedPlaces(): Set<string> {
   }
   if (Object.keys(gateChanges()).length) found.add("ci");
   mirrorChanges().forEach((part) => found.add(`mirrors:${part}`));
+  if (placementChanges().length) found.add(`nodes:${WHERE_PART}`);
   if (agentsChange()) found.add("agents");
   if (retireChange()) found.add("retiring");
   return found;
@@ -51,7 +54,7 @@ export function unsavedPlaces(): Set<string> {
 
 // The same, read again whenever any of the stores it reads changes.
 export function useUnsaved(): Set<string> {
-  useStore(orderStore); useStore(nodeEditsStore); useStore(gateStore); useStore(mirrorsStore); useStore(agentsPickStore); useStore(asksStore);
+  useStore(orderStore); useStore(nodeEditsStore); useStore(gateStore); useStore(mirrorsStore); useStore(placementStore); useStore(agentsPickStore); useStore(asksStore);
   useStore(retireDraftStore); useStore(retiredStore);
   return unsavedPlaces();
 }
@@ -81,10 +84,12 @@ export async function saveAll(): Promise<void> {
       return orderStore.get().problem;
     }]);
   }
-  const nodes = new Set([...places].filter((p) => p.startsWith("nodes:") || p.startsWith("storage:")).map((p) => p.split(":")[1]));
+  const where = `nodes:${WHERE_PART}`;
+  const nodes = new Set([...places].filter((p) => p !== where).filter((p) => p.startsWith("nodes:") || p.startsWith("storage:")).map((p) => p.split(":")[1]));
   for (const name of nodes) jobs.push([`node:${name}`, name, () => saveNode(name)]);
   if (places.has("ci")) jobs.push(["ci", "GitHub CI", saveGate]);
   if ([...places].some((p) => p.startsWith("mirrors:"))) jobs.push(["mirrors", "Docker mirrors", saveMirrors]);
+  if (places.has(where)) jobs.push(["where", "Where jobs go", () => savePlacement()]);
   if (places.has("agents")) jobs.push(["agents", "Agents", saveAgentsPick]);
   if (places.has("retiring")) jobs.push(["retiring", "Retiring", saveRetire]);
   if (!jobs.length) return;
@@ -101,11 +106,26 @@ export async function saveAll(): Promise<void> {
   if (mine === run) saveStore.set({ saving: false, failed, said });
 }
 
+// "Save with the code", in the pane: the foot then says how it went, as after its own Save.
+export async function saveWithCode(code: string): Promise<void> {
+  const mine = ++run;
+  const problem = await savePlacement(code);
+  if (mine !== run) return;
+  saveStore.set((state) => {
+    const failed = { ...state.failed };
+    delete failed.where;
+    if (placementStore.get().needs) failed.where = CODE_ASKED;  // the code's own answer stands beside it
+    else if (problem) failed.where = problem;
+    return { saving: false, failed, said: problem ? null : "Saved: Where jobs go." };
+  });
+}
+
 export function discardAll(): void {
   discardRules();
   discardNodes();
   discardGate();
   discardMirrors();
+  discardPlacement();
   discardAgents();
   discardRetire();
   forgetSave();

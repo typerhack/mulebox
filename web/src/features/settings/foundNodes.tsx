@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 
-import { DAYS_RANGE, DEV_MODES, HOURS_RANGE, LATEST, ON_OFF, PRIORITIES, SLOTS_RANGE, STORAGE_DEFAULTS, memoryGb, rowOf,
+import { DAYS_RANGE, DEV_MODES, HOURS_RANGE, LATEST, ON_OFF, SLOTS_RANGE, STORAGE_DEFAULTS, memoryGb, rowOf,
          type Draft, type NodeSettings, type SettingKey } from "../../lib/nodeSettings";
 import { formatKeepFree, parseKeepFree } from "../../lib/storage";
 import type { Machine } from "../../lib/types";
@@ -29,8 +29,6 @@ const gb = (n: number) => `${n}GB`;
 export const NODE_FOUND: Found[] = [
   { key: "slots", cat: "nodes", name: "Slots", says: () => "Jobs at once.",
     control: (ctx) => { const range = ctx.view.choices?.slots ?? SLOTS_RANGE; return step(ctx, "slots", "Slots", yours(ctx, "slots") ?? ctx.machine.slots, range.min, range.max, "slot"); } },
-  { key: "priority", cat: "nodes", name: "Priority", says: () => "Which node a job goes to first.",
-    control: (ctx) => <Segmented small label="Priority" disabled={ctx.off} choices={PRIORITIES} value={yours(ctx, "priority")} onChange={(next) => ctx.edit({ priority: next })} /> },
   { key: "dev", cat: "nodes", name: "Dev mode", says: () => "For a node you are setting up or trying out; on, it takes only jobs sent to it.",
     control: (ctx) => <Segmented small label="Dev mode" disabled={ctx.off} choices={DEV_MODES} value={yours(ctx, "dev") ? "on" : "off"} onChange={(next) => ctx.edit({ dev: next === "on" })} /> },
   { key: "boosts", cat: "nodes", name: "Boosts at once", says: () => "Boosted jobs that run side by side.",

@@ -48,7 +48,7 @@ describe("an edit put back", () => {
     expect(dots()).toEqual([]);
     fireEvent.keyDown(dialog(), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    sent.live.views["build-1"] = { current: { slots: 6, priority: "normal" } };  // another viewer
+    sent.live.views["build-1"] = { current: { slots: 6 } };  // another viewer
     fireEvent.click(screen.getByRole("button", { name: "Settings of build-1" }));
     await waitFor(async () => expect(within(await slots()).getByText("6 now")).toBeTruthy());
     expect(dots()).toEqual([]);
@@ -81,13 +81,13 @@ describe("Save", () => {
     page();
     fireEvent.click(screen.getByRole("button", { name: "Settings of build-1" }));
     await slots();
-    fireEvent.click(within(dialog()).getByRole("radio", { name: "Fallback" }));
+    fireEvent.click(within(dialog()).getByRole("radio", { name: "On" }));
     act(() => dropNode("build-1"));  // "Drop the change", held by the server
     await save();
     expect(within(dialog()).getByRole("status").textContent).toBe("Saving");
     expect(sent.map((one) => one.body)).toEqual([{ cancel: true }]);
     await act(async () => { sent.release(); });
-    await waitFor(() => expect(sent.map((one) => one.body)).toEqual([{ cancel: true }, { priority: "fallback" }]));
+    await waitFor(() => expect(sent.map((one) => one.body)).toEqual([{ cancel: true }, { dev: true }]));
     await waitFor(() => expect(within(dialog()).getByRole("status").textContent).toContain("Saved: build-1."));
   });
 

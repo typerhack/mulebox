@@ -193,7 +193,8 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   own needs `ports:` to run beside another; compose ports are moved already. `mulebox machine
   config <name>` shows a suggestion from the machine's cores and memory (about 4 cores and 6 GB a
   job) and changes it from the dev machine; see "Settings from the dev machine" below.
-- `priority`: `"preferred"`, `"normal"` (if left out) or `"fallback"`. A node takes a job only
+- `priority` (counts only until an order of nodes is set, in Settings under Nodes or with
+  `mulebox nodes order`): `"preferred"`, `"normal"` (if left out) or `"fallback"`. A node takes a job only
   when no node ranked above it could take that job now (online, not paused, with a free slot and
   what the job needs). For example the spare machine `preferred` and your own desktop `normal`:
   the desktop runs jobs only while the spare one is full. A job a better node leaves waiting 30 s

@@ -3,11 +3,11 @@
 // edit reads "unsaved" until Save and a saved change "pending" until the node took it. Beside
 // them, what the node itself reports, locked.
 
-import { Clock, FlaskConical, ListOrdered, Zap, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
+import { Clock, FlaskConical, Zap, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
-import { DEV_MODES, PRIORITIES, SLOTS_RANGE, SUGGESTED_PRIORITY, devLabel, priorityLabel, rowOf,
+import { DEV_MODES, SLOTS_RANGE, devLabel, rowOf,
          type Draft, type Mark, type NodeSettings, type SettingKey } from "../../lib/nodeSettings";
 import type { Machine } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
@@ -75,10 +75,9 @@ export const ROWS = "divide-y divide-line";
 export const meaning = (text: string) => <p className="pb-3 text-sm text-ink-2">{text}</p>;
 
 export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDrop, children }: Props) {
-  const says = useId(), devSays = useId();
+  const devSays = useId();
   const range = view.choices?.slots ?? SLOTS_RANGE;
-  const known = view.choices?.priority ?? PRIORITIES.map((choice) => choice.value);
-  const slots = rowOf(view, draft, "slots"), priority = rowOf(view, draft, "priority");
+  const slots = rowOf(view, draft, "slots");
   const dev = rowOf(view, draft, "dev");
   const devKnown = typeof view.current?.dev === "boolean";  // a node older than 1.23 has none
   const mine = slots.yours ?? machine.slots;
@@ -107,21 +106,6 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
           </Row>
           <RunsWith now={slots.now ?? machine.slots} yours={slots.yours} mark={slots.mark} online={view.online}
             same={slots.now !== null && slots.now === suggested} drop={drop("slots")} busy={busy} />
-        </Panel>
-        <Panel subgrid title="Priority" label="Priority" icon={<ListOrdered aria-hidden className="size-icon" />} bodyClassName={ROWS}>
-          {meaning("Which node a job goes to first")}
-          <Row label="Suggested" note="the default for every node">
-            <span className="font-medium">{priorityLabel(SUGGESTED_PRIORITY)}</span>
-          </Row>
-          <Row label="Yours" noteId={says}
-            note={PRIORITIES.find((choice) => choice.value === priority.yours)?.says ?? "Not reported by the node."}>
-            <Segmented label="Priority" describedBy={says} disabled={locked || busy} value={priority.yours}
-              choices={PRIORITIES.filter((choice) => known.includes(choice.value))}
-              onChange={(next) => onEdit({ priority: next })} />
-          </Row>
-          <RunsWith now={priority.now ? priorityLabel(priority.now) : null} yours={priorityLabel(priority.yours)}
-            mark={priority.mark} online={view.online} same={priority.now === SUGGESTED_PRIORITY}
-            drop={drop("priority")} busy={busy} />
         </Panel>
         <Panel subgrid title="Dev mode" label="Dev mode" icon={<FlaskConical aria-hidden className="size-icon" />} bodyClassName={ROWS}>
           {meaning("For a node you are setting up or trying out")}

@@ -16,13 +16,13 @@ export const ROOM_KEYS = ["keep_cores", "keep_memory"] as const;
 // The least free space before the node rests (docs/design.md, A node that rests; 1.41), on the
 // window's Health tab.
 export const HEALTH_KEYS = ["min_free"] as const;
-export const KEYS = ["slots", "priority", "dev", "boosts", "slices", "slice_weight", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
+export const KEYS = ["slots", "dev", "boosts", "slices", "slice_weight", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
 export type SettingKey = typeof KEYS[number];
 // `dev` is missing from a node older than 1.23, which has no dev mode; the four disk settings
 // (docs/design.md, Disk use and cleanup on its own) from one older than 1.24, and the last four
 // (common/storage_policy.py) from one older than 1.26, `slim_hours` from one older than 1.29.
 export interface Values {
-  slots: number; priority: string; dev?: boolean; boosts?: number;  // boosts: from 1.117
+  slots: number; priority?: string; dev?: boolean; boosts?: number;  // boosts: from 1.117
   slices?: boolean; slice_weight?: number;  // job slices (M16.14): from 1.141
   keep_cores?: number; keep_memory?: string;
   keep_free?: string; unused_days?: number; keep_latest?: boolean; idle_days?: number;
@@ -58,13 +58,6 @@ export interface NodeSettings {
 
 export const POLL_MS = REREAD_MS;  // how often an open window asks the node's settings again
 export const SLOTS_RANGE = { min: 1, max: 64 };
-// node.toml's own default when it names no priority (docs/design.md, Node settings).
-export const SUGGESTED_PRIORITY = "normal";
-export const PRIORITIES: { value: string; label: string; says: string }[] = [
-  { value: "preferred", label: "Preferred", says: "Jobs come here first, while it has a free slot." },
-  { value: "normal", label: "Normal", says: "Takes a job when no preferred node can within 30 s." },
-  { value: "fallback", label: "Fallback", says: "Takes a job only when better nodes cannot within 30 s." },
-];
 // Dev mode (common/node_settings.py): off by default; on, the node takes only jobs sent to it.
 export const DEV_MODES: { value: string; label: string; says: string }[] = [
   { value: "off", label: "Off", says: "Takes any job it can run." },
@@ -72,8 +65,6 @@ export const DEV_MODES: { value: string; label: string; says: string }[] = [
 ];
 export const devLabel = (value: boolean | null | undefined) =>
   value === null || value === undefined ? "-" : value ? "On" : "Off";
-export const priorityLabel = (value: string | null | undefined) =>
-  PRIORITIES.find((choice) => choice.value === value)?.label ?? (value || "-");
 
 // node.toml's own defaults for the disk settings, when the server names none.
 export const STORAGE_DEFAULTS = { keep_free: "10%", unused_days: 7, keep_latest: true, idle_days: 14,
@@ -136,7 +127,7 @@ export function asSuggested(view: NodeSettings): Draft {
     .map((key) => [key, defaults[key]]));
   const room = Object.fromEntries(ROOM_KEYS.filter((key) => view.current?.[key] !== undefined)
     .map((key) => [key, ROOM_DEFAULTS[key]]));
-  return { priority: SUGGESTED_PRIORITY, ...(typeof view.current?.dev === "boolean" ? { dev: false } : {}),
+  return { ...(typeof view.current?.dev === "boolean" ? { dev: false } : {}),
            ...(view.suggested ? { slots: view.suggested.slots } : {}), ...room, ...disk,
            ...(view.current?.min_free !== undefined ? { min_free: MIN_FREE_DEFAULT } : {}) };
 }

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.171.0 - 2026-12-23 - minor
+- "Where jobs go" in the dashboard's Settings, under Nodes (M27.11, step 5, first page; web/src/features/placement/): the order of nodes per system with the wait between two, moved by hand or keyboard, a far node's projects, and what agents may pick; one sentence with a single node
+- A change that sends more source away from home asks the 2FA code in place, naming the projects it moves and their jobs of the last 7 days; `GET|POST /api/placement` (dashboard/placement_api.py), and a `base` on the `placement` request, so a change made meanwhile is never overwritten
+- A node's Priority leaves the dashboard, as the order takes its place; `mulebox machine config --priority` still counts until an order is set
+- ui/useReorder.ts: the moving of a row by handle or keyboard, shared by Docker mirrors and the order of nodes
+
 ## 1.170.1 - 2026-12-22 - patch
 - A store opened by 1.168.2 or 1.169.0 keeps working: two tables whose shape changed since are brought up to date at the start (coordinator/migrate.py, `old_shapes`); without it no job started
 - The start estimate leaves a job to each node as a claim does, by its place in the order, also with a node in another place first; the line on why a job went where it did gives the real reason a picked node missed it

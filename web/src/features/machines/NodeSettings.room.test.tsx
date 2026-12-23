@@ -8,7 +8,7 @@ import { otherReads } from "../../lib/otherReads.testing";
 
 const ROOM = { choices: { slots: { min: 1, max: 64 }, keep_cores: { min: 0, max: 16 }, keep_memory: { max_gb: 34 } } };
 const roomView = (current: object, more: Partial<NodeSettings> = {}) =>
-  view({ current: { slots: 2, priority: "normal", keep_cores: 0, keep_memory: "0GB", ...current }, ...ROOM, ...more });
+  view({ current: { slots: 2, keep_cores: 0, keep_memory: "0GB", ...current }, ...ROOM, ...more });
 
 function serve(first: NodeSettings, after: NodeSettings = first) {
   const posts: unknown[] = [];

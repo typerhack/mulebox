@@ -33,8 +33,8 @@ describe("a node's settings window", () => {
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
     expect(cell("Slots", "Suggested")).toContain("4from 16 cores and 34.4 GB");
     expect(cell("Slots", "Runs with")).toBe("2 now");
-    expect(cell("Priority", "Runs with")).toBe("Normal nowas suggested");
-    expect(screen.getByRole("radio", { name: "Normal" }).getAttribute("aria-checked")).toBe("true");
+    expect(cell("Dev mode", "Runs with")).toBe("Off nowas suggested");
+    expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("Offers").textContent).toBe("Offersdocker");
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -43,7 +43,7 @@ describe("a node's settings window", () => {
     serve(view());
     await open();
     const panels = [...document.querySelectorAll(".setting-panels > section")];
-    expect(panels.map((panel) => panel.getAttribute("aria-label"))).toEqual(["Slots", "Priority", "Dev mode", "Reported by the node"]);
+    expect(panels.map((panel) => panel.getAttribute("aria-label"))).toEqual(["Slots", "Dev mode", "Reported by the node"]);
     expect(panels.every((panel) => panel.classList.contains("setting-panel"))).toBe(true);
   });
 
@@ -61,27 +61,28 @@ describe("a node's settings window", () => {
   });
 
   it("sends both settings in one Save, and a taken suggestion as a fixed value", async () => {
-    const posts = serve(view({ current: { slots: 2, priority: "preferred" } }));
+    const posts = serve(view({ current: { slots: 2, dev: true } }));
     await open();
     fireEvent.click(screen.getByRole("button", { name: "All as suggested" }));
     expect(cell("Slots", "Runs with")).toContain("4 unsaved");
-    expect(cell("Priority", "Runs with")).toContain("Normal unsaved");
+    expect(cell("Dev mode", "Runs with")).toContain("Off unsaved");
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
-    expect(posts[0].body).toEqual({ slots: 4, priority: "normal" });
+    expect(posts[0].body).toEqual({ slots: 4, dev: false });
   });
 
-  it("moves the priority with the arrow keys and says what each level means", async () => {
+  it("moves a choice with the arrow keys and says what each part means", async () => {
     const posts = serve(view());
     await open();
-    fireEvent.keyDown(screen.getByRole("radio", { name: "Normal" }), { key: "ArrowRight" });
-    const fallback = screen.getByRole("radio", { name: "Fallback" });
-    expect(fallback.getAttribute("aria-checked")).toBe("true");
-    expect(document.activeElement).toBe(fallback);
-    expect(screen.getByText("Takes a job only when better nodes cannot within 30 s.")).toBeTruthy();
-    fireEvent.keyDown(fallback, { key: "ArrowRight" });
-    expect(screen.getByRole("radio", { name: "Preferred" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Off" }), { key: "ArrowRight" });
+    const on = screen.getByRole("radio", { name: "On" });
+    expect(on.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(on);
+    expect(screen.getByText("Takes only jobs sent to it with --on, and its own runners.")).toBeTruthy();
+    fireEvent.keyDown(on, { key: "ArrowRight" });  // round to the first
+    expect(screen.getByRole("radio", { name: "Off" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Off" }), { key: "End" });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save" })); });
-    expect(posts[0].body).toEqual({ priority: "preferred" });
+    expect(posts[0].body).toEqual({ dev: true });
   });
 
   it("refuses a typed value out of range and says the range", async () => {
@@ -101,7 +102,7 @@ describe("a node's settings window", () => {
     await open();
     expect(screen.getByText(/runs an older mulebox \(1.14.0\)/).closest("[role=status]")?.textContent).toContain("mulebox setup build-2");
     expect((screen.getByRole("textbox", { name: "Slots" }) as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("radio", { name: "Normal" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "One slot more" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -159,15 +160,15 @@ describe("a node's settings window", () => {
     serve(view({ pending: { slots: 3 } }));
     const shown = await open(machine({ settings_pending: true }));
     expect(screen.getByRole("img", { name: "Settings change pending" })).toBeTruthy();
-    serve(view({ current: { slots: 3, priority: "normal" } }));
+    serve(view({ current: { slots: 3, dev: false } }));
     shown.rerender(row(machine({ slots: 3 })));
     await waitFor(() => expect(cell("Slots", "Runs with")).toBe("3 now"));
     expect(screen.queryByRole("img", { name: "Settings change pending" })).toBeNull();
   });
 
   it("turns dev mode on with a Save, saying what it means", async () => {
-    const posts = serve(view({ current: { slots: 2, priority: "normal", dev: false } }),
-                        view({ current: { slots: 2, priority: "normal", dev: false }, pending: { dev: true } }));
+    const posts = serve(view({ current: { slots: 2, dev: false } }),
+                        view({ current: { slots: 2, dev: false }, pending: { dev: true } }));
     await open();
     expect(cell("Dev mode", "Runs with")).toBe("Off nowas suggested");
     fireEvent.click(screen.getByRole("radio", { name: "On" }));
@@ -179,7 +180,7 @@ describe("a node's settings window", () => {
   });
 
   it("offers no dev mode on a node older than 1.23", async () => {
-    serve(view());
+    serve(view({ current: { slots: 2 } }));
     await open();
     expect(cell("Dev mode", "Yours")).toContain("older than 1.23");
     expect((screen.getByRole("radio", { name: "On" }) as HTMLButtonElement).disabled).toBe(true);

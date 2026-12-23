@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { tokenStore } from "../../lib/api";
 import { isDefault } from "../../lib/order";
 import { placeName, type Cat, type Place } from "../../lib/settingsCats";
+import { WHERE_NAME, WHERE_PART } from "../../lib/placement";
 import { orderNote } from "../../lib/settingsWords";
 import { useStore } from "../../lib/store";
 import { agentsPickStore } from "../../state/agentsEdit";
@@ -16,22 +17,23 @@ import { gateStore } from "../../state/gateEdits";
 import { mirrorsStore } from "../../state/mirrorEdits";
 import { nodeEditsStore } from "../../state/nodeEdits";
 import { orderStore, resetRules } from "../../state/order";
+import { placementStore } from "../../state/placementEdits";
 import { discardAll, saveAll, unsavedWords, useSave } from "../../state/settingsSave";
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 
-const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox gate` and `mulebox mirrors`.";
+const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox nodes order`, `mulebox gate` and `mulebox mirrors`.";
 
 // Where a failure happened, in the foot's words.
 function failedName(key: string): string {
   if (key.startsWith("node:")) return key.slice(5);
-  return placeName(key as Cat);
+  return key === "where" ? WHERE_NAME : placeName(key as Cat);
 }
 
 // Every edit held, as one string: a Reset asked for is taken back once any of them changes.
-const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, mirrorsStore.get().draft, agentsPickStore.get(),
+const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, mirrorsStore.get().draft, placementStore.get().orders, placementStore.get().picks, agentsPickStore.get(),
   Object.entries(nodeEditsStore.get()).map(([name, edit]) => [name, edit.draft])]);
-const EDIT_STORES = [orderStore, gateStore, mirrorsStore, agentsPickStore, nodeEditsStore] as const;
+const EDIT_STORES = [orderStore, gateStore, mirrorsStore, placementStore, agentsPickStore, nodeEditsStore] as const;
 
 interface Props { at: Place; unsaved: Set<string>; asking: boolean; onKeep: () => void; onClose: () => void }
 
@@ -85,7 +87,7 @@ export function SettingsFoot({ at, unsaved, asking, onKeep, onClose }: Props) {
     );
   }
   // A failure of the category in view needs no name; any other is named.
-  const problems = Object.entries(failed).map(([key, text]) => (key === cat || key === `node:${at.part}` ? text : `${failedName(key)}: ${text}`));
+  const problems = Object.entries(failed).map(([key, text]) => (key === cat || (key === "where" && at.part === WHERE_PART) || key === `node:${at.part}` ? text : `${failedName(key)}: ${text}`));
   if (order.problem && !failed.order && cat === "order") problems.unshift(order.problem);
   const plain = Boolean(order.body && isDefault(order.body));
   const done = said ?? (cat === "order" ? order.said : null);

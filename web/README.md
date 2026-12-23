@@ -18,7 +18,7 @@ npm run dev          # http://localhost:5173/app/ with made-up data
 kind of row, and controls that change it, so menus, arrows, Pause and Cancel can be tried without
 touching a real queue, and a history of 120 jobs to search, filter and page (`dev/history.ts`).
 `MULEBOX_MOCK_MACHINES=20 npm run dev` gives twenty machines.
-`MULEBOX_MOCK_SCENE=split|wide|downloads|settings|order|quick|looks|tests|pauses|pause|upgrade|upgraded|notices` picks another queue (`dev/scenes.ts`; `notices` has a notice of every group for the notices panel, a resting node for the line kept in sight, and two running jobs on one node to move a boost between; `pauses` has one pause of every kind in the strip, `pause` a paused project with nothing waiting;
+`MULEBOX_MOCK_SCENE=split|wide|downloads|settings|order|quick|looks|tests|pauses|pause|upgrade|upgraded|notices|where` picks another queue (`dev/scenes.ts`; `notices` has a notice of every group for the notices panel, a resting node for the line kept in sight, and two running jobs on one node to move a boost between; `pauses` has one pause of every kind in the strip, `pause` a paused project with nothing waiting;
 `upgrade` and `upgraded` an upgrade of build-1 at its restart, then passed: stop the server on
 `upgrade` and start it on `upgraded` with `MULEBOX_MOCK_VERSION` and `MULEBOX_MOCK_TO` set to one
 new version, and an open page goes through an upgrade's restart, `dev/upgrade.ts`);
@@ -26,6 +26,7 @@ new version, and an open page goes through an upgrade's restart, `dev/upgrade.ts
 settings window shows (with `MULEBOX_MOCK_MACHINES=4`, build-4 on 1.25 without the settings of
 1.26, and build-2 with a size limit and cleanup on its own off), `order` has the order rules on (`dev/order.ts`), `quick` has Quick jobs first on with a job in the quick place (`dev/quick.ts`), `tests` has a finished job in each situation of
 "Proof that tests ran" (`dev/tests.ts`), and
+`where` (with `MULEBOX_MOCK_MACHINES=4`) has nodes in other places for Where jobs go (`dev/placement.ts`);
 `MULEBOX_MOCK_CONTROLS=off` turns the controls off.
 
 To see real data, point it at a dashboard; requests go through Vite's proxy:

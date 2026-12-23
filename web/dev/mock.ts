@@ -15,6 +15,7 @@ import { remoteAudit } from "./remoteAudit.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
+import { placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
 import { answerRetired, retiredNames, withRetired } from "./retired.ts";
@@ -180,6 +181,11 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (path === "/api/mirrors") {
     if (!post) return json(res, mirrorsBody());
     const answer = mirrorsChange(await body(req));
+    return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
+  }
+  if (path === "/api/placement") {
+    if (!post) return json(res, placementBody(machines.map((m) => m.name)));
+    const answer = placementChange(await body(req), machines.map((m) => m.name));
     return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
   }
   if (path === "/api/queue/preview") return json(res, previewStarts(url.searchParams.get("job") ?? "", Number(url.searchParams.get("place"))));

@@ -7,6 +7,7 @@ import { House } from "lucide-react";
 import { tokenStore } from "../../lib/api";
 import { CAT_NAMES, SAYS, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
 import { NEW_PART, NODE_PART } from "../../lib/mirrors";
+import { WHERE_NAME, WHERE_PART } from "../../lib/placement";
 import { NAMES as ORDER_NAMES } from "../../lib/orderCategories";
 import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
@@ -14,6 +15,7 @@ import { orderStore } from "../../state/order";
 import { GatePane } from "../gate/GatePane";
 import { MirrorsPane } from "../mirrors/MirrorsPane";
 import { OrderPane } from "../order/OrderPane";
+import { OneNode, WherePane } from "../placement/WherePane";
 import { RetiringPane } from "../retired/RetiringPane";
 import { AgentsPane } from "./AgentsPane";
 import { BrowserPane } from "./BrowserPane";
@@ -22,7 +24,7 @@ import { NodePane } from "./NodePane";
 // The pane's title, also the window's on a phone, where the list is left for it.
 export function paneTitle(at: Place): string {
   if (at.cat === "order") return at.part === "rules" ? "Rules, strongest first" : ORDER_NAMES[(at.part ?? "order") as OrderPart];
-  if (at.cat === "nodes") return at.part ?? CAT_NAMES.nodes;
+  if (at.cat === "nodes") return at.part === WHERE_PART ? WHERE_NAME : at.part ?? CAT_NAMES.nodes;
   if (at.cat === "storage") return at.part ? `Storage on ${at.part}` : CAT_NAMES.storage;
   if (at.cat === "mirrors") return at.part === NEW_PART ? "A project's own list" : at.part && at.part !== NODE_PART ? at.part : "Every node";
   return CAT_NAMES[at.cat];
@@ -44,7 +46,8 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
   if (at.cat === "order") return <OrderSide base={base} part={(at.part ?? "order") as OrderPart} onPick={onPick} />;
   const headId = `${base}-pane-h`;
   const machine = machines.find((m) => m.name === at.part);
-  const node = at.cat === "nodes" || at.cat === "storage";
+  const where = at.cat === "nodes" && at.part === WHERE_PART;
+  const node = !where && (at.cat === "nodes" || at.cat === "storage");
   return (
     <section aria-labelledby={headId} className="set-pane" data-ground={node || undefined}>
       <header className="grid gap-1">
@@ -56,7 +59,9 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
         </h3>
         <p className="max-w-read text-sm text-ink-2">{SAYS[at.cat as Exclude<Cat, "order">](at.part ?? "")}</p>
       </header>
-      {node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
+      {at.cat === "nodes" && machine && machines.length === 1 && <OneNode name={machine.name} />}
+      {where ? <WherePane machines={machines} />
+        : node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
         : at.cat === "ci" ? <GatePane /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>

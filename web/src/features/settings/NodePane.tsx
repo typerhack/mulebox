@@ -1,5 +1,5 @@
 // A node's settings in the Settings window (the user's pick, "Suggested and yours"): Nodes holds
-// what it takes on (slots, priority, dev mode, boosts, room for you, the least free space) and
+// what it takes on (slots, dev mode, boosts, room for you, the least free space) and
 // what it reports; Storage how it keeps its disk in check. The edits wait for the window's Save
 // (state/nodeEdits.ts); a saved change is pending until the node takes it, with "Drop it" on each
 // setting. With the dashboard's controls off, or a node on an older mulebox, it only shows.

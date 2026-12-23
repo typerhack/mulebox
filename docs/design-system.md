@@ -308,6 +308,16 @@ Drawn in the specimen, in both themes:
   in the menu first. Nothing set: a dashed box, `layers`, "Every node pulls from Docker Hub alone."
   Under the list the changes, each with its maker's icon. Every edit waits for Save
   (`web/src/features/mirrors/`, `web/src/styles/mirrors.css`).
+- Where jobs go, the first part of Nodes in the Settings window (the owner's pick, 2026-12-22, option A
+  of [design-system/m27/placement.html](design-system/m27/placement.html); M27.11): a list per system
+  (`terminal` Linux, `apple` macOS) in the Docker mirrors list's shape, each row a node: its name in
+  mono, `house` "Home" or `globe` "In another place", its slot boxes, and for one in another place its
+  projects as mono chips on `--surface-3`. Between two rows, on `--surface-2`, the wait as a sentence
+  with a select in it ("If home cannot start it within 5 min, it leaves home, through the relay").
+  Under the lists what agents may pick, three radio marks and a tick per node. A change that sends
+  more source away from home asks the code in a box under its list, `shield-check`, naming the
+  projects; the answer to a wrong code stands in that box. With one node: a dashed box, one
+  sentence, on the node's own settings (`web/src/features/placement/`, `styles/placement.css`).
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the
@@ -548,7 +558,7 @@ Drawn in the specimen, in both themes:
   icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Docker mirrors, Agents,
   This browser.
   The open category unfolds its parts under it, set in a little: Order's five, and with more
-  than one node a line per node under Nodes and under Storage ("2 slots, Normal", "20 GB, cleans
+  than one node a line per node under Nodes and under Storage ("2 slots", "20 GB, cleans
   up on its own"). A line holds a `--status-warning` dot while it has an unsaved edit and a
   `clock` while a saved change waits for its node. The open line is marked by its whole box: a
   surface step, a full ring (`--border-strong`) and a heavier name, never a stripe on one side.

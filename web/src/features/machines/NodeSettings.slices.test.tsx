@@ -7,7 +7,7 @@ import { otherReads } from "../../lib/otherReads.testing";
 import { open, reply, view } from "./testing";
 
 const slicesView = (current: object, more: Partial<NodeSettings> = {}) =>
-  view({ current: { slots: 2, priority: "normal", slices: false, slice_weight: 50, ...current },
+  view({ current: { slots: 2, slices: false, slice_weight: 50, ...current },
          choices: { slots: { min: 1, max: 64 }, slice_weight: { min: 10, max: 100 } }, ...more });
 
 function serve(first: NodeSettings, after: NodeSettings = first) {

@@ -11,11 +11,11 @@ import { otherReads } from "../../lib/otherReads.testing";
 const DISK = { keep_free: "10%", unused_days: 7, keep_latest: true, idle_days: 14 };
 const MORE = { auto_clean: true, docker_clean: true, max_size: "20GB" };
 const with126 = (more: Partial<NodeSettings> = {}) => withDisk({
-  current: { slots: 2, priority: "normal", dev: false, ...DISK, ...MORE }, defaults: { ...DISK, ...MORE }, ...more });
+  current: { slots: 2, dev: false, ...DISK, ...MORE }, defaults: { ...DISK, ...MORE }, ...more });
 const LIMITS = ["Space it may use", "Clean up on its own", "Clean Docker too"];
 const withDisk = (more: Partial<NodeSettings> = {}) => view({
-  current: { slots: 2, priority: "normal", dev: false, ...DISK }, defaults: DISK,
-  choices: { slots: { min: 1, max: 64 }, priority: ["preferred", "normal", "fallback"], keep_free: { max_share: 90 },
+  current: { slots: 2, dev: false, ...DISK }, defaults: DISK,
+  choices: { slots: { min: 1, max: 64 }, keep_free: { max_share: 90 },
              unused_days: { min: 1, max: 365 }, idle_days: { min: 1, max: 365 } }, ...more });
 
 function serve(first: NodeSettings, after: NodeSettings = first) {
@@ -112,7 +112,7 @@ describe("the Storage tab of a node's settings window", () => {
   });
 
   it("offers slimming on a node of 1.29 and sends the hours, and leaves it out before", async () => {
-    const posts = await openStorage(with126({ current: { slots: 2, priority: "normal", dev: false, ...DISK, ...MORE, slim_hours: 12 },
+    const posts = await openStorage(with126({ current: { slots: 2, dev: false, ...DISK, ...MORE, slim_hours: 12 },
                                               defaults: { ...DISK, ...MORE, slim_hours: 12 } }));
     expect(cell("Slim idle folders", "Suggested")).toBe("12 hoursthe default for every node");
     expect(cell("Slim idle folders", "Runs with")).toBe("12 hours nowas suggested");

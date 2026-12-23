@@ -3,7 +3,9 @@
 `action`: `get`; `set` with `system` and `steps` (`[{"node": ..., "wait_s": ...}]`, from the top; the
 first one's wait counts for nothing, one left out stays as it is); `reset` with `system`, back to the order made from the
 priorities; `agents` with `level` and `never`, what an agent may pick for a job (picks.py);
-`measure`, every node against one job (node_measure.py). A
+`measure`, every node against one job (node_measure.py). A `set`, `reset` or `agents` may give the
+`base` it was made from (`[[node, wait_s], ...]`, or `{"level", "never"}`): it is refused when that
+changed since (`placement.changed`), so the page never overwrites a change unseen. A
 change that sends more source away from home takes the owner's 2FA code from anyone
 who asks it, an agent and the dashboard alike (`placement.code_needed`); any other needs none. Every
 change is kept in the settings history with where it came from.
@@ -65,6 +67,12 @@ def _plain(order: Order) -> list[list[Any]]:
     return [[s.worker, s.wait_s] for s in order.steps]
 
 
+def _unchanged(req: Request, now: Any) -> None:
+    if "base" in req.body and req.body["base"] != now:
+        raise BadRequest("this was changed meanwhile; look at it and ask again",
+                         error_code="placement.changed")
+
+
 def _asked(conn: sqlite3.Connection, action: str, body: dict[str, Any]
            ) -> tuple[Order, Order, placement.Kept | None]:
     """The order now, the order asked for, and what is kept of it."""
@@ -98,6 +106,7 @@ def _change(req: Request, action: str) -> None:
         raise BadRequest(f"field 'system' must be one of {', '.join(systems.SYSTEMS)}")
     with req.store.read() as conn:
         old, new, _ = _asked(conn, action, req.body)
+    _unchanged(req, _plain(old))
     confirmed = placement.loosens(old, new)
     if confirmed:
         what = (f"sending more {system} jobs to {', '.join(confirmed)}: "
@@ -105,6 +114,7 @@ def _change(req: Request, action: str) -> None:
         _confirm(req, what)
     with req.store.write() as conn:
         old, new, kept = _asked(conn, action, req.body)  # as it is now, not before the code
+        _unchanged(req, _plain(old))
         if set(placement.loosens(old, new)) - set(confirmed):
             raise BadRequest("the order was changed meanwhile; look at it and ask again",
                              error_code="placement.changed")
@@ -130,6 +140,7 @@ def _agents(req: Request) -> None:
     with req.store.read() as conn:
         old, far = picks.level(conn), far_nodes.allowed(conn)
         known = {w["worker"] for w in workers.listing(conn)}
+    _unchanged(req, old)
     level = v.text(req.body, "level", old["level"])
     never = sorted(set(v.strings(req.body, "never"))) if "never" in req.body else old["never"]
     if level not in picks.LEVELS:
@@ -141,6 +152,7 @@ def _agents(req: Request) -> None:
         _confirm(req, "letting agents pick more nodes")
     with req.store.write() as conn:
         now = picks.level(conn)
+        _unchanged(req, now)
         if (far_nodes.allowed(conn) or dev_key(req.caller)) and picks.looser(now, new) and not (confirmed and now == old):
             raise BadRequest("what agents may pick was changed meanwhile; look at it and ask again",
                              error_code="placement.changed")

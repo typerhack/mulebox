@@ -1,7 +1,7 @@
 // The list down the Settings window's left (option B of docs/design-system/m33/settings.html):
 // each category its icon, its name and its state in words; the open one shows its parts under
 // it, the Order's five as the Order window listed them, one line per node under Nodes and under
-// Storage when there is more than one, and the lists under Docker mirrors (features/mirrors/MirrorParts.tsx). A line carries a dot while it holds an unsaved edit and a
+// Storage when there is more than one (Where jobs go before them under Nodes), and the lists under Docker mirrors (features/mirrors/MirrorParts.tsx). A line carries a dot while it holds an unsaved edit and a
 // clock while a saved change waits for its node. On a phone it is the window's first screen.
 
 import { Archive, ChevronDown, ChevronRight, Clock, Folder, GitBranch, Hand, HardDrive, Layers, ListOrdered, Monitor, Bot,
@@ -11,6 +11,7 @@ import { AGENTS_LABEL } from "../../lib/asksText";
 import { NODE_PART, summary } from "../../lib/mirrors";
 import { KEYS_OF, CATS, CAT_NAMES, ORDER_PARTS, hasParts, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
 import { NAMES as ORDER_NAMES, stateOf } from "../../lib/orderCategories";
+import { WHERE_NAME, WHERE_PART, whereWords } from "../../lib/placement";
 import { ciWords, nodeWords, nodesWords, orderWords, retiringWords, storageWords } from "../../lib/settingsWords";
 import { useLook } from "../../lib/prefs";
 import { useStore } from "../../lib/store";
@@ -21,6 +22,7 @@ import { useGate } from "../../state/gateEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
 import { useNodeEdits, type NodeEdit } from "../../state/nodeEdits";
 import { orderStore } from "../../state/order";
+import { usePlacement } from "../../state/placementEdits";
 import { retireDraftStore, useRetired } from "../../state/retired";
 import { cx } from "../../ui/cx";
 import { MirrorParts } from "../mirrors/MirrorParts";
@@ -74,7 +76,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
   const picked = useAgentsPick(), asked = useStore(asksStore).body?.agents;
   const agents = picked ?? asked;
   const retired = useRetired().body?.auto ?? null, retireDraft = useStore(retireDraftStore);
-  const mirrors = useMirrors();
+  const mirrors = useMirrors(), placement = usePlacement();
   const many = machines.length > 1;
   const pending = (cat: "nodes" | "storage") => machines.filter((m) => pendingIn(cat, m, edits[m.name])).length;
   const single = machines[0];
@@ -112,6 +114,10 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
                 <Line key={entry.part} id={entryId(base, cat, entry.part)} icon={entry.icon} name={entry.name} says={entry.says} sub phone={phone}
                   current={current && open.part === entry.part} dot={unsaved.has(`mirrors:${entry.part}`)} clock={false} onClick={() => onPick(at)} />
               )} />}
+              {cat === "nodes" && (
+                <Line id={entryId(base, cat, WHERE_PART)} name={WHERE_NAME} says={whereWords(placement.body)} sub phone={phone}
+                  current={current && open.part === WHERE_PART} dot={unsaved.has(`nodes:${WHERE_PART}`)} clock={false} onClick={() => onPick({ cat, part: WHERE_PART })} />
+              )}
               {cat !== "order" && cat !== "mirrors" && machines.map((machine) => (
                 <Line key={machine.name} id={entryId(base, cat, machine.name)} name={machine.name} sub phone={phone}
                   says={cat === "nodes" ? nodeWords(machine, edits[machine.name]) : storageWords(machine, edits[machine.name])}

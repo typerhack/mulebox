@@ -273,3 +273,21 @@ def test_an_order_kept_before_nodes_had_a_kind_is_read(store, staging):
                      ('[["office-1", 30.0], ["home-1", 45.0]]',))
     found = ask(store, staging).body["systems"]["linux"]["steps"]
     assert [(s["node"], s["wait_s"]) for s in found] == [("home-1", 45.0), ("office-1", 300.0)]
+
+
+def test_a_change_made_from_an_order_that_changed_since_is_refused(store, staging, codes):
+    for name in ("home-1", "home-2"):
+        claim(store, staging, name, 10.0, caps=LINUX)
+    base = [["home-1", 30], ["home-2", 30]]
+    swap = steps(("home-2", 0), ("home-1", 60))
+    assert ask(store, staging, action="set", system="linux", steps=swap,
+               base=base).type is MessageType.PLACEMENT_OK
+    for late in ({"action": "set", "steps": steps(("home-1", 0), ("home-2", 5))},
+                 {"action": "reset"}):
+        refused = ask(store, staging, system="linux", base=base, **late)
+        assert refused.body["error_code"] == "placement.changed"
+    was = {"level": "allow", "never": []}
+    assert ask(store, staging, action="agents", level="ask", base=was
+               ).type is MessageType.PLACEMENT_OK
+    late = ask(store, staging, action="agents", level="never", base=was)
+    assert late.body["error_code"] == "placement.changed"

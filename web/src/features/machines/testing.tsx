@@ -13,12 +13,12 @@ import { NodeSettingsButton } from "./NodeSettingsButton";
 
 export const machine = (more: Partial<Machine> = {}): Machine =>
   ({ name: "build-2", state: "available", slots: 2, free_slots: 2, capabilities: ["docker"], jobs: [], cores: 16,
-     version: "1.16.2", priority: "normal", settings_pending: false, ...more });
+     version: "1.16.2", settings_pending: false, ...more });
 export const view = (more: Partial<NodeSettings> = {}): NodeSettings => ({
   worker: "build-2", online: true, draining: false, version: "1.16.2", running: 0, applies: true,
-  current: { slots: 2, priority: "normal" }, pending: null, pending_since: null, error: null,
+  current: { slots: 2, dev: false }, pending: null, pending_since: null, error: null,
   suggested: { slots: 4, reason: "16 cores and 34.4 GB of memory, at about 4 cores and 6 GB a job" },
-  choices: { slots: { min: 1, max: 64 }, priority: ["preferred", "normal", "fallback"] }, editable: true, ...more,
+  choices: { slots: { min: 1, max: 64 } }, editable: true, ...more,
 });
 export { reply } from "../../lib/heldServer.testing";
 

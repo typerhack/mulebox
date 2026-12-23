@@ -1,0 +1,24 @@
+/* Where jobs go in the Settings window (features/placement/; docs/design-system/m27/placement.html,
+   option A, the owner's pick): a Docker mirrors list (mirrors.css) whose rows are nodes, with the
+   wait between two rows on the step below. */
+@layer components {
+  .ord-list > li[data-row] { align-items: start; padding: var(--space-1); }
+  .ord-list > li[data-row] > .mir-n { height: var(--spacing-ctl-s); line-height: var(--spacing-ctl-s); }
+  .ord-what { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+  .ord-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+  .ord-line > code { font-family: var(--font-mono); font-weight: var(--font-weight-medium); color: var(--text-1); overflow-wrap: anywhere; }
+  .ord-line > code.ord-chip { padding: 0 var(--space-1); border-radius: var(--radius-s); background: var(--surface-3); font-weight: var(--font-weight-normal); }
+  .mir-list.ord-list > li.ord-then { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--spacing-ctl);
+    padding: var(--space-1) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+  .ord-tick { width: var(--icon); height: var(--icon); accent-color: var(--accent); }
+  .ord-goes { border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
+  .ord-goes > li { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); padding: var(--space-1) var(--space-3); }
+  .ord-goes > li + li { border-top: 1px solid var(--border); }
+  .ord-goes code { font-family: var(--font-mono); font-weight: var(--font-weight-medium); }
+
+  @variant touch {
+    .ord-list > li[data-row] { padding: 0; }
+    .ord-list > li[data-row] > .mir-n { height: var(--spacing-ctl-touch); line-height: var(--spacing-ctl-touch); }
+    .ord-what { padding: var(--space-3) var(--space-1); }
+  }
+}

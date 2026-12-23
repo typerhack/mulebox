@@ -7,7 +7,7 @@ import { MODE_WORD, type GateBody } from "./gate";
 import { isDefault, levelsSet } from "./order";
 import { stateOf } from "./orderCategories";
 import { modeName } from "./orderMode";
-import { OFF, priorityLabel, rowOf, type Draft, type NodeSettings } from "./nodeSettings";
+import { OFF, rowOf, type Draft, type NodeSettings } from "./nodeSettings";
 import { sizeLabel } from "./storage";
 import type { Machine, Rules, RulesBody } from "./types";
 
@@ -31,15 +31,14 @@ export interface NodeRead { view: NodeSettings | null; draft: Draft }
 const offline = (machine: Machine) =>
   (machine.state === "offline" ? `offline, last seen ${ago(machine.last_seen, Date.now() / 1000)}` : null);
 
-// A node's line under Nodes: its slots and priority, as edited.
+// A node's line under Nodes: its slots, as edited.
 export function nodeWords(machine: Machine, read: NodeRead | undefined): string {
   const gone = offline(machine);
   if (gone) return gone;
   const view = read?.view;
   const draft = read?.draft ?? {};
   const slots = view ? rowOf(view, draft, "slots").yours ?? machine.slots : machine.slots;
-  const priority = view ? rowOf(view, draft, "priority").yours : machine.priority;
-  return `${plural(slots, "slot")}, ${priorityLabel(priority)}`;
+  return plural(slots, "slot");
 }
 
 // A node's line under Storage: the space it may use and whether it cleans up by itself.

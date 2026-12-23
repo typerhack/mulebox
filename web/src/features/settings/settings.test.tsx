@@ -93,7 +93,7 @@ describe("the list", () => {
     expect(within(list()).queryByRole("group", { name: "Nodes, its parts" })).toBeNull();
     expect(current()).toBe("Nodes");
     await reading();
-    await waitFor(() => expect(line(/^Nodes/).textContent).toContain("2 slots, Normal"));
+    await waitFor(() => expect(line(/^Nodes/).textContent).toContain("2 slots"));
   });
 });
 
