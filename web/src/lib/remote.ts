@@ -44,7 +44,7 @@ export const SOON_DAYS = 7;     // a device's trust ending within this is said w
 
 // The relay's host from its address: "wss://m.example.com" is "m.example.com".
 export const hostOf = (relay: string | null | undefined) =>
-  (relay ? relay.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "") : null);
+  (relay ? relay.replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "").replace(/:443$/, "") : null);
 
 // A moment as a row says it: the time alone today, else the day and time.
 export const when = (at: number, now: number) => {

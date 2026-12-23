@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.2 - 2026-12-23 - patch
+- The Remote access page names the relay without `:443`, which broke in two lines in its box (seen on the deployed dashboard)
+
 ## 1.175.1 - 2026-12-23 - patch
 - The history from 1.85.1 on rewritten, as two docs held a node's real name (the owner's decision): the same files but for that name; 63 release tags moved and signed again (docs/releasing.md says what it means for a clone and for build records)
 

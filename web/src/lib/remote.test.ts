@@ -30,6 +30,8 @@ describe("the route's links", () => {
 
   it("names the relay's host and away mode's time", () => {
     expect(hostOf("wss://m.example.com/relay")).toBe("m.example.com");
+    expect(hostOf("wss://m.example.com:443")).toBe("m.example.com");
+    expect(hostOf("wss://m.example.com:8443")).toBe("m.example.com:8443");
     expect(hostOf(null)).toBeNull();
     expect(noteOf(body({ away: { on: false } }), NOW)).toBe("LAN only");
     expect(noteOf(body({ away: { on: false }, far: { on: true } }), NOW)).toBe("Nodes in other places let in");
