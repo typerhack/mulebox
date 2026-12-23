@@ -2,8 +2,10 @@
 
 import io
 import tarfile
+import threading
 
 from mulebox.common.protocol import MessageType
+from mulebox.worker import files_out
 
 from .fakes import claim_body
 from .test_agent import agent, clock, executor, run_until  # noqa: F401
@@ -56,10 +58,19 @@ def test_nothing_found_sends_no_pack(agent, fake_link):
     assert job_id not in getattr(fake_link, "packs", {})
 
 
-def test_a_lost_link_sends_the_pack_once_it_is_back(agent, fake_link):
+def test_a_lost_link_sends_the_pack_once_it_is_back(agent, fake_link, monkeypatch):
+    # Packing waits for the test: on a busy machine it could start and end within one step, unseen.
+    pack, may_pack = files_out.pack, threading.Event()
+
+    def held(*args):
+        assert may_pack.wait(20)
+        return pack(*args)
+
+    monkeypatch.setattr(files_out, "pack", held)
     job_id = job(fake_link, SHOTS)
     run_until(agent, lambda: any(j.files_stage == "packing" for j in agent.finishing))
     fake_link.down = True
+    may_pack.set()
     for _ in range(5):
         agent.step()
     assert result(fake_link) is None  # the result waits for the files

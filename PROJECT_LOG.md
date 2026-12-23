@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.8 - 2026-12-23 - patch
+- Fixed a test that failed on a busy Mac in CI (a kept file's pack after a lost link): packing could start and end within one step of the worker's loop, unseen by the test. It now waits for the test; nothing in mulebox changed
+
 ## 1.175.7 - 2026-12-23 - patch
 - README rewritten for a visitor who does not know mulebox yet, after Astra's design: a banner of the site's mule in light and dark (site/hero.js), the problem first, four reasons, a new dashboard picture, then the quick start
 - For contributors: a contributing guide, a security policy, issue forms and a pull request template. An outside pull request leaves VERSION and PROJECT_LOG.md to whoever merges it
