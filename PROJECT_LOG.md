@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.10 - 2026-12-23 - patch
+- Rust dependencies: aws-lc-rs 1.20.0, rustls 0.23.49, tokio 1.54.2, zbus 6.7.0 and rcgen 0.14.12 (#21). rustls now offers a classical key share beside a hybrid one by default; mulebox's own connections still allow X25519MLKEM768 alone
+
 ## 1.175.9 - 2026-12-23 - patch
 - GitHub refuses a force push to `main` and its deletion, for everyone (the owner's decision); docs/releasing.md says how to pause that for a history rewrite
 
