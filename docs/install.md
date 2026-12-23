@@ -870,6 +870,14 @@ mulebox nodes agents never                  # jobs always go by the order
 mulebox nodes agents --never-pick office-1  # no agent picks this one
 ```
 
+An agent may also suggest a change to the order. It waits on the dashboard, under To answer, or for
+you at the terminal; one that sends more source away from home asks your 2FA code:
+
+```sh
+mulebox nodes suggest linux home-1 1m office-1 --why "shop waits behind home every morning"
+mulebox nodes approve linux             # or: mulebox nodes decline linux
+```
+
 ## Pairing a dev machine for remote access
 
 Remote access (docs/design.md, Remote access through a relay; roadmap M27) lets a dev machine use

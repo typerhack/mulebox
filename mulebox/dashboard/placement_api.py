@@ -8,7 +8,9 @@ docs/design-system/m27/placement.html): the order of nodes per system and what a
     POST /api/placement   one of these, with `code` when the owner gave one:
                           {"system", "steps": [{"node", "wait_s"}, ...] | null, "base": [[node,
                           wait_s], ...]}: null goes back to the order made without the owner;
-                          {"agents": {"level", "never": [...]}, "base": {"level", "never"}}
+                          {"agents": {"level", "never": [...]}, "base": {"level", "never"}};
+                          {"answer": "approve" | "decline", "system", "at"}: an agent's suggestion
+                          (coordinator/order_asks.py), as it was made `at`
 
 `base` is what the change was made from: the coordinator refuses it (409) when that changed since.
 A change that sends more source away from home takes the owner's 2FA code: with none given the
@@ -28,6 +30,7 @@ from aiohttp import web
 from mulebox.client.remote import CoordinatorError, request as message
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState, MessageType
+from mulebox.common.status import number
 from mulebox.coordinator import far_nodes, placement_api
 from mulebox.dashboard import cancel, controls, keys
 from mulebox.dashboard.remote_change import CODE
@@ -35,7 +38,8 @@ from mulebox.dashboard.remote_change import CODE
 _log = get_logger(__name__)
 WEEK_S = 7 * 86400.0
 SHAPE = ('send {"system", "steps": [{"node", "wait_s"}, ...] or null, "base"} or {"agents": '
-         '{"level", "never"}, "base"}, with "code": "123456" when asked for one\n')
+         '{"level", "never"}, "base"} or {"answer", "system", "at"}, with "code": "123456" when asked for '
+         'one\n')
 
 
 def week(conn: sqlite3.Connection, now: float) -> dict[str, dict[str, Any]]:
@@ -69,10 +73,15 @@ def wanted(said: Any) -> dict[str, Any]:
     step or a level may hold is the coordinator's to check."""
     if not isinstance(said, dict) or ("system" in said) == ("agents" in said):
         raise web.HTTPBadRequest(text=SHAPE)
+    if "answer" in said and (said["answer"] not in ("approve", "decline")
+                             or number(said.get("at")) is None or "steps" in said):
+        raise web.HTTPBadRequest(text=SHAPE)
     code = said.get("code")
     if code not in (None, "") and not (isinstance(code, str) and CODE.fullmatch(code)):
         raise web.HTTPBadRequest(text=SHAPE)
     out: dict[str, Any] = {"code": code} if code else {}
+    if "answer" in said and isinstance(said.get("system"), str):
+        return {**out, "action": said["answer"], "system": said["system"], "at": said["at"]}
     if "agents" in said:
         agents, base = said["agents"], said.get("base")
         if not isinstance(agents, dict) or not {"level", "never"} <= set(agents) \

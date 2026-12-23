@@ -54,6 +54,16 @@ def test_a_change_is_the_placement_request_with_its_base_and_code(lan):
     assert asked[0][1] == {"action": "agents", **now, "base": was}
 
 
+def test_an_answer_to_a_suggestion_names_the_one_seen(lan):
+    body = {"answer": "approve", "system": "linux", "at": 50.5}
+    status, _, asked = ask(lan, "/api/placement", {**body, "code": "123456"})
+    assert status == 200 and asked[0][1] == {"code": "123456", "action": "approve",
+                                             "system": "linux", "at": 50.5}
+    for bad in ({**body, "answer": "set"}, {"answer": "approve", "system": "linux"},
+                {**body, "steps": None, "base": BASE}, {**body, "system": 3}):
+        assert ask(lan, "/api/placement", bad)[0] == 400, bad
+
+
 def test_a_change_that_needs_the_code_says_so_and_changes_nothing(lan):
     fake = FakeCanceller(CoordinatorError("needs the code", "bad_request",
                                           error_code="placement.code_needed"))

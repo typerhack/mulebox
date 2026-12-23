@@ -5,10 +5,13 @@
                                        that can run it, and to the next one when those before it
                                        cannot start it within the wait written between them
     mulebox nodes order linux --reset                         back to the order made from priorities
+    mulebox nodes suggest linux home-1 1m office-1 --why "..."  a change an agent would make, for
+                                       the owner to answer (the Agents setting may apply it at once)
     mulebox nodes agents [allow|ask|never] [--never-pick a,b]  what an agent may pick for a job
     mulebox nodes pick <job> <node> [--only] --why "..."       a node for a job that waits
     mulebox nodes pick <job> --order                           back to the order
     mulebox nodes approve|decline <job or group>               the owner's answer, with `ask`
+    mulebox nodes approve|decline linux                        and to a suggested order
 
 A wait left out stays as it is (at first 30 seconds before a node at home, 5 minutes before one in
 another place). A change
@@ -26,7 +29,7 @@ from typing import Any
 from mulebox.client import actor, json_end, node_facts, node_where, owner_code
 from mulebox.client.commands import UsageError, connect, guarded
 from mulebox.client.remote import request
-from mulebox.common import systems
+from mulebox.common import pause_text, systems
 from mulebox.common.protocol import MessageType
 
 _WAIT = re.compile(r"(\d+)(s|m|h)")
@@ -47,6 +50,12 @@ def register(sub: argparse._SubParsersAction) -> None:
     order.add_argument("--json", action="store_true", help="stable keys for tools")
     owner_code.add(order, "a change that sends more source away from home")
     order.set_defaults(func=guarded(_order))
+    suggest = actions.add_parser("suggest", help="suggest a change to a system's order of nodes")
+    suggest.add_argument("system", choices=systems.SYSTEMS)
+    suggest.add_argument("steps", nargs="+", metavar="NODE [WAIT]", help="as in `mulebox nodes order`")
+    suggest.add_argument("--why", metavar="TEXT", required=True, help="why, in a sentence your user reads")
+    suggest.add_argument("--json", action="store_true", help="stable keys for tools")
+    suggest.set_defaults(func=guarded(_suggest))
     agents = actions.add_parser("agents", help="show or set which nodes an agent may pick")
     agents.add_argument("level", nargs="?", choices=("allow", "ask", "never"),
                         help="allow: with a reason; ask: once you agree; never")
@@ -64,8 +73,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     pick.set_defaults(func=guarded(_pick, notices=True))
     json_end.add(pick)
     for action in ("approve", "decline"):
-        answer = actions.add_parser(action, help=f"{action} the node an agent picked for a job")
-        answer.add_argument("job_id")
+        answer = actions.add_parser(action, help=f"{action} what an agent asks: a node for a job, or an order")
+        answer.add_argument("job_id", metavar="JOB|SYSTEM", help="the job, or linux or macos for its suggested order")
+        owner_code.add(answer, "an order that sends more source away from home")
         json_end.add(answer)
         answer.set_defaults(func=guarded(_answer, notices=True), action=action)
 
@@ -107,7 +117,23 @@ def render(body: dict[str, Any]) -> list[str]:
             if not step["online"]:
                 about.append("offline")
             out.append(f"  {n}. {step['node']}" + (f"  ({'; '.join(about)})" if about else ""))
+        if said_of := suggestion(body, system):
+            out.append(f"  {said_of}")
     return out or ["no node is known yet"]
+
+
+def suggestion(body: dict[str, Any], system: str) -> str | None:
+    """`suggested by Claude Code: home-1, 1m, office-1: "why"; waits for your user`."""
+    found = (body.get("suggested") or {}).get(system)
+    if not found:
+        return None
+    words = [w for n, s in enumerate(found["steps"])
+             for w in ([said(s["wait_s"])] if n else []) + [s["node"]]]
+    return (f"suggested by {pause_text.who(found)}: {' '.join(words)}: \"{found['why']}\"; "
+            + {"waiting": "waits for your user's answer", "approved": "approved, in force",
+               "applied": "applied at once, as your user lets agents", "declined": "declined",
+               "overtaken": "the order changed since, so it no longer counts"}.get(
+                   found["state"], found["state"]))
 
 
 def _order(args: argparse.Namespace) -> int:
@@ -130,6 +156,19 @@ def _order(args: argparse.Namespace) -> int:
     elif args.system:
         body = {**body, "systems": {k: v for k, v in body["systems"].items() if k == args.system}}
     print(json.dumps(body, indent=2, sort_keys=True) if args.json else "\n".join(render(body)))
+    return 0
+
+
+def _suggest(args: argparse.Namespace) -> int:
+    remote = connect()
+    if "order-suggest" not in (remote.call(request(MessageType.PLACEMENT, action="get")).body
+                               .get("features") or ()):
+        raise UsageError("the node's mulebox is too old to take a suggestion; `mulebox setup "
+                         "<node>` upgrades it")
+    body = remote.call(request(MessageType.PLACEMENT, action="suggest", system=args.system,
+                               steps=steps_of(args.steps), why=args.why, by=actor.who())).body
+    print(json.dumps(body, indent=2, sort_keys=True) if args.json
+          else suggestion(body, args.system))
     return 0
 
 
@@ -168,6 +207,16 @@ def _pick(args: argparse.Namespace) -> int:
 
 
 def _answer(args: argparse.Namespace) -> int:
+    if args.job_id in systems.SYSTEMS:
+        remote = connect(owner=True)
+
+        def send(**body: Any) -> dict[str, Any]:
+            return remote.call(request(MessageType.PLACEMENT, **body)).body
+        body = owner_code.send(args, lambda code: send(
+            action=args.action, system=args.job_id, by=actor.who(), **code), lambda: send(action="get"))
+        json_end.record(action=args.action, system=args.job_id)
+        print("\n".join(render(body)))
+        return 0
     return _told(args, args.action, {"by": actor.who()}, owner=True)
 
 

@@ -4,7 +4,7 @@
 // sends more source away from home asks the owner's code under its list. A system whose order the
 // owner has not set says how its jobs are shared, and a set one can go back to that.
 
-import { Apple, Terminal } from "lucide-react";
+import { Apple, Bot, Terminal } from "lucide-react";
 
 import { tokenStore } from "../../lib/api";
 import { plural } from "../../lib/format";
@@ -12,9 +12,11 @@ import { systemName } from "../../lib/placement";
 import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
 import { AGENTS, dropEdit, editOrder, editPicks, movedMeanwhile, picksOf, stepsOf, usePlacement } from "../../state/placementEdits";
+import { useOrderAsks } from "../../state/orderAnswers";
 import { Button } from "../../ui/Button";
 import { CodeAsk } from "./CodeAsk";
 import { NodeOrder } from "./NodeOrder";
+import { OrderAskRow } from "./OrderAskRow";
 import { PickLevel } from "./PickLevel";
 
 function Meanwhile({ which }: { which: string }) {
@@ -27,7 +29,7 @@ function Meanwhile({ which }: { which: string }) {
 }
 
 export function WherePane({ machines }: { machines: Machine[] }) {
-  const state = usePlacement();
+  const state = usePlacement(), asks = useOrderAsks();
   const can = Boolean(useStore(tokenStore)) && !state.busy;
   const { body, problem } = state;
   if (!body) return <p role={problem ? "alert" : "status"} className="text-ink-2">{problem ?? "Loading"}</p>;
@@ -48,6 +50,9 @@ export function WherePane({ machines }: { machines: Machine[] }) {
               <Icon aria-hidden className="size-icon text-ink-2" />{systemName(system)} jobs
               <small className="text-sm font-normal text-ink-2">{plural(steps.length, "node")}{steps.length > 1 ? ", tried from the top" : ""}</small>
             </h4>
+            {asks.filter((ask) => ask.system === system).map((ask) => (
+              <div key={ask.at} className="ord-ask"><Bot aria-hidden className="mt-hair size-icon flex-none text-warning" /><OrderAskRow ask={ask} inSettings /></div>
+            ))}
             {movedMeanwhile(state, system) && <Meanwhile which={system} />}
             {!reset && <NodeOrder system={system} steps={steps} machines={machines} can={can} onChange={(next) => editOrder(system, next)} />}
             {state.needs === system && <CodeAsk which={system} />}

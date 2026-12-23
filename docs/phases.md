@@ -544,9 +544,10 @@ from the skill alone.
       in Settings under Nodes, with the code asked in place, in place of a node's Priority; seen in
       a browser against the dev server's `where` scene at desktop and phone width. Second part
       (1.172.0): why a job went to its node on its card, waiting row and page, and an agent's waiting
-      pick answered under To answer; seen the same way. Open: the rest of step 5 (an agent's
-      suggestion, the lines board with far nodes in `/api/remote`, the skill and contract,
-      `--priority` gone) and step 6.
+      pick answered under To answer; seen the same way. Third (1.173.0): an agent's suggested order,
+      answered there, on the page or in the terminal. Open: the rest of
+      step 5 (the lines board with far nodes in `/api/remote`, the skill and contract, `--priority`
+      gone) and step 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

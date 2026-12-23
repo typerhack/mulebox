@@ -24,9 +24,27 @@ export function placementBody(names: string[]) {
   return { systems, agents, week: Object.keys(FAR).length ? WEEK : {}, features: [] };
 }
 
+// One suggestion that waits, for a shorter wait before the node in another place.
+let suggestedAt: number | null = Date.now() / 1000 - 900;
+export function orderAsks(names: string[]) {
+  if (!FAR["build-3"] || suggestedAt === null) return [];
+  const steps = stepsOf("linux", names).map(({ node, wait_s, far }) => ({ node, wait_s, far }));
+  return [{ system: "linux", now: steps, steps: steps.map((step) => (step.far ? { ...step, wait_s: 60 } : step)), at: suggestedAt, code: true,
+            by: { ...AGENT, from: "shop" }, why: "shop's gate waited over 4 minutes behind home's slots 14 times this week, and runs in 3 minutes on build-3" }];
+}
+
 export function placementChange(said: Record<string, unknown>, names: string[]): object | [number, string] {
   const code = String(said.code ?? ""), far = Object.keys(FAR).length > 0;
   if (code === "000000") return [409, "that code is not right; give the one your app shows now"];
+  if (said.answer) {
+    if (suggestedAt !== said.at) return [409, "no suggestion for linux jobs waits for an answer"];
+    if (said.answer === "approve") {
+      if (!code) return { code_needed: "sending more linux jobs to build-3 needs your user's 2FA code, as more source would leave home" };
+      order.linux = orderAsks(names)[0].steps.map(({ node, wait_s }) => ({ node, wait_s }));
+    }
+    suggestedAt = null;
+    return placementBody(names);
+  }
   if (said.agents) {
     const next = said.agents as typeof agents, levels = ["never", "ask", "allow"];
     const looser = levels.indexOf(next.level) > levels.indexOf(agents.level) || agents.never.some((name) => !next.never.includes(name));

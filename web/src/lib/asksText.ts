@@ -129,7 +129,8 @@ function nodeOrderEntry(change: Change): Entry {
   const { system, steps } = change.new as unknown as NodeOrder;
   const said = steps.map(([node, wait], n) => (n ? `${node} after ${waits(wait)}` : node)).join(", then ");
   const from = (change.by ?? "").replace(/^device /, "");
-  return { title: `${system === "macos" ? "macOS" : "Linux"} jobs go to ${said}.`, how: "Where jobs go.",
+  const idea = change.asked?.why ? ` Suggested by ${change.asked.by?.agent ?? "an agent"}: "${change.asked.why}".` : "";
+  return { title: `${system === "macos" ? "macOS" : "Linux"} jobs go to ${said}.`, how: `Where jobs go.${idea}`,
            confirm: !from ? "Nobody confirmed." : from === "owner" ? "Changed by the owner." : `Changed from ${from === "dashboard" ? "the dashboard" : from}.`,
            note: null, inForce: null };
 }

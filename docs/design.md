@@ -4920,7 +4920,7 @@ sets a system's order as it reads, `--reset` goes back.
   is refused from an agent (`node.pick_owner`);
   `never`, or a named node, is refused (`node.pick_refused`). A looser rule takes the 2FA code from a
   dev machine's key, and from anyone once there is a node in another place.
-- Suggesting a change to the order comes with the page (step 5).
+- Suggesting a change to the order came with the page (step 5, below).
 
 **Step 4, last part as built (1.170.0): what an agent sees, and why a job went there**
 - `mulebox nodes` is every node with its system, home or not, and free slots; `mulebox nodes for
@@ -4949,6 +4949,13 @@ dashboard/placement_api.py), the first part of Nodes in the Settings window once
   says only a pick; when the order would send it on is not said yet.
 - **An agent's pick that waits** is answered under To answer (dashboard/pick_answer.py). The answer
   carries the pick's own `at`, and the coordinator refuses it when another was made since.
+- **An agent's suggestion (1.173.0)** (coordinator/order_asks.py): `mulebox nodes suggest`, or the
+  `placement` request's `suggest`, with why. One per system is kept, the last made, with what became
+  of it, so the agent reads the answer with `mulebox nodes order`. The Agents setting decides whether
+  it waits or applies at once; one that sends more source away from home always waits, for the code.
+  Approving is the owner's `set` from the order it was made for: with that order changed since, it
+  no longer counts. The same change declined is refused for 7 days. A dev machine's key suggests and
+  never answers.
 - A node's Priority left the dashboard; the order made from it, with none set, stays until the setting
   goes.
 

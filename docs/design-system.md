@@ -322,6 +322,10 @@ Drawn in the specimen, in both themes:
   line in `--text-2`, the node in mono `--text-1`, led by `route` for the order, `bot` for an agent's
   choice, `user-round` for a person's, `lock` when no other node can run it. A pick that waits for the
   owner ends in "Answer it", which opens the notices.
+- An agent's suggested order (part 2 of the same mockup, Fable's; `features/placement/OrderAskRow.tsx`):
+  who and what in bold, the reason quoted, then Now and Suggested as two chains of mono chips with
+  the waits between, the changed one in bold. The same row under To answer and, boxed with `bot`, at
+  the top of its list in Where jobs go; the code is asked inside it.
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the

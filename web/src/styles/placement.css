@@ -10,6 +10,12 @@
   .ord-line > code.ord-chip { padding: 0 var(--space-1); border-radius: var(--radius-s); background: var(--surface-3); font-weight: var(--font-weight-normal); }
   .mir-list.ord-list > li.ord-then { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--spacing-ctl);
     padding: var(--space-1) var(--space-3); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+  /* An agent's suggested order: now and as suggested, each a chain of nodes with the waits between. */
+  .ord-ask { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+  .ord-ba { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-1) 0; font-size: var(--text-sm); color: var(--text-2); }
+  .ord-chain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+  .ord-chain > .ord-chip { padding: 0 var(--space-1); border-radius: var(--radius-s); background: var(--surface-3); font-family: var(--font-mono); color: var(--text-1); }
+  .ord-link { display: inline-flex; align-items: center; gap: var(--space-1); }
   .ord-tick { width: var(--icon); height: var(--icon); accent-color: var(--accent); }
   .ord-goes { border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
   .ord-goes > li { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); padding: var(--space-1) var(--space-3); }

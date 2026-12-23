@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.173.0 - 2026-12-23 - minor
+- An agent may suggest a change to the order of nodes (M27.11, step 5; coordinator/order_asks.py): `mulebox nodes suggest linux home-1 1m office-1 --why "..."`, one waiting suggestion per system, its answer read with `mulebox nodes order`
+- The owner answers under To answer in the notices, at the top of Where jobs go, or with `mulebox nodes approve|decline linux`; the order now and as suggested side by side. Where the Agents setting lets agents, it applies at once, never one that sends more source away from home: that asks the code in place
+- An answer is only for the suggestion that was seen, for the order it was made from; one declined is not taken again for a week. A dev machine's key may suggest, never answer; the settings history says whose idea a change was
+
 ## 1.172.0 - 2026-12-23 - minor
 - A job on the dashboard says where it goes and why (M27.11, step 5; web/src/lib/where.ts): why its node took it, or who chose the node, in one line on its card, its waiting row and its page
 - An agent's pick that waits for the owner is under To answer in the notices, one for a sharded job, with Approve and Decline: `POST /api/jobs/{id}/node` (dashboard/pick_answer.py)

@@ -16,7 +16,8 @@ export type How = "owner" | "approved" | "approved_other" | "declined" | "allowe
 export interface AskedFor { value: string; reason: string | null; project: string | null; job_id: string | null; client: string | null; asked_at: number }
 export interface Change {
   id: string; node: string | null; setting: string; old: string | null; new: string | null; how: How;
-  asked: { value: string | null; note: string | null; asks: AskedFor[] } | null;
+  // `why` and `by`: an agent's suggested order of nodes (coordinator/order_asks.py)
+  asked: { value: string | null; note: string | null; asks: AskedFor[]; why?: string; by?: { agent?: string } } | null;
   by: string | null; at: number; in_force_at: number | null; undo_of: string | null; undoable: boolean;
 }
 export type AgentsOption = "ask" | "allow";

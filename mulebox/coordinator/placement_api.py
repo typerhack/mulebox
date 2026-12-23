@@ -3,7 +3,9 @@
 `action`: `get`; `set` with `system` and `steps` (`[{"node": ..., "wait_s": ...}]`, from the top; the
 first one's wait counts for nothing, one left out stays as it is); `reset` with `system`, back to the order made from the
 priorities; `agents` with `level` and `never`, what an agent may pick for a job (picks.py);
-`measure`, every node against one job (node_measure.py). A `set`, `reset` or `agents` may give the
+`measure`, every node against one job (node_measure.py); `suggest`, a change an agent would make
+(`system`, `steps`, `why`, `by`), and the owner's `approve` or `decline` of it (`system`, and the
+suggestion's `at`; order_asks.py). A `set`, `reset` or `agents` may give the
 `base` it was made from (`[[node, wait_s], ...]`, or `{"level", "never"}`): it is refused when that
 changed since (`placement.changed`), so the page never overwrites a change unseen. A
 change that sends more source away from home takes the owner's 2FA code from anyone
@@ -14,18 +16,22 @@ change is kept in the settings history with where it came from.
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from typing import Any
 
 from mulebox.common import systems
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import code_check, far_nodes, node_measure, picks, placement, setting_changes, workers
+from mulebox.coordinator import (code_check, far_nodes, node_measure, order_asks, pause_notes, picks,
+                                 placement, setting_asks, setting_changes, workers)
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
+from mulebox.coordinator.order_asks import plain
 from mulebox.coordinator.placement import Order
 from mulebox.coordinator.principal import STEER_FEATURE, code_asker, dev_key, origin
 
 SETTING = "node_order"
+ACTIONS = ("get", "set", "reset", "agents", "suggest", "approve", "decline")
 
 
 def view(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
@@ -35,7 +41,8 @@ def view(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     return {"systems": {system: {"chosen": order.chosen, "steps": [
         {"node": s.worker, "far": s.far, "wait_s": s.wait_s, "online": online[s.worker],
          **({"projects": sorted(far[s.worker])} if s.far else {})} for s in order.steps]}
-        for system, order in found.items() if order.steps}, "agents": picks.level(conn), "features": [STEER_FEATURE]}
+        for system, order in found.items() if order.steps}, "agents": picks.level(conn),
+        "suggested": order_asks.shown(conn, found), "features": [STEER_FEATURE, "order-suggest"]}
 
 
 def _steps(body: dict[str, Any], old: Order) -> placement.Kept:
@@ -63,10 +70,6 @@ def _steps(body: dict[str, Any], old: Order) -> placement.Kept:
     return out
 
 
-def _plain(order: Order) -> list[list[Any]]:
-    return [[s.worker, s.wait_s] for s in order.steps]
-
-
 def _unchanged(req: Request, now: Any) -> None:
     if "base" in req.body and req.body["base"] != now:
         raise BadRequest("this was changed meanwhile; look at it and ask again",
@@ -79,7 +82,7 @@ def _asked(conn: sqlite3.Connection, action: str, body: dict[str, Any]
     system = body["system"]
     rows, far = workers.listing(conn), frozenset(far_nodes.allowed(conn))
     old = placement.resolve(system, rows, far, placement.saved(conn, system))
-    kept = _steps(body, old) if action == "set" else None
+    kept = _steps(body, old) if action in ("set", "suggest") else None
     return old, placement.resolve(system, rows, far, kept), kept
 
 
@@ -90,23 +93,68 @@ def handle(req: Request) -> Message:
             found = node_measure.measure(conn, node_measure.job_of(conn, req), req.now,
                                          req.cluster_slots)
             return req.reply(MessageType.PLACEMENT_OK, {**view(conn, req.now), **found})
-    if action not in ("get", "set", "reset", "agents"):
-        raise BadRequest("field 'action' must be one of get, set, reset, agents, measure")
+    if action not in ACTIONS:
+        raise BadRequest(f"field 'action' must be one of {', '.join(ACTIONS)}, measure")
     if action == "agents":
         _agents(req)
+    elif action == "suggest":
+        _suggest(req)
+    elif action in ("approve", "decline"):
+        _answer(req, action)
     elif action != "get":
         _change(req, action)
     with req.store.read() as conn:
         return req.reply(MessageType.PLACEMENT_OK, view(conn, req.now))
 
 
-def _change(req: Request, action: str) -> None:
+def _system(req: Request) -> str:
     system = v.text(req.body, "system")
     if system not in systems.SYSTEMS:
         raise BadRequest(f"field 'system' must be one of {', '.join(systems.SYSTEMS)}")
+    return system
+
+
+def _suggest(req: Request) -> None:
+    system = _system(req)
+    with req.store.write() as conn:
+        old, new, _ = _asked(conn, "suggest", req.body)
+        _unchanged(req, plain(old))
+        found = order_asks.keep(conn, old, new, req.body, origin(req.caller), req.now)
+        at_once = setting_asks.option(conn) == "allow" and not placement.loosens(old, new)
+    if at_once:
+        _apply(req, system, found, order_asks.APPLIED)
+
+
+def _answer(req: Request, action: str) -> None:
+    system = _system(req)
+    if pause_notes.clean_by(req.body.get("by")).get("agent"):
+        raise BadRequest("the owner answers an agent's suggestion, not an agent",
+                         error_code="node.pick_owner")
+    at = v.number(req.body, "at", None)
+    with req.store.write() as conn:
+        order = placement.orders(conn, workers.listing(conn), frozenset(far_nodes.allowed(conn)))[system]
+        found = order_asks.to_answer(conn, system, order, at)
+        if action == "decline":
+            order_asks.answered(conn, found, order_asks.DECLINED, req.now)
+    if action == "approve":
+        _apply(req, system, found, order_asks.APPROVED)
+
+
+def _apply(req: Request, system: str, found: dict[str, Any], state: str) -> None:
+    """The suggested order in force, as a `set` made from the order it was suggested for."""
+    steps = [{"node": node, "wait_s": wait} for node, wait in found["steps"]]
+    body = {"system": system, "steps": steps, "base": found["base"], "code": req.body.get("code")}
+    _change(replace(req, msg=replace(req.msg, body=body)), "set", found)
+    with req.store.write() as conn:
+        if (now := order_asks.read(conn, system)) and now["at"] == found["at"]:
+            order_asks.answered(conn, found, state, req.now)
+
+
+def _change(req: Request, action: str, suggested: dict[str, Any] | None = None) -> None:
+    system = _system(req)
     with req.store.read() as conn:
         old, new, _ = _asked(conn, action, req.body)
-    _unchanged(req, _plain(old))
+    _unchanged(req, plain(old))
     confirmed = placement.loosens(old, new)
     if confirmed:
         what = (f"sending more {system} jobs to {', '.join(confirmed)}: "
@@ -114,16 +162,18 @@ def _change(req: Request, action: str) -> None:
         _confirm(req, what)
     with req.store.write() as conn:
         old, new, kept = _asked(conn, action, req.body)  # as it is now, not before the code
-        _unchanged(req, _plain(old))
+        _unchanged(req, plain(old))
         if set(placement.loosens(old, new)) - set(confirmed):
             raise BadRequest("the order was changed meanwhile; look at it and ask again",
                              error_code="placement.changed")
         placement.save(conn, system, kept, str(req.caller), req.now)
-        if (_plain(old), old.chosen) != (_plain(new), new.chosen):
+        if (plain(old), old.chosen) != (plain(new), new.chosen):
             setting_changes.record(conn, node=None, setting=SETTING, how="placement", at=req.now,
-                                   old={"system": system, "steps": _plain(old)},
-                                   new={"system": system, "steps": _plain(new)},
-                                   by=origin(req.caller))
+                                   old={"system": system, "steps": plain(old)},
+                                   new={"system": system, "steps": plain(new)},
+                                   by=origin(req.caller), asked=suggested and {
+                                       "value": None, "note": None, "asks": [],
+                                       "why": suggested["why"], "by": suggested["by"]})
 
 
 def _confirm(req: Request, what: str) -> None:

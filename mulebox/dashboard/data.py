@@ -21,7 +21,8 @@ from mulebox.common.redact import Redactor
 from mulebox.common.slices_feature import reach_fields as boost_reach
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, job_places, line,
-                                 line_rules, node_hold, node_settings, progress, queue, quick_lane, quick_place, setting_asks,
+                                 line_rules, node_hold, node_settings, order_asks, progress, queue,
+                                 quick_lane, quick_place, setting_asks,
                                  stats, stats_api, steps, storage, upgrade_usual, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
@@ -162,6 +163,7 @@ class DashboardData:
                                       quick_lane.places(conn), line_rules.read(conn).place())
             panel["notices"] = notices.notices(get_version(), found, clients.recent(conn, now), now)
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)
+            panel["order_asks"] = order_asks.live(conn)  # suggested orders of nodes (M27.11)
         panel["route"] = self._route() if self._route else None  # M27.10
         return panel, found
 

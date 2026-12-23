@@ -75,12 +75,14 @@ _ACTIONS = {
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
     (LAN_DEVICE_ROLE, MessageType.NODE_PICK): frozenset({"pick", "order"}),  # not answer one
+    (LAN_DEVICE_ROLE, MessageType.PLACEMENT): frozenset({  # suggest, not answer
+        "get", "set", "reset", "agents", "measure", "suggest"}),
     (WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),  # its cleanup order (M33.4)
     (FAR_WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
 }
-_DEFAULT_ACTION = {MessageType.ASKS: "read"}
+_DEFAULT_ACTION = {MessageType.ASKS: "read", MessageType.PLACEMENT: "get"}
 _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,
                   LAN_DEVICE_ROLE: LAN_DEVICE_MESSAGES, FAR_WORKER_ROLE: FAR_WORKER_MESSAGES}
 # What a lan device reads of a node's settings: the node's name only, no change.

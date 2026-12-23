@@ -44,9 +44,9 @@ it does not help. An error with no code:
 | `node.refused` | 4 | the node refused the request | read the message; if it is not clear, tell your user | you, then the user |
 | `node.too_old` | 4 | the node's mulebox is too old for what was asked | `mulebox setup <host>` upgrades it to this dev machine's mulebox | you |
 | `node.internal` | 4 | the node failed on the request | run it again once; if it fails again, `mulebox feedback guide` | you |
-| `node.why_needed` | 4 | an agent picked a node for a job and did not say why | add --why "<why this node>", or leave the node to the order of nodes | you |
+| `node.why_needed` | 4 | an agent picked a node, or suggested an order of nodes, and did not say why | add --why "<why>", or leave it to the order of nodes | you |
 | `node.pick_refused` | 4 | your user lets no agent pick a node, or not this one | send the job without --on or --prefer; tell your user if it matters | you, then the user |
-| `node.pick_owner` | 4 | an agent answered a pick that waits for your user | tell your user the job, the node and why; they run `mulebox nodes approve <job>` at their terminal | you, then the user |
+| `node.pick_owner` | 4 | an agent answered a pick or a suggested order that waits for your user | tell your user what and why; they answer on the dashboard, or run `mulebox nodes approve <job or system>` at their terminal | you, then the user |
 | `node.unknown` | 4 | no node has that name | `mulebox machine list` names the nodes | you |
 | `node.config` | 2 | this node's node.toml is missing or not valid | correct the key the message names in node.toml; `mulebox setup <host>` from a dev machine writes it | you |
 | `node.store` | 2 | the coordinator's store could not be opened | `mulebox service status` on the node; `mulebox setup <host>` from a dev machine on the newest mulebox installs or upgrades it | you |
