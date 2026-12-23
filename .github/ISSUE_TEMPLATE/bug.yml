@@ -1,0 +1,43 @@
+name: Bug report
+description: Something does not work as the docs say
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Issues are public. Take out real addresses, host names, user names, tokens and private
+        project names first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands you ran, in order, and the part of .mulebox.yml that matters.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The error with its code and "fix:" line. `mulebox doctor` often helps too.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `mulebox --version`
+    validations:
+      required: true
+  - type: input
+    id: systems
+    attributes:
+      label: Dev machine and node
+      placeholder: macOS 15 to Ubuntu 24.04
+    validations:
+      required: true

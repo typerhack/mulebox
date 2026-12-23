@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/typerhack/mulebox/security/advisories/new
+    about: Report it in private, not as an issue.
+  - name: Troubleshooting
+    url: https://typerhack.github.io/mulebox/troubleshooting.html
+    about: Known problems, how to confirm them and how to fix them.

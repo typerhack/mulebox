@@ -57,6 +57,9 @@ def settings(*cats: str, then: str = "") -> str:
 JOBS = ("[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
         "?.scrollIntoView(); window.scrollBy(0, -60)")  # the Jobs box at the top
 SHOTS = [
+    # The README's: two busy nodes with agents' jobs and a CI run, no warning first.
+    Shot("readme-dark", "#/", height=940, env={**CLEAN, "MULEBOX_MOCK_SCENE": "split"}),
+    Shot("readme-light", "#/", "light", height=940, env={**CLEAN, "MULEBOX_MOCK_SCENE": "split"}),
     Shot("queue-dark", "#/", height=1500, env=CLEAN),
     Shot("queue-light", "#/", "light", height=1500, env=CLEAN),
     Shot("job-dark", "job:running-agent", height=1120, env=CLEAN),

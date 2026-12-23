@@ -55,7 +55,7 @@ const parcel = `<path fill="var(--surface-2)" d="M-32 0 0-16 32 0V32L0 48-32 32Z
   <path fill="var(--accent)" d="M-21 5.5 11-10.5 21-5.5-11 10.5V42.5L-21 37.5Z"/>
   <path d="M-21 5.5l10 5"/>`;
 
-const mule = cargo => `
+export const mule = cargo => `
   <g fill="var(--surface-3)">
     <path d="M231 125l10 22-7 32 14 1-1-7 7-26-4-21M288 133l-6 29 22 28 10-5-20-27 11-27"/>
     <path d="M221 108Q199 95 190 120T170 140Q197 154 201 127T224 118Z" fill="var(--text-1)"/>

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.7 - 2026-12-23 - patch
+- README rewritten for a visitor who does not know mulebox yet, after Astra's design: a banner of the site's mule in light and dark (site/hero.js), the problem first, four reasons, a new dashboard picture, then the quick start
+- For contributors: a contributing guide, a security policy, issue forms and a pull request template. An outside pull request leaves VERSION and PROJECT_LOG.md to whoever merges it
+- PyPI: keywords, the new description, and links to the website, from the next release on
+- The dashboard's queue pictures retaken, as they were of 1.110.1
+
 ## 1.175.6 - 2026-12-23 - patch
 - Roadmap: M27.11 done, its drill passed through the real relay (docs/phases-done.md)
 

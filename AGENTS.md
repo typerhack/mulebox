@@ -14,7 +14,9 @@ product work, not a personal script.
    Every change bumps the version exactly once, in the same commit. One version for everything:
    the Python package and every Rust binary carry the number in VERSION (lockstep), never one
    of their own. Parts of different versions work together through the versions of what they
-   say to each other (Rust, below), not through this number.
+   say to each other (Rust, below), not through this number. An outside contributor's pull request
+   leaves VERSION and PROJECT_LOG.md alone; whoever merges it adds both
+   ([contributing](.github/CONTRIBUTING.md)).
 3. **Project log.** Every change gets an entry in [PROJECT_LOG.md](PROJECT_LOG.md) (newest
    first, format at the top of that file) in the same commit as the change and the bump.
    No change without a log entry.

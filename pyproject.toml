@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mulebox"
 dynamic = ["version"]
-description = "Send AI coding agents' builds and tests to Linux machines on your network, through one queue"
+description = "Self-hosted build and test queue for AI coding agents (Claude Code, Codex, Cursor) and GitHub Actions, on your own Linux machines and Macs"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -16,6 +16,10 @@ dependencies = [
     "aiohttp==3.14.5",  # dashboard (M2)
 ]
 
+keywords = [
+    "ai-agents", "build-server", "ci", "claude-code", "codex", "coding-agents", "cursor",
+    "github-actions", "job-queue", "remote-build", "self-hosted", "test-runner",
+]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
@@ -29,8 +33,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/typerhack/mulebox"
-Documentation = "https://github.com/typerhack/mulebox/tree/main/docs"
+Homepage = "https://typerhack.github.io/mulebox/"
+Documentation = "https://typerhack.github.io/mulebox/overview.html"
+Source = "https://github.com/typerhack/mulebox"
 Issues = "https://github.com/typerhack/mulebox/issues"
 Changelog = "https://github.com/typerhack/mulebox/blob/main/PROJECT_LOG.md"
 

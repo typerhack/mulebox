@@ -33,6 +33,9 @@ npm run build --prefix site
 python3 -m http.server 8000 --directory site/dist
 ```
 
+The README's banner, `docs/images/hero-light.svg` and `hero-dark.svg`, is the site's own artwork:
+after a change to that or to the design tokens, run `npm run hero --prefix site`.
+
 Open [the local preview](http://localhost:8000/). Rebuild after edits. The build checks local
 links and section IDs. It uses relative URLs so the same output works under a project path.
 

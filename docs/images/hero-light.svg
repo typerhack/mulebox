@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 290" role="img"
+aria-label="A mule carries a parcel from a dev machine running mulebox check to a node"
+font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15"
+fill="none" stroke="#141b22" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<g id="lid-mark" stroke="none" fill="#0b7268"><path fill-rule="evenodd" d="
+M2 31 Q2 22 8 17 L3 18 Q5 13 10 12
+Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11
+Q23 12 24 16 L30 22 C34 27 28 33 23 30
+L15 26 L12 31 Z
+M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0
+M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0" /></g>
+<g id="node">
+<path fill="#f0f2f5" d="M-100 0v35L0 85l100-50V0Z"/>
+<path fill="#e2e6eb" d="M0 50v35l100-50V0Z"/>
+<path fill="#ffffff" d="M-100 0 0-50 100 0 0 50Z"/>
+<g transform="matrix(1 .5 0 1 -100 0)">
+<rect x="9" y="10" width="47" height="15" rx="2" fill="#141b22"/>
+<path stroke="#ffffff" d="M15 15h24m-24 5h17"/>
+<circle cx="72" cy="18" r="3" fill="#0b7268" stroke="none"/>
+<circle cx="86" cy="18" r="4" fill="#ffffff"/>
+</g>
+<g transform="matrix(1 -.5 0 1 0 50)">
+<path d="M12 10v15"/><path d="M16 10v15"/><path d="M20 10v15"/><path d="M24 10v15"/><path d="M28 10v15"/><path d="M32 10v15"/><path d="M36 10v15"/><path d="M40 10v15"/><path d="M44 10v15"/><path d="M48 10v15"/><path d="M52 10v15"/><path d="M56 10v15"/><path d="M60 10v15"/><path d="M64 10v15"/><path d="M68 10v15"/>
+<rect x="80" y="13" width="10" height="10" fill="#141b22"/>
+</g>
+</g>
+<g id="dev-laptop">
+<path d="M38 260v9l114 57 180-90v-9" fill="#e2e6eb"/>
+<path d="M152 317v9m110-63 16-8m5-2 6-3" />
+<path d="M38 260 218 170 332 227 152 317Z" fill="#f0f2f5"/>
+<g transform="matrix(1 -.5 .86 .43 61 257)">
+<g stroke="none" fill="#141b22"><g transform="translate(0 0)">
+<rect x="0" width="9" height="9" rx="1"/><rect x="12" width="9" height="9" rx="1"/><rect x="24" width="9" height="9" rx="1"/><rect x="36" width="9" height="9" rx="1"/><rect x="48" width="9" height="9" rx="1"/><rect x="60" width="9" height="9" rx="1"/><rect x="72" width="9" height="9" rx="1"/><rect x="84" width="9" height="9" rx="1"/><rect x="96" width="9" height="9" rx="1"/><rect x="108" width="9" height="9" rx="1"/><rect x="120" width="9" height="9" rx="1"/><rect x="132" width="9" height="9" rx="1"/><rect x="144" width="9" height="9" rx="1"/>
+</g><g transform="translate(0 13)">
+<rect x="0" width="9" height="9" rx="1"/><rect x="12" width="9" height="9" rx="1"/><rect x="24" width="9" height="9" rx="1"/><rect x="36" width="9" height="9" rx="1"/><rect x="48" width="9" height="9" rx="1"/><rect x="60" width="9" height="9" rx="1"/><rect x="72" width="9" height="9" rx="1"/><rect x="84" width="9" height="9" rx="1"/><rect x="96" width="9" height="9" rx="1"/><rect x="108" width="9" height="9" rx="1"/><rect x="120" width="9" height="9" rx="1"/><rect x="132" width="9" height="9" rx="1"/><rect x="144" width="9" height="9" rx="1"/>
+</g><g transform="translate(0 26)">
+<rect x="0" width="9" height="9" rx="1"/><rect x="12" width="9" height="9" rx="1"/><rect x="24" width="9" height="9" rx="1"/><rect x="36" width="9" height="9" rx="1"/><rect x="48" width="9" height="9" rx="1"/><rect x="60" width="9" height="9" rx="1"/><rect x="72" width="9" height="9" rx="1"/><rect x="84" width="9" height="9" rx="1"/><rect x="96" width="9" height="9" rx="1"/><rect x="108" width="9" height="9" rx="1"/><rect x="120" width="9" height="9" rx="1"/><rect x="132" width="9" height="9" rx="1"/><rect x="144" width="9" height="9" rx="1"/>
+</g><g transform="translate(0 39)">
+<rect x="0" width="9" height="9" rx="1"/><rect x="12" width="9" height="9" rx="1"/><rect x="24" width="9" height="9" rx="1"/><rect x="36" width="9" height="9" rx="1"/><rect x="48" width="9" height="9" rx="1"/><rect x="60" width="9" height="9" rx="1"/><rect x="72" width="9" height="9" rx="1"/><rect x="84" width="9" height="9" rx="1"/><rect x="96" width="9" height="9" rx="1"/><rect x="108" width="9" height="9" rx="1"/><rect x="120" width="9" height="9" rx="1"/><rect x="132" width="9" height="9" rx="1"/><rect x="144" width="9" height="9" rx="1"/>
+</g><g transform="translate(0 52)">
+<rect x="0" width="9" height="9" rx="1"/><rect x="12" width="9" height="9" rx="1"/><rect x="24" width="9" height="9" rx="1"/><rect x="36" width="69" height="9" rx="1"/><rect x="108" width="9" height="9" rx="1"/><rect x="120" width="9" height="9" rx="1"/><rect x="132" width="9" height="9" rx="1"/><rect x="144" width="9" height="9" rx="1"/>
+</g></g>
+<rect x="49" y="70" width="58" height="34" rx="3" fill="#e2e6eb"/>
+</g>
+<path d="M38 260 18 142 198 52l5 3 20 118-180 90Z" fill="#e2e6eb"/>
+<g transform="matrix(1 -.5 .17 1 23 145)">
+<rect width="180" height="118" rx="4" fill="#141b22"/>
+<rect x="6" y="6" width="168" height="106" rx="2" stroke="none" fill="#f3f5f7"/>
+<g stroke="none" fill="#46525e">
+<circle cx="16" cy="15" r="2"/><circle cx="23" cy="15" r="2"/><circle cx="30" cy="15" r="2"/>
+</g>
+<path d="M16 65h102m-102 9h70" stroke="#76838f" stroke-width="3"/>
+<path d="M16 92h146" stroke="#e2e6eb" stroke-width="6"/>
+<path d="M16 92h110" stroke="#0b7268" stroke-width="6"/>
+</g>
+</g>
+<pattern id="dots" width="24" height="12" patternUnits="userSpaceOnUse">
+<path stroke="#76838f" stroke-linecap="round" d="M6 3h0m12 6h0"/>
+</pattern>
+<radialGradient id="fade"><stop offset=".65" stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+<mask id="edge"><rect width="100%" height="100%" fill="url(#fade)"/></mask>
+</defs>
+<rect width="100%" height="100%" mask="url(#edge)" fill="url(#dots)" stroke="none"/>
+<path fill="#d5dbe2" stroke="none" d="M96 226 246 151 344 200 194 275ZM866 214 986 154 1106 214 986 274Z"/>
+<path stroke="#0b7268" stroke-width="3" stroke-dasharray="5 8"
+d="M322 211 372 236 452 196 522 231 602 191 692 236 772 196 822 221 882 191"/>
+<g transform="translate(66 4) scale(.8)" stroke-width="2.2">
+<use href="#dev-laptop"/>
+<text transform="matrix(1 -.5 .17 1 23 145)" x="15" y="36"
+stroke="none" fill="#141b22">$ mulebox check</text>
+</g>
+<g stroke-width="1.9" transform="translate(986 82) scale(.95)">
+<use href="#node" y="84"/><use href="#node" y="42"/><use href="#node"/>
+<use href="#lid-mark" transform="matrix(1 .5 -1 .5 0 -24) scale(1.5)"/>
+</g>
+<g stroke-width="2" transform="translate(262 -12) scale(1.32)">
+<path fill="#d5dbe2" stroke="none" d="M167 181 238 146 349 172 272 210Z"/>
+<g fill="#e2e6eb">
+<path d="M231 125l10 22-7 32 14 1-1-7 7-26-4-21M288 133l-6 29 22 28 10-5-20-27 11-27"/>
+<path d="M221 108Q199 95 190 120T170 140Q197 154 201 127T224 118Z" fill="#141b22"/>
+</g>
+<path fill="#141b22" d="M280 106l10-9-5-3 11-5-5-4 11-4-5-4 19-7 15 17-32 35Z"/>
+<path fill="#f0f2f5" d="M315 78Q296 86 286 103L240 99Q201 95 215 138L209 151 181 168
+188 178 222 160 237 139Q256 154 278 149L271 177 271 198H285L284 178 295 149Q308 144 311 128L328 99Z"/>
+<path fill="#141b22" d="M190 162l7 12-13 7-5-12ZM271 191h14l5 9h-20ZM235 172l12 1 5 8h-19ZM298 183l9-7 11 8-13 7Z"/>
+<path fill="#0b7268" d="M225 104l56 5-4 30-56-6Z"/>
+<g transform="translate(249 79) rotate(7)">
+<path fill="#f0f2f5" d="M-32 0 0-16 32 0V32L0 48-32 32Z"/>
+<path fill="#ffffff" d="M-32 0 0-16 32 0 0 16Z"/>
+<path fill="#e2e6eb" d="M0 16 32 0V32L0 48Z"/>
+<path fill="#0b7268" d="M-21 5.5 11-10.5 21-5.5-11 10.5V42.5L-21 37.5Z"/>
+<path d="M-21 5.5l10 5"/>
+</g>
+<path fill="#f0f2f5" d="M321 78Q300 61 303 27Q320 31 329 66Q334 34 352 23Q354 54 336 78Z"/>
+<path stroke="#0b7268" stroke-width="4" d="M311 41l10 24m23-27-10 27"/>
+<path fill="#f0f2f5" d="M308 91Q302 71 323 69Q340 65 347 86L365 102Q374 121 355 126L319 111Q308 107 308 91Z"/>
+<path fill="#141b22" d="M309 81l-8-14 12 4-2-9 19 8-11 4 2 6Z"/>
+<path fill="#ffffff" d="M338 119Q334 102 355 93L369 103Q383 123 359 127Z"/>
+<path stroke-width="3" d="M322 91q4-8 10-2m29 18 2 2"/>
+<path d="M344 117q8 4 12-3"/>
+</g>
+</svg>
