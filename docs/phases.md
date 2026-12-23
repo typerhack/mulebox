@@ -546,8 +546,8 @@ from the skill alone.
       (1.172.0): why a job went to its node on its card, waiting row and page, and an agent's waiting
       pick answered under To answer; seen the same way. Third (1.173.0): an agent's suggested order,
       answered there, on the page or in the terminal. Fourth
-      (1.174.0): the lines board. Open: the rest of step 5 (the skill and contract, `--priority` gone)
-      and step 6.
+      (1.174.0): the lines board. Fifth (1.175.0): the skill, contract 54, and
+      `--priority` gone. Step 5 is built; open: step 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

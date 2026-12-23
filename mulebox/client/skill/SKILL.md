@@ -87,7 +87,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 53. Keep it current, in every session, before
+This skill was written for contract schema 54. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -191,8 +191,9 @@ full slots); docs/agents.md, CI asks the node, has the jobs to propose.
   (each with `kind`, `text` and the coordinator's `data`, such as a result from while you were
   away) and the job's result
   (`outcome`, `exit_code`, `tests`, `files`, `summary`). An error is the error object alone.
-- `mulebox check --on <node>` sends a job to that node alone, such as a node the user is setting
-  up (a node in dev mode takes only these). Use it only when the user asks for that node.
+- With several nodes, a job goes by the user's order of nodes, and that is right for almost every
+  job: pick a node only for a reason you can name. See "Which node a job runs on" below. A node in
+  dev mode takes only jobs sent with `--on <node>`: use that when the user asks for it.
 - A project runs on the system it was set up for (`os:` in `.mulebox.yml`, `any` for none), so a
   Linux project's job never goes to a Mac node. Change it only with the user.
 - A GitHub run on a mulebox runner waits for its slot after GitHub's clock started: its `status`
@@ -382,12 +383,41 @@ Steering jobs:
   ahead has no usual length yet. When the start is 15 minutes or more away, or not known, and
   neither the user nor whoever gave you the task already said to wait, tell the user and give them its `choices` (`faster:` lines), with the start each would give as the
   latest `status` says (the line moves: a start read a minute ago may be stale): boosted, it
-  would start sooner (ask first, as above); another node free now (`--on <node>`, only if they
+  would start sooner (ask first, as above); another node free now (`--prefer <node> --why "..."`, only if they
   agree); for a GitHub run, GitHub's own runners by the workflow's `runs-on`. Never pick one yourself. `likely_cancelled` on a GitHub
   run means GitHub's time limit ends before the run would: say so and propose the fix above.
 - These rules bind you because you follow this skill. The dashboard is the user's and has no
   sign-in: never steer jobs or change the order rules through it, by browser or by its API.
   Every steering is kept with where it came from (`steered` in `mulebox status`).
+
+## Which node a job runs on
+
+With one node there is nothing to choose. With several, `mulebox nodes order` shows the user's
+order for each system: a job goes to the first node that can run it, and on to the next when that
+one cannot start it within the wait written between them. A node in another place gets the
+project's source code through the relay, and runs only projects the user allowed there.
+
+- `mulebox nodes for <job>` (or a waiting job's id; `--json`) measures every node against the job:
+  can it run there, about when, is the branch's folder there, which one the order gives it. Read
+  it before you pick; `mulebox nodes` lists the nodes. The `nodes` commands answer at home only.
+- For your own job you may pick one: `mulebox check --prefer <node> --why "<reason>"` tries it
+  first and falls back to the order, `--on <node>` waits for it alone, `mulebox nodes pick <job>
+  <node> --why "..."` moves one that still waits, `--order` puts it back. The reason is required
+  (`node.why_needed`) and the user reads it on the job: name what the job needs or gains ("needs
+  Safari 18", "home starts it in 20 minutes, office-1 now"), and tell the user you picked. A short
+  wait is no reason: the order's node often has the branch's folder ready, which saves more.
+- The user may have you ask first: the job then goes by the order until they answer (`node:` in
+  `status`). Go on, do not wait for the answer. `node.pick_refused` means they let no agent pick,
+  or not that node: use the order, and do not try another way round it.
+- When you see the order itself cost time again and again, suggest a change with what you saw:
+  `mulebox nodes suggest linux home-1 1m office-1 --why "..."`. It waits for the user, who answers
+  on the dashboard; `mulebox nodes order` says what became of it. Suggest once: a declined one is
+  refused for a week.
+- The order, what agents may pick and every answer are the user's: never run `mulebox nodes
+  approve`, `decline` or `agents <level>`, or set the order yourself. What sends more source away
+  from home takes their 2FA code (`placement.code_needed`), which they type at their terminal or
+  on the dashboard: do not ask for it in the chat.
+- `status` says why a job ran where it did (`ran on office-1: ...`): pass it on when asked.
 
 ## Package caches and services
 

@@ -118,7 +118,12 @@ from mulebox.common.status import STAGES
 #     one 2FA code, which only the user gives; upgrade.at_home, upgrade.no_answer
 # 53: a compose service with `build:` runs from away, built in a walled builder of the job's own;
 #     `remote.compose_build` now means the node cannot build walled yet (its rule or probe).
-SCHEMA = 53
+# 54: the order of nodes (M27.11): `mulebox nodes`, `nodes for <job>`, `nodes order` (each --json);
+#     an agent picks a node for its own job with why (`--prefer`, `--on`, `nodes pick`) and
+#     suggests an order (`nodes suggest`), the user answers; `pick` and `placed` in status --json;
+#     node.why_needed, node.pick_refused, node.pick_owner, placement.code_needed, placement.changed;
+#     `machine config --priority` is gone
+SCHEMA = 54
 FULL_GATE = "check"
 Contract = dict[str, Any]
 
@@ -134,7 +139,9 @@ COMMANDS = {
     "leave_running": "mulebox check --detach",
     "fewer_tests_on_purpose": 'mulebox check --fewer-tests "<why>"',
     "rerun_from_a_stage": "mulebox check --from-stage command",  # or install, setup
-    "on_one_node": "mulebox check --on <node>",
+    "nodes_for_a_job": "mulebox nodes for <job> --json",
+    "node_first": 'mulebox check --prefer <node> --why "<reason>"',
+    "on_one_node": 'mulebox check --on <node> --why "<reason>"',
     "one_shard_alone": "mulebox check <job> --shard <name>",
     "fetch_kept_files": "mulebox fetch <job-id>",
     "hold_a_node_when_asked": 'mulebox hold <node> --reason "<why>" -- <cmd>',

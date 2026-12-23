@@ -125,12 +125,15 @@ Every code, by area, with its default fix and whether the fix is yours or the us
 [troubleshooting.md](troubleshooting.md), by the words you see.
 
 - **Where a job runs.** Nodes take jobs from the line by themselves: one that offers what the
-  job needs and has a free slot, the better-ranked first (`priority` in node.toml), then the node
+  job needs and has a free slot, by the user's order of nodes (`mulebox nodes order`), then, between equals, the node
   that ran the branch's last job, as it has the project's folder and dependencies set up, then
   the one with more free slots; each waits for that one a few seconds at most. To see a job pass
   on one node, `--on <node>` (`check`, `run`, `warm`) sends it there alone: it waits for that
   node, is refused at once if no node has that name or it lacks what the job needs (exit 4), and
-  only a result from that node counts as already tested.
+  only a result from that node counts as already tested. `--prefer <node>` tries it first and falls
+  back to the order. An agent says why with either (`--why`, `node.why_needed`), after reading
+  `mulebox nodes for <job>`; it may suggest another order (`mulebox nodes suggest`), never set or
+  answer one.
 - **Long jobs run detached.** `mulebox check --detach` uploads the snapshot, prints the job
   id on stdout and exits (with `github_status: true` it posts no GitHub status, nor does
   `--from-stage`: run the attached `check` in the background when the status matters); the upload has to finish first, the queueing does not. No job depends

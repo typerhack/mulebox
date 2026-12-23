@@ -25,6 +25,9 @@ command prints. The ones you and your agents use:
 | `mulebox check related` | Run the [configured subset](features.md#related-tests) for changed files, falling back to the full job for broad changes. |
 | `mulebox gate status` | Show the CI mode, where it came from and whether the workflow asks the node. This is also the default for `mulebox gate`. |
 | `mulebox gate on` / `off` / `clear` | Choose smart CI, standard CI or the node default for this project. |
+| `mulebox nodes` / `nodes for <job>` | Every node, or every node measured against one job: can it run there, when, and which one the order gives it. `--json`. |
+| `mulebox nodes order` | Show or set which node each system's jobs go to first ([Where jobs go](install.md#where-jobs-go)). |
+| `mulebox nodes pick` / `suggest` / `approve` / `decline` / `agents` | Pick the node of a waiting job, suggest another order, answer an agent's pick or suggestion, and set what agents may pick. |
 | `mulebox mirrors` | Show where jobs pull Docker images from, in order: Docker Hub (`docker.io`) and [mirrors](features.md#docker-mirrors). In a project folder, also that project's own order. |
 | `mulebox mirrors add` / `remove` / `move` / `set` / `clear` | Change the list for every node, or with `--project` a project's own list, which goes first. |
 | `mulebox passed [job]` | In [smart CI](features.md#smart-ci), check for a matching full pass. Read the `passed` step output or use `--json` for inspection. |

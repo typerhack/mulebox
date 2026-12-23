@@ -4892,7 +4892,7 @@ once, the coordinator keeps it (the relay reads nothing), and it is the only pla
 sets a system's order as it reads, `--reset` goes back.
 - With none set the order is made from the nodes' `priority`, as they are now rather than once, so
   nothing changes at home until the owner sets one; nodes at home of one priority stay equals (the
-  branch's node, then the one with more room). `priority` goes with the page (step 5).
+  branch's node, then the one with more room).
 - A home node leaves a job to one before it that is free now, for its wait. A far node leaves a job
   while the nodes before it should start it within its wait, by the estimate played over them alone;
   with a start not known, until the job waited in line that long. A known start that keeps slipping
@@ -4962,8 +4962,9 @@ dashboard/placement_api.py), the first part of Nodes in the Settings window once
   job's own transfer; its log moves while the file kept at home grew in the last 10 s. Files a job
   keeps come home uncounted. With the relay out of reach every machine is "Not known". Turning the
   switch on stays a command, as it switches the relay on the VPS too.
-- A node's Priority left the dashboard; the order made from it, with none set, stays until the setting
-  goes.
+- A node's Priority left the dashboard, and in 1.175.0 `mulebox machine config` too. A `priority` in a
+  node.toml from before is still read as the order until the owner sets one: dropping it would have
+  changed which node takes a job with nobody asking for it.
 
 **What a far node is.** A role of its own, `far-worker`, beside `worker` (principal.py), with a
 certificate of its own kind, so a dev machine's certificate never passes for a node's or the

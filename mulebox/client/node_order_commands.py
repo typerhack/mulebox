@@ -45,8 +45,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     order.add_argument("steps", nargs="*", metavar="NODE [WAIT]",
                        help="the nodes from the top, with the wait before the next one between "
                             "them, such as: home-1 30s home-2 5m office-1")
-    order.add_argument("--reset", action="store_true", help="back to the order made from the "
-                       "nodes' priorities")
+    order.add_argument("--reset", action="store_true", help="back to the order mulebox makes "
+                       "itself: home first")
     order.add_argument("--json", action="store_true", help="stable keys for tools")
     owner_code.add(order, "a change that sends more source away from home")
     order.set_defaults(func=guarded(_order))
@@ -106,7 +106,7 @@ def said(seconds: float) -> str:
 def render(body: dict[str, Any]) -> list[str]:
     out = []
     for system, order in body["systems"].items():
-        how = "set by you" if order["chosen"] else "made from the nodes' priorities"
+        how = "set by you" if order["chosen"] else "mulebox's own, none set"
         out.append(f"{system} jobs ({how}):")
         for n, step in enumerate(order["steps"], 1):
             if n > 1:

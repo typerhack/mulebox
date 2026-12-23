@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.0 - 2026-12-23 - minor
+- The skill and contract 54 (M27.11, step 5): which node a job runs on. An agent reads `mulebox nodes for <job>`, picks a node for its own job only with a reason its user reads, suggests an order when the order costs time again and again, and never sets or answers one
+- `mulebox machine config --priority` is gone, with its line and `machine list`'s column: `mulebox nodes order` says which node jobs go to first, and the old flag names it. `priority` in a node.toml from before is still read as the order until one is set, so nothing changes at home
+- docs: install.md, agents.md, commands.md, features.md, dashboard.md, design.md
+
 ## 1.174.0 - 2026-12-23 - minor
 - The Remote access page draws the route as a lines board (M27.11, step 5; the owner's pick, route-map.html A): a row and a line into the relay for each dev machine away and each node in another place, under the switch that lets it in, home a closed box. Beads move only while bytes do; with reduced motion a thicker line and an arrow
 - `GET /api/remote` has the nodes in other places, their switch and what each is on: a snapshot going to one is counted (coordinator/transfers.py), its log by the file kept at home (dashboard/remote_nodes.py)

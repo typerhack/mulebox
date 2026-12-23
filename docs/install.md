@@ -193,12 +193,8 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   own needs `ports:` to run beside another; compose ports are moved already. `mulebox machine
   config <name>` shows a suggestion from the machine's cores and memory (about 4 cores and 6 GB a
   job) and changes it from the dev machine; see "Settings from the dev machine" below.
-- `priority` (counts only until an order of nodes is set, in Settings under Nodes or with
-  `mulebox nodes order`): `"preferred"`, `"normal"` (if left out) or `"fallback"`. A node takes a job only
-  when no node ranked above it could take that job now (online, not paused, with a free slot and
-  what the job needs). For example the spare machine `preferred` and your own desktop `normal`:
-  the desktop runs jobs only while the spare one is full. A job a better node leaves waiting 30 s
-  goes to the next one.
+- `priority`: from before 1.168, when nodes were ranked by it. It is still read, as the order until
+  you set one ([Where jobs go](#where-jobs-go)); do not add it to a new file.
 - `isolation`: `"none"` (if left out) or `"container"`, the floor for every job on this node.
   With `"container"` each job runs in a fresh confined container of its own, also one whose
   `.mulebox.yml` says nothing, so code nobody has read cannot reach this user's keys, logins or
@@ -648,7 +644,7 @@ and the node cleans up by its own rules; under `min_free` (5 GB unless set,
 ### Draining, removing and moving machines
 
 ```sh
-mulebox machine list               # every machine: online, offline, draining or resting, slots, priority
+mulebox machine list               # every machine: online, offline, draining or resting, slots
 mulebox machine check build-2      # run its health checks now, and show what fails with the fix
 mulebox machine drain build-2      # finish its jobs, take no new ones; --wait until they end
 mulebox machine resume build-2     # take jobs again
@@ -731,8 +727,8 @@ stays yours.
 ### Settings from the dev machine
 
 ```sh
-mulebox machine config build-2                    # slots, priority, the suggestion, what waits
-mulebox machine config build-2 --slots 3          # --priority preferred|normal|fallback; --wait
+mulebox machine config build-2                    # slots, the suggestion, what waits
+mulebox machine config build-2 --slots 3          # --wait: return once it is in force
 mulebox machine config build-2 --dev on           # only jobs sent with --on; off ends it
 mulebox machine config build-2 --slices on --slice-weight 50   # job slices (below)
 mulebox machine config build-2 --keep-cores 2 --keep-memory 4GB   # room kept for its owner
@@ -746,7 +742,7 @@ is back; there is no restart, and it counts from the next job. Fewer slots than 
 no job: the machine takes no new one until it is under the new count. `keep_cores` and
 `keep_memory` (0 by default) are kept for whoever uses the machine: jobs that declare a `size:`
 share only what is left (docs/design.md, Job sizes); jobs that declare none count as one slot
-each. Only `slots`, `priority`, `dev`, `boosts`, `slices`, `slice_weight`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
+each. Only `slots`, `dev`, `boosts`, `slices`, `slice_weight`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
 `docker_clean`, `max_size`, `slim_hours`, `min_free`), `keep_failed_min` (how long a failed compose job's containers stay for `mulebox check --from-stage`, 15 minutes, 0 for none) and `keep_files_max` (the most a job may keep for `mulebox fetch`, 200MB) can be changed this way: `capabilities` say what the machine really has, and `[job_env]` and `job_path` reach
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.
@@ -852,7 +848,7 @@ from the top with the wait before the next one between them:
 
 ```sh
 mulebox nodes order linux home-1 30s home-2 5m office-1
-mulebox nodes order linux --reset     # back to the order made from the nodes' priorities
+mulebox nodes order linux --reset     # back to the order mulebox makes itself: home first
 ```
 
 A change that sends more source code away from home asks a code from your authenticator app.

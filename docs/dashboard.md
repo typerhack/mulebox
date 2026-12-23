@@ -45,7 +45,7 @@ it needs no sign-in, and its controls are not gated.
 - **Download meters** on a job's or a CI run's card: bytes, total and speed, and a warning when no
   bytes arrive for a while.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
-  and a button per node opening its settings: slots, priority, dev mode, room kept for you, the
+  and a button per node opening its settings: slots, dev mode, room kept for you, the
   least free space and its disk rules), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
   run with what the node answered a smart CI run and the time a skip saved, Upgrade; a period, Today to Last 30 days or two
   dates, with its count; search and filters you can share as a link), Statistics
@@ -66,8 +66,8 @@ it needs no sign-in, and its controls are not gated.
 | A GitHub Actions run, step by step | Every machine at a glance |
 | ![History with search and filters](images/history-light.png) | ![How long jobs ran, today and since the first job, split into mulebox jobs and GitHub Actions, with filters for type, project, source and machine](images/statistics-dark.png) |
 | History, searchable | Job minutes today and since the first job, filtered by type, project, source and machine |
-| ![The Settings window on Nodes, build-1: slots, priority, dev mode and boosts, each setting with mulebox's suggestion beside yours, the categories down the left with one line per node](images/node-settings-dark.png) | ![The Settings window on Order's Rules, in Custom mode: the rules strongest first with their switches, Order's parts unfolded on the left with the levels set for projects, a branch and GitHub runs](images/order-light.png) |
-| A node's slots, priority and dev mode, with the suggestion | The order of the line: a mode, switches and levels |
+| ![The Settings window on Nodes, build-1: slots, dev mode and boosts, each setting with mulebox's suggestion beside yours, the categories down the left with one line per node](images/node-settings-dark.png) | ![The Settings window on Order's Rules, in Custom mode: the rules strongest first with their switches, Order's parts unfolded on the left with the levels set for projects, a branch and GitHub runs](images/order-light.png) |
+| A node's slots and dev mode, with the suggestion | The order of the line: a mode, switches and levels |
 | ![Holds: build-1 held whole by one dev machine with jobs waiting for it, build-2 with one slot held beside a running job, and a hold waiting in line](images/holds-dark.png) | ![A finished job's Files panel: each keep entry, what was left out and why, when the files go, Download all and the fetch command](images/files-light.png) |
 | A node held for someone, and jobs waiting for it | The files a job kept, with a download |
 | ![Running jobs and GitHub runs with their download meters: a known total, an open track and a stalled download](images/downloads-dark.png) | ![Running jobs on two machines: one working, a slow download, one waiting on purpose, one asking for input and one that looks stuck](images/stuck-dark.png) |

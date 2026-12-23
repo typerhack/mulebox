@@ -48,15 +48,15 @@ def run(*argv):
 def test_it_shows_the_values_and_the_suggestion(remote, capsys):
     assert run("build-1") == 0
     out = capsys.readouterr().out
-    assert "slots:     2" in out and "priority:  normal" in out
+    assert "slots:     2" in out and "priority" not in out
     assert "suggested: 4 slot(s), from 16 cores and 34.4 GB" in out
     assert remote.sent == [{"worker": "build-1"}]
 
 
 def test_a_change_is_sent_and_shown_as_waiting(remote, capsys):
-    assert run("build-1", "--slots", "3", "--priority", "preferred") == 0
-    assert remote.sent[-1] == {"worker": "build-1", "slots": 3, "priority": "preferred"}
-    assert "waiting:   priority preferred, slots 3; the machine applies it within seconds" in \
+    assert run("build-1", "--slots", "3", "--dev", "on") == 0
+    assert remote.sent[-1] == {"worker": "build-1", "slots": 3, "dev": True}
+    assert "waiting:   dev on, slots 3; the machine applies it within seconds" in \
         capsys.readouterr().out
     assert run("build-1", "--cancel", "--json") == 0
     assert '"pending": null' in capsys.readouterr().out
@@ -68,8 +68,8 @@ def test_wait_gives_up_with_exit_1_when_the_machine_does_not_apply_it(remote, mo
 
 
 def test_bad_values_are_refused_by_the_parser_or_the_coordinator(remote, capsys):
-    with pytest.raises(SystemExit):
-        run("build-1", "--priority", "first")
+    assert run("build-1", "--priority", "preferred") != 0 and not remote.sent
+    assert "mulebox nodes order" in capsys.readouterr().err
     assert run("build-1", "--slots", "0") != 0
     assert "from 1 to 64" in capsys.readouterr().err
 

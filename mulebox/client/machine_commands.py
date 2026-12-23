@@ -93,12 +93,11 @@ def _list(args: argparse.Namespace) -> int:
     if not rows:
         print("no machines yet")
         return 0
-    print(f"{'NAME':<20} {'STATE':<17} {'SLOTS':>5} {'PRIORITY':<9} {'CPU':>5} {'MEM':>5} {'NET IN':>13} "
+    print(f"{'NAME':<20} {'STATE':<17} {'SLOTS':>5} {'CPU':>5} {'MEM':>5} {'NET IN':>13} "
           f"{'NET OUT':>13}  {'VERSION':<9} OFFERS")
     for row in rows:
         load = row.get("load") or {}
         print(f"{row['worker']:<20} {state(row):<17} {row.get('slots') or '-':>5} "
-              f"{row.get('priority') or '-':<9} "
               f"{percent(load.get('cpu_pct')):>5} {percent(load.get('mem_pct')):>5} "
               f"{per_second(load.get('net_in_kib_s')):>13} "
               f"{per_second(load.get('net_out_kib_s')):>13}  "

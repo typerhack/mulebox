@@ -298,12 +298,12 @@ From the CLI or the dashboard:
   ![Quick jobs first on build-1: four slots busy and example-app's scan in the quick place beside them; two waiting rows in the quick lane, usually 12s and 38s; one passed once by a quick job, whose next free slot is its; one not quick, as it took 9m once in its last 20 runs; and one with no usual length yet](images/quick-dark.png)
 
 - **A machine**: pause (drain) it so it finishes what runs and takes nothing new, resume it, or remove
-  it. Set its slots and priority from the dashboard or `mulebox machine config`, beside a
+  it. Set its slots from the dashboard or `mulebox machine config`, beside a
   suggestion from its cores and memory; the change reaches its `node.toml` and counts from the
-  next job, with no restart. A `preferred` node takes jobs first, a `fallback` one only when the
-  others are full. Dev mode keeps a node you are trying out away from your projects' jobs. Keep
-  cores and memory for yourself on a node that is also your PC: jobs that declare a size share
-  only the rest.
+  next job, with no restart. Which node jobs go to first is an order per system, in Settings
+  under Nodes or with `mulebox nodes order`. Dev mode keeps a node you are trying out away
+  from your projects' jobs. Keep cores and memory for yourself on a node that is also your PC: jobs
+  that declare a size share only the rest.
 - **A project**: pause all its jobs and CI runs, for a set time or until resumed (`mulebox project
   pause`), or give it a level in line (`mulebox project priority`: low, normal, high or -3 to 3).
 - **Every pause says who and why**: a paused job, project or machine, a held node and an upgrade
