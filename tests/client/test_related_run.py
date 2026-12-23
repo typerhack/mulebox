@@ -1,6 +1,7 @@
 """`mulebox check related`: the tests a change touches, or the full job (client/related_run.py)."""
 
 import argparse
+import inspect
 
 import pytest
 
@@ -8,6 +9,8 @@ from mulebox.client import related, related_run
 from mulebox.client.remote import CoordinatorError
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import JobOptions
+
+REAL_RUN_JOB = inspect.signature(related_run.run_job)
 
 OPTIONS = JobOptions(narrows="check", full_when=("migrations/**",))
 PROJECT = ProjectConfig(project="example-app", jobs={"check": "pnpm check",
@@ -26,6 +29,7 @@ def ran(monkeypatch):
     calls = []
 
     def run_job(project, name, root, remote, **kw):
+        REAL_RUN_JOB.bind(project, name, root, remote, **kw)  # an argument it lacks fails here too
         calls.append((project.jobs[name], kw))
         return 0
 
@@ -48,7 +52,14 @@ def test_the_changed_files_run_marked_related(monkeypatch, ran, capsys):
     [(command, kw)] = ran
     assert command == "vitest related --run src/a.ts 'src/b c.ts'"
     assert kw["extra"] == {"scope": "related", "narrows": "check"} and kw["again"] is True
+    assert kw["where"] == {}
     assert "never a pass of `check`" in capsys.readouterr().err
+
+
+def test_a_node_picked_for_a_related_run_goes_with_it(monkeypatch, ran):
+    check(monkeypatch, related.Change(("a.ts",)), args(on="build-2", why="it has the browsers"))
+    where = ran[0][1]["where"]
+    assert (where["on"], where["why"]) == ("build-2", "it has the browsers")
 
 
 def test_in_doubt_the_full_job_runs_and_says_why(monkeypatch, ran, capsys):

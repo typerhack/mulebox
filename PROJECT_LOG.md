@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.12 - 2026-12-23 - patch
+- Fixed: `mulebox check related` crashed before sending a job (`run_job() got an unexpected keyword argument 'on'`) whenever a file had changed, since 1.169.0 (#22). It passes the picked node on as `check` does; its test now holds the call against the real function
+
 ## 1.175.11 - 2026-12-23 - patch
 - The website's workflow uses actions/upload-pages-artifact 5.0.1 (#20)
 

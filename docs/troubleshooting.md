@@ -194,6 +194,13 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   <job-id>` or ask again. Only a finished job's log can have expired.
 - **Who**: you.
 
+### `run_job() got an unexpected keyword argument 'on'` from `mulebox check related`
+- **Why**: a bug in the client from 1.169.0 to 1.175.11, whenever a file had changed. No job was sent.
+- **Confirm**: `mulebox --version` on the dev machine is in that range.
+- **Fix**: upgrade mulebox on the dev machine to 1.175.12 or newer; the node needs no change.
+  Until then, `mulebox check` runs the full job.
+- **Who**: whoever runs mulebox on the dev machine.
+
 ### `mulebox check related` always runs the full job, saying a lockfile or `package.json` changed
 - **Why**: the change is counted from the merge base with the default branch. When pull
   requests target another branch (such as `develop`), the branch differs from the default one in

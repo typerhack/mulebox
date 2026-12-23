@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import json_end, related, report
+from mulebox.client import json_end, node_where, related, report
 from mulebox.client.remote import CoordinatorError, request
 from mulebox.client.submit import run_job
 from mulebox.common.config_jobs import JobOptions
@@ -73,7 +73,7 @@ def check(args: argparse.Namespace, project: Any, root: Path, options: JobOption
         **project.jobs, name: related.command(project.jobs[name], change.files)})
     try:
         return run_job(narrowed, name, root, connect(code=args.code), detach=args.detach,
-                       again=True, on=args.on, keep=tuple(args.keep),
+                       again=True, where=node_where.fields(args), keep=tuple(args.keep),
                        extra={"scope": SCOPE, "narrows": options.narrows})
     except CoordinatorError as exc:
         if exc.error_code != "node.too_old":
