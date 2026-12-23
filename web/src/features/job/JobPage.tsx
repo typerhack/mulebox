@@ -17,6 +17,7 @@ import { Panel } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { Branch, JobId, Marks, RetiredMark, Source } from "../jobs/JobBits";
 import { relatedEnd } from "../jobs/ScopeBits";
+import { WhereLine } from "../placement/WhereLine";
 import { KindLine } from "./KindLine";
 import { CiSteps } from "./CiSteps";
 import { FilesPanel } from "./FilesPanel";
@@ -97,6 +98,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
         {line && steers(job) && <p role="status" className="basis-full text-sm text-ink-2">{line}</p>}
         {result && <p role="status" className="basis-full text-sm text-ink-2">{result}</p>}
         {job.place_reason && WAITING.has(job.state) && <p className="basis-full text-sm text-ink-2">Its place in line: {job.place_reason}.</p>}
+        <WhereLine job={{ ...job, pick: live ? live.pick : job.pick }} className="basis-full" />
         <p className="flex basis-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
           <Branch name={branchOf(job)} /><JobId job={job} /><Source job={job} />
           {job.worker && <span className="inline-flex items-center gap-1 whitespace-nowrap"><Server aria-hidden className="size-icon-s" />{job.worker}</span>}

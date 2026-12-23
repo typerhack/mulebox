@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.172.0 - 2026-12-23 - minor
+- A job on the dashboard says where it goes and why (M27.11, step 5; web/src/lib/where.ts): why its node took it, or who chose the node, in one line on its card, its waiting row and its page
+- An agent's pick that waits for the owner is under To answer in the notices, one for a sharded job, with Approve and Decline: `POST /api/jobs/{id}/node` (dashboard/pick_answer.py)
+- `node_pick` takes `at`: an answer is only for the pick that was seen, never for one made since
+- The shared waiting list no longer says the first free machine takes a job, as the order of nodes decides; phases-done.md: an example name in place of a node's own
+
 ## 1.171.1 - 2026-12-23 - patch
 - phases.md: an example name in place of a node's own
 

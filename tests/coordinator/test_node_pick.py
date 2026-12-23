@@ -219,6 +219,19 @@ def test_a_pick_that_waits_takes_the_place_of_the_one_before(store, staging):
     assert claim(store, staging, "home-1", 21.0, caps=LINUX).type is MessageType.CLAIM_OK
 
 
+def test_an_answer_is_for_the_pick_that_was_seen(store, staging):
+    nodes(store, staging)
+    level(store, staging, level="ask")
+    job = waiting(store, staging, prefer="home-2", why="warm cache", by=AGENT)
+    seen = shown(store, staging, job)["pick"]["at"]
+    pick(store, staging, job, now=25.0, prefer="office-1", why="Safari", by=AGENT)
+    late = pick(store, staging, job, "approve", caller=principal.OWNER, at=seen)
+    assert late.type is MessageType.ERROR and "another node was picked" in late.body["message"]
+    assert shown(store, staging, job)["pick"]["state"] == "waiting"
+    assert pick(store, staging, job, "approve", caller=principal.OWNER,
+                at=25.0).body["pick"]["state"] == "in_force"
+
+
 def test_a_group_is_answered_at_once(store, staging):
     nodes(store, staging)
     level(store, staging, level="ask")

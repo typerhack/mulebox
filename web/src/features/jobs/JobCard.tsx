@@ -13,6 +13,7 @@ import { useHeard } from "../../state/live";
 import { CopyText } from "../../ui/Copy";
 import { Meter } from "../../ui/Meter";
 import { Status } from "../../ui/Status";
+import { WhereLine } from "../placement/WhereLine";
 import { EndMark, EndWords, type EndView } from "./EndBits";
 import { Branch, JobId, JobName, Marks, OfUsual, QuestionMark, Source } from "./JobBits";
 import { ScopeMark } from "./ScopeBits";
@@ -50,6 +51,7 @@ export function JobCard({ job, cores, total, end }: CardProps) {
             <OfUsual job={job} />
           </>}
         </span>
+        <WhereLine job={job} />
         <SkipLine job={job} />
         {job.doing && !upgrade && (typeof pct === "number" && cores ? (
           <Meter name="Cores" value={(pct / cores)} text={coresText(pct)}

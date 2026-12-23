@@ -107,7 +107,7 @@ export function Lanes({ snapshot, machines }: Props) {
         held={held.filter((one) => one.worker === lane.name)} />)}
       {shared.length > 0 && (
         <LaneBox title="Next free machine" note={lineNote(shared)}
-          sub="Whichever machine is free first takes these, in this order.">
+          sub="More than one machine can run these. They start in this order.">
           <WaitList jobs={shared} total={total} machineCount={count} label="Waiting for the next free machine" />
         </LaneBox>
       )}

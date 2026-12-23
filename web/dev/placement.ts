@@ -3,6 +3,8 @@
 // place. A change that sends more away from home answers that it needs the code; any six digits but
 // 000000 pass.
 
+import { job, type MockJob } from "./fixtures.ts";
+
 type Step = { node: string; far: boolean; wait_s: number; online: boolean; projects?: string[] };
 const FAR: Record<string, string[]> = process.env.MULEBOX_MOCK_SCENE === "where" ? { "build-3": ["example-app", "shop"], "build-4": ["example-app"] } : {};
 const MAC = "build-4";
@@ -40,4 +42,35 @@ export function placementChange(said: Record<string, unknown>, names: string[]):
   if (steps) order[system] = steps;
   else delete order[system];
   return placementBody(names);
+}
+
+// Why each job went to its node, and agents' picks: in force, for the owner to answer, declined.
+const AGENT = { agent: "Claude Code", session: "7f3a91c2", machine: "dev-1" };
+export function whereScene() {
+  const at = Date.now() / 1000;
+  const pick = (node: string, why: string, more = {}) => ({ node, only: false, state: "in_force", why, by: AGENT, at: at - 40, ...more });
+  const run = (id: string, worker: string, age: number, more: Record<string, unknown>) => job(id, { state: "running", section: "running", worker,
+    started_at: at - age, elapsed_s: age, usual_s: 200, doing: { stage: "command", cpu_pct: 210 }, ...more });
+  const wait = (id: string, more: Record<string, unknown>) => job(id, { section: "queued", can_run_on: ["build-1", "build-2", "build-3"], needs: [], ...more });
+  const running = [
+    run("A41F9C", "build-1", 134, { branch: "feature/login", placed: { node: "build-1", why: "the first in the order of nodes" } }),
+    run("E93B21", "build-3", 72, { project: "shop", branch: "main", placed: { node: "build-3", why: "no node before it could start it within 5m" } }),
+    run("C07E55", "build-4", 41, { branch: "fix-safari-menu", pick: pick("build-4", "needs Safari 18", { only: true }) }),
+    run("B0E6F5", "build-2", 243, { project: "docs-site", branch: "draft", placed: { node: "build-2", why: "no other node can run it now" } }),
+  ];
+  const queued = [
+    wait("W00001", { project: "shop", branch: "fix/totals", pick: pick("build-3", "home's slots are full and it runs in 3 minutes there", { state: "waiting" }) }),
+    wait("W00002", { branch: "cart-totals", pick: pick("build-1", "the branch is set up there", { only: true }), can_run_on: ["build-1"], pinned_worker: "build-1" }),
+    wait("W00003", { project: "docs-site", branch: "main", pick: pick("build-2", "", { by: { person: "alice", machine: "dev-1" } }) }),
+  ];
+  return { running, queued, machines: { "build-1": { slots: 2, state: "busy" }, "build-2": { slots: 1, state: "busy" },
+                                        "build-3": { slots: 2, state: "busy" }, "build-4": { slots: 2, state: "busy" } } };
+}
+
+export function answerPick(row: MockJob, said: Record<string, unknown>): string | null {
+  const had = row.pick as { state: string; at: number } | undefined;
+  if (had?.state !== "waiting") return `job ${row.job_id} has no pick that waits for an answer`;
+  if (had.at !== said.at) return `another node was picked for job ${row.job_id} since; look at it again`;
+  row.pick = { ...had, state: said.answer === "approve" ? "in_force" : "declined" };
+  return null;
 }

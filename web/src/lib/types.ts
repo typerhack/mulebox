@@ -7,7 +7,7 @@ import type { Internet } from "./internet";
 import type { Ask, Change } from "./asks";
 import type { FilesKept, FilesPack } from "./files";
 import type { HeldBy, Hold } from "./hold";
-import type { Pause } from "./pauses";
+import type { Pause, PauseBy } from "./pauses";
 import type { RemoteRoute } from "./route";
 
 import type { Order } from "./orderTypes";
@@ -149,6 +149,17 @@ export interface Transfer {
   quiet_s?: number;
 }
 
+// The node picked for one job, by whom and why (coordinator/node_pick.py): `waiting` until the owner
+// answers an agent's pick.
+export interface NodePick {
+  node: string;
+  only: boolean;                   // that node alone, else that node first
+  state: "in_force" | "waiting" | "declined" | string;
+  why?: string | null;
+  by?: PauseBy | null;
+  at: number;
+}
+
 export interface Job {
   job_id: string;
   transfer?: Transfer | null;      // a transfer through the relay moving or just ended (M27.21)
@@ -164,6 +175,9 @@ export interface Job {
   shown_state?: string | null;
   exit_code?: number | null;
   worker?: string | null;
+  pick?: NodePick | null;
+  placed?: { node: string; why: string } | null;  // why that node took it (coordinator/job_places.py)
+  group?: string | null;          // a sharded job's, the same on each of its shards
   pinned_worker?: string | null;
   kind: JobKind;
   section?: "running" | "queued" | "recent";

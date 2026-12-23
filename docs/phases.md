@@ -542,10 +542,11 @@ from the skill alone.
       estimates by the order, and why a job went where it did (Fable's review
       fixed 1.170.1). Step 5, first page, built 2026-12-23 (1.171.0), with tests: "Where jobs go"
       in Settings under Nodes, with the code asked in place, in place of a node's Priority; seen in
-      a browser against the dev server's `where` scene at desktop and phone width. Open: the rest of
-      step 5 (why a job went there on its card and a waiting pick under To answer, an agent's
-      suggestion, the lines board with far nodes in `/api/remote`, the skill and contract, `--priority`
-      gone) and step 6.
+      a browser against the dev server's `where` scene at desktop and phone width. Second part
+      (1.172.0): why a job went to its node on its card, waiting row and page, and an agent's waiting
+      pick answered under To answer; seen the same way. Open: the rest of step 5 (an agent's
+      suggestion, the lines board with far nodes in `/api/remote`, the skill and contract,
+      `--priority` gone) and step 6.
       Picked 2026-12-22 (the owner) from design-system/m27/placement.html, all Fable's: a "Where
       jobs go" page under Nodes, A, a list per system tried from the top, in place of `priority`;
       agents pick a node with a reason by default; the 2FA code only for what sends more source

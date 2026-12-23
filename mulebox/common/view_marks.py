@@ -23,7 +23,7 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     coordinator/node_hold.py). A waiting row's start estimate to the minute (`estimate_mark`,
     dashboard/estimates.py). A running job's verdict (`looks`, common/stuck.py) counts by its kind
     only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`). A
-    transfer through the relay in steps (`transfer_mark`), and the relay mark (`via_relay`).
+    transfer through the relay in steps (`transfer_mark`), and the relay mark (`via_relay`). The node picked for it and the owner's answer (`pick_mark`).
 
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
     """
@@ -34,9 +34,17 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
          j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
          (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j),
-         transfer_mark(j.get("transfer")), j.get("via_relay"))
+         transfer_mark(j.get("transfer")), j.get("via_relay"), pick_mark(j))
         for j in jobs
     )
+
+
+def pick_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
+    """The node picked for a job (coordinator/picks.py): which, whose it is now, and which pick."""
+    pick = job.get("pick")
+    if not isinstance(pick, dict):
+        return None
+    return pick.get("node"), pick.get("only"), pick.get("state"), pick.get("at")
 
 
 def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:

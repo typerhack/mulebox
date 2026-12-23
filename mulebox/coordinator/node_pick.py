@@ -88,7 +88,7 @@ def echo(pick: dict[str, Any] | None, kept: dict[str, Any] | None = None) -> dic
 
 def handle(req: Request) -> Message:
     """`node_pick`: `pick` (with `on` or `prefer`), `order` (back to the order of nodes), and the
-    owner's `approve` or `decline` of a pick that waits."""
+    owner's `approve` or `decline` of a pick that waits (of the one made `at`, when given)."""
     action = v.text(req.body, "action")
     if action not in ("pick", "order", "approve", "decline"):
         raise BadRequest("field 'action' must be one of pick, order, approve, decline")
@@ -129,6 +129,10 @@ def _change(conn: sqlite3.Connection, req: Request, job: dict[str, Any], action:
     elif action != "order":
         if now is None or now["state"] != WAITING:
             raise Conflict(f"job {job['job_id']} has no pick that waits for an answer")
+        seen = v.number(req.body, "at", None)
+        if seen is not None and seen != now["at"]:
+            raise Conflict(f"another node was picked for job {job['job_id']} since; look at it "
+                           "again")
         pick = {**now, "state": IN_FORCE if action == "approve" else DECLINED}
     if action == "order":
         picks.drop(conn, job["job_id"])

@@ -64,6 +64,7 @@ export const isStuck = (job: Job) =>
 export function waitReason(job: Job, machineCount: number | null): string | null {
   if (job.waiting_for) return job.waiting_for;
   if (job.branch_busy) return `${shortId({ job_id: job.branch_busy })} is running on this branch`;
+  if (job.pick?.only && job.pick.state === "in_force") return null;  // its own line says it (lib/where.ts)
   if (machineCount && Array.isArray(job.can_run_on) && job.can_run_on.length < machineCount) {
     return `Only ${job.can_run_on.join(", ")}`;
   }

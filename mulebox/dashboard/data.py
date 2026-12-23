@@ -20,8 +20,8 @@ from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.slices_feature import reach_fields as boost_reach
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
-from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, line, line_rules, node_hold,
-                                 node_settings, progress, queue, quick_lane, quick_place, setting_asks,
+from mulebox.coordinator import (api, attendance, ci_steps, clients, files, fresh_day, job_places, line,
+                                 line_rules, node_hold, node_settings, progress, queue, quick_lane, quick_place, setting_asks,
                                  stats, stats_api, steps, storage, upgrade_usual, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
@@ -96,6 +96,7 @@ class DashboardData:
             answers = smart_answers.for_rows(conn, [job for job, _ in rows])
             # A transfer through the relay as the node counts it, and the relay mark (M27.21).
             moving = transfers.live(conn, now)
+            went = job_places.fields(conn, [job for job, _ in rows])
             through = transfers.sent_through(conn, [job["job_id"] for job, _ in rows])
         return [{**reservation_dict(job, pos), **placement(fleet, job, now), **gate_mark.mark(job, seen),
                  "run_kind": run_kinds.of(job, seen),  # the waiting list's Kind column (M33.14)
@@ -117,7 +118,7 @@ class DashboardData:
                  # put back in line once, as its node could not set it up (coordinator/health.py)
                  **({"retries": job["retries"]} if job.get("retries") else {}),
                  **({"smart": answers[job["job_id"]]} if job["job_id"] in answers else {}),
-                 **transfers.fields(job["job_id"], moving, through)}
+                 **transfers.fields(job["job_id"], moving, through), **went[job["job_id"]]}
                 for job, pos in rows]
 
     def start_preview(self, job_id: str, place: int, now: float) -> dict[str, Any] | None:
@@ -217,7 +218,8 @@ class DashboardData:
                       **({"smart": smart} if smart else {})}  # what kind of run (M33.14)
             gone = retired.current(conn, job["project"]) is not None
             kept = self._kept(job, conn)
-            relayed = transfers.status_field(conn, job["job_id"], now)  # M27.21
+            relayed = {**transfers.status_field(conn, job["job_id"], now),  # M27.21
+                       **job_places.fields(conn, [job])[job["job_id"]]}
         detail = {**relayed, **reservation_dict(job, place), **{n: job[n] for n in DETAIL_FIELDS},
                   "steps": rows, "usual": typical, "failed_stage": failed,
                   **({"ci_usual": ci_usual} if job["kind"] == "runner" else {}),

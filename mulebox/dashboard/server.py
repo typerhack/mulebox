@@ -27,7 +27,7 @@ from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, cancel, controls, files_api, gate_api, keys, login,
                                metrics_api, mirrors_api, node_settings, order_api, pages,
-                               placement_api, remote_api, retired_api, storage_api, streams,
+                               pick_answer, placement_api, remote_api, retired_api, storage_api, streams,
                                usage_api)
 from mulebox.dashboard.canceller import Canceller
 from mulebox.dashboard.data import HISTORY_DEFAULT, DashboardData
@@ -87,6 +87,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
         app[keys.CANCELLER] = canceller
         app.router.add_post("/api/jobs/{job_id}/cancel", cancel.cancel_job)
         controls.add_routes(app)
+        pick_answer.add_routes(app)
     node_settings.add_routes(app, editable=canceller is not None)
     storage_api.add_routes(app, editable=canceller is not None)
     retired_api.add_routes(app, editable=canceller is not None)

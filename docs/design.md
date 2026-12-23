@@ -4944,6 +4944,11 @@ dashboard/placement_api.py), the first part of Nodes in the Settings window once
 - Beside the code it names the far node's projects with their jobs of the last 7 days and how many ran
   there. How many more would go is not said: that needs the week played again, and a guess would
   read as a fact.
+- **On a job (1.172.0):** one line, from `placed` and `pick` as `status` has them
+  (web/src/lib/where.ts): why its node took it, or who chose the node and their reason. A waiting job
+  says only a pick; when the order would send it on is not said yet.
+- **An agent's pick that waits** is answered under To answer (dashboard/pick_answer.py). The answer
+  carries the pick's own `at`, and the coordinator refuses it when another was made since.
 - A node's Priority left the dashboard; the order made from it, with none set, stays until the setting
   goes.
 

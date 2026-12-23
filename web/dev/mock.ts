@@ -15,7 +15,7 @@ import { remoteAudit } from "./remoteAudit.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
-import { placementBody, placementChange } from "./placement.ts";
+import { answerPick, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
 import { keepMark, removeRead, removeStart, storageBody, sweepStart } from "./storage.ts";
 import { answerRetired, retiredNames, withRetired } from "./retired.ts";
@@ -296,6 +296,12 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
       cancel(row);
       publish();
       return json(res, { job_id: row.job_id, state: "finished", outcome: "cancelled", cancel_requested: true });
+    }
+    if (post && jobMatch[2] === "node") {
+      const refusal = answerPick(row, await body(req));
+      if (refusal) return text(res, refusal, 409);
+      publish();
+      return json(res, { job_id: row.job_id, pick: row.pick });
     }
     if (post && jobMatch[2] === "control") {
       const { action } = await body(req);

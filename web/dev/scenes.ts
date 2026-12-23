@@ -45,6 +45,8 @@
 //   remote, remote-off, remote-unreachable, remote-none: the Remote access page (M27.10,
 //          dev/remote.ts): away on with transfers and an idle session, away off, the relay
 //          unreachable, no gateway.
+//   where (with MULEBOX_MOCK_MACHINES=4): where jobs go: nodes in other places, why each job went to
+//          its node, and agents' picks, one for the owner to answer (dev/placement.ts, M27.11).
 //   mirrors-empty: the default queue with Docker mirrors never changed, Docker Hub alone (M16.17,
 //          dev/mirrors.ts); the default data has the mockup's lists and changes.
 
@@ -61,6 +63,7 @@ import { endsScene } from "./ends.ts";
 import { pauseScene, pausesScene } from "./pauses.ts";
 import { quickScene } from "./quick.ts";
 import { startsScene } from "./starts.ts";
+import { whereScene } from "./placement.ts";
 import { upgradeScene, upgradedScene } from "./upgrade.ts";
 import { RESTING_MACHINES, restingScene } from "./resting.ts";
 import { testsScene } from "./tests.ts";
@@ -164,7 +167,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 };
 
 export function makeScene(name: string | undefined) {
-  const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide()
+  const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide() : name === "where" ? whereScene()
     : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
     : name === "quiet" ? quietScene() : name === "relay" ? relayScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()

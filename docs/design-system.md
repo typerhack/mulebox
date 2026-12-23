@@ -318,6 +318,10 @@ Drawn in the specimen, in both themes:
   more source away from home asks the code in a box under its list, `shield-check`, naming the
   projects; the answer to a wrong code stands in that box. With one node: a dashed box, one
   sentence, on the node's own settings (`web/src/features/placement/`, `styles/placement.css`).
+- On a job, where it goes and why (part 3 of the same mockup; `features/placement/WhereLine.tsx`): one
+  line in `--text-2`, the node in mono `--text-1`, led by `route` for the order, `bot` for an agent's
+  choice, `user-round` for a person's, `lock` when no other node can run it. A pick that waits for the
+  owner ends in "Answer it", which opens the notices.
 - Drag to reorder (the user's pick, 2026-12-15, option A of
   [design-system/m33/drag-order.html](design-system/m33/drag-order.html); M33.5): a `grip-vertical`
   handle at a waiting row's left, the only part grabbed, with no touch scrolling on it. Held, the
