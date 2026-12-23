@@ -66,7 +66,8 @@ Each in full in [phases-done.md](phases-done.md).
       addresses. History rewritten and pushed the same day: project names, author line and time zone
       are gone. 2026-11-11 (0.106.4): all 286 commits scanned again; history rewritten once more, as
       later commits carried the time zone again and two tests a project's name (commits are now made
-      in UTC); this repository's own runner unregistered. `mulebox runner register` refuses a public
+      in UTC); this repository's own runner unregistered. Rewritten again 2026-12-23 (1.175.1), for a
+      node's name in two docs, release tags included (releasing.md). `mulebox runner register` refuses a public
       repository since 0.101.0. Open: a real fork pull request on GitHub, and asking approval for
       outside contributors' workflows, which GitHub allows only once the repository is public.
 - [x] M6.5 1.0.0 release, declared by the user (2026-11-11, 1.0.0)

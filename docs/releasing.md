@@ -172,6 +172,12 @@ A version on PyPI cannot be uploaded twice, and a tag is never moved or deleted 
 a release is wrong, fix it in a new version. 1.0.0 was tagged before mulebox was on PyPI; 1.1.1
 (2026-11-11) is the first release there.
 
+One exception, the owner's decision on 2026-12-23: a node's real name in two docs was taken out of the
+history, so `main` from 1.85.1 on has new commits and the tags v1.85.1 to v1.162.7 were moved to them
+and signed again, with their dates. The files differ in that name alone. GitHub's build records
+(attestations) of those releases name the commits from before. A clone from before that day is made
+again, or moved with `git fetch --tags --force` and `git reset --keep origin/main`.
+
 ## Signed tags
 
 Release tags are signed with an SSH key kept only for that (M6.6, from the first release after
