@@ -827,6 +827,14 @@ work); M33.4 also asks Astra.
       the internet". Open: the done-when (the node really losing the internet).
       Seen 2026-12-22 on the deployed dashboard: the mark turned amber, "Partly", during a short
       network fault and went quiet again after. Open: the done-when (no internet at all).
+- [ ] M33.17 The Machines box keeps its size with several nodes (the owner, 2026-12-23, seen with two
+      nodes): each node lists everything it offers, over 20 labels, so a second node stretches the
+      box and the whole top row with it. The box stays as tall as its neighbours however many nodes
+      there are: a compact row per node, what it offers behind a click, the list scrolling inside the
+      box, or the like. Fable's opinion and mockups first, with 1, 2, 5 and 12 nodes; the owner likes
+      the top panels as they are, so with one node little changes. Done when: the owner picked one,
+      and on the deployed dashboard in Edge the top row is as tall with two nodes as with one, on a
+      phone too.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.175.5 - 2026-12-23 - patch
+- Roadmap: M33.17, the Machines box keeps its size with several nodes (the owner's ask)
+
 ## 1.175.4 - 2026-12-23 - patch
 - Fixed: a request over 256 KB sent through the relay arrived empty, so a file taken back (`--take`) from a node in another place never came home: the gateway passed the whole line on as one frame. Found by M27.11's drill
 - A project not allowed on a node in another place is said with a code and fix of its own (`node.project_not_allowed`), not a dev machine's; the notice that such a node is on an older mulebox names `mulebox remote add-node`
