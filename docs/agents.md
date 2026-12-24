@@ -192,7 +192,8 @@ Every code, by area, with its default fix and whether the fix is yours or the us
   once a job has at least 3 passed runs with stage rows, an estimate of how long it runs once
   started (the median of its last 20 with the same command). `status` and `queue` also say when
   it should start and end (`estimate:`; `estimate` in `--json`: `start_s`, `end_s`, the jobs
-  ahead with no usual length in `unknown_ahead`, and `choices` that would bring it forward),
+  ahead with no usual length in `unknown_ahead`, `after` when it waits for the job on its branch
+  and `late` for one past its usual length (then `start_s` 0 is not "now"), and `choices` that would bring it forward),
   played from the running jobs and the usual lengths of those ahead. At position 2 or later,
   or for a job that usually takes 5 minutes or more, it suggests `--detach` for next time. A
   line such as

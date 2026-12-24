@@ -100,8 +100,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         on_hold = (holds.held(conn, now) | set(project_pause.paused(conn, now))
                    | retire_cleanup.busy(conn, worker, now))  # a retired project's cleanup here
         upgrading = upgrades.pending(conn, worker)
-        busy = {groups.folder_key(job) for job in active_jobs(conn)
-                if job["kind"] == JOB_KIND}  # a folder on a node holds one job at a time
+        busy = groups.folders(active_jobs(conn))  # a folder on a node holds one job at a time
         choice = node_choice.read(conn, worker, now, priority, free)  # who else is free
         dev = dev or workers.dev_asked(conn, worker)
         budget = sizes.budget_of(workers.get(conn, worker) or {})  # None: count slots only
@@ -111,7 +110,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
 
         def may_take(job: dict[str, Any]) -> bool:
             return ((projects is None or job["project"] in projects)
-                    and (job["boost"] or not boosted) and set(job["needs"]) <= have and groups.folder_key(job) not in busy
+                    and (job["boost"] or not boosted) and set(job["needs"]) <= have and groups.held_by(job, busy) is None
                     and job["project"] not in on_hold and not job["paused"]
                     and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
                     and node_health.may_take(job, version)  # back in line: a newer worker

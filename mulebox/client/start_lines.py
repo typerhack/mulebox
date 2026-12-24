@@ -33,7 +33,14 @@ def estimate_lines(body: dict[str, Any]) -> list[str]:
         out = [f"estimate: start not known: {why}"]
     else:
         when = "starts now" if start < 30 else f"starts in {_about(start)}"
+        if found.get("after"):  # one job at a time in a branch's folder, whatever slot is free
+            ends = f"{str(found['after'])[-6:]} on its branch ends"
+            when = f"starts as soon as {ends}" if start < 30 else f"{when}, when {ends}"
+        elif found.get("late") and start < 30:
+            when = f"starts as soon as {str(found['late'])[-6:]} ends, past its usual length"
         done = f", done in {_about(end)}" if end is not None else ", its own length not known yet"
+        if end is not None and start < 30 and (found.get("after") or found.get("late")):
+            done = f", done {_about(end - start)} later"
         out = [f"estimate: {when}{where}{done}"]
     out += [f"faster: {text}" for text in choice_texts(found.get("choices") or [])]
     if found.get("likely_cancelled"):
@@ -49,7 +56,9 @@ def choice_texts(choices: list[Any]) -> list[str]:
         if not isinstance(choice, dict):
             continue
         kind, start = choice.get("kind"), number(choice.get("start_s"))
-        if kind == "boost" and start is not None:
+        if kind == "boost" and start is None:
+            out.append("boosted, it would go first (ask your user first)")
+        elif kind == "boost":
             when = "now" if start < 30 else f"in {_about(start)}"
             out.append(f"boosted, it would start {when} (ask your user first)")
         elif kind == "elsewhere" and choice.get("node"):

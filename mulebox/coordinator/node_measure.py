@@ -16,9 +16,9 @@ import statistics
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (far_nodes, groups, health, holds, line, needs, node_choice, node_hold,
-                                 pause_notes, picks, placement, project_pause, run_limits, sizes,
-                                 start_estimate, usual, workers)
+from mulebox.coordinator import (estimate_folder, far_nodes, groups, health, holds, line, needs,
+                                 node_choice, node_hold, pause_notes, picks, placement,
+                                 project_pause, run_limits, sizes, start_estimate, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
@@ -111,12 +111,13 @@ def _starts(conn: sqlite3.Connection, job: dict[str, Any], names: list[str], now
     if all(row["job_id"] != job["job_id"] for row in rows):
         rows.append(job)
     nodes = start_estimate.read_nodes(conn, now, cluster_slots)
+    folders = estimate_folder.read(conn, now)
     lengths = start_estimate.lengths_of(conn, [r for r in rows if r["job_id"] != ASKED])
     on_hold, paused = holds.held(conn, now), set(project_pause.paused(conn, now))
     rows = start_estimate.with_picks(conn, rows)
-    return {name: start_estimate.play(
+    return {name: start_estimate.by_time(
         nodes, [{**r, "pinned_worker": name} if r["job_id"] == job["job_id"] else r for r in rows],
-        lengths, now, on_hold, paused)[job["job_id"]].start for name in names}
+        lengths, now, on_hold, paused, folders)[job["job_id"]].start for name in names}
 
 
 def _usual_there(conn: sqlite3.Connection, job: dict[str, Any], worker: str) -> float | None:

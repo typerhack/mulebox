@@ -77,7 +77,7 @@ export function useDragLine(rows: Job[], listRef: React.RefObject<HTMLOListEleme
     try {
       for (; done < moves.count; done += 1) await controlJob(row.job_id, moves.action);
       const view = startView(start, Date.now() / 1000);
-      const when = view?.figure ? (view.figure === "now" ? "It starts now" : `It starts in about ${view.figure}`) : null;
+      const when = view?.figure ? (view.figure === "now" ? "It starts now" : view.freeing ? "It starts when free" : `It starts in about ${view.figure}`) : null;
       say({ head: `Moved ${jobName(row)} to #${place}`, rest: when ? `${when}. Moved by hand.` : "Moved by hand." });
       setHeard(`Dropped at place ${place}.`);
     } catch (failure) {

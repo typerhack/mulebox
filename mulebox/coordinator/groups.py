@@ -10,7 +10,8 @@ follows them and makes their one result (client/shards.py).
 from __future__ import annotations
 
 import sqlite3
-from typing import Any
+from collections.abc import Iterable, Mapping
+from typing import Any, TypeVar
 
 from mulebox.common import shards, versions
 from mulebox.common.protocol import Message, MessageType
@@ -18,6 +19,8 @@ from mulebox.coordinator import store as st
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest, NotFound
 
+FolderKey = tuple[Any, Any, Any]
+Held = TypeVar("Held")
 FOLDERS_SINCE = "1.53.0"  # the first worker that runs a shard in a folder of its own
 
 
@@ -40,9 +43,22 @@ def echo(job: dict[str, Any]) -> dict[str, Any]:
     return {"group": job["group_id"]} if job.get("group_id") else {}
 
 
-def folder_key(job: dict[str, Any]) -> tuple[Any, Any, Any]:
+def folder_key(job: dict[str, Any]) -> FolderKey:
     """The folder a job runs in on any node: one job at a time in each."""
     return job["project"], job["branch"], job.get("folder")
+
+
+def folders(running: Iterable[dict[str, Any]]) -> dict[FolderKey, str]:
+    """The folders that the agent jobs among `running` hold, each with its job. A GitHub run, an
+    upgrade and a hold take none."""
+    return {folder_key(job): job["job_id"] for job in running if job["kind"] == "job"}
+
+
+def held_by(job: dict[str, Any], held: Mapping[FolderKey, Held]) -> Held | None:
+    """What `held` says of the folder `job` would run in, None when nobody holds it: the one rule
+    of who waits for a folder, for the claim, a GitHub run's grant, `branch_busy` and the
+    start estimate."""
+    return held.get(folder_key(job)) if job["kind"] == "job" else None
 
 
 def may_take(job: dict[str, Any], version: str | None) -> bool:

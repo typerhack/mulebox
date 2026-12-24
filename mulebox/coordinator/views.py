@@ -126,9 +126,8 @@ def running_ahead(conn: Any, job: dict[str, Any]) -> dict[str, Any]:
                         f"WHERE state IN ({marks}) "
                         "ORDER BY seq", [state.value for state in ACTIVE_STATES]).fetchall()
     ahead: dict[str, Any] = {"running_ahead": [row["job_id"] for row in rows]}
-    for row in rows:
-        if row["kind"] == "job" and groups.folder_key(dict(row)) == groups.folder_key(job):
-            ahead["branch_busy"] = row["job_id"]
+    if holder := groups.held_by(job, groups.folders(dict(row) for row in rows)):
+        ahead["branch_busy"] = holder
     return ahead
 
 

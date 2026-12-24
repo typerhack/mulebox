@@ -730,7 +730,9 @@ Drawn in the specimen, in both themes:
   right, the number in bold: "38 jobs today: 31 passed, 4 failed, 3 other"; the Kind filter's
   choices carry their counts, "Full gate (4)". A job's page says its kind in one line under the
   title, the kind in bold, then what it means for this job. The waiting line has a Kind column
-  before "Starts in about" on the same grid as its heads; folded, the kind leads the figures. In
+  before "Starts in about" on the same grid as its heads; folded, the kind leads the figures. A row
+  that waits only for another job to end, nobody knowing when, has "when free" there, as a paused
+  one has "when resumed", and the reason's line names that job. In
   code: `web/src/features/history/`, `web/src/features/job/KindLine.tsx`,
   `web/src/styles/history.css`.
 

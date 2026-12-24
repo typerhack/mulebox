@@ -1,7 +1,9 @@
 // A waiting row's start (M16.13, the owner's pick: option A of
 // docs/design-system/m16/start-estimate.html): a figure in its own column, first of the three, as
 // it answers "when"; its end is the cell's tip. A start that is not known is the dashed circle and
-// "not known", and the reason's line names who ahead has no usual time. A GitHub run likely to be
+// "not known", and the reason's line names who ahead has no usual time. One that waits for a job on
+// its branch, or for one past its usual time, names it there too, "when free" standing as the figure
+// while nobody knows when. A GitHub run likely to be
 // cancelled is the one row that gets words and a button: the warning beside its start, the
 // reason's line saying by how much, and Boost when a boost would help.
 
@@ -41,9 +43,9 @@ export function StartCell({ job }: { job: Job }) {
     );
   }
   return (
-    <span title={view.end ? `Starts in about ${view.figure}, ${view.end}` : undefined} className="wait-fig text-sm text-ink-2">
+    <span title={view.freeing ? view.waits?.replace("starts", "Starts") : view.end ? `Starts in about ${view.figure}, ${view.end}` : undefined} className="wait-fig text-sm text-ink-2">
       {view.cancel && <TriangleAlert aria-label="Likely to be cancelled" className="status-icon size-icon-s text-warning" />}
-      <span className="wait-fold">{view.paused ? "starts " : "starts in about "}</span>
+      <span className="wait-fold">{view.paused || view.freeing ? "starts " : "starts in about "}</span>
       <b className={cx("num font-semibold", changed ? "text-accent" : "text-ink-1")}>{view.figure}</b>
       {changed && <s className="num text-ink-3">{was?.figure ?? "not known"}</s>}
     </span>
@@ -69,6 +71,7 @@ export function StartReasons({ job }: { job: Job }) {
   return (
     <>
       {view.figure === null && view.unknown && <span className="basis-full text-sm text-ink-2">{view.unknown}</span>}
+      {view.waits && <span className="basis-full text-sm text-ink-2">{view.waits}</span>}
       {view.cancel && (
         <span className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="inline-flex items-start gap-1">

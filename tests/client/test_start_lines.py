@@ -37,3 +37,15 @@ def test_nothing_from_an_older_coordinator_a_paused_job_or_a_running_one():
     assert estimate_lines({"state": "queued"}) == []
     assert estimate_lines(waiting(none="paused")) == []
     assert estimate_lines({"state": "running", "estimate": {"start_s": 0}}) == []
+
+
+def test_a_job_that_waits_for_its_branch_never_says_it_starts_now():
+    job = "job-01M9AAAAAAAAAAAAAAAAAAAAAA"
+    assert estimate_lines(waiting(start_s=0, end_s=300, after=job)) == [
+        "estimate: starts as soon as AAAAAA on its branch ends, done about 5m later"]
+    assert estimate_lines(waiting(start_s=300, end_s=600, after=job)) == [
+        "estimate: starts in about 5m, when AAAAAA on its branch ends, done in about 10m"]
+    assert estimate_lines(waiting(start_s=0, end_s=300, late=job)) == [
+        "estimate: starts as soon as AAAAAA ends, past its usual length, done about 5m later"]
+    lines = estimate_lines(waiting(start_s=1800, choices=[{"kind": "boost"}]))
+    assert lines[1] == "faster: boosted, it would go first (ask your user first)"

@@ -36,6 +36,16 @@ describe("a start in words", () => {
     expect(startView({ none: "paused" }, NOW)?.figure).toBe("when resumed");
   });
 
+  it("is never now while it waits for another job to end", () => {
+    const rows = [{ job_id: "job-x", project: "docs-site", job: "links", state: "running", kind: "job" } as Job];
+    expect(startView({ start_at: NOW, end_at: NOW + 60, after: "job-x" }, NOW, rows)).toMatchObject(
+      { figure: "when free", freeing: true, waits: "starts when docs-site / links on its branch ends" });
+    expect(startView({ start_at: NOW - 5, late: "job-x" }, NOW, rows)).toMatchObject(
+      { figure: "when free", waits: "starts when docs-site / links ends, past its usual time" });
+    expect(startView({ start_at: NOW + 300, after: "job-x" }, NOW, rows)).toMatchObject(
+      { figure: "5m", freeing: false, waits: "starts when docs-site / links on its branch ends" });
+  });
+
   it("says by how much a run passes GitHub's limit", () => {
     const view = startView({ start_at: NOW + 510, end_at: NOW + 1530, likely_cancelled: true, limit_min: 30,
                              sent_at: NOW - 390 }, NOW);
@@ -46,6 +56,7 @@ describe("a start in words", () => {
 
   it("puts each choice in words", () => {
     expect(choiceText({ kind: "boost", start_at: NOW + 240 }, NOW)).toEqual({ name: "Boost", gives: "starts in about 4m" });
+    expect(choiceText({ kind: "boost" }, NOW)?.gives).toBe("goes first");
     expect(choiceText({ kind: "elsewhere", node: "build-2" }, NOW)?.name).toBe("build-2 is free now");
     expect(choiceText({ kind: "nonsense" }, NOW)).toBeNull();
   });
@@ -61,6 +72,13 @@ describe("a waiting row's start", () => {
     row(waiting({ unknown_ahead: ["job-01ABCDEF"] }));
     expect(screen.getByText("not known")).toBeTruthy();
     expect(screen.getByText("ABCDEF ahead has no known end yet")).toBeTruthy();
+  });
+
+  it("names the job on its branch once", () => {
+    row(waiting({ start_at: Date.now() / 1000, after: "job-01ABCDEF" }, { branch_busy: "job-01ABCDEF" }));
+    expect(screen.getByText("when free")).toBeTruthy();
+    expect(screen.getByText("starts when ABCDEF on its branch ends")).toBeTruthy();
+    expect(screen.queryByText(/is running on this branch/)).toBeNull();
   });
 
   it("warns of a run likely cancelled", () => {

@@ -227,6 +227,12 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Seen 2026-12-12: a waiting run's estimate said "starts now" while job sizes kept it out
       (a 5-core job left 3 cores, a default job needs a slot's share of 4): the estimate plays
       slots, not sizes. Fixed 1.112.1: sizes played (estimate_room.py).
+      Measured 2026-12-24 on the real node: a branch's folder holds one job at a time, which the
+      estimate did not play, and a job past its usual length counted as gone. Fixed 1.186.0: played by
+      time with the queue's own rule, `after` and `late` name the job waited for, never "now" for
+      them. A replay of 4 days: behind a job of the same branch the median error 148 s before, 75 s
+      after, starts over 2 minutes late 50 before, 10 after (fewer of them get a start); no claim
+      changed. Open, with the done-when: an agent seen offering the choices on a real long wait.
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.

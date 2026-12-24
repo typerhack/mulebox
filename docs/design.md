@@ -2271,8 +2271,8 @@ a row too, with what was asked, in the `history` of `queue_rules` replies and th
 
 A waiting job said its place, the jobs ahead and how long it usually runs, never when it would
 start. Now every waiting row gets a start and an end estimate ("starts in about 18m, done in about
-25m"), and what would change it. Built in coordinator/start_estimate.py, read by `status`,
-`queue`, `--json` and the dashboard.
+25m"), and what would change it. Built in coordinator/start_estimate.py (the line is played in
+estimate_time.py), read by `status`, `queue`, `--json` and the dashboard.
 
 - **Slot by slot.** The line is played forward on each node as the coordinator would grant it:
   each slot is free when its running job is due to end (its start plus its usual length, or now
@@ -2289,7 +2289,34 @@ start. Now every waiting row gets a start and an end estimate ("starts in about 
   is free and its size fits beside what still runs there then, a job with no size counted as a
   slot's share (estimate_room.py, since 1.112.1). As the node keeps its room for the first job
   that does not fit yet, no row behind it starts there first.
-- **Left out, said so.** The quick place, the cluster's limit, branch locks and holds that wait
+- **One job in a branch's folder** (since 2026-12-24). A project's folder for a branch holds one
+  agent job at a time, on any node, in a slot or beside them; a shard has a folder of its own, and
+  a GitHub run takes none. One rule says so (`groups.held_by`) for the claim, a GitHub run's grant,
+  `branch_busy` and the estimate. A waiting row whose folder is held starts when that job, running
+  or ahead in line, is due to end, or later when no slot is free then. Meanwhile it keeps no
+  slot and no room, so rows behind it start first, as the claim passes it over; an upgrade behind
+  it waits for it. With no known end for the job in the folder there is no start, and
+  `unknown_ahead` names that job. When that job's end is what the row waits for last, `after` names
+  it: past its usual length `start_s` stays 0 until it ends, so the CLI says "starts as soon as
+  X on its branch ends" and the page "when free", never "now". A waiting row reserves no folder, as
+  the claim gives one to a running job only: of two jobs of one branch, the one that can start first
+  does. So this is played by time (estimate_time.py), the line gone through again at each moment
+  something ends. A boost lets go of no folder: its start is never before
+  the job in it is due to end, and none is offered when nobody knows that; nor is another node.
+- **A job past its usual length** may end at any moment, so its slot counts as free now, but no job
+  starts in it yet. A row that gets such a slot, with no other free, has `start_s` 0 and `late`,
+  that job, and the CLI says "starts as soon as X ends, past its usual length"; the page as above. A
+  boost that would get such a slot is offered with no figure (`boost` without `start_s`): it goes
+  first. It holds its cores and memory too: a row that fits in an empty slot only once it ends says
+  `late`, not now.
+- **What a claim asks is apart.** When a job left to other nodes would start there (node_choice.py)
+  is played by slots and sizes in line order (`estimate_play.play`), without folders, late jobs or
+  light places, so no change to what people are told moves a claim.
+- **The light place** (light_place.py) is played with the line: a light row takes it when it
+  comes free before a slot would, and holds its folder like any other. As in the claim, none
+  starts there during an upgrade, behind one that waits, or while a boosted job runs on the node; an
+  upgrade waits for the job in it, also when the place was switched off since.
+- **Left out, said so.** The quick place for a waiting row, the cluster's limit and holds that wait
   in line are not played: an estimate is about, never a promise. A slot of a node that
   is offline, paused or resting counts as never free.
 - **What would change it.** `choices`, each with the start it would give: `boost` (moved ahead of
@@ -2303,7 +2330,8 @@ start. Now every waiting row gets a start and an end estimate ("starts in about 
   GitHub started its clock (views.github_clock, M16.12), is said likely to be cancelled
   (`likely_cancelled`).
 - **The wire.** `estimate` on a queued job in `status` and `queue` replies: `start_s` and `end_s`
-  (seconds from the reply's `now`, absent when not known), `unknown_ahead` (job ids, at most 3),
+  (seconds from the reply's `now`, absent when not known), `after` (the job in its folder whose end
+  it waits for), `late` (the job past its usual length whose slot it waits for), `unknown_ahead` (job ids, at most 3),
   `choices` (`kind`, `start_s`, `node` for `elsewhere`) and `likely_cancelled`. An older client
   ignores it; an older coordinator sends none, and the client says nothing.
 

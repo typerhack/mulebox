@@ -1,6 +1,6 @@
 """The `light` request, its words and the start of a waiting light job (M16.18)."""
 
-from mulebox.coordinator import api, light_state
+from mulebox.coordinator import api, estimate_light, light_state, start_estimate
 
 from .helpers import queued, request
 from .test_light_place import CAPS, QUIET, T, claim, finished, load, past
@@ -87,3 +87,14 @@ def test_a_light_row_says_so_and_any_other_nothing(store, staging):
     assert "light" not in said(store, staging, loud)
     other = queued(store, staging, now=T + 4, job="build")
     assert "light" not in said(store, staging, other)
+
+
+def test_a_light_job_holds_an_upgrade_back_though_its_place_was_switched_off(store, staging):
+    past(store, staging)
+    node(store)
+    first = queued(store, staging, now=T, job="scan")
+    assert claim(store, T + 1, 0)["place"] == "light"
+    ask(store, staging, action="node", worker="wrk-a", on=False)
+    with store.read() as conn:
+        nodes = start_estimate.read_nodes(conn, T + 2, 2)
+        assert estimate_light.read(conn, [], nodes, T + 2).free["wrk-a"][1] == first

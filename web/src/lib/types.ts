@@ -55,6 +55,8 @@ export interface Estimate {
   end_at?: number;
   none?: string;
   unknown_ahead?: string[];
+  after?: string;  // the job on its branch whose end it waits for
+  late?: string;   // the job past its usual time whose slot it waits for: free at any moment, not yet
   choices?: Choice[];
   likely_cancelled?: boolean;
   limit_min?: number | null;

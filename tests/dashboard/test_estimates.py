@@ -27,6 +27,7 @@ def test_an_estimate_redraws_by_the_minute_only():
     row = {"job_id": "a", "estimate": {"start_at": 600.0, "end_at": 900.0}}
     assert estimate_mark(row) == estimate_mark({**row, "estimate": {"start_at": 610.0, "end_at": 905.0}})
     assert fingerprint([row]) != fingerprint([{**row, "estimate": {"start_at": 700.0, "end_at": 900.0}}])
+    assert estimate_mark(row) != estimate_mark({**row, "estimate": {**row["estimate"], "late": "b"}})
     assert estimate_mark({"job_id": "b"}) is None
 
 

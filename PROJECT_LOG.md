@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.186.0 - 2026-12-25 - minor
+- A waiting job's start estimate plays the branch's folder, which holds one job at a time, and jobs past their usual length: half the error for jobs behind another on their branch (148 s to 75 s, median, over 4 days of real history)
+- The page and the CLI no longer say "now" for a slot that is not free yet: they name the job waited for
+- The estimate no longer slows down with thousands of waiting jobs, and which job a node takes is unchanged
+
 ## 1.185.1 - 2026-12-25 - patch
 - Two tests that failed now and then: the job slices' socket tests take turns (one sets the process's umask for a moment, which failed CI on ARM Linux), and a Settings history test no longer breaks after 23:00
 

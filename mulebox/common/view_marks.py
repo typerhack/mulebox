@@ -49,7 +49,8 @@ def pick_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
 
 def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
     """What of a waiting row's estimate redraws a view (dashboard/estimates.py): its start and end
-    to the minute, why there is none, who ahead is not known, the choices and the warning."""
+    to the minute, why there is none, who ahead is not known, whose end it waits for, the choices
+    and the warning."""
     found = job.get("estimate")
     if not isinstance(found, dict):
         return None
@@ -58,7 +59,7 @@ def estimate_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
         return int(value // 60) if number(value) is not None else None
 
     return (minute(found.get("start_at")), minute(found.get("end_at")), found.get("none"),
-            tuple(found.get("unknown_ahead") or ()), bool(found.get("likely_cancelled")),
+            tuple(found.get("unknown_ahead") or ()), found.get("after"), found.get("late"), bool(found.get("likely_cancelled")),
             tuple((c.get("kind"), c.get("node"), minute(c.get("start_at")))
                   for c in found.get("choices") or () if isinstance(c, dict)))
 

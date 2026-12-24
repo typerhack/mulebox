@@ -83,11 +83,10 @@ def ahead(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     on_hold = holds.held(conn, now) | set(project_pause.paused(conn, now))
     order = order or line.read(conn, now)
     budget = sizes.budget_of(known or {})  # a job too big for this node ever is another's
-    busy = {groups.folder_key(active) for active in queue.active_jobs(conn)
-            if active["kind"] == queue.JOB_KIND}
+    busy = groups.folders(queue.active_jobs(conn))
     return sum(1 for row in order.rows
                if order.before(row, job) and line.runnable_on(row, worker, have, on_hold)
-               and not (row["kind"] == queue.JOB_KIND and groups.folder_key(row) in busy)
+               and groups.held_by(row, busy) is None
                and (budget is None or budget.holds(row.get("size") or None)))
 
 

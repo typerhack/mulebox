@@ -13,7 +13,7 @@ def node(name="build-1", free=(), busy=(), offers=("linux",), dev=False):
 
 def row(job_id, kind="job", needs=("linux",), **extra):
     return {"job_id": job_id, "kind": kind, "needs": list(needs), "project": "example-app",
-            "created_at": NOW, **extra}
+            "created_at": NOW, "branch": f"b-{job_id}", **extra}
 
 
 def starts(guesses):
@@ -158,7 +158,8 @@ def nodes_with(monkeypatch, active, placed=()):
 
 
 def running(job_id, kind="job", **extra):
-    return {"job_id": job_id, "kind": kind, "worker": "build-1", "started_at": NOW, **extra}
+    return {"job_id": job_id, "kind": kind, "worker": "build-1",
+            **{"started_at": NOW, **extra}}
 
 
 def test_a_hold_of_the_whole_node_leaves_no_slot(monkeypatch):

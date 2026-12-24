@@ -1,7 +1,8 @@
 // The `starts` scene (M16.13, option A of docs/design-system/m16/start-estimate.html): build-1
 // with two running and six waiting, as the mockup draws them: a start in minutes, a boost and
 // another node to start sooner, a GitHub run likely to be cancelled, a row whose end is not known
-// and one whose start is not known; a paused one starts "when resumed". build-2 is free.
+// and one whose start is not known; a paused one starts "when resumed", one behind a job on its
+// branch and one behind a job past its usual time "when free". build-2 is free.
 
 import { job, type MockJob } from "./fixtures.ts";
 
@@ -36,6 +37,9 @@ export function startsScene() {
     wait("S00007", 20, { none: "paused" }, { project: "example-worker", job: "check", branch: "chore/deps", paused: true, usual_s: 120, can_run_on: ["build-1", "build-2"] }),
     wait("S00008", 12, { start_at: min(0.5), end_at: min(2.5) }, { project: "example-web", job: "lint", branch: "main", usual_s: 120,
                                                               can_run_on: ["build-1", "build-2"] }),
+    wait("S00009", 10, { start_at: now(), end_at: min(3), after: running[0].job_id }, { job: "check", branch: "main", usual_s: 180, branch_busy: running[0].job_id }),
+    wait("S00010", 9, { start_at: now(), end_at: min(2), late: running[1].job_id, choices: [{ kind: "boost" }] }, { project: "example-api", job: "lint", branch: "main", usual_s: 120, can_run_on: ["build-1", "build-2"] }),
+    wait("S00011", 8, { start_at: min(5), end_at: min(6), after: running[0].job_id }, { job: "lint", branch: "main", usual_s: 60, branch_busy: running[0].job_id }),
   ];
   return { running, queued, machines: { "build-1": { slots: 2, state: "busy" }, "build-2": { slots: 2, state: "busy" } } };
 }

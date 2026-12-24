@@ -72,10 +72,11 @@ export function StartPanel({ job, live }: { job: Job; live: Job | null }) {
       <Panel title="When it starts" label="When it starts">
         <dl className="start-figs">
           <div><dt>Starts in about</dt><dd className="num">{view.figure ?? "not known"}</dd></div>
-          <div><dt>Done in about</dt><dd className="num">{view.figure === null || view.paused ? "not known" : end ?? "not known"}</dd></div>
+          <div><dt>Done in about</dt><dd className="num">{view.figure === null || view.paused || view.freeing ? "not known" : end ?? "not known"}</dd></div>
           <div><dt>Usually runs</dt><dd className="num">{typeof usual === "number" ? duration(usual) : "none yet"}</dd></div>
         </dl>
         {view.figure === null && view.unknown && <p className="px-3 pb-3 text-sm text-ink-2">Not known: {view.unknown}.</p>}
+        {view.waits && <p className="px-3 pb-3 text-sm text-ink-2">{view.waits.replace("starts", "Starts")}.</p>}
         {view.figure !== null && !end && !view.paused && <p className="px-3 pb-3 text-sm text-ink-2">Its end is not known: too few runs to time it yet.</p>}
       </Panel>
       {choices.length > 0 && (
