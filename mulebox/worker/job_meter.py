@@ -10,9 +10,10 @@ near idle, so a stuck job looked active for its whole life. So only the job coun
   (own_containers.py): at least SERVICE_CPU_SHARE of a core together, as databases waiting in
   containers use a little all the time, or NET_ACTIVE_KIB_S of their traffic.
 
-Blind spot, accepted by the user: a `docker build` of the job's own runs in Docker's service, and
-a `docker run` that mounts nothing of the folder says nothing of where it came from. They count
-only through their output; that there was one is kept with the peaks (unseen_work.py).
+A `docker build` of the job's own runs in Docker's service; what builds use while its client
+runs counts as the job's (build_usage.py), at SERVICE_CPU_SHARE too. Blind spot, accepted by the
+user: a `docker run` that mounts nothing of the folder says nothing of where it came from, so it
+counts only through its output; that there was one is kept with the peaks (unseen_work.py).
 
 `busy_at` is None when part of this is unknown, and unknown is never idle (worker/activity.py).
 
@@ -50,6 +51,7 @@ SERVICE_CPU_SHARE = 0.10  # of one core: idle databases in containers stay below
 NET_ACTIVE_KIB_S = 4.0  # about 256 KiB a minute
 IO_ACTIVE_KIB_S = 4.0  # the job's own processes: read and written, sockets included
 _UNIT, _SERVICE, _NET, _IO = "unit", "service:", "net:", "io:"
+_BUILD = "service:docker build"  # counts like a container of the job's, from its first look on
 _MEMORY = "memory"  # bytes held now; never summed as growth (no other source starts with it)
 _WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core: a gauge too
 _OUTSIDE = "outside"  # with a slot: its containers outside the slot's slice, a count
@@ -185,6 +187,11 @@ class JobMeter:
             return
         self._tried = now
         reading = self._read()
+        if reading is not None and self._watch is not None:
+            builds = self._watch.builds
+            reading = {**reading, _BUILD: builds.cpu_s}
+            if _MEMORY in reading:
+                reading[_MEMORY] += builds.memory
         if reading is None:
             self._last, self._at, self.busy_at, self.cpu_pct = None, None, None, None
             self.cpu_busy_at, self.io_kib_s, self.moved, self.moved_at = None, None, None, None
@@ -245,7 +252,8 @@ class JobMeter:
                                              (_NET, net_kib_s, NET_ACTIVE_KIB_S, "traffic")):
             if figure >= line:
                 container = _busiest(now_read, last, source)[0]
-                name = self._names().get(container)
+                name = (container if f"{_SERVICE}{container}" == _BUILD
+                        else self._names().get(container))
                 found.append((figure / line, {"signal": signal, "service": name,
                                               "cores" if signal == "service" else "kib_s":
                                               round(figure, 2 if signal == "service" else 1)}))

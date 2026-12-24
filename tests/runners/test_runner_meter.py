@@ -188,6 +188,7 @@ def test_the_meter_keeps_a_runs_peaks_with_its_step():
 
 def test_a_build_a_run_starts_between_two_rounds_is_kept_with_its_peaks(tmp_path):
     from mulebox.worker import unseen_work
+    from mulebox.worker.build_usage import BuildUsage
 
     group, proc = tmp_path / "group", tmp_path / "proc"
     (proc / "9").mkdir(parents=True)
@@ -198,6 +199,7 @@ def test_a_build_a_run_starts_between_two_rounds_is_kept_with_its_peaks(tmp_path
     meter.cpu_pct("job-1", "build-1-app", 0.0)
     assert meter.usage("job-1")["unseen"] == []
     meter._watches["job-1"]._proc = proc
+    meter._watches["job-1"].builds = BuildUsage(tmp_path / "none", proc)  # not to be measured
     (proc / "9" / "cmdline").write_bytes(b"docker\0build\0.\0")
     (group / "cgroup.procs").write_text("9\n")
     assert meter.look() is True and meter.look() is False  # new once

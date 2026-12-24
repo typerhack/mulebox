@@ -545,10 +545,10 @@ dashboard. It is a judgement with its evidence, and stops nothing: the rules abo
 - **Containers the job starts itself** count as its own when they came from its project folder
   (worker/own_containers.py): Compose ran inside it, or they mount something of it, or they share
   the Compose project of one that did. One job at a time runs in that folder.
-- **Blind spot.** A `docker build` the job starts itself runs in Docker's service, and a `docker
-  run` that mounts nothing of the folder says nothing of where it came from, so only their output
-  and the `docker` client's own I/O count (worker/job_meter.py); a long silent build of its own
-  can read as `stuck`. The verdict shows its evidence, so an agent can tell.
+- **Blind spot.** A `docker run` that mounts nothing of the folder says nothing of where it came
+  from, so only its output and the `docker` client's own I/O count (worker/job_meter.py), and it can
+  read as `stuck`. The verdict shows its evidence, so an agent can tell. A `docker build` the job
+  starts counts by what builds use while it runs (M16.20; Job usage, Builds).
 
 ## A quiet job that is working (M33.13, the owner's pick 2026-12-16)
 
@@ -2849,11 +2849,22 @@ from another guess. So every job and every GitHub run keeps what it really used.
   label, and the containers its command started itself from its project folder
   (worker/own_containers.py, since 1.162.8: a load test ran nine of its own at 2 cores while its
   card and `mulebox usage` read 0.1); for a GitHub run, the runner's service or its isolated place, and the containers whose
-  Compose folder is in the runner's `_work` (runners/runner_meter.py). Not counted: a
-  `docker build` of its own, a `docker run` that mounts nothing of a job's folder, and any plain
-  `docker run` of a GitHub run.
-- **What was not counted is said** (M16.18, 1.176.0). A build on every core reads as a job that
-  sleeps, so the worker looks for the docker client among the processes of the job's own control
+  Compose folder is in the runner's `_work` (runners/runner_meter.py). Docker's builds
+  count while the job has one running (below). Not counted: a `docker run` that mounts nothing of
+  a job's folder, and any plain `docker run` of a GitHub run.
+- **Builds** (M16.20, 1.179.0; worker/build_usage.py). A build's `RUN` steps run in groups of their
+  own beside Docker's service (`system.slice/system.slice:docker:<id>`, seen on the real node), its
+  unpacking and copying in `docker.service` and `containerd.service`, and nothing there names the
+  job. So from the first look that finds a build's client in the job to the first without one,
+  everything `system.slice` used counts for the job, less what the other services and containers
+  in it used. The slice's own total keeps what ended steps used, so a short step is not lost.
+  Never too little but for the half second before the client is found, and too much only while
+  another job builds or pulls at that moment: each then counts both. Rather too much than a heavy
+  job taken for light. Memory is what the steps hold. It is read only while a build runs. Not
+  measured, so still said as unseen: a build sent to another Docker (`--context`, `--host`,
+  `DOCKER_HOST`), rootless Docker, the cgroupfs driver, a Mac.
+- **What was not counted is said** (M16.18, 1.176.0). Work on every core out of sight reads as a job
+  that sleeps, so the worker looks for the docker client among the processes of the job's own control
   groups (worker/unseen_work.py), every half second for a job and every second for a GitHub run:
   a build's client, or the `docker-buildx` process Compose starts for one, stays while it runs (at
   least 0.8 s even for a build of one copied file, seen on the real node). What it saw goes with the
@@ -5408,7 +5419,7 @@ workflow too. Light is a job whose last 5
 passed runs with the same command were each measured whole (common/usage.py, `whole`) and each
 averaged under 1 core over the time measured (coordinator/light_runs.py). The average, not the
 busiest 10 s: judged by its peaks no real job was light (replayed 2026-12-24), while runs of 7 to
-25 minutes at 0.04 to 0.7 cores held slots with others waiting. A run where Docker built an image
+25 minutes at 0.04 to 0.7 cores held slots with others waiting. A run where Docker worked
 out of sight is never light: asleep to the meter, it may keep every core busy.
 
 **The place** (coordinator/light_place.py). One job per node, beside its slots, tried before them,

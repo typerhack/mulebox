@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from mulebox.common.usage import Peaks, clean, whole
+from mulebox.worker.build_usage import BuildUsage
 from mulebox.worker.job_meter import JobMeter
 from mulebox.worker.unseen_work import BUILD, RUN, Watch, unseen
 
@@ -85,8 +86,10 @@ class Machine:
         for place, pids in self.running.items():
             (place / "cgroup.procs").write_text("\n".join(sorted(pids)))
 
-    def watch(self):
-        return Watch(lambda: [self.group], proc=self.proc)
+    def watch(self, builds=None):
+        """With no Docker service whose groups could be read, unless `builds` says otherwise."""
+        return Watch(lambda: [self.group], proc=self.proc,
+                     builds=builds or BuildUsage(self.proc / "none", self.proc))
 
 
 def test_what_was_seen_is_kept_after_it_ended(tmp_path):

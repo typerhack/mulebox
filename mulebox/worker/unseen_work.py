@@ -2,9 +2,10 @@
 
 A job's cores and memory are its own processes' and its containers' (own_containers.py). Two
 things run elsewhere, in Docker's own service or in a container nothing ties to the job: a
-`docker build`, and a `docker run` that mounts nothing of the job's folder. The figures then say
-too little, a build on every core reading as a job that sleeps, so what was started is kept
-beside them (`unseen` in common/usage.py), and a job with any of it is never judged light.
+`docker build`, and a `docker run` that mounts nothing of the job's folder. What a build uses is
+measured beside the job while its client runs (build_usage.py). Where it cannot be, and for such a
+`docker run`, the figures say too little, so what was started is kept beside them (`unseen` in
+common/usage.py), and a job with any of it is never judged light.
 
 What was started is read from the command lines in the job's own control groups: the docker
 client stays while a build runs, and a build Compose or `buildx bake` starts is a `docker-buildx`
@@ -24,6 +25,7 @@ from pathlib import Path
 from mulebox.common.compose import LABEL_JOB
 from mulebox.common.mounts import is_within
 from mulebox.common.proc import PROC
+from mulebox.worker.build_usage import BuildUsage
 
 BUILD, RUN = "docker build", "docker run"
 KINDS = (BUILD, RUN)
@@ -40,6 +42,8 @@ _FLAGS = frozenset({  # options of `docker run` that take no word after them
     "--rm", "--init", "--privileged", "--read-only", "--no-healthcheck", "--oom-kill-disable",
     "--sig-proxy", "--disable-content-trust", "--use-api-socket"})
 _READS, _AGAIN = 2, 8
+_ELSEWHERE = frozenset({"-H", "--host", "--context"})
+_SYSTEM = ("unix:///var/run/docker.sock", "unix:///run/docker.sock")
 
 
 def _command(words: Sequence[str]) -> list[str]:
@@ -119,13 +123,19 @@ def _pids(group: Path) -> set[str]:
 
 
 class Watch:
-    """One job's look at its own processes. `kinds` is all it has seen so far."""
+    """One job's look at its own processes. `kinds` is all it has seen so far that no figure
+    holds, `builds` what its docker builds used."""
 
     def __init__(self, groups: Callable[[], Iterable[Path | None]],
-                 folder: Callable[[], Path | None] = lambda: None, proc: Path = PROC) -> None:
+                 folder: Callable[[], Path | None] = lambda: None, proc: Path = PROC,
+                 builds: BuildUsage | None = None) -> None:
         self._groups, self._folder, self._proc = groups, folder, proc
         self._reads: dict[str, int] = {}
         self.kinds: set[str] = set()
+        self.builds = builds or BuildUsage()
+        self._building: dict[str, bool] = {}  # a build's client -> whether it can be measured
+        self._starters: set[str] = set()  # `compose up --build`: it lives on after its build
+        self._buildx = False  # Compose's builds are `docker-buildx` processes here
 
     def look(self) -> set[str]:
         pids = {pid for group in self._groups() if group is not None for pid in _pids(group)}
@@ -146,6 +156,31 @@ class Watch:
             except OSError:
                 cwd = None
             kind = unseen(argv, cwd, self._folder())
-            if kind is not None:
+            if kind == BUILD:
+                self._building.setdefault(pid, self._here(pid, argv))
+                if os.path.basename(argv[0]) == "docker-buildx":
+                    self._buildx = True
+                elif "--build" in argv:
+                    self._starters.add(pid)
+            elif kind is not None:
                 self.kinds.add(kind)
+        self._building = {pid: here for pid, here in self._building.items() if pid in pids}
+        self._starters &= pids
+        running = any(here and not (self._buildx and pid in self._starters)
+                      for pid, here in self._building.items())
+        if not self.builds.look(running) or not all(self._building.values()):
+            self.kinds.add(BUILD)
         return self.kinds
+
+    def _here(self, pid: str, argv: Sequence[str]) -> bool:
+        """Whether a build's client talks to the system's own Docker, as far as it says: another
+        one's work (rootless Docker, another machine or context) is not in the groups read."""
+        if any(word.partition("=")[0] in _ELSEWHERE for word in argv[1:]):
+            return False
+        try:
+            raw = (self._proc / pid / "environ").read_bytes()
+        except OSError:
+            return True
+        said = dict(entry.partition(b"=")[::2] for entry in raw.split(b"\0"))
+        host = said.get(b"DOCKER_HOST", b"").decode(errors="replace")
+        return not said.get(b"DOCKER_CONTEXT") and host in ("", *_SYSTEM)
