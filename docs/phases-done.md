@@ -2901,6 +2901,27 @@ Design: design.md, One full gate per change set.
       worktree for the train or on a caller who already said to wait (fixed in the skill next).
 
 ## M35: The dashboard's password, from the dashboard (the owner's ask, 2026-12-22)
+- [x] M35.3 2FA without a relay, seen in Settings (the owner, 2026-12-24: 2FA could only be set up on
+      the way to a relay, and nothing showed whether it is on). Two ways, the owner's pick, both with
+      one sudo step, as jobs run as the node's user and must not read the secret: `mulebox 2fa setup`
+      from the dev machine, with the QR code in the terminal; or a 2FA category in Settings, where a
+      one-time key from that step lets the page show the QR code. Settings says on or off, and what
+      to do with a lost phone; the Password page leads there while 2FA is off. Design: design.md, 2FA
+      without a relay. Mockups first. Done when: in a throwaway Linux node with no relay, each way
+      ends with 2FA on and a first dashboard password set with its code; a wrong or used key shows
+      no secret; setting up a relay later keeps the same entry in the app.
+      Mockups 2026-12-24 (1.182.4): design-system/m35/two-factor.html, options A to C. Picked the same
+      day (the owner): A, Fable's (the two ways side by side).
+      Built 2026-12-24 (1.183.0), with tests: `mulebox 2fa setup [--on-page]` and `2fa status`
+      (client/two_factor_setup.py), the gateway's one-time key (enroll.rs), the 2FA category
+      (dashboard/two_factor_api.py, web/src/features/twofactor/); seen in Edge against the dev server,
+      dark, light and at 390 px.
+      Done 2026-12-24 (1.184.1). Run with the released 1.183.1 between two throwaway containers over
+      ssh, a node with no relay and no 2FA: each way ended with 2FA on, a first dashboard password was
+      set with its code and refused a wrong one, a wrong, empty or used key showed no secret, and an
+      agent with no terminal got one sudo line and changed nothing. The step a relay's setup runs
+      later kept the secret, so the app's entry stays. `mulebox setup` again kept the gateway and 2FA.
+      Found and fixed 1.184.1: that setup called the gateway's version "before".
 - [x] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
       the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
       known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every

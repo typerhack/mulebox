@@ -161,7 +161,7 @@ def run(target: str, say: Say, version: str, link: Path,
             "then `mulebox setup` again upgrades it with no password, now and on every release")
         return "needs the one-time line"
     code, last = upgrade(target)
-    say(f"{who}: {last.removeprefix(UPGRADER + ': ')}")
+    say(f"{who}: {_plain(last.removeprefix(UPGRADER + ': '), state.get('running'), version)}")
     if code != 0 and "password is required" in last:
         say(f"the upgrader's sudoers rule is missing on {target}; the one-time line puts it "
             f"back:\n  {line}")
@@ -170,8 +170,20 @@ def run(target: str, say: Say, version: str, link: Path,
     return "current" if ": already:" in last else "upgraded"
 
 
+def _plain(said: str, running: str | None, version: str) -> str:
+    """The upgrader's words, with the gateway's version in place of "before", its name for a
+    gateway it did not install itself (the first run after `mulebox 2fa setup`)."""
+    if not running:
+        return said
+    if running == f"mulebox-gateway {version}":  # the same one, now in the upgrader's folder
+        said = said.replace(f"upgraded: mulebox-gateway before -> {version}",
+                            f"already: {running}")
+    return said.replace("mulebox-gateway before ->", f"{running} ->")
+
+
 def _who(programs: list[str]) -> str:
-    return " and ".join("the gateway's service" if p == "mulebox-gateway" else p
+    """Not "the gateway's service": with 2FA alone there is none."""
+    return " and ".join("the gateway" if p == "mulebox-gateway" else p
                         for p in programs)
 
 

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.1 - 2026-12-24 - patch
+- `mulebox setup` on a node that has only 2FA names the gateway's real version, not "before", and no longer speaks of a service that is not there
+- Two-factor codes without a relay (M35.3) done: run with the released commands, both ways, on a throwaway node
+
 ## 1.184.0 - 2026-12-24 - minor
 - A dashboard sign-in ends after 7 days unused and after 30 days at most, in place of a fixed 24 hours, and an upgrade or restart no longer signs every browser out (the owner's pick, after Astra's and Fable's opinions)
 - Kept as hashes in a private file bound to the password: signing out, "Sign out everywhere" and a changed or removed password still end them at once, one changed while the dashboard is down too

@@ -95,7 +95,18 @@ def test_with_the_upgrader_it_upgrades_with_no_password(node):
     done, said = _run()
     assert done == "upgraded"
     assert node.ran == [["sudo", "-n", "/usr/local/sbin/mulebox-gateway-upgrade"]]
-    assert said[-1] == "the gateway's service: upgraded: 1.75.0 -> 1.76.0"
+    assert said[-1] == "the gateway: upgraded: 1.75.0 -> 1.76.0"
+
+
+def test_the_first_run_after_2fa_setup_names_the_version_it_found_and_no_service(node, monkeypatch):
+    node.state["upgrader"] = "yes"
+    monkeypatch.setattr(gateway_upgrade.ssh, "run_remote", lambda *a, **k: ssh.RemoteResult(
+        0, b"mulebox-gateway-upgrade: upgraded: mulebox-gateway before -> 1.76.0\n", b""))
+    done, said = _run()
+    assert done == "upgraded"
+    assert said[-1] == "the gateway: upgraded: mulebox-gateway 1.75.0 -> 1.76.0"
+    node.state["running"] = "mulebox-gateway 1.76.0"
+    assert _run()[1][-1] == "the gateway: already: mulebox-gateway 1.76.0"
 
 
 def test_an_upgrader_not_the_one_the_manifest_names_is_never_staged(node, monkeypatch):
@@ -145,4 +156,4 @@ def test_both_programs_are_staged_where_both_are_installed(node, monkeypatch):
     done, said = _run()
     copied = next(s for s in scripts if "mkdir -p -m 700" in s and "cp " in s)
     assert done == "upgraded" and "mulebox-gateway" in copied and "mulebox-slices" in copied
-    assert said[-1].startswith("the gateway's service and mulebox-slices: ")
+    assert said[-1].startswith("the gateway and mulebox-slices: ")
