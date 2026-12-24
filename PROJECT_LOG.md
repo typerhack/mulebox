@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.178.1 - 2026-12-24 - patch
+- Roadmap: what the real node showed of light jobs found by mulebox itself (M16.19)
+
 ## 1.178.0 - 2026-12-24 - minor
 - mulebox finds the light jobs itself (M16.19, the owner's decision): the light place is on for every node that can have it, and any job or GitHub run whose last 5 passed runs each averaged under one core runs there, with nothing to name or turn on
 - `mulebox light slot|auto <job>` and `on|off <node>` make exceptions, in place of `add` and `remove` (contract 56, the skill); Settings' Light jobs shows what each job's runs say, with a switch for a job that must always take a slot

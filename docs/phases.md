@@ -234,8 +234,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [~] M16.19 Light jobs found by mulebox itself (the owner, 2026-12-24: users give everything to
       agents, so the light place is on by default and no one names jobs). Built 2026-12-24
       (1.178.0), with tests: every node that can has the place, the last 5 passed runs decide, a
-      person only makes exceptions. Done when: on the real node, a job nobody named runs beside
-      full slots once its runs are measured, and a real GitHub run does too.
+      person only makes exceptions. Done when: on the real node, a job nobody named runs full slots once its runs are measured, and a real GitHub run does too.
+      Seen 2026-12-24 (1.178.0) on the real node: a scratch job nobody named, with 5 measured runs,
+      ran beside two slots full of other projects' jobs and passed. Of the real jobs none is light
+      yet: most average over one core, and those Docker builds for cannot be measured. Open: a real
+      GitHub run.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set
