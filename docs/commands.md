@@ -56,11 +56,12 @@ command prints. The ones you and your agents use:
 | `mulebox cancel <id>` | cancel a job |
 | `mulebox pause <id>`, `resume <id>` | hold a waiting job, or freeze a running one, and let it go again |
 | `mulebox first`, `up`, `down`, `last <id>` | move a waiting job in line; `--code` for a third lift in a row from a dev machine's key |
-| `mulebox boost <id>`, `normal <id>` | give a job the machine first (one running job per node), and end that; `--code` as above, `--json` |
+| `mulebox boost <id>`, `normal <id>` | give a job the machine first (one running job per node, or as many as its `boosts` setting), and end that; `--code` as above, `--json` |
 | `mulebox queue rules` | show or set the order of the line: `--mode arrival\|quick\|custom`, levels, aging, fair turns, shortest first, the quick switches; `--code` from a dev machine's key |
 | `mulebox project pause`, `resume`, `paused` | hold all of a project's jobs and CI runs for a while; `--reason` says why (required for an agent), and `paused` shows who |
 | `mulebox project priority <project> [level]` | a project's level in line: low, normal, high or -3 to 3 |
 | `mulebox project clean`, `reset` | remove old branch folders, or a project's whole folder, on every node |
+| `mulebox project retire <project>`, `unretire` | take a project you no longer watch out of the everyday lists and free its space (`--yes`; without it, what would go), and bring it back |
 | `mulebox project keep <project>` | keep a project's folders, or a branch's, from the automatic cleanup |
 | `mulebox storage` | what mulebox holds on each node, and what goes when; `--history` every cleanup, `clean` runs one now |
 | `mulebox storage ask --size 30GB --reason "..."` | an agent, with your yes: more space for mulebox on a node |
@@ -73,17 +74,23 @@ command prints. The ones you and your agents use:
 | Command | What it does |
 | --- | --- |
 | `mulebox setup <node>` | install or upgrade mulebox on a node from the dev machine; `--when-idle` waits for running jobs, `--queued` waits its turn in line (`--behind` behind the jobs waiting), `--now` stops them, `--worker-of <coordinator>` adds a worker, `--dev` in dev mode |
-| `mulebox machine list`, `drain`, `resume`, `remove`, `check` | every node, online or not, resting with the fix, and one that does not reach the internet; stop one taking jobs, bring it back, forget it; run its health checks and internet check now |
-| `mulebox machine config <node>` | a node's slots, priority, dev mode, room kept for its owner and disk settings, applied from its next job |
-| `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
+| `mulebox machine list`, `drain` (or `pause`), `resume`, `remove`, `check` | every node, online or not, resting with the fix, and one that does not reach the internet; stop one taking jobs, bring it back, forget it; run its health checks and internet check now |
+| `mulebox machine config <node>` | a node's slots, dev mode, boosts at once, room kept for its owner and disk settings, applied from its next job |
+| `mulebox machine slices on`, `off`, `status` | [job slices](install.md#job-slices-linux-opt-in) on a Linux node, once `setup --slices` installed them |
+| `mulebox toolchain install`, `list` | on a node: put a toolchain there ahead of the first job that pins it, and see which it has |
+| `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |
+| `mulebox service status`, `restart`, `stop`, `install`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
 | `mulebox dashboard password --ask "<why>"`, `--asked` | from a dev machine, for agents: ask the owner to set the password on the dashboard, and what came of it |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
+| `mulebox runner add`, `list`, `remove` | on a node: add a runner with a token from GitHub (on stdin), list them, remove one |
+| `mulebox runner mode` | on a node: when a runner accepts a job, `listen`, `jit` or `once` ([GitHub runners](github-runners.md#three-modes)) |
+| `mulebox runner mirror list`, `reset` | on a node: its copies of isolated runners' repositories, for fast checkouts, and start one again |
 | `mulebox runner caches`, `size` | let a runner use a project's package caches; the cores and memory its run counts as |
 | `mulebox skill install`, `update`, `status` | the agent skill in your Claude config folders |
-| `mulebox feedback draft`, `post` | report a problem as a GitHub issue, scrubbed of private data first |
+| `mulebox feedback guide`, `draft`, `post` | how to report a problem, then report a problem as a GitHub issue, scrubbed of private data first |
 | `mulebox version` | this mulebox's version |
 
 ## Remote access
@@ -95,11 +102,14 @@ See [Away from home](away.md) for setup.
 | `mulebox remote setup` | at home: remote access set up step by step, the root steps as one sudo line for you, then pairing |
 | `mulebox remote pair`, `list`, `status`, `revoke` | pair this dev machine at home for remote access, with your authenticator app; see and revoke paired devices |
 | `mulebox remote projects` | the projects a device may use from away; adding one asks your code, `--compose-on` allows its compose jobs |
+| `mulebox remote add-node` | at home: add a node in another place, which works through the relay ([A node in another place](install.md#a-node-in-another-place)) |
+| `mulebox remote nodes on`, `off`, `status` | let your nodes in other places in through the relay, or not, apart from away mode |
 | `mulebox remote upgrade <version> --code -` | from away: the node upgrades itself to a signed release when idle (`--node`, `--detach`, `--follow <job>`, `--json`) |
 | `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
-| `mulebox remote-gateway away on`, `off`, `status`, `limits` | on the node: the gateway's lock alone, and the limits per device; turning it on or raising a limit asks your 2FA code |
+| `mulebox remote-gateway away on`, `off`, `status`, `nodes`, `limits` | on the node: the gateway's lock alone, for dev machines or for nodes in other places, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |
-| `mulebox relay on`, `off`, `status`, `home` | on your VPS: switch the relay by hand, see who is connected, add a home's token |
+| `mulebox relay on`, `off`, `status`, `home` | on your VPS: switch the relay by hand, see who is connected, add, list or remove a home's token |
+| `mulebox relay cloudflare-ips` | on your VPS: bring Cloudflare's address list up to date |
 
 The rest of `mulebox --help` (`rpc`, `worker`, `coordinator`, `runner-hook` and others) is what
 mulebox runs on the nodes itself; you do not call those.

@@ -78,7 +78,8 @@ the user upgrades with `mulebox setup`) are for the user.
 The relay for remote access runs on the user's VPS; docs/relay.md is the procedure, in order, and
 install.md's "Remote access, in order" the whole path. You may run `mulebox relay plan` and
 `mulebox relay status` on the VPS over ssh, `mulebox relay check <name> --vps <ssh name>` from
-here (all read-only, `--json`); to stop the relay, `mulebox away off` from here (no sudo). `relay
+here (all read-only, `--json`); to stop the relay, `mulebox away off` from here (no sudo; it says so when the
+relay stays on for the user's nodes in other places). `relay
 install` (with the plan's `--expect <digest>`), `uninstall`, `on`, `off`, `home` and
 `cloudflare-ips` need sudo on the VPS, and DNS records and Cloudflare's settings are the user's:
 show the plan, ask, and let them run it or say yes. After install, run the check and report it.
@@ -375,8 +376,8 @@ Steering jobs:
 - The order rules and project levels (`mulebox queue rules`, `mulebox project priority`) are
   the user's: you may read them. Propose a change; the user makes it on the dashboard or runs
   the command at their terminal, which asks their code (`order.code_needed`).
-- A node boosts one running job at a time: when you boost one, tell the user which job lost its
-  boost (the command says it; `--json` has `boost_taken_from`).
+- A node boosts one running job at a time, or as many as its owner set (`boosts`): when a boost
+  takes another job's, tell the user which lost it (the command says it; `--json` has `boost_taken_from`).
 - A boosted job that seems slow is read, not boosted again: `status` says "Boosted, using what
   it asks" when its tasks hardly wait for a core (it is not short of CPU), and `boost_reach` in
   `--json` says how far the boost reaches: `full` (the whole job, in a slice of its own),

@@ -143,8 +143,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
 - [x] M16.10 A runner's workspace given back after every run (2026-12-12, 1.109.3)
 - [x] M16.16 How many boosts run at once, the owner's to set (2026-12-13, 1.122.2)
 - [x] M16.11 Order modes for the line (2026-12-12, 1.109.8)
-- [~] M16.17 Docker mirrors, in the owner's order (the owner's ask, 2026-12-19: some projects, such
-      as billing's, need images from a mirror when Docker Hub is slow or out of reach). One list
+- [~] M16.17 Docker mirrors, in the owner's order (the owner's ask, 2026-12-19: some projects
+      need images from a mirror when Docker Hub is slow or out of reach). One list
       for every node and, optionally, one per project, which goes first (the owner, 2026-12-19:
       "one big docker mirror for all the mulebox nodes, but each project could use its own");
       Docker Hub alone until changed. The owner and an agent change them (the owner: agents must
@@ -806,12 +806,15 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       Built 2026-12-24 (1.182.0), with tests (design.md, The dashboard's password, from the
       dashboard); Astra's five findings fixed; seen in Edge against the dev server, dark, light and at
       390 px. Open: the done-when on the deployed dashboard, with the owner's code.
-- [ ] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
+- [~] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
       the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
       known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every
       screenshot is retaken from the new dashboard, with pictures of the features that have none.
       Done when: each page was read against the released version, no picture shows an older screen,
       and the published website was opened and checked.
+      Written 2026-12-24 (1.182.1): every picture retaken from the new dashboard and eight new ones
+      (the password, an agent's ask, light jobs, mirrors, where jobs go, remote access, start times,
+      what a machine offers), the README, the guides and the website's tour with them.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,

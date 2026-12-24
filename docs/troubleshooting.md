@@ -477,7 +477,8 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 
 ### Two boosted jobs run at once on one node
 - **What you see**: `mulebox queue` shows two jobs `running, boosted` on the same node, at least
-  one a GitHub run, though a node running a boosted job should take no new job.
+  one a GitHub run, though the node's `boosts` setting is 1
+  (`mulebox machine config <node>` shows it). With 2 or more this is what you asked for.
 - **Why**: a waiting GitHub run's slot was granted without asking whether a boosted job ran on the
   node; only an agent job's claim and the quick place asked. Two boosts then share the node, so
   neither gets more. Fixed in 1.109.8.

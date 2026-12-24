@@ -5,7 +5,7 @@ a VPS you already have, by themselves, when the node does not answer at home. Th
 joins connections and moves bytes it cannot read: every message is encrypted end to end between
 your dev machine and the node, with keys made at pairing. SSH never leaves your network, and
 nothing listens for the internet at home: the node connects out to the relay, and only while you
-have away mode on.
+have away mode on or let [nodes in other places](install.md#a-node-in-another-place) in.
 
 Once, in this order ([install.md, Remote access, in order](install.md#remote-access-in-order)
 has every step, with who does it):
@@ -73,6 +73,6 @@ What holds from away:
   own mutual TLS, which it cannot read or change; it keeps no payload, is off until you switch it
   on, and answers 404 to everything else ([docs/relay.md](relay.md)).
 - **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
-  the relay only while away mode is on; nothing listens for the internet. Each request is checked
+  the relay only while away mode is on or nodes in other places are let in; nothing listens for the internet. Each request is checked
   against the device's certificate and written to an audit log, within limits you set
   (`mulebox remote-gateway limits` on the node).

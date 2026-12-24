@@ -716,7 +716,7 @@ mulebox storage clean                             # the cleanup now; --node buil
 From 80% of the space, an agent asks you, and with your yes sends `mulebox storage ask`. Its
 request shows on the dashboard in the notices panel (the mark in the header, under To answer),
 on every page, with Approve, Review and Decline; the answer reaches the agent in its next
-command. With `mulebox agents allow` (or the Agents window in the header) a request is applied
+command. With `mulebox agents allow` (or Settings, Agents on the dashboard) a request is applied
 at once, and the notices panel tells you, with Undo. Every change, asked or made by hand, is in the settings history on the
 Storage page and in `mulebox storage changes`.
 
@@ -735,7 +735,7 @@ mulebox machine config build-2 --keep-cores 2 --keep-memory 4GB   # room kept fo
 mulebox machine config build-2 --cancel           # drop a change that has not applied yet
 ```
 
-The dashboard has the same settings in each machine's settings window
+The dashboard has the same settings in Settings, Nodes, one entry a machine (its disk rules under Storage)
 (`/api/machines/<name>/settings`, with its controls on). The change waits on the coordinator
 until the machine writes it into its own `node.toml`, within seconds while it is online, or when it
 is back; there is no restart, and it counts from the next job. Fewer slots than jobs running stops
@@ -838,8 +838,8 @@ mulebox remote revoke office-1                         # refused from then on, n
 ```
 
 `--dev` starts it in dev mode, where it takes only jobs sent with `--on`. It keeps its certificate by
-itself; unused for 30 days, it is added again. It takes a job your nodes at home could run only when
-they cannot start it within 5 minutes, and one that only it can run at once.
+itself; unused for 30 days, it is added again. Unless you order the nodes otherwise ([Where jobs go](#where-jobs-go)), it
+takes a job your nodes at home could run only when they cannot start it within 5 minutes, and one that only it can run at once.
 
 ### Where jobs go
 
@@ -1089,12 +1089,14 @@ writes the sudo rule that lets it switch with no password, relay.md, On and off)
 mulebox away on --for 12h --vps vps-1   # the VPS's ssh name, given once; asks your code
 mulebox away status                     # on or off, until when, the relay, and whether the
                                         # gateway reached it (--json)
-mulebox away off                        # both off now, no code
+mulebox away off                        # both off now, no code (the relay stays on
+                                        # for nodes in other places, if you let them in)
 ```
 
 `away on` turns the gateway's lock on first (a wrong code changes nothing on the VPS), then gives
 the relay the same end time and starts it; a relay that will not start turns the gateway off
-again. Both end by themselves at that time. Each switch is in the dashboard's settings history.
+again. Both end by themselves at that time, but the relay runs on while nodes in
+other places are let in. Each switch is in the dashboard's settings history.
 `on` and `status` reach the node over your own ssh, so they work at home only. From away, `away
 off` still stops the relay, which ends every remote session at once, and passes (exit 0, `"gateway":
 "not reached"` in `--json`): it says the node's lock could not be reached and ends at its time, or
@@ -1377,9 +1379,9 @@ mulebox first <job-id>      # a waiting job goes to the front of the line
 mulebox up <job-id>         # one place ahead (down: one back)
 mulebox last <job-id>       # to the end of the line
 mulebox boost <job-id>      # the job gets the machine's CPU and disk first, and the
-                            # machine takes no new job until it ends; one running job
-                            # per machine is boosted, so this takes the boost from
-                            # another running there, and says which
+                            # machine starts no job without a boost until it ends; past
+                            # its `boosts` (1 unless you set it), this takes the boost
+                            # from another running there, and says which
 mulebox normal <job-id>     # ends the boost; the job keeps its place in line
 mulebox machine pause <name>    # the same as `machine drain`: no new jobs there
 mulebox project pause <name>... [--minutes 60]  # none of these projects' jobs or CI runs
@@ -1392,7 +1394,7 @@ mulebox projects --retired         # each retirement and each node's cleanup; --
 ```
 
 A retired project (docs/design.md, Retired projects) leaves Usage, Statistics, Storage's lists,
-the Order window and `mulebox projects`; its history and logs stay, and History marks its jobs.
+Settings, Order and `mulebox projects`; its history and logs stay, and History marks its jobs.
 Its files go on every node: branch folders (the newest too), its repository copy, its package
 caches and job folders, and on the coordinator its last snapshot and the kept files of its jobs.
 Docker images, the shared browsers and toolchains stay. A node that is offline cleans up when it
@@ -1449,9 +1451,10 @@ the mode is `arrival` (or `quick`) moves it to `custom`, so it works. The quick 
 jobs only on a node whose worker knows it (as new as the coordinator); GitHub runs use it on any.
 
 A paused job is not asked whether it is stuck, and resuming it answers what was asked meanwhile.
-A paused job still holds its slot and its memory. While a boosted job runs, its node takes no
-new job, a GitHub run's included; a node boosts one running job at a time, and boosting another
-there takes the boost over (the answer names the job that lost it). Each of these commands takes
+A paused job still holds its slot and its memory. While a boosted job runs, its node starts no
+job without a boost, a GitHub run's included; a node boosts as many running jobs at once as its
+`boosts` setting (1 unless you change it), and boosting one more takes the boost from the oldest
+(the answer names the job that lost it). Each of these commands takes
 `--json`: one object at the end with the job's `state`, `position`, `paused` and `boost`, and
 `boost_taken_from` when a boost moved from another running job.
 

@@ -91,7 +91,8 @@ Use `mulebox gate on` to restore smart mode.
   GitHub run whose estimated end passes its `timeout-minutes` is said likely to be cancelled. With
   `--json`, `estimate` has `start_s` and `end_s` when they are known, else `unknown_ahead`, and
   `choices` when there are any. The agent gives the
-  choices to you and never picks one itself. Not yet on the dashboard.
+  choices to you and never picks one itself. The
+  dashboard shows the same on each waiting row, under "Starts in about".
 - **No duplicate work.** On exactly the same files, `check` joins the job already running or gives its
   result from the last 24 hours, failures included (not a cancelled or stopped job). `--again`
   forces a run.
@@ -228,6 +229,11 @@ Use `mulebox gate on` to restore smart mode.
   exception, a job that always takes a slot or a node without the place, use `mulebox light` or
   the dashboard's Settings, Light jobs, which shows what each job's runs say
   ([design](design.md#the-light-place-m1618)).
+- **Containers and builds count too**: what a job uses in Docker is added to its own processes, its
+  Compose services, a plain `docker run` and the builds Docker does for it alike, so a job that
+  only looks idle beside a busy build is not taken for light. `mulebox usage` counts the same way.
+
+  ![Settings, Light jobs: the light place of each node with its switch, two jobs running beside the slots with what their last 5 runs used, and one made to always take a slot](images/light-jobs-light.png)
 
 ## GitHub Actions on the same machines
 
@@ -275,11 +281,12 @@ From the CLI or the dashboard:
 
 - **A job**: pause a waiting one (it keeps its place), freeze a running one with its containers and
   resume it where it stopped, move it to the front, up, down or to the end, cancel it.
-- **A boost**: the machine's CPU and disk go to the job first. One running job per node is boosted:
-  boosting another running job there takes the boost over, and the answer says which job lost it
-  (`boost_taken_from` in `--json`, a toast on the dashboard). A node running a boosted job takes no
-  new job, GitHub runs included. Any number of waiting jobs may be boosted; each goes first, and
-  they run one by one.
+- **A boost**: the machine's CPU and disk go to the job first. One running job per node is boosted
+  unless you allow more (`mulebox machine config <node> --boosts 2`): past that number, boosting
+  another running job there takes the boost from the oldest, and the answer says which job lost it
+  (`boost_taken_from` in `--json`, a toast on the dashboard). A node running a boosted job starts no
+  job that is not boosted, GitHub runs included. Any number of waiting jobs may be boosted; each
+  goes first, as many at once as the node allows.
 - **Job slices** (Linux, opt-in): each job runs in a slice of its own, its host processes and its
   containers together, so a boost reaches all of it, and a job of ten containers weighs as one;
   while a job is boosted, the node's other jobs run only on CPU time it leaves, and at most one
@@ -295,7 +302,7 @@ From the CLI or the dashboard:
   asked; the third needs your 2FA code (`boost.code_needed`), which you type at your terminal
   (`--code -` reads it from stdin), and its answer suggests a higher level for the project instead.
   Changing the order rules from a key needs the code too (`order.code_needed`).
-- **The order of the line**, in the dashboard's Order window or with `mulebox queue rules --mode`:
+- **The order of the line**, in the dashboard's Settings, Order, or with `mulebox queue rules --mode`:
   - `arrival`, the default: first come, first served.
   - `quick`, Quick jobs first: a job whose recent runs all finished in under a minute (the limit
     is yours to set) goes ahead in the quick lane, each long job passed once only, and may start
@@ -384,6 +391,10 @@ From the CLI or the dashboard:
   the node to mulebox's own requests and the dashboard's port: no shell, no other port, no owner
   settings. Your own ssh key and config stay as they are and are used only for setup, upgrades
   and owner changes. Taking the key's line off cuts that dev machine off (`mulebox device remove`).
+- **A password when you want one**: the dashboard opens through ssh alone until you serve it to your
+  network, and there a shared password is set, changed or removed in Settings, at once. The first
+  one takes your 2FA code, so nobody on the network can lock you out; an agent can ask you to set
+  one, and never sees it ([The dashboard](dashboard.md#open-it-from-your-phone-with-a-password)).
 - **Private by default**: files that look like secrets are never uploaded, and logs are scrubbed of
   secrets before they are stored or shown.
 - **Stays in its folders**: mulebox writes and deletes only inside its own roots on a node, checked

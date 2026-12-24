@@ -28,10 +28,14 @@ it needs no sign-in, and its controls are not gated.
 
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the
   busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;
-  every machine with its slots and what it offers.
+  every machine with its slots and what it offers in plain words (Linux, Docker, Playwright and so
+  on); press Offers for every label, grouped by what it is for, with a button to copy them. From
+  three machines on each is three short lines, and the box keeps its height.
 - **Jobs**: tabs for Queue, Failed, Passed and Recent, with live counts. After the node's first
   boot of a day they start empty; older jobs are in History. Each waiting row shows its kind (as in
-  History), its usual time and why it stands where it does. When a running job ends, its card's
+  History), when it should start ("Starts in about"), its usual time and why
+  it stands where it does. A GitHub run likely to pass its time limit says so, and a row's three
+  dots say what would start it sooner. When a running job ends, its card's
   turning ring closes into the passed, failed or cancelled icon and its card says the result and
   time, then holds a moment (5 s, a failure 8 s, a cancel 4 s; longer while the pointer or the
   focus is on it, and only while the page is in view) before it leaves its lane. The tab that
@@ -50,8 +54,8 @@ it needs no sign-in, and its controls are not gated.
 - **Download meters** on a job's or a CI run's card: bytes, total and speed, and a warning when no
   bytes arrive for a while.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
-  and a button per node opening its settings: slots, dev mode, room kept for you, the
-  least free space and its disk rules), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
+  and a button per node opening its settings: slots, dev mode, boosts at once, room kept for you and the
+  least free space; its disk rules are in Settings, Storage), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
   run with what the node answered a smart CI run and the time a skip saved, Upgrade; a period, Today to Last 30 days or two
   dates, with its count; search and filters you can share as a link), Statistics
   (job minutes today, by day and since the first job, by kind, project, source and machine; also
@@ -79,6 +83,12 @@ it needs no sign-in, and its controls are not gated.
 | Download meters, and one that stalled | A quiet job judged on its evidence |
 | ![The Usage page: per node, each job's usual and highest peak of cores and memory as bars, and the size that fits every run](images/usage-dark.png) | ![The Settings window on Nodes, build-1: Room for you, with the cores and memory kept for the owner and what jobs with a size share](images/owner-room-light.png) |
 | What jobs really use, and the size that fits | Room kept for you on a node that is also your PC |
+| ![The queue with its start estimates: two running jobs, waiting rows with when each should start, a CI run likely to pass GitHub's limit with Boost beside it, and one whose start is not known](images/starts-light.png) | ![The panel of what build-1 offers: its labels under Runs, Package caches, Toolchains, Keeping jobs apart and mulebox's own, with Copy the labels](images/offers-dark.png) |
+| When each waiting job should start | What a machine offers, label by label |
+| ![Settings on Light jobs: each node's light place with its switch, and the jobs that run beside the slots with what their last runs used](images/light-jobs-light.png) | ![Settings on Docker mirrors, every node's list: Docker Hub, then a mirror, with a field to add another and who changed the list](images/mirrors-dark.png) |
+| Light jobs, found by mulebox itself | Where Docker images come from, in order |
+| ![Settings on Where jobs go: the nodes in the order they are tried, how long a job waits before the next may take it, and what agents may pick](images/where-jobs-go-light.png) | ![The Remote access page: dev machines away and nodes in other places as lines into the relay and home, what moves through it now, and the paired devices](images/remote-dark.png) |
+| Which node a job goes to first | Remote access, and what moves through it |
 
 A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its
 processes read and write, its services and its downloads. Its card says which it is: a slow
@@ -112,7 +122,7 @@ project), why, since when and when it ends by itself. A notice you hide comes ba
 or sooner if it gets worse. Toasts say what just happened: an answer given, a pause lifted, a boost
 that moved to another job.
 
-![The notices panel open: under Stops work, build-2 resting with its fix and Check now; under To answer, example-docs idle for 16 days with Keep it and Clean it; under To know, example-app paused by Claude Code with its reason, dev machine and end time. Behind it, the line kept in sight for the resting node](images/notices-light.png)
+![The notices panel open: under Stops work, build-2 resting with its fix and Check now; under To answer, example-docs idle for 16 days with Keep it and Clean it; under To know, example-app paused by Claude Code with its reason, dev machine and end time. Behind it, resting node in the Machines box](images/notices-light.png)
 
 What stops work comes first in the panel, and the mark takes its colour: a resting node, a node
 under its free-space reserve, a whole-node stop such as an upgrade, the last node paused, or every
@@ -120,7 +130,7 @@ node offline. No notice is drawn above the page, so nothing moves the page down.
 
 | | |
 | --- | --- |
-| ![The line kept in sight: every node is stopped for an upgrade, by alice on alice-mac, with when it began and when it ends by itself 15 minutes later; running jobs finish and nothing new starts](images/pauses-light.png) | ![The line kept in sight: build-1 rests and takes no job, as the disk of its cache folder is under its min_free, with the commands that free space, Check now and Open Storage; the jobs waiting for it say build-1 is resting](images/resting-dark.png) |
+| ![The notices panel: under Stops work, every node is stopped for an upgrade, by alice on alice-mac, with when it began and when it ends by itself 15 minutes later; running jobs finish and nothing new starts](images/pauses-light.png) | ![The notices panel: under Stops work, build-1 rests and takes no job, as the disk of its cache folder is under its min_free, with the commands that free space, Check now and Open Storage; the jobs waiting for it say build-1 is resting](images/resting-dark.png) |
 | A whole-node stop, with who and until when | A node that rests, with its fix |
 
 A node checks itself: free space, its folders, `git`, the job runner, Docker and Xcode. While a
@@ -201,7 +211,7 @@ under the notices mark, and you decide what goes:
 
 | | |
 | --- | --- |
-| ![The line kept in sight: build-1 has 46.0 GB free, 3.0 GB under its reserve of 49.0 GB; the cleanup has nothing left to remove on its own and mulebox can free up to 3.1 GB if you say so, with Review what goes](images/low-space-light.png) | ![The review window: what could go next, oldest first, four of six ticked to free 1.7 GB, which still leaves the node 1.3 GB under its reserve, with Remove and Not now](images/storage-review-dark.png) |
+| ![The notices panel: under Stops work, build-1 has 46.0 GB free, 3.0 GB under its reserve of 49.0 GB; the cleanup has nothing left to remove on its own and mulebox can free up to 3.1 GB if you say so, with Review what goes](images/low-space-light.png) | ![The review window: what could go next, oldest first, four of six ticked to free 1.7 GB, which still leaves the node 1.3 GB under its reserve, with Remove and Not now](images/storage-review-dark.png) |
 | A node under its reserve | What could go, for you to decide |
 | ![The review window for an agent's request: its reason, who asked, the space bar with what the yes adds and the 80% mark, and Approve, Another value and Decline](images/ask-review-dark.png) | ![The Settings window on Agents: Ask me first or Allow, and record it, with what each does](images/agents-light.png) |
 | An agent's request, with the space bar | Whether agents must ask |
@@ -211,7 +221,7 @@ under the notices mark, and you decide what goes:
 ### Retired projects
 
 A project you no longer watch (an example, a drill, finished work) can be retired: it leaves the
-everyday views (Usage, Storage's lists, Statistics, the Order window, the filters and pickers) and
+everyday views (Usage, Storage's lists, Statistics, Settings under Order, the filters and pickers) and
 its space is freed on every node: its branch folders and repository, its own package caches, its
 kept files and its last snapshot. Its job history and logs stay, and so do its Docker images. The Retire button (an archive icon) is on each project's row on Storage and Usage, beside
 Keep it and Clean it on an idle project's question, and above History when it is filtered to one
@@ -288,5 +298,12 @@ From then on the password is under Settings, Password: set, change or remove it,
 browser out. It applies at once, with no restart. Setting the first one there takes the six-digit
 code from your authenticator app (it comes with [remote access](relay.md)), so nobody else on your
 network can lock you out; without one, use the command on the node. An agent can ask you to set
-one: you get a notice and type it yourself. All of it, step by step:
+one: you get a notice and type it yourself.
+
+| | |
+| --- | --- |
+| ![Settings on Password with one set: three browsers signed in, and Change, Sign out everywhere and Remove, each with its own button](images/password-light.png) | ![Settings on Password with none set, opened from an agent's ask: who asked and why, the new password twice and the code from the authenticator app](images/password-ask-dark.png) |
+| The password, changed or removed at once | An agent asked; you type it |
+
+All of it, step by step:
 [Dashboard on the LAN](install.md#dashboard-on-the-lan).

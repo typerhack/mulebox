@@ -15,6 +15,7 @@ import asyncio
 import base64
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -56,6 +57,7 @@ def settings(*cats: str, then: str = "") -> str:
 
 JOBS = ("[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
         "?.scrollIntoView(); window.scrollBy(0, -60)")  # the Jobs box at the top
+NOTICES = "document.querySelector('button[aria-label^=\"Notices\"]').click();"
 SHOTS = [
     # The README's: two busy nodes with agents' jobs and a CI run, no warning first.
     Shot("readme-dark", "#/", height=940, env={**CLEAN, "MULEBOX_MOCK_SCENE": "split"}),
@@ -66,7 +68,7 @@ SHOTS = [
     Shot("ci-run-light", "job:running-runner", "light", env=CLEAN),
     Shot("history-light", "#/history", "light", env=CLEAN),
     Shot("statistics-dark", "#/stats", env=CLEAN),
-    Shot("machines-dark", "#/machines", env={**CLEAN, "MULEBOX_MOCK_MACHINES": "5"}),
+    Shot("machines-dark", "#/machines", height=1640, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "5"}),
     Shot("cpu-compact-light", "#/", "light", env={**CLEAN, "MULEBOX_MOCK_CORES": "32"},
          prefs={"mulebox-cpu-view": "compact"}),
     Shot("phone-dark", "#/", width=390, height=844, env=CLEAN),
@@ -93,7 +95,7 @@ SHOTS = [
          env={**CLEAN, "MULEBOX_MOCK_SCENE": "tests"},
          script="[...document.querySelectorAll('a,button')].find(a => a.textContent.includes('Back to the queue'))"
                 "?.scrollIntoView(); window.scrollBy(0, -76)"),
-    Shot("pauses-light", "#/", "light", height=720, env={**CLEAN, "MULEBOX_MOCK_SCENE": "pauses"}),
+    Shot("pauses-light", "#/", "light", height=720, env={**CLEAN, "MULEBOX_MOCK_SCENE": "pauses"}, script=NOTICES),
     Shot("holds-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_SCENE": "holds"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -60)"),
@@ -114,12 +116,14 @@ SHOTS = [
                 " await new Promise(r => setTimeout(r, 300)); h.scrollIntoView(); window.scrollBy(0, -60); })()"),
     Shot("storage-settings-light", "#/", "light", height=1640, env=CLEAN,
          script=settings("Storage", "build-1")),
-    Shot("resting-dark", "#/", height=1180, env={**CLEAN, "MULEBOX_MOCK_SCENE": "resting", "MULEBOX_MOCK_MACHINES": "3"}),
-    Shot("low-space-light", "#/", "light", height=560, env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"}),
+    Shot("resting-dark", "#/", height=900, env={**CLEAN, "MULEBOX_MOCK_SCENE": "resting", "MULEBOX_MOCK_MACHINES": "3"},
+         script=NOTICES),
+    Shot("low-space-light", "#/", "light", height=640, env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"}, script=NOTICES),
     Shot("storage-review-dark", "#/", env={**CLEAN, "MULEBOX_MOCK_SCENE": "lowspace"},
-         script="[...document.querySelectorAll('button')].find(b => b.textContent === 'Review what goes').click()"),
+         script=f"(async () => {{ {NOTICES} await new Promise(r => setTimeout(r, 600));"
+                " [...document.querySelectorAll('button')].find(b => b.textContent === 'Review what goes').click(); })()"),
     Shot("notices-light", "#/", "light", height=1100, env={**CLEAN, "MULEBOX_MOCK_SCENE": "notices"},
-         script="document.querySelector('button[aria-label^=\"Notices\"]').click()"),
+         script=NOTICES),
     Shot("quick-dark", "#/", height=860, env={**CLEAN, "MULEBOX_MOCK_SCENE": "quick"},
          script=JOBS),
     Shot("upgrade-light", "#/", "light", height=820, env={**CLEAN, "MULEBOX_MOCK_SCENE": "upgrade"},
@@ -134,11 +138,31 @@ SHOTS = [
          script="(async () => { await new Promise(r => setTimeout(r, 800));"
                 " const h = document.querySelector('section[aria-label=\"Settings history\"]');"
                 " h.scrollIntoView(); window.scrollBy(0, -60); })()"),
+    Shot("password-light", "#/", "light", height=940, env={**CLEAN, "MULEBOX_MOCK_PASSWORD": "on"},
+         script=settings("Password")),
+    Shot("password-ask-dark", "#/settings/password", height=1040, env={**CLEAN, "MULEBOX_MOCK_PASSWORD": "asked"}),
+    Shot("light-jobs-light", "#/", "light", height=1100, env=CLEAN, script=settings("Light jobs")),
+    Shot("mirrors-dark", "#/", height=900, env=CLEAN, script=settings("Docker mirrors")),
+    Shot("where-jobs-go-light", "#/", "light", height=1000, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "4", "MULEBOX_MOCK_SCENE": "where"},
+         script=settings("Nodes")),
+    Shot("remote-dark", "#/remote", height=1060, env={**CLEAN, "MULEBOX_MOCK_SCENE": "remote"},
+         script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Remote access')"
+                "?.scrollIntoView(); window.scrollBy(0, -76)"),
+    Shot("starts-light", "#/", "light", height=820, env={**CLEAN, "MULEBOX_MOCK_SCENE": "starts"}, script=JOBS),
+    Shot("offers-dark", "#/", height=720, env=CLEAN,
+         script="[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Offers')).click()"),
     Shot("sign-in-light", "page:login.html", "light", width=1000, height=640, env=CLEAN, wait=2.0),
     Shot("sign-in-dark", "page:login.html", width=1000, height=640, env=CLEAN, wait=2.0),
     Shot("design-system-light", "file:design-system/specimen.html", "light", height=1100, wait=2.0,
          script="document.documentElement.dataset.theme === 'dark' && document.getElementById('theme-toggle').click()"),
 ]
+
+
+def shrink(path: Path) -> None:
+    """256 colors, a third of the size with no difference to see; as it is without ImageMagick."""
+    if magick := shutil.which("magick"):
+        subprocess.run([magick, str(path), "-dither", "None", "-colors", "256",
+                        "-define", "png:compression-level=9", f"PNG8:{path}"], check=True)
 
 
 def free_port() -> int:
@@ -220,6 +244,7 @@ async def take(page: Page, shot: Shot, base: str | None) -> None:
     image = await page.send("Page.captureScreenshot", format="png")
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{shot.name}.png").write_bytes(base64.b64decode(image["data"]))
+    shrink(OUT / f"{shot.name}.png")
     print(f"docs/images/{shot.name}.png")
 
 

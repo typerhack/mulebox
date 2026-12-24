@@ -24,6 +24,8 @@ the output and exit code. No commit or push needed.
   checking the same files share one run.
 - **Nobody has to wait.** Start a job with `mulebox check --detach` and collect it later with
   `mulebox wait <id>`. It keeps running even if the agent's session ends.
+- **Small jobs do not wait for big ones.** mulebox learns which jobs hardly use the node and runs
+  them [beside the full slots](docs/features.md#light-jobs), with nothing to set up.
 - **CI does not repeat your work.** With [smart CI](docs/features.md#smart-ci) set up, GitHub
   Actions skips a job when the same files already passed it on your node.
 
@@ -31,7 +33,8 @@ the output and exit code. No commit or push needed.
 
 ## See what is running
 
-Follow a job's live log, see what is ahead of it, and move, pause or cancel it.
+Follow a job's live log, see when a waiting one should start, and move, pause or cancel it. Open it
+from your phone too, with a password you set in Settings if you want one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-dark.png">
@@ -39,6 +42,11 @@ Follow a job's live log, see what is ahead of it, and move, pause or cancel it.
 </picture>
 
 [Tour the dashboard](docs/dashboard.md)
+
+| | |
+| --- | --- |
+| ![The queue: running jobs, and waiting ones with when each should start](docs/images/starts-light.png) | ![The Remote access page: dev machines away from home, the relay between, and the nodes at home](docs/images/remote-dark.png) |
+| When each waiting job should start | Your nodes, from away |
 
 ## Quick start
 

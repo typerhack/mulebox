@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.182.1 - 2026-12-24 - patch
+- Every picture in the docs, the README and the website retaken from the new dashboard, with eight new ones: the password, an agent's ask for one, light jobs, Docker mirrors, where jobs go, remote access, start times and what a machine offers (M35.2)
+- The guides, the README and the website's tour say what mulebox does now: the notices panel in place of the old line, Settings in place of the Order and Agents windows, start estimates on the dashboard, measured containers and builds
+- Checked against the code by Astra: the guides and the skill now say that a node may run several boosts at once and that nodes in other places keep the relay on; the commands page lists 13 commands it left out
+- The screenshot tool saves its pictures at a third of the size (5 MB in all, from 13), with no difference to see
+- Names of real projects replaced with made-up ones in tests, stand-in data, mockups and the roadmap
+
 ## 1.182.0 - 2026-12-24 - minor
 - The dashboard's password in Settings (M35.1): set, change and remove it, or sign every other browser out, applied at once with no restart. The first one takes the owner's 2FA code, the rest the current password or a code
 - `mulebox dashboard password` applies to a running dashboard at once, and has `--remove`; files that cannot be read close an open page instead of leaving it open
