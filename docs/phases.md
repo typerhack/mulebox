@@ -800,6 +800,12 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       password` on the node, as today. Mockups first. Done when: on a deployed dashboard with no
       password, a wrong code sets none, the right one does and the next visit asks for it, an
       agent opens the step from the skill alone, and removing it opens the page again.
+- [ ] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
+      the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
+      known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every
+      screenshot is retaken from the new dashboard, with pictures of the features that have none.
+      Done when: each page was read against the released version, no picture shows an older screen,
+      and the published website was opened and checked.
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
