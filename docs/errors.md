@@ -268,6 +268,10 @@ it does not help. An error with no code:
 | Code | Exit | What it means | Fix | Who |
 | --- | --- | --- | --- | --- |
 | `dashboard.lan` | 2 | the dashboard's LAN mode is not ready | set `lan_range` and `lan_address` under [dashboard] in node.toml | you |
+| `dashboard.password_wrong` | 4 | the dashboard's current password was wrong | for your user, on the dashboard; forgotten, `mulebox dashboard password` on the node sets a new one | the user |
+| `dashboard.password_changed` | 4 | the dashboard's password was changed by someone else during this change | reload the page and try again | you |
+| `dashboard.password_wait` | 4 | too many wrong dashboard passwords from this device: none is taken for a while | wait the time the message gives | you |
+| `dashboard.password_short` | 2 | the new dashboard password is too short or too long | 10 to 1024 characters | you |
 | `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` | you |
 
 ## GitHub runners

@@ -10,18 +10,19 @@ import { WHERE_NAME, WHERE_PART } from "./placement";
 import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
-// What each pane's sentence says, ending with where a change lands.
-export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
+// What each pane's sentence says, ending with where a change lands. Password's names the page's
+// address (features/password/PasswordPane.tsx).
+export const SAYS: Record<Exclude<Cat, "order" | "password">, (node: string) => string> = {
   nodes: (node) => (node === WHERE_PART
     ? "A job goes to the first node in its system's order that can run it. If that node cannot start it within the wait, the next one may take it. Saved on the coordinator: counts from the next job."
     : `What ${node} takes on. Saved on ${node}: applies to its next job; running jobs keep their slot.`),

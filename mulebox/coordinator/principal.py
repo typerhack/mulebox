@@ -72,7 +72,8 @@ FAR_WORKER_MESSAGES = frozenset({
 # Messages a role may send with only some actions; any other action is refused.
 _ACTIONS = {
     (DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),  # never answer an ask
-    (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),
+    (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask", "password_ask",
+                                                    "password_read"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
     (LAN_DEVICE_ROLE, MessageType.NODE_PICK): frozenset({"pick", "order"}),  # not answer one
     (LAN_DEVICE_ROLE, MessageType.PLACEMENT): frozenset({  # suggest, not answer

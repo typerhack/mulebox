@@ -1,6 +1,7 @@
 // The shapes the dashboard's API sends (docs/interfaces-m2.md). Every field a server may
 // leave out is optional: an older server, or a worker that has not reported, is not an error.
 
+import type { PasswordAsk } from "./password";
 import type { Health } from "./health";
 import type { Internet } from "./internet";
 
@@ -321,6 +322,7 @@ export interface MachinesPanel {
   notices?: Notice[];
   asks?: Ask[];          // agents' requests that wait for the owner (lib/asks.ts)
   allowed?: Change[];    // changes applied without asking in the last day
+  password_ask?: PasswordAsk | null;  // an agent asks for a dashboard password (M35.1)
   order_asks?: OrderAsk[];  // agents' suggested orders of nodes that wait for the owner (M27.11)
   route?: RemoteRoute | null;  // how the node is reached from away; `off` while away mode is off, null with no gateway (M27.10)
 }

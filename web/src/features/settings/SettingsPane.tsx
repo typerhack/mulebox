@@ -5,7 +5,7 @@
 import { House } from "lucide-react";
 
 import { tokenStore } from "../../lib/api";
-import { CAT_NAMES, SAYS, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
+import { CAT_NAMES, SAYS, type OrderPart, type Place } from "../../lib/settingsCats";
 import { NEW_PART, NODE_PART } from "../../lib/mirrors";
 import { WHERE_NAME, WHERE_PART } from "../../lib/placement";
 import { NAMES as ORDER_NAMES } from "../../lib/orderCategories";
@@ -16,6 +16,7 @@ import { GatePane } from "../gate/GatePane";
 import { LightPane } from "../light/LightPane";
 import { MirrorsPane } from "../mirrors/MirrorsPane";
 import { OrderPane } from "../order/OrderPane";
+import { PasswordPane, PasswordSays } from "../password/PasswordPane";
 import { OneNode, WherePane } from "../placement/WherePane";
 import { RetiringPane } from "../retired/RetiringPane";
 import { AgentsPane } from "./AgentsPane";
@@ -58,13 +59,13 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
             <span className="inline-flex items-center gap-1 text-sm font-normal text-ink-2"><House aria-hidden className="size-icon-s" />Dashboard host</span>
           )}
         </h3>
-        <p className="max-w-read text-sm text-ink-2">{SAYS[at.cat as Exclude<Cat, "order">](at.part ?? "")}</p>
+        <p className="max-w-read text-sm text-ink-2">{at.cat === "password" ? <PasswordSays /> : SAYS[at.cat](at.part ?? "")}</p>
       </header>
       {at.cat === "nodes" && machine && machines.length === 1 && <OneNode name={machine.name} />}
       {where ? <WherePane machines={machines} />
         : node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
-        : at.cat === "ci" ? <GatePane /> : at.cat === "light" ? <LightPane part={at.part} /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
+        : at.cat === "ci" ? <GatePane /> : at.cat === "light" ? <LightPane part={at.part} /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "password" ? <PasswordPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>
   );
 }

@@ -1567,10 +1567,13 @@ the Machines box has Pause or Resume, through the tunnel and at the LAN address 
 [Steering jobs and machines](#steering-jobs-and-machines)). To have a page that only shows, set
 `controls = false` under `[dashboard]` and restart.
 
-**Optional: no password.** On a network where you trust everyone, set `lan_password = false`
-and restart; `mulebox dashboard password` is then not needed. The page opens directly for
-any device in `lan_range`, and it still shows your job logs, so leave the password on
-anywhere else. Set it back to `true` to bring sign-in back.
+**The password.** Change it, remove it or sign every other browser out under Settings, Password on
+the dashboard; it applies at once. Changing and removing take the password in use or a code from
+your authenticator app. `mulebox dashboard password` on the node does the same when it is
+forgotten, and `--remove` turns it off; neither needs a restart. A sign-in lasts 24 hours.
 
-Changing the password: run `mulebox dashboard password`, then restart the service, which
-signs everyone out. A session lasts 24 hours.
+**Optional: no password.** On a network where you trust everyone, set `lan_password = false` and
+restart; the first `mulebox dashboard password` is then not needed. The page opens directly for any
+device in `lan_range`, and it still shows your job logs, so leave the password on anywhere else.
+To add one later, use Settings, Password (it takes your code) or the command on the node. The
+last change wins: a password set there holds until you edit `lan_password` again.

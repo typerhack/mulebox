@@ -135,6 +135,13 @@ function nodeOrderEntry(change: Change): Entry {
            note: null, inForce: null };
 }
 
+// The dashboard's password: `old` and `new` are "on" or nothing, never the password.
+function passwordEntry(change: Change): Entry {
+  const what = change.new === null ? "removed" : change.old === null ? "set" : "changed";
+  return { title: `The dashboard's password: ${what}.`, how: "Nobody else is told what it is.",
+           confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
+}
+
 // Which nodes an agent may pick for a job (`mulebox nodes agents`).
 function agentNodesEntry(change: Change): Entry {
   const { level, never } = change.new as unknown as { level: "allow" | "ask" | "never"; never: string[] };
@@ -152,13 +159,14 @@ export function entry(change: Change): Entry {
   if (change.setting === "far_nodes") return farNodesEntry(change);
   if (change.setting === "node_order") return nodeOrderEntry(change);
   if (change.setting === "agent_nodes") return agentNodesEntry(change);
+  if (change.setting === "dashboard_password") return passwordEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`
     : `${what}: ${valueText(change.setting, change.old)} to ${valueText(change.setting, change.new)}.`;
   const by = change.by ?? "";
   const how = {
-    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", undo: "An earlier change undone.",
+    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", password: "Nobody asked.", undo: "An earlier change undone.",
     approved: `${asked}approved as asked.`, approved_other: `${asked}approved at another value.`,
     declined: `${asked}declined.`, allowed: `${asked}applied without asking, as you allowed.`,
   }[change.how] ?? "";

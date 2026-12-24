@@ -8,7 +8,7 @@ it needs no sign-in, and its controls are not gated.
 
 - **Settings**: every setting is in one window, opened by the gear in the header: the queue's
   Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Light jobs, Docker
-  mirrors, Agents, and This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
+  mirrors, Agents, Password, and This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
   with a line per node, each saying its state in words; one search finds a setting by its words
   across all of them. One Save sends what changed, each to where it is kept, and says where a
   change lands (a node takes it on its next job); what is set for this browser applies at once.
@@ -280,7 +280,13 @@ turn on `lan` mode on the coordinator node; the page then asks for a password:
 3. Set `mode = "lan"` under `[dashboard]` and `mulebox service restart dashboard`.
 4. Open `http://192.168.1.50:8090` (the node's address) on any device in that range.
 
-A sign-in lasts 24 hours; restarting the dashboard signs everyone out. It is plain HTTP unless you
+A sign-in lasts 24 hours; restarting the dashboard signs everyone out. The ssh tunnel never asks. It is plain HTTP unless you
 turn on HTTPS, and a network you trust can go without the password (`lan_password = false`). It
-can also be read-only (`controls = false`). All of it, step by step:
+can also be read-only (`controls = false`).
+
+From then on the password is under Settings, Password: set, change or remove it, or sign every other
+browser out. It applies at once, with no restart. Setting the first one there takes the six-digit
+code from your authenticator app (it comes with [remote access](relay.md)), so nobody else on your
+network can lock you out; without one, use the command on the node. An agent can ask you to set
+one: you get a notice and type it yourself. All of it, step by step:
 [Dashboard on the LAN](install.md#dashboard-on-the-lan).

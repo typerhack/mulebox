@@ -4,11 +4,12 @@
 
 import { useEffect } from "react";
 
-import { useRoute } from "./lib/router";
+import { go, useHash, useRoute } from "./lib/router";
 import { startLive } from "./state/live";
 import { startStorage } from "./state/storage";
 import { startRetired } from "./state/retired";
 import { startAsks } from "./state/asks";
+import { openPassword } from "./state/password";
 import { followHidden } from "./state/notices";
 import { AskWindowHost } from "./features/asks/AskWindow";
 import { Header } from "./features/header/Header";
@@ -35,6 +36,12 @@ export function App() {
   useEffect(() => startRetired(), []);
   useEffect(() => startAsks(), []);
   useEffect(() => followHidden(), []);
+  const hash = useHash();
+  useEffect(() => {  // the link an agent gives its user (`mulebox dashboard password --ask`)
+    if (hash !== "#/settings/password") return;
+    openPassword();
+    go("/");
+  }, [hash]);
   return (
     <TipProvider>
       <Header page={route.page} />

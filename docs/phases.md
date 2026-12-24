@@ -803,6 +803,9 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       Mockups 2026-12-24 (1.181.4): design-system/m35/password.html, options A to C. Picked the same day
       (the owner): A, Fable's (a Password category, each act done in its pane with its own button), and
       "Sign out everywhere" keeps the browser it was pressed in signed in.
+      Built 2026-12-24 (1.182.0), with tests (design.md, The dashboard's password, from the
+      dashboard); Astra's five findings fixed; seen in Edge against the dev server, dark, light and at
+      390 px. Open: the done-when on the deployed dashboard, with the owner's code.
 - [ ] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
       the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
       known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every

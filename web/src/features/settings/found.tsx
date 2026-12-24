@@ -142,6 +142,8 @@ function useOwnFound(): FoundItem[] {
       control: <Segmented small label="CPU box" choices={CPU_CHOICES} value={cpu} onChange={setCpuView} /> },
     { key: "look-logo", cat: "look", name: "Logo", says: BROWSER_SAYS.logo, words: words("logo mark icon", BROWSER_SAYS.logo), at: { cat: "look" }, control: null },
   ];
+  items.unshift({ key: "password", cat: "password", name: "Password", says: "One shared password for the dashboard on your network.",
+    words: words("password sign in sign out everywhere browsers login lock access security 2fa"), at: { cat: "password" }, control: null });
   if (body) {
     items.unshift({ key: "agents", cat: "agents", name: AGENTS_QUESTION, says: AGENTS_SAYS[picked ?? body.agents] ?? "",
       words: words("agents", AGENTS_QUESTION, ...AGENTS_CHOICES.map((choice) => choice.label)), at: { cat: "agents" },

@@ -1746,7 +1746,7 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   login, firewall limited to the configured LAN range). `lan` is plain HTTP by default:
   on a trusted home network a browser warning about a self-signed certificate costs more
   than encryption gives. `lan_tls` turns on HTTPS for networks that need it, and
-  `lan_password = false` turns off the password for those who want no sign-in. Never
+  the password is optional (below). Never
   internet-facing: `lan_range` must be a private network.
 - Logs are redacted before they are stored or streamed, rendered as text, never HTML; no
   environment variables or full container inspect output. A job's `setup` line is redacted the
@@ -1759,6 +1759,27 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   2026-11-10; before 0.87.0 cancelling needed a sign-in on the `lan` address and was off by
   default). Each sends what the CLI sends, by the same `mulebox rpc`, so the dashboard process
   never holds a writable store. Protection against other pages: interfaces-m2.md, Controls.
+
+### The dashboard's password, from the dashboard (M35.1, the owner's picks, 2026-12-24)
+
+The password of `lan` mode stays optional and off the owner's mind until wanted, but setting one
+took the node's command line and a restart. Now it is a category of Settings, applied at once.
+- **First one: the owner's 2FA code.** With no password the page is open to the whole LAN, so
+  without proof a passer-by could set one and lock the owner out. A node with no code set up
+  names `mulebox dashboard password` instead. Changing or removing takes the current password or
+  the code. The code is checked by the gateway like every other (Who may boost), and wrong
+  current passwords count with the sign-in page's wrong tries.
+- **At once.** Every other sign-in ends, open live streams too; the browser that made the change
+  stays in. The command line does the same to a running dashboard. One change at a time, by a
+  lock on the files, and a change allowed against a password that was replaced meanwhile is
+  refused. Files that cannot be read close the page, never open it.
+- **The last word wins.** `lan_password` in `node.toml` is where a node starts; a later choice on
+  the page holds until that line is edited.
+- **Agents ask, the owner types.** `mulebox dashboard password --ask "<why>"` puts a notice on the
+  page and gives a link to the form; the agent reads back only what was done. The settings
+  history says set, changed or removed, never the password.
+- **Left out**: 2FA at sign-in, and passkeys, which need HTTPS and a real host name. The SSH
+  tunnel never asks: it already takes the owner's key. Forgotten: the command on the node.
 
 ### A fresh start each day (the user's ask, 2026-12-06)
 

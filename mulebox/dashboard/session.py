@@ -1,7 +1,8 @@
 """`lan` mode state: who may connect, signed-in sessions and the login limiter.
 
-Sessions live in memory, so restarting the service signs everyone out (that is also how
-a new password takes effect). Only a hash of each token is kept. No aiohttp here.
+Sessions live in memory, so restarting the service signs everyone out. A new password ends
+them at once (`replace_password`, and `refresh` for one set on the node's command line). Only a
+hash of each token is kept. No aiohttp here.
 """
 
 from __future__ import annotations
@@ -12,6 +13,9 @@ import ipaddress
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from mulebox.dashboard import signin
 
 SESSION_TTL_S = 24 * 3600
 MAX_SESSIONS = 64
@@ -53,6 +57,18 @@ class Sessions:
         if token:
             self._expires.pop(_key(token), None)
 
+    def end_others(self, token: str | None = None) -> int:
+        """End every sign-in but `token`'s; how many were ended."""
+        before = self.count()
+        kept = _key(token) if token else ""
+        self._expires = {k: end for k, end in self._expires.items() if k == kept}
+        return before - self.count()
+
+    def count(self) -> int:
+        """Browsers signed in now."""
+        now = self._clock()
+        return sum(end > now for end in self._expires.values())
+
 
 class LoginLimiter:
     """Per-address: a few free failures, then a doubling wait up to `MAX_WAIT_S`.
@@ -88,11 +104,36 @@ class LanAccess:
     network: ipaddress.IPv4Network
     hosts: frozenset[str]
     listen: tuple[str, int]  # the LAN listener's address and port
-    password_hash: str | None  # None: `lan_password = false`, no sign-in on this listener
+    password_hash: str | None  # None: no sign-in on this listener (signin.py)
     sessions: Sessions
     limiter: LoginLimiter
     # One hash at a time: scrypt takes memory and CPU from jobs on the node.
     hashing: asyncio.Lock = field(default_factory=asyncio.Lock)
+    tls: bool = False
+    directory: Path | None = None  # where the password is kept; None: it cannot be changed here
+    configured: bool = True  # node.toml's `lan_password`
+    seen: signin.Stamp = ()  # the files as last read
+
+    def refresh(self) -> None:
+        """Take over a password set or removed on the node's command line; every sign-in ends.
+        While the files cannot be read a password in force stays in force, and an open page
+        closes, as they may ask for one."""
+        if self.directory is None or (now := signin.stamp(self.directory)) == self.seen:
+            return
+        found = signin.current(self.directory, self.configured)
+        if found == signin.UNREADABLE:
+            if self.password_hash is None:
+                self.replace_password(found)
+            return
+        if found != self.password_hash:
+            self.replace_password(found)
+        self.seen = now
+
+    def replace_password(self, stored: str | None) -> int:
+        """`stored` is in force from now on; how many sign-ins it ended."""
+        self.password_hash = stored
+        self.seen = ()  # read again at the next request: a change made meanwhile is not missed
+        return self.sessions.end_others()
 
     def is_lan_socket(self, sockname: object) -> bool:
         """True for the LAN listener, and when it is unknown: never assume the open one."""

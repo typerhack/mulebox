@@ -383,6 +383,15 @@ _ALL = (
          "show the relay's state"),
     Code("dashboard.lan", USAGE, "the dashboard's LAN mode is not ready",
          "set `lan_range` and `lan_address` under [dashboard] in node.toml"),
+    Code("dashboard.password_wrong", REFUSED, "the dashboard's current password was wrong",
+         "for your user, on the dashboard; forgotten, `mulebox dashboard password` on the node "
+         "sets a new one"),
+    Code("dashboard.password_changed", REFUSED, "the dashboard's password was changed by "
+         "someone else during this change", "reload the page and try again"),
+    Code("dashboard.password_wait", REFUSED, "too many wrong dashboard passwords from this "
+         "device: none is taken for a while", "wait the time the message gives"),
+    Code("dashboard.password_short", USAGE, "the new dashboard password is too short or too "
+         "long", "10 to 1024 characters"),
     Code("dashboard.listen", FAILED, "the dashboard could not listen on its address",
          "the service tries again by itself; if it keeps failing, another program holds the "
          "port: `mulebox service logs dashboard`"),

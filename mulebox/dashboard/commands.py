@@ -121,7 +121,7 @@ def run(node, port: int, lan=None, config_path: Path | None = None) -> int:
             listeners.append(Listener(address, lan_port, tls))
             _log.info("dashboard on %s://%s:%d", "https" if tls else "http", address, lan_port)
             if access.password_hash is None:
-                _log.warning("no password on the LAN address: lan_password = false")
+                _log.warning("no password on the LAN address: any device in lan_range may open it")
         serve(app, listeners)
     except OSError as exc:  # Wi-Fi not up yet, port busy: the unit retries
         return error_report.report(exc, exit_code=1, default_code="dashboard.listen")

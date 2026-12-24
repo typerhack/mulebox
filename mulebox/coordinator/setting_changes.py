@@ -6,6 +6,7 @@ settings window or with `mulebox machine config` (`how` "owner"), an agent's req
 ("approved", "approved_other", "declined", where a decline keeps the old value), applied without
 asking under the Agents option "allow" ("allowed"), an undo ("undo"), and a change of the Agents
 option itself (`node` NULL, `setting` "agents"), so a later change with no confirmer is explained.
+The dashboard's password set, changed or removed is kept as "on" or nothing (`how` "password").
 `in_force_at` is set when the node reports the new value (node_settings.settle).
 """
 
@@ -16,7 +17,8 @@ import sqlite3
 import uuid
 from typing import Any
 
-HOWS = ("owner", "approved", "approved_other", "declined", "allowed", "undo", "agents", "away", "placement")
+HOWS = ("owner", "approved", "approved_other", "declined", "allowed", "undo", "agents", "away", "placement",
+        "password")
 KEEP = 2000
 MAX_ROWS = 500
 
@@ -71,7 +73,8 @@ def get(conn: sqlite3.Connection, change_id: str) -> dict[str, Any] | None:
 
 
 def undoable(conn: sqlite3.Connection, change: dict[str, Any]) -> bool:
-    if change["how"] in ("declined", "undo", "agents", "away", "placement") or change["old"] == change["new"]:
+    if change["how"] in ("declined", "undo", "agents", "away", "placement",
+                         "password") or change["old"] == change["new"]:
         return False
     if conn.execute("SELECT 1 FROM setting_changes WHERE undo_of = ?", (change["id"],)).fetchone():
         return False

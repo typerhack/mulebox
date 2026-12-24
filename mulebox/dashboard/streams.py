@@ -21,7 +21,7 @@ from typing import Any
 
 from aiohttp import web
 
-from mulebox.dashboard import keys
+from mulebox.dashboard import keys, login
 from mulebox.dashboard.events import BEAT, count, encode, frame
 
 POLL_S = 0.5
@@ -63,9 +63,11 @@ async def events(request: web.Request) -> web.StreamResponse:
             try:
                 event = await asyncio.wait_for(sub.queue.get(), BEAT_S)
             except TimeoutError:
+                if not login.still_in(request):
+                    break
                 await response.write(BEAT)
                 continue
-            if event is None:  # dropped as too slow; the browser reconnects
+            if event is None or not login.still_in(request):  # too slow, or signed out
                 break
             await response.write(encode(event))
     except (ConnectionResetError, ConnectionError):
@@ -95,9 +97,9 @@ async def log_stream(request: web.Request) -> web.StreamResponse:
     state: Any = None
     idle = 0.0
     try:
-        while True:
+        while login.still_in(request):
             chunk = await asyncio.to_thread(data.log_chunk, job_id, offset)
-            if chunk is None:
+            if chunk is None or not login.still_in(request):
                 break
             if chunk["state"] != state:
                 state = chunk["state"]
@@ -109,6 +111,8 @@ async def log_stream(request: web.Request) -> web.StreamResponse:
                 continue
             if chunk["eof"]:
                 final = await asyncio.to_thread(data.job, job_id)
+                if not login.still_in(request):
+                    break
                 await response.write(frame("end", final or {}, str(offset)))
                 break
             if idle >= BEAT_S:
@@ -134,7 +138,7 @@ async def log_text(request: web.Request) -> web.StreamResponse:
     try:
         while offset < size:
             raw = await asyncio.to_thread(data.staging.read_log, job_id, offset, TEXT_CHUNK)
-            if not raw:
+            if not raw or not login.still_in(request):
                 break
             await response.write(raw)
             offset += len(raw)

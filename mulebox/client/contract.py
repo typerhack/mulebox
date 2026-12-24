@@ -131,7 +131,9 @@ from mulebox.common.status import STAGES
 # 56: mulebox finds the light jobs itself, on every node that can: `mulebox light` (list, on, off,
 #     slot, auto); `add`, `remove` and light.any_command are gone; `light` in status and queue
 #     only for a light job
-SCHEMA = 56
+# 57: `mulebox dashboard password --ask "<why>"` (and `--asked`): an agent asks the owner to set the
+#     dashboard's password on the page, and never sees it; dashboard.password_* codes
+SCHEMA = 57
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

@@ -87,7 +87,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 56. Keep it current, in every session, before
+This skill was written for contract schema 57. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -490,6 +490,10 @@ different versions, tell the user.
   --yes` for folders, `mulebox project keep ...` for ones to keep, `mulebox storage clean` to
   run the cleanup now, `mulebox storage ask` for more space (above). Report a
   cleanup that removed the wrong thing as a mulebox problem (below).
+- The dashboard's password is the user's: never ask for it, choose it or type it. When they want
+  one, or the page is open to a network they do not trust: `mulebox dashboard password --ask
+  "<why>"` puts the ask on the dashboard and prints a link to the form, where they type it with
+  their code. `--asked` says what came of it (set, changed, not now). Ask once.
 - A project the user is done with (an example, a drill, finished work) can be retired: it leaves
   the everyday lists and its files on every node go; its history stays, and its next job brings
   it back, starting cold. Only when the user asks: `mulebox project retire <project>` lists what

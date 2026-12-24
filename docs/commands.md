@@ -78,7 +78,8 @@ command prints. The ones you and your agents use:
 | `mulebox service status`, `restart`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
-| `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode |
+| `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
+| `mulebox dashboard password --ask "<why>"`, `--asked` | from a dev machine, for agents: ask the owner to set the password on the dashboard, and what came of it |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
 | `mulebox runner caches`, `size` | let a runner use a project's package caches; the cores and memory its run counts as |
 | `mulebox skill install`, `update`, `status` | the agent skill in your Claude config folders |

@@ -7,20 +7,25 @@ settings history and the Agents option, all in one request with an `action`:
 - `answer`: `approve` (bool), optional `node`, `setting`, `value` (another than asked), `note`.
 - `undo`: `change`, an id from the settings history.
 - `agents`: `option`, "ask" or "allow".
+- `password_ask`: `reason`, `client` (who asks, in words): asks the owner to set the dashboard's
+  password on the page (password_ask.py). `password_read`: the last ask and what came of it.
+- `password_answer`: `what`, "set", "changed", "removed" or "not_now"; the owner's alone.
 
 `by` names who answered, for the history: "the dashboard, from <address>" from the dashboard,
-else the command and dev machine. Replied `asks_ok`: `asks` (waiting), `changes`, `agents`.
+else the command and dev machine. Replied `asks_ok`: `asks` (waiting), `changes`, `agents`; the
+`password_` ones add `password_ask`.
 """
 
 from __future__ import annotations
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import setting_asks
+from mulebox.coordinator import password_ask, setting_asks
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
 
-ACTIONS = ("read", "ask", "answer", "undo", "agents")
+ACTIONS = ("read", "ask", "answer", "undo", "agents", "password_ask", "password_read",
+           "password_answer")
 
 
 def control(req: Request) -> Message:
@@ -30,9 +35,11 @@ def control(req: Request) -> Message:
     history = v.integer(req.body, "history", 50, 1, 500)
     by = (v.text(req.body, "by", None) or "a command")[:200]
     extra = {}
-    if action == "read":
+    if action in ("read", "password_read"):
         with req.store.read() as conn:
-            return req.reply(MessageType.ASKS_OK, setting_asks.body(conn, history))
+            if action == "password_read":
+                extra["password_ask"] = password_ask.last(conn)
+            return req.reply(MessageType.ASKS_OK, {**setting_asks.body(conn, history), **extra})
     with req.store.write() as conn:
         if action == "ask":
             extra["ask"] = setting_asks.ask(conn, req.body, req.now)
@@ -43,6 +50,12 @@ def control(req: Request) -> Message:
                 (v.text(req.body, "note", None) or None), by, req.now)
         elif action == "undo":
             extra["change_id"] = setting_asks.undo(conn, v.text(req.body, "change"), by, req.now)
+        elif action == "password_ask":
+            extra["password_ask"] = password_ask.ask(
+                conn, v.text(req.body, "reason", ""), v.text(req.body, "client", "an agent"), req.now)
+            extra["dashboard"] = req.dashboard
+        elif action == "password_answer":
+            password_ask.answer(conn, v.text(req.body, "what"), by, req.now)
         else:
             setting_asks.set_option(conn, v.text(req.body, "option"), by, req.now)
         return req.reply(MessageType.ASKS_OK, {**setting_asks.body(conn, history), **extra})

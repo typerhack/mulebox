@@ -27,6 +27,7 @@ COOKIE = "mulebox_session"
 PUBLIC_PATHS = frozenset({"/login", "/app/login.css"})
 PUBLIC_PREFIXES = ("/app/fonts/", "/app/icons/")  # the bundled fonts (OFL) and mulebox's tab icons
 MARKER = "<!--message-->"
+FORGOT = '<details class="forgot">'
 # Lucide's octagon-alert, the design system's danger icon (docs/design-system.md, Icons).
 _ICON = ('<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
          'stroke-linecap="round" stroke-linejoin="round"><path d="M12 16h.01"/><path d="M12 8v4"/>'
@@ -54,6 +55,7 @@ async def lan_guard(request: web.Request, handler: Handler) -> web.StreamRespons
     if not on_lan(request):
         return await handler(request)
     access = request.app[keys.LAN]
+    access.refresh()
     if not access.allows(request.remote):
         return web.Response(status=403, text="not allowed from this address\n")
     if (access.password_hash is None or is_public(request.path)
@@ -62,6 +64,16 @@ async def lan_guard(request: web.Request, handler: Handler) -> web.StreamRespons
     if request.path == "/healthz" or request.path.startswith("/api/"):
         return web.Response(status=401, text="sign in first\n")
     raise web.HTTPSeeOther("/login")
+
+
+def still_in(request: web.Request) -> bool:
+    """Whether an open stream may go on: a password set, or a sign-in ended, ends it too."""
+    if not on_lan(request):
+        return True
+    access = request.app[keys.LAN]
+    access.refresh()
+    return (access.password_hash is None
+            or access.sessions.valid(request.cookies.get(COOKIE)))
 
 
 def is_public(path: str) -> bool:
@@ -95,10 +107,13 @@ def same_site(request: web.Request) -> None:
 
 
 def _render(app_dir: Path, message: str = "", status: int = 200) -> web.Response:
+    """The page with `message` in it; while no try is taken, the way back in is shown open."""
     path = app_dir / "login.html"
     if not path.is_file():
         return pages.not_built()
     page = path.read_text(encoding="utf-8")
+    if status == 429:
+        page = page.replace(FORGOT, f"{FORGOT[:-1]} open>")
     return web.Response(text=page.replace(MARKER, message), status=status,
                         content_type="text/html", headers={"Cache-Control": "no-store"})
 
@@ -130,7 +145,10 @@ def _submit(app_dir: Path) -> Handler:
             wait = access.limiter.retry_after(who)
             if wait > 0:
                 return _render(app_dir, WAIT.format(math.ceil(wait)), 429)
-            good = await asyncio.to_thread(password.verify, given, access.password_hash)
+            stored = access.password_hash
+            good = (stored is not None
+                    and await asyncio.to_thread(password.verify, given, stored)
+                    and stored == access.password_hash)  # not one replaced meanwhile
             if not good:
                 access.limiter.failed(who)
         if not good:
@@ -138,10 +156,15 @@ def _submit(app_dir: Path) -> Handler:
             return _render(app_dir, FAILED, 401)
         access.limiter.succeeded(who)
         response = web.HTTPSeeOther("/")
-        response.set_cookie(COOKIE, access.sessions.create(), max_age=SESSION_TTL_S, path="/",
-                            secure=request.secure, httponly=True, samesite="Strict")
+        sign_in(request, response)
         raise response
     return submit
+
+
+def sign_in(request: web.Request, response: web.StreamResponse) -> None:
+    """Give this browser a sign-in of its own with `response`."""
+    response.set_cookie(COOKIE, request.app[keys.LAN].sessions.create(), max_age=SESSION_TTL_S,
+                        path="/", secure=request.secure, httponly=True, samesite="Strict")
 
 
 async def _logout(request: web.Request) -> web.Response:

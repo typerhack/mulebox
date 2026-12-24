@@ -23,7 +23,7 @@ import { discardAll, saveAll, unsavedWords, useSave } from "../../state/settings
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 
-const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox nodes order`, `mulebox gate`, `mulebox light` and `mulebox mirrors`.";
+const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox nodes order`, `mulebox gate`, `mulebox light`, `mulebox mirrors` and `mulebox dashboard password`.";
 
 // Where a failure happened, in the foot's words.
 function failedName(key: string): string {
@@ -101,6 +101,7 @@ export function SettingsFoot({ at, unsaved, asking, onKeep, onClose }: Props) {
           : done && !problems.length ? <span role="status">{done}</span>
           : problems.length ? null
           : cat === "look" ? "Applies at once, in this browser only."
+          : cat === "password" ? "No unsaved changes. The password is not part of Save."
           : cat === "order" && order.body ? orderNote(order.body)
           : "A change applies once you save it."}
       </p>

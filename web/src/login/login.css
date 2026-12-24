@@ -101,3 +101,31 @@ body.login-page {
 .login button:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The way back in: only the command, as nothing here can prove who asks. */
+.forgot { margin-top: var(--space-4); font-size: var(--text-sm); }
+.forgot summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(var(--space-1) * 7);
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+  list-style: none;
+  cursor: pointer;
+  @variant touch { min-height: calc(var(--space-1) * 11); }
+}
+.forgot summary::-webkit-details-marker { display: none; }
+.forgot summary:hover { color: var(--text-1); }
+.forgot p { margin: var(--space-1) 0 0; color: var(--text-2); }
+.forgot code {
+  display: block;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface-0);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}

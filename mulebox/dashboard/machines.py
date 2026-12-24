@@ -169,4 +169,5 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
                  for row in panel["machines"]) + tuple(
         (n["kind"], n["level"], n["name"], n["text"]) for n in panel.get("notices", [])) + (
         tuple(sorted((panel.get("route") or {}).items())),
-        tuple((a["system"], a["at"], a["code"]) for a in panel.get("order_asks", ())),)
+        tuple((a["system"], a["at"], a["code"]) for a in panel.get("order_asks", ())),
+        (panel.get("password_ask") or {}).get("asked_at"),)

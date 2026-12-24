@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.182.0 - 2026-12-24 - minor
+- The dashboard's password in Settings (M35.1): set, change and remove it, or sign every other browser out, applied at once with no restart. The first one takes the owner's 2FA code, the rest the current password or a code
+- `mulebox dashboard password` applies to a running dashboard at once, and has `--remove`; files that cannot be read close an open page instead of leaving it open
+- An agent asks for one with `mulebox dashboard password --ask`: a notice opens the form, the owner types it, the agent only hears what was done (contract 57)
+- The sign-in page says how to get back in when the password is forgotten
+
 ## 1.181.4 - 2026-12-24 - patch
 - Mockups for the dashboard's password in Settings and the owner's pick (M35.1); the docs and pictures update after it added to the roadmap (M35.2)
 - In two commits: the first left out the version, this entry and the pick
