@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the Machines box keeps its size with several nodes (M33.17)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<link rel="stylesheet" href="machines-box.css">
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The Machines box keeps its size with several nodes</h1>
+      <p class="doc-lead">M33.17. Measured on the real page at 1504 px wide: the top row is 494 px tall and the Machines box 330 px wide. One node's row takes about 390 px, and 205 px of that is the wall of labels under "Offers". A second node makes the whole top row about twice as tall.</p>
+      <p class="doc-lead">In all three options the row is 494 px tall with any number of nodes and the list scrolls inside the box. Clicking a machine's name still shows it in CPU, Memory and Disk; try it in any row below. The labels are sorted under five plain headings, as many of them are mulebox's own feature names and not things a person looks for. With one node the three options are the same picture: today's row, with the five headings where the wall was.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A</a><span class="what">Rows as full as the room allows: today's rows for one and two nodes, three short lines a node from three on.</span><span class="pick">Fable's pick</span></li>
+    <li><a href="#b">B</a><span class="what">The shown machine is open: one full row, every other node one line.</span></li>
+    <li><a href="#c">C</a><span class="what">A tile per node over one detail, and one table of what every node offers.</span></li>
+  </ul>
+  <div class="nsw" role="group" aria-label="Nodes in every top row below">
+    <span class="b">Nodes in every top row below</span>
+    <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="5">5</button><button type="button" data-n="12">12</button>
+    <span class="sm t2">The five states are in the first five: build-1 busy, build-2 working, mac-1 paused, build-3 resting, mac-2 offline.</span>
+  </div>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>Rows as full as the room allows</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">One and two nodes keep today's full rows; only the wall of labels becomes one line to press. From three nodes on every node gets the same three short lines: its name and buttons, CPU and memory, slots and network. No reading and no button is dropped at any count.</p></div>
+    <dl class="facts">
+      <dt>How it grows</dt><dd>A short row is about 84 px, so <b>five nodes fit with no scrolling</b>; from six the list scrolls and "All 12 machines" appears at its foot, only then.</dd>
+      <dt>What a node offers</dt><dd>The Offers line of a full row, or the tags button of a short row, opens a panel beside the box: the five headings, each with a line saying what it is, and the labels as a job types them. What a resting node holds back is struck through.</dd>
+      <dt>What it gives up</dt><dd>With two nodes the labels are no longer in sight, one click away. In short rows the meters are half as wide and the state is its icon alone, the word in its tooltip. Each short row has three icon buttons.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The top row</b><span>At its real size. Use the switch above; click a name to show that machine in the panels.</span></div><div class="shot" data-screen="a-row"></div></figure>
+      <figure><div class="shot-cap"><b>The box with 1, 2, 5 and 12 nodes</b><span>Always 494 px tall.</span></div><div class="shot bare" data-screen="a-set"></div></figure>
+      <figure><div class="shot-cap"><b>Asked what build-3 offers</b><span>The panel opens beside the box and covers no node. build-3 rests, so Docker and Compose are held back.</span></div><div class="shot" data-screen="a-open"></div></figure>
+      <div class="phones">
+        <figure class="phone" data-phone="a-ph" data-h="760"><figcaption><b>Phone, 5 nodes.</b> The box is as tall as its rows, up to the row's 494 px, then it scrolls inside. Every button is 44 px.</figcaption></figure>
+        <figure class="phone" data-phone="a-ph-open" data-h="1240"><figcaption><b>Phone, asked what build-3 offers.</b> The same panel, as wide as the page.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The shown machine is open</h3>
+      <p class="opt-idea">The machine that CPU, Memory and Disk show has today's full row, in a box of its own. Every other node is one line: state, name, marks, slots, Pause and settings, as today's line for three and more. Click a name: that row opens, the other closes, and the panels follow.</p></div>
+    <dl class="facts">
+      <dt>How it grows</dt><dd>One open row and <b>five one-line nodes</b> fit; from seven nodes the list scrolls and "All 12 machines" appears.</dd>
+      <dt>What a node offers</dt><dd>The Offers line of the open row unfolds in place into the five headings, in words; the list scrolls under it. The labels as typed are on the Machines page.</dd>
+      <dt>What it gives up</dt><dd><b>CPU, memory and network of every node but one</b>, already with two nodes, where today both show them. To read a node's load or what it offers, the three panels must be switched to it. Rows move when another node is picked.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The top row</b><span>Click a name in a closed line to open it.</span></div><div class="shot" data-screen="b-row"></div></figure>
+      <figure><div class="shot-cap"><b>The box with 1, 2, 5 and 12 nodes</b><span>Always 494 px tall.</span></div><div class="shot bare" data-screen="b-set"></div></figure>
+      <figure><div class="shot-cap"><b>Asked what build-1 offers</b><span>Unfolded in the open row; the other nodes are pushed down and the list scrolls.</span></div><div class="shot" data-screen="b-open"></div></figure>
+      <div class="phones">
+        <figure class="phone" data-phone="b-ph" data-h="640"><figcaption><b>Phone, 5 nodes.</b> The shortest box of the three on a phone.</figcaption></figure>
+        <figure class="phone" data-phone="b-ph-open" data-h="760"><figcaption><b>Phone, asked what build-1 offers.</b> Unfolded in place; the box reaches its 494 px and scrolls inside.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>A tile per node over one detail</h3>
+      <p class="opt-idea">From two nodes on, the box is a count by state, a tile per node (state, name, free slots) and, under them, the shown node's full row in a place that never moves. What nodes offer is asked for all of them at once: one table, a node per column.</p></div>
+    <dl class="facts">
+      <dt>How it grows</dt><dd><b>Ten tiles fit</b> with the detail under them; beyond that the tiles scroll and the detail stays.</dd>
+      <dt>What a node offers</dt><dd>"Compare what they offer" opens a window with one table: the five headings down, the nodes across, so "which node has Playwright?" is one look. The shown node's own Offers line is in its detail.</dd>
+      <dt>What it gives up</dt><dd><b>Pause and settings only for the shown node</b>: pausing another takes two clicks and switches the panels on the way. Tiles carry no place boxes and one mark at most. With many nodes, or on a phone, the table scrolls sideways. The most to build.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot-cap"><b>The top row</b><span>Click a tile to show that node below it and in the panels.</span></div><div class="shot" data-screen="c-row"></div></figure>
+      <figure><div class="shot-cap"><b>The box with 1, 2, 5 and 12 nodes</b><span>Always 494 px tall.</span></div><div class="shot bare" data-screen="c-set"></div></figure>
+      <figure><div class="shot-cap"><b>Asked what the nodes offer</b><span>One window for all of them; it scrolls inside.</span></div><div class="shot" data-screen="c-open"></div></figure>
+      <div class="phones">
+        <figure class="phone" data-phone="c-ph" data-h="640"><figcaption><b>Phone, 5 nodes.</b> Tiles are 44 px tall.</figcaption></figure>
+        <figure class="phone" data-phone="c-ph-open" data-h="1200"><figcaption><b>Phone, asked what the nodes offer.</b> Five columns do not fit 390 px: the table scrolls sideways, its first column kept.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="verdict">
+    <h2>Fable's pick: A <span class="pick">Fable's pick</span></h2>
+    <p><b>A is the only one that keeps every reading and every button of every node at any count</b>, and with one or two nodes the box is today's box without the wall of labels. B and C put the other nodes' load behind a click, and load at a glance is what this box is looked at for.</p>
+    <ul>
+      <li><b>Worth taking from C whichever is picked:</b> the table of what every node offers fits the Machines page, where the labels are listed per node today.</li>
+      <li><b>To settle while building:</b> with one node Memory and Disk already set the row's height (494 px here), not the Machines box. So the box fills what its neighbours give it, with no fixed height typed anywhere.</li>
+      <li><b>The five headings are a proposal.</b> Which label goes under which, and the plain word for each, are the owner's to correct.</li>
+    </ul>
+  </div>
+  <p class="foot">Names are examples (build-1, mac-1, alice). The labels are today's; <code>macos</code> and <code>xcode</code> stand in for what a Mac node offers. CPU, Memory and Disk are simplified; no option changes them.</p>
+</div>
+<script src="mock.js"></script>
+<script src="machines-box.js"></script>
+</body>
+</html>

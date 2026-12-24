@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.180.3 - 2026-12-24 - patch
+- Mockups for a Machines box that keeps its size with several nodes (M33.17): three options, Fable's pick marked
+
 ## 1.180.2 - 2026-12-24 - patch
 - Roadmap: builds and `docker run` measured on the real node; M16.20 done
 

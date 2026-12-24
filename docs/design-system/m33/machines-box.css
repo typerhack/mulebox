@@ -1,0 +1,114 @@
+/* M33.17 mockup: the Machines box keeps its size. Beside mock.css; every colour, size, space and
+   corner is a token of ../tokens.css or derived from one here, once. The three sizes below are the
+   real page's, measured at 1504px wide: the top row 494px tall, Memory and Disk 280px, Machines 330px. */
+:root {
+  --row-h: calc(var(--space-1) * 123.5);       /* 494px: the top row, with one node, today */
+  --box-w: calc(var(--space-1) * 82.5);        /* 330px: the Machines box */
+  --side-w: calc(var(--space-7) * 7);          /* 280px: Memory over Disk */
+  --page-w: calc(var(--space-7) * 39);         /* the shot's row is then about 1456px, as on the real page */
+  --place: calc(var(--space-1) * 4.5);         /* 18px: a slot's or a place's box */
+}
+
+/* The page's own switch: how many nodes every top row below has. */
+.nsw { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-5); padding: var(--space-2) 0; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+.nsw button { min-width: var(--ctl); height: var(--ctl); padding: 0 var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; text-align: center; }
+.nsw button:hover { background: var(--surface-3); }
+.nsw button[aria-pressed="true"] { background: var(--surface-3); border-color: var(--text-1); font-weight: 600; }
+@media (max-width: 520px) { .nsw button { height: var(--ctl-touch); min-width: var(--ctl-touch); } }
+
+/* The top row at its real size. Its height is fixed; the Machines box fills it and scrolls inside. */
+.trow { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w) var(--box-w); gap: var(--app-gap); height: var(--row-h); }
+.trow > * { min-height: 0; }
+.trow .top-side { grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+.trow .top-side > * { min-height: 0; overflow: hidden; }
+.set { display: flex; gap: var(--space-4); overflow-x: auto; }
+.set > figure { flex: none; display: grid; gap: var(--space-2); width: var(--box-w); }
+.set figcaption { font-size: var(--text-sm); font-weight: 600; }
+.set .mbx { height: var(--row-h); }
+/* A phone: the panels stack; the box is as tall as its rows, up to the row's height. */
+.ph-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--app-gap); }
+.ph-col .mbx { max-height: var(--row-h); }
+.ph-col .pop.still, .ph-col .window.still { width: auto; margin: 0; }
+
+/* The Machines box. */
+.mbx { overflow: hidden; }
+.mbx .panel-b { display: flex; flex-direction: column; gap: 0; min-height: 0; padding: var(--space-3) var(--space-1); }
+.mb-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.mb-list > li + li { border-top: 1px solid var(--border); }
+.mb-foot { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: var(--ctl-s); margin: 0 var(--space-2);
+  border-top: 1px solid var(--border-strong); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.mb-foot:hover { text-decoration: underline; }
+@media (max-width: 520px) { .mb-foot { min-height: var(--ctl-touch); } }
+
+/* A node's row. The machine CPU, Memory and Disk show is told by its whole box: a surface step
+   and a full ring, never a stripe. */
+.nb { display: grid; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-m); border: 1px solid transparent; min-width: 0; }
+.shown > .nb { background: var(--surface-2); border-color: var(--border-strong); }
+.full > .nb { gap: var(--space-2); padding-block: var(--space-3); }
+.full:first-child:not(.shown) > .nb { padding-top: 0; }
+.slim > .nb { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-touch); padding-block: 0; }
+.n-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--ctl-s); }
+.n-ctl { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: auto; flex: none; }
+.n-state { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); white-space: nowrap; }
+.pickn { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--ctl-s); }
+.pickn b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pickn:hover b { text-decoration: underline; text-underline-offset: var(--space-1); }
+.n-marks { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-2); flex: none; }
+.m2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.n-bot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.n-net, .n-slots { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.n-net span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.boxes { display: inline-flex; gap: var(--space-1); }
+.pb { display: inline-grid; place-items: center; width: var(--place); height: var(--place); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s); color: var(--text-2); }
+.pb svg { width: var(--space-3); height: var(--space-3); }
+.pb.busy { border-color: var(--text-1); background: var(--text-1); color: var(--surface-1); }
+@media (max-width: 520px) { .pickn { min-height: var(--ctl-touch); } .n-ctl { gap: 0; } }
+
+/* What a node offers: one line to press, the headings in words, and the panel with the labels. */
+.off-line { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--ctl-s); padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-m); border: 1px solid var(--border-strong); background: var(--surface-1); font-size: var(--text-sm); color: var(--text-2); }
+.off-line:hover { background: var(--surface-3); border-color: var(--text-1); }
+.off-line b { color: var(--text-1); font-weight: 600; }
+.og { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.og b { color: var(--text-1); font-weight: 600; }
+.og s { color: var(--text-3); }
+@media (max-width: 520px) { .off-line { min-height: var(--ctl-touch); } }
+.offp { top: var(--app-gap); right: calc(var(--gutter) + var(--box-w) + var(--space-2)); width: calc(var(--pop-width) * 1.2); }
+.offg { display: grid; gap: var(--space-1); }
+.offg h4 { font-size: var(--text-base); font-weight: 600; }
+.offg p { font-size: var(--text-sm); color: var(--text-2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.chips code { padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); white-space: nowrap; }
+.chips code.off { color: var(--text-3); text-decoration: line-through; }
+
+/* C: a tile per node over the shown node's row, and one table of what every node offers. */
+.sum { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); padding: 0 var(--space-2) var(--space-2); font-size: var(--text-sm); }
+.sum span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); padding: 0 var(--space-2) var(--space-1);
+  flex: 0 1 auto; min-height: var(--ctl-touch); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.tile { display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--ctl); padding: 0 var(--space-2); border-radius: var(--radius-m);
+  border: 1px solid var(--border-strong); background: var(--surface-1); font-weight: 500; }
+.tile:hover { background: var(--surface-3); }
+.tile[aria-pressed="true"] { background: var(--surface-3); border-color: var(--text-1); font-weight: 600; }
+.tile .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail { flex: none; margin-top: var(--space-1); border-top: 1px solid var(--border); }
+.detail .nb { padding-bottom: 0; }
+@media (max-width: 520px) { .tile { height: var(--ctl-touch); } }
+.window.mxw { top: var(--space-5); }
+.window.still { position: static; transform: none; width: 100%; }
+.mx-wrap { max-height: calc(var(--space-7) * 11); overflow: auto; border-top: 1px solid var(--border); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.mx { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.mx th, .mx td { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+.mx th:first-child { position: sticky; left: 0; background: var(--surface-1); text-align: left; font-weight: 400; }
+.mx thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-1); font-weight: 600; }
+.mx thead th:first-child { z-index: 2; }
+.mx tr.g th { padding-top: var(--space-3); font-weight: 600; color: var(--text-1); }
+.mx td svg { margin: 0 auto; }
+.mx td.no { color: var(--text-3); }
+.mx th code { color: var(--text-2); margin-left: var(--space-2); }
+.mxw .pop-h p svg.i { display: inline-block; vertical-align: text-bottom; }
+@media (max-width: 520px) { .mx th code { display: block; margin: 0; } .sum .link, .pop-f .link { display: inline-flex; align-items: center; min-height: var(--ctl-touch); } }
