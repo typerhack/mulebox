@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.181.1 - 2026-12-24 - patch
+- Roadmap: the Machines box seen on the deployed dashboard (M33.17)
+
 ## 1.181.0 - 2026-12-24 - minor
 - The dashboard's Machines box keeps its size however many machines there are (M33.17): full rows for one and two, three short lines each from three on, with every reading and button kept, scrolling inside the box
 - What a machine offers is said under plain headings in place of a wall of labels; the labels as typed open in a panel, with a button to copy them
