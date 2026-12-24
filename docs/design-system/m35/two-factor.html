@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: 2FA without a relay, in Settings (M35.3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<link rel="stylesheet" href="password.css">
+<link rel="stylesheet" href="two-factor.css">
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>2FA without a relay, in Settings</h1>
+      <p class="doc-lead">M35.3. 2FA is one secret for the owner: on the coordinator's node, and in the authenticator app on their phone as the entry "mulebox". Until now it could only be set up on the way to a relay, and nothing on the dashboard said whether it was on. This page draws a 2FA category in the Settings window, under Password.</p>
+      <p class="doc-lead">Decided already and not open here: turning it on takes one sudo step at the node, started from the dev machine, in either of two ways. <b class="t1">In the terminal</b>, <code>mulebox 2fa setup</code> does everything and the page only notices. <b class="t1">On the page</b>, <code>mulebox 2fa setup --on-page</code> prints a one-time key (15 minutes, one setup, five tries); typed here, the page shows the QR code and asks the first code. The page never prints a sudo line for turning it on, and has no off button. What is open: how the two ways are offered and stepped through.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#ways">1. How the two ways are offered</a><span class="what">A: side by side, both open. B: one numbered path with a choice. C: the page's way first, the terminal as a line.</span><span class="pick">Fable's pick: A</span></li>
+    <li><a href="#key">2. The key, refused</a><span class="what">Wrong with tries left, over after 15 minutes, ended after five, used already.</span></li>
+    <li><a href="#qr">3. The QR step</a><span class="what">A wrong first code, and a page left before it.</span></li>
+    <li><a href="#on">4. On</a><span class="what">Just turned on, and every day after: since when, what for, a lost phone.</span></li>
+    <li><a href="#cannot">5. A node that cannot</a><span class="what">A Mac node, a gateway too old.</span></li>
+    <li><a href="#password">6. The Password category</a><span class="what">Leads here while 2FA is off, and takes you back once it is on.</span></li>
+    <li><a href="#phone">7. On a phone</a><span class="what">The main states at 390 px.</span></li>
+  </ul>
+
+  <section class="part" id="ways">
+    <h2>1. How the two ways are offered</h2>
+    <p>Both ways start the same: a command copied from here and run on the dev machine. They differ in where the QR code shows. The three options differ in how much of that the pane lays out at once. From "QR shown" on they hold the same form, and "On" is one pane for all three.</p>
+    <div class="sw" role="group" aria-label="State shown in the three windows below">
+      <span class="b">The three windows below show</span>
+      <button type="button" data-now="off">Off</button><button type="button" data-now="term">Waiting for the terminal</button><button type="button" data-now="key">Key typed</button><button type="button" data-now="qr">QR shown</button><button type="button" data-now="on">On</button>
+    </div>
+
+    <section class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>Two ways, side by side</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">Two boxes of equal weight, each with its command, what the command does and what it costs. Nothing to choose before reading: the owner copies one command, and the page follows whichever was run. Because the choice is made by reading two short boxes, and the honest difference (the secret stays inside SSH, or crosses the network once) sits where it is weighed.</p>
+      <dl class="facts">
+        <dt>Stepping</dt><dd>The box that is in use takes the full ring and the lighter surface. <b>A terminal setup under way</b> turns its box into the wait and switches the page's key field off. <b>A key accepted</b> leaves one wide box with the QR code.</dd>
+        <dt>Good</dt><dd>Both commands are in sight with no control to press first. A person who ran the terminal way and looks at the page sees their own setup named.</dd>
+        <dt>Cost</dt><dd>The densest pane of the three while off: two commands and a field at once. On a phone the two boxes stack, and the key field is below the fold.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>A</b><span>Use the switch above.</span></div><div class="shot ground" data-screen="a"></div></figure></div>
+    </section>
+
+    <section class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>One numbered path</h3></div>
+      <p class="opt-idea">One list of steps. A choice above it, "Show the QR code: in the terminal, on this page", swaps the command and the steps that follow: three for the terminal, four for the page. A done step folds to its title with a check; the step in hand is filled.</p>
+      <dl class="facts">
+        <dt>Stepping</dt><dd>The numbers are a real sequence, so the path always says how far along it is. Press the choice in the "Off" state to see the other way.</dd>
+        <dt>Good</dt><dd>One command on screen at a time; the calmest "Off". The wait for the terminal reads as step 2 of 3, not as a special state.</dd>
+        <dt>Cost</dt><dd><b>One way is always hidden behind the choice</b>, and a choice must be made before the command can be copied. The page cannot know that step 1 was done, so its check is a guess until a key or a setup arrives. The QR step is two numbered steps for one glance at a phone.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>B</b><span>"Off" opens on the terminal; the choice answers.</span></div><div class="shot ground" data-screen="b"></div></figure></div>
+    </section>
+
+    <section class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>The page's way first</h3></div>
+      <p class="opt-idea">The pane offers what the page itself does: one box, "Turn on 2FA", with the command, the key field and the plain-HTTP warning in full. The terminal way is one line under it, as whoever takes it never needs this page.</p>
+      <dl class="facts">
+        <dt>Stepping</dt><dd>The box keeps its place and its title from key to QR to first code. A terminal setup under way turns the line under it into a boxed wait.</dd>
+        <dt>Good</dt><dd>The least to read, and room for the warning in full where the key is typed.</dd>
+        <dt>Cost</dt><dd><b>It leads with the way the warning argues against.</b> Most dashboards are on plain HTTP, where the terminal is the safer way, and here that way is a footnote.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>C</b><span>Use the switch above.</span></div><div class="shot ground" data-screen="c"></div></figure></div>
+    </section>
+  </section>
+
+  <section class="part" id="key">
+    <h2>2. The key, refused <span class="pick">One answer</span></h2>
+    <p>The same in every option. The error stands under the field, in words, with the field's edge in red; it always says that nothing was shown and what to run next. The plain-HTTP warning stands with the key field (in A as the box's last line, in B and C in full), so it is read before the button that shows the secret, and it names the terminal way.</p>
+    <div class="grid">
+      <figure><figcaption><b>Wrong key</b> Says how many tries are left.</figcaption><div data-still="k-wrong"></div></figure>
+      <figure><figcaption><b>Over after 15 minutes</b></figcaption><div data-still="k-expired"></div></figure>
+      <figure><figcaption><b>Ended after five wrong keys</b> Field and button are off; only a new key helps.</figcaption><div data-still="k-ended"></div></figure>
+      <figure><figcaption><b>Used already</b> A second browser, or the same key after 2FA was reset.</figcaption><div data-still="k-used"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="qr">
+    <h2>3. The QR step <span class="pick">One answer</span></h2>
+    <p>The QR code is dark on light in both themes, as a phone's camera reads it that way. The secret as text is beside it for an app that cannot scan. The first code proves the app has it; only then is 2FA on.</p>
+    <div class="grid">
+      <figure class="full"><figcaption><b>Wrong first code</b> 2FA stays off, the QR code stays, the field is emptied.</figcaption><div data-still="q-wrong"></div></figure>
+      <figure><figcaption><b>Left before the first code</b> The secret is sent once and kept nowhere on the dashboard, so a reload cannot show it again. The page says so and names the command.</figcaption><div data-still="q-gone"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="on">
+    <h2>4. On <span class="pick">One answer</span></h2>
+    <p>The pane says since when and from where, what a code is asked for, and the way back after a lost phone. It has no off button and no "new secret" button: an open dashboard is open to passers-by on the network. Turning it off stays at the node's terminal.</p>
+    <div class="grid">
+      <figure><figcaption><b>Just turned on</b> A toast, and when the owner came from Password, the way back as the pane's one filled button.</figcaption><div data-still="on-new"></div></figure>
+      <figure><figcaption><b>On</b> As it is found on any later day.</figcaption><div data-still="on"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="cannot">
+    <h2>5. A node that cannot <span class="pick">One answer</span></h2>
+    <p>The category stays in the list as "Not on this node", with the reason and, where there is one, the way out. The password's own command still works there.</p>
+    <div class="grid">
+      <figure><figcaption><b>A Mac node</b></figcaption><div data-still="no-mac"></div></figure>
+      <figure><figcaption><b>A gateway too old</b> Both versions said, and the upgrade's command.</figcaption><div data-still="no-old"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="password">
+    <h2>6. The Password category <span class="pick">One answer</span></h2>
+    <p>Today it says "this page cannot set the first password" and names <code>mulebox remote setup</code>. Now its filled button opens 2FA, and the node's command stays as the way with no 2FA at all. Once 2FA is on, the 2FA pane's button leads back (part 4) and Password offers "Set a password" as usual.</p>
+    <div class="grid">
+      <figure><figcaption><b>While 2FA is off</b></figcaption><div data-still="pw-off"></div></figure>
+      <figure><figcaption><b>Back from 2FA</b> One quiet line says why it works now.</figcaption><div data-still="pw-ready"></div></figure>
+    </div>
+  </section>
+
+  <section class="part" id="phone">
+    <h2>7. On a phone, 390 px</h2>
+    <p>Option A. The list is the window's first screen and 2FA opens over it, as every category does. The two boxes stack, the terminal first. Fields and buttons are 44 px tall.</p>
+    <div class="phones" style="margin-top: var(--space-5)">
+      <figure class="phone" data-phone="ph-list" data-h="760"><figcaption><b>The list.</b> 2FA says its state in words.</figcaption></figure>
+      <figure class="phone" data-phone="ph-off" data-h="1010"><figcaption><b>Off.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-term" data-h="800"><figcaption><b>Waiting for the terminal.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-qr" data-h="1000"><figcaption><b>QR shown.</b> Of use when the app is on another phone; on this phone the secret as text is the way.</figcaption></figure>
+      <figure class="phone" data-phone="ph-on" data-h="980"><figcaption><b>On.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-pw" data-h="680"><figcaption><b>Password, while 2FA is off.</b></figcaption></figure>
+    </div>
+  </section>
+
+  <div class="verdict">
+    <h2>Fable's pick: A <span class="pick">Fable's pick</span></h2>
+    <p><b>A lets the owner choose by reading, and tells the truth about both ways.</b> Each box carries its command and its one cost, so nothing has to be pressed before the command can be copied, and the page then follows whichever was run. B hides one way behind a choice and numbers a step the page cannot see; C puts first the way its own warning argues against.</p>
+    <ul>
+      <li><b>Worth taking from B whichever is picked:</b> the wait for the terminal said as "started from alice-laptop, 1 min ago", which needs the node to report a setup under way.</li>
+      <li><b>Worth taking from C:</b> the warning in full beside the key field on plain HTTP. In A it is one line in the box; it could be the full boxed warning at the cost of height.</li>
+    </ul>
+    <h3 style="margin-top: var(--space-4)">To settle when it is built</h3>
+    <ul>
+      <li>What the node reports beyond on or off: a setup under way in a terminal (from where, since when), and whether a key is outstanding. Without the first, "waiting for the terminal" cannot be drawn and the page only flips to On.</li>
+      <li>Wrong first codes: how many before the key ends, and whether Cancel on the QR step ends the key (drawn: it does not say).</li>
+      <li>The lost-phone line is the one sudo command this page prints. The design keeps sudo lines for turning 2FA on off the dashboard, as a job could change what the page says; the same care may want this one in the docs only, or behind a short command of mulebox's own.</li>
+      <li>Why a Mac node cannot is worded here as "the gateway runs on Linux nodes only"; to be checked against what the node really reports.</li>
+      <li>On HTTPS the warning is not shown at all (not drawn).</li>
+    </ul>
+  </div>
+  <p class="foot">Names are examples (build-1, mac-1, alice-laptop, 192.168.1.50). The key, the secret and the QR code are made up; the QR code is a drawing that holds nothing. The Settings window is drawn as built (web/src/features/settings), with the Password category of password.html.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script src="two-factor.js"></script>
+</body>
+</html>

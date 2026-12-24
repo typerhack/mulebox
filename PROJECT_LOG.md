@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.182.4 - 2026-12-24 - patch
+- Design and mockups for two-factor codes without a relay, seen in Settings, and the owner's pick (M35.3); M35.2 done
+
 ## 1.182.3 - 2026-12-24 - patch
 - Names of private projects taken out of the history, the owner's decision: `main` from 1.24.0 on has new commits, and 104 release tags moved and signed again (docs/releasing.md)
 

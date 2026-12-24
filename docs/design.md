@@ -1781,6 +1781,30 @@ took the node's command line and a restart. Now it is a category of Settings, ap
 - **Left out**: 2FA at sign-in, and passkeys, which need HTTPS and a real host name. The SSH
   tunnel never asks: it already takes the owner's key. Forgotten: the command on the node.
 
+### 2FA without a relay (M35.3, the owner's picks, 2026-12-24)
+
+2FA lives with the gateway program on the coordinator's node, in a store of its own user (2FA, asked
+once); the relay never sees it. Yet only `mulebox remote setup`, which wants a relay, led there. Two
+ways now, for the same one secret; a relay set up later finds it and keeps it.
+- **One sudo step in both.** The gateway's user, store and sudo rule, with no relay, service or
+  entry folder: without them any job could read the secret. The dev machine makes the script and
+  checks the gateway against the signed release, as `remote setup` does; the dashboard never gives
+  a sudo line of its own, as a job could change what it says.
+- **In the terminal**: `mulebox 2fa setup` runs that step on the node over ssh at the owner's
+  terminal, which shows the QR code and asks the first code. For an agent, with no terminal, it
+  prints the line for the owner.
+- **On the page**: `mulebox 2fa setup --on-page` ends with a one-time key in place of the QR code.
+  Typed in Settings, 2FA, it lets the page show the QR code and the secret as text, and ask the
+  first code. The key works for one setup, for 15 minutes, five wrong ones end it, and only its
+  hash is kept; without it a request for the secret is refused, whoever asks. Typed again
+  after a reload it shows the same secret, which the dashboard never logs or keeps. On plain HTTP a listener on the network could read
+  it: the page says so before showing it, and names the terminal way.
+- **What Settings says**: on since when, off with both ways, or a node that cannot (a Mac); a
+  gateway too old says so when the key is typed. Turning it off or making a new secret stays at the node's terminal
+  (`reset-2fa`), so a passer-by on an open dashboard cannot.
+- **Upgrades**: such a node has the gateway's program and no service. `mulebox setup` upgrades it all
+  the same, and the upgrader skips the restart where the service was never installed.
+
 ### A fresh start each day (the user's ask, 2026-12-06)
 
 The queue keeps the last 20 finished jobs, for the Recent, Passed and Failed tabs and for

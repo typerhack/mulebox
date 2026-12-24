@@ -2900,3 +2900,14 @@ Design: design.md, One full gate per change set.
       check naming schema 44, its footer's version stale, no example train name, no word on a
       worktree for the train or on a caller who already said to wait (fixed in the skill next).
 
+## M35: The dashboard's password, from the dashboard (the owner's ask, 2026-12-22)
+- [x] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
+      the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
+      known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every
+      screenshot is retaken from the new dashboard, with pictures of the features that have none.
+      Done when: each page was read against the released version, no picture shows an older screen,
+      and the published website was opened and checked.
+      Written 2026-12-24 (1.182.1): every picture retaken from the new dashboard and eight new ones
+      (the password, an agent's ask, light jobs, mirrors, where jobs go, remote access, start times,
+      what a machine offers), the README, the guides and the website's tour with them.
+      Done 2026-12-24 (1.182.2): the site published and opened, its 40 pictures loaded.

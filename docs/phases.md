@@ -806,15 +806,18 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       Built 2026-12-24 (1.182.0), with tests (design.md, The dashboard's password, from the
       dashboard); Astra's five findings fixed; seen in Edge against the dev server, dark, light and at
       390 px. Open: the done-when on the deployed dashboard, with the owner's code.
-- [~] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
-      the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
-      known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every
-      screenshot is retaken from the new dashboard, with pictures of the features that have none.
-      Done when: each page was read against the released version, no picture shows an older screen,
-      and the published website was opened and checked.
-      Written 2026-12-24 (1.182.1): every picture retaken from the new dashboard and eight new ones
-      (the password, an agent's ask, light jobs, mirrors, where jobs go, remote access, start times,
-      what a machine offers), the README, the guides and the website's tour with them.
+- [~] M35.3 2FA without a relay, seen in Settings (the owner, 2026-12-24: 2FA could only be set up on
+      the way to a relay, and nothing showed whether it is on). Two ways, the owner's pick, both with
+      one sudo step, as jobs run as the node's user and must not read the secret: `mulebox 2fa setup`
+      from the dev machine, with the QR code in the terminal; or a 2FA category in Settings, where a
+      one-time key from that step lets the page show the QR code. Settings says on or off, and what
+      to do with a lost phone; the Password page leads there while 2FA is off. Design: design.md, 2FA
+      without a relay. Mockups first. Done when: in a throwaway Linux node with no relay, each way
+      ends with 2FA on and a first dashboard password set with its code; a wrong or used key shows
+      no secret; setting up a relay later keeps the same entry in the app.
+      Mockups 2026-12-24 (1.182.4): design-system/m35/two-factor.html, options A to C. Picked the same
+      day (the owner): A, Fable's (the two ways side by side).
+- [x] M35.2 Docs, website and pictures brought up to date (2026-12-24, 1.182.1)
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
 Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,

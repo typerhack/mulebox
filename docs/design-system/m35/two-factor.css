@@ -1,0 +1,70 @@
+/* M35.3 mockup: 2FA without a relay, in Settings. Over ../m33/mock.css and password.css (the
+   Settings window, the fields, the command box); only what this page adds is here. Every colour,
+   size, space and corner is a token of ../tokens.css or made of tokens, once. */
+:root {
+  --qr-size: calc(var(--space-7) * 4.5);                  /* 180px: the QR code */
+  --key-w: calc(var(--space-7) * 5);                      /* 200px: the one-time key, 14 signs */
+  --way-min: calc(var(--col-m) + var(--space-7));         /* 280px: a way's box, at least */
+  --qr-paper: var(--surface-1);                           /* a QR code is dark on light in both themes, */
+  --qr-ink: var(--text-1);                                /* as a phone's camera reads it that way */
+}
+:root[data-theme="dark"] { --qr-paper: var(--text-1); --qr-ink: var(--surface-0); }
+
+/* A: the two ways, side by side. */
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--way-min)), 1fr)); gap: var(--space-3); }
+.way { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; padding: var(--space-3); min-width: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-2); }
+.way.in-use { border-color: var(--border-strong); background: var(--surface-1); }
+.way.wide { grid-column: 1 / -1; }
+.way h5 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.way h5 .sm { font-weight: 400; margin-left: auto; }
+.way .fld, .way .cmd, .steps .cmd, .tf-box .cmd { max-width: none; }
+.way > p, .tf-box > p { max-width: 68ch; }
+.fact-line { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.fact-line > svg { margin-top: var(--hair); flex: none; }
+
+/* The one-time key: the code field's look, wider and read from the left. */
+.code.key { width: var(--key-w); max-width: 100%; text-align: left; padding: 0 var(--space-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.code.key::placeholder { text-transform: none; }
+
+/* B: one numbered path. The number's box is the step's state: filled now, a check when done. */
+.steps { display: grid; }
+.steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.steps > li:last-child { padding-bottom: 0; }
+.steps > li > div { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+.steps .n { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border: 1px solid var(--border-strong); border-radius: var(--radius-s);
+  font: 600 var(--text-sm) var(--font-mono); }
+.steps .now .n { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); }
+.steps .done .n { color: var(--status-passed); }
+.steps .later { color: var(--text-2); }
+.steps .later .n { border-color: var(--border); }
+.steps .title { font-weight: 600; min-height: var(--ctl-s); display: flex; align-items: center; }
+.steps .later .title { font-weight: 500; }
+.choose { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.choose .seg > span { cursor: pointer; }
+
+/* The QR code beside what to do with it. */
+.qr-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.qr { flex: none; width: var(--qr-size); height: var(--qr-size); border: 1px solid var(--border); border-radius: var(--radius-m); fill: var(--qr-ink); shape-rendering: crispEdges; }
+.qr .p { fill: var(--qr-paper); }
+.qr-side { flex: 1 1 var(--col-m); display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
+.qr-side .fld.wide { max-width: none; }
+.secret { font-weight: 500; letter-spacing: 0.04em; }
+
+/* C and the lone boxes: one box for the step, as the password's forms. */
+.tf-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; padding: var(--space-4); min-width: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); }
+.tf-box h5 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.uses > li { align-items: flex-start; padding: var(--space-2) 0; }
+.uses > li > svg { margin-top: var(--hair); }
+.uses p { flex: 1 1 var(--col-m); min-width: 0; }
+.sub { font-size: var(--text-sm); font-weight: 600; }
+.pw-state .btn { flex: none; }
+.grid .toast.still { margin-top: var(--space-2); }
+
+@media (max-width: 520px) {
+  .code.key { width: 100%; }
+  .qr-row { justify-content: center; }
+  .way .row > .btn, .tf-box .row > .btn, .steps .row > .btn { flex: 1 1 auto; justify-content: center; }
+  .choose .seg > span { height: var(--ctl-touch); }
+}
