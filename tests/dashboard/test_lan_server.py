@@ -11,7 +11,8 @@ from yarl import URL
 from mulebox.dashboard import cert, password
 from mulebox.dashboard.login import COOKIE
 from mulebox.dashboard.server import LOGIN_CSP, build_app
-from mulebox.dashboard.session import FREE_FAILURES, LanAccess, LoginLimiter, Sessions
+from mulebox.dashboard.session import FREE_FAILURES, LanAccess, LoginLimiter
+from mulebox.dashboard.sessions import Sessions
 
 from .conftest import NOW, fake_app
 
@@ -245,3 +246,14 @@ def test_tunnel_listener_with_lan_on_keeps_the_local_host_rule(data, hub):
             login = await client.post("/login", data={"password": "x"})
             return good.status, bad.status, login.status
     assert asyncio.run(main()) == (200, 421, 404)
+
+
+def test_only_a_person_using_the_page_keeps_a_sign_in(lan):
+    async def go(http, url):
+        before = (await http.post(f"{url}/seen", allow_redirects=False)).status
+        signed = await sign_in(http, url)
+        cookie = signed.cookies[COOKIE]
+        here = (await http.post(f"{url}/seen")).status
+        cross = (await http.post(f"{url}/seen", headers={"Sec-Fetch-Site": "cross-site"})).status
+        return before, cookie["max-age"], here, cross
+    assert lan(go) == (303, str(30 * 24 * 3600), 204, 403)

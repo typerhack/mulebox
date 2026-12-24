@@ -18,7 +18,8 @@ from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.dashboard import cert, firewall, password, signin
 from mulebox.dashboard.lanfiles import LanNotReady, lan_dir
-from mulebox.dashboard.session import LanAccess, LoginLimiter, Sessions
+from mulebox.dashboard.session import LanAccess, LoginLimiter
+from mulebox.dashboard.sessions import Sessions
 
 EXIT_CONFIG = 2
 
@@ -118,7 +119,7 @@ def prepare(dashboard: dict, config_path: Path | None
         cert.check(directory, address)
     access = LanAccess(network=ipaddress.ip_network(dashboard["lan_range"]),
                        hosts=frozenset({address}), listen=(address, dashboard["lan_port"]),
-                       password_hash=stored, sessions=Sessions(time.time),
+                       password_hash=stored, sessions=Sessions(time.time, directory, stored),
                        limiter=LoginLimiter(time.time), tls=tls, directory=directory,
                        configured=configured, seen=seen)
     return access, cert.server_context(directory) if tls else None

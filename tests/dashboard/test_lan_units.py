@@ -9,8 +9,9 @@ import pytest
 from mulebox.dashboard import cert, firewall, lan_commands, password
 from mulebox.dashboard.lanfiles import LanNotReady, lan_dir
 from mulebox.dashboard.session import (
-    FIRST_WAIT_S, FREE_FAILURES, MAX_SESSIONS, MAX_WAIT_S, LanAccess, LoginLimiter, Sessions,
+    FIRST_WAIT_S, FREE_FAILURES, MAX_WAIT_S, LanAccess, LoginLimiter,
 )
+from mulebox.dashboard.sessions import Sessions
 
 ADDRESS = "192.168.1.50"
 DASH = {"lan_range": "192.168.1.0/24", "lan_address": ADDRESS, "lan_port": 8443}
@@ -52,20 +53,6 @@ def test_new_password_length():
 def test_missing_password_names_the_command(tmp_path):
     with pytest.raises(LanNotReady, match="mulebox dashboard password"):
         password.load(tmp_path)
-
-
-def test_sessions_expire_end_and_stay_bounded():
-    clock = Clock()
-    sessions = Sessions(clock, ttl=10)
-    token = sessions.create()
-    assert sessions.valid(token) and not sessions.valid("other") and not sessions.valid(None)
-    clock.now += 11
-    assert not sessions.valid(token)
-    second = sessions.create()
-    sessions.end(second)
-    assert not sessions.valid(second)
-    tokens = [sessions.create() for _ in range(MAX_SESSIONS + 1)]
-    assert not sessions.valid(tokens[0]) and sessions.valid(tokens[-1])
 
 
 def test_limiter_backs_off_per_address_and_resets():

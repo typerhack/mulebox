@@ -482,8 +482,11 @@ serving), `login.py` (rules and pages), `session.py`, `password.py`, `cert.py`,
   when that is not a terminal. Whether one is asked for is `dashboard/sign-in` beside it, `{on,
   over}`: it holds while `lan_password` in `node.toml` is still `over`, so whichever was changed
   last wins. While either file cannot be read an open page closes (signin.py, session.py).
-- **Sessions.** In memory, as hashes, 24 h, at most 64 (oldest dropped). A restart signs
-  everyone out; open pages then return to `/login` on their own. Cookie: `HttpOnly`,
+- **Sessions.** 7 days unused, 30 days at most, at most 64 (oldest dropped); kept through a
+  restart since 1.184 in `dashboard/signed-in` (mode 600), as hashes, bound to the password in force
+  (`sessions.py`). Only `POST /seen` is a use: the page sends it when a person moves the pointer,
+  types or comes back to the tab, at most hourly; its own requests and streams are none. A page
+  whose sign-in ended returns to `/login` on its own. Cookie: `HttpOnly`, 30 days,
   `SameSite=Strict`, and `Secure` with `lan_tls`.
 - **Failed logins.** Per address: 5 free, then a wait of 30 s doubling to 15 min (429),
   even for the right password. One scrypt at a time, so logins cannot starve jobs.
@@ -582,6 +585,7 @@ What the protection below keeps out is other web pages in the same browser.
 | --- | --- |
 | `GET /healthz` | `{ok, version, lan, sign_in}`; `lan` is true on the LAN listener, `sign_in` when it needs a password. The page reads it each time its live stream opens, when it comes back into view and every minute, and reloads itself when `version` differs from the one it loaded with, once no window is open (1.31; view and minute 1.32.3, for a tab the browser put to sleep in the background) |
 | `GET`, `POST /login` | sign-in page and form; LAN listener only, else 404 |
+| `POST /seen` | a person is using the page: this sign-in's 7 days start again; 204, 404 where none is asked for (1.184) |
 | `POST /logout` | ends the session, 204; LAN listener only, else 404 |
 | `GET /api/session` | `{action_token, cancel_token}` (the same value): what this page sends with a change, null with the controls off |
 | `POST /api/jobs/{id}/cancel` | `{job_id, state, outcome, cancel_requested}`; rules in Controls |

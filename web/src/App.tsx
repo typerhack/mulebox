@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { go, useHash, useRoute } from "./lib/router";
 import { startLive } from "./state/live";
+import { startSeen } from "./state/seen";
 import { startStorage } from "./state/storage";
 import { startRetired } from "./state/retired";
 import { startAsks } from "./state/asks";
@@ -32,6 +33,7 @@ import { TipProvider } from "./ui/Tip";
 export function App() {
   const route = useRoute();
   useEffect(() => startLive(), []);
+  useEffect(() => startSeen(), []);
   useEffect(() => startStorage(), []);
   useEffect(() => startRetired(), []);
   useEffect(() => startAsks(), []);

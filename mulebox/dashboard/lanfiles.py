@@ -3,8 +3,8 @@
 The certificate, its key and the password hash sit in `dashboard/` beside node.toml, not
 in a mulebox root: they are the operator's configuration, not job data, and jobs never
 touch them. Only `mulebox dashboard cert` and `password`, and the password's place in the
-dashboard's Settings (signin.py), write here. Nothing is deleted but their own temporary files
-and, when the password is removed, its hash.
+dashboard's Settings (signin.py), and the dashboard's own sign-ins (sessions.py), write here. Nothing is deleted but their own temporary files
+and, when the password is removed, its hash; and sign-ins that could not be written anew.
 """
 
 from __future__ import annotations

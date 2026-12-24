@@ -12,7 +12,8 @@ from aiohttp.test_utils import TestServer, unused_port
 from mulebox.coordinator.errors import BadRequest
 from mulebox.dashboard import password, password_api, signin
 from mulebox.dashboard.server import build_app
-from mulebox.dashboard.session import FREE_FAILURES, LanAccess, LoginLimiter, Sessions
+from mulebox.dashboard.session import FREE_FAILURES, LanAccess, LoginLimiter
+from mulebox.dashboard.sessions import Sessions
 
 from .conftest import NOW, FakeCanceller, fake_app
 

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.0 - 2026-12-24 - minor
+- A dashboard sign-in ends after 7 days unused and after 30 days at most, in place of a fixed 24 hours, and an upgrade or restart no longer signs every browser out (the owner's pick, after Astra's and Fable's opinions)
+- Kept as hashes in a private file bound to the password: signing out, "Sign out everywhere" and a changed or removed password still end them at once, one changed while the dashboard is down too
+
 ## 1.183.2 - 2026-12-24 - patch
 - The Machines box no longer lists what a machine offers beside a button that opened the same list: one button, "What it offers, 23 labels", with one machine or two (the owner's ask)
 

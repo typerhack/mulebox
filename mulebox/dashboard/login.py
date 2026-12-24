@@ -22,7 +22,8 @@ from aiohttp import web
 
 from mulebox.common.log import get_logger
 from mulebox.dashboard import keys, pages, password
-from mulebox.dashboard.session import SESSION_TTL_S, LanAccess
+from mulebox.dashboard.session import LanAccess
+from mulebox.dashboard.sessions import LONGEST_S
 
 COOKIE = "mulebox_session"
 PUBLIC_PATHS = frozenset({"/login", "/app/login.css", "/app/theme.js"})
@@ -86,6 +87,7 @@ def add_routes(app: web.Application, app_dir: Path) -> None:
     app.router.add_get("/login", _page(app_dir))
     app.router.add_post("/login", _submit(app_dir))
     app.router.add_post("/logout", _logout)
+    app.router.add_post("/seen", _seen)
 
 
 def sign_in_needed(request: web.Request) -> bool:
@@ -164,8 +166,16 @@ def _submit(app_dir: Path) -> Handler:
 
 def sign_in(request: web.Request, response: web.StreamResponse) -> None:
     """Give this browser a sign-in of its own with `response`."""
-    response.set_cookie(COOKIE, request.app[keys.LAN].sessions.create(), max_age=SESSION_TTL_S,
+    response.set_cookie(COOKIE, request.app[keys.LAN].sessions.create(), max_age=LONGEST_S,
                         path="/", secure=request.secure, httponly=True, samesite="Strict")
+
+
+async def _seen(request: web.Request) -> web.Response:
+    """A person is using the page (web/src/state/seen.ts): the sign-in's 7 days start again."""
+    access = _lan(request)
+    same_site(request)
+    access.sessions.used(request.cookies.get(COOKIE))
+    return web.Response(status=204)
 
 
 async def _logout(request: web.Request) -> web.Response:

@@ -13,7 +13,7 @@ import { loginMarksPlugin } from "./dev/loginMarks.ts";
 import { mockApi } from "./dev/mock.ts";
 
 const dashboard = process.env.MULEBOX_DASHBOARD;
-const PROXIED = ["/api", "/healthz", "/login", "/logout"];
+const PROXIED = ["/api", "/healthz", "/login", "/logout", "/seen"];
 
 // The sign-in page loads before a session exists, so the server lets its stylesheet, theme.js
 // and the fonts through by fixed names (mulebox/dashboard/login.py, PUBLIC_PATHS): `login.css`

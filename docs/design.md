@@ -1779,6 +1779,12 @@ took the node's command line and a restart. Now it is a category of Settings, ap
 - **Agents ask, the owner types.** `mulebox dashboard password --ask "<why>"` puts a notice on the
   page and gives a link to the form; the agent reads back only what was done. The settings
   history says set, changed or removed, never the password.
+- **A sign-in lasts 7 days unused, 30 at most** (the owner's pick, 2026-12-24, after Astra's and
+  Fable's opinions; 24 hours in memory before, so every upgrade signed everyone out). The 30 days
+  are the ceiling for a cookie read off plain HTTP. Kept as hashes in a private file bound to the
+  password. A job runs as the same user and could add a sign-in there, but it can already write the
+  file that turns the password off: only isolation keeps an untrusted job from both. No setting and
+  no "keep me signed in": one good default. An open page's own requests are no use of it.
 - **Left out**: 2FA at sign-in, and passkeys, which need HTTPS and a real host name. The SSH
   tunnel never asks: it already takes the owner's key. Forgotten: the command on the node.
 

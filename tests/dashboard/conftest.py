@@ -15,7 +15,8 @@ from mulebox.dashboard.data import DashboardData
 from mulebox.dashboard.events import EventBus
 from mulebox.dashboard.hub import Hub
 from mulebox.dashboard.server import build_app
-from mulebox.dashboard.session import LanAccess, LoginLimiter, Sessions
+from mulebox.dashboard.session import LanAccess, LoginLimiter
+from mulebox.dashboard.sessions import Sessions
 from tests.coordinator.conftest import root_map, staging, store  # noqa: F401
 from tests.coordinator.helpers import queued, request
 

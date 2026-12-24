@@ -14,7 +14,8 @@ from mulebox.dashboard import commands
 from mulebox.dashboard.cancel import TOKEN_HEADER
 from mulebox.dashboard.canceller import Canceller, rpc_command
 from mulebox.dashboard.server import build_app
-from mulebox.dashboard.session import LanAccess, LoginLimiter, Sessions
+from mulebox.dashboard.session import LanAccess, LoginLimiter
+from mulebox.dashboard.sessions import Sessions
 from mulebox.runners.cancel_run import run_of
 from tests.coordinator.helpers import queued
 

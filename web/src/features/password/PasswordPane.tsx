@@ -64,7 +64,7 @@ function Set({ body, open, ask }: { body: PasswordBody; open: Act | null; ask?: 
   return (
     <>
       <State icon={<LockKeyhole aria-hidden className="size-icon text-passed" />} head="Password is on.">
-        A sign-in lasts 24 hours. {browsers(body.signed_in ?? 0)} {body.signed_in === 1 ? "is" : "are"} signed in{body.here ? ", this one included" : ""}.
+        A sign-in ends after 7 days unused, 30 days at most. {browsers(body.signed_in ?? 0)} {body.signed_in === 1 ? "is" : "are"} signed in{body.here ? ", this one included" : ""}.
       </State>
       <ul className="pw-acts">
         {ACTS.map(({ act, name, go, Icon, tone }) => (

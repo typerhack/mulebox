@@ -290,7 +290,7 @@ turn on `lan` mode on the coordinator node; the page then asks for a password:
 3. Set `mode = "lan"` under `[dashboard]` and `mulebox service restart dashboard`.
 4. Open `http://192.168.1.50:8090` (the node's address) on any device in that range.
 
-A sign-in lasts 24 hours; restarting the dashboard signs everyone out. The ssh tunnel never asks. It is plain HTTP unless you
+A sign-in ends after 7 days unused, and after 30 days at most; an upgrade or restart keeps it. The ssh tunnel never asks. It is plain HTTP unless you
 turn on HTTPS, and a network you trust can go without the password (`lan_password = false`). It
 can also be read-only (`controls = false`).
 

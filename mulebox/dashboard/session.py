@@ -1,73 +1,24 @@
-"""`lan` mode state: who may connect, signed-in sessions and the login limiter.
+"""`lan` mode state: who may connect, the password in force and the login limiter.
 
-Sessions live in memory, so restarting the service signs everyone out. A new password ends
-them at once (`replace_password`, and `refresh` for one set on the node's command line). Only a
-hash of each token is kept. No aiohttp here.
+The browsers signed in are sessions.py's. A new password ends them at once (`replace_password`,
+and `refresh` for one set on the node's command line). No aiohttp here.
 """
 
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import ipaddress
-import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from mulebox.dashboard import signin
+from mulebox.dashboard.sessions import Sessions
 
-SESSION_TTL_S = 24 * 3600
-MAX_SESSIONS = 64
 FREE_FAILURES = 5
 FIRST_WAIT_S = 30.0
 MAX_WAIT_S = 900.0
 MAX_TRACKED = 1024
-
-
-def _key(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-class Sessions:
-    def __init__(self, clock: Callable[[], float], ttl: float = SESSION_TTL_S,
-                 limit: int = MAX_SESSIONS) -> None:
-        self._clock, self._ttl, self._limit = clock, ttl, limit
-        self._expires: dict[str, float] = {}
-
-    def create(self) -> str:
-        now = self._clock()
-        self._expires = {k: end for k, end in self._expires.items() if end > now}
-        while len(self._expires) >= self._limit:  # dicts keep order: the oldest goes first
-            del self._expires[next(iter(self._expires))]
-        token = secrets.token_urlsafe(32)
-        self._expires[_key(token)] = now + self._ttl
-        return token
-
-    def valid(self, token: str | None) -> bool:
-        return bool(token) and self._expires.get(_key(token), 0.0) > self._clock()
-
-    def action_token(self, token: str) -> str:
-        """Proof that a request came from a page of this session. A page can read this, unlike
-        the `HttpOnly` cookie, and it reveals nothing about the cookie. It needs no storing and
-        ends with the session, and without the cookie it is worth nothing."""
-        return hashlib.sha256(b"action:" + token.encode("utf-8")).hexdigest()
-
-    def end(self, token: str | None) -> None:
-        if token:
-            self._expires.pop(_key(token), None)
-
-    def end_others(self, token: str | None = None) -> int:
-        """End every sign-in but `token`'s; how many were ended."""
-        before = self.count()
-        kept = _key(token) if token else ""
-        self._expires = {k: end for k, end in self._expires.items() if k == kept}
-        return before - self.count()
-
-    def count(self) -> int:
-        """Browsers signed in now."""
-        now = self._clock()
-        return sum(end > now for end in self._expires.values())
 
 
 class LoginLimiter:
@@ -133,7 +84,7 @@ class LanAccess:
         """`stored` is in force from now on; how many sign-ins it ended."""
         self.password_hash = stored
         self.seen = ()  # read again at the next request: a change made meanwhile is not missed
-        return self.sessions.end_others()
+        return self.sessions.new_password(stored)
 
     def is_lan_socket(self, sockname: object) -> bool:
         """True for the LAN listener, and when it is unknown: never assume the open one."""

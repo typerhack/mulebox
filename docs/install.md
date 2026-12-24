@@ -1605,7 +1605,8 @@ the Machines box has Pause or Resume, through the tunnel and at the LAN address 
 **The password.** Change it, remove it or sign every other browser out under Settings, Password on
 the dashboard; it applies at once. Changing and removing take the password in use or a code from
 your authenticator app. `mulebox dashboard password` on the node does the same when it is
-forgotten, and `--remove` turns it off; neither needs a restart. A sign-in lasts 24 hours.
+forgotten, and `--remove` turns it off; neither needs a restart. A sign-in ends
+after 7 days unused and after 30 days at most; an upgrade or a restart keeps it.
 
 **Optional: no password.** On a network where you trust everyone, set `lan_password = false` and
 restart; the first `mulebox dashboard password` is then not needed. The page opens directly for any
