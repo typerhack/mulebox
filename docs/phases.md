@@ -791,7 +791,7 @@ work); M33.4 also asks Astra.
 mulebox already has an optional password for `lan` mode, set only by `mulebox dashboard password`
 on the node and a restart. Asked of Fable and Astra; both: keep it optional, make it easy to
 manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). Picked by the owner.
-- [ ] M35.1 Set, change and remove it in Settings, applied with no restart, with "Sign out
+- [~] M35.1 Set, change and remove it in Settings, applied with no restart, with "Sign out
       everywhere" and a word that plain HTTP can be read on the network. Setting it takes the
       owner's 2FA code, so a passer-by on an open dashboard cannot lock the owner out; with no
       2FA set up, only the node's command line sets it. Changing or removing it takes the
@@ -800,6 +800,9 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       password` on the node, as today. Mockups first. Done when: on a deployed dashboard with no
       password, a wrong code sets none, the right one does and the next visit asks for it, an
       agent opens the step from the skill alone, and removing it opens the page again.
+      Mockups 2026-12-24 (1.181.4): design-system/m35/password.html, options A to C. Picked the same day
+      (the owner): A, Fable's (a Password category, each act done in its pane with its own button), and
+      "Sign out everywhere" keeps the browser it was pressed in signed in.
 - [ ] M35.2 Docs, website and pictures brought up to date (the owner's ask, 2026-12-24; after M35.1):
       the README, docs/, the website with its docs pages (what the owner calls the wiki, as far as
       known: the repository's GitHub wiki is off) and the skill say what mulebox does now, and every

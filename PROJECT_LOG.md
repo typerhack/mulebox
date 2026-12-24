@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.181.4 - 2026-12-24 - patch
+- Mockups for the dashboard's password in Settings and the owner's pick (M35.1); the docs and pictures update after it added to the roadmap (M35.2)
+- In two commits: the first left out the version, this entry and the pick
+
 ## 1.181.3 - 2026-12-24 - patch
 - Roadmap: plain `docker run` seen fully measured on a real GitHub run (M16.21 done)
 
