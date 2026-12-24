@@ -482,9 +482,11 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   the node is answered after it (1.184.4).
 - The run's page on the dashboard says which steps the answer skipped only where it can prove
   it: a step in the job that asked, whose `if:` is `steps.<id>.outputs.passed != 'true'` (or
-  `== 'false'`), joined only by `&&` to `success()`, `!cancelled()`, `!failure()` or
-  `always()`, `<id>` being the asking step's own. Any other condition, and a heavy job of its own
-  that GitHub skips, shows only what the node answered.
+  `== 'false'`), `<id>` being the asking step's own, joined only by `&&` to other terms that
+  the runner's diary shows held, such as `steps.scope.outputs.docs_only != 'true'`. Put the
+  answer's term last: the runner reads no term after the first false one, so one behind it
+  is not known to have held. A condition with `||`, and a heavy job of its own that GitHub skips,
+  show only what the node answered.
 - Jobs the gate does not cover (migrations against a real database, another OS, end-to-end,
   deploy) keep no condition and always run. A pull request checks out the branch merged with
   today's main, so a moved main gives other files and the answer no.

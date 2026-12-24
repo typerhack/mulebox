@@ -113,6 +113,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
 - 51 -> 52: `workers.internet` (JSON), whether a worker reaches the internet, and
   `workers.internet_asked`, when Check now asked it to check (coordinator/internet.py, M33.16);
   NULL until used, and an older mulebox ignores them.
+- 52 -> 53: `ci_steps.skipped_on`, the `id:` of the step whose yes alone skipped a GitHub step
+  (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores it.
 """
 
 import sqlite3
@@ -208,6 +210,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     50: image_source_tables.TABLES,
     51: ("ALTER TABLE workers ADD COLUMN internet TEXT",
          "ALTER TABLE workers ADD COLUMN internet_asked REAL"),
+    52: ci_steps.SKIPPED_ON,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

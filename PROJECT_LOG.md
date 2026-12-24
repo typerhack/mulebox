@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.185.0 - 2026-12-24 - minor
+- A CI step skipped because the node said its files had passed now says so on real workflows: the runner's own diary shows which part of the condition was false (M34.8)
+- Only the asking step's id leaves the worker, never a value; what cannot be proven stays a plain "Skipped"
+- Store schema 53 (one added column)
+
 ## 1.184.6 - 2026-12-24 - patch
 - Remote access page: every line of the audit log in plain words, with room for who did it; a test fails when the gateway gains an event without words
 - A CI job's Time panel keeps long step names inside its box

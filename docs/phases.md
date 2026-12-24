@@ -634,7 +634,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
 - [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
 - [x] M34.7 Smart or standard (2026-12-16, 1.130.8)
 - [x] M34.6 Time saved in Statistics (2026-12-24, 1.184.4)
-- [ ] M34.8 Why a CI step was skipped (the owner, 2026-12-16): a GitHub run that skipped its tests
+- [~] M34.8 Why a CI step was skipped (the owner, 2026-12-16): a GitHub run that skipped its tests
       because the node said they had already passed shows those steps on its page only as
       "Skipped", without why, so smart CI is invisible where it saves time. The run's page (and
       its card or row) says it: "Skipped: passed on the node in job X", with a link to that job,
@@ -649,6 +649,10 @@ Astra and Sol. Design: design.md, One full gate per change set.
       runner's diary (schema 49), the page, card and History say only what was proven; two reviews
       by Astra fixed; seen in Edge against the dev server's `skipped` scene at phone width. Open:
       the done-when.
+      Seen 2026-12-24 on the deployed dashboard: the yes with its link on the run's page and in History,
+      but no step ever proven, as real conditions have a second term. Fixed 1.185.0, with tests: the
+      diary's own record of a condition's values proves which term skipped the step (57 of 150 past
+      yes answers would be, 91 have no step that reads the answer). Open: a real run after the deploy.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

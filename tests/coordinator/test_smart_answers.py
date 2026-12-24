@@ -157,9 +157,14 @@ def test_an_answer_carries_the_step_that_asked_and_what_it_skipped(store, stagin
         {"seq": 2, "stage": "Test", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
          "step_id": "__run", "condition": "success() && steps.ask.outputs.passed != 'true'"},
         {"seq": 3, "stage": "Lint", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
-         "condition": "failure()"}]})
+         "condition": "failure()"},
+        {"seq": 4, "stage": "Build", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
+         "condition": "steps.scope.outputs.docs_only != 'true' && steps.ask.outputs.passed != 'true'",
+         "skipped_on": "ask"},
+        {"seq": 5, "stage": "Docs", "started_at": 1307.0, "finished_at": 1307.0, "result": "skipped",
+         "condition": "success() && steps.ask.outputs.passed != 'true'", "skipped_on": ""}]})
     with store.write() as conn:
         ci_steps.save(conn, ci, rows)
     (answer,) = found(store, [ci])[ci]
     assert answer["asked_in"] == {"name": "Ask the node", "started_at": 1306.0}
-    assert answer["skipped"] == [{"name": "Test", "started_at": 1307.0}]
+    assert answer["skipped"] == [{"name": "Test", "started_at": 1307.0}, {"name": "Build", "started_at": 1307.0}]

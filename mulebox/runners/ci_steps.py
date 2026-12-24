@@ -10,7 +10,8 @@ runner's set-up and post steps, so a count against it is rough, and said as such
 
 A row may also hold the step's `step_id` (its `id:`), `asks` when the job's message gives that
 step a script that runs `mulebox passed` (ci_plan.py), and the `condition` it was skipped on
-(live_log.py), for the coordinator's proof of what the node's answer skipped (M34.8). A condition
+(live_log.py), with `skipped_on`, the `id:` of the step whose yes alone made it false by the
+values the runner used, "" when not shown (ci_evaluated.py), for the coordinator's proof of what the node's answer skipped (M34.8). A condition
 longer than MAX_CONDITION keeps its start and its end, where a workflow's last term usually is.
 
 `progress` reads the open step's output lines (common/progress_lines.py), so a test runner's
@@ -49,8 +50,9 @@ class StepRows:
                                "finished_at": None, "result": None})
         self.progress.step(name)
 
-    def note(self, *, step_id: str | None = None, condition: str | None = None) -> None:
-        """The open step's `id:` or the condition it was skipped on."""
+    def note(self, *, step_id: str | None = None, condition: str | None = None,
+             skipped_on: str | None = None) -> None:
+        """The open step's `id:`, or the condition it was skipped on and whose yes alone did it."""
         if not self._rows or self._rows[-1]["finished_at"] is not None:
             return
         if step_id:
@@ -59,6 +61,8 @@ class StepRows:
                 self._rows[-1]["asks"] = True
         if condition:
             self._rows[-1]["condition"] = cut_condition(condition)
+        if skipped_on is not None:
+            self._rows[-1]["skipped_on"] = skipped_on
 
     def end(self, result: str | None, at: float | None) -> None:
         if self._rows and self._rows[-1]["finished_at"] is None and at is not None:

@@ -920,21 +920,38 @@ message gives the step as `id`) and `stepContextName`. The worker keeps with eac
 (runners/ci_steps.py, ci_plan.py, ci_telemetry.py, live_log.py) its `step_id`, only from a block
 at stage `Main` whose `stepId` is a top-level step of that name (a composite action's inner steps
 have GUIDs the message does not list), `asks` (its script runs `mulebox passed` as a command,
-shell comments left out) and the `condition` it was skipped on, never the expanded values; a
-condition over 2000 characters keeps its start and end. A message of any other shape is unknown,
+shell comments left out), the `condition` it was skipped on, never the expanded values, and
+`skipped_on`, below; a condition over 2000 characters keeps its start and end. A message of any other shape is unknown,
 never an error. The coordinator keeps them in `ci_steps`
-(schema 49; an older worker sends none, an older coordinator ignores them).
+(schema 49, `skipped_on` 53; an older worker sends none, an older coordinator ignores them).
 
 The proof (coordinator/skip_proof.py), from the skipped step:
-- its condition is `&&` terms (no `||`) of which every one is `success()`, `!cancelled()`,
-  `!failure()` or `always()` but exactly one, `steps.<id>.outputs.passed != 'true'` or
-  `== 'false'` (either side). `!steps.<id>.outputs.passed` does not count: the output is the
-  text "true" or "false", both true;
+- its condition is `&&` terms (no `||`), exactly one of them `steps.<id>.outputs.passed !=
+  'true'` or `== 'false'` (either side). `!steps.<id>.outputs.passed` does not count: the output
+  is the text "true" or "false", both true;
+- that term alone was false. Real workflows have further terms, such as
+  `steps.scope.outputs.docs_only != 'true'`, and the text cannot say which of them skipped the
+  step (so for the first 57 real skips nothing was said). The diary can: `Expanded:` is the same
+  condition with the values the runner used, `(true && ('false' != 'true') && ('true' !=
+  'true'))`, and a term after the first false one stays an expression, as it was never read. The
+  worker compares the two (common/ci_condition.py) and sends `skipped_on`, the `<id>`, only when
+  the answer's term was false on `'true'` and every other term had its values and was true:
+  `true`, `!false`, or two quoted texts compared. Anything else is unknown: a number, a value of
+  several lines, a secret's `***`. It must also have been true on a no: with another term that
+  reads the answer or its step, or `steps` in a way that is not plainly another step's, nothing
+  is claimed. When the values do not show it the worker sends "", and the coordinator claims
+  nothing. Only from an older worker, which sends no word, may the text prove it: every other
+  term is `success()`, `!cancelled()`, `!failure()` or `always()`;
+- a value is anyone's text (a branch's name, a step's output), so it never passes for a line of
+  the diary (runners/ci_evaluated.py): the patterns hold to the line's own start, and a value of
+  several lines is taken whole, to the line that closes its quote. A condition longer or deeper
+  than GitHub takes (21,000 characters, 50 brackets) is refused before it is read;
 - exactly one earlier step has that `<id>`, and it ran (not skipped) while the node got the
   question (`asked_at` within its times, to the diary's second); the last answer in its window
   (its output is its last) was yes; that step is the answer's `asked_in`;
-- no step anywhere before the skipped one failed or was cancelled (a step that asks on
-  `always()` after a failure proves nothing: `success()` alone skipped what follows).
+- without `skipped_on`, no step anywhere before the skipped one failed or was cancelled (a step
+  that asks on `always()` after a failure proves nothing: `success()` alone skipped what
+  follows). With it, the values have shown that `success()` held.
 
 An answer with nothing proven is placed only on the one step in its window, not the runner's own
 Set up, Post or Complete steps, whose script runs `mulebox passed`; names and times alone never

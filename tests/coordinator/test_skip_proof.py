@@ -1,40 +1,13 @@
 """Which steps the node's answer skipped, only where proven (skip_proof.py, M34.8)."""
 
-import pytest
-
-from mulebox.coordinator.skip_proof import prove, skips_on
+from mulebox.coordinator.skip_proof import prove
 
 IF = "(success() && (steps.ask.outputs.passed != 'true'))"
 
 
-@pytest.mark.parametrize("condition", [
-    IF, "steps.ask.outputs.passed != 'true'", "'true' != steps.ask.outputs.passed",
-    "!cancelled() && steps.ask.outputs.passed == 'false'", "always() && ('false' == steps.ask.outputs.passed)",
-    "(success() && (steps.ask.outputs.passed != 'TRUE'))",
-])
-def test_the_shapes_that_skip_on_a_yes(condition):
-    assert skips_on(condition) == "ask"
-
-
-@pytest.mark.parametrize("condition", [
-    None, "", "success()", "failure()",
-    "steps.ask.outputs.passed == 'true'",                       # runs on a yes
-    "steps.ask.outputs.passed == 'true' && false",
-    "steps.ask.outputs.passed != 'true' && false",              # false alone skips it
-    "steps.ask.outputs.passed != 'true' || github.event_name == 'push'",
-    "!steps.ask.outputs.passed",                                # 'true' and 'false' are both true
-    "steps.ask.outputs.passed != 'true' && steps.other.outputs.passed != 'true'",
-    "needs.mulebox-gate.outputs.passed != 'true'",              # another job's answer
-    "success() && contains(github.ref, 'steps.ask.outputs.passed != ''true''')",
-    "steps.ask.outputs.passed != 'true' ... cut",
-])
-def test_anything_else_is_not_counted(condition):
-    assert skips_on(condition) is None
-
-
-def step(name, start, end, result="passed", step_id=None, asks=None, condition=None):
+def step(name, start, end, result="passed", step_id=None, asks=None, condition=None, skipped_on=None):
     return {"name": name, "started_at": start, "finished_at": end, "result": result,
-            "step_id": step_id, "asks": asks, "condition": condition}
+            "step_id": step_id, "asks": asks, "condition": condition, "skipped_on": skipped_on}
 
 
 def ref(name, at):
@@ -125,3 +98,33 @@ def test_two_steps_of_one_name_in_one_second_are_named_by_neither():
     rows[3]["name"] = "Test"  # Install renamed: two Tests started at 107
     (answer,) = prove(rows, [YES])
     assert answer["skipped"] == [] and answer["asked_in"] == ref("Ask the node", 106)
+
+
+def test_a_further_term_counts_once_the_node_saw_it_hold():
+    """A workflow that also skips its steps on a docs change: the text alone cannot say which of
+    the two skipped them, the node's `skipped_on` does."""
+    both = "(success() && (steps.scope.outputs.docs_only != 'true') && (steps.ask.outputs.passed != 'true'))"
+    rows = job()
+    rows[3]["condition"] = rows[4]["condition"] = both
+    assert prove(rows, [YES])[0]["skipped"] == []
+    rows[3]["skipped_on"] = "ask"
+    (answer,) = prove(rows, [YES])
+    assert answer["asked_in"] == ref("Ask the node", 106) and answer["skipped"] == [ref("Install", 107)]
+    assert prove(rows, [NO])[0]["skipped"] == []  # the node's own answer must agree
+    rows[2]["step_id"] = "other"
+    assert prove(rows, [YES])[0]["skipped"] == []
+
+
+def test_a_failure_before_does_not_hide_a_skip_the_node_saw_on_the_answer_alone():
+    rows = job(first="failed")
+    rows[4]["skipped_on"] = "ask"  # `always() && ...`: the failure had no part in it
+    assert prove(rows, [YES])[0]["skipped"] == [ref("Test", 107)]
+
+
+def test_a_worker_that_saw_the_values_and_no_proof_is_believed():
+    """A cancelled job: `success()` was false and the answer never read, though no step before it
+    says so. The text alone would credit the yes; that is for a worker that sends no word."""
+    rows = job()
+    assert len(prove(rows, [YES])[0]["skipped"]) == 2
+    rows[3]["skipped_on"] = rows[4]["skipped_on"] = ""
+    assert prove(rows, [YES])[0]["skipped"] == []

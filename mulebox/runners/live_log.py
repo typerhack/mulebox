@@ -25,9 +25,9 @@ The same steps, with the diary's times and the count the job's message gives up 
 as rows for the slot's progress (`steps`, ci_steps.py), and the open step's lines feed its test
 counter. A row also keeps the step's `id:` (the `stepContextName` of the telemetry the runner
 writes as a top-level step ends, ci_telemetry.py) and, for a step the runner skipped on its `if:`, the condition as the
-diary evaluated it (`Evaluating: <expression>`, then `Skipping step due to condition
-evaluation.`), never the `Expanded:` line with its values: the coordinator tells from them which
-steps the node's answer skipped (coordinator/skip_proof.py, M34.8).
+diary evaluated it, with whose yes alone made it false, never the values it had
+(ci_evaluated.py): the coordinator tells from these which steps the node's answer skipped
+(coordinator/skip_proof.py, M34.8).
 
 The open step's page lines, with the times the runner stamped on them, also go to a DownloadWatch
 (common/download_watch.py), for what the step is downloading: a cache restore over a slow link
@@ -46,6 +46,7 @@ from typing import BinaryIO
 from mulebox.common.download_watch import DownloadWatch
 from mulebox.common.redact import StreamRedactor
 from mulebox.runners import diary
+from mulebox.runners.ci_evaluated import Evaluated
 from mulebox.runners.ci_steps import StepRows
 from mulebox.runners.ci_telemetry import Telemetry, top_level_id
 from mulebox.runners.diag_files import open_diag
@@ -61,7 +62,6 @@ _STAMP = re.compile(r"^﻿?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
 _STAMP_TIME = re.compile(r"^﻿?(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(\.\d+)?Z")
 _GROUP, _END_GROUP = "##[group]", "##[endgroup]"
 _ENDED = re.compile(r"current step result '(\w+)'")
-_EVALUATING = re.compile(r"\] Evaluating: (.*)$")  # a step's `if:`, as written
 _SKIPPING = "Skipping step due to condition evaluation."
 _RESULTS = {"succeeded": "passed", "succeededwithissues": "passed", "failed": "failed",
             "canceled": "cancelled", "cancelled": "cancelled", "skipped": "skipped"}
@@ -115,7 +115,7 @@ class RunnerLog:
         self._step: str | None = None
         self._seq = -1  # which step, counted from 0: a name can repeat, a step's place cannot
         self._open_seq: int | None = None  # the step until its result: only its lines count
-        self._condition: str | None = None  # the open step's `if:` as the diary evaluated it
+        self._evaluated = Evaluated()  # the open step's `if:` as the diary evaluated it
         self._telemetry = Telemetry()  # its `id:`, from the block written as it ends
         self._records: dict[str, tuple[str, int]] = {}  # record id -> step name and place
         self._pages: dict[str, _Page] = {}
@@ -170,6 +170,8 @@ class RunnerLog:
             self._diary_line(line)
 
     def _diary_line(self, line: str) -> None:
+        if self._evaluated.feed(line):
+            return  # before anything else: it may hold values, which are anyone's text
         if self._step is None:
             self.steps.plan.feed(line)  # the job's message, with its steps, comes first
         if self._plan is None and (plan := _PLAN.search(line)):
@@ -180,14 +182,12 @@ class RunnerLog:
             self._step = step[1]
             self._seq += 1
             self._open_seq = self._seq
-            self._condition = None
+            self._evaluated.clear()
             self.download.step(self._step)
             self.steps.start(self._step, diary.line_time(line))
             self.tailer.note(f"mulebox: step{_at(line)}: {self._step}\n")
-        elif self._open_seq is not None and (condition := _EVALUATING.search(line)):
-            self._condition = condition[1]
-        elif self._open_seq is not None and _SKIPPING in line and self._condition:
-            self.steps.note(condition=self._condition)
+        elif self._open_seq is not None and _SKIPPING in line and self._evaluated.written:
+            self.steps.note(condition=self._evaluated.written, skipped_on=self._evaluated.skipped_on())
         elif self._open_seq is not None and (block := self._telemetry.feed(line)) is not None:
             self.steps.note(step_id=top_level_id(block, self.steps.plan.ids))
         elif self._step and (record := _RECORD.search(line)):

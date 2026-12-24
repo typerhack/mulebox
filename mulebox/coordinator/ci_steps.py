@@ -17,7 +17,9 @@ named "Build (2)" is never taken for a second "Build". The name stays apart, for
 Since schema 49 a row may also keep the step's `id:` (`step_id`), `asks` (1 when the job's
 message gives it a script that runs `mulebox passed`) and, for a step the runner skipped on its
 `if:`, that `condition` as written (runners/ci_steps.py), for what the node's
-answer skipped (skip_proof.py, M34.8); NULL from an older worker, which sends neither.
+answer skipped (skip_proof.py, M34.8); NULL from an older worker, which sends neither. Since
+schema 53 also `skipped_on`: the `id:` of the step whose yes alone made that condition false, ""
+when the worker read the values and they do not show that, NULL when it sent no word.
 """
 
 from __future__ import annotations
@@ -47,10 +49,12 @@ MAX_STEP_ID = 100
 MAX_CONDITION = 2000  # as runners/ci_steps.py MAX_CONDITION
 RESULTS = frozenset({"passed", "failed", "cancelled", "skipped"})
 RUNS = 20  # as usual.py: recent enough to follow a workflow as it changes
-COLUMNS = ("seq", "name", "started_at", "finished_at", "result", "step_id", "asks", "condition")
+COLUMNS = ("seq", "name", "started_at", "finished_at", "result", "step_id", "asks", "condition",
+           "skipped_on")
 NEW_COLUMNS = ("ALTER TABLE ci_steps ADD COLUMN step_id TEXT",
                "ALTER TABLE ci_steps ADD COLUMN asks INTEGER",
                "ALTER TABLE ci_steps ADD COLUMN condition TEXT")  # migrate.py, 48 -> 49
+SKIPPED_ON = ("ALTER TABLE ci_steps ADD COLUMN skipped_on TEXT",)  # 52 -> 53
 
 _RECENT = ("SELECT j.job_id FROM jobs j WHERE j.project = ? AND j.job = ? AND j.kind = 'runner' "
            "AND j.outcome = 'passed' AND j.seq < ? "
@@ -69,13 +73,19 @@ def _row(raw: Any) -> dict[str, Any]:
             "started_at": v.number(raw, "started_at"),
             "finished_at": v.number(raw, "finished_at", None), "result": result,
             "step_id": _short(raw, "step_id", MAX_STEP_ID), "asks": 1 if raw.get("asks") is True else None,
-            "condition": _short(raw, "condition", MAX_CONDITION)}
+            "condition": _short(raw, "condition", MAX_CONDITION),
+            "skipped_on": _skipped_on(raw)}
 
 
 def _short(raw: dict[str, Any], name: str, limit: int) -> str | None:
     """An optional text field on one line, cut at `limit`; None when absent."""
     value = v.text(raw, name, None)
     return " ".join(value.split())[:limit] or None if value is not None else None
+
+
+def _skipped_on(raw: dict[str, Any]) -> str | None:
+    """As `_short`, but "" is a word of its own: the worker looked and could not show it."""
+    return "" if raw.get("skipped_on") == "" else _short(raw, "skipped_on", MAX_STEP_ID)
 
 
 def rows_from(body: dict[str, Any]) -> list[dict[str, Any]]:

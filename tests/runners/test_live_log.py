@@ -130,7 +130,66 @@ def test_a_step_keeps_its_id_and_the_condition_it_was_skipped_on_never_its_value
     assert asked["step_id"] == "ask" and asked["asks"] is True and "condition" not in asked
     assert test["result"] == "skipped" and "asks" not in test
     assert test["condition"] == "(success() && (steps.ask.outputs.passed != 'true'))"
+    assert test["skipped_on"] == "ask"
     assert "condition" not in sent_text(log) and "Expanded" not in sent_text(log)
+
+
+SKIPPED = "[2026-12-15 08:10:45Z INFO StepsRunner] "
+
+
+def skipped_row(tmp_path, *lines):
+    folder, diag = runner(tmp_path)
+    (diag / "Worker_20261215-081042-utc.log").write_text("\n".join([
+        f'    "planId": "{PLAN}",', f"{SKIPPED}Processing step: DisplayName='Test'", *lines,
+        f"{SKIPPED}Result: false", f"{SKIPPED}Skipping step due to condition evaluation.",
+        f"{SKIPPED}No need for updating job result with current step result 'Skipped'.", ""]))
+    log = RunnerLog("job-1", folder, make)
+    log.poll(0)
+    (row,) = log.steps.due()
+    return row
+
+
+def test_a_further_term_and_a_line_of_another_part_between(tmp_path):
+    both = "(success() && (steps.scope.outputs.docs_only != 'true') && (steps.ask.outputs.passed != 'true'))"
+    row = skipped_row(tmp_path, f"{SKIPPED}Evaluating: {both}",
+                      "[2026-12-15 08:10:45Z INFO JobServerQueue] Try to upload 2 log files or attachments, success rate: 2/2.",
+                      f"{SKIPPED}Expanded: (true && ('false' != 'true') && ('true' != 'true'))")
+    assert row["condition"] == both and row["skipped_on"] == "ask"
+    assert "false" not in str({k: v for k, v in row.items() if k != "condition"})  # no value is kept
+
+
+ASKED = "always() && github.head_ref != 'a' && steps.ask.outputs.passed != 'true'"
+
+
+@pytest.mark.parametrize("value", [
+    "x] Evaluating: private-value",
+    f"{SKIPPED}Evaluating: private-value",
+    "Processing step: DisplayName=''private-value''",
+    "x\n] Evaluating: private-value",
+    f"x\n{SKIPPED}Evaluating: private-value",
+    f"x\n{SKIPPED}Result: false\n{SKIPPED}Evaluating: private-value",
+    f"x''\n{SKIPPED}Processing step: DisplayName=''private-value''\ny",
+])
+def test_a_value_never_poses_as_a_line_of_the_diary(tmp_path, value):
+    """A branch's name or a step's output is anyone's text: it stays where the runner wrote it."""
+    row = skipped_row(tmp_path, f"{SKIPPED}Evaluating: {ASKED}",
+                      f"{SKIPPED}Expanded: (true && ('{value}' != 'a') && ('true' != 'true'))")
+    assert row["stage"] == "Test" and row["result"] == "skipped" and row["condition"] == ASKED
+    assert "private-value" not in str(row)
+
+
+@pytest.mark.parametrize("expanded", [
+    [], [f"{SKIPPED}Expanded: (false && (steps['ask']['outputs']['passed'] != 'true'))"],
+])
+def test_a_skip_not_shown_to_be_the_answers_is_said_so(tmp_path, expanded):
+    row = skipped_row(tmp_path, f"{SKIPPED}Evaluating: (success() && (steps.ask.outputs.passed != 'true'))", *expanded)
+    assert row["skipped_on"] == ""  # not absent, which is an older worker's
+
+
+def test_a_condition_of_several_lines_is_not_taken_from_its_first(tmp_path):
+    row = skipped_row(tmp_path, f"{SKIPPED}Evaluating: always() && steps.ask.outputs.passed != 'true'", "&& false",
+                      f"{SKIPPED}Expanded: (true && ('true' != 'true') && false)")
+    assert "condition" not in row and "skipped_on" not in row
 
 
 @pytest.mark.parametrize("block", [

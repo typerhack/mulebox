@@ -162,7 +162,8 @@ line (common/gh_clock.py). Absent for any other row, a granted reservation inclu
 - Every second: the job's steps as rows, read from the runner's diary (`runners/ci_steps.py`),
   in a `steps` message whenever one changed: `seq`, `stage` (the step's name as GitHub gives
   it), `started_at` and `finished_at` (the diary's times), `result` (`passed`, `failed`,
-  `cancelled`, `skipped` or null). The coordinator keeps them in `ci_steps` (schema 39), apart
+  `cancelled`, `skipped` or null), and since schema 49 `step_id`, `asks`, `condition`, since 53
+  `skipped_on` (design.md, Why a CI step was skipped). The coordinator keeps them in `ci_steps` (schema 39), apart
   from `job_steps`, and takes them while the reservation runs and for `LATE_LOG_S` after its
   release. A coordinator before 1.82 refuses them; the worker then stops sending them for that
   job.
