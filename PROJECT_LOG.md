@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.182.3 - 2026-12-24 - patch
+- Names of private projects taken out of the history, the owner's decision: `main` from 1.24.0 on has new commits, and 104 release tags moved and signed again (docs/releasing.md)
+
 ## 1.182.2 - 2026-12-24 - patch
 - The Machines page says what each machine offers in one short line, and opens the labels under the machine when pressed: a machine's row was as tall as its 20 labels
 - The dashboard's password page says where the code comes from: the app on the owner's phone, the same entry as for remote access, and how to turn 2FA on where the node has none

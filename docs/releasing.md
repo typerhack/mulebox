@@ -178,7 +178,14 @@ and signed again, with their dates. The files differ in that name alone. GitHub'
 (attestations) of those releases name the commits from before. A clone from before that day is made
 again, or moved with `git fetch --tags --force` and `git reset --keep origin/main`.
 
+A second time, the owner's decision on 2026-12-24: names of private projects were taken out of tests,
+stand-in data and the roadmap, so `main` from 1.24.0 on has new commits and the 104 tags on them were
+moved and signed again, with their dates. The same holds for a clone from before that day.
+
 ### Rewriting history again
+
+Build it in a bare clone (`git filter-repo --replace-text`), compare its tip with `main`, and pack it
+with `git repack -adfb --window=200` before pushing: 0.6 MB went up in place of 33.
 
 A ruleset on GitHub, "main: no force push, no deletion", refuses both on `main` for everyone, the
 owner and their agents included (2026-12-23). Tags are not covered. A rewrite is only ever the owner's
