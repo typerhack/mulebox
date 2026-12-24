@@ -139,7 +139,7 @@ Only after the user has said to release.
    libraries) and the version is found in it; it is run before the release is signed (Signed
    manifests). It packs each with its SHA-256, and has GitHub sign a record of
    how each was built (build provenance). Its publish job, which checks out nothing and has the
-   right to write the release alone, checks every file against its SHA-256 and puts all eighteen
+   right to write the release alone, checks every file against its SHA-256 and puts all twenty
    (`<binary>-<version>-<target>.tar.gz`) with their `.sha256` files on the GitHub release of the
    tag, making the release if there is none; a file already there is never replaced. `mulebox
    setup` downloads its own version's from there (install.md, Pairing a dev machine), so a

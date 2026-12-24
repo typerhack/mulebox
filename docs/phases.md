@@ -176,6 +176,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       (1.150.2): on the real dashboard in Edge the category shows every node's list (Docker Hub
       alone) and refuses an `http://` address as typed. Open: the done-when (a project's mirror
       serving a compose project, both lists shown and reordered on the deployed dashboard).
+      Seen 2026-12-24 on the real node: both parts of the page are there, but no real project has a
+      mirror of its own yet, and the only changes ever were the drill's.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
@@ -246,6 +248,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       ran beside two slots full of other projects' jobs and passed. Of the real jobs none is light
       yet: most average over one core, and those Docker builds for cannot be measured. Open: a real
       GitHub run.
+      Checked 2026-12-24: still none; one project's CI check now counts as light, so its next run
+      should go there. All its measured runs were ones where smart CI skipped the tests: a run in full
+      would start light and have to be moved to a slot.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 
@@ -514,6 +519,9 @@ from the skill alone.
       the deployed dashboard. Away mode is turned on only from a dev machine (`mulebox away on`), as it
       switches the relay on the VPS too, which the node cannot reach. Open: the done-when on
       the deployed dashboard.
+      Seen 2026-12-24 on the deployed dashboard with away mode off: the route, devices, settings, audit
+      log and settings history all with real rows. Raw names in the audit log fixed 1.184.6. Open: Active
+      now with a transfer, and the header's mark, both with away mode on.
 - [x] M27.21 Transfer progress through the relay (2026-12-20, 1.153.4)
 - [x] M27.11 The owner's own nodes elsewhere as workers through the relay (2026-12-23, 1.175.6)
 - [x] M27.12 A key of mulebox's own on the dev machine (2026-12-06, 1.65.0)
@@ -626,6 +634,8 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       it was down, came back on 1.109.5 with the queue, and ended on "Upgraded to 1.109.5". The
       gap: the page's own reload took about 50 s (08:43:23 to 08:44:16), unsampled as the probe
       went with the old page; nothing empty was seen on either side.
+      Checked 2026-12-24: the page says "Upgraded to X" for 15 minutes to anyone, so only a page
+      watched through an upgrade proves it, the probe put back right after the page's own reload.
 
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI
@@ -662,13 +672,30 @@ Astra and Sol. Design: design.md, One full gate per change set.
 - [ ] M34.9 The same test on several branches run once (the owner, 2026-12-24, seen with many agents on
       one project: their branches wait in line with mostly the same test, "just waste of time and
       resources"). Trains (M34.3) help one agent holding all the branches; separate agents never hear of
-      each other. When several branches of a project wait with the same job, mulebox joins them itself,
-      or tells the agents to, and one bigger run answers all of them. In the 7 days before, 100 of 218
-      runs of one project's commit job overlapped the same job of another branch. On by default, with a
-      switch in Settings like smart CI's (the owner, 2026-12-24). First a replay on real
-      history (what each way would have saved, how often a joined run fails) and a design note for the
-      owner. Done when: on the real node, several branches of separate agents waiting with the same job
-      get one run and each its own true answer, and a failing branch does not take the others with it.
+      each other. On by default, with a switch in Settings like smart CI's (the owner, 2026-12-24).
+      Design and a replay of 4 weeks of real jobs (210 node hours): design.md, One run for several
+      branches. Joining all that waits would have cost 1.6 node hours and 79 hours of waiting, as a
+      failed joined run is run again branch by branch; two at a time, both likely to pass, saved 0.8
+      hours; the ceiling was 3.4. Branches with the same job wait together in about 1 run of 10, and of
+      25 real pairs of one project 14 conflicted. With a longer line it pays (one slot: 4 to 5 hours).
+      In steps:
+      1. The node counts, silently, how often branches wait with the same job, would merge and would
+         all have passed, and tells an agent at submit that others wait with the same job. Merges
+         nothing. Done when: an agent on the real node was told so, and the counts of two weeks are read.
+      2. If those are good: joining by itself, pairs first, with the switch. Done when: on the real
+         node, branches of separate agents waiting with the same job get one run and each its own true
+         answer, and a failing branch does not take the other with it.
+      For the owner to decide before step 2: whether a joined pass exits 0 (picked in the note: yes, said
+      plainly, `own_pass: false`; Astra: no), and how a job is known to be safe to join (picked: by
+      itself, from test results seen and no sign of a deploy, `join: false` as the exception; Astra:
+      only jobs a person marked). Open: whether to start with step 1 (asked 2026-12-24).
+- [ ] M34.10 Why agents run the full check where the related tests would do (found by M34.9's replay,
+      2026-12-24): in 11 days one project ran 4 related runs beside 94 full checks, another 7 beside
+      183, a third 31 beside 147, though related runs exist (M34.2) and the skill asks for them while
+      coding. Probably a larger saving than joining; not measured. Find out why (the project has no
+      `related` job, an older skill, the skill's words, the project's own rules), then fix that. Done
+      when: the reason is known for each project, and a week after the fix shows the related runs up and
+      the full checks down.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
@@ -869,6 +896,19 @@ through the relay).
       real, the real feed, sleep, another Mac).
 - [ ] M31.5 Notifications, off by default: failures and asks only, one per job. Done when: one
       failed job gives one notification whose click opens its page.
+- [ ] M31.6 The icon in Settings (the owner, 2026-12-24: nothing on the settings page handles it).
+      `mulebox tray` in a terminal is the only way today. The dashboard is served by the node and cannot
+      install a program on the dev machine that looks at it, so the page can show which machines have
+      the icon, on, hidden or off, and give the one command to copy, or leave a wish that the machine's
+      own mulebox carries out; which of them is the design's first question. Fable's opinion and
+      mockups first. Done when: the owner turns the icon on, hides it and brings it back starting from
+      Settings, for a Mac and a Linux dev machine.
+- [ ] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
+      GNOME, the AppIndicator extension there) cannot show it: `mulebox status --bar` asks a node over
+      ssh and the node has no client settings of its own ("client.toml: file not found"). On the
+      coordinator's machine it asks the coordinator there directly; on a worker's, its coordinator, with
+      only what a worker may read. Done when: on the real node, `mulebox tray install` shows the icon in
+      its desktop, it follows a real job, and it is there again after a login.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

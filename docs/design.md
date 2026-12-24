@@ -1143,6 +1143,304 @@ none. Only the Project filter applies. The two are never summed, nor added to jo
 Not built: a merge queue in mulebox (trains are the project's branch), any import-graph logic,
 caching results per file, skipping lint or types, small jobs slipping in beside a big one.
 
+### One run for several branches (joined runs, design note 2026-12-25)
+
+Not built. The owner's wish: many agents work on one project at once, each on its own branch, and
+each sends the same test. When several of them wait with the same job, mulebox joins them itself:
+one run on the branches merged together, and each agent gets its answer. **Decided by the owner
+(2026-12-25): on by default, with a switch like smart CI's.** A train (above) is one agent holding
+several finished branches; a joined run is made by the node, from branches whose agents do not know
+of each other, and lands nothing.
+
+#### What it would have saved
+Four weeks of the real node were replayed (28 days to 2026-12-24, 2 slots, about 2,600 runs of named
+jobs; three projects, A, B and C, hold nearly all of them). Read from the store, nothing run.
+
+- **How often.** Grouping each job once, at the moment one of them really started, other branches of
+  its project waited with the same job 105 times (about 260 runs, 1 in 10). In 54 of the 105 every
+  member passed on its own.
+- **By job.** A's full check: 33 groups, 9 all passed (it passes 71% of its runs, about 7 minutes).
+  A's second job: 53 groups, 30 all passed (79%, 3 minutes). C's check: 11 groups, 9 all passed
+  (89%, 3 minutes). B's jobs: 3 groups in four weeks, as its branches seldom wait together.
+- **What agents wait behind.** Of the hours a running job stood beside a waiting agent job, 12% were
+  the same job of another branch. The rest were other projects (35%), other jobs of the same project
+  (28%) and GitHub runs (25%). Joining cannot touch those.
+
+The policies, replayed on two slots with each run's real result and length. A joined run takes as
+long as its slowest member; it passes only when all its members did; after a failure each runs alone.
+Agents' jobs used 210 node hours and waited 132 h in the replay (188 h in truth: it leaves out
+upgrades, pauses and job sizes).
+
+| Policy | Joined runs (failed) | Node time saved | Agents' waiting saved | Answers over 5 min later |
+| --- | --- | --- | --- | --- |
+| Perfect foresight (the ceiling, not buildable) | 48 (0) | 3.4 h | 21 h | 0 |
+| All that wait | 97 (45) | -1.6 h | -79 h | 278 |
+| At most 4, each alone after a failure | 103 (47) | -2.0 h | -86 h | 286 |
+| At most 4, split in halves after a failure | 126 (60) | -2.8 h | -128 h | 313 |
+| Wait up to 5 min to gather, then all | 176 (67) | 0.7 h | -313 h | 954 |
+| At most 4, each likely to pass (over 80%) | 39 (10) | 0.3 h | -12 h | 102 |
+| At most 4, each likely to pass (over 85%) | 31 (4) | 0.9 h | 0 h | 25 |
+| Two at most, each likely to pass (over 85%) | 31 (4) | 0.8 h | -1 h | 27 |
+| At most 4, each likely to pass (over 90%) | 16 (3) | 0.3 h | -2 h | 25 |
+
+- **Joining all that wait loses.** Two runs that each pass 71% of the time pass together about half
+  the time, if their failures have nothing to do with each other, and a failed joined run is paid for on
+  top of the runs that follow. For two jobs of one length a pair saves node time only when it passes
+  more than half the time, before any delay is counted. A job that often fails loses (A's full check
+  lost under every rule tried); a short job gains little; a job of some minutes that nearly always
+  passes is the one that gains.
+- **Waiting to gather loses most**, as every job then pays the wait and few find a partner.
+- **The waiting column is fragile.** One day with 20 jobs in line makes most of it: 48 extra node
+  minutes there became 65 h of waiting. If a failed joined run stopped at its first failure, "all
+  that wait" would still lose 0.7 h and 40 h.
+- **The 85% was picked after seeing the results.** It saves about 0.5 h in the first two weeks and 0.3 h
+  in the last two, waiting about even in both; 80% and 90% are worse. So: about even, an experiment
+  to be measured, never a promised saving. Allowing four in place of two changed nothing at 85%.
+- **Not seen in a replay**: branches that only fail together, a failure one branch hides for another,
+  and how long a merged run really takes.
+- **Only telling agents** cannot be read from the store. The guess is that 1 in 10 follows, 1 in 4 at
+  best: each agent holds only its own branch, often uncommitted. In the nine days since the skill
+  explains trains, one job came from a branch named as a train. With no regard for how likely each is to pass, that too loses
+  0.3 h to 0.9 h.
+- **Merge conflicts** the store cannot tell (it keeps hashes, not files). For C the commits the
+  jobs started from were merged apart, in git alone, over all its history: of 25 different pairs that
+  had really waited together, 14 met in code, 7 only in the version and log files every change
+  touches, and 4 merged. Joining only branches that share no changed file would leave 3 of the 25.
+  Uncommitted work is not in that count. The table assumes every merge works, so its savings are too
+  high.
+- **A busier node changes the answer.** With the same jobs on one slot, the line never empties and
+  joining pairs over 70% saves 4 to 5 node hours and hundreds of hours of waiting. Joining pays
+  where the line is long, and does little where a slot is usually near.
+
+So the rule is strict, never makes a job wait for a partner, and counts its own failures.
+
+#### What is joined, and when
+The coordinator decides as a slot frees. Nothing waits to be joined. The first job in line that may
+start is the leader, and **one** other waiting job joins it when all of this holds. (Two at first: with
+two it is simple to say what happened. Three or four once this node's own figures show a gain.)
+
+- **The same work**: project, job name, command, setup, install, toolchain, env, `needs`, size and
+  test policy, as a repeat is recognised today (`reuse.earlier`), the same time limits, and another branch.
+- **A named job** of `.mulebox.yml`, in full. Never `mulebox run`, a related run, a shard, `--from-stage`,
+  `--fewer-tests`, `--take`, `--again`, `--alone`, `--on <node>`, or files that were in a joined run before.
+- **Proven to be a test**: see Side effects.
+- **Likely to pass**: each member's own chance is 85% or more, from the job's last 20 runs that ended
+  passed or failed, weighed towards those of a branch in the same position (its last run passed, or
+  failed, or it has none). Under 10 such runs nothing is joined.
+- **Files that merge** (next part), and a merged snapshot that is ready.
+- **Neither paused nor boosted**, and its branch has no job running.
+
+The joined run takes the leader's place and one slot. The member further back is answered sooner. The
+leader, and every job behind it, pays when the joined run fails: they wait for its length once more.
+That is the price of the rule, so a job is in at most one joined run for its files, and after a
+failure the leader goes back to its own place and the other member to its own, not to the front.
+Nothing starts ahead of a job whose room is kept (Job sizes), as for any other start.
+
+**It watches itself.** When 3 of a project's last 10 joined runs of a job failed, that job is not
+joined for 7 days, and `mulebox join status` says so. Failures are counted, not savings: what the members
+would have taken alone is never known, only estimated.
+
+#### How the files are merged
+On the coordinator's node, before the claim, from the snapshots it already holds. The worker gets one
+ordinary snapshot, so no worker needs an upgrade.
+
+- **What the dev machine adds.** The node has no history of the project, so a new client sends with
+  its snapshot: the merge base with the default branch (`related.py` finds it already; `base:` holds
+  here too); for each path that differs from it, the blob id it had there, or that it was not there;
+  the old text of those files that still exist now; the ids of the branch's own commits since; and the last
+  500 commit ids of the default branch before the merge base. All of it goes through the snapshot's
+  excludes. The old text of a deleted file is never sent, as a deleted file may be a secret taken out. It
+  is kept like the snapshot, for this job only, and removed with it. Over 5 MB of old text, or without a
+  merge base, none is sent and the job runs alone.
+- **Against which base.** The older of the two merge bases, which must be the other's own or be in its
+  list of default-branch commits. If the two branches share a commit of their own (one was built on the
+  other), they are not joined: the default branch is then the wrong base, and a change one of them
+  took back could return.
+- **File by file**, uncommitted and untracked files included, as the snapshots hold them. Call the
+  member with the older base X and the other Y. A path X did not change is taken from Y, whose files hold
+  the newer default branch too. For a path X did change, Y's own list is not enough, as the default branch may
+  have changed it since: the blob id of Y's file is compared with the one X says the base had. Equal
+  means Y never touched it, and X's is taken; the same change on both is taken once; anything else was
+  changed on both sides and is merged as text, three ways, against the old text X sent. That is `git
+  merge-file` on three plain files, with no repository around it, no system or user git config and no
+  attributes, so no hook, filter or merge driver of a project can run.
+- **What counts as a conflict**: overlapping text, a binary, link or executable bit changed on both
+  sides, deleted here and changed there (a rename is that), a file where the other has a folder, and
+  any lockfile, package manifest or `.mulebox.yml` both changed, as a clean text merge of those can
+  still be wrong. Then both run alone. Paths under `ignore_changes` changed on both sides are no
+  conflict: the leader's copy is taken, as the project says they never need a run and `tree` leaves
+  them out today too, and the answer names them.
+- **In a folder of its own**: under the staging root, through the path-safety module, with the unpack
+  limits of any snapshot, removed when the run ends and at the coordinator's start. On the
+  node, the run has the project folder `trees/@joined`, kept warm between joined runs like a branch's;
+  one joined run per project at a time. Nothing is written to any member's branch folder, and no
+  branch or commit is made anywhere.
+- **Made ahead, checked again at the claim.** The merge is prepared in the background once two such jobs
+  wait. The claim, in its one write transaction, then reads everything again: both still waiting with the
+  same snapshots, not paused, boosted, cancelled or moved to another node, their branches free, the switch
+  still on. It takes both and makes one attempt with one lease, or starts the leader alone.
+
+The joined run is a row of its own that lists its members; a member keeps its own row, id, place and
+log command, marked as answered through that run.
+
+#### What each agent is told
+While it runs, in `check`, `events` and `status`:
+
+    mulebox: joined with fix-cache, which waits with the same job: one run for both
+
+**It passed**: exit code 0, and the end line never says "check passed" alone:
+
+    mulebox: check passed joined with fix-cache, in 6m 40s (212 tests ran)
+      this says the two together pass, not this branch alone; before you land it alone: mulebox check --alone
+
+`--json` has the outcome `passed`, `exit` 0 and `joined`: `run` (its id), `with` (the other's branch, job
+id and commit), `own_pass: false` and `ignored_from`. A job that could have been joined and was not has
+`joined: null` and `not_joined`, the reason.
+
+Exit 0 is the owner's to confirm. For it: the command did pass, on files that hold all of the agent's
+change, and any other number reads as a failure to every script and agent. Against it (Astra): `mulebox
+check && git push` goes on with a branch that may fail alone. Smart CI then says no and CI runs in
+full, so it is caught there, in a project whose CI runs that job. A project with no such CI should land
+nothing without `--alone`, which the end line and the skill say.
+
+**It failed**: no agent gets a failure from it. Each member goes back to its own place and runs alone,
+and only that run gives its result and exit code:
+
+    mulebox: the joined run failed (3 tests); that does not say whose change it is. Yours now runs alone, 2nd in line
+
+`mulebox logs <job>` shows its own run; the joined log stays readable by the run's id.
+
+- **Alone, not split.** With two there is nothing to split; with more, halves lost more than running each
+  alone in the replay.
+- **Whose failure** is said only by the runs alone. If one fails alone, its agent gets that failure as
+  today. If both pass alone, each is told once: "together these branches failed, each alone passed: they
+  may not go together, or a test is flaky", with the failed tests' names, and nobody is blamed. If one
+  fails alone, that too may be a flaky test, so it reads as any failure does today, with no word about the
+  other branch. In the four weeks 29 sets of files both passed and failed, so this will happen
+  without a real clash.
+- **A joined run that never started** (exit 5), got stuck (76) or lost tests (8) counts as failed here:
+  each member runs alone. A crash is told apart (below).
+
+#### What a joined pass is worth
+It proves one thing: these files together pass this job. A branch can fail alone and pass joined, when
+another member brings the fix or a newer default branch, so it is not the branch's own pass:
+
+- A member's row says that a joined run answered it, and **every place that takes a pass as proof leaves
+  such a row out**: `mulebox passed` and smart CI (which say "passed only joined with ..."), a repeat
+  (`reuse.earlier`), the test-count baseline, the `usual` length, the pass chance above, a GitHub status.
+  One shared test for it, so none is forgotten.
+- A repeat may attach to a job still in line (`reuse.earlier`). When the one who asks cannot take a joined
+  answer (`--alone`, an older client, the final check below), it attaches only to a job marked to run
+  alone, or marks a waiting one so.
+- **Still sound:** the merged files have a `tree` of their own (M34.1). When every member was exactly
+  a commit with nothing left out, the joined run is a full pass of that tree, worked out from the merged
+  snapshot that really ran and held to every rule of a pass that can be trusted. If those branches land
+  together and CI checks out exactly those files, smart CI may answer yes, naming the joined run.
+- **The final check is left alone.** A clean, committed job of a project with `github_status: true`,
+  or whose CI asked about this job in the last 30 days, is not joined: a pass of its own spares a whole
+  CI run, which is worth more than the join.
+- Tests: the joined run must run at least as many as the last pass of each member's branch and of
+  the default branch, else it failed. That is a check on lost tests, not a proof.
+
+#### Side effects
+A job that deploys, publishes or writes to a shared database must never be joined: it would ship a mix
+nobody wrote. mulebox cannot see what a script does, so these signs only rule jobs out; none proves a job
+harmless:
+
+- Its last 5 passed runs did not all print a test runner's summary (test_counts.py). A deploy, build or
+  lint job prints none and is never joined.
+- Its name or command holds `deploy`, `publish`, `release`, `push`, `upload`, `migrate`, `seed` or `sync`.
+- It names `keep:` files. A report or screenshot of the mix would be taken for the branch's own.
+- `join: false` on the job in `.mulebox.yml`, the project's own exception. There is no `join: true`:
+  nothing forces a job past these rules.
+
+What is left is a test script that also ships something under a harmless name (`pytest && ./finish.sh`).
+Such a job already does it today from every unfinished branch, each time an agent checks; joined, it
+would do it from a mix. The skill has an agent that sets up or changes a job look for that and set
+`join: false`. Astra would join only jobs a person marked as safe; that gives up "decides by
+itself", so it is weighed and left to the owner.
+
+#### Everything else a job can do
+- **Cancel.** A waiting member leaves. While the joined run runs, a cancel ends that agent's job
+  (130) and the run goes on for the other; when both cancel, it stops.
+- **Boost, first, priority.** A boosted job runs alone. Boosting a member of a running joined run
+  boosts that run, and the answer says so; it counts as one boost of that member's project. Order
+  rules and moves by hand decide who leads and nothing else.
+- **Pause.** A paused job, or one of a paused project, is not joined. A pause does not stop what runs.
+- **Time.** Check-ins and the stuck question go to every member; one "it is fine" is enough, a
+  "stop it" is a cancel by that agent alone.
+- **Isolation.** The same `needs` means the same isolation. Only jobs sent from home with the owner's
+  own access are joined, never one from a device or from away: its agent would read the other's
+  log. Nor does a joined run go to a far node.
+- **Compose projects** work as today: the run has its own Compose project name, volumes and ports.
+- **Several nodes.** One node takes the joined run, and it must be one both members could run on. If
+  another node has a free slot for a waiting job, that job goes there and is not joined.
+- **A crash or power cut** ends the joined run and both members `interrupted` (75), as any job today:
+  "run it again once", and that run is alone. Putting them back in line by themselves could run a job
+  twice, or the same crashing pair for ever.
+- **Counting.** Node minutes count the joined run once. Waits and history keep each member's row, its
+  length shown as the joined run's.
+
+**Older parts.** A client says in its submit that it understands joined answers; one that does not is
+never joined, as it would print a plain "passed". A new client on an older node sees no `join` in the
+reply and works as today. While a joined run runs, its members are stored as running under its lease, so a coordinator put back by a failed upgrade never
+starts them a second time: their lease ends and they are `interrupted`.
+
+#### The switch, like smart CI's
+On by default. A default for every project and each project's own setting, which wins, kept on the node
+and in force at once, with no edit to the project (the way of `gate_mode.py`, in tables of its own).
+
+- **Dashboard**: Settings, a "Joined runs" category: every project's default (Joined or Separate) and
+  each project's own (Default, Joined, Separate), with the recent switches and who made them.
+- **CLI**: `mulebox join status|on|off|clear [--default] [--json]`; `status` says the setting, where
+  it comes from, which jobs qualify and, for the others, why not. A line in `mulebox contract` too.
+- **Who**: every project's default is the owner's alone (`join.owner_only`). An agent may switch its
+  own project off by itself (more is run, never less) and tells the user; on only on the user's yes.
+  Every switch is kept with who made it and from where, as `gate_mode_changes` does.
+- **Switched off**: waiting jobs start alone from the next free slot. A joined run already
+  running goes on and answers its members, as stopping it would throw their time away; if it fails,
+  they run alone as always. **Switched on**: jobs already waiting may be joined from the next start.
+- **For one run**: `mulebox check --alone`. It is also how an agent gets its branch's own pass.
+
+#### What the skill says
+In a few lines: a run may be joined by itself; "passed joined with ..." is reported in those words,
+naming the others, never as "this branch passed"; before landing the branch alone, `mulebox check
+--alone` or CI's full run; a failed joined run is no failure, wait for the run alone; never merge or
+touch another agent's branch because of a joined run; when all passed alone but failed together, tell
+the user which branches. And that a job which ships anything takes `join: false`.
+
+#### What the dashboard shows
+One card for the joined run, "check, 2 branches", its branches listed, each opening its own job. In the
+waiting list a member says it may be joined only once it is. In History the kind "Joined" beside Full
+gate and Related, on the run and on each member. A member's page says which run answered it, with whom,
+and that this is not its own pass; after a failure, that it now runs alone. In Statistics, beside the
+time saved: joined runs, how many failed, and node time saved less spent, never the saving alone.
+Mockups come first.
+
+#### The first step: count, and say that others wait
+Smaller, useful alone, and it merges nothing for anyone.
+
+- **Counted in silence**, per project and job, at each start: whether another branch waited with the same
+  work, whether both were likely to pass, whether both then did. The client sends its merge base and
+  changed paths, so the node also counts how many would merge, and how many with no shared file. `mulebox
+  join status` shows it. This is what decides between two, four and none, on this node's own jobs.
+- **Said at submit**, when jobs of other branches wait with the same work and all are likely to pass
+  (`same_waiting` in the reply: branch, job id, agent, how long it has waited):
+
+      mulebox: fix-cache waits with the same check
+        if you hold both branches and both are ready, one train checks them together (the skill, Several ready branches)
+
+  An agent that holds only its own branch does nothing with it. The replay says not to expect much
+  from this line; it costs one query and tells a person who watches why the line is long.
+
+Then, in order: joined runs for two, with the switch, the skill and `--alone`; the dashboard's card; more
+than two, only if the counts ask for it.
+
+Done when: on the real node, two agents on two branches of one project send the same check into a full
+line and one run answers both in the words above; two branches that conflict run alone and say why; a
+joined run with one bad branch ends with that branch alone failed; `mulebox passed` says no for a member
+and yes for the two landed together; and switching the project off is seen at the next start.
+
 ## Projects
 
 There is no project registry. What a project needs lives in its `.mulebox.yml`, and which

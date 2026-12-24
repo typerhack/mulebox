@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.187.1 - 2026-12-25 - patch
+- One test for several branches (M34.9): the design, and a replay of four weeks of real jobs that shows it saves little unless done strictly; in steps, a count and a hint first
+- New open item: why agents run the full check where the related tests would do (M34.10)
+- New open items for the desktop's icon: in Settings (M31.6) and on the node's own desktop (M31.7)
+- What was seen on the real node noted in M16.17, M16.19, M27.10 and M32.5
+
 ## 1.187.0 - 2026-12-25 - minor
 - mulebox in the desktop's bar, off until you ask for it: `mulebox tray install` puts an icon in the macOS menu bar or a Linux tray that shows idle, running, needs you or unreachable; a click shows what runs, waits and ended, with hide, show and start at login (M31.3, M31.4)
 - `mulebox status --bar`, with `--follow`, `--menu` and `--waybar`: the queue's state as JSON for any bar, and a Waybar module in the docs (M31.2)
