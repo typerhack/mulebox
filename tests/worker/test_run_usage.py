@@ -52,7 +52,7 @@ def test_one_that_came_up_before_its_client_was_first_seen_counts(node):
 def test_others_containers_are_not_the_jobs(node):
     node.runs.look({"1": "redis:7"})
     node.start("bb", "node:22", 9.0), node.start("cc", "redis:7", 9.0, job="01A")
-    node.start("dd", "redis:7", 9.0, project="shop"), node.start("aa", "redis:7", 1.0)
+    node.start("dd", "redis:7", 9.0, project="shop", composed=True), node.start("aa", "redis:7", 1.0)
     assert node.runs.look({}) and node.runs.cpu_s == 1.0
     node.start("ee", "redis:7", 9.0)  # after the client: someone else's
     assert node.runs.look({}) and node.runs.cpu_s == 1.0
@@ -64,6 +64,12 @@ def test_one_mounting_the_jobs_folder_is_counted_by_its_mount(tmp_path):
     node.start("bb", "redis:7", 9.0, sources=(str(tmp_path / "tree" / "api"),))
     node.start("aa", "redis:7", 1.0)
     assert node.runs.look({}) and node.runs.cpu_s == 1.0
+
+
+def test_an_image_compose_built_gives_a_plain_run_its_project_and_it_still_counts(node):
+    node.runs.look({"1": "example-app:latest"})
+    node.start("aa", "example-app:latest", 3.0, project="shop", service="api")
+    assert node.runs.look({}) and node.runs.cpu_s == 3.0
 
 
 def test_it_waits_for_dockers_answer_and_counts_one_gone_before_it(node):

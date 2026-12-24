@@ -247,7 +247,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       and a real GitHub run with a `docker run` reads as fully measured.
       Seen 2026-12-24 (1.180.1) on the real node: a job whose first command was a detached container
       of about 40 CPU seconds, then a Compose build of about 10, read as 50.7 and fully measured (on
-      1.180.0 neither was: fixed 1.180.1). Open: a real GitHub run.
+      1.180.0 neither was: fixed 1.180.1). Two real GitHub runs the same day on 1.180.1 still read as not
+      fully measured: an image Compose built hands its project label to a plain `docker run`, taken for
+      a stack counted elsewhere, and a `docker run -d` could come and go between two looks a second
+      apart; both fixed 1.181.2. Open: a real GitHub run.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

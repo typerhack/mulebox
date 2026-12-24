@@ -30,7 +30,8 @@ from mulebox.worker.docker import Docker, DockerError
 
 _FORMAT = "\t".join(("{{.ID}}", *(f'{{{{.Label "{label}"}}}}' for label in (
     compose.LABEL_JOB, compose.LABEL_COMPOSE_PROJECT, compose.LABEL_COMPOSE_WORKDIR,
-    compose.LABEL_COMPOSE_SERVICE)), "{{.Mounts}}", "{{.Image}}"))
+    compose.LABEL_COMPOSE_SERVICE)), "{{.Mounts}}", "{{.Image}}",
+    f'{{{{.Label "{compose.LABEL_COMPOSE_NUMBER}"}}}}'))
 
 
 @dataclass(frozen=True)
@@ -44,12 +45,14 @@ class Seen:
     service: str = ""
     sources: tuple[str, ...] = ()  # what it mounts: folders on the node, and volumes' names
     image: str = ""  # the name it was started by, or an id
+    composed: bool = False  # Compose made it; else its project came with its image or a script
 
 
 def parse(line: str) -> Seen:
     """A line of `docker ps` in `_FORMAT`; what a line lacks at its end is empty."""
-    parts = (line.split("\t") + [""] * 7)[:7]
-    return Seen(*parts[:5], tuple(part for part in parts[5].split(",") if part), parts[6])
+    parts = (line.split("\t") + [""] * 8)[:8]
+    return Seen(*parts[:5], tuple(part for part in parts[5].split(",") if part), parts[6],
+                bool(parts[7]))
 
 
 def _inside(path: str, folders: list[Path]) -> bool:

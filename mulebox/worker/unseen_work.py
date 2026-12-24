@@ -10,8 +10,7 @@ of it is never judged light.
 
 What was started is read from the command lines in the job's own control groups: the docker
 client stays while a build runs, and a build Compose or `buildx bake` starts is a `docker-buildx`
-process of the job as well. Looked at with every round of the worker's loop (half a second; a
-second for a GitHub run). A process is read in its first two rounds, as a new one soon becomes
+process of the job as well. Looked at with every round of the worker's loop (half a second). A process is read in its first two rounds, as a new one soon becomes
 another program, then in every eighth, as a shell can `exec` one late. Not seen: a client gone
 between two rounds (a `docker run -d` takes about 0.9 s), one that talks to Docker without its commands, and what a
 GitHub run did before its first supervision round, at most 10 s.

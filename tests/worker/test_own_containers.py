@@ -113,3 +113,10 @@ def test_the_card_reads_the_cores_of_a_stack_the_command_started(tmp_path, monke
     assert meter.cpu_pct == 200.0 and meter.memory == 940
     assert meter.outside == 1  # and a boost says it does not reach them
     assert meter.moved == {"signal": "service", "service": "api", "cores": 2.0}
+
+
+def test_a_container_compose_made_is_told_from_one_that_only_has_its_project():
+    whole = ("aa", "", "shop", "/srv/shop", "api", "", "shop-api:latest")
+    assert parse("\t".join((*whole, "1"))).composed is True
+    assert parse("\t".join((*whole, ""))).composed is False
+    assert parse("\t".join(whole)).project == "shop"

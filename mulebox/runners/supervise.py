@@ -168,6 +168,8 @@ class Supervisor:
 
     def tick(self, now: float, send: Callable[[Message], Message]) -> None:
         """One supervision round when due. Link errors propagate to the caller."""
+        if self.logs and self.meter.look():  # every round: a `docker run -d` client is brief
+            self.next_at = now  # said at once: the run may end before its next round
         self._follow(now, send)
         if now < self.next_at:
             return
@@ -211,8 +213,6 @@ class Supervisor:
         if now < self.next_follow or not self.logs:
             return
         self.next_follow = now + FOLLOW_S
-        if self.meter.look():
-            self.next_at = now  # said at once: the run may end before its next round
         for job_id, (follower, after) in self.logs.items():
             follower.poll(after)
             follower.send(send)

@@ -136,9 +136,10 @@ class RunUsage:
                 self._refused |= new.clients.keys()
 
     def _elsewhere(self, one: Seen) -> bool:
-        """Whether it is counted by its label or mounts, for this job or another."""
+        """Whether it is counted by its label or mounts, for this job or another. A project label
+        alone says nothing: a `docker run` of an image Compose built inherits it."""
         folder = self._folder()
-        return bool(one.job or one.project or (folder and started_in([one], folder)))
+        return bool(one.job or one.composed or (folder and started_in([one], folder)))
 
     def _measure(self, here: set[str]) -> None:
         self.memory = 0

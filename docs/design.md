@@ -2867,15 +2867,18 @@ from another guess. So every job and every GitHub run keeps what it really used.
   the docker client that asked for it lives: on the real node 0.7 s after the command, the client
   of a `-d` ending 0.2 s later. So a container that is new since the look before the client was
   first seen is looked up in one `docker ps`; it is the job's when it runs the client's image and
-  no label or mount says it is counted elsewhere. It then counts from its start to its end, client
+  no label or mount says it is counted elsewhere (a Compose project alone does not: an image Compose
+  built hands that label to every plain `docker run` of it, seen on a real CI run; the number
+  Compose gives each container it makes does, since 1.181.2). It then counts from its start to its end, client
   or not. Two jobs starting the same image at the same moment both count both. Still said as
   unseen: a `docker create`, a `--cgroup-parent` or another Docker, a client there before the first
   look, one whose container is not among the new ones or that lived over 4 looks with none, and more than 5 in a run whose container was
-  never seen (each lived less than a look, a second at most). Not noticed at all: a `docker run -d`
+  never seen (each lived less than a look, about half a second). Not noticed at all: a `docker run -d`
   whose client came and went between two looks.
 - **What was not counted is said** (M16.18, 1.176.0). Work on every core out of sight reads as a job
   that sleeps, so the worker looks for the docker client among the processes of the job's own control
-  groups (worker/unseen_work.py), every half second for a job and every second for a GitHub run:
+  groups (worker/unseen_work.py), every half second (a GitHub run too since 1.181.2: at a second, a
+  `docker run -d` was missed in 2 of 4 tries on a real node and its container counted nowhere):
   a build's client, or the `docker-buildx` process Compose starts for one, stays while it runs (at
   least 0.8 s even for a build of one copied file, seen on the real node). What it saw goes with the
   peaks as `unseen`: `[]` when the run was watched and nothing was seen, `["docker build"]`,

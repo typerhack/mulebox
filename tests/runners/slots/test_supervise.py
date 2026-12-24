@@ -102,6 +102,17 @@ def test_crashed_runner_is_released_after_60_s(gh_env, link, paths, store):
     assert sent[-1] is MessageType.RUNNER_JOBS
 
 
+def test_a_run_is_looked_at_every_round_for_what_docker_does_for_it(gh_env, link, paths):
+    grant(gh_env, link, paths)
+    supervisor = Supervisor("build-1", paths.runners, alive=lambda folder: True)
+    looks = []
+    supervisor.meter.look = lambda: looks.append(1) or False
+    supervisor.tick(T0, link.call)
+    for step in (0.5, 1.0, 1.5):  # a `docker run -d` client may live 0.7 s
+        supervisor.tick(T0 + step, link.call)
+    assert len(looks) == 3
+
+
 def test_runner_seen_again_resets_the_wait(gh_env, link, paths, store):
     job_id = grant(gh_env, link, paths)
     alive = Alive()
