@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.182.2 - 2026-12-24 - patch
+- The Machines page says what each machine offers in one short line, and opens the labels under the machine when pressed: a machine's row was as tall as its 20 labels
+- The dashboard's password page says where the code comes from: the app on the owner's phone, the same entry as for remote access, and how to turn 2FA on where the node has none
+
 ## 1.182.1 - 2026-12-24 - patch
 - Every picture in the docs, the README and the website retaken from the new dashboard, with eight new ones: the password, an agent's ask for one, light jobs, Docker mirrors, where jobs go, remote access, start times and what a machine offers (M35.2)
 - The guides, the README and the website's tour say what mulebox does now: the notices panel in place of the old line, Settings in place of the Order and Agents windows, start estimates on the dashboard, measured containers and builds

@@ -297,7 +297,8 @@ can also be read-only (`controls = false`).
 From then on the password is under Settings, Password: set, change or remove it, or sign every other
 browser out. It applies at once, with no restart. Setting the first one there takes the six-digit
 code from your authenticator app (it comes with [remote access](relay.md)), so nobody else on your
-network can lock you out; without one, use the command on the node. An agent can ask you to set
+network can lock you out; the secret behind the code is on the node and in
+the app on your phone, not on the dev machine. Without 2FA, use the command on the node. An agent can ask you to set
 one: you get a notice and type it yourself.
 
 | | |

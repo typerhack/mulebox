@@ -85,7 +85,7 @@ export function SetForm({ body, ask }: { body: PasswordBody; ask?: PasswordAsk }
       {typed.fields(`At least ${body.min ?? 10} characters. There are no user names: everyone you let in types this one.`)}
       <CodeInput value={code} disabled={left > 0} onChange={(next) => { setCode(next); setMissing(false); clear(); }}
         error={refused ?? (missing ? "Type the six digits your app shows." : null)}
-        hint="Six digits. It proves you are the owner, so nobody else on your network can set a password and lock you out." />
+        hint="Six digits, from the mulebox entry in the app on your phone: the code you use for remote access. It proves you are the owner, so nobody else on your network can set a password and lock you out." />
       <Wait left={left} />
     </Shape>
   );

@@ -2,7 +2,8 @@
 // it was last seen, sortable, with its Pause and settings buttons and a way to show it in the top row. On a
 // narrow screen each machine is a card and the sort is a select. A node that rests or holds
 // something back has a second row under it, always open, with the problem, the fix and Check now
-// (the user's pick, option A's Machines page, design-system/resting/). Under the table, every
+// (the user's pick, option A's Machines page, design-system/resting/). What a machine offers is one
+// short line; pressed, its labels open in a row under the machine. Under the table, every
 // check of each node (NodeChecks.tsx).
 
 import { ChevronDown, ChevronUp, Eye } from "lucide-react";
@@ -20,7 +21,8 @@ import { isSick } from "../../lib/health";
 import { HealthMark, HealthUnder } from "./Health";
 import { NodeChecks } from "./NodeChecks";
 import { NodeSettingsButton } from "./NodeSettingsButton";
-import { HostMark, MachinePause, MachineState, Net, Offers, Slots, StepMark, isLive, shownState } from "./parts";
+import { OffersBelow, OffersLine } from "./OffersPanel";
+import { HostMark, MachinePause, MachineState, Net, Slots, StepMark, isLive, shownState } from "./parts";
 
 const ORDER = ["busy", "draining", "paused", "resting", "dev", "idle", "offline"];
 type Sorter = (m: Machine, index: number) => number | string;
@@ -48,6 +50,7 @@ export function MachinesPage() {
   const picked = useStore(pickStore);
   useStore(tickStore);
   const [sort, setSort] = useState({ key: "name", dir: 1 });
+  const [open, setOpen] = useState<string | null>(null);   // whose labels are open
   const rows = panel?.machines ?? [];
   const now = Date.now() / 1000;
   const shownName = picked ?? hostOf(panel)?.name;
@@ -104,7 +107,9 @@ export function MachinesPage() {
                     {isLive(m) && typeof m.net_in_kib_s === "number" ? <Net machine={m} /> : "n/a"}
                   </td>
                   <td data-label="Slots" className="whitespace-nowrap"><Slots machine={m} /></td>
-                  <td data-label="Offers" className="wide"><Offers machine={m} /></td>
+                  <td data-label="Offers" className="wide min-w-col-s">
+                    <OffersLine machine={m} below={`offers-${m.name}`} asked={open === m.name} onAsk={() => setOpen(open === m.name ? null : m.name)} />
+                  </td>
                   <td data-label="Version">
                     <span className="inline-flex items-center gap-2">
                       <span className="num">{m.version ?? "-"}</span><StepMark machine={m} notices={panel?.notices} />
@@ -123,6 +128,9 @@ export function MachinesPage() {
                 </tr>
                 {isSick(m) && (
                   <tr className="health-row"><td className="wide" colSpan={COLUMNS.length + 1}><HealthUnder machine={m} /></td></tr>
+                )}
+                {open === m.name && (
+                  <tr id={`offers-${m.name}`} className="health-row"><td className="wide" colSpan={COLUMNS.length + 1}><OffersBelow machine={m} /></td></tr>
                 )}
                 </Fragment>
               ))}

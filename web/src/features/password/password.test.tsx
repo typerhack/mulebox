@@ -100,7 +100,7 @@ test("signing out everywhere asks once and needs no proof", async () => {
 
 test("with no 2FA the page names the command; on the tunnel alone nothing is needed", async () => {
   open({ ...PASSWORD_BODY, code: false });
-  expect(await screen.findByText("This page cannot set the first password")).toBeTruthy();
+  expect(await screen.findByText("Turn on 2FA first, or use the node")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Set a password" })).toBeNull();
   passwordStore.set({ body: { lan: false, set: false, editable: false }, problem: null });
   expect(await screen.findByText("Not needed here.")).toBeTruthy();

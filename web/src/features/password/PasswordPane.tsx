@@ -37,10 +37,10 @@ function Unset({ body, open, ask }: { body: PasswordBody; open: boolean; ask?: P
       </State>
       {!body.code ? (
         <div className="pw-form">
-          <h4 className="flex items-center gap-2 text-base font-semibold"><ShieldCheck aria-hidden className="size-icon" />This page cannot set the first password</h4>
-          <p className="max-w-read">Setting one takes a code from your authenticator app, and this node has none set up. Without that check, anyone on your network could set a password here and lock you out.</p>
-          <div className="pw-field"><span className="text-sm font-medium">On the node, run</span><Command /></div>
-          <p className="text-sm text-ink-2">It asks twice and applies at once. A code comes with remote access: <code>mulebox remote setup</code>.</p>
+          <h4 className="flex items-center gap-2 text-base font-semibold"><ShieldCheck aria-hidden className="size-icon" />Turn on 2FA first, or use the node</h4>
+          <p className="max-w-read">The first password takes a code from an authenticator app on your phone, and 2FA is not set up on this node yet. Without that check, anyone on your network could set a password here and lock you out.</p>
+          <div className="pw-field"><span className="text-sm font-medium">Without 2FA, on the node, run</span><Command /></div>
+          <p className="text-sm text-ink-2">It asks twice and applies at once. 2FA is part of remote access: <code>mulebox remote setup</code> on your dev machine takes you through it, QR code included. Without a relay, its one sudo step alone turns 2FA on (Node configuration, Pairing a dev machine).</p>
         </div>
       ) : open && body.editable ? <SetForm body={body} ask={ask} /> : null}
     </>

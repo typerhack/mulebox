@@ -68,7 +68,7 @@ SHOTS = [
     Shot("ci-run-light", "job:running-runner", "light", env=CLEAN),
     Shot("history-light", "#/history", "light", env=CLEAN),
     Shot("statistics-dark", "#/stats", env=CLEAN),
-    Shot("machines-dark", "#/machines", height=1640, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "5"}),
+    Shot("machines-dark", "#/machines", height=1160, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "5"}),
     Shot("cpu-compact-light", "#/", "light", env={**CLEAN, "MULEBOX_MOCK_CORES": "32"},
          prefs={"mulebox-cpu-view": "compact"}),
     Shot("phone-dark", "#/", width=390, height=844, env=CLEAN),

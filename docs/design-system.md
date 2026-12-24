@@ -127,6 +127,8 @@ machine names were the others, the strip rejected):
 - A line of more than 6 shows its first 5 and "Show all waiting (N)", which opens the rest in
   place ("Show the first 5" closes it). Rows keep their real positions either way, and the
   lane's note counts them all.
+- On the Machines page what a machine offers is one short line; pressed, its labels open in a row under
+  the machine, by heading (the owner, 2026-12-24).
 - A Machines page beside Queue lists every machine with its state, readings, slots, offers,
   version and last seen, sortable, with its pause button.
 - Usually 4 or 5 machines; the layout holds at 20.
