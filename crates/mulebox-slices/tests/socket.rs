@@ -9,6 +9,7 @@ use std::mem::MaybeUninit;
 use std::os::fd::{AsFd as _, OwnedFd};
 use std::os::unix::fs::PermissionsExt as _;
 use std::os::unix::net::UnixStream;
+use std::sync::{Mutex, PoisonError};
 
 use mulebox_slices::config::Config;
 use mulebox_slices::linux::{inspect, server};
@@ -16,6 +17,10 @@ use mulebox_slices::service::Service;
 use rustix::fs::{MemfdFlags, SealFlags};
 use rustix::net::{SendAncillaryBuffer, SendAncillaryMessage, SendFlags};
 use serde_json::{Value, json};
+
+/// `server::bind` sets the umask for a moment, which is the whole process's: a folder another test
+/// makes just then could not be entered. So the tests here take turns.
+static UMASK: Mutex<()> = Mutex::new(());
 
 const EVERY: SealFlags = SealFlags::WRITE
     .union(SealFlags::GROW)
@@ -61,6 +66,7 @@ fn ask(
 
 #[test]
 fn a_start_passes_its_files_over_the_socket() {
+    let _turn = UMASK.lock().unwrap_or_else(PoisonError::into_inner);
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("slices-{}", std::process::id()));
     let socket = dir.join("socket");
@@ -149,6 +155,7 @@ fn a_start_passes_its_files_over_the_socket() {
 
 #[test]
 fn a_folder_not_as_required_is_refused() {
+    let _turn = UMASK.lock().unwrap_or_else(PoisonError::into_inner);
     let base = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("slices-link-{}", std::process::id()));
     let real = base.join("real");

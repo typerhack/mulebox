@@ -69,7 +69,7 @@ describe("the settings history", () => {
       change({ id: "c4", how: "approved", old: "15GB", new: "20GB", asked: asked("20GB"), by: "`mulebox storage approve` on alice-laptop", undoable: false }),
       change({ id: "c5", how: "owner", old: "20GB", new: "15GB", asked: null, by: "mulebox machine config", undoable: false }),
       change({ id: "c6", node: null, setting: "agents", how: "agents", old: "ask", new: "allow", asked: null, by: "the dashboard, from 192.168.1.50", undoable: false }),
-      change({ id: "c7", node: null, setting: "away", how: "away", old: null, new: String(NOW + 3600), asked: null, at: NOW, in_force_at: null,
+      change({ id: "c7", node: null, setting: "away", how: "away", old: null, new: String(NOW), asked: null, at: NOW, in_force_at: null,
                by: "the owner's ssh login from 192.168.1.50", undoable: false }),
       change({ id: "c8", node: null, setting: "away", how: "away", old: null, new: "off", asked: null, at: NOW, in_force_at: null,
                by: "the owner's ssh login from 192.168.1.50", undoable: false }),

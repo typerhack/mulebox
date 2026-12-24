@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.185.1 - 2026-12-25 - patch
+- Two tests that failed now and then: the job slices' socket tests take turns (one sets the process's umask for a moment, which failed CI on ARM Linux), and a Settings history test no longer breaks after 23:00
+
 ## 1.185.0 - 2026-12-24 - minor
 - A CI step skipped because the node said its files had passed now says so on real workflows: the runner's own diary shows which part of the condition was false (M34.8)
 - Only the asking step's id leaves the worker, never a value; what cannot be proven stays a plain "Skipped"
