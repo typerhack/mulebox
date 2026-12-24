@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.180.2 - 2026-12-24 - patch
+- Roadmap: builds and `docker run` measured on the real node; M16.20 done
+
 ## 1.180.1 - 2026-12-24 - patch
 - Builds that Docker Compose starts are measured: it names Docker's default context to its build helper, which 1.179.0 took for another Docker, so a real project's builds were still said as not measured. A `docker run` that is a job's very first command is measured too. Both found on the real node
 

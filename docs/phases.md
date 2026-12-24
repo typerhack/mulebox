@@ -240,17 +240,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       ran beside two slots full of other projects' jobs and passed. Of the real jobs none is light
       yet: most average over one core, and those Docker builds for cannot be measured. Open: a real
       GitHub run.
-- [~] M16.20 Docker's builds measured (the owner's yes, 2026-12-24): a job that builds images could
-      never be judged light, nor sized rightly. Built 2026-12-24 (1.179.0), with tests (design.md,
-      Job usage, Builds). Done when: on the real node a build of known work reads as that much, and
-      a real project's job with a build reads as fully measured.
-      Seen 2026-12-24 (1.179.0) on the real node: a build of about 40 CPU seconds in one RUN step
-      read as 44.6, with real jobs running beside it, and as fully measured. Open: a real project's
-      job.
+- [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [~] M16.21 Plain `docker run` measured (the owner's yes, 2026-12-24): the last thing that kept a
       real CI job from being judged. Built 2026-12-24 (1.180.0), with tests (design.md, Job usage,
       Runs). Done when: on the real node a detached container of known work reads as that much,
       and a real GitHub run with a `docker run` reads as fully measured.
+      Seen 2026-12-24 (1.180.1) on the real node: a job whose first command was a detached container
+      of about 40 CPU seconds, then a Compose build of about 10, read as 50.7 and fully measured (on
+      1.180.0 neither was: fixed 1.180.1). Open: a real GitHub run.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

@@ -1081,6 +1081,15 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       both slots busy, a job named light starts beside them and passes, a quick job still gets its
       own place meanwhile, one that goes over 1 core counts as a slot, and one that builds an image
       is refused the place with why; the deployed dashboard shows each as picked.
+- [x] M16.20 Docker's builds measured (the owner's yes, 2026-12-24): a job that builds images could
+      never be judged light, nor sized rightly. Built 2026-12-24 (1.179.0), with tests (design.md,
+      Job usage, Builds). Done when: on the real node a build of known work reads as that much, and
+      a real project's job with a build reads as fully measured.
+      Seen 2026-12-24 (1.179.0) on the real node: a build of about 40 CPU seconds in one RUN step
+      read as 44.6, with real jobs running beside it, and as fully measured.
+      Seen 2026-12-24 (1.180.1): builds Compose starts had been left out until then, as it names
+      Docker's default context to its build helper; a real project's check with such a build then
+      read as fully measured, 3.0 cores on average. Done 2026-12-24.
 
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
