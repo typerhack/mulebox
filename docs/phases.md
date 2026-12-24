@@ -824,10 +824,9 @@ apart from a job's result. It acts only to open the dashboard or the latest fail
 pause or resume; logs, graphs, cancel, queue order, pairing, settings and away mode stay in the
 dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
 through the relay).
-- [ ] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out,
-      the JSON's schema and versions. Done when: the user picked one.
+- [x] M31.1 Design note and mockups, the user's pick (2026-12-24, 1.184.3)
 - [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
-      coordinator, announced as a feature, and polling with backoff against an older node; names
+      coordinator, announced as a feature, the menu's rows (`--menu`), and polling with backoff against an older node; names
       escaped for every desktop's markup. Done when: on Omarchy a Waybar module from the docs shows
       a job start, fail and a node go offline within 5 s, at home and through the relay, and a
       revoked device shows unreachable.

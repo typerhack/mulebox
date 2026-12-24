@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: mulebox in the desktop's bar (M31.1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<link rel="stylesheet" href="bar.css">
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>mulebox in the desktop's bar</h1>
+      <p class="doc-lead">M31.1. A small, optional piece on the dev machine: the queue's state without opening the dashboard. One icon in the macOS menu bar, GNOME's top bar, KDE's, Xfce's or Cinnamon's tray, and a text module for Waybar. One command, <code>mulebox status --bar</code>, gives every desktop the same facts over the route mulebox already has (SSH at home, the relay away).</p>
+      <p class="doc-lead">Decided already and not open here: it shows four states (idle, running, needs you, unreachable) with counts, the last results of this dev machine's jobs, the nodes and the route. It does four things: open the dashboard, open the latest failure, refresh, pause or resume. Logs, graphs, cancel, queue order, pairing, settings and away mode stay in the dashboard and the CLI. What is open: how the icon says the state, what a click shows, how the icon is shown and hidden, and what the Waybar module prints.</p>
+      <p class="doc-lead">The bars and menus below are drawn with the design system's type and colours. On a real desktop the bar, the menu's frame and its font are the desktop's own; only the icon's shape, the rows and their words are mulebox's.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#shared">What every option shares</a><span class="what">The four states, which one wins, and how old facts are said.</span></li>
+    <li><a href="#icon">1. The icon</a><span class="what">A: one head, a mark beside the ear. B: the head itself changes. C: B with a count beside it.</span><span class="pick">Fable's pick: B</span></li>
+    <li><a href="#changing">2. The icon changing</a><span class="what">One job from waiting to seen, and a lost connection, step by step.</span></li>
+    <li><a href="#menu">3. At a glance, on a click</a><span class="what">A: one flat native menu. B: a short menu with submenus. C: a small window of its own.</span><span class="pick">Fable's pick: A</span></li>
+    <li><a href="#hide">4. Show and hide</a><span class="what">In the icon's menu, from a terminal, at login, and how it comes back.</span></li>
+    <li><a href="#linux">5. Linux, desktop by desktop</a><span class="what">What shows, what a click opens, what to install, and where there is no tray.</span></li>
+    <li><a href="#waybar">6. The Waybar module</a><span class="what">A: marks and counts. B: short words. C: the most pressing job by name.</span><span class="pick">Fable's pick: A</span></li>
+    <li><a href="#ask">For the owner to decide</a><span class="what">What "pause" pauses, and four smaller points.</span></li>
+  </ul>
+
+  <section class="part" id="shared">
+    <h2>What every option shares</h2>
+    <p>The icon shows one state at a time. When more than one holds, the first of this list wins; the menu still says the rest.</p>
+    <ol class="bx-states">
+      <li><b>Unreachable</b><span>The node answered neither at home nor through the relay, three tries in a row. Not a failure of any job: the menu keeps the last facts and says when they were true.</span></li>
+      <li><b>Needs you</b><span>A job sent from this dev machine failed since the menu was last opened, an agent's ask waits for the owner, or a node or project is paused.</span></li>
+      <li><b>Running</b><span>At least one job is running or waiting.</span></li>
+      <li><b>Idle</b><span>Nothing is running or waiting.</span></li>
+    </ol>
+    <p><b class="t1">Old facts.</b> After one or two missed refreshes the icon keeps its last state and the menu's last row says "Updated 14:02". Only after the third does it turn to unreachable, and then every fact is under "As it was at 14:02, 9m ago", greyed and not clickable. Nothing old is ever drawn as a failed job, and the needs-you mark is never used for a lost connection.</p>
+    <p><b class="t1">No colour in the icon.</b> A macOS template image has none, and a GNOME or KDE symbolic icon is coloured by the desktop to suit its bar. So the four states differ by shape alone in every option, and the same four drawings serve every desktop.</p>
+  </section>
+
+  <section class="part" id="icon">
+    <h2>1. The icon</h2>
+    <p>The mule head of the dashboard's logo, at the size each bar gives it. Each row is one bar; the four columns are the four states, between two neighbours for scale. The last row is the same drawing enlarged.</p>
+
+    <section class="opt" id="icon-a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>One head, a mark beside the ear</h3></div>
+      <p class="opt-idea">The filled head never changes. The empty corner to the right of the ears holds the state: nothing when idle, a triangle while jobs run, an exclamation mark when something needs the owner. Unreachable strikes the whole head through.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The mark is always the same mule, so it is found in a crowded bar at once. A triangle and an exclamation mark are read without learning.</dd>
+        <dt>Cost</dt><dd>The mark is about 5 px of a 16 px icon: on GNOME the triangle and the exclamation mark are close to each other, and idle and running differ only by that corner.</dd>
+      </dl>
+      <div data-icons="a"></div>
+    </section>
+
+    <section class="opt" id="icon-b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>The head itself is the state</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">An outlined head is an idle mule, a filled one is carrying. Needs you is the filled head with a round dot in the corner, the one mark kept for "look here". Unreachable is the outlined head struck through.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>Idle against running is the whole icon, empty against full, the largest change of shape a 16 px drawing can make. The dot is big, round and used for one thing only. The outline matches the dashboard's own icons.</dd>
+        <dt>Cost</dt><dd>Two drawings of the head to keep sharp at 16 px. Someone who has never seen the outline may not know the filled head means "busy" until the first job; the menu's first row says it in words.</dd>
+      </dl>
+      <div data-icons="b"></div>
+    </section>
+
+    <section class="opt" id="icon-c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>B, with a count beside it</h3><span class="bx-tag">Not on every tray</span></div>
+      <p class="opt-idea">B's four drawings, and next to the icon the number of running jobs, or "!1" for what needs the owner. The bar answers "how many" with no click.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The one fact the icon cannot say, said. On macOS a status item's title is made for this.</dd>
+        <dt>Cost</dt><dd>Wider, and it moves its neighbours each time the number of digits changes. On Linux a label beside a tray icon is an extension only some trays draw (Ubuntu's and GNOME's AppIndicator do, KDE Plasma's does not), so the icon must work alone anyway, and the count becomes a per-desktop extra.</dd>
+      </dl>
+      <div data-icons="c"></div>
+    </section>
+
+    <div class="verdict">
+      <h3>Fable's pick: B <span class="pick">Fable's pick</span></h3>
+      <p><b>B, because empty against full is the one difference that survives 16 px, one colour and a glance from the side of the eye.</b> A's marks are honest but small. C's count is welcome where the desktop gives it for free.</p>
+      <ul>
+        <li><b>Worth taking from C whichever is picked:</b> the count as a setting on macOS only, off by default, where it costs one line.</li>
+        <li><b>Worth taking from A:</b> its exclamation mark could replace B's dot if the owner finds the dot too quiet.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part" id="changing">
+    <h2>2. The icon changing</h2>
+    <p>Drawn with icon B. The tray asks the node for the queue while it runs: every 5 seconds while anything is running or waiting, every 30 when idle, and at once when the menu is opened. So the icon is never more than 5 seconds behind a job that starts, fails or ends. (A stream from the node that pushes changes, in place of asking, is M31.2's part.)</p>
+    <p><b class="t1">Motion.</b> The icon does not spin, pulse or blink, in any state: a running job is a steady filled head. A change of state is one swap, with a cross-fade of 180 ms where the desktop can draw one (macOS) and at once elsewhere or with reduced motion. No sound, and no notification unless M31.5's are turned on.</p>
+    <div data-seq></div>
+  </section>
+
+  <section class="part" id="menu">
+    <h2>3. At a glance, on a click</h2>
+    <p>Five cases, the same in each option: what runs and how far it is, how many wait, the last results from this dev machine, the nodes and the route. A menu from the macOS menu bar (AppKit) or from a Linux tray (StatusNotifierItem) is a list the desktop draws: rows of plain text, each with a small icon, some greyed, separators, and submenus. No second column, no bars, no buttons side by side. A and B keep inside that; C is a window of mulebox's own, and says where that works. Greyed rows are facts, the others can be clicked: a job's row opens its page on the dashboard.</p>
+
+    <section class="opt" id="menu-a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>One flat native menu</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">Everything in one list, always in the same order: the state in words, what needs the owner, what runs (with its time of its usual time) and waits, this dev machine's last results, the nodes and the route, then the four actions and when it was last updated. Open, read, close.</p>
+      <dl class="facts">
+        <dt>Works on</dt><dd>macOS, Ubuntu's GNOME, GNOME with the extension, KDE Plasma, Xfce, Cinnamon: every desktop with a tray, identically, opening under the icon where the desktop puts it.</dd>
+        <dt>Good</dt><dd>One click shows all of it. The rows keep their places, so the eye learns where the route or the last result is. It looks like the desktop, in its font, theme and size, and works with the keyboard and a screen reader for free.</dd>
+        <dt>Cost</dt><dd>Text only: "4m of about 9m" in place of a bar. The longest of the three, up to 18 rows when busy; each list is capped (3 that need you, 3 running, 3 results, 4 nodes) with "and 2 more" opening the dashboard. A menu cannot refresh while it is open on Linux trays, so its facts are those of the click.</dd>
+      </dl>
+      <div data-menus="a"></div>
+    </section>
+
+    <section class="opt" id="menu-b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>A short menu, the facts one level down</h3></div>
+      <p class="opt-idea">The top level is counts and actions only: needs you, running, waiting, this dev machine, nodes and route, each opening a submenu with its rows. Each case below is drawn with the submenu that matters there held open.</p>
+      <dl class="facts">
+        <dt>Works on</dt><dd>The same desktops as A.</dd>
+        <dt>Good</dt><dd>Short and calm, nearly the same height in every case. Scales to many nodes and long queues with no cap.</dd>
+        <dt>Cost</dt><dd>Not a glance: no fact without a second move of the pointer, and submenus are the fiddliest part of a tray menu on Linux (some trays open them on a click only). A failure's name is hidden behind "Needs you (3)".</dd>
+      </dl>
+      <div data-menus="b"></div>
+    </section>
+
+    <section class="opt" id="menu-c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>A small window of its own</h3><span class="bx-tag">Needs more than a native menu</span></div>
+      <p class="opt-idea">A click opens a small window under the icon with what the dashboard's cards have: a progress bar and the time left for each running job, the waiting count, the last results, the nodes, and buttons in a row. It stays current while open.</p>
+      <dl class="facts">
+        <dt>Works on</dt><dd><b>macOS:</b> well, as a popover anchored to the icon. <b>KDE Plasma, Xfce, Cinnamon on X11:</b> as a borderless window placed near the click, which the tray reports. <b>Anything on Wayland</b> (GNOME, Plasma 6, Hyprland, Sway): a program may not place its own window, so it opens wherever the desktop decides, often mid-screen. <b>GNOME with the extension:</b> a click opens the menu whatever the program wants, so the window would hang off a menu row.</dd>
+        <dt>Good</dt><dd>The richest: progress at a glance, live while open, and it looks like mulebox.</dd>
+        <dt>Cost</dt><dd>A drawing toolkit shipped with the tray on Linux (GTK or Qt, tens of megabytes, and the look of one desktop at most), a popover and its drawing code on macOS, and its own keyboard and screen-reader work. It is a second small dashboard to keep in step with the first, against M31's "the thinnest piece that shows it", and it still needs menu A beside it for the desktops where it cannot be placed.</dd>
+      </dl>
+      <div data-menus="c"></div>
+    </section>
+
+    <div class="verdict">
+      <h3>Fable's pick: A <span class="pick">Fable's pick</span></h3>
+      <p><b>A, because it is the only one that gives the same glance, one click, under the icon, on every desktop the owner may use.</b> C is better to look at on macOS and worse or absent on most of Linux, so it would be built twice and A built anyway. B is tidy and hides what the click was for.</p>
+      <ul>
+        <li><b>Worth taking from C, later and on macOS only:</b> a thin progress bar inside a running job's row. AppKit lets one menu row hold a small drawing, so the menu stays a menu; Linux keeps the words.</li>
+        <li><b>Worth taking from B:</b> a submenu for the two things that need a choice, "Pause a node" and "Hide the icon", so the list itself stays flat.</li>
+        <li><b>What A needs from the node:</b> a running job's usual time and progress are in <code>mulebox status &lt;job&gt;</code> today, not in the queue's rows; the bar asks for each running job, or the queue's rows gain them.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part" id="hide">
+    <h2>4. Show and hide</h2>
+    <p>The icon is off until asked for: <code>mulebox tray install</code> on the dev machine puts it in the bar and starts it at login (a LaunchAgent on macOS, a systemd user service on Linux). From then on it is hidden and brought back in two places, the same on macOS and Linux. One design, not options.</p>
+    <dl class="facts">
+      <dt>Hide</dt><dd>The last row of the icon's own menu, "Hide the icon", with two choices: <b>until I log in again</b> (the tray stops now and starts with the next login) and <b>for good</b> (it stops and is no longer started at login). The row under them says how to get it back, so it is read before it is needed. Or <code>mulebox tray hide</code>.</dd>
+      <dt>Show</dt><dd><code>mulebox tray show</code> from any terminal: it starts the tray and turns start at login on again. This is the one way back once the icon is gone, so <code>mulebox tray hide</code> prints it, <code>mulebox tray status</code> says who hid it and when, and <code>mulebox doctor</code> mentions a hidden tray in one line.</dd>
+      <dt>Start at login</dt><dd>A row in the same submenu, on or off, for an owner who wants the icon only when they start it.</dd>
+      <dt>The desktop's own ways</dt><dd>Still work and are not mulebox's: dragging the icon out of the macOS menu bar with Command held, KDE's "always hidden" for a tray entry, removing the module from Waybar's config. <code>mulebox tray status</code> cannot see these, and says so: "running; if you do not see the icon, your desktop may be hiding it".</dd>
+      <dt>Hidden is not stopped work</dt><dd>Hiding changes nothing on the node. No job, pause or setting depends on the icon.</dd>
+    </dl>
+    <div data-hide></div>
+  </section>
+
+  <section class="part" id="linux">
+    <h2>5. Linux, desktop by desktop</h2>
+    <p>Linux has no one tray. Most desktops agree on one way for a program to offer an icon with a menu (StatusNotifierItem, the "AppIndicator" way), and <code>mulebox-tray</code> speaks only that: one small program, no code per desktop. Waybar gets text from the CLI, with no tray program at all. What the owner would get:</p>
+    <div class="bx-table" role="table" aria-label="Linux desktops">
+      <div class="bx-env heads" role="row"><div>Desktop</div><div>What shows</div><div>A click opens</div><div>To install</div><div>With no tray</div></div>
+      <div class="bx-env" role="row"><div>Ubuntu's GNOME</div><div data-h="What shows">The icon in the top bar, 16 px, coloured by the desktop.</div><div data-h="A click opens">The menu, on a left or a right click.</div><div data-h="To install">Nothing: Ubuntu ships the AppIndicator extension turned on.</div><div data-h="With no tray">Does not arise unless the owner turned the extension off; then as plain GNOME.</div></div>
+      <div class="bx-env" role="row"><div>Plain GNOME (Fedora, Debian, Arch)</div><div data-h="What shows">Nothing at first: GNOME itself has no tray.</div><div data-h="A click opens">The menu, once the extension is on.</div><div data-h="To install">The owner turns on the extension "AppIndicator and KStatusNotifierItem Support". mulebox never installs a Shell extension, and ships none of its own.</div><div data-h="With no tray"><code>mulebox tray install</code> and <code>doctor</code> name the extension. The tray waits, using nothing, and the icon appears the moment the extension is on.</div></div>
+      <div class="bx-env" role="row"><div>KDE Plasma</div><div data-h="What shows">The icon in the system tray, 22 px. Plasma may fold a quiet icon behind its arrow; the owner sets it to "always shown" once. <span class="bx-unsure">Unsure: Plasma's default for a new icon</span></div><div data-h="A click opens">The menu on a left click, as the tray says it is a menu. <span class="bx-unsure">Unsure on Plasma 5</span></div><div data-h="To install">Nothing.</div><div data-h="With no tray">Does not arise.</div></div>
+      <div class="bx-env" role="row"><div>Xfce</div><div data-h="What shows">The icon in the panel's Status Tray plugin.</div><div data-h="A click opens">The menu.</div><div data-h="To install">Nothing on Xfce 4.16 or later. <span class="bx-unsure">Unsure: older Xfce needs its indicator plugin</span></div><div data-h="With no tray">If the plugin was removed from the panel: as plain GNOME, <code>doctor</code> naming the plugin.</div></div>
+      <div class="bx-env" role="row"><div>Cinnamon</div><div data-h="What shows">The icon in the panel's tray applet.</div><div data-h="A click opens">The menu. <span class="bx-unsure">Unsure: a left click may do nothing, the right click opens it</span></div><div data-h="To install">Nothing.</div><div data-h="With no tray">Does not arise.</div></div>
+      <div class="bx-env" role="row"><div>Waybar (Omarchy, Hyprland, Sway)</div><div data-h="What shows">A text module (part 6): marks and counts, a tooltip on hover. The icon too, if Waybar's own tray module is in the config. <span class="bx-unsure">Unsure: whether Omarchy turns it on</span></div><div data-h="A click opens">The module: the dashboard, or the latest failure while one waits; the glance is the tooltip. The icon in Waybar's tray: the menu.</div><div data-h="To install">Five lines in Waybar's config, from the docs. No tray program is needed for the module.</div><div data-h="With no tray">Waybar is the bar; the module needs no tray.</div></div>
+      <div class="bx-env" role="row"><div>No tray at all</div><div data-h="What shows">Nothing. A bare window manager, or a bar with no tray.</div><div data-h="A click opens">Nothing to click.</div><div data-h="To install">A bar with a tray, or the text module in any bar that can run a command (<code>mulebox status --bar --follow</code>).</div><div data-h="With no tray"><code>mulebox tray status</code> says "this desktop has no tray". The tray program does not fail or restart in a loop: it waits for a tray to appear. <code>mulebox status --bar</code> prints the same facts in a terminal.</div></div>
+    </div>
+    <p>The same on all of them: the four drawings, the rows of the menu, and <code>mulebox tray show</code> and <code>hide</code>. What differs is only where the desktop puts the icon and which click opens the menu, and neither is mulebox's to choose. Every "unsure" above is to be checked on the real desktop in M31.3, whose done-when names Ubuntu's GNOME, KDE and Fedora's GNOME.</p>
+  </section>
+
+  <section class="part" id="waybar">
+    <h2>6. The Waybar module</h2>
+    <p>For Waybar there is no icon and no menu: a module is one short text, a tooltip and a class the owner's own stylesheet colours. <code>mulebox status --bar --waybar --follow</code> prints one line of JSON each time something changes. The tooltip and the classes are the same in all three options; only the text differs. A left click opens the dashboard, or the latest failure while one waits; a right click refreshes. To hide it, the owner takes the module out of Waybar's config.</p>
+
+    <section class="opt" id="way-a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>Marks and counts</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">A ring when idle, a filled circle with the running count and "+3" for those waiting, "!" with what needs the owner first, a cross with the time of the last answer when unreachable. Away from home adds two arrows.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The narrowest, and its width hardly moves. The same empty and full as icon B. The state is also in <code>alt</code>, so an owner swaps each mark for a glyph of their own with Waybar's <code>format-icons</code>.</dd>
+        <dt>Cost</dt><dd>Marks have to be learnt once; the tooltip says them in words.</dd>
+      </dl>
+      <div data-waybar="a"></div>
+    </section>
+
+    <section class="opt" id="way-b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>Short words</h3></div>
+      <p class="opt-idea">The same facts as words: "2 run, 3 wait", "1 failed", "no answer since 14:02".</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>Nothing to learn.</dd>
+        <dt>Cost</dt><dd>Two to three times as wide as A, and the width jumps between states, pushing the modules beside it.</dd>
+      </dl>
+      <div data-waybar="b"></div>
+    </section>
+
+    <section class="opt" id="way-c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>The most pressing job, by name</h3></div>
+      <p class="opt-idea">One job named in the bar: the failure when there is one, else the job running longest, with how many more.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The answer to "which one?" with no hover.</dd>
+        <dt>Cost</dt><dd>The widest, cut off on a small screen, and a project's name sits in the bar for anyone looking over a shoulder or at a shared screen.</dd>
+      </dl>
+      <div data-waybar="c"></div>
+    </section>
+
+    <h3 class="bx-sub">The tooltip, in every option</h3>
+    <div class="bx-tip" data-tips></div>
+    <h3 class="bx-sub">What the command prints, and the module in Waybar's config</h3>
+    <pre class="bx-code">{"text": "● 2 +3", "alt": "running", "class": ["running"], "tooltip": "mulebox: 2 running, 3 waiting\n\nrunning  example-app check  4m of about 9m  build-1\n..."}
+
+"custom/mulebox": {
+  "exec": "mulebox status --bar --waybar --follow",
+  "return-type": "json",
+  "on-click": "mulebox status --bar --open",
+  "on-click-right": "mulebox status --bar --refresh"
+}</pre>
+
+    <div class="verdict">
+      <h3>Fable's pick: A <span class="pick">Fable's pick</span></h3>
+      <p><b>A, because a bar module should hold its place and say its state by shape, and A is the same empty and full as the icon.</b> B is the fallback for an owner who wants words: one flag, <code>--words</code>, since the JSON under both is the same.</p>
+    </div>
+  </section>
+
+  <section class="part" id="ask">
+    <h2>For the owner to decide</h2>
+    <p>Beside the three picks, five points the mockups assume and only the owner can settle.</p>
+    <dl class="facts">
+      <dt>What "pause" pauses</dt><dd>M31 says "pause or resume" and no more. Drawn here: <b>a node</b> (it takes no new jobs until resumed, as on the dashboard's Machines box), picked from a short submenu. The other readings are a project, or one job. A node is the one a person at the bar most likely means ("leave my machine alone for a while") and needs no list of projects in a menu.</dd>
+      <dt>Unreachable over needs you</dt><dd>Drawn here: when the node does not answer, the icon says so even if a failure was waiting, as an old failure may have been dealt with from elsewhere. The other way round keeps the dot until the failure is opened.</dd>
+      <dt>What clears a failure</dt><dd>Drawn here: opening the menu marks the failures it lists as seen, kept on this dev machine only. Stricter would be: only opening that failure's page.</dd>
+      <dt>Whose jobs fill the icon</dt><dd>Drawn here: the filled head means anything is running or waiting on the nodes, whoever sent it (another dev machine, a GitHub run), since the bar is "the queue's state". The dot is only for this dev machine's failures, and for asks and pauses.</dd>
+      <dt>Away from home</dt><dd>From away the node shows a dev machine only its own projects and no dashboard address, and pausing is not open to it. The menu says each of these in its row. "Until 21:30" needs the gateway to tell a paired dev machine when away mode ends, which it does not yet.</dd>
+    </dl>
+  </section>
+
+  <p class="foot">Names are examples (build-1, mac-1, alice, example-app, example-api). The icon is mark E, Mule head, of web/src/lib/logos.ts. Row icons are Lucide's outlines; a real menu takes them as template images. The design note is in docs/design.md, mulebox in the desktop's bar.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script src="bar.js"></script>
+</body>
+</html>

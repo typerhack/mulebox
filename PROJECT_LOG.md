@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.3 - 2026-12-24 - patch
+- Design and mockups for mulebox in the desktop's bar, on macOS and Linux, and the owner's picks (M31.1)
+
 ## 1.184.2 - 2026-12-24 - patch
 - Smart CI gets its answer for a run that waited through an upgrade: the new worker took its container over and never told it that it may ask, so the whole suite ran again (17 runs since 2026-12-20)
 - The node keeps, out of the job's reach, which container was not answered yet: a job already let in still cannot ask in another's name

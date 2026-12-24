@@ -2932,3 +2932,10 @@ Design: design.md, One full gate per change set.
       (the password, an agent's ask, light jobs, mirrors, where jobs go, remote access, start times,
       what a machine offers), the README, the guides and the website's tour with them.
       Done 2026-12-24 (1.182.2): the site published and opened, its 40 pictures loaded.
+
+## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
+- [x] M31.1 Design note and mockups to pick from: the icon's states, the menu, what is left out, the
+      JSON's schema and versions. Done 2026-12-24 (1.184.3): design.md, mulebox in the desktop's bar;
+      design-system/m31/bar.html, with the owner's added wishes (show and hide on both systems, Linux
+      desktop by desktop, the glance on a click). Asked of Fable and Astra, who both said a native
+      menu. Picked the same day (the owner): Fable's, icon B, menu A, Waybar A.
