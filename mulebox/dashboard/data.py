@@ -22,7 +22,7 @@ from mulebox.common.slices_feature import reach_fields as boost_reach
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, far_nodes, files, fresh_day,
                                  job_places, line, line_rules, node_hold, node_settings, order_asks, progress, queue,
-                                 quick_lane, quick_place, setting_asks,
+                                 light_place, light_state, light_words, quick_lane, quick_place, setting_asks,
                                  stats, stats_api, steps, storage, upgrade_usual, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.staging import Staging
@@ -88,6 +88,8 @@ class DashboardData:
             busy = {job["job_id"]: holder for job, _ in rows
                     if (holder := running_ahead(conn, job).get("branch_busy"))}
             beside = quick_lane.placed(conn)  # the jobs in a quick place (M16.11)
+            light = light_words.for_rows(conn, [job for job, _ in rows])  # light jobs (M16.18)
+            in_light = light_state.placed(conn)
             agents = {job["job_id"]: name for job, _ in rows
                       if (name := node_hold.agent(conn, job))}  # holds an agent asked for
             # When each waiting row starts, and what would bring it forward (M16.13).
@@ -106,7 +108,9 @@ class DashboardData:
                  # 0 is a usual length too: a run of under a second (M33.1)
                  **({"usual_s": typical[job["job_id"]]}
                     if typical.get(job["job_id"]) is not None else {}),
-                 **({"place": quick_place.PLACE} if job["job_id"] in beside else {}),
+                 **({"place": quick_place.PLACE} if job["job_id"] in beside else
+                    {"place": light_place.PLACE} if job["job_id"] in in_light else {}),
+                 **({"light": light[job["job_id"]]} if job["job_id"] in light else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
                  # An upgrade's steps so far, drawn on its card (M32.3, upgrade-row-mockup A).
                  **({"upgrade_steps": stages[job["job_id"]],
@@ -160,7 +164,8 @@ class DashboardData:
             found = workers.listing(conn)
             # Who runs in a quick place holds no slot, whatever the order is now (M16.11).
             panel = machines.snapshot(found, active, now, self.local_name,
-                                      quick_lane.places(conn), line_rules.read(conn).place())
+                                      quick_lane.places(conn), line_rules.read(conn).place(),
+                                      light_state.places(conn), light_state.choices(conn)["nodes"])
             panel["notices"] = notices.notices(get_version(), found, clients.recent(conn, now), now,
                                                far_nodes.allowed(conn))
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)
@@ -303,7 +308,7 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
     counts its age up between reports; both null when not reported. `cpu_waiting_pct` is how much
     its tasks waited for a core (common/boost_use.py), null from a worker that does not read it;
     `boost_reach` and `boost_outside` how far a boost reaches (common/slices_feature.py).
-    `unseen` names the work Docker did for it that its cores leave out (common/usage.py), null
+    `peak_memory` is the most it held so far, for a light job's card. `unseen` names the work Docker did for it that its cores leave out (common/usage.py), null
     when nobody watched."""
     report = job.get("activity") or {}
     cpu, waiting = report.get("job_cpu_pct"), number(report.get("cpu_waiting_pct"))
@@ -316,6 +321,7 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
             "cpu_pct": cpu if isinstance(cpu, (int, float)) else None,
             "cpu_waiting_pct": waiting, **boost_reach(report),
             "unseen": (job.get("usage") or {}).get("unseen"),
+            "peak_memory": (job.get("usage") or {}).get("peak_memory"),
             "last_line": line if isinstance(line, str) and line.strip() else None,
             "output_at": output_at,
             "download": clean_download(report.get("download")), "progress": moved}

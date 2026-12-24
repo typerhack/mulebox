@@ -24,8 +24,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import (estimate_room, estimate_where, far_nodes, health, holds, line,
-                                 picks, placement, project_pause, quick_lane,
+from mulebox.coordinator import (beside, estimate_light, estimate_room, estimate_where, far_nodes, health, holds, line,
+                                 picks, placement, project_pause,
                                  run_limits, sizes, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.queue import HOLD_KIND
@@ -232,7 +232,7 @@ def read_nodes(conn: sqlite3.Connection, now: float, cluster_slots: int) -> list
     free; a running job's slot is free at its start plus its usual length; a hold takes its
     slots, or the node for 0, with no known end; an upgrade installing takes the node."""
     active = st.select_jobs(conn, f"{_ACTIVE} AND worker IS NOT NULL")
-    placed = quick_lane.placed(conn)  # a job in a quick place holds no slot, but its boost counts
+    placed = beside.placed(conn)  # a job beside the slots holds none, but its boost counts
     known = usual.lengths(conn, active)
     far = far_nodes.allowed(conn)
     nodes = []
@@ -314,6 +314,18 @@ def estimates(conn: sqlite3.Connection, order: line.Line, now: float, cluster_sl
     rows = with_picks(conn, [run_limits.attach(conn, row) for row in order.rows])
     lengths = lengths_of(conn, rows)
     guesses = play(nodes, rows, lengths, now, on_hold, paused)
+    # A light job that starts beside the slots before a slot is its takes none (light_place.py).
+    light = {job_id: found for job_id, found in estimate_light.starts(
+        conn, [r for r in rows if not _stopped(r, on_hold, paused)], nodes, lengths, now).items()
+        if guesses[job_id].start is None or (found[0] is not None
+                                             and found[0] <= guesses[job_id].start)}
+    if light:
+        guesses = play(nodes, [r for r in rows if r["job_id"] not in light], lengths, now,
+                       on_hold, paused)
+    for job_id, (start, after) in light.items():
+        length = lengths.get(job_id)
+        guesses[job_id] = Guess(start, None if start is None or length is None else start + length,
+                                [after] if start is None and after else [])
     out = {}
     for row in rows:
         guess = guesses.get(row["job_id"])

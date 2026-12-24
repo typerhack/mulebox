@@ -18,6 +18,8 @@
 //          the reason for its place, one moved by hand.
 //   quick: Quick jobs first on (dev/quick.ts): build-1 full with a job in its quick place, two
 //          rows in the quick lane, a long one passed once, and two that say why they are not quick.
+//   light: two jobs in build-1's slots, a quick and a light job beside them, and waiting rows
+//          named light (M16.18, dev/light.ts, which also has the Settings' Light jobs).
 //   starts: when each waiting job starts, as in the start mockup's option A (dev/starts.ts).
 //   looks: a running job in each verdict of "A job that looks stuck" (dev/looks.ts).
 //   ends: jobs end every 4 s, passed, failed, cancelled and two at once, each replaced by a new
@@ -54,6 +56,7 @@ import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";
 import { kindsScene } from "./kinds.ts";
 import { skippedScene } from "./skipped.ts";
+import { lightScene } from "./light.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
 import { quietScene } from "./quiet.ts";
@@ -168,7 +171,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide() : name === "where" ? whereScene()
-    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
+    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "light" ? lightScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
     : name === "quiet" ? quietScene() : name === "relay" ? relayScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()

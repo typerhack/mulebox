@@ -527,6 +527,16 @@ job again in a loop; tell the user, and send it again once `doctor` says the nod
 internet. When only Docker Hub is out of reach, propose a mirror (1i). No line means nothing is
 wrong, or nothing is known yet.
 
+## 1k. Light jobs
+
+`mulebox light` (`--json`) shows each node's light place (on or off), the jobs named light with
+what their past runs say, and the jobs that would fit. A named job runs beside the node's slots
+when each of its last 5 passed runs, measured whole, averaged under one core; otherwise it takes a
+slot as before, and `status` and `queue` say why (`light`: `light`, `code`, `text`). `mulebox light
+on|off <node>` and `add|remove <job>` (`--project`, and `--workflow` for a GitHub job) change it.
+An agent proposes a job and changes the list only on the user's word; every change is kept with
+who made it.
+
 ## 2. Setting up a project (`.mulebox.yml`)
 
 Do this once per repository, on a branch, following the project's own rules for commits

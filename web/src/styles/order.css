@@ -92,5 +92,4 @@
   @container (max-width: 32rem) { .start-choice > :last-child:not(div) { grid-column: 2; justify-self: start; } }
 
   /* The quick place: one more place on a machine, drawn narrower than a slot. */
-  .slot-quick { width: var(--spacing-meter); margin-left: var(--space-1); }
 }

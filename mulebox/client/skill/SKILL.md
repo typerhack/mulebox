@@ -87,7 +87,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 54. Keep it current, in every session, before
+This skill was written for contract schema 55. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -116,6 +116,12 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   node's). Change it when the user asks, or once they agreed, and tell the user what you
   changed. Mirrors are kept on the node, never in `.mulebox.yml`. A job's log says which source
   served each image.
+
+- **Light jobs:** a job that holds a slot for minutes and hardly uses the node can run beside its
+  slots. `mulebox light` lists the jobs named light and those that would fit. When the user's jobs
+  wait behind one that would fit, propose it; run `mulebox light add <job>` (`--workflow <name>`
+  for a GitHub job) or `mulebox light on <node>` only once they agreed. `status` says why a named
+  job took a slot after all; that is no failure.
 
 - **A job that narrows another** (the contract says `only the tests a change touches`): while
   you code, run it (`mulebox check related`) instead of the full job after each change. It picks

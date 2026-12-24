@@ -99,7 +99,7 @@ def test_enum_values_match_contract():
     assert {t.value for t in MessageType} == {
         "job_ok", "job_control", "upgrade", "hold", "project_pause", "project_pause_ok", "stats", "stats_ok", "history", "history_ok", "group", "group_ok",
         "node_settings", "node_settings_ok", "passed", "passed_ok", "gate", "gate_ok",
-        "gh_queue", "gh_queue_ok", "retire", "retire_ok", "mirrors", "mirrors_ok",
+        "gh_queue", "gh_queue_ok", "retire", "retire_ok", "mirrors", "mirrors_ok", "light", "light_ok",
         "placement", "placement_ok", "node_pick", "node_pick_ok",
         "upgrade_ok",
         "queue_rules", "queue_rules_ok",

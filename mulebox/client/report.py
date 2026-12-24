@@ -120,7 +120,9 @@ def place_lines(body: dict[str, Any]) -> list[str]:
     """Why a waiting job is where it is in line, while an order rule is on (coordinator/line.py);
     nothing when arrival alone placed it."""
     reason = body.get("place_reason")
-    return [f"place: {reason}"] if body.get("state") == "queued" and reason else []
+    said = [f"place: {reason}"] if body.get("state") == "queued" and reason else []
+    light = body.get("light")  # a job the owner named light (coordinator/light_words.py)
+    return said + ([str(light["text"])] if isinstance(light, dict) and light.get("text") else [])
 
 
 def clock_lines(body: dict[str, Any], now: float) -> list[str]:

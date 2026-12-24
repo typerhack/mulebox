@@ -97,14 +97,23 @@ machine names were the others, the strip rejected):
   (half a lane, a phone) folds each row: both figures under the name, usual first, the arrows
   and three dots at the right, or on a line of their own when there is no room. The lane's note
   sums the line: "5 waiting for it, usually about 14m in all; 1 not known".
-- The quick place (design.md, Order modes and the quick lane; Fable's pick of
-  [design-system/m33/order.html](design-system/m33/order.html)): on a machine, one box half a
-  slot wide after its slot boxes, empty when free and filled while a job runs in it, there only
-  while the order of the line has a quick place; the words beside add "quick place busy" only
-  while it is, the boxes' name and tooltip always say it. Its job is one slim row above the
-  lane's cards (`rabbit`, "in the quick place, beside 4 full slots", its time, the three dots),
-  not a card, as it is gone in seconds; the lane's note counts it apart ("4 running, 1 in the
-  quick place").
+- Slots and places (the owner's picks of [design-system/m16/light-place.html](design-system/m16/light-place.html),
+  2026-12-22; M16.11, M16.18): one set of 18px boxes, each with its icon: `cpu` for a slot, `rabbit`
+  for the quick place, `feather` for the light place. Outlined when free, filled in ink when busy,
+  hatched while held; a place's box is there only while the place is on. The words beside say
+  "quick place busy", "light place busy" or "both places busy" only while so; the boxes' name and
+  tooltip always say each (`web/src/features/machines/parts.tsx`, `web/src/styles/light.css`).
+- What runs beside a machine's slots is on one dashed shelf under its cards, "Beside the slots,
+  These take no slot.": the quick job as a slim row (`rabbit`, its time, the three dots), as it is
+  gone in seconds; the light job as a short card with its Output row, then `feather` "Light", its
+  cores and the most memory it held. The lane's note counts them apart ("2 running, 2 beside the
+  slots"). A job named light says why it waits or took a slot in one line led by the `feather`
+  (`eye-off` when Docker worked out of sight), what matters in bold: "Named light, waits for a
+  slot:" (`Shelf.tsx`, `LightLine.tsx`).
+- The Light jobs category of the Settings window, `feather`: each node's switch on top, then "Jobs
+  you named" with what their last runs say, then "Would fit" with how long each held a slot, then
+  the changes with their makers. "Run as a light job" in a job's three dots opens it at that job.
+  Every switch waits for Save (`web/src/features/light/`).
 - A line of more than 6 shows its first 5 and "Show all waiting (N)", which opens the rest in
   place ("Show the first 5" closes it). Rows keep their real positions either way, and the
   lane's note counts them all.

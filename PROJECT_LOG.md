@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.177.0 - 2026-12-24 - minor
+- Light jobs (M16.18): a job or GitHub run the owner names, whose last 5 passed runs each averaged under one core, runs in a light place beside a node's slots, so it no longer holds one while heavy jobs wait. Off until turned on per node; a named job that is not light takes a slot and says why; one that turns heavy goes on and counts as a slot
+- `mulebox light` (`on`, `off`, `add`, `remove`, `--json`; contract 55, the skill) and a Light jobs category in the dashboard's Settings, which also lists the jobs that would fit
+- Dashboard, the owner's picks: a "Beside the slots" shelf under a machine's cards for the quick and the light job, and its slots and places as one set of icon boxes
+- A GitHub run of a declared size counts the memory of kept failed jobs, as an agent job does
+
 ## 1.176.0 - 2026-12-24 - minor
 - A job or GitHub run for which Docker builds images, or starts a container nothing ties to it, says so: its cores and memory leave that work out, so a build on every core read as a job that sleeps. The card says "Not fully measured", "0.2 or more" and what was seen; the job's page, `mulebox status` and `mulebox usage` say it too. The first part of M16.18, as only a wholly measured job can be judged light
 - Roadmap: M16.18's rule after the node's real history (the owner, 2026-12-24): light by the average of a run, not its busiest 10 s, and GitHub runs the owner names count too

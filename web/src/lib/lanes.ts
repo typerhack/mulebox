@@ -14,7 +14,7 @@ export interface Lane {
   name: string;
   machine: Machine | null;
   running: Job[];
-  beside: Job[];   // in its quick place, beside the slots: no slot and no card (M16.11)
+  beside: Job[];   // in its quick or light place, beside the slots: on the shelf (Shelf.tsx)
   waiting: Job[];
 }
 
@@ -41,7 +41,7 @@ export function groupLanes(snapshot: QueueSnapshot | null, machines: MachinesPan
   const kept = new Set(keep.map((name) => get(name).name));
   for (const job of snapshot?.running ?? []) {
     const lane = get(job.worker ?? "?");
-    (job.place === "quick" ? lane.beside : lane.running).push(job);
+    (job.place ? lane.beside : lane.running).push(job);
   }
   for (const job of snapshot?.queued ?? []) {
     const places = job.pinned_worker ? [job.pinned_worker] : job.can_run_on;

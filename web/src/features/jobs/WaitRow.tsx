@@ -22,6 +22,7 @@ import { Branch, Elapsed, JobName, Marks, QuestionMark, Source } from "./JobBits
 import { DragHandle, useDrag } from "./DragOrder";
 import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
+import { LightLine } from "./LightLine";
 import { KindMark } from "./KindBits";
 import { SendLine } from "./SendLine";
 import { StartCell, StartReasons } from "./StartBits";
@@ -116,7 +117,8 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <WhereLine job={job} className="basis-full" />
         <SendLine job={job} />
         <StartReasons job={job} />
-        <Place job={job} />
+        <LightLine job={job} />
+        {!job.light?.light && <Place job={job} />}
         <QuestionMark job={job} />
       </div>
       <div className="wait-side">

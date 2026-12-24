@@ -251,7 +251,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       measured, averaged under 1 core each, short bursts allowed; in place of the 1 GB limit, the
       node's really free memory must hold the most those runs held; and GitHub runs the owner names
       count too, by the same rule. Built 2026-12-24 (1.176.0), with tests: what Docker does out of a
-      job's sight, said on its card. Open: the place itself.
+      job's sight, said on its card. The place itself and its screens built 2026-12-24 (1.177.0), with
+      tests (design.md, The light place). Open: the done-when.
       In order: first, what a job runs unseen: its own containers count since 1.162.8; a `docker
       build` or a `docker run` that mounts nothing of its folder is still unseen, so its card says
       "Not fully measured" in place of a false figure, and it is never light. Then the past weeks'

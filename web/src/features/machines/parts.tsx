@@ -1,7 +1,7 @@
 // The pieces every view of a machine shares: its state, the host mark, the out-of-step mark,
-// its slots as boxes, its network, what it offers and its Pause button.
+// its slots and places as icon boxes, its network, what it offers and its Pause button.
 
-import { ArrowDown, ArrowUp, House, OctagonAlert, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, Cpu, Feather, House, OctagonAlert, Pause, Play, Rabbit, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { controlMachine, problemText, tokenStore } from "../../lib/api";
@@ -75,25 +75,34 @@ export function slotsText(m: Machine): string {
 }
 
 // The quick place, while the order of the line has one (docs/design.md, Order modes and the
-// quick lane): said in the row only while a job runs in it, always in the boxes' name.
-const placeText = (m: Machine) => (isLive(m) && m.quick_place ? `quick place ${m.quick_place}` : null);
+// quick lane), and the light place, while the owner has it on (The light place): said in the row
+// only while a job runs in one, always in the boxes' name.
+const PLACES: [("quick_place" | "light_place"), string, LucideIcon][] = [["quick_place", "quick place", Rabbit], ["light_place", "light place", Feather]];
 
+function Box({ Icon, state }: { Icon: LucideIcon; state: "free" | "busy" | "held" }) {
+  return <i data-place={state} className={cx("place-box", state, state === "held" && "slot-held")}><Icon aria-hidden /></i>;
+}
+
+// Each slot a chip and each place its own icon (docs/design-system/m16/light-place.html, part 3,
+// the owner's pick): outlined when free, filled when busy.
 export function Slots({ machine, words = true }: { machine: Machine; words?: boolean }) {
   // Held slots come first and are hatched in ink: told from a busy one (solid) and a free one
   // (empty) by shape, never by colour (design-system/holds/, option B's slot boxes).
-  const used = usedSlots(machine), place = placeText(machine), by = heldText(machine);
-  const busy = machine.quick_place === "busy";
-  const text = [slotsText(machine), busy && place].filter(Boolean).join(", ");
-  const name = [slotsText(machine), place].filter(Boolean).join(", ");
+  const used = usedSlots(machine), by = heldText(machine);
+  const places = isLive(machine) ? PLACES.filter(([key]) => machine[key]) : [];
+  const say = ([key, name]: (typeof PLACES)[number]) => `${name} ${machine[key]}`;
+  const busy = places.filter(([key]) => machine[key] === "busy"), free = places.filter(([key]) => machine[key] !== "busy");
+  const text = [slotsText(machine), ...(busy.length > 1 ? ["both places busy"] : busy.map(say))].join(", ");
+  const name = [slotsText(machine), ...places.map(say)].join(", ");
   const held = isLive(machine) ? Math.min(machine.held_slots ?? 0, used) : 0;
+  const tip = words ? free.map((place) => `The ${say(place)}`).join(". ") : name;
   return (
-    <span className="inline-flex items-center gap-2" title={[words ? (busy ? null : place && `The ${place}`) : name, by].filter(Boolean).join(". ") || undefined}>
-      <span role="img" aria-label={by ? `${name}. ${by}` : name} className="inline-flex gap-1">
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" title={[tip, by].filter(Boolean).join(". ") || undefined}>
+      <span role="img" aria-label={by ? `${name}. ${by}` : name} className="inline-flex max-w-full flex-wrap gap-1">
         {Array.from({ length: machine.slots }, (_, index) => (
-          <i key={index} className={cx("block size-slot rounded-hair border",
-                                       index < held ? "slot-held border-ink-1" : index < used ? "border-ink-1 bg-ink-1" : "border-ink-2")} />
+          <Box key={index} Icon={Cpu} state={index < held ? "held" : index < used ? "busy" : "free"} />
         ))}
-        {place && <i className={cx("slot-quick block h-slot rounded-hair border", busy ? "border-ink-1 bg-ink-1" : "border-ink-2")} />}
+        {places.map(([key, , Icon]) => <Box key={key} Icon={Icon} state={machine[key] === "busy" ? "busy" : "free"} />)}
       </span>
       {words && <span className="num">{text}</span>}
     </span>

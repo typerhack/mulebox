@@ -14,6 +14,7 @@ import { orderNote } from "../../lib/settingsWords";
 import { useStore } from "../../lib/store";
 import { agentsPickStore } from "../../state/agentsEdit";
 import { gateStore } from "../../state/gateEdits";
+import { lightStore } from "../../state/lightEdits";
 import { mirrorsStore } from "../../state/mirrorEdits";
 import { nodeEditsStore } from "../../state/nodeEdits";
 import { orderStore, resetRules } from "../../state/order";
@@ -22,7 +23,7 @@ import { discardAll, saveAll, unsavedWords, useSave } from "../../state/settings
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 
-const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox nodes order`, `mulebox gate` and `mulebox mirrors`.";
+const READ_ONLY = "This dashboard's controls are off, so settings can only be read here. Change them with `mulebox queue rules`, `mulebox machine config`, `mulebox nodes order`, `mulebox gate`, `mulebox light` and `mulebox mirrors`.";
 
 // Where a failure happened, in the foot's words.
 function failedName(key: string): string {
@@ -31,9 +32,9 @@ function failedName(key: string): string {
 }
 
 // Every edit held, as one string: a Reset asked for is taken back once any of them changes.
-const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, mirrorsStore.get().draft, placementStore.get().orders, placementStore.get().picks, agentsPickStore.get(),
+const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, lightStore.get().draft, mirrorsStore.get().draft, placementStore.get().orders, placementStore.get().picks, agentsPickStore.get(),
   Object.entries(nodeEditsStore.get()).map(([name, edit]) => [name, edit.draft])]);
-const EDIT_STORES = [orderStore, gateStore, mirrorsStore, placementStore, agentsPickStore, nodeEditsStore] as const;
+const EDIT_STORES = [orderStore, gateStore, lightStore, mirrorsStore, placementStore, agentsPickStore, nodeEditsStore] as const;
 
 interface Props { at: Place; unsaved: Set<string>; asking: boolean; onKeep: () => void; onClose: () => void }
 

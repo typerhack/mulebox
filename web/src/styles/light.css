@@ -1,0 +1,18 @@
+/* The light place (docs/design-system/m16/light-place.html, the owner's picks): the shelf for
+   what runs beside a machine's slots, the slots and places as one set of icon boxes, and the rows
+   of the Settings window's Light jobs. */
+@layer components {
+  .shelf { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3) var(--space-3);
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-m); }
+
+  .place-box { display: inline-grid; place-items: center; width: var(--spacing-place); height: var(--spacing-place);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-s); color: var(--text-2); }
+  .place-box > svg { width: var(--space-3); height: var(--space-3); }
+  .place-box.busy { border-color: var(--text-1); background: var(--text-1); color: var(--surface-1); }
+  .place-box.held { border-color: var(--text-1); color: var(--text-1); }
+
+  .light-rows > li { border-top: 1px solid var(--border); }
+  .light-rows > li:last-child { border-bottom: 1px solid var(--border); }
+  .light-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; }
+}

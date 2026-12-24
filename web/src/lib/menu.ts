@@ -3,7 +3,7 @@
 // (`mulebox pause|resume|first|up|down|last|boost|normal|cancel`, `mulebox machine pause|resume`),
 // and only the items that apply to the job as it is now are listed.
 
-import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Cloud, Copy, ExternalLink, Minus, Pause, Play, ScrollText,
+import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Cloud, Copy, ExternalLink, Feather, Minus, Pause, Play, ScrollText,
          Server, Snowflake, Undo2, X, Zap, type LucideIcon } from "lucide-react";
 
 import { cancelJob, controlJob, controlMachine, releaseHold, type JobAction } from "./api";
@@ -12,7 +12,9 @@ import { holdNode, holder } from "./hold";
 import { RUNNING, WAITING, jobHref, plural, safeUrl } from "./format";
 import { go } from "./router";
 import type { Job, MachinesPanel, QueueSnapshot } from "./types";
+import { keyOf, lightNameOf } from "./light";
 import { sayBoost } from "../state/boost";
+import { openSettings } from "../state/settings";
 import { copyText } from "../ui/Copy";
 import type { MenuGroups, MenuItem } from "../ui/Menu";
 
@@ -60,6 +62,13 @@ function moves(job: Job, total: number): MenuItem[] {
 }
 const inLine = (job: Job, total: number) => (WAITING.has(job.state) && job.position ? moves(job, total) : []);
 
+// A shortcut to the Settings window's Light jobs, opened at this job (M16.18).
+function lightItem(job: Job): MenuItem | null {
+  const name = lightNameOf(job);
+  return name && item("light", Feather, "Run as a light job", "Beside the slots, taking none; opens its settings",
+                      () => openSettings({ cat: "light", part: keyOf(name) }));
+}
+
 // A GitHub run's slot: it moves, or is boosted (it goes first), while it waits; once it runs, its
 // runner is frozen or boosted
 // (runners/runner_controls.py). Cancel asks GitHub, which owns the run (runners/cancel_run.py).
@@ -80,7 +89,7 @@ function runnerGroups(job: Job, total: number, open: MenuItem, now: number): Men
   const cancel = run && item("cancel", X, "Cancel on GitHub", "Asks GitHub to cancel the run; the slot frees",
                              () => cancelJob(job.job_id), { sure: "Yes, cancel the run" });
   const first = soon.boost ? [[boost, ...soon.items]] : soon.items.length ? [soon.items] : [];
-  return [...first, [hold], inLine(job, total), soon.boost ? [open, github] : [boost, open, github], [cancel]]
+  return [...first, [hold], inLine(job, total), soon.boost ? [lightItem(job), open, github] : [boost, lightItem(job), open, github], [cancel]]
     .map((group) => group.filter(Boolean) as MenuItem[]);
 }
 
@@ -126,8 +135,9 @@ export function jobGroups(job: Job, total: number, now = Date.now() / 1000): Men
     : item("boost", Zap, "Boost", running ? BOOST_RUNNING : soon.boost ?? "Goes first, then gets its machine to itself",
            boostIt(job));
   const first = soon.boost ? [[boost, ...soon.items]] : soon.items.length ? [soon.items] : [];
-  return [...first, [hold], inLine(job, total), soon.boost ? [open] : [boost, open],
-          [item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {})]];
+  return [...first, [hold], inLine(job, total), soon.boost ? [lightItem(job), open] : [boost, lightItem(job), open],
+          [item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {})]]
+    .map((group) => group.filter(Boolean) as MenuItem[]);
 }
 
 // Whether a job has anything to steer: the three dots show only then.

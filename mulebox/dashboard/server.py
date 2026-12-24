@@ -26,7 +26,7 @@ from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, cancel, controls, files_api, gate_api, keys, login,
-                               metrics_api, mirrors_api, node_settings, order_api, pages,
+                               light_api, metrics_api, mirrors_api, node_settings, order_api, pages,
                                pick_answer, placement_api, remote_api, retired_api, storage_api, streams,
                                usage_api)
 from mulebox.dashboard.canceller import Canceller
@@ -95,6 +95,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     asks_api.add_routes(app, editable=canceller is not None)
     gate_api.add_routes(app, editable=canceller is not None)
     mirrors_api.add_routes(app, editable=canceller is not None)
+    light_api.add_routes(app, editable=canceller is not None)
     placement_api.add_routes(app, editable=canceller is not None)
     remote_api.add_routes(app, editable=canceller is not None)
     app.on_response_prepare.append(_headers)

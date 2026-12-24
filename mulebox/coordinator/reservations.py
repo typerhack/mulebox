@@ -11,13 +11,14 @@ transaction; the time comes in as `now`.
 
 import re
 import sqlite3
+from collections.abc import Callable
 from typing import Any
 
 from mulebox.common import run_keys, systems
 from mulebox.common.config_reader import NAME_RE
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Outcome
-from mulebox.coordinator import (boosts, gate_job, groups, holds, line, project_pause, queue, quick_place,
+from mulebox.coordinator import (boosts, gate_job, groups, holds, light_place, line, project_pause, queue, quick_place,
                                  retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
@@ -111,9 +112,7 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return job
     worker = job["pinned_worker"]
     if gate_job.may_pass(conn, job):  # CI's question job: seconds, past the line (M34.4)
-        job = _start(conn, job, now)
-        quick_place.take(conn, job)
-        return job
+        return _beside(conn, job, now, lambda started: quick_place.take(conn, started))
     if upgrades.blocks(conn, worker, job, order) or job["project"] in project_pause.paused(conn, now):
         return job
     if job["project"] in retire_cleanup.busy(conn, worker, now):
@@ -124,16 +123,19 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
                             holds.held(conn, now) | set(project_pause.paused(conn, now)),
                             dev=bool(known and workers.is_dev(known))
                             or workers.dev_asked(conn, worker))
-    if queue.active_on(conn, worker) >= worker_slots(conn, worker, cluster_slots):
+    beside_ok = not (queue.held_slots(conn, worker) or queue.boosted_on(conn, worker)
+                     or workers.is_draining(conn, worker))
+    if beside_ok and (verdict := light_place.for_grant(conn, job, order, here)):
+        return _beside(conn, job, now, lambda started: light_place.take(conn, started, verdict))
+    slots, used = worker_slots(conn, worker, cluster_slots), queue.active_on(conn, worker)
+    if used > slots and light_place.left_on(conn, worker):
+        return job  # one over its slots since a light job turned heavy: no place either
+    if used >= slots:
         # Only the quick place, beside the full slots: never on a node with a hold, beside a
         # boosted job, or on one paused (quick_place.py).
-        if (queue.held_slots(conn, worker) or queue.boosted_on(conn, worker)
-                or workers.is_draining(conn, worker)
-                or not quick_place.for_grant(conn, job, order, here)):
+        if not beside_ok or not quick_place.for_grant(conn, job, order, here):
             return job
-        job = _start(conn, job, now)
-        quick_place.take(conn, job)
-        return job
+        return _beside(conn, job, now, lambda started: quick_place.take(conn, started))
     if queue.active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
         return job
     if boosts.blocks(conn, worker, job):  # the owner gave the node to boosted jobs (boosts.py)
@@ -144,6 +146,14 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
         return job  # sized jobs hold the node's cores or memory (sizes.py)
     quick_place.passing(conn, order, job, here)
     return _start(conn, job, now)
+
+
+def _beside(conn: sqlite3.Connection, job: dict[str, Any], now: float,
+            take: Callable[[dict[str, Any]], Any]) -> dict[str, Any]:
+    """The run starts beside the slots, in the place `take` records."""
+    job = _start(conn, job, now)
+    take(job)
+    return job
 
 
 def _start(conn: sqlite3.Connection, job: dict[str, Any], now: float) -> dict[str, Any]:

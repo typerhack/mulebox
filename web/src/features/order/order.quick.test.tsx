@@ -150,7 +150,7 @@ describe("the queue under the quick lane", () => {
   const machine = (more: Partial<Machine> = {}): Machine =>
     ({ name: "build-1", state: "busy", slots: 2, free_slots: 0, capabilities: [], jobs: [], ...more });
 
-  it("gives a waiting row its usual time, and the job in the quick place a row above the lane", () => {
+  it("gives a waiting row its usual time, and the job in the quick place a row on the shelf", () => {
     serve(rules({ mode: "quick" }));
     tokenStore.set("tok");
     machinesStore.set({ machines: [machine({ quick_place: "busy" }), machine({ name: "build-9", quick_place: null })], total: 2, online: 2, free_slots: 0 });
@@ -164,9 +164,9 @@ describe("the queue under the quick lane", () => {
                job("far", { position: 5, can_run_on: ["build-9"], usual_s: 8, order: { quick: true, usual_s: 8, runs: 20, limit_s: 60 } })] } });
     render(<TipProvider><JobsBox /></TipProvider>);
     const lane = screen.getByRole("region", { name: "build-1" });
-    expect(lane.textContent).toContain("2 running, 1 in the quick place, 4 waiting for it, usually about 3m in all; 1 not known");
+    expect(lane.textContent).toContain("2 running, 1 beside the slots, 4 waiting for it, usually about 3m in all; 1 not known");
     const beside = lane.querySelector("[data-beside]");
-    expect(beside?.textContent).toContain("in the quick place, beside 2 full slots");
+    expect(beside?.textContent).toContain("in the quick place");
     expect(lane.querySelectorAll(".job-card")).toHaveLength(2);  // the placed job is no card
     const rows = within(screen.getByRole("list", { name: "Waiting for build-1" })).getAllByRole("listitem");
     // What a screen reader hears (the column's own words are hidden from it), and what the

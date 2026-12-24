@@ -88,8 +88,8 @@ describe("a machine's slots", () => {
   it("tells held slots from busy and free ones, and says who holds them", () => {
     const m = machine({ state: "available", slots: 3, free_slots: 1, held_slots: 1, held: { job_id: "j", client: "dev-1" }, jobs: [job("R1", { state: "running" })] });
     const { container } = render(<Slots machine={m} />);
-    const boxes = [...container.querySelectorAll("i")].map((box) => box.className);
-    expect(boxes.map((name) => (name.includes("slot-held") ? "held" : name.includes("bg-ink-1") ? "busy" : "free"))).toEqual(["held", "busy", "free"]);
+    const boxes = [...container.querySelectorAll("i")].map((box) => box.dataset.place);
+    expect(boxes).toEqual(["held", "busy", "free"]);
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("1 of 3 slots free, 1 held. 1 slot held by dev-1");
     expect(shownState(machine({ held_slots: 2, held: { job_id: "j", client: "dev-1" } })).word).toBe("Held");
     expect(shownState(m).word).toBe("Working");

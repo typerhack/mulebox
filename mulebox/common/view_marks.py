@@ -32,7 +32,7 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          j.get("worker"), j.get("started_at"), j.get("finished_at"),
          j.get("waiting_for"), tuple(j.get("can_run_on") or ()), left_mark(j), doing_mark(j),
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
-         j.get("place_reason"), (j.get("looks") or {}).get("verdict"),
+         j.get("place_reason"), (j.get("light") or {}).get("text"), j.get("place"), (j.get("looks") or {}).get("verdict"),
          (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j),
          transfer_mark(j.get("transfer")), j.get("via_relay"), pick_mark(j))
         for j in jobs

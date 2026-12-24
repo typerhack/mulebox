@@ -123,7 +123,12 @@ from mulebox.common.status import STAGES
 #     suggests an order (`nodes suggest`), the user answers; `pick` and `placed` in status --json;
 #     node.why_needed, node.project_not_allowed, node.pick_refused, node.pick_owner, placement.code_needed, placement.changed;
 #     `machine config --priority` is gone
-SCHEMA = 54
+# 55: light jobs (M16.18): `mulebox light` (list, on, off, add, remove; --json): a job the user
+#     named, whose last 5 passed runs each averaged under one core, runs beside a node's slots;
+#     `light` (light, code, text) in status and queue says why or why not; an agent proposes one
+#     and changes it only on the user's word; light.no_node, light.no_slices, light.any_command,
+#     light.not_named, light.changed
+SCHEMA = 55
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

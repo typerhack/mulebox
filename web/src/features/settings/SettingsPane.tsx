@@ -13,6 +13,7 @@ import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
 import { orderStore } from "../../state/order";
 import { GatePane } from "../gate/GatePane";
+import { LightPane } from "../light/LightPane";
 import { MirrorsPane } from "../mirrors/MirrorsPane";
 import { OrderPane } from "../order/OrderPane";
 import { OneNode, WherePane } from "../placement/WherePane";
@@ -63,7 +64,7 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
       {where ? <WherePane machines={machines} />
         : node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
-        : at.cat === "ci" ? <GatePane /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
+        : at.cat === "ci" ? <GatePane /> : at.cat === "light" ? <LightPane part={at.part} /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>
   );
 }

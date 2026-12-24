@@ -73,7 +73,8 @@
   --spacing-icon: var(--icon);                       /* 16px */
   --spacing-icon-m: calc(var(--icon) + 2px);         /* 18px */
   --spacing-icon-l: var(--space-5);                  /* 20px */
-  --spacing-slot: calc(var(--space-1) * 2.5);        /* 10px: a slot box */
+  --spacing-slot: calc(var(--space-1) * 2.5);        /* 10px: a legend's swatch */
+  --spacing-place: calc(var(--space-1) * 4.5);       /* 18px: a slot or a place, as its icon in a box */
   --spacing-ctl-s: calc(var(--space-1) * 7);         /* 28px: icon buttons in rows */
   --spacing-ctl-icon: calc(var(--space-1) * 7.5);    /* 30px: an icon button */
   --spacing-ctl: calc(var(--space-1) * 8);           /* 32px: a button */

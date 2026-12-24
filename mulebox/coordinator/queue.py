@@ -27,8 +27,9 @@ from typing import Any
 from mulebox.common import job_size, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
+from mulebox.coordinator import beside as beside_slots
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (boosts, far_nodes, groups, holds, job_places, line, node_choice, project_pause, quick_lane,
+from mulebox.coordinator import (boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, project_pause,
                                  quick_place, rerun, retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import store as st
@@ -51,7 +52,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
           disk_free: int | None = None,
           load: dict[str, Any] | None = None, commands: dict[str, str] | None = None,
           priority: str | None = None, dev: bool = False, slots: int | None = None,
-          health: dict[str, Any] | None = None, place: bool = False,
+          health: dict[str, Any] | None = None, place: bool = False, light: bool = False,
           projects: frozenset[str] | None = None) -> dict[str, Any] | None:
     """Give `worker` the first queued job in line (line.py) whose needs it meets, or None.
 
@@ -63,7 +64,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
     its runners' slots and upgrades are claimed elsewhere, pinned to it already. A resting
     node claims with no free slot and its real `slots`; `health`, the claim's body, carries its
     report, whose withheld capabilities still count as offered at submit (coordinator/health.py).
-    `place`: the worker can run one job in its quick place, beside its slots (quick_place.py);
+    `place`, `light`: the worker can run one job in its quick place (quick_place.py), or in its
+    light place (light_place.py, tried before the slots), beside its slots;
     the job it gets there says so (`place`). `projects`: the only ones a far node may run, a job
     sent to it by name included (far_nodes.py); None for a node at home.
     """
@@ -80,13 +82,17 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         node_health.save(conn, worker, health or {})
         if projects is not None:  # its word on free slots, never past its slots (one if unsaid)
             free_slots = min(free_slots, (slots or 1) - held)
-        free = free_slots - active_on(conn, worker, RUNNER_KIND) - held_slots(conn, worker)
+        free = (free_slots - active_on(conn, worker, RUNNER_KIND) - held_slots(conn, worker)
+                - light_place.turned(conn, worker))
         if (workers.is_draining(conn, worker) or holds.draining(conn, now)
                 or boosts.running(conn, worker) >= boosts.limit(conn, worker)):
             return None  # boosts at the node's limit: nothing new starts (boosts.py)
+        if free < 0 and light_place.left_on(conn, worker):
+            return None  # one over its slots since a light job turned heavy: no place either
         full = free < 1  # this node's own slots; a hold's count among them
-        if full and (not place or held_slots(conn, worker)):
-            return None  # the quick place only when asked, never on a node with a hold
+        light = light and projects is None and not held_slots(conn, worker)
+        if full and not light and (not place or held_slots(conn, worker)):
+            return None  # a place only when asked, never on a node with a hold
         if not full and projects is None and active_count(conn) >= workers.cluster_limit(conn, now, cluster_slots):
             return None  # a slot here, held back by the cluster: no place either
         order = line.read(conn, now)
@@ -120,7 +126,13 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
 
         here = quick_place.spot(conn, worker, have, on_hold, dev=dev)
         if full and boosted:
-            return None  # never the quick place beside a boosted job (quick_place.py)
+            return None  # never a place beside a boosted job (quick_place.py)
+        if light and not boosted and (found := light_place.for_claim(
+                conn, order, here, may_take, lambda row:
+                upgrades.blocks(conn, worker, row, order, upgrading))):
+            return light_place.take(conn, start(found[0]), found[1])
+        if full and not place:
+            return None
         if full:  # only the quick place, beside the slots
             job = quick_place.for_claim(conn, order, here, may_take, lambda row:
                                         upgrades.blocks(conn, worker, row, order, upgrading))
@@ -143,8 +155,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
 
 
 def _not_beside(conn: sqlite3.Connection) -> tuple[str, tuple]:
-    """SQL and its values leaving out the jobs in a quick place, which hold no slot."""
-    placed = sorted(quick_lane.placed(conn))
+    """SQL and its values leaving out the jobs beside the slots, which hold none."""
+    placed = sorted(beside_slots.placed(conn))
     if not placed:
         return "", ()
     return f" AND job_id NOT IN ({', '.join('?' * len(placed))})", tuple(placed)
@@ -165,7 +177,7 @@ def active_jobs(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def active_on(conn: sqlite3.Connection, worker: str, kind: str | None = None, *,
               beside: bool = False) -> int:
     """Slots held on `worker` by rows of `kind`, or by every kind: one a row, and a hold's
-    own count (`held_slots`). A job in the quick place holds none, unless `beside` asks to
+    own count (`held_slots`). A job in the quick or the light place holds none, unless `beside` asks to
     count every job that runs there."""
     if kind == HOLD_KIND:
         return held_slots(conn, worker)

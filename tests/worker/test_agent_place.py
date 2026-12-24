@@ -41,3 +41,24 @@ def test_an_older_coordinator_never_offers_it(agent, fake_link):
     agent.active["job-long"] = object()
     assert not agent._place_free()
     assert not fake_link.of_type(MessageType.CLAIM)
+
+
+def test_the_two_places_hold_one_job_each(agent):
+    agent._placed({"quick_place": True, "light_place": True, "place": "light", "job_id": "job-l"})
+    agent.active["job-l"] = object()
+    assert agent._free_slots() == 1 and agent._place_free()
+    asked = agent._with_place({"health": {"resting": False}})
+    assert asked["quick_place"] is True and "light_place" not in asked
+    agent._placed({"quick_place": True, "light_place": True, "place": "quick", "job_id": "job-q"})
+    agent.active["job-q"] = object()
+    assert agent._free_slots() == 1 and not agent._place_free()
+
+
+def test_a_heartbeat_offers_the_light_place_to_a_node_whose_slots_are_full(agent):
+    agent.active["job-long"] = object()
+    agent._place_heard({"state": "running"})  # an older coordinator
+    assert not agent._place_free()
+    agent._place_heard({"light_place": True})
+    assert agent._place_free()
+    agent._place_heard({"light_place": False})
+    assert not agent._place_free()

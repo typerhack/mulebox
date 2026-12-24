@@ -68,6 +68,7 @@ export interface Doing {
   boost_reach?: "full" | "partial" | "best-effort" | null;  // how far a boost reaches (M16.14)
   boost_outside?: number | null;  // with `partial`, its containers outside its slice
   unseen?: string[] | null;    // work Docker did for it that its cores leave out ("docker build")
+  peak_memory?: number | null; // the most it held so far, in bytes
   last_line?: string | null;   // the last thing it printed, redacted by the worker (M33.9)
   output_at?: number | null;   // the coordinator's time that line came, so its age counts up
   download?: Download | null;
@@ -222,7 +223,8 @@ export interface Job {
   // (docs/design.md, Order of the line).
   place_reason?: string | null;
   order?: Order | null;
-  place?: "quick" | null;         // running in its node's quick place, beside the slots (M16.11)
+  place?: "quick" | "light" | null;  // running in its node's quick or light place, beside the slots (M16.11, M16.18)
+  light?: { light: boolean; code: string; text: string; after?: string[] } | null;  // a job named light: why it runs there or not (M16.18)
   moved?: "front" | "before" | "after" | null;
 }
 
@@ -284,6 +286,7 @@ export interface Machine {
   held_slots?: number;            // slots a person holds, not free and not running a job
   held?: HeldBy | null;
   quick_place?: "free" | "busy" | null;  // one more place for a quick job; null while not in force
+  light_place?: "free" | "busy" | null;  // one for a light job; null while the owner has it off (M16.18)
   capabilities: string[];
   last_seen?: number | null;
   cpu_pct?: number | null;

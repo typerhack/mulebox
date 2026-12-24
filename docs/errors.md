@@ -87,6 +87,16 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `mirrors.invalid` | 2 | a Docker image source is not one: an address such as mirror.example.com, or docker.io for Docker Hub | correct the source the message names; `mulebox mirrors` shows the list | you |
 
+## Light
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `light.no_node` | 2 | no node of that name has connected | correct the name; `mulebox light` lists the nodes | you |
+| `light.no_slices` | 4 | the node cannot have a light place: its jobs do not run in slices of their own, or it is in another place | turn job slices on for the node first (docs/install.md), or leave its light place off | you |
+| `light.any_command` | 2 | `mulebox run` is another command each time, so its past runs say nothing of the next | give the command a name in .mulebox.yml and name that job | you |
+| `light.not_named` | 2 | the job is not in the list of light jobs | `mulebox light` shows the list | you |
+| `light.changed` | 4 | the light jobs changed since the page read them | look at the list again and make the change on it | you |
+
 ## Boost
 
 | Code | Exit | What it means | Fix | Who |

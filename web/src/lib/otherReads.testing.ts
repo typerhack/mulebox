@@ -4,6 +4,7 @@
 
 import type { AsksBody } from "./asks";
 import type { GateBody } from "./gate";
+import type { LightBody } from "./light";
 import type { MirrorsBody } from "./mirrors";
 import type { PlacementBody } from "./placement";
 import type { Rules, RulesBody } from "./types";
@@ -11,6 +12,7 @@ import type { Rules, RulesBody } from "./types";
 export const RULES: Rules = { projects: {}, branches: {}, workflows: {}, github: 0, aging_min: 30, shortest_first: false, fair_turns: false };
 export const RULES_BODY: RulesBody = { rules: RULES, defaults: RULES, levels: { min: -1, max: 1, words: { low: -1, normal: 0, high: 1 } }, projects: [] };
 export const GATE_BODY: GateBody = { default: { mode: "smart", from: "default" }, projects: [], changes: [], now: 1_000_000 };
+export const LIGHT_BODY: LightBody = { nodes: [], jobs: [], fits: [], changes: [], version: "v1", need: 5, cores: 1, days: 14, now: 1_000_000 };
 export const MIRRORS_BODY: MirrorsBody = { node: ["docker.io"], node_set: false, projects: {}, known: [], changes: [], now: 1_000_000 };
 export const PLACEMENT_BODY: PlacementBody = { agents: { level: "allow", never: [] }, week: {}, systems: { linux: { chosen: false, steps: [
   { node: "build-1", far: false, wait_s: 30, online: true }, { node: "build-2", far: false, wait_s: 30, online: true }] } } };
@@ -22,6 +24,7 @@ export function otherReads(url: string): Promise<Response> | null {
   if (url === "/api/session") return json({ action_token: "token" });
   if (url === "/api/queue/rules") return json(RULES_BODY);
   if (url === "/api/gate") return json(GATE_BODY);
+  if (url === "/api/light") return json(LIGHT_BODY);
   if (url === "/api/mirrors") return json(MIRRORS_BODY);
   if (url === "/api/placement") return json(PLACEMENT_BODY);
   if (url.startsWith("/api/asks")) return json(ASKS_BODY);

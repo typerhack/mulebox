@@ -13,7 +13,7 @@ from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
 from mulebox.coordinator import (ci_steps, far_nodes, files, health, image_sources, internet,
-                                 leases,
+                                 leases, light_place,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
                                  upgrade_release, workers)
@@ -55,6 +55,7 @@ def claim(req: Request) -> Message:
                       dev=bool((settings or {}).get("dev")),
                       slots=slots, health=req.body,
                       place=req.body.get("quick_place") is True,
+                      light=req.body.get("light_place") is True,
                       projects=allowed)
     with req.store.write() as conn:  # after the claim, which records a new worker
         if allowed is not None and job is not None:
@@ -69,7 +70,8 @@ def claim(req: Request) -> Message:
                    **project_orders.hand_out(conn, worker, req.now),
                    **({} if allowed is not None else upgrade_release.hand_out(conn, worker, req.now)),
                    **storage.reply_fields(conn, req.now, allowed),
-                   **({"quick_place": True} if line_rules.read(conn).place() else {})}  # announced
+                   **({"quick_place": True} if line_rules.read(conn).place() else {}),  # announced
+                   **({"light_place": True} if allowed is None and light_place.on(conn, worker) else {})}
         pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}
     if job is None:
         return req.reply(MessageType.CLAIM_NONE, waiting)
@@ -108,6 +110,7 @@ def _activity(conn: Any, req: Request, job: dict[str, Any]) -> None:
     st.update_job(conn, job["job_id"], activity={**report, "at": req.now},  # stuck.py ages it
                   active_at=None if idle is None else req.now - max(0.0, idle),
                   **({"usage": peaks} if peaks else {}))
+    light_place.watch(conn, job, peaks)
 
 
 def heartbeat(req: Request) -> Message:
@@ -128,7 +131,8 @@ def heartbeat(req: Request) -> Message:
         waiting = {**node_settings.settle(conn, job["worker"], settings, req.now), **orders,
                    # the supervisor reads no ask either: it would be taken and lost
                    **({} if job["kind"] == RUNNER_KIND
-                      else {**health.hand_out(conn, job["worker"], req.now),
+                      else {"light_place": allowed is None and light_place.on(conn, job["worker"]),
+                            **health.hand_out(conn, job["worker"], req.now),
                             **internet.reply_fields(conn, job["worker"], req.now),
                             **({} if allowed is not None else
                                upgrade_release.hand_out(conn, job["worker"], req.now))}),

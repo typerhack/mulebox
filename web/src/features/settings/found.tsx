@@ -15,7 +15,9 @@ import type { Machine } from "../../lib/types";
 import { pickAgents, useAgentsPick } from "../../state/agentsEdit";
 import { useAsksBody } from "../../state/asks";
 import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
+import { useLight } from "../../state/lightEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
+import { keyOf } from "../../lib/light";
 import { NODE_PART } from "../../lib/mirrors";
 import { WHERE_NAME, WHERE_PART, systemName } from "../../lib/placement";
 import { editNode, useNodeEdits } from "../../state/nodeEdits";
@@ -116,6 +118,16 @@ function useMirrorsFound(): FoundItem[] {
   });
 }
 
+function useLightFound(): FoundItem[] {
+  const { body } = useLight();
+  if (!body) return [];
+  const all = { key: "light", cat: "light" as const, name: "Light jobs", says: "Jobs that hardly use a node run beside its slots.",
+    words: words("light jobs light place beside the slots feather", ...body.nodes.map((node) => node.name)), at: { cat: "light" as const }, control: null };
+  return [all, ...[...body.jobs, ...body.fits].map((job) => ({
+    key: `light-${keyOf(job)}`, cat: "light" as const, name: `${job.project.replace("__", "/")} / ${job.job}`, says: job.text,
+    words: words("light job", job.project, job.job, job.workflow ?? undefined), at: { cat: "light" as const, part: keyOf(job) }, control: null }))];
+}
+
 function useOwnFound(): FoundItem[] {
   const { body } = useAsksBody();
   const picked = useAgentsPick();
@@ -141,8 +153,8 @@ function useOwnFound(): FoundItem[] {
 // Everything findable, in the window's order of categories.
 export function useFound(machines: Machine[]): FoundItem[] {
   const can = Boolean(useStore(tokenStore));
-  const order = useOrderFound(can), nodes = useNodesFound(machines), where = useWhereFound(machines.length), ci = useCiFound(can), mirrors = useMirrorsFound(), own = useOwnFound();
-  return [...order, ...where, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...mirrors, ...own];
+  const order = useOrderFound(can), nodes = useNodesFound(machines), where = useWhereFound(machines.length), ci = useCiFound(can), light = useLightFound(), mirrors = useMirrorsFound(), own = useOwnFound();
+  return [...order, ...where, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...light, ...mirrors, ...own];
 }
 
 // What `typed` finds: every word of it in the item's words.

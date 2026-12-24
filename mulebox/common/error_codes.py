@@ -82,6 +82,18 @@ _ALL = (
     Code("mirrors.invalid", USAGE, "a Docker image source is not one: an address such as "
          "mirror.example.com, or docker.io for Docker Hub", "correct the source the message "
          "names; `mulebox mirrors` shows the list"),
+    Code("light.no_node", USAGE, "no node of that name has connected", "correct the name; "
+         "`mulebox light` lists the nodes"),
+    Code("light.no_slices", REFUSED, "the node cannot have a light place: its jobs do not run in "
+         "slices of their own, or it is in another place", "turn job slices on for the node first "
+         "(docs/install.md), or leave its light place off"),
+    Code("light.any_command", USAGE, "`mulebox run` is another command each time, so its past "
+         "runs say nothing of the next", "give the command a name in .mulebox.yml and name that "
+         "job"),
+    Code("light.not_named", USAGE, "the job is not in the list of light jobs", "`mulebox light` "
+         "shows the list"),
+    Code("light.changed", REFUSED, "the light jobs changed since the page read them",
+         "look at the list again and make the change on it"),
     Code("boost.code_needed", REFUSED, "a third boost in a row of one project's jobs needs "
          "your user's 2FA code", "tell your user which job and what the boost would change, and "
          "ask them to run the command themselves at their terminal, where it asks the code "

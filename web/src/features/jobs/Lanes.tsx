@@ -20,10 +20,10 @@ import type { Job, MachinesPanel, QueueSnapshot } from "../../lib/types";
 import { Empty } from "../../ui/Panel";
 import { Status } from "../../ui/Status";
 import { MachineState } from "../machines/parts";
-import { BesideRow } from "./BesideRow";
 import { EndedCard } from "./EndedCard";
 import { HoldCard } from "./HoldBits";
 import { JobCard } from "./JobCard";
+import { Shelf } from "./Shelf";
 import { WaitList } from "./WaitList";
 
 interface LaneBoxProps {
@@ -50,7 +50,7 @@ const COLUMN = "text-sm font-semibold text-ink-2";
 function laneNote(lane: Lane): string {
   const holds = lane.running.filter(isHold), running = lane.running.length - holds.length;
   return [holds.length && `${holds.map(holdWhat).join(", ")} held`, running && `${running} running`,
-          lane.beside.length && `${lane.beside.length} in the quick place`,
+          lane.beside.length && `${lane.beside.length} beside the slots`,
           lane.waiting.length && `${lane.waiting.length} waiting for it`, usualNote(lane.waiting)].filter(Boolean).join(", ");
 }
 
@@ -62,21 +62,22 @@ function MachineLane({ lane, held, total, now }: { lane: Lane; held: HeldCard[];
   const running = lane.running.map((job) => (isHold(job) ? <HoldCard key={job.job_id} job={job} total={total} />
     : <JobCard key={job.job_id} job={job} cores={m?.cores} total={total} />));
   const cards = placeHeld(running, held, (one) => <EndedCard key={one.id} held={one} cores={m?.cores} total={total} />);
-  const both = cards.length > 0 && lane.waiting.length > 0;
-  const onlyHeld = lane.running.every(isHold) && !held.length;
+  const left = cards.length > 0 || lane.beside.length > 0;
+  const both = left && lane.waiting.length > 0;
+  const onlyHeld = cards.length > 0 && lane.running.every(isHold) && !held.length && !lane.beside.length;
   const line = <WaitList jobs={lane.waiting} total={total} machineCount={null} label={`Waiting for ${lane.name}`} />;
   return (
     <LaneBox title={lane.name} note={laneNote(lane)}
       state={m ? <MachineState machine={m} /> : <Status state="unknown" word="Not listed yet" />}
       sub={offline ? `Offline, last seen ${ago(m.last_seen, now)}. What waits for it starts when it is back.` : null}>
-      {lane.beside.map((job) => <BesideRow key={job.job_id} job={job} machine={m} total={total} />)}
       {/* One tree for both layouts, so a change in the line never draws the cards anew (a held
           card's reveal and hold go on, EndedCard.tsx): split, the cards on the left and the line
           on the right; whole, both straight in the lane (`contents`). */}
       <div className={both ? "lane-split" : "contents"}>
-        <div className={both ? undefined : "contents"}>
+        <div className={both ? "grid gap-2 content-start" : "contents"}>
           {both && <h3 className={COLUMN}>{onlyHeld ? "Held" : "Running"}</h3>}
           {cards.length > 0 && <div className={both ? "run-cards" : "auto-cards"}>{cards}</div>}
+          <Shelf jobs={lane.beside} cores={m?.cores} total={total} />
         </div>
         {both ? <div className="lane-wait"><h3 className={COLUMN}>Waiting in line</h3>{line}</div> : line}
       </div>

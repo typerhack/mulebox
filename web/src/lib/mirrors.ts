@@ -86,7 +86,7 @@ export function summary(body: MirrorsBody | null, node: string[] | null, lists: 
 }
 
 // Who made a change: the owner on the dashboard, an agent, or mulebox in a terminal.
-export function whoText(change: MirrorChange): { kind: "dashboard" | "agent" | "terminal"; text: string } {
+export function whoText(change: Pick<MirrorChange, "by" | "origin"> & Partial<MirrorChange>): { kind: "dashboard" | "agent" | "terminal"; text: string } {
   const by = change.by;
   if (change.origin === "dashboard") return { kind: "dashboard", text: "The owner, on the dashboard" };
   if (by?.agent) return { kind: "agent", text: `${by.agent}${by.machine ? ` on ${by.machine}` : ""}, an agent` };

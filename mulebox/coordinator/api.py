@@ -17,7 +17,7 @@ from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, fa
                                  holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
-                                 files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
+                                 files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, light_api, light_words, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
                                  run_limits, runner_api,
                                  setting_asks, sizes, start_estimate, stats_api, steer_log, steer_rules, steps,
                                  storage, taken, test_proof, transfers,
@@ -208,13 +208,14 @@ def status(req: Request) -> Message:
         found = (start_estimate.for_line(conn, order, req.now, req.cluster_slots)
                  if place is not None else {})
         said_internet = internet.status_field(conn, job, req.now)
+        light = light_words.field_of(conn, job)
         moving = transfers.status_field(conn, job["job_id"], req.now)
     return req.reply(MessageType.STATUS_OK, {
         **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
                       **usual.estimate(job, typical), **ahead, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
-        **({"steered": steered} if steered else {}), **said_internet, **moving, **picked,
+        **({"steered": steered} if steered else {}), **said_internet, **moving, **picked, **light,
         "dashboard": req.dashboard})
 
 
@@ -261,12 +262,14 @@ def queue_list(req: Request) -> Message:
         listed = queue.listing(conn, limit, order, since)
         through = transfers.sent_through(conn, [job["job_id"] for job, _ in listed])
         picked = picks.of(conn, [job["job_id"] for job, _ in listed])
+        light = light_words.for_rows(conn, [job for job, _ in listed])
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job), **start_estimate.field_of(found, job),
                  **transfers.fields(job["job_id"], moving, through),
-                 **picks.field(picked, job["job_id"])}
+                 **picks.field(picked, job["job_id"]),
+                 **({"light": light[job["job_id"]]} if job["job_id"] in light else {})}
                 for job, pos in listed]
         github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}
@@ -334,6 +337,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.PASSED: passed.handle,
     MessageType.GATE: gate_mode.handle,
     MessageType.MIRRORS: image_sources.handle,
+    MessageType.LIGHT: light_api.handle,
     MessageType.PLACEMENT: placement_api.handle,
     MessageType.NODE_PICK: node_pick.handle,
     MessageType.RETIRE: retire_api.handle,

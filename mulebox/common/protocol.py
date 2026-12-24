@@ -155,6 +155,8 @@ class MessageType(StrEnum):
     RETIRE_OK = "retire_ok"
     MIRRORS = "mirrors"
     MIRRORS_OK = "mirrors_ok"
+    LIGHT = "light"
+    LIGHT_OK = "light_ok"
     PLACEMENT = "placement"
     PLACEMENT_OK = "placement_ok"
     NODE_PICK = "node_pick"
@@ -184,6 +186,8 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: read or change where images are pulled from (image_sources.py).
     MessageType.MIRRORS: frozenset(),
     MessageType.MIRRORS_OK: frozenset({"node"}),
+    MessageType.LIGHT: frozenset(),
+    MessageType.LIGHT_OK: frozenset({"nodes", "jobs"}),
     # client -> coordinator: read or change the order of nodes (coordinator/placement_api.py).
     MessageType.PLACEMENT: frozenset(),
     MessageType.PLACEMENT_OK: frozenset({"systems"}),

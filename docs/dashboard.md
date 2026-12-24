@@ -7,13 +7,17 @@ other marks can be picked in Settings, per browser. It is the owner's: through t
 it needs no sign-in, and its controls are not gated.
 
 - **Settings**: every setting is in one window, opened by the gear in the header: the queue's
-  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Docker
+  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Light jobs, Docker
   mirrors, Agents, and This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
   with a line per node, each saying its state in words; one search finds a setting by its words
   across all of them. One Save sends what changed, each to where it is kept, and says where a
   change lands (a node takes it on its next job); what is set for this browser applies at once.
   The buttons where settings used to be (Order and GitHub CI on the Jobs box, a node's settings
   button on Machines, Settings on the Storage page's cleanup line) open the window at that place.
+- **Light jobs** (in Settings, or "Run as a light job" in a job's three dots): turn on a node's
+  light place and name the jobs that hardly use it; they then run beside its slots. Each says what
+  its last runs used, and the list under them names the jobs that would fit
+  ([how it is judged](features.md#light-jobs)).
 - **Docker mirrors** (in Settings): every node's list and each project's own stand under the
   category. A list shows exactly the order a job tries: a project's own sources on top, then what
   is left of every node's, locked. Drag a source by its handle (or Space and the arrows on it),

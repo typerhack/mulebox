@@ -10,6 +10,7 @@ import { REREAD_MS } from "../../lib/turns";
 import type { Machine } from "../../lib/types";
 import { useAsksBody } from "../../state/asks";
 import { loadGate } from "../../state/gateEdits";
+import { lightStore, loadLight } from "../../state/lightEdits";
 import { loadMirrors, mirrorsStore } from "../../state/mirrorEdits";
 import { isReadingNode, readNode } from "../../state/nodeEdits";
 import { isReading, loadRules } from "../../state/order";
@@ -20,7 +21,7 @@ const rowOf = (m: Machine) => [m.name, m.settings_pending, m.slots, m.state, m.v
 
 export function useSettingsData(machines: Machine[]): void {
   useAsksBody();
-  useEffect(() => { void loadRules(); void loadGate(); void loadMirrors(); void loadPlacement(); void refreshRetired(); }, []);
+  useEffect(() => { void loadRules(); void loadGate(); void loadLight(); void loadMirrors(); void loadPlacement(); void refreshRetired(); }, []);
   const rows = machines.map(rowOf).join(" ");
   useEffect(() => {
     for (const row of rows.split(" ").filter(Boolean)) void readNode(row.split("|")[0]);
@@ -30,6 +31,7 @@ export function useSettingsData(machines: Machine[]): void {
     const timer = setInterval(() => {
       if (document.hidden) return;
       if (!isReading()) void loadRules();
+      if (!lightStore.get().busy) void loadLight();
       if (!mirrorsStore.get().busy) void loadMirrors();
       if (!placementStore.get().busy) void loadPlacement();
       for (const name of names.split(" ").filter(Boolean)) if (!isReadingNode(name)) void readNode(name);

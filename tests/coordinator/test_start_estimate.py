@@ -143,7 +143,7 @@ def nodes_with(monkeypatch, active, placed=()):
     """read_nodes on one online node of 4 slots running `active`."""
     from mulebox.coordinator import start_estimate as se
     monkeypatch.setattr(se.st, "select_jobs", lambda *a: active)
-    monkeypatch.setattr(se.quick_lane, "placed", lambda conn: set(placed))
+    monkeypatch.setattr(se.beside, "placed", lambda conn: set(placed))
     monkeypatch.setattr(se.usual, "lengths", lambda conn, rows: {
         r["job_id"]: 600 for r in rows if r["kind"] in ("job", "upgrade")})
     monkeypatch.setattr(se.workers, "listing", lambda conn: [

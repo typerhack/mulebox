@@ -10,13 +10,13 @@ import { WHERE_NAME, WHERE_PART } from "./placement";
 import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "mirrors" | "agents" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "mirrors", "agents", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", mirrors: "Docker mirrors", agents: "Agents", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
@@ -28,6 +28,7 @@ export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
   storage: (node) => `How ${node} keeps its disk in check. Saved on ${node}: applies from its next cleanup; what you marked to keep is exempt from all of it.`,
   retiring: () => "A project with no finished job on any node for this long retires by itself: it leaves the everyday views and gives its space back, its history stays. Saved on the coordinator.",
   ci: () => "Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs. For every node.",
+  light: () => "A light job hardly uses the node, so it runs beside its slots and takes none. You name the jobs; mulebox checks each one's last 5 passed runs, and one that averaged a core or more takes a slot. Saved on the coordinator: counts from the next job.",
   mirrors: (part) => (part === NODE_PART
     ? "Every job's Docker Hub images are tried from these, from the top. Mirrors serve Docker Hub images only: an image of another registry, such as ghcr.io/example/app, comes from where its name says. Saved on the coordinator."
     : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."
@@ -51,7 +52,7 @@ export function placeOf(at: Place, nodes: string[]): Required<Place> | Place {
   if (at.cat === "mirrors") return { cat: "mirrors", part: at.part || NODE_PART };
   if (at.cat === "nodes" && nodes.length > 1 && (!at.part || at.part === WHERE_PART)) return { cat: "nodes", part: WHERE_PART };
   if (NODE_CATS.includes(at.cat)) return { cat: at.cat, part: at.part && nodes.includes(at.part) ? at.part : nodes[0] };
-  return { cat: at.cat };
+  return at.cat === "light" && at.part ? at : { cat: at.cat };  // light: the job it was opened at
 }
 
 export const samePlace = (a: Place, b: Place) => a.cat === b.cat && (a.part ?? "") === (b.part ?? "");

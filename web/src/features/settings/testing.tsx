@@ -8,8 +8,9 @@ import { vi } from "vitest";
 import { reply } from "../../lib/heldServer.testing";
 import type { NodeSettings } from "../../lib/nodeSettings";
 import type { AgentsOption } from "../../lib/asks";
+import type { LightBody } from "../../lib/light";
 import type { MirrorsBody } from "../../lib/mirrors";
-import { ASKS_BODY, GATE_BODY, MIRRORS_BODY, PLACEMENT_BODY, RULES, RULES_BODY } from "../../lib/otherReads.testing";
+import { ASKS_BODY, GATE_BODY, LIGHT_BODY, MIRRORS_BODY, PLACEMENT_BODY, RULES, RULES_BODY } from "../../lib/otherReads.testing";
 import type { PlacementBody } from "../../lib/placement";
 import type { Machine, Rules } from "../../lib/types";
 import { machinesStore } from "../../state/live";
@@ -34,17 +35,18 @@ export interface Sent { url: string; body: unknown }
 
 // What the stand-in server holds, changed by a test as another viewer would: each node's
 // settings, the Agents option, the order rules, Docker mirrors and where jobs go.
-export interface Live { views: Record<string, Partial<NodeSettings>>; agents: AgentsOption; rules: Rules; mirrors: MirrorsBody; placement: PlacementBody }
+export interface Live { views: Record<string, Partial<NodeSettings>>; agents: AgentsOption; rules: Rules; light: LightBody; mirrors: MirrorsBody; placement: PlacementBody }
 
 // Answers every read; a POST is kept and answered with what is stored, or refused when `refuse`
 // names its URL. A URL in `hold` has its next POST held, answered only by `release()`.
 export function serve(refuse: Record<string, [number, string]> = {}, hold: string[] = []) {
   const sent: Sent[] = [];
-  const live: Live = { views: {}, agents: "ask", rules: RULES, mirrors: MIRRORS_BODY, placement: PLACEMENT_BODY };
+  const live: Live = { views: {}, agents: "ask", rules: RULES, light: LIGHT_BODY, mirrors: MIRRORS_BODY, placement: PLACEMENT_BODY };
   const held: (() => void)[] = [];
   const answer = (url: string) => {
     if (url === "/api/queue/rules") return reply({ ...RULES_BODY, rules: live.rules });
     if (url === "/api/gate") return reply(GATE_BODY);
+    if (url === "/api/light") return reply(live.light);
     if (url === "/api/mirrors") return reply(live.mirrors);
     if (url === "/api/placement") return reply(live.placement);
     if (url.startsWith("/api/asks")) return reply({ ...ASKS_BODY, agents: live.agents });

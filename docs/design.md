@@ -5392,6 +5392,51 @@ carries `base`, the list it was made from, and the coordinator refuses it when t
 since (an agent's or a terminal's change meanwhile), so it is never overwritten unseen; the CLI
 sends none and changes the list as it is.
 
+## The light place (M16.18)
+
+Some jobs hold a slot for many minutes and use almost no cores (shell tests, a scan, a script that
+waits), so heavy jobs wait while the node idles. The owner's design: the slots for jobs that need
+cores, the quick place for jobs of seconds, and one light place for jobs that use less than one
+core, however long they take. The two places stay apart, or an 8-minute light job would shut the
+quick ones out.
+
+**Who decides.** The owner turns the place on per node and names the jobs, an agent job by project
+and name, a GitHub job by its workflow too; mulebox checks every run. Light is a job whose last 5
+passed runs with the same command were each measured whole (common/usage.py, `whole`) and each
+averaged under 1 core over the time measured (coordinator/light_runs.py). The average, not the
+busiest 10 s: judged by its peaks no real job was light (replayed 2026-12-24), while runs of 7 to
+25 minutes at 0.04 to 0.7 cores held slots with others waiting. A run where Docker built an image
+out of sight is never light: asleep to the meter, it may keep every core busy.
+
+**The place** (coordinator/light_place.py). One job per node, beside its slots, tried before them,
+so a slot a light job does not need stays free. In every order mode, in line order among the light
+rows. The most its last runs held must fit in the node's really free memory, and that much is kept
+from sized jobs while it runs; its cores count for nothing. Not on a node with a hold, beside a
+boosted job, while room is kept there for a big job, on a node without job slices, or for a job
+that is itself boosted (it gets a slot and the cores). Not on a node in another place. An upgrade
+and a hold wait for it like for any job.
+
+**A run that turns heavy** is never stopped. With each heartbeat its CPU time is held against what
+one core would give over its usual length (at least a minute): past that no average can come out
+light, so it leaves the place and counts as a slot from then on, as does one Docker is seen
+working for. The node may then be one over its slots until a job ends; nothing new starts
+meanwhile, in no place either, and the light place stays its own until it ends. A GitHub run whose
+meter started again (its supervisor restarted) keeps what it had used. The worker goes on counting it beside its slots, so the coordinator takes it off the
+free slots the worker names (`turned`), and offers the place to no other until it ended.
+
+**What is kept.** Two values in `meta` (coordinator/light_state.py): the choices with the last 20
+changes and who made each, and who is in a place. No schema change: a coordinator put back by a
+failed upgrade reads its store as before and simply has no light place.
+
+**Messages.** `light` reads and changes the choices (coordinator/light_api.py; `mulebox light`, the
+dashboard's Settings). A coordinator with the place on says `light_place: true` in a claim's and a
+heartbeat's reply; the worker then claims with `light_place: true` also when its slots are full
+(worker/agent_place.py), and a job given there comes with `place: light`. An older worker never
+asks and an older coordinator never offers. A GitHub run needs no part of the worker's: its grant
+takes the place. `light` (`light`, `code`, `text`) on a job says why it runs there, waits for it
+or takes a slot after all (coordinator/light_words.py), and a waiting light job's start estimate
+is when the place comes free, as it holds no slot (coordinator/estimate_light.py).
+
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
 
 Jobs download a lot (images, packages, browsers); when the node loses the internet they fail in

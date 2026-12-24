@@ -20,7 +20,8 @@ from typing import Any
 
 from mulebox.common import job_size, units
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import kept, needs, quick_lane, workers
+from mulebox.coordinator import beside as beside_slots
+from mulebox.coordinator import kept, light_state, needs, workers
 from mulebox.coordinator.errors import BadRequest
 
 HOW_TO_FIT = ("lower `size:` in .mulebox.yml (`mulebox usage` shows what the job really used), "
@@ -43,8 +44,8 @@ def running(conn: sqlite3.Connection, worker: str, beside: bool = True) -> list[
     """The sizes of what runs on `worker`, agent jobs and GitHub runs (runner_size.py); None
     for one with no size. Upgrades take none. The job in the quick place (quick_place.py) holds
     no slot but uses the node: it counts for every later start while it runs, unless `beside`
-    is off (what holds a slot only)."""
-    left_out = set() if beside else quick_lane.placed(conn)
+    is off (what holds a slot only). The one in the light place hardly uses it and never counts."""
+    left_out = light_state.placed(conn) if beside else beside_slots.placed(conn)
     rows = conn.execute("SELECT job_id, size FROM jobs WHERE worker = ? "
                         "AND kind IN ('job', 'runner') "
                         "AND state IN ('starting', 'running', 'cleaning')", (worker,)).fetchall()
@@ -55,9 +56,9 @@ def running(conn: sqlite3.Connection, worker: str, beside: bool = True) -> list[
 def with_kept(conn: sqlite3.Connection, worker: str, on_it: list[Size | None],
               size: Size | None) -> list[Size | None]:
     """`on_it` and, for a job that declares a size, the memory of the failed jobs kept there
-    for a rerun (kept.py): they hold no slot, so a job with no size, which counts as a slot's
+    for a rerun (kept.py) and of the job in the light place: they hold no slot, so a job with no size, which counts as a slot's
     share, is not held back by them."""
-    memory = kept.memory(conn, worker) if size else 0
+    memory = kept.memory(conn, worker) + light_state.memory(conn, worker) if size else 0
     return [*on_it, {"cores": 0.0, "memory": float(memory)}] if memory else on_it
 
 
@@ -93,7 +94,8 @@ def memory_left(conn: sqlite3.Connection, worker: dict[str, Any]) -> float | Non
 def room_for(conn: sqlite3.Connection, worker: str, size: Size | None) -> bool:
     """Whether a job or run of `size` fits on `worker` now; True on a node of unknown size."""
     budget = budget_of(workers.get(conn, worker) or {})
-    return budget is None or job_size.fits(budget, running(conn, worker), size)
+    return budget is None or job_size.fits(
+        budget, with_kept(conn, worker, running(conn, worker), size), size)
 
 
 def refusal(fleet: list[dict[str, Any]], wanted: list[str], size: Size,

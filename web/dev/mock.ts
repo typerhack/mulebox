@@ -14,6 +14,7 @@ import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { remoteAudit } from "./remoteAudit.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
+import { lightBody, lightChange } from "./light.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
 import { answerPick, orderAsks, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
@@ -177,6 +178,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   if (path === "/api/gate") {
     if (post) return void body(req).then((said) => json(res, gateSwitch(said)));
     return json(res, gateBody());
+  }
+  if (path === "/api/light") {
+    const answer = post ? lightChange(await body(req)) : lightBody();
+    return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
   }
   if (path === "/api/mirrors") {
     if (!post) return json(res, mirrorsBody());

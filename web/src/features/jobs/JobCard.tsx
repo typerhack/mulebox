@@ -21,6 +21,7 @@ import { ScopeMark } from "./ScopeBits";
 import { SkipLine } from "./SkipLine";
 import { DownloadMeter } from "./DownloadMeter";
 import { JobMenu } from "./JobMenu";
+import { LightLine } from "./LightLine";
 import { LooksLine } from "./LooksLine";
 import { UnseenLine } from "./UnseenLine";
 import { OutputRow } from "./OutputRow";
@@ -61,6 +62,7 @@ export function JobCard({ job, cores, total, end }: CardProps) {
             label={`Cores this job uses: ${coresText(pct)}${partly ? " or more" : ""} of ${cores}`} />
         ) : <p className="num text-sm text-ink-2">Cores: {coresText(pct)}</p>)}
         {!upgrade && <UnseenLine unseen={job.doing?.unseen} cores={pct} />}
+        <LightLine job={job} />
         <ProgressRow doing={job.doing} />
         {!upgrade && <OutputRow job={job} cores={cores} />}
         <DownloadMeter download={job.doing?.download} trails={job.kind === "runner"} />

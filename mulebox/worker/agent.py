@@ -162,7 +162,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         return live_config.report(self.node, self.live.error if self.live else None)
 
     def _free_slots(self) -> int:
-        """A slot is free only after its job's cleanup and result; the quick place's job holds
+        """A slot is free only after its job's cleanup and result; a job beside the slots holds
         none (agent_place.py)."""
         return self.node.slots - len(self.active) - len(self.finishing) + self._in_place()
 
@@ -310,6 +310,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         self._settings(reply.body)
         if reply.type is not MessageType.ERROR:
             self.internet.follow(reply.body)
+            self._place_heard(reply.body)
         if reply.body.get("cancel"):
             LOG.info("cancel requested for %s", job.job_id)
             self._end(job, Outcome.CANCELLED, None, now)

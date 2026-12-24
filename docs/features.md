@@ -216,6 +216,18 @@ Use `mulebox gate on` to restore smart mode.
   one of another registry comes from where its name says
   ([design](design.md#docker-mirrors-m1617-the-owners-ask-2026-12-19)).
 
+## Light jobs
+
+- **A place beside the slots.** Some jobs run for many minutes and use almost no cores: a script
+  that waits, shell tests, a security scan. Name them, turn a node's light place on, and they run
+  beside its slots, one at a time, so the slots stay free for the jobs that need them.
+- **Checked, not trusted.** A named job runs there only while each of its last 5 passed runs
+  averaged under one core and could be measured whole; short bursts are fine. Otherwise it takes a
+  slot as before and says why. One that turns heavy while it runs goes on and counts as a slot.
+- **Agent jobs and GitHub runs**, on Linux nodes with job slices. Off until you turn it on, with
+  `mulebox light` or in the dashboard's Settings, Light jobs, which also lists the jobs that would
+  fit ([design](design.md#the-light-place-m1618)).
+
 ## GitHub Actions on the same machines
 
 - **Runners for your private repositories** (`mulebox runner register --repo <owner>/<repo>`), with

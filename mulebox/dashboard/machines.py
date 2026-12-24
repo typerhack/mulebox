@@ -34,7 +34,8 @@ def _job(job: dict[str, Any]) -> dict[str, Any]:
 
 def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
             host: str | None = None, places: dict[str, str] | None = None,
-            place_on: bool = False) -> dict[str, Any]:
+            place_on: bool = False, light: dict[str, dict[str, Any]] | None = None,
+            light_on: list[str] | tuple[str, ...] = ()) -> dict[str, Any]:
     """A row. `host` is true on the row of the dashboard's own machine (the worker called `host`)
     and `version` is the mulebox the worker last reported, null before it did. `cpu_pct`, `mem_pct`, `cores` and the network in and out (`net_in_kib_s`,
     `net_out_kib_s`, M14.2) are what the worker last reported with a claim or heartbeat
@@ -43,9 +44,11 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
     `places`: node -> the job in its quick place (quick_lane.places). That job holds no slot,
     whatever the order of the line is now, as the coordinator counts it. `place_on`: the place
     is in force; `quick_place` then says `free` for a node that could start a job in it (one
-    whose free memory can be told, sizes.memory_known), `busy` while a job runs there."""
+    whose free memory can be told, sizes.memory_known), `busy` while a job runs there. `light` and `light_on`: the same for the
+    light place, node -> its record, and the nodes whose place the owner turned on."""
     beside = (places or {}).get(worker["worker"])
-    in_slots = [job for job in jobs if job["job_id"] != beside]
+    in_light = ((light or {}).get(worker["worker"]) or {}).get("job_id")
+    in_slots = [job for job in jobs if job["job_id"] not in (beside, in_light)]
     slots = worker["slots"] if worker["slots"] is not None else max(len(jobs), 1)
     online = is_online(worker, now)
     draining = bool(worker.get("draining"))  # absent in a store not yet upgraded
@@ -63,6 +66,9 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
             # one extra place for one quick job (M16.11): null while not in force or offline
             "quick_place": (None if not online else "busy" if beside
                             else "free" if place_on and sizes.memory_known(worker) else None),
+            # the place for one light job (M16.18), null while off or offline
+            "light_place": (None if not online else "busy" if in_light
+                            else "free" if worker["worker"] in light_on else None),
             "host": host is not None and worker["worker"] == host, "version": worker.get("version"),
             # node settings (coordinator/node_settings.py): null priority before a worker reports
             "priority": (worker.get("settings") or {}).get("priority"),
@@ -114,11 +120,13 @@ def with_readings(panel: dict[str, Any], name: str | None,
 
 def snapshot(workers: list[dict[str, Any]], active: list[dict[str, Any]],
              now: float, host: str | None = None,
-             places: dict[str, str] | None = None, place_on: bool = False) -> dict[str, Any]:
+             places: dict[str, str] | None = None, place_on: bool = False,
+             light: dict[str, dict[str, Any]] | None = None,
+             light_on: list[str] | tuple[str, ...] = ()) -> dict[str, Any]:
     """The whole panel. `active` is every job running on a machine; `host` the dashboard's
     machine; `places` and `place_on` as `machine` takes them."""
     rows = [machine(w, [j for j in active if j["worker"] == w["worker"]], now, host, places,
-                    place_on)
+                    place_on, light, light_on)
             for w in workers]
     return {"machines": rows, "total": len(rows),
             "online": sum(row["state"] != OFFLINE for row in rows),
@@ -152,7 +160,7 @@ def fingerprint(panel: dict[str, Any]) -> tuple:
     a waiting question's time left to the whole minute: browsers tick it."""
     whole = (lambda v: None if v is None else round(v))
     return tuple((row["name"], row["state"], row["slots"], row["free_slots"], row.get("held_slots"),
-                  row.get("quick_place"), row.get("version"),
+                  row.get("quick_place"), row.get("light_place"), row.get("version"),
                   row.get("priority"), row.get("settings_pending"), _health_mark(row),
                   _disk_mark(row), _internet_mark(row),
                   tuple(row["capabilities"]), tuple((j["job_id"], left_mark(j)) for j in row["jobs"]),
