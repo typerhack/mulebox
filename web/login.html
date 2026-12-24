@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>mulebox sign in</title>
-  <link rel="icon" href="/icons/c.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/e.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/e-180.png">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/src/login/login.css">
 </head>
 <body class="login-page">
-  <!-- The sign-in page of `lan` mode with a password. No script: the server fills in the
-       message below (mulebox/dashboard/login.py) and the browser posts the form. -->
+  <!-- The sign-in page of `lan` mode with a password. The server fills in the message
+       below (mulebox/dashboard/login.py) and the browser posts the form. Its one script,
+       theme.js, only applies this browser's theme and logo; the page works without it. -->
   <main class="login">
-    <h1>mulebox</h1>
+    <h1><!--marks-->mulebox</h1>
     <p class="lead">Sign in to see the nodes.</p>
     <!--message-->
     <form method="post" action="/login">

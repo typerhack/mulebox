@@ -101,6 +101,7 @@ def test_a_way_out_of_the_app_folder_is_refused(serve, tmp_path):
 
 def test_only_the_sign_in_page_and_what_it_loads_are_public():
     assert login.is_public("/login") and login.is_public("/app/login.css")
+    assert login.is_public("/app/theme.js")
     assert login.is_public("/app/fonts/geist-latin-wght-normal.woff2")
     assert login.is_public("/app/icons/c.svg")
     for path in ("/", "/app/index.html", "/app/login.html", "/app/assets/index-abc.js",
@@ -112,7 +113,10 @@ def test_only_the_sign_in_page_and_what_it_loads_are_public():
 def test_the_sign_in_source_works_under_the_policy_and_keeps_its_contract():
     page = (WEB / "login.html").read_text(encoding="utf-8")
     assert login.MARKER in page and 'action="/login"' in page and 'name="password"' in page
-    assert "<script" not in page and "style=" not in page and not re.search(r"\son\w+=", page)
+    # One script, a file of ours: the policy allows no inline code.
+    assert re.findall(r"<script[^>]*>", page) == ['<script src="/theme.js">']
+    assert "<!--marks-->" in page and "/icons/e.svg" in page
+    assert "style=" not in page and not re.search(r"\son\w+=", page)
     assert "http://" not in page and "https://" not in page
     assert 'href="/src/login/login.css"' in page
     config = (WEB / "vite.config.ts").read_text(encoding="utf-8")

@@ -1,14 +1,17 @@
 /* The sign-in page (login.html), on its own: it loads before a session exists, so it gets
    only this file and the fonts, never the app. Built to a fixed name, login.css, that the
    server lets through without a session (vite.config.ts, mulebox/dashboard/login.py).
-   Theme from the system setting, as tokens.css defines it; the page has no script to read
-   a choice made in the app. */
+   Theme and logo are this browser's choice in the app, set on <html> by public/theme.js; the
+   system's theme and the default logo without it. */
 
 @import "../../../docs/design-system/tokens.css";
 @import "../styles/fonts.css";
+@import "../styles/logo-mark.css";
 @reference "../styles/theme.css"; /* its `touch` variant, nothing more */
 
 :root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 *, *::before, *::after { box-sizing: border-box; }
 
 body.login-page {
@@ -31,11 +34,23 @@ body.login-page {
 }
 
 .login h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.2;
 }
+
+/* Every mark is in the page (web/dev/loginMarks.ts); the viewer's one shows. */
+.login .logo { display: none; width: 1.6em; height: 1.6em; }
+:root:not([data-logo]) .logo-default,
+:root[data-logo="a"] .logo[data-mark="a"],
+:root[data-logo="b"] .logo[data-mark="b"],
+:root[data-logo="c"] .logo[data-mark="c"],
+:root[data-logo="d"] .logo[data-mark="d"],
+:root[data-logo="e"] .logo[data-mark="e"] { display: block; }
 
 .login .lead { margin: var(--space-1) 0 var(--space-5); color: var(--text-2); }
 

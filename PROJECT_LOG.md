@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.183.1 - 2026-12-24 - patch
+- The sign-in page shows the mulebox logo beside the name, the one chosen in Settings in that browser, in that browser's theme
+- The browser tab shows the chosen logo too, on the sign-in page and after a reload of the dashboard: the script that sets it still looked for the old default logo, so every choice but the default was lost on a reload
+- The default logo's tab icon carries the release in its address like the others, so a browser never keeps an old one
+
 ## 1.183.0 - 2026-12-24 - minor
 - Two-factor codes with no relay (M35.3): `mulebox 2fa setup` on the dev machine turns them on with one sudo step on the node and shows the QR code in the terminal; `mulebox 2fa status` says whether they are on (contract 58)
 - Or on the dashboard: `mulebox 2fa setup --on-page` gives a one-time key, and Settings has a 2FA category that takes it, shows the QR code and asks the first code. Without the key it shows nothing, so neither a passer-by nor a job can turn 2FA on

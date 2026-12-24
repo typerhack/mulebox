@@ -1,13 +1,7 @@
-/* The mulebox mark (ui/Logo.tsx) and the Logo window (docs/design-system/logo/). A mark has two
-   colours: ink for the drawing and the accent for the load. Its size is set where it is used. */
+/* The mulebox mark (ui/Logo.tsx; its colours are logo-mark.css) and the Logo window
+   (docs/design-system/logo/). A mark's size is set where it is used. */
 
 @layer components {
-  svg.logo { display: block; flex: none; }
-  .logo .ink { fill: var(--text-1); }
-  .logo .acc { fill: var(--accent); }
-  .logo .ink-s { fill: none; stroke: var(--text-1); }
-  .logo .acc-s { fill: none; stroke: var(--accent); }
-
   /* The header's name: the mark at the height of its capitals and a little over. */
   .brand > svg.logo { width: 1.25em; height: 1.25em; }
 

@@ -16,8 +16,8 @@ The contract for `mulebox/dashboard/`, `mulebox/common/status.py` and
   (`client/webbuild.py`).
 - **Sign-in page**: `web/login.html` with `web/src/login/login.css`, built to `app/login.html`
   and `app/login.css`, the fonts to `app/fonts/` by fixed names (`web/vite.config.ts`), so
-  the LAN guard can let exactly those through. No script; the server fills in its message.
-  Its theme follows the system setting.
+  the LAN guard can let exactly those through. The server fills in its message. Its one script is the app's own
+  `theme.js`, which applies this browser's theme and logo (mark and tab icon); it works without.
 - The code: `web/src/lib/` (lanes, menus, formats, the log's steps, the chart),
   `web/src/state/` (the stream into stores, the picked machine) and `web/src/features/` (one
   folder per view). Pages: the queue (`#/`), a job (`#/job/<id>`), history (`#/history`), statistics
@@ -471,8 +471,8 @@ serving), `login.py` (rules and pages), `session.py`, `password.py`, `cert.py`,
   where everyone is trusted; `lan_tls` covers the rest. A warning on every visit was
   judged worse than no encryption at home.
 - **Order on the LAN listener.** Host must be `lan_address` (421), the peer must be in
-  `lan_range` (403), then a session is needed. Only `/login`, its stylesheet `/app/login.css` and the
-  bundled fonts under `/app/fonts/` are open without one (`login.is_public`). Pages redirect to `/login`; `/healthz` and `/api/` get 401.
+  `lan_range` (403), then a session is needed. Only `/login`, its stylesheet `/app/login.css`,
+  `/app/theme.js`, the tab icons under `/app/icons/` and the bundled fonts under `/app/fonts/` are open without one (`login.is_public`). Pages redirect to `/login`; `/healthz` and `/api/` get 401.
 - **`lan_password = false`** turns sign-in off: `/login` redirects to `/`, posts to it get
   404, and no password file is needed. The Host and range rules still apply. It defaults
   to true, and the service logs a warning when it is off.

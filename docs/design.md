@@ -1726,8 +1726,9 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   weighed and left out: it would need Node and a second server on every machine.
 - With no build in the package, `/` answers 503 with how to get one, and the API keeps
   working.
-- The sign-in page of `lan` mode is part of the build too (`web/login.html`), with no script,
-  and only it, its stylesheet and the fonts are open without a session.
+- The sign-in page of `lan` mode is part of the build too (`web/login.html`). Only it, its
+  stylesheet, the fonts, the tab icons and `theme.js` (its one script, which applies the browser's
+  theme and logo) are open without a session.
 - Layout: a live monitor in boxes that fills the window, machine load first and the jobs
   box below, one theme over the whole page, and a system, light or dark switch remembered
   per browser. System is the default; the sign-in page always follows the system.

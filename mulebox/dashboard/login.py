@@ -1,7 +1,8 @@
 """The LAN listener's rules and the login pages (`lan` mode, interfaces-m2.md).
 
 A request on the LAN listener must come from the LAN range and hold a session, except
-for the login page, its stylesheet, the fonts and the tab icons. The page is part of the
+for the login page, its stylesheet, its one script (the browser's theme and logo), the
+fonts and the tab icons. The page is part of the
 front end's build (`web/login.html`, built to `app/login.html` and `app/login.css`; fonts
 under `app/fonts/` by fixed names, web/vite.config.ts; tab icons under `app/icons/` from
 web/public/); without a build it answers as `/` does (pages.py).
@@ -24,7 +25,7 @@ from mulebox.dashboard import keys, pages, password
 from mulebox.dashboard.session import SESSION_TTL_S, LanAccess
 
 COOKIE = "mulebox_session"
-PUBLIC_PATHS = frozenset({"/login", "/app/login.css"})
+PUBLIC_PATHS = frozenset({"/login", "/app/login.css", "/app/theme.js"})
 PUBLIC_PREFIXES = ("/app/fonts/", "/app/icons/")  # the bundled fonts (OFL) and mulebox's tab icons
 MARKER = "<!--message-->"
 FORGOT = '<details class="forgot">'

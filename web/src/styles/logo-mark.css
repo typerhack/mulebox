@@ -1,0 +1,10 @@
+/* The two colours of a mulebox mark: ink for the drawing and the accent for the load. Shared by
+   the app (logo.css) and the sign-in page (login/login.css). */
+
+@layer components {
+  svg.logo { display: block; flex: none; }
+  .logo .ink { fill: var(--text-1); }
+  .logo .acc { fill: var(--accent); }
+  .logo .ink-s { fill: none; stroke: var(--text-1); }
+  .logo .acc-s { fill: none; stroke: var(--accent); }
+}

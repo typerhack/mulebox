@@ -9,14 +9,15 @@ import { readFileSync } from "node:fs";
 
 import { defineConfig, type Plugin } from "vitest/config";
 
+import { loginMarksPlugin } from "./dev/loginMarks.ts";
 import { mockApi } from "./dev/mock.ts";
 
 const dashboard = process.env.MULEBOX_DASHBOARD;
 const PROXIED = ["/api", "/healthz", "/login", "/logout"];
 
-// The sign-in page loads before a session exists, so the server lets its stylesheet and the
-// fonts through by fixed names (mulebox/dashboard/login.py, PUBLIC_PATHS): `login.css` and
-// `fonts/<name>.woff2`. Everything else keeps a hash in its name.
+// The sign-in page loads before a session exists, so the server lets its stylesheet, theme.js
+// and the fonts through by fixed names (mulebox/dashboard/login.py, PUBLIC_PATHS): `login.css`
+// and `fonts/<name>.woff2`. Everything else keeps a hash in its name.
 function assetName(info: { names?: string[] }): string {
   const name = info.names?.[0] ?? "";
   if (name === "login.css") return "login.css";
@@ -24,20 +25,20 @@ function assetName(info: { names?: string[] }): string {
   return "assets/[name]-[hash][extname]";
 }
 
-// The tab and home-screen icons carry the release in their address (`icons/c.svg?v=1.57.2`), so
+// The tab and home-screen icons carry the release in their address (`icons/e.svg?v=1.57.2`), so
 // a browser never reuses an icon it fetched from an earlier release: Chrome remembers an icon that
 // failed and stops asking for it, and 1.57.0 shipped four that failed.
 const VERSION = readFileSync(new URL("../VERSION", import.meta.url), "utf-8").trim();
 function versionedIcons(): Plugin {
   return {
     name: "mulebox-versioned-icons",
-    transformIndexHtml: (html) => html.replace(/(icons\/[a-d](?:-180\.png|\.svg))"/g, `$1?v=${VERSION}"`),
+    transformIndexHtml: (html) => html.replace(/(icons\/[a-e](?:-180\.png|\.svg))"/g, `$1?v=${VERSION}"`),
   };
 }
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), versionedIcons(), ...(dashboard ? [] : [mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), ...(dashboard ? [] : [mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,
