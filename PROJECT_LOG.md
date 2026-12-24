@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.4 - 2026-12-24 - patch
+- Smart CI after an upgrade: the note that a container was not answered yet is one every older worker wipes, so a rollback in between cannot let a job ask as the gate; nothing is removed between granting a slot and answering, so an answer cannot get stuck there
+- Time saved in Statistics (M34.6) done: over a week of real use seen on the deployed dashboard
+
 ## 1.184.3 - 2026-12-24 - patch
 - Design and mockups for mulebox in the desktop's bar, on macOS and Linux, and the owner's picks (M31.1)
 

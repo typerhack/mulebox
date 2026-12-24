@@ -629,14 +629,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
 - [x] M34.4 CI asks the node (2026-12-16, 1.130.7)
 - [x] M34.5 Skipping turned on (2026-12-16, 1.130.5)
 - [x] M34.7 Smart or standard (2026-12-16, 1.130.8)
-- [~] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
-      the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
-      week of real use.
-      Mockups 2026-12-16 (1.130.9): design-system/m34/time-saved.html, options A to C, Fable's
-      pick A (a band of its own under the job minutes, two tiles by project). Picked 2026-12-16
-      (the user): A. Built 2026-12-16 (1.131.0), with tests: coordinator/time_saved.py, the band
-      and `mulebox stats`; seen in Edge against the dev server at 1432 and 390, dark and light.
-      Open: the done-when (a week of real use on the deployed dashboard).
+- [x] M34.6 Time saved in Statistics (2026-12-24, 1.184.4)
 - [ ] M34.8 Why a CI step was skipped (the owner, 2026-12-16): a GitHub run that skipped its tests
       because the node said they had already passed shows those steps on its page only as
       "Skipped", without why, so smart CI is invisible where it saves time. The run's page (and

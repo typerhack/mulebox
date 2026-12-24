@@ -1009,8 +1009,8 @@ code, so the answer is the one a host runner gets, and the node only checks and 
    - in a round whose job was admitted as `mulebox-gate` (the `GITHUB_JOB` the started hook
      handed over before any step ran), kept with every other admission fact in node-only state,
      never re-read from the `io` folder, which the job can rewrite after admission;
-   - after a handover (place_handover.py), only when the node's own record says the job had no
-     answer yet (After an upgrade, below); before 1.184.2 a round taken over answered no question;
+   - after a handover (place_handover.py), only when the worker before left word that the job had no
+     answer yet (After an upgrade, below); before 1.184.4 a round taken over answered no question;
    - for the place's project: the mapping from runner to project name the owner already sets
      for a runner's package caches (`mulebox runner caches <name> --project <project>`, kept in
      the runner's metadata), as runner metadata holds the repository, such as
@@ -1057,21 +1057,24 @@ caches` on an isolated runner names the project only (its containers get no cach
 helper's answer was checked against a host checkout's for a clean commit (yes) and for a link
 outside plus an excluded tracked file (the same no); LFS is the same walk and was not drilled.
 
-After an upgrade (1.184.2). The first build answered nothing in a round taken over, because the
+After an upgrade (1.184.4). The first build answered nothing in a round taken over, because the
 next worker reads `io/request.json` again, and a job already let in can write to `io`: it could
 delete `answer.json`, claim to be `mulebox-gate` and be let in as that. But the common case is
 another one: `--when-idle` holds the slots, a gate job asks meanwhile and waits, the worker is
 replaced, and the job, let in by the new one, was told nothing, so CI ran in full (17 runs of
 mulebox's own in five days; one had come to an idle container 23 minutes after the upgrade, kept
-because GitHub had not confirmed the delete of its runner). So the node keeps its own record:
-`.mulebox-unanswered` in the place's folder, which no container sees, names the container from
-before it starts until just before its job is answered. While it names the container, no step has
-run and the request is the hook's own, as in a round never handed over, so the job may ask.
-Without it (a job answered, or a container an older mulebox started) there are no questions, as
-before. The questions' other checks (this place's project only, its own `io`, 4 files, the
-coordinator's comparison of the files) are the same. A gate job let in just before the worker
-stops, its question not yet answered, still gets a no after 30 s: only an upgrade with no
-`--when-idle` can do that, as a gate job holds a slot. Not chosen: replacing the waiting
+because GitHub had not confirmed the delete of its runner). So a worker that leaves a container
+whose job it has not answered says so: it writes `unanswered <container>` in `.mulebox-round`, in
+the place's folder, which no container sees. The next worker reads that word before its own round
+takes its place. While it holds, no step has run and the request is the hook's own, as in a round
+never handed over, so the job may ask. The word is good for the very next worker only: every
+mulebox since 1.4.0 overwrites `.mulebox-round` as its round starts and removes it as it ends, so
+after an upgrade, a rollback to an older mulebox and another upgrade, where the older one may have
+let the job in, nothing is left to trust. With no word (that case, a job answered, a worker killed)
+there are no questions, as before. The questions' other checks (this place's project only, its own
+`io`, 4 files, the coordinator's comparison of the files) are the same. A gate job let in just
+before the worker stops, its question not yet answered, still gets a no after 30 s: only an upgrade
+with no `--when-idle` can do that, as a gate job holds a slot. Not chosen: replacing the waiting
 container, as GitHub has already given its runner the job and would not give it to another.
 
 ### Smart or standard, the owner's switch (the owner's decision, 2026-12-12)

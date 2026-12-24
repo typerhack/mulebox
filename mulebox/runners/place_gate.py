@@ -6,8 +6,8 @@ ordinary `passed` request to the round's own `io` folder. The node answers only:
 - a round whose job the node let in as `mulebox-gate`, by the `GITHUB_JOB` the started hook
   handed over before any step ran, kept in the node's memory (place.py), never read again from
   the folder the job can rewrite;
-- after a handover only when the node's own record says that the job had no answer yet, so no
-  step of it could have rewritten that hand over (place_handover.py); a worker that stops answers
+- after a handover only when the worker just before left word that the job had no answer yet, so
+  no step of it could have rewritten that request (place_handover.py); a worker that stops answers
   nothing more, and a job already let in by an earlier worker gets no answer;
 - a question about the place's own project, the one the owner named for its caches (`mulebox
   runner caches <name> --project <project>`, `caches_of` in its metadata); a runner with none

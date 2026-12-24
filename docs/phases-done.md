@@ -2889,6 +2889,17 @@ Design: design.md, One full gate per change set.
       full check) answered "no, standard CI for this project" and the 3.12 run ran, green; switched
       back on the dashboard (Smart, then Default, each listed with the dashboard as its maker),
       run again it answered yes and the 3.12 run was skipped. Done 2026-12-16 (1.130.8).
+- [x] M34.6 Time saved in Statistics: CI runs not run at their usual length, related runs beside
+      the full runs they replaced (an estimate). Done when: the deployed dashboard shows both for a
+      week of real use.
+      Mockups 2026-12-16 (1.130.9): design-system/m34/time-saved.html, options A to C, Fable's
+      pick A (a band of its own under the job minutes, two tiles by project). Picked 2026-12-16
+      (the user): A. Built 2026-12-16 (1.131.0), with tests: coordinator/time_saved.py, the band
+      and `mulebox stats`; seen in Edge against the dev server at 1432 and 390, dark and light.
+      Open: the done-when (a week of real use on the deployed dashboard).
+      Done 2026-12-24 (1.184.4): on the deployed dashboard, since 15 December 187 of 251 CI runs that
+      asked were not run (about 13h 08m), and since 13 December 43 related runs took 1h 17m, the 27 with
+      an estimate standing for about 1h 44m of full runs; `mulebox stats` agrees.
 - [x] M34.3 Trains in the skill: building a train of two or three ready branches, one full gate on
       the code as it will land, finding the branch to fix (halving when unclear). Done when: an
       agent following the skill alone runs a train of two real branches to a pass.

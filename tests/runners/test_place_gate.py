@@ -139,11 +139,9 @@ def test_a_round_that_ended_answers_nothing(paths):
 class FakePlace:
     def __init__(self, folder, paths, link, may_ask=True):
         self.folder, self.paths, self.link, self.worker = folder, paths, link, "build-1"
-        self.name, self.handed_over, self.may_ask = folder.name, False, may_ask
+        self.name, self.handed_over = folder.name, False
         self.mirror_gen, self.gh = None, None  # no checkout copy (M23.14)
-
-    def answering(self):
-        pass
+        self.unanswered = "mulebox-place-place-1-abcd1234" if may_ask else None
 
 
 def decide(paths, monkeypatch, job, may_ask=True):

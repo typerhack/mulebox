@@ -8,7 +8,7 @@ import pytest
 
 from mulebox.common.gate_files import ADMITTED
 from mulebox.runners.hooks import KEY_ENV
-from mulebox.runners import place, place_container, place_handover
+from mulebox.runners import place, place_container, place_handover, place_manage
 
 from .test_place_parts import REPO, FakeDocker
 from .test_place_run import FakeGh, add
@@ -109,7 +109,7 @@ def test_a_job_that_asked_outlives_the_worker(machine, paths, monkeypatch):
     assert runner.handed_over and len(docker.live) == 1
     assert (folder / ".mulebox-place").exists()  # supervision keeps its slot
     assert released == [1]  # only the one before the round: its reservation stays
-    assert not (folder / ".mulebox-round").exists()
+    assert (folder / ".mulebox-round").read_text().startswith("unanswered ")  # for the next one
     assert runner.clients[0].code == -9  # its client is killed, so the worker's stop is quick
 
 
@@ -238,17 +238,29 @@ def test_a_gate_job_waiting_through_an_upgrade_gets_its_answer(machine, paths, m
     assert json.loads((io_dir / "answer.json").read_text())[ADMITTED] is True
     [kw] = served
     assert kw["reservation"] == place.place_bridge.job_env(GATE, io_dir, "place-1")[KEY_ENV]
-    assert not (folder / place_handover.UNANSWERED).exists()  # gone with the answer
+    assert not (folder / ".mulebox-round").exists()  # nothing left for a later worker
 
 
 def test_a_job_already_let_in_cannot_pass_for_a_waiting_gate_job(machine, paths, monkeypatch):
     """Its steps can rewrite the round's folder: take the answer away, claim another job."""
-    folder, first, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
+    folder, _, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
     [io_dir] = folder.glob("io-*")
+    (io_dir / "request.json").write_text(json.dumps({**GATE, "GITHUB_JOB": "tests"}))
     monkeypatch.setattr(place.place_bridge, "handle", lambda *a, **k: (True, "granted", False))
-    first.handed_over = False  # as the worker that let it in, before it stopped
-    first._decide({**GATE, "GITHUB_JOB": "tests"}, io_dir, threading.Event())
+    second = place.Place(folder, "build-1", None, paths, stop=threading.Event(), docker=docker,
+                         gh=FakeGh(), version=lambda: "2.338.2", popen=None)
+    write = place.place_bridge.answer
+
+    def answer_then_stop(*args, **kw):
+        write(*args, **kw)
+        second.stop.set()  # the next upgrade, with the job running
+
+    with monkeypatch.context() as stopping:
+        stopping.setattr(place.place_bridge, "answer", answer_then_stop)
+        second.round()
+    assert second.handed_over and docker.live
     assert json.loads((io_dir / "answer.json").read_text())["ok"] is True
+    assert not (folder / ".mulebox-round").exists()
     (io_dir / "answer.json").unlink()
     (io_dir / "request.json").write_text(json.dumps(GATE))
     runner, served = next_worker(folder, paths, monkeypatch, docker)
@@ -256,29 +268,75 @@ def test_a_job_already_let_in_cannot_pass_for_a_waiting_gate_job(machine, paths,
     assert ADMITTED not in json.loads((io_dir / "answer.json").read_text()) and served == []
 
 
-@pytest.mark.parametrize("record", [None, "mulebox-place-place-1-zzzz9999\n"])
-def test_a_container_the_node_has_no_record_of_may_not_ask(machine, paths, monkeypatch, record):
-    """One an older mulebox started, or a record left from another container."""
-    folder, _, docker, _, io_dir, _ = held_place(machine, paths, monkeypatch, FakeGh(),
-                                                 request=GATE)
-    if record is not None:
-        (folder / place_handover.UNANSWERED).write_text(record)
+@pytest.mark.parametrize("answered", ["tests", None])
+def test_an_older_worker_in_between_leaves_nothing_to_trust(machine, paths, monkeypatch, answered):
+    """Upgrade, rollback, upgrade: every mulebox since 1.4.0 writes its process id to
+    `.mulebox-round` as its round starts and removes the file as it ends; one killed leaves it."""
+    folder, _, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
+    [io_dir] = folder.glob("io-*")
+    (folder / ".mulebox-round").write_text("4242\n")  # the older one took the container over,
+    if answered:  # let an ordinary job in and stopped
+        (folder / ".mulebox-round").unlink()
+    (io_dir / "request.json").write_text(json.dumps(GATE))  # the job's own forgery
     runner, served = next_worker(folder, paths, monkeypatch, docker)
     runner.round()
     said = json.loads((io_dir / "answer.json").read_text())
     assert said["ok"] is True and ADMITTED not in said and served == []
 
 
-def test_the_record_goes_before_the_answer_is_there(machine, paths, monkeypatch):
-    """A worker killed between the two leaves a job that may not ask, never the reverse."""
+def test_a_gate_job_may_ask_after_two_upgrades_in_a_row(machine, paths, monkeypatch):
     folder, _, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
-    seen = []
+    [io_dir] = folder.glob("io-*")
+    (io_dir / "request.json").write_text(json.dumps(GATE))
+    second, _ = next_worker(folder, paths, monkeypatch, docker)
+    second.stop.set()
+    second.round()
+    assert second.handed_over and not (io_dir / "answer.json").exists()
+    third, served = next_worker(folder, paths, monkeypatch, docker)
+    third.round()
+    assert json.loads((io_dir / "answer.json").read_text())[ADMITTED] is True and served
+
+
+@pytest.mark.parametrize("left", [None, "unanswered mulebox-place-place-1-zzzz9999\n"])
+def test_a_container_no_worker_vouched_for_may_not_ask(machine, paths, monkeypatch, left):
+    """One an older mulebox left, or a word about another container."""
+    folder, _, docker, _, io_dir, _ = held_place(machine, paths, monkeypatch, FakeGh(),
+                                                 request=GATE)
+    if left is not None:
+        (folder / ".mulebox-round").write_text(left)
+    runner, served = next_worker(folder, paths, monkeypatch, docker)
+    runner.round()
+    said = json.loads((io_dir / "answer.json").read_text())
+    assert said["ok"] is True and ADMITTED not in said and served == []
+
+
+def test_a_job_is_answered_whatever_happens_to_the_nodes_files(machine, paths, monkeypatch):
+    """Once its slot is granted only the answer itself is written: nothing before it can fail
+    and leave the container waiting with its slot held."""
+    folder, _, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
+    [io_dir] = folder.glob("io-*")
     runner, _ = next_worker(folder, paths, monkeypatch, docker)
 
-    def answer(*args, **kw):
-        seen.append((folder / place_handover.UNANSWERED).exists())
+    def refuse(*a, **k):
+        raise OSError("read-only")
+
+    deciding = runner._decide
+
+    def decide(*args):
+        with pytest.MonkeyPatch.context() as broken:
+            broken.setattr(place, "remove_tree", refuse)
+            broken.setattr(place_handover, "remove_tree", refuse, raising=False)
+            deciding(*args)
         docker.live.clear()
 
-    monkeypatch.setattr(place.place_bridge, "answer", answer)
+    monkeypatch.setattr(runner, "_decide", decide)
     runner.round()
-    assert seen == [False]
+    assert json.loads((io_dir / "answer.json").read_text())["ok"] is True
+
+
+def test_remove_does_not_wait_for_a_round_left_to_a_worker_that_never_came(machine, paths,
+                                                                           monkeypatch):
+    folder, _, docker, _ = run_round(machine, paths, monkeypatch, DeleteGh(), True)
+    assert place_handover.vouched(paths, folder)
+    place_manage.remove_isolated(machine, "place-1", gh=FakeGh(), docker=docker, wait_s=0)
+    assert not folder.exists()

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
 from mulebox.common.safepath import ensure_dir, remove_tree
-from mulebox.runners import jit, layout, mirror_mount, place_container, place_image
+from mulebox.runners import jit, layout, mirror_mount, place_container, place_handover, place_image
 from mulebox.runners.github import GhRun, run_gh
 from mulebox.runners.manage import Machine, RunnerError
 from mulebox.runners.names import RunnerUsageError, check_repo
@@ -121,7 +121,8 @@ def _remove_one(m: Machine, name: str, *, gh: GhRun, docker: Docker, wait_s: flo
     layout.write_meta(m.paths, folder, {**meta, "removing": True})
     gone: set[str] = set()
     deadline = time.monotonic() + wait_s
-    while (folder / PLACE_ROUND).exists():
+    # A container left to a next worker is no round running: with no worker, none would end it.
+    while (folder / PLACE_ROUND).exists() and not place_handover.vouched(m.paths, folder):
         gone.update(place_container.remove_left(docker, name))
         if time.monotonic() >= deadline:
             raise RunnerError(f"runner {name} is still ending its last round; it takes no new "

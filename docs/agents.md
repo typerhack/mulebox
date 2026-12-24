@@ -479,7 +479,7 @@ the full run succeeded, as GitHub counts a skipped job as passed:
   isolated runner of its own (a label only it asks for, such as `mulebox-gate`): the node's
   quick place orders jobs that have a runner, so a gate job waiting for one behind the same
   push's heavy jobs waits minutes (seen 2026-12-16). A gate job that waits through an upgrade of
-  the node is answered after it (1.184.2).
+  the node is answered after it (1.184.4).
 - The run's page on the dashboard says which steps the answer skipped only where it can prove
   it: a step in the job that asked, whose `if:` is `steps.<id>.outputs.passed != 'true'` (or
   `== 'false'`), joined only by `&&` to `success()`, `!cancelled()`, `!failure()` or

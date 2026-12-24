@@ -44,6 +44,7 @@ from mulebox.common.safepath import ensure_dir, remove_tree
 from mulebox.runners import guard, hooks, jit, layout, mirror_mount, place_bridge, place_container
 from mulebox.runners import place_handover, place_hook, place_image, runner_version
 from mulebox.runners.github import GhRun, run_gh
+from mulebox.runners.supervise import PLACE_MARKER as MARKER
 from mulebox.runners.supervise import PLACE_ROUND as ROUND
 from mulebox.worker import reclaim
 from mulebox.worker.docker import Docker
@@ -70,7 +71,7 @@ class Place:
         self.slots = slots  # runner_slices.RunnerSlots on a node with slices (M16.14), or None
         self._version: tuple[float, str] | None = None
         self.handed_over = False  # this round's container is left running for the next worker
-        self.may_ask = True  # no step ran before this round's request (place_handover.py)
+        self.unanswered: str | None = None  # its container, no step run (place_handover.py)
         self.mirror_gen: str | None = None  # the copy this round's container mounts, if any
 
     @property
@@ -130,15 +131,16 @@ class Place:
         """One container, one job (or none, when stopped first). `.mulebox-round` lasts as
         long as the round, written before the metadata is read, so `runner remove` can wait
         for it (place_manage.py)."""
+        self.handed_over, self.unanswered = False, place_handover.vouched(self.paths, self.folder)
         layout.write_file(self.paths, self.folder / ROUND, f"{os.getpid()}\n")
         try:
             self._round()
         finally:
-            _quietly(lambda: remove_tree(self.folder / ROUND, self.paths.roots), "round mark")
+            left = self.unanswered if self.handed_over else None
+            _quietly(lambda: place_handover.end_mark(self.paths, self.folder, left), "round mark")
 
     def _round(self) -> None:
         meta = self._meta()
-        self.handed_over, self.may_ask = False, True
         if self._take_over(meta):
             return
         self._left_over()
@@ -157,7 +159,8 @@ class Place:
         try:
             runner = jit.create(meta["repo"], jit.runner_name(self.name, suffix),
                                 [jit.arch_label(), *(meta.get("labels") or ())], self.gh)
-            place_handover.mark(self.paths, self.folder, container)
+            layout.write_file(self.paths, self.folder / MARKER, container + "\n")
+            self.unanswered = container
             copy = mirror_mount.Mount(self.paths, meta["repo"])  # holds the copy till it runs
             self.mirror_gen = copy.gen
             slot = new_ulid()  # the round's own: its job is not known yet
@@ -181,7 +184,7 @@ class Place:
             _quietly(lambda: self.slots.close_held(self.paths, self.folder), "slot")
         _quietly(lambda: self._delete_unused(repo, unused), "one-job runner")
         _quietly(self._release_left, "slot")
-        _quietly(lambda: place_handover.unmark(self.paths, self.folder), "marker")
+        _quietly(lambda: remove_tree(self.folder / MARKER, self.paths.roots), "marker")
 
     def _take_over(self, meta: dict[str, Any]) -> bool:
         """Follow a container an earlier worker left running to its end; False if none."""
@@ -189,7 +192,7 @@ class Place:
         if found is None:
             return False
         container, io_dir = found
-        self.may_ask = place_handover.unanswered(self.paths, self.folder, container)
+        self.unanswered = container if self.unanswered == container else None
         self.mirror_gen = mirror_mount.gen_of(self.docker, container)
         LOG.info("isolated runner %s: taking over %s from the last worker", self.name, container)
         asked = False
@@ -273,9 +276,6 @@ class Place:
 
     def _decide(self, request: dict[str, str], io_dir: Path, gone: threading.Event) -> None:
         place_bridge.decide(self, request, io_dir, gone)
-
-    def answering(self) -> None:
-        place_handover.note_answered(self.paths, self.folder)
 
     def _release_left(self) -> None:
         """Release a reservation this place still holds (its job ended, or the worker did)."""
