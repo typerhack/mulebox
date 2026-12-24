@@ -173,8 +173,8 @@ def test_the_targets_are_the_ones_binaries_yml_builds():
     assert f'-eq {built}' in workflow
     # The Linux-only programs are added for Linux targets only: by the target, never the
     # runner's system, as the macOS targets are built on Linux too.
-    for program in sign_release.LINUX_ONLY:
-        assert f'if [ -z "${{{{ matrix.macos }}}}" ]; then bins="$bins {program}"; fi' in workflow
+    linux_only = " ".join(p for p in sign_release.PROGRAMS if p in sign_release.LINUX_ONLY)
+    assert f'if [ -z "${{{{ matrix.macos }}}}" ]; then bins="$bins {linux_only}"; fi' in workflow
     assert "RUNNER_OS" not in workflow and "runner.os" not in workflow
     # The plain binaries are attested under the names sign_release.py reads.
     assert 'cp "target/${{ matrix.target }}/release/$bin" "plain/$name"' in workflow

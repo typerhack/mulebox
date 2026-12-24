@@ -81,7 +81,7 @@ def test_watch_without_result_is_a_protocol_error(fake, client_config, monkeypat
     import mulebox.client.remote as module
 
     fake.scenario(log=[])
-    real = module._decode_line
+    real = module.decode_line
 
     def drop_result(line):
         msg = real(line)
@@ -90,7 +90,7 @@ def test_watch_without_result_is_a_protocol_error(fake, client_config, monkeypat
                         b'"type":"status_ok","v":1}\n')
         return msg
 
-    monkeypatch.setattr(module, "_decode_line", drop_result)
+    monkeypatch.setattr(module, "decode_line", drop_result)
     with pytest.raises(CoordinatorError, match="without a result"):
         list(Remote(client_config).watch(JOB))
 

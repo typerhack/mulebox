@@ -1,0 +1,24 @@
+[package]
+name = "mulebox-tray"
+description = "mulebox in a Linux desktop's bar: draws what `mulebox status --bar --menu --follow` says as a StatusNotifierItem and its menu (docs/design.md, mulebox in the desktop's bar)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+mulebox-common = { path = "../mulebox-common" }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+rustix = { version = "1.1", features = ["process"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.54", features = ["rt", "macros", "io-util", "process", "signal", "sync", "time"] }
+zbus = { version = "6.6", default-features = false, features = ["tokio", "proxy", "service"] }
+
+[dev-dependencies]
+zbus = { version = "6.6", default-features = false, features = ["p2p"] }
+
+[lints]
+workspace = true

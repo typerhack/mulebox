@@ -79,11 +79,12 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos }}
         run: cargo zigbuild --release --locked --workspace --target "${{ matrix.target }}"
-      # mulebox-slices, the root service of job slices (M16.14), is for Linux nodes only.
+      # mulebox-slices, the root service of job slices (M16.14), and mulebox-tray, the icon in a
+      # desktop's bar (M31.3), are for Linux only.
       - name: The programs of this system
         run: |
           bins="mulebox-relay mulebox-gateway mulebox-gateway-upgrade mulebox-link"
-          if [ -z "${{ matrix.macos }}" ]; then bins="$bins mulebox-slices"; fi
+          if [ -z "${{ matrix.macos }}" ]; then bins="$bins mulebox-slices mulebox-tray"; fi
           echo "BINS=$bins" >> "$GITHUB_ENV"
       - name: Try it
         if: ${{ !matrix.macos }}
@@ -236,7 +237,7 @@ jobs:
         working-directory: dist
         run: |
           count=$(find . -name '*.tar.gz' | wc -l)
-          test "$count" -eq 18
+          test "$count" -eq 20
           sha256sum --check --strict -- *.sha256
       # A release once published keeps its files: a tag pushed again (history rewritten in UTC)
       # adds only what is missing, never replaces a file someone may have checked already.

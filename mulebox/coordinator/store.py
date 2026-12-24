@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS workers (
     disk_free INTEGER
 );
 """ + migrate.JOB_STEPS + ";\n" + run_limits.TABLE + ";\n" + job_marks.TABLE + ";\n" \
+    + job_marks.INDEX + ";\n" \
     + steer_log.TABLE + ";\n" + steer_log.INDEX + ";\n" + gh_waiting.TABLE + ";\n" \
     + transfers.TABLE + ";\n" + far_nodes.TABLE + ";\n" + far_nodes.JOBS_TABLE \
     + ";\n" + far_nodes.WAITS_TABLE \

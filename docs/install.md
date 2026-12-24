@@ -369,6 +369,31 @@ mulebox device remove       # take this dev machine's off; mulebox uses your own
 
 Each of these, setup and upgrades log in with your own ssh key, as before.
 
+### mulebox in the macOS menu bar
+
+Optional, and off until you ask for it: the queue's state as an icon in the Mac's menu bar, without
+opening the dashboard.
+
+```sh
+mulebox tray install     # put it there, and start it at login
+mulebox tray status
+mulebox tray hide        # take it away; `mulebox tray show` brings it back
+mulebox tray uninstall
+```
+
+The mule head is the state: an outline when nothing runs or waits, filled while anything does,
+filled with a dot when something needs you (a failed job of this dev machine, an agent's ask, a
+pause), struck through when the node does not answer. A click opens a menu with what runs, the
+last results, the nodes and the route. Greyed rows are facts; the others do something. The menu
+stays current while it is open. "Hide the icon" in it takes the icon away until you log in again,
+or for good.
+
+It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is
+nothing to build or to allow. macOS may list it as `osascript` in System Settings > General >
+Login Items & Extensions. Its files are in `~/.mulebox/tray/`, its log is
+`~/Library/Logs/mulebox/tray.log`. Run `mulebox tray install` again if you move `mulebox` to
+another folder; `mulebox setup` brings the icon up to date after an upgrade.
+
 Next: [set up a project](getting-started.md#2-decide-where-the-projects-tools-come-from).
 
 ## Toolchains

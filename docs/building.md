@@ -1,7 +1,7 @@
 # Building the programs from source
 
-mulebox is a Python package (`uv tool install mulebox`) and five programs in Rust, for remote
-access and job slices. `mulebox setup` downloads the programs of its own version from the GitHub release and
+mulebox is a Python package (`uv tool install mulebox`) and six programs in Rust, for remote
+access, job slices and the icon in a Linux desktop's bar. `mulebox setup` downloads the programs of its own version from the GitHub release and
 checks each against its SHA-256, so most people never build them. Build them yourself to read
 what you run, or for a version with no release yet. Which release file is which program:
 the release's own page, under "Which file is for your machine".
@@ -13,6 +13,7 @@ the release's own page, under "Which file is for your machine".
 | `mulebox-gateway-upgrade` | the node | installed once by the line `mulebox setup` prints |
 | `mulebox-relay` | your VPS | given to `mulebox relay install --binary <path>` |
 | `mulebox-slices` | a Linux node | installed once by the line `mulebox setup <node> --slices` prints |
+| `mulebox-tray` | a Linux dev machine | `~/.mulebox/bin/mulebox-tray`, by `mulebox tray install` |
 
 ## Build
 
@@ -24,7 +25,7 @@ of their own version, and what the parts say to each other is versioned with it:
 ```sh
 git clone https://github.com/typerhack/mulebox && cd mulebox
 git checkout v1.86.0                        # the version of your mulebox: mulebox --version
-cargo build --release --locked              # all five, in target/release/
+cargo build --release --locked              # all six, in target/release/
 target/release/mulebox-link --version       # mulebox-link 1.86.0
 ```
 
@@ -58,6 +59,9 @@ A build for the machine it runs on (the first command) works as well there.
   behind `/usr/local/sbin/mulebox-slices`, with the unit files it prints itself (`systemd-unit`,
   `slice-unit --weight <10..100>`, `config --uid <uid> --gid <gid>`). Later releases upgrade it
   with the gateway's upgrader.
+- **mulebox-tray**, on a Linux dev machine: `install -m 755 target/release/mulebox-tray
+  ~/.mulebox/bin/`, then `mulebox tray install`, which leaves a program of its own version as it is
+  ([desktop-bar-linux.md](desktop-bar-linux.md)).
 - **mulebox-relay**, on the VPS: `sudo "$(command -v mulebox)" relay install --binary
   target/release/mulebox-relay <the options of your install>`, as in [relay.md](relay.md).
 

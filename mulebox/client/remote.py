@@ -22,7 +22,7 @@ from typing import Any
 
 from mulebox.client import dev_machine, download_resume, route, sshio, upload_resume
 from mulebox.client.transfer_progress import Progress
-from mulebox.common import device_ssh, error_codes, relay_call, ssh, units
+from mulebox.common import device_ssh, error_codes, relay_call, ssh, ssh_mux, units
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_id
@@ -92,14 +92,14 @@ class Remote:
         self.program = remote_program(config.remote_bin)
         self.connect_timeout_s = config.connect_timeout_s
         self.heartbeat_s = heartbeat_s
+        self.call_timeout_s = CALL_TIMEOUT_S
         self.project_code: str | None = None  # `--code`: adds the project from away (M27.14)
         self.options = ([] if owner else
                         device_ssh.options(config.device_key, config.coordinator))
         self.route = route.SSH if owner else route.choose(config.coordinator)
 
     def _at_home_after_all(self, exc: ssh.SSHUnavailable) -> bool:
-        """After the relay failed with nothing sent: over ssh from now on, if the node answers
-        at home (client/route.py, retry_at_home)."""
+        """The relay failed with nothing sent: ssh from now on, if it answers (retry_at_home)."""
         if not route.retry_at_home(self.route, self.target, getattr(exc, "error_code", None)):
             return False
         self.route = route.SSH
@@ -123,7 +123,7 @@ class Remote:
             self.target,
             argv,
             stdin=encode(msg),
-            timeout_s=CALL_TIMEOUT_S,
+            timeout_s=self.call_timeout_s,
             connect_timeout_s=self.connect_timeout_s,
             check=False,
             options=self.options,
@@ -150,8 +150,7 @@ class Remote:
 
     def send_file_from(self, argv: list[str], path: Path, offset: int,
                        progress: Progress | None = None) -> Message:
-        """`path` from byte `offset` on, through the route as it is (no going back to ssh),
-        each chunk counted on `progress`."""
+        """`path` from byte `offset`, through the route as it is, counted on `progress`."""
         return self._send_file_once(argv, path, offset, progress)
 
     def upload_plan(self, job_id: str, path: Path) -> Message:
@@ -172,8 +171,7 @@ class Remote:
         return result
 
     def download_files(self, job_id: str, dest: Path) -> None:
-        """The files `job_id` kept, written to `dest` as they arrive (`mulebox fetch`); through
-        the relay, resuming after a drop (client/download_resume.py)."""
+        """The files `job_id` kept, to `dest`; through the relay, resuming after a drop."""
         if self.route.relay:
             download_resume.fetch(self, job_id, dest)
             return
@@ -219,6 +217,16 @@ class Remote:
         )
         return self._reply(argv, None, result)
 
+    def open_stream(self, msg: Message) -> sshio.Duplex:
+        """`msg` sent; its reply lines are the caller's, who closes it (client/bar/stream.py). Never on
+        a shared connection, as one that outlives a sleep answers nothing."""
+        argv = [self.program, "rpc"]
+        stream = sshio.Duplex(self.target, argv, connect_timeout_s=self.connect_timeout_s,
+                              options=[*ssh_mux.OWN_CONNECTION, *self.options],
+                              command=self.route.command(argv))
+        stream.write(encode(replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})))
+        return stream
+
     def watch(self, job_id: str, offset: int = 0, lease: bool = True,
               log: bool = True) -> Iterator[Message]:
         options = {} if log else {"log": False}
@@ -240,7 +248,7 @@ class Remote:
                 line = stream.readline(_READ_LIMIT)
                 if not line or (len(line) < _READ_LIMIT and not line.endswith(b"\n")):
                     break  # the end, or half a line from a connection that dropped
-                reply = _decode_line(line)
+                reply = decode_line(line)
                 yield reply
                 if reply.type is MessageType.RESULT:
                     return
@@ -270,7 +278,7 @@ def read_reply(stdout: bytes, msg: Message | None) -> Message | None:
     lines = [ln for ln in stdout.splitlines() if ln.strip()]
     if not lines:
         return None
-    reply = _decode_line(lines[0])
+    reply = decode_line(lines[0])
     if msg is not None and reply.request_id != msg.request_id:
         raise CoordinatorError(
             f"reply to {msg.type} has request id {reply.request_id!r}, "
@@ -279,7 +287,7 @@ def read_reply(stdout: bytes, msg: Message | None) -> Message | None:
     return reply
 
 
-def _decode_line(line: bytes) -> Message:
+def decode_line(line: bytes) -> Message:
     if len(line) > MAX_LINE_BYTES + 2:  # + line break
         raise CoordinatorError(
             f"the coordinator sent a line over the {units.size(MAX_LINE_BYTES)} protocol limit")

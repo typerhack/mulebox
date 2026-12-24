@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.187.0 - 2026-12-25 - minor
+- mulebox in the desktop's bar, off until you ask for it: `mulebox tray install` puts an icon in the macOS menu bar or a Linux tray that shows idle, running, needs you or unreachable; a click shows what runs, waits and ended, with hide, show and start at login (M31.3, M31.4)
+- `mulebox status --bar`, with `--follow`, `--menu` and `--waybar`: the queue's state as JSON for any bar, and a Waybar module in the docs (M31.2)
+- `mulebox dashboard open --job` and `--latest-failure`
+- Releases carry one more program, `mulebox-tray` for Linux
+- The owner's next task written down: the same test on several branches run once (M34.9)
+
 ## 1.186.0 - 2026-12-25 - minor
 - A waiting job's start estimate plays the branch's folder, which holds one job at a time, and jobs past their usual length: half the error for jobs behind another on their branch (148 s to 75 s, median, over 4 days of real history)
 - The page and the CLI no longer say "now" for a slot that is not free yet: they name the job waited for

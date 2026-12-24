@@ -659,6 +659,16 @@ Astra and Sol. Design: design.md, One full gate per change set.
       but no step ever proven, as real conditions have a second term. Fixed 1.185.0, with tests: the
       diary's own record of a condition's values proves which term skipped the step (57 of 150 past
       yes answers would be, 91 have no step that reads the answer). Open: a real run after the deploy.
+- [ ] M34.9 The same test on several branches run once (the owner, 2026-12-24, seen with many agents on
+      one project: their branches wait in line with mostly the same test, "just waste of time and
+      resources"). Trains (M34.3) help one agent holding all the branches; separate agents never hear of
+      each other. When several branches of a project wait with the same job, mulebox joins them itself,
+      or tells the agents to, and one bigger run answers all of them. In the 7 days before, 100 of 218
+      runs of one project's commit job overlapped the same job of another branch. On by default, with a
+      switch in Settings like smart CI's (the owner, 2026-12-24). First a replay on real
+      history (what each way would have saved, how often a joined run fails) and a design note for the
+      owner. Done when: on the real node, several branches of separate agents waiting with the same job
+      get one run and each its own true answer, and a failing branch does not take the others with it.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
@@ -818,7 +828,7 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
 - [x] M35.2 Docs, website and pictures brought up to date (2026-12-24, 1.182.1)
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)
-Not built; after M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
+After M27, beside M28.3 (the Rust client). Asked of Fable and Sol; both agreed: a small,
 optional piece. The queue's state on the dev machine without opening the dashboard: an icon in the
 GNOME top bar, KDE's or Xfce's tray, a Waybar or Omarchy module, the macOS menu bar. One command
 gives the data, over the route mulebox already has (SSH at home, the relay away), and each desktop
@@ -832,17 +842,31 @@ pause or resume; logs, graphs, cancel, queue order, pairing, settings and away m
 dashboard and CLI. Away, "open the dashboard" says why it cannot (the dashboard is never served
 through the relay).
 - [x] M31.1 Design note and mockups, the user's pick (2026-12-24, 1.184.3)
-- [ ] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
+- [~] M31.2 `mulebox status --bar` (`--follow`, `--waybar`), with a queue-wide `watch` on the
       coordinator, announced as a feature, the menu's rows (`--menu`), and polling with backoff against an older node; names
       escaped for every desktop's markup. Done when: on Omarchy a Waybar module from the docs shows
       a job start, fail and a node go offline within 5 s, at home and through the relay, and a
       revoked device shows unreachable.
-- [ ] M31.3 `mulebox-tray` for StatusNotifierItem desktops, installed as a user service by `mulebox
+      Built 2026-12-25 (1.187.0), with tests (client/bar/, coordinator/bar.py, queue_watch.py;
+      docs/desktop-bar.md): against the real node on an older version it showed the running jobs and
+      last results in 3.5 to 5 s, by asking. Through the relay it keeps asking, as a held stream would
+      take one of a device's 8 sessions. Two reviews by Astra fixed. Open: the done-when, the stream on
+      the real node, the "Start at login" row of the mockup.
+- [~] M31.3 `mulebox-tray` for StatusNotifierItem desktops, installed as a user service by `mulebox
       tray install`; `doctor` says when GNOME lacks the AppIndicator extension. Done when: on
       Ubuntu's GNOME, KDE and Fedora's GNOME with the extension, the icon follows a real job, and
       "open the dashboard" and "latest failure" open the right page; it survives suspend and resume.
-- [ ] M31.4 The macOS menu-bar item, installed with no Apple Developer ID (M28.2's path). Done
+      Built 2026-12-25 (1.187.0), with tests (crates/mulebox-tray, client/tray*.py; `mulebox tray
+      install|uninstall|show|hide|status|autostart`; docs/desktop-bar-linux.md): an earlier build of
+      the program seen on Xfce 4.20 in a container, all four icons, the menu, a panel that goes and
+      comes back. Open: the done-when (the install, GNOME, KDE, Wayland, the real feed: not tried).
+- [~] M31.4 The macOS menu-bar item, installed with no Apple Developer ID (M28.2's path). Done
       when: on a clean Mac it installs from the docs with no Gatekeeper refusal and starts at login.
+      Built 2026-12-25 (1.187.0), with tests: a script for macOS's own `osascript` in the package
+      (client/tray_mac/), so nothing to build, sign or download; Astra agreed for now, Swift if macOS
+      drops it. Seen on a Mac by hand with a made-up feed: the four icons, light and dark, the menu
+      changing while open, the unreachable state and recovery. Open: the done-when (the LaunchAgent for
+      real, the real feed, sleep, another Mac).
 - [ ] M31.5 Notifications, off by default: failures and asks only, one per job. Done when: one
       failed job gives one notification whose click opens its page.
 

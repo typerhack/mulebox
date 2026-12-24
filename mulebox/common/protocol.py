@@ -99,6 +99,7 @@ class MessageType(StrEnum):
     ERROR = "error"
     QUEUE = "queue"
     QUEUE_OK = "queue_ok"
+    QUEUE_WATCH = "queue_watch"
     PROJECTS = "projects"
     PROJECTS_OK = "projects_ok"
     MACHINES = "machines"
@@ -228,6 +229,9 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: list running, waiting and recent jobs.
     MessageType.QUEUE: frozenset(),
     MessageType.QUEUE_OK: frozenset({"jobs"}),
+    # client -> coordinator: a queue_ok for a desktop's bar, and one more each time it changes
+    # (coordinator/queue_watch.py); sent only once a `queue` reply's `features` named queue-watch.
+    MessageType.QUEUE_WATCH: frozenset(),
     MessageType.PROJECTS: frozenset(),
     MessageType.PROJECTS_OK: frozenset({"projects"}),
     # client -> coordinator: what the machines offer, for `mulebox doctor`.

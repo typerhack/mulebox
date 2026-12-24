@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (asks_api, attendance, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
+from mulebox.coordinator import (asks_api, attendance, bar, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
@@ -249,7 +249,18 @@ def heartbeat(req: Request) -> Message:
     return req.reply(MessageType.STATUS_OK, status_body(job))
 
 
+def _queue_for_a_bar(req: Request) -> Message:
+    """`queue` with `bar: true`: what a desktop's bar shows, in one reply (bar.py)."""
+    away = bar.away_until() if v.flag(req.body, "away") else None
+    with req.store.read() as conn:
+        return req.reply(MessageType.QUEUE_OK, bar.body(
+            conn, req.now, caller=req.caller, client=v.text(req.body, "client", None),
+            cluster_slots=req.cluster_slots, dashboard=req.dashboard, away=away))
+
+
 def queue_list(req: Request) -> Message:
+    if v.flag(req.body, "bar"):
+        return _queue_for_a_bar(req)
     limit = v.integer(req.body, "limit", queue.DEFAULT_FINISHED_LIMIT, 0, 1000)
     project = v.text(req.body, "news_for", None)
     with req.store.read() as conn:

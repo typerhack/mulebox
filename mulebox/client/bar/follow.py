@@ -1,0 +1,248 @@
+"""`mulebox status --bar --follow`: asks or listens, and prints a line when what it says changed
+(M31.2; design.md, mulebox in the desktop's bar, How fresh).
+
+At home against a node that can, it holds the node's `queue_watch` and hears a change within a
+second or two. Otherwise it asks: every BUSY_S while anything runs or waits, every IDLE_S when idle.
+Through the relay it always asks, as a held stream would take one of the few sessions a device has.
+A missed try is followed by the next after RETRY_S; the third in a row is `unreachable`. With facts
+from before a sleep or an earlier run, the first retries come after SOON_S, so they do not linger.
+
+After a sleep nothing held or half-read is trusted: the line printed first says the facts are old,
+then the node is asked anew. Printed again each minute, as the words age ("3m ago"), and when
+another run marked failures seen or asked the node itself (keep.py). It ends when its reader goes.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import queue
+import select
+import time
+from collections.abc import Callable
+from typing import Any, TextIO
+
+from mulebox.client import route
+from mulebox.client.bar import menu, status, waybar
+from mulebox.client.bar.ask import Asker, Facts
+from mulebox.client.bar.keep import Keep
+from mulebox.client.bar.status import Tries
+from mulebox.client.bar.stream import Stream
+from mulebox.common.errors import MuleboxError
+
+BUSY_S, IDLE_S, RETRY_S = 5.0, 30.0, 30.0
+STALE_S, SOON_S = 90.0, 5.0  # facts this old (after a sleep, at the start) are made sure of sooner
+TICK_S = 1.0
+MINUTE_S = 60.0
+SLEPT_S = 15.0  # a tick this much late: the machine slept
+SILENT_S = 75.0  # the node speaks every 30 s; a stream quiet this long is dead
+SHORT_S, NO_STREAM_S = 5.0, 300.0  # a stream that ends at once is not opened again for a while
+SAVE_S = 30.0
+
+
+def reader_gone(out: TextIO) -> bool:
+    """Whether nobody reads `out` any more: a pipe's other end closed."""
+    try:
+        poll = select.poll()
+        poll.register(out.fileno(), select.POLLOUT)
+        return any(what & (select.POLLHUP | select.POLLERR) for _, what in poll.poll(0))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+class Bar:
+    """What is known, and how it is printed."""
+
+    def __init__(self, asker: Asker, keep: Keep, *, with_menu: bool = False,
+                 for_waybar: bool = False, clock: Callable[[], float] = time.time) -> None:
+        self.asker, self.keep, self.clock = asker, keep, clock
+        self.with_menu, self.for_waybar = with_menu, for_waybar
+        self.facts, self.missed, tried = keep.last()
+        self.tried_at = tried or 0.0
+        self.suspect, self.next_s, self.error = False, None, None
+        self.saved_at, self.stamp = 0.0, keep.stamp()
+
+    def ask(self) -> bool:
+        """One try; whether the node answered."""
+        began = self.clock()
+        try:
+            facts = self.asker.ask()
+        except (MuleboxError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            self.missed, self.tried_at = self.missed + 1, self.clock()
+            self.error = getattr(exc, "error_code", None) or "node.protocol"
+            self._save()
+            return False
+        if self.clock() - began > 60:  # it slept with the answer on its way: how old is it?
+            self.suspect = True
+            self.asker.afresh()
+            return False
+        self.heard(facts)
+        return True
+
+    def heard(self, facts: Facts) -> None:
+        news = self.missed or self.facts is None or (
+            {**facts.kept(), "at": 0} != {**self.facts.kept(), "at": 0})
+        self.facts, self.missed, self.tried_at = facts, 0, facts.at
+        self.suspect, self.error = False, None
+        if news or self.clock() - self.saved_at >= SAVE_S:
+            self._save()
+
+    def _save(self) -> None:
+        self.keep.write_last(self.facts, self.missed, self.tried_at)
+        self.saved_at, self.stamp = self.clock(), self.keep.stamp()
+
+    def others(self) -> bool:
+        """Take what another run wrote: failures seen, or a newer answer. Whether it wrote any."""
+        now = self.keep.stamp()
+        if now == self.stamp:
+            return False
+        self.stamp = now
+        facts, missed, tried = self.keep.last()
+        if facts is not None and missed == 0 and (self.facts is None or facts.at > self.facts.at):
+            self.facts, self.missed, self.tried_at = facts, 0, tried or facts.at
+            self.suspect, self.error = False, None
+        return True
+
+    @property
+    def busy(self) -> bool:
+        return self.facts is not None and bool(self.facts.running or self.facts.waiting)
+
+    def said(self) -> tuple[dict[str, Any], tuple]:
+        """The object to print, and what makes it worth printing again at once."""
+        now = self.clock()
+        tries = Tries(self.tried_at, self.missed, self.suspect, self.next_s,
+                      route.paired_with(self.asker.target), self.error)
+        found = status.build(self.facts, self.keep.seen(self.facts), tries, self.asker.target,
+                             self.keep.pending(self.facts))
+        drifts = {"at", "next_start_s"} | (set() if found["old"] else {"tried_at"})
+        key = json.dumps({k: v for k, v in found.items() if k not in drifts}, sort_keys=True)
+        if self.for_waybar:
+            return waybar.of(found, tries, now), (key,)
+        if self.with_menu:
+            found["menu"], found["seen_run"] = menu.rows_of(found, tries, now), menu.seen_run(found)
+        return found, (key,)
+
+
+class Slept(Exception):
+    """The dev machine slept since the last tick."""
+
+
+class Gone(Exception):
+    """Nobody reads the output any more."""
+
+
+class Follower:
+    def __init__(self, bar: Bar, out: TextIO, *, open_stream: Callable[..., Stream] = Stream,
+                 sleep: Callable[[float], None] = time.sleep,
+                 gone: Callable[[TextIO], bool] = reader_gone) -> None:
+        self.bar, self.out, self.clock = bar, out, bar.clock
+        self.open_stream, self.sleep, self.gone = open_stream, sleep, gone
+        self.printed: tuple | None = None
+        self.printed_at = self.ticked_at = self.clock()
+        self.no_stream_until = 0.0
+
+    def show(self) -> None:
+        said, key = self.bar.said()
+        if key == self.printed and self.clock() - self.printed_at < MINUTE_S:
+            return
+        try:
+            self.out.write(json.dumps(said, ensure_ascii=False) + "\n")
+            self.out.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            raise Gone from None
+        self.printed, self.printed_at = key, self.clock()
+
+    def tick(self) -> None:
+        """Between any two waits: the reader, this machine's sleep, the other runs, the minute."""
+        if self.gone(self.out):
+            raise Gone
+        now = self.clock()
+        late, self.ticked_at = now - self.ticked_at, now
+        if late > SLEPT_S or late < -SLEPT_S:
+            raise Slept
+        self.bar.others()
+        self.show()
+
+    def run(self) -> int:
+        try:
+            wait = 0.0
+            if self.bar.facts is not None:  # an answer takes a second or more: until then, as old
+                self.bar.suspect = True
+                self.show()
+            while True:
+                try:
+                    self._rest(wait)
+                    wait = self._round()
+                except Slept:
+                    self.bar.suspect, self.bar.next_s = True, None
+                    self.bar.asker.afresh()
+                    self.show()
+                    wait = 0.0 if self._answers() else self._retry_s()
+        except Gone:
+            _quiet(self.out)
+            return 0
+
+    def _rest(self, seconds: float) -> None:
+        """Another run's answer met meanwhile is shown (tick), and changes nothing of when this one
+        asks: two that hurried each other would ask every second."""
+        ends = self.clock() + seconds
+        while (left := ends - self.clock()) > 0:
+            self.sleep(min(TICK_S, left))
+            self.tick()
+
+    def _answers(self) -> bool:
+        found = self.bar.ask()
+        self.ticked_at = self.clock()  # a slow answer is not a sleep; Bar.ask looks for that itself
+        self.bar.next_s = None if found else self._retry_s()
+        self.show()
+        return found
+
+    def _retry_s(self) -> float:
+        facts = self.bar.facts
+        stale = facts is not None and self.clock() - facts.at > STALE_S
+        return SOON_S if stale and self.bar.missed < status.MISSES else RETRY_S
+
+    def _round(self) -> float:
+        """One try, then the stream for as long as it holds; the seconds until the next."""
+        if not self._answers():
+            return 0.0 if self.bar.suspect and not self.bar.missed else self._retry_s()
+        facts = self.bar.facts
+        if facts.watch and facts.via == "lan" and self.clock() >= self.no_stream_until:
+            self._listen()
+            return 0.0 if self.clock() >= self.no_stream_until else BUSY_S
+        return BUSY_S if self.bar.busy else IDLE_S
+
+    def _listen(self) -> None:
+        began = last = self.clock()
+        try:
+            stream = self.open_stream(self.bar.asker.remote(), self.bar.asker.watch_request())
+        except (MuleboxError, OSError):
+            self.no_stream_until = self.clock() + NO_STREAM_S
+            return
+        try:
+            while self.clock() - last < SILENT_S:
+                try:
+                    body = stream.next(TICK_S)
+                except queue.Empty:
+                    self.tick()
+                    continue
+                self.tick()  # before the reply is believed: it may be from before a sleep
+                if body is None:
+                    break
+                last = self.clock()
+                self.bar.heard(self.bar.asker.told(body))
+                self.show()
+        finally:
+            stream.close()
+        if self.clock() - began < SHORT_S:
+            self.no_stream_until = self.clock() + NO_STREAM_S
+
+
+def _quiet(out: TextIO) -> None:
+    """Python flushes stdout as it ends; with the reader gone that would print an error."""
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(null, out.fileno())
+        os.close(null)
+    except (OSError, ValueError, AttributeError):
+        pass

@@ -46,9 +46,10 @@ _HEX = re.compile(r"[0-9a-f]{64}")
 # What binaries.yml builds: a manifest names all of it or is not signed, as a signed manifest is
 # never changed and a missing program or target could never be upgraded through it.
 PROGRAMS = ("mulebox-gateway", "mulebox-gateway-upgrade", "mulebox-link", "mulebox-relay",
-            "mulebox-slices")
-# Programs built for Linux targets only: the slices service needs cgroup v2 and systemd (M16.14).
-LINUX_ONLY = ("mulebox-slices",)
+            "mulebox-slices", "mulebox-tray")
+# Programs built for Linux targets only: the slices service needs cgroup v2 and systemd (M16.14),
+# and macOS has a menu bar in place of a tray (M31.3).
+LINUX_ONLY = ("mulebox-slices", "mulebox-tray")
 TARGETS = ("aarch64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-apple-darwin",
            "x86_64-unknown-linux-musl")
 # The archive whose `.sha256` file leads to each target's attestation.

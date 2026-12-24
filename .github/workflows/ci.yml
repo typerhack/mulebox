@@ -166,7 +166,8 @@ jobs:
         run: python -m pytest -n auto
 
   rust-changed:
-    # Whether this push or pull request touches mulebox's Rust: its crates, the workspace's
+    # Whether this push or pull request touches mulebox's Rust: its crates, the drawings one of them
+    # holds (assets/tray/), the workspace's
     # Cargo files, the pinned toolchain, the dependency rules or this workflow. If not, the four
     # `rust` machines (two of them GitHub's scarce Macs) are left out; GitHub counts a skipped job
     # as passed. VERSION is read by the crates but changes on every commit, never their code. Any
@@ -190,7 +191,7 @@ jobs:
           changed=true
           if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
              && files=$(git diff --name-only "$BASE" HEAD); then
-            if ! grep -Eq '^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|deny\.toml$|\.cargo/|\.github/workflows/ci\.yml$)' <<< "$files"; then
+            if ! grep -Eq '^(crates/|assets/tray/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|deny\.toml$|\.cargo/|\.github/workflows/ci\.yml$)' <<< "$files"; then
               changed=false
             fi
           fi

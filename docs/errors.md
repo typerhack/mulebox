@@ -279,6 +279,16 @@ it does not help. An error with no code:
 | `dashboard.password_short` | 2 | the new dashboard password is too short or too long | 10 to 1024 characters | you |
 | `dashboard.listen` | 1 | the dashboard could not listen on its address | the service tries again by itself; if it keeps failing, another program holds the port: `mulebox service logs dashboard` | you |
 
+## Tray
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `tray.failed` | 1 | the icon in the desktop's bar could not be put there, shown or hidden | `mulebox tray status` says what is there; `mulebox tray install` puts it right | you |
+| `tray.not_installed` | 2 | mulebox has no icon in this desktop's bar | `mulebox tray install` | you |
+| `tray.no_systemd` | 4 | this login has no systemd user services, which start and stop the icon | `mulebox status --bar --follow` prints the same facts for a bar of your own (docs/desktop-bar-linux.md) | you |
+| `tray.program` | 1 | the icon's program is not to be had for this machine | the lines above say why; `mulebox tray install` tries again | you |
+| `tray.unsupported` | 2 | this system's bar cannot have mulebox's icon | `mulebox status --bar` prints the same facts | you |
+
 ## GitHub runners
 
 | Code | Exit | What it means | Fix | Who |

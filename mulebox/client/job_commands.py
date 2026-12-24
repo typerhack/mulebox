@@ -15,6 +15,7 @@ from typing import Any
 
 from mulebox.client import (attention, events, gitinfo, json_end, node_where, report, shard_commands,
                             start_lines, transfer_progress, usage_commands)
+from mulebox.client.bar import commands as bar_commands
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
 from mulebox.client.remote import request
@@ -41,10 +42,13 @@ def register(sub: argparse._SubParsersAction) -> None:
     json_end.add(fine)
     fine.set_defaults(func=guarded(_ok))
 
-    state = sub.add_parser("status", help="show one job's current state")
-    state.add_argument("job_id")
+    state = sub.add_parser("status", help="show one job's current state, or with --bar the "
+                           "queue's for a desktop's bar")
+    state.add_argument("job_id", nargs="?")
     state.add_argument("--json", action="store_true", help="stable keys for tools")
-    state.set_defaults(func=guarded(_status, notices=True))
+    bar_commands.add_arguments(state)
+    job, bar = guarded(_status, notices=True), guarded(bar_commands.run)
+    state.set_defaults(func=lambda args: bar(args) if args.bar else job(args))
 
 
 def _ok(args: argparse.Namespace) -> int:
@@ -131,6 +135,7 @@ def _pick_line(body: dict[str, Any]) -> list[str]:
 
 
 def _status(args: argparse.Namespace) -> int:
+    bar_commands.check(args)
     if shard_commands.is_group(args.job_id):
         return shard_commands.status(connect(), args.job_id, args.json, sys.stdout)
     body = connect().call(request(MessageType.STATUS, job_id=args.job_id)).body

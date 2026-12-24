@@ -110,6 +110,14 @@ def locate(env: Mapping[str, str] | None = None, home: Path | None = None) -> Ga
                    protected=True)
 
 
+def installed(env: Mapping[str, str] | None = None) -> bool:
+    """A gateway store exists here (the system's, or the owner's own for trying it out)."""
+    env = os.environ if env is None else env
+    named = env.get("MULEBOX_GATEWAY_STORE")
+    return Path(named).exists() if named else (
+        SYSTEM_STORE.exists() or (Path.home() / ".mulebox" / "gateway").exists())
+
+
 def _check_system_bin() -> None:
     """The binary sudo runs as the gateway's user must be one only root can change."""
     try:

@@ -22,6 +22,7 @@ from mulebox.client import (
     report,
     skill_install,
     ssh_kex,
+    tray,
     workflow_check,
 )
 from mulebox.client.commands import guarded
@@ -113,6 +114,12 @@ def _about_skill() -> list[Finding]:
     return doctor.skills(skill_install.inspect_all(folders, skill_install.packaged_text()), SCHEMA)
 
 
+def _about_tray() -> list[Finding]:
+    """The icon in this dev machine's bar, if its owner has one."""
+    return [Finding(OK if fine else doctor.WARN, "tray", text)
+            for fine, text in tray.doctor_lines()]
+
+
 def _about_git(project: ProjectConfig | None) -> list[Finding]:
     """What `check` would refuse before any upload. Without a project there is no folder."""
     if project is None:
@@ -144,7 +151,7 @@ def examine() -> tuple[list[Finding], int]:
     project, about_config = _project()
     findings = [about_config, *(doctor.env_references(project) if project else ()),
                 *_about_git(project), *_about_compose(project), *_about_workflows(project),
-                *_about_skill()]
+                *_about_skill(), *_about_tray()]
     code = report.EXIT_USAGE if project is None else 0
     try:
         remote = Remote(load_client_config())

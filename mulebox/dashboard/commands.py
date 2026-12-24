@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from mulebox.client import tunnel
+from mulebox.client.bar import page
 from mulebox.client.commands import guarded
 from mulebox.common.config_project import FILES_DAYS
 from mulebox.common.config import DEFAULT_DASHBOARD_PORT, load_client_config, load_node_config
@@ -50,11 +51,23 @@ def register(sub: argparse._SubParsersAction) -> None:
                         help="dashboard port on the node (node.toml, default "
                         f"{DEFAULT_DASHBOARD_PORT})")
     opener.add_argument("--no-browser", action="store_true", help="only print the URL")
+    which = opener.add_mutually_exclusive_group()
+    which.add_argument("--job", metavar="JOB_ID", help="this job's page")
+    which.add_argument("--latest-failure", action="store_true",
+                      help="the page of this dev machine's newest failed job not seen yet")
+    opener.add_argument("--direct", action="store_true",
+                        help="the dashboard's own LAN address where it has one, with no tunnel left "
+                        "open (so do --job and --latest-failure)")
     opener.set_defaults(func=guarded(_open))
     lan_commands.register(dash)
 
 
 def _open(args: argparse.Namespace) -> int:
+    if args.job or args.latest_failure or args.direct:
+        config = load_client_config()
+        job_id = page.latest_failure(config) if args.latest_failure else args.job
+        return page.open_page(config, job_id, args.port, args.remote_port, sys.stderr,
+                              browser=not args.no_browser)
     return tunnel.open_dashboard(load_client_config(), args.port, args.remote_port,
                                  sys.stderr, browser=not args.no_browser)
 

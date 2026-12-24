@@ -107,7 +107,7 @@ def test_enum_values_match_contract():
         "heartbeat",
         "claim", "claim_ok", "claim_none", "job_update", "log_chunk", "result", "steps", "error",
         "queue", "queue_ok", "projects", "projects_ok", "machines", "machines_ok", "logs", "watch",
-        "reach", "reach_ok", "reserve", "acquire", "release", "runner_jobs", "drain", "drain_ok",
+        "queue_watch", "reach", "reach_ok", "reserve", "acquire", "release", "runner_jobs", "drain", "drain_ok",
         "machine", "machine_ok", "taken", "take", "take_ok",
         "project_order", "project_order_ok", "order_done", "order_done_ok",
         "storage", "storage_ok", "storage_keep", "storage_keep_ok", "asks", "asks_ok", "usage", "usage_ok"}

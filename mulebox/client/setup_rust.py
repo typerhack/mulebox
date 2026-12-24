@@ -35,22 +35,24 @@ Say = Callable[[str], None]
 
 
 def obtain(name: str, target: str, version: str, say: Say,
-           get: rust_release.Download | None = None, builder=None) -> bytes | None:
+           get: rust_release.Download | None = None, builder=None,
+           needs: str = "Remote access", again: str = "mulebox setup") -> bytes | None:
     """The program `name` for `target`, from the release or built; None, said why, if neither.
-    `get` downloads (rust_release.download) and `builder` builds (client/rust_build.py)."""
+    `get` downloads (rust_release.download) and `builder` builds (client/rust_build.py). `needs`:
+    what does not work without it; `again`: the command that brings it."""
     builder = builder or rust_build
     try:
         return rust_release.fetch(Asset(name, version, target), get or rust_release.download)
     except NoRelease:
         pass
     except ReleaseError as exc:
-        say(f"{name} was not installed: {exc}. Run `mulebox setup` again; if it repeats, "
+        say(f"{name} was not installed: {exc}. Run `{again}` again; if it repeats, "
             "`mulebox feedback guide`")
         return None
     why = builder.why_not(target)
     if why:
         say(f"{name} for {target} is missing: mulebox {version} has no release on GitHub yet, "
-            f"and {why}. Remote access needs it; the rest works without. `mulebox setup` from "
+            f"and {why}. {needs} needs it; the rest works without. `{again}` from "
             "a released mulebox (`uv tool install mulebox`) brings it, or build it in a checkout "
             "of this version "
             f"with `cargo build --release --locked -p {name}` on that machine and put it in "
@@ -176,13 +178,14 @@ def run(target: str, say: Say, version: str | None = None, **ways) -> list[str]:
     """Both sides; never raises for what is missing, as only remote access needs them."""
     version = version or get_version()
     done: list[str] = []
-    from mulebox.client import builder_rule, gateway_upgrade  # they build on this module
+    from mulebox.client import builder_rule, gateway_upgrade, tray  # they build on this module
 
     link = Path.home() / BIN / "mulebox-link"
     for side in (lambda: for_node(target, say, version, **ways),
                  lambda: for_here(say, version, **ways),
                  lambda: gateway_upgrade.run(target, say, version, link, **ways) and [],
-                 lambda: builder_rule.check(target, say, on_node) and []):
+                 lambda: builder_rule.check(target, say, on_node) and [],
+                 lambda: ["the icon in the desktop's bar"] if tray.refresh() else []):
         try:
             done += side()
         except (MuleboxError, OSError, ValueError, subprocess.SubprocessError) as exc:

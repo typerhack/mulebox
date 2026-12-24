@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS job_marks (
     lifted_at REAL
 )
 """
+INDEX = "CREATE INDEX IF NOT EXISTS job_marks_sender ON job_marks (sender)"  # a bar asks each change
 
 
 def set_sender(conn: sqlite3.Connection, job_id: str, sender: str | None) -> None:

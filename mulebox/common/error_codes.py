@@ -410,6 +410,17 @@ _ALL = (
     Code("dashboard.listen", FAILED, "the dashboard could not listen on its address",
          "the service tries again by itself; if it keeps failing, another program holds the "
          "port: `mulebox service logs dashboard`"),
+    Code("tray.failed", FAILED, "the icon in the desktop's bar could not be put there, shown or "
+         "hidden", "`mulebox tray status` says what is there; `mulebox tray install` puts it right"),
+    Code("tray.not_installed", USAGE, "mulebox has no icon in this desktop's bar",
+         "`mulebox tray install`"),
+    Code("tray.no_systemd", REFUSED, "this login has no systemd user services, which start and "
+         "stop the icon", "`mulebox status --bar --follow` prints the same facts for a bar of "
+         "your own (docs/desktop-bar-linux.md)"),
+    Code("tray.program", FAILED, "the icon's program is not to be had for this machine",
+         "the lines above say why; `mulebox tray install` tries again"),
+    Code("tray.unsupported", USAGE, "this system's bar cannot have mulebox's icon",
+         "`mulebox status --bar` prints the same facts"),
     Code("runner.usage", USAGE, "the runner command was not used as it can be",
          "`mulebox runner <command> --help` shows how"),
     Code("runner.failed", FAILED, "a runner operation failed on the node",

@@ -62,6 +62,9 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEV
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.RETIRE, MessageType.MIRRORS, MessageType.LIGHT,
     MessageType.PLACEMENT, MessageType.NODE_PICK,
+    # The bar's stream, at home only: from away it would hold one of a device's few sessions, and
+    # the gateway's own list (allow.rs) has no word for it, so a bar there asks `queue` instead.
+    MessageType.QUEUE_WATCH,
 })
 # A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).
 FAR_WORKER_MESSAGES = frozenset({

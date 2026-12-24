@@ -5682,10 +5682,14 @@ change only the "Updated" time; the needs-you mark is never used for a lost conn
 states differ by shape, as a macOS template image and a Linux symbolic icon have no colour of
 their own. The icon does not spin, pulse or blink; a change is one swap.
 
-**How fresh.** The tray asks every 5 s while anything runs or waits, every 30 s when idle, and when
-its menu opens; after a failed try it backs off to 30 s. A queue-wide `watch` on the coordinator,
-announced as a feature, replaces the asking (M31.2); against a node without it the tray keeps
-asking.
+**How fresh.** At home a node that announces `queue-watch` streams: the CLI holds one connection, and a
+change arrives within a second or two (coordinator/queue_watch.py). Against an older node, and always
+through the relay, the CLI asks: every 5 s while anything runs or waits, every 30 s when idle. Through
+the relay a held stream would take one of the 8 sessions a device has, and the gateway's own list
+(allow.rs) would need a release to let it pass. After a failed try the next comes in 30 s; when the
+facts are from before a sleep or an earlier run, the first retries come after 5 s, so they do not
+linger. After a sleep, and when `--follow` starts, the facts are said as old at once, before the node is asked
+again. Two bars on one dev machine share what they hear, and neither asks sooner for it.
 
 **The menu** is a native one (AppKit, StatusNotifierItem with dbusmenu): rows of plain text with a
 small icon, greyed rows, separators, submenus; no second column, bars or buttons. In order: the
@@ -5702,12 +5706,27 @@ LaunchAgent, a systemd user service). "Hide the icon" in the menu, until the nex
 good; `mulebox tray hide|show|status` from a terminal, `show` being the way back and printed by
 `hide`. Hiding changes nothing on the node.
 
+**macOS (M31.4).** The item is a script for macOS's own `osascript` (JavaScript and AppKit,
+client/tray_mac/), shipped in the wheel and run by a LaunchAgent (client/tray_macos.py). Weighed
+against it: a Swift program can only be built on a Mac, and releases wait for none (M28.8), and it
+would be one more download to sign and check; a Rust one needs an Objective-C class of its own,
+which takes `unsafe`, and the safe crates (tray-icon with muda 0.22) cannot draw a row's icon as a
+template image, tell that the menu opened, or name the icon for VoiceOver. The script needs no
+build, no signature and no Gatekeeper, and is the same on both chips; the program macOS runs is
+Apple's. Its cost: macOS names it `osascript` where it lists background items, and Apple has not
+developed JavaScript for Automation for years, so a macOS that drops it needs the Swift program.
+It keeps no facts of its own, but says when the feed says nothing: after sleep the old rows are
+greyed under "As it was at 14:02" until the node answers; 60 s after the feed ended, or 180 s
+with no line from a live one, the icon is `unreachable`. So the feed prints at least once a minute.
+
 **Linux.** `mulebox-tray` speaks StatusNotifierItem only, with no code per desktop: Ubuntu's
 GNOME, KDE Plasma, Xfce and Cinnamon show it as it is; plain GNOME needs the AppIndicator
 extension, which the owner turns on and `tray install` and `doctor` name. With no tray the
 program waits for one (it does not fail or restart in a loop) and `tray status` says so. Waybar
 needs no tray program: `mulebox status --bar --waybar --follow` prints Waybar's JSON (`text`,
-`alt`, `class`, `tooltip`, names escaped for Pango).
+`alt`, `class`, `tooltip`, names escaped for Pango). The feed runs only while there is a tray. A
+click that fails, hiding included, is said on top of the menu, as a log alone is not seen; of
+lines that came together only the newest is drawn.
 
 **Left out**, for the dashboard and the CLI: logs, graphs, cancel, boost and queue order, pairing,
 settings, away mode on or off, answering an ask. No window of the tray's own (it cannot be placed
@@ -5753,9 +5772,20 @@ Where each fact comes from today, and what the coordinator cannot yet answer:
   `status` for each running job shown (at most 3), or the rows gain them; null when not known.
 - Asks: the `asks` request, read. Pauses: a node's `draining`; a project's pause list is open to a
   dev machine at home only, so from away a paused project is not known and not said.
-- `route.away_until`: at home from the gateway (`mulebox away status`); from away the gateway
-  tells a device nothing of it yet, so null there until it does.
+- `route.away_until`: at home from the gateway (`mulebox away status`); from away an older
+  node tells a device nothing of it, so null there.
 - From away `dashboard` is null: the node leaves its LAN address out (remote_views.py).
+
+Since M31.2 a node answers all of that in one `queue` with `bar: true` (coordinator/bar.py): each job
+says `mine`, from the key that sent it, and `usual_s`; the paused projects and, once a minute,
+`away_until` are there from away too, for the device's own projects. Only an older node is asked the
+ways above, and `mine` compared by name.
+
+Keys added since the note: `error` (the last miss's error code, null while the node answers),
+`coordinator` (its name, for "build-1 does not answer"), `route.projects` (from away, the projects
+shown), `exit_code` and `branch` in `mine`; `project`, and for a failure `job`, `outcome` and
+`exit_code`, in `needs_you`; `id` in `nodes` and in a pause, the whole name where `name` is cut for the
+eye (null when it cannot be a word of a command), which the commands use; `seen_run`, with `--menu`. With no facts at all, `counts` are null.
 
 **Versions.** The tray and the CLI are one install and one version, so they always agree; `schema`
 is for others who read the JSON (a Waybar script, a status line). A new key is added without a
@@ -5774,8 +5804,22 @@ no logic of their own. A row is `{"kind": "head" | "row" | "separator", "icon": 
 arguments for the same `mulebox`, or null for a fact; `rows` is a submenu. A tray draws a `kind` or
 `icon` it does not know as a plain greyed row. Two actions are the tray's own and come as
 `{"run": null, "tray": "refresh" | "hide" | "hide-until-login"}`. Text that ages ("3m ago") is
-printed again each minute under `--follow`. The tray tells the CLI that its menu opened with
-`mulebox status --bar --seen`.
+printed again each minute under `--follow`. 
+**What opening the menu marks seen.** Beside `menu` the object has `seen_run`: the arguments to run when
+this menu opens (`["status", "--bar", "--seen", "<job ids, commas between>"]`), or null when nothing
+drawn in it is a new failure. A tray runs those of the object it has drawn, so a failure that came
+while the menu opened is never marked unread. Only the ids named are marked, and with facts under 90 s
+old the node is not asked. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
+failure last heard. A `--follow` running beside either takes it within a second.
+
+**A failure waits until it is seen.** The node says only the last 20 results, so the dev machine keeps
+the failures nobody saw apart (`~/.mulebox/bar/pending.json`, the newest 20) and `needs_you` names
+them however many results follow. One leaves when it is seen, or when the same job of the same
+project and branch ran again after it and passed: then there is nothing left to look at.
+
+A click must leave nothing behind, so `dashboard open --job <id>`, `--direct` (the front page) and
+`--latest-failure` open the node's LAN address where it has one, else a tunnel an earlier click left,
+and only else a tunnel of their own.
 
 ## Safety
 

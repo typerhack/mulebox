@@ -12,23 +12,15 @@ import json
 import logging
 import os
 import time
-from pathlib import Path
 from typing import Any
 
 from mulebox.coordinator import gateway_admin
+from mulebox.coordinator.gateway_admin import installed
 
 _log = logging.getLogger(__name__)
 BY = "the owner on the dashboard"
 STALE_S = 30.0  # the service writes its status every 5 s
 ROUTE_EVERY_S = 10.0
-
-
-def installed(env: Any = None) -> bool:
-    """A gateway store exists here (the system's, or the owner's own for trying it out)."""
-    env = os.environ if env is None else env
-    named = env.get("MULEBOX_GATEWAY_STORE")
-    return Path(named).exists() if named else (
-        gateway_admin.SYSTEM_STORE.exists() or (Path.home() / ".mulebox" / "gateway").exists())
 
 
 def ask(command: str, **body: Any) -> dict[str, Any]:

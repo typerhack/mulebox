@@ -34,6 +34,8 @@ PROGRAMS = (
     ("mulebox-relay", "your VPS", "the relay between a dev machine away and the node at home"),
     ("mulebox-slices", "a Linux node", "keeps each job in a slice of its own, so a boost reaches "
                                        "all of it (opt-in, Linux only)"),
+    ("mulebox-tray", "a Linux dev machine", "shows the queue's state in the desktop's bar (opt-in, "
+                                            "`mulebox tray install`)"),
 )
 _VERSION = re.compile(r"\d+\.\d+\.\d+")
 

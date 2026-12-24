@@ -1,0 +1,80 @@
+"""A click in the bar that opens the dashboard: `mulebox dashboard open --direct`, `--job <id>` and
+`--latest-failure` (M31.2).
+
+A click must not leave a tunnel behind each time, as plain `dashboard open` keeps one until Ctrl-C.
+So where the node serves its dashboard on the LAN (`mode = "lan"`), the browser gets that address
+and the command ends; where a tunnel from an earlier click still answers on the local port, that one
+is used. Only else is a tunnel opened, and kept, as `dashboard open` does."""
+
+from __future__ import annotations
+
+import webbrowser
+from collections.abc import Callable
+from typing import TextIO
+
+from mulebox.client import report, tunnel
+from mulebox.client.bar.ask import Asker
+from mulebox.client.bar.keep import Keep
+from mulebox.client.bar.text import argument
+from mulebox.client.remote import Remote, request
+from mulebox.common import dashboard_address
+from mulebox.common.config import ClientConfig
+from mulebox.common.errors import MuleboxError
+from mulebox.common.protocol import MessageType
+from mulebox.common.relay_call import RelayRefused
+
+
+class PageError(MuleboxError):
+    error_code = "usage.invalid"
+
+
+def latest_failure(config: ClientConfig) -> str | None:
+    """This dev machine's newest failed job not seen yet, seen from now on; None when there is none."""
+    keep = Keep(config.coordinator)
+    facts, _, _ = keep.last()
+    if facts is None:
+        facts = Asker(config).ask()
+        keep.write_last(facts, 0, facts.at)
+    waiting = keep.pending(facts)
+    if not waiting:
+        return None
+    keep.mark_ids([waiting[0]["job_id"]])  # the one opened; the next click opens the next
+    return waiting[0]["job_id"]
+
+
+def _with_route(url: str, job_id: str | None) -> str:
+    return f"{url}{dashboard_address.JOB_ROUTE}{job_id}" if job_id else url
+
+
+def _on_the_lan(url: object, probe: Callable[[str], bool]) -> str | None:
+    """`url` when the browser can use it: http that answers, or https, whose certificate of the
+    node's own only the browser can judge."""
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        return None
+    return url if url.startswith("https://") or probe(url) else None
+
+
+def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_port: int,
+              out: TextIO, *, browser: bool = True, probe: Callable[[str], bool] = tunnel.healthy,
+              opener: Callable[[str], object] = webbrowser.open) -> int:
+    if job_id is not None and argument(job_id) is None:
+        raise PageError(f"{job_id!r} is not a job id")
+    remote = Remote(config)
+    if remote.route.relay:
+        raise RelayRefused("the dashboard opens only at home: it is never served through the relay",
+                           error_code="remote.not_allowed")
+    asked = (request(MessageType.STATUS, job_id=job_id) if job_id
+             else request(MessageType.QUEUE, limit=0))
+    where = remote.call(asked).body.get("dashboard")
+    url = _on_the_lan(where.get("url") if isinstance(where, dict) else None, probe)
+    local = f"http://127.0.0.1:{local_port}"
+    if url is None and probe(local):
+        url = local
+    if url is None:
+        return tunnel.open_dashboard(config, local_port, remote_port, out, browser=browser,
+                                     opener=lambda base: opener(_with_route(base, job_id)))
+    page = _with_route(url, job_id)
+    report.status(out, f"dashboard at {page}")
+    if browser:
+        opener(page)
+    return 0

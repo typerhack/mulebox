@@ -1,0 +1,119 @@
+"""`mulebox tray`: mulebox's icon in the desktop's bar, on this dev machine alone (tray.py).
+
+    mulebox tray install               put it in the bar and start it at login
+    mulebox tray status                whether it is there, hidden, or waits for a tray
+    mulebox tray hide [--until-login]  take it away, for good or until the next login
+    mulebox tray show                  bring it back, starting at login again
+    mulebox tray autostart on|off      whether it starts at login
+    mulebox tray uninstall             take it away with every file of it
+
+Nothing shows until `install`. Each takes `--json`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from collections.abc import Callable
+from typing import Any
+
+from mulebox.client import tray
+from mulebox.client.guard import guarded
+from mulebox.common.errors import MuleboxError
+
+KINDS = (((MuleboxError, OSError), 1, "tray.failed"),)
+BACK = "bring it back: mulebox tray show"
+State = dict[str, Any]
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    top = sub.add_parser("tray", help="mulebox's icon in this dev machine's desktop bar: install, "
+                                      "hide, show")
+    actions = top.add_subparsers(dest="tray_command", metavar="<action>", required=True)
+
+    def add(name: str, text: str, act: Callable[[argparse.Namespace], State],
+            lines: Callable[[State], list[str]]) -> argparse.ArgumentParser:
+        cmd = actions.add_parser(name, help=text)
+        cmd.add_argument("--json", action="store_true")
+
+        def run(args: argparse.Namespace) -> int:
+            state = act(args)
+            print(json.dumps(state) if args.json else "\n".join(lines(state)))
+            return 0
+
+        cmd.set_defaults(func=guarded(run, kinds=KINDS))
+        return cmd
+
+    add("install", "put the icon in the bar and start it at login",
+        lambda _: tray.part().install(), _installed)
+    add("show", "bring a hidden icon back, starting at login again",
+        lambda _: tray.part().show(), _shown)
+    hide = add("hide", "take the icon away; nothing changes on the node",
+               lambda args: tray.part().hide(until_login=args.until_login), _hidden)
+    hide.add_argument("--until-login", action="store_true",
+                      help="only until you log in again (otherwise for good)")
+    start = add("autostart", "whether the icon starts at login",
+                lambda args: tray.part().autostart(args.switch == "on"), lambda s: [_login(s)])
+    start.add_argument("switch", choices=("on", "off"))
+    add("status", "whether the icon is in the bar", lambda _: tray.part().status(), status_lines)
+    add("uninstall", "take the icon away with every file of it",
+        lambda _: tray.part().uninstall(), _removed)
+
+
+def _login(state: State) -> str:
+    return "starts at login" if state["autostart"] else "does not start at login"
+
+
+def _shown(state: State) -> list[str]:
+    if not state["running"]:
+        where = "the icon's program did not stay up; `mulebox tray status` says more"
+    elif state.get("tray") is False:
+        where = "the icon's program runs and waits: this desktop shows no tray"
+    else:
+        where = f"the icon is in the bar, and {_login(state)}"
+    return [where, *(state.get("notes") or ())]
+
+
+def _installed(state: State) -> list[str]:
+    return [*_shown(state), "hide it: mulebox tray hide, or the icon's own menu"]
+
+
+def _hidden(state: State) -> list[str]:
+    until = state["hidden"] == "until-login"
+    return ["hidden until you log in again" if until
+            else "hidden, and no longer started at login", BACK]
+
+
+def _removed(state: State) -> list[str]:
+    removed = state.get("removed") or []
+    return [f"removed {path}" for path in removed] or ["there was no icon to remove"]
+
+
+def status_lines(state: State) -> list[str]:
+    if not state["installed"]:
+        return ["not installed; put it in the bar with `mulebox tray install`"]
+    lines = []
+    if state["hidden"]:
+        until = " until you log in again" if state["hidden"] == "until-login" else ""
+        lines += [f"hidden by you on this dev machine{until} ({_when(state['hidden_at'])})", BACK]
+    elif not state["running"]:
+        lines.append("stopped; start it with `mulebox tray show`")
+    elif state.get("tray") is False:
+        lines.append("running, and waiting for a tray")
+    else:
+        lines.append("running; if you do not see the icon, your desktop may be hiding it")
+    lines.append(_login(state))
+    if (has := state.get("tray")) is not None:
+        lines.append(f"this desktop has a tray: {'yes' if has else 'no'}"
+                     + (f" ({state['desktop']})" if state["desktop"] else ""))
+    lines += state.get("notes") or ()
+    if state.get("log"):
+        lines += ["its last lines:", *(f"  {line}" for line in state["log"])]
+    return lines
+
+
+def _when(at: Any) -> str:
+    if not isinstance(at, int | float):
+        return "when is not known"
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(at))

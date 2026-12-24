@@ -1,7 +1,7 @@
 """Entry points `mulebox rpc`, `rpc-upload` and `rpc-download` (stdin/stdout).
 
 - `rpc`: reads exactly one request line (cap MAX_LINE_BYTES) and writes one reply line;
-  `watch` streams instead (watch.py).
+  `watch` and `queue_watch` stream instead (watch.py, queue_watch.py).
 - `rpc-upload <job_id> <sha256>`: tar.gz bytes on stdin, one reply line on stdout.
 - `rpc-upload-resume <job_id> <sha256> <size> <offset>`: as rpc-upload, resuming after a drop.
 - `rpc-upload-plan <job_id>`: a file list on stdin, one reply line saying what to send.
@@ -27,6 +27,7 @@ from mulebox.coordinator.context import error_message, error_reply
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
 from mulebox.coordinator.principal import FAR_WORKER_ROLE, OWNER, Principal
+from mulebox.coordinator.queue_watch import queue_watch
 from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.views import status_body
@@ -56,6 +57,9 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
         if msg.type is MessageType.WATCH:
             return watch(store, staging, msg, stdin, stdout, clock=clock, sleep=sleep,
                          poll_s=poll_s, cluster_slots=cluster_slots)
+        if msg.type is MessageType.QUEUE_WATCH:
+            return queue_watch(store, msg, stdin, stdout, caller=caller, dashboard=dashboard,
+                               cluster_slots=cluster_slots, clock=clock, sleep=sleep)
         reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
                                                       cluster_slots=cluster_slots,
                                                       dashboard=dashboard, caller=caller))

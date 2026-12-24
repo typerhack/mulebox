@@ -40,6 +40,7 @@ command prints. The ones you and your agents use:
 | --- | --- |
 | `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json` |
 | `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward; an `internet:` line when its node, or the nodes it may go to, do not reach the internet |
+| `mulebox status --bar` | the whole queue's state as JSON for a [desktop's bar](desktop-bar.md): `--follow` a line at each change, `--menu` a tray's menu, `--waybar` Waybar's JSON, `--seen` marks failures seen |
 | `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
 | `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |
 | `mulebox logs <id>` | a job's log; `--summary` gives only the failure summary |
@@ -80,6 +81,7 @@ command prints. The ones you and your agents use:
 | `mulebox toolchain install`, `list` | on a node: put a toolchain there ahead of the first job that pins it, and see which it has |
 | `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |
 | `mulebox service status`, `restart`, `stop`, `install`, `logs` | on a node: mulebox's own services, systemd or launchd |
+| `mulebox tray install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
