@@ -302,7 +302,9 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
     redacted by the worker, and `output_at` the coordinator's time that output came, so the card
     counts its age up between reports; both null when not reported. `cpu_waiting_pct` is how much
     its tasks waited for a core (common/boost_use.py), null from a worker that does not read it;
-    `boost_reach` and `boost_outside` how far a boost reaches (common/slices_feature.py)."""
+    `boost_reach` and `boost_outside` how far a boost reaches (common/slices_feature.py).
+    `unseen` names the work Docker did for it that its cores leave out (common/usage.py), null
+    when nobody watched."""
     report = job.get("activity") or {}
     cpu, waiting = report.get("job_cpu_pct"), number(report.get("cpu_waiting_pct"))
     step, line = report.get("step"), report.get("last_line")
@@ -313,6 +315,7 @@ def _doing(job: dict[str, Any], rows: list[dict[str, Any]],
             "step": step if isinstance(step, str) else None,
             "cpu_pct": cpu if isinstance(cpu, (int, float)) else None,
             "cpu_waiting_pct": waiting, **boost_reach(report),
+            "unseen": (job.get("usage") or {}).get("unseen"),
             "last_line": line if isinstance(line, str) and line.strip() else None,
             "output_at": output_at,
             "download": clean_download(report.get("download")), "progress": moved}

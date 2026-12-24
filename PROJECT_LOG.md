@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.176.0 - 2026-12-24 - minor
+- A job or GitHub run for which Docker builds images, or starts a container nothing ties to it, says so: its cores and memory leave that work out, so a build on every core read as a job that sleeps. The card says "Not fully measured", "0.2 or more" and what was seen; the job's page, `mulebox status` and `mulebox usage` say it too. The first part of M16.18, as only a wholly measured job can be judged light
+- Roadmap: M16.18's rule after the node's real history (the owner, 2026-12-24): light by the average of a run, not its busiest 10 s, and GitHub runs the owner names count too
+
 ## 1.175.12 - 2026-12-23 - patch
 - Fixed: `mulebox check related` crashed before sending a job (`run_job() got an unexpected keyword argument 'on'`) whenever a file had changed, since 1.169.0 (#22). It passes the picked node on as `check` does; its test now holds the call against the real function
 

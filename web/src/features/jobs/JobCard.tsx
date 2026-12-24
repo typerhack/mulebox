@@ -8,6 +8,7 @@
 
 import { stateOf, stateText } from "../../lib/format";
 import { coresText, doingWord } from "../../lib/doing";
+import { isPartly } from "../../lib/unseen";
 import type { Job } from "../../lib/types";
 import { useHeard } from "../../state/live";
 import { CopyText } from "../../ui/Copy";
@@ -21,6 +22,7 @@ import { SkipLine } from "./SkipLine";
 import { DownloadMeter } from "./DownloadMeter";
 import { JobMenu } from "./JobMenu";
 import { LooksLine } from "./LooksLine";
+import { UnseenLine } from "./UnseenLine";
 import { OutputRow } from "./OutputRow";
 import { ProgressRow } from "./ProgressRow";
 import { UpgradeSteps } from "./UpgradeSteps";
@@ -31,6 +33,7 @@ export function JobCard({ job, cores, total, end }: CardProps) {
   const state = stateOf(job);
   const frozen = Boolean(job.paused);
   const pct = job.doing?.cpu_pct;
+  const partly = isPartly(job.doing?.unseen);  // Docker works for it out of sight: a build
   const word = doingWord(job.doing);
   const upgrade = job.kind === "upgrade";  // its steps say what it does; its cores are not a job's
   const unheard = useHeard() !== null && upgrade;  // as last heard while not connected (M32.5)
@@ -54,9 +57,10 @@ export function JobCard({ job, cores, total, end }: CardProps) {
         <WhereLine job={job} />
         <SkipLine job={job} />
         {job.doing && !upgrade && (typeof pct === "number" && cores ? (
-          <Meter name="Cores" value={(pct / cores)} text={coresText(pct)}
-            label={`Cores this job uses: ${coresText(pct)} of ${cores}`} />
+          <Meter name="Cores" value={(pct / cores)} text={partly ? `${coresText(pct)} or more` : coresText(pct)} partial={partly}
+            label={`Cores this job uses: ${coresText(pct)}${partly ? " or more" : ""} of ${cores}`} />
         ) : <p className="num text-sm text-ink-2">Cores: {coresText(pct)}</p>)}
+        {!upgrade && <UnseenLine unseen={job.doing?.unseen} cores={pct} />}
         <ProgressRow doing={job.doing} />
         {!upgrade && <OutputRow job={job} cores={cores} />}
         <DownloadMeter download={job.doing?.download} trails={job.kind === "runner"} />

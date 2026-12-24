@@ -2852,6 +2852,18 @@ from another guess. So every job and every GitHub run keeps what it really used.
   Compose folder is in the runner's `_work` (runners/runner_meter.py). Not counted: a
   `docker build` of its own, a `docker run` that mounts nothing of a job's folder, and any plain
   `docker run` of a GitHub run.
+- **What was not counted is said** (M16.18, 1.176.0). A build on every core reads as a job that
+  sleeps, so the worker looks for the docker client among the processes of the job's own control
+  groups (worker/unseen_work.py), every half second for a job and every second for a GitHub run:
+  a build's client, or the `docker-buildx` process Compose starts for one, stays while it runs (at
+  least 0.8 s even for a build of one copied file, seen on the real node). What it saw goes with the
+  peaks as `unseen`: `[]` when the run was watched and nothing was seen, `["docker build"]`,
+  `["docker run"]` or both, and no key at all from a worker older than this or on a Mac. Only `[]`
+  makes a run's figures the whole of it. A running card and the job's page say "Not fully
+  measured" with what was seen, `mulebox usage` names the jobs whose figures are too low. Docker's own
+  records were weighed and left out: its events are few and name no client, and its build
+  history is one list for every project. Not seen: a client that came and went between two looks
+  (`docker run -d`), and a program that talks to Docker without its commands.
 - **Cores** are the job's CPU seconds over each 10 s reading, so a peak is the busiest 10 s, not
   a spike of a few milliseconds: a size is about what a job keeps busy, and a short spike shares
   well. A run shorter than two readings has no cores and says so, never 0.

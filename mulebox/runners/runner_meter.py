@@ -27,7 +27,8 @@ beside it as before and said to be out of the boost's reach (`OUTSIDE`); an isol
 container from its scope in the round's slice, all of it in reach.
 
 Not counted: a container started with plain `docker run`, which says nothing of where it came
-from. A container counts from its second reading, so one that just appeared never adds the CPU
+from, and a `docker build`; that there was one is kept with the peaks (`look`,
+worker/unseen_work.py). A container counts from its second reading, so one that just appeared never adds the CPU
 it used before it was seen. A first reading, or a runner group that cannot be read, gives None:
 unknown, never zero.
 """
@@ -43,9 +44,10 @@ from typing import Any
 from mulebox.common.compose import LABEL_COMPOSE_WORKDIR
 from mulebox.common.mounts import is_within
 from mulebox.common.usage import Peaks
-from mulebox.worker import cgroups, darwin_jobs
+from mulebox.worker import cgroups
 from mulebox.worker.background import Polled
 from mulebox.worker.docker import Docker
+from mulebox.worker.unseen_work import Watch
 
 WORKDIR_LABEL = LABEL_COMPOSE_WORKDIR
 _RUNNER = "runner"
@@ -125,6 +127,13 @@ class PlaceGroups:
         return cgroups.container_group(self._ids[name], slot=self.slot(runner))
 
 
+def _group_of(runner: str, places: PlaceGroups | None,
+              slots: Callable[[str], Path | None] | None) -> Path | None:
+    """Where a run's own processes are: its slot, its runner's service or its place."""
+    found = (slots(runner) if slots is not None else None) or cgroups.runner_group(runner)
+    return found if found is not None or places is None else places.group(runner)
+
+
 def runner_reading(runner: str, containers: CiContainers | None = None,
                    places: PlaceGroups | None = None,
                    slots: Callable[[str], Path | None] | None = None) -> Reading | None:
@@ -164,44 +173,6 @@ def runner_reading(runner: str, containers: CiContainers | None = None,
     return reading
 
 
-class DarwinRunnerReading:
-    """`Reader` on a Mac: a job reader per runner (darwin_jobs.JobReader), its traffic left out,
-    as only CPU seconds are summed here. The agent's group is asked of launchd once and kept while
-    it lives, so a round does not run `launchctl` for every runner."""
-
-    def __init__(self, containers: CiContainers, services: Any,
-                 listing: Callable[[], Any] = darwin_jobs.processes) -> None:
-        self._containers, self._services, self._listing = containers, services, listing
-        self._readers: dict[str, darwin_jobs.JobReader] = {}
-        self._groups: dict[str, int] = {}
-
-    def __call__(self, runner: str) -> Reading | None:
-        reader = self._readers.get(runner)
-        if reader is None:
-            stats = darwin_jobs.ContainerStats(lambda: self._containers.of(runner))
-            reader = self._readers[runner] = darwin_jobs.JobReader(
-                lambda: self._group(runner), stats, self._listing)
-        reading = reader()
-        if reading is None:
-            return None
-        return {key: value for key, value in reading.items() if not key.startswith("net:")}
-
-    def _group(self, runner: str) -> int | None:
-        known = self._groups.get(runner)
-        if known is not None:
-            try:
-                os.killpg(known, 0)
-                return known
-            except ProcessLookupError:
-                del self._groups[runner]
-            except PermissionError:
-                return known
-        found = self._services.runner_group(runner)
-        if found is not None:
-            self._groups[runner] = found
-        return found
-
-
 class RunnerMeter:
     @classmethod
     def for_platform(cls, containers: CiContainers, services: Any,
@@ -211,13 +182,19 @@ class RunnerMeter:
         """cgroups on Linux (and an isolated runner's container), the agent's process group and
         the engine on a Mac."""
         if platform == "darwin":
+            from mulebox.runners.darwin_runner_meter import DarwinRunnerReading
+
             return cls(read=DarwinRunnerReading(containers, services), containers=containers)
-        return cls(containers=containers, places=places, slots=slots)
+        return cls(containers=containers, places=places, slots=slots,
+                   group=lambda runner: _group_of(runner, places, slots))
 
     def __init__(self, read: Reader | None = None, containers: CiContainers | None = None,
                  places: PlaceGroups | None = None,
-                 slots: Callable[[str], Path | None] | None = None) -> None:
+                 slots: Callable[[str], Path | None] | None = None,
+                 group: Callable[[str], Path | None] | None = None) -> None:
         self.containers = containers
+        self._group = group  # None: nobody watches what Docker does elsewhere (a Mac)
+        self._watches: dict[str, Watch] = {}  # job id -> what it started out of sight
         self.read = read or (lambda runner: runner_reading(runner, self.containers, places,
                                                            slots))
         self._last: dict[str, tuple[Reading, float]] = {}  # job id -> (reading, at)
@@ -249,6 +226,9 @@ class RunnerMeter:
         if OUTSIDE in reading:
             self._outside[job_id] = int(reading[OUTSIDE])
         peaks = self._peaks.setdefault(job_id, Peaks())
+        if self._group is not None and job_id not in self._watches:
+            self._watches[job_id] = Watch(lambda: [self._group(runner)])
+            peaks.unseen = self._watches[job_id].look()
         memory = reading.get(MEMORY)
         held = None if memory is None else int(memory)
         if last is None or now <= last[1]:
@@ -261,6 +241,15 @@ class RunnerMeter:
                    if key in before and key not in _GAUGES)
         peaks.add(used / (now - at), held, step, used)
         return round(used / (now - at) * 100.0, 1)
+
+    def look(self) -> bool:
+        """Between two rounds: whether a run started work in Docker its figures leave out. True
+        when something new was seen, to be sent before the run ends."""
+        before = {job_id: set(watch.kinds) for job_id, watch in self._watches.items()}
+        for job_id, watch in self._watches.items():
+            if job_id in self._peaks:
+                self._peaks[job_id].unseen = watch.look()
+        return any(watch.kinds != before[job_id] for job_id, watch in self._watches.items())
 
     def usage(self, job_id: str) -> dict[str, Any] | None:
         """The run's peaks so far (common/usage.py); None before its first reading."""
@@ -288,3 +277,4 @@ class RunnerMeter:
             self._outside.pop(job_id, None)
         for job_id in [job_id for job_id in self._peaks if job_id not in keep]:
             del self._peaks[job_id]
+            self._watches.pop(job_id, None)

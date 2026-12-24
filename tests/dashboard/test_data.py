@@ -206,7 +206,9 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
                                        activity={"job_cpu_pct": 310.0, "idle_s": 0.0,
                                                  "cpu_waiting_pct": 2.5,
                                                  "output_idle_s": 4.0, "last_line": "ok 12",
-                                                 "download": {"what": "image", "done_bytes": 5}}),
+                                                 "download": {"what": "image", "done_bytes": 5},
+                                                 "usage": {"samples": 3, "cpu_s": 2.0,
+                                                           "unseen": ["docker build"]}}),
                NOW)
     with store.write() as conn:
         steps.save(conn, job_id, [{"seq": 0, "stage": "images", "started_at": NOW,
@@ -218,7 +220,7 @@ def test_a_running_job_says_what_it_is_doing_and_a_waiting_one_does_not(data, st
     assert doing.pop("download")["done_bytes"] == 5
     assert doing == {"stage": "images", "step": None, "cpu_pct": 310.0, "last_line": "ok 12",
                      "cpu_waiting_pct": 2.5, "output_at": NOW - 4.0, "progress": None,
-                     "boost_reach": None, "boost_outside": None}
+                     "boost_reach": None, "boost_outside": None, "unseen": ["docker build"]}
     assert ["doing" in row for row in rows.values()] == [False]
 
 

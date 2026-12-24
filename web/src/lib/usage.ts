@@ -34,6 +34,7 @@ export interface Peaks {
   peak_memory_stage?: string | null;
   cpu_s?: number | null;
   samples?: number | null;
+  unseen?: string[] | null;           // work Docker did for it that these figures leave out
 }
 export interface RunUsage {
   job_id: string;

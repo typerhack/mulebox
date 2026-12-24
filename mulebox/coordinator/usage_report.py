@@ -5,7 +5,8 @@ how many there were, how many carry a measurement, the median and highest peak o
 memory, and the size that would have fitted every one of them (`fits`: the highest peaks, cores
 rounded up to a whole core, memory up to 0.5 GB). Only passed runs count unless `all` is asked:
 a failure can end early and look small. A run with no `usage` (a worker older than this) is
-counted in `not_measured`, never as 0.
+counted in `not_measured`, never as 0. One whose figures leave out work Docker did for it
+(`unseen`, common/usage.py) is counted in `partly`: its peaks, and so `fits`, are too low.
 
 `run(conn, job_id)` gives one run's numbers. The machines' sizes come with every answer, from
 their last reports, so a reader can set a job beside the node it runs on.
@@ -62,6 +63,7 @@ def _group(rows: list[sqlite3.Row]) -> dict[str, Any]:
     peak_cores, peak_memory = _spread(cores), _spread(memory)
     return {"project": first["project"], "job": first["job"], "kind": first["kind"],
             "runs": len(rows), "measured": len(measured), "not_measured": len(rows) - len(measured),
+            "partly": sum(1 for u in measured if u.get("unseen")),
             "no_cores": len(measured) - len(cores), "cores": peak_cores, "memory": peak_memory,
             "fits": fits(peak_cores and peak_cores["max"], peak_memory and peak_memory["max"]),
             "machines": sorted({row["worker"] for row in rows if row["worker"]}),

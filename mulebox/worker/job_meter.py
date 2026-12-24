@@ -12,7 +12,7 @@ near idle, so a stuck job looked active for its whole life. So only the job coun
 
 Blind spot, accepted by the user: a `docker build` of the job's own runs in Docker's service, and
 a `docker run` that mounts nothing of the folder says nothing of where it came from. They count
-only through their output.
+only through their output; that there was one is kept with the peaks (unseen_work.py).
 
 `busy_at` is None when part of this is unknown, and unknown is never idle (worker/activity.py).
 
@@ -42,6 +42,7 @@ from mulebox.worker import cgroups
 from mulebox.worker.docker import Docker
 from mulebox.worker.executor import unit_name
 from mulebox.worker.own_containers import ContainerList
+from mulebox.worker.unseen_work import Watch
 
 SAMPLE_S = 10.0  # also how current a job's card is on the dashboard (web/src/lib/doing.ts)
 UNIT_CPU_SHARE = 0.01  # of one core
@@ -149,8 +150,10 @@ def _busiest(now: Reading, before: Reading, source: str) -> tuple[str, float]:
 
 class JobMeter:
     def __init__(self, read: Reader = lambda: None,
-                 names: Callable[[], dict[str, str]] = dict) -> None:
+                 names: Callable[[], dict[str, str]] = dict,
+                 watch: Watch | None = None) -> None:
         self._read = read
+        self._watch = watch
         self._names = names  # container id to its compose service, where known
         self._last: Reading | None = None
         self._held = 0
@@ -174,7 +177,10 @@ class JobMeter:
 
     def update(self, now: float, stage: str | None = None) -> None:
         """Take a sample once SAMPLE_S has passed. A failed read forgets everything but the
-        peaks, which are the run's so far. `stage` is the job's stage now, kept with a peak."""
+        peaks, which are the run's so far. `stage` is the job's stage now, kept with a peak.
+        What Docker does for the job elsewhere is looked for at every call."""
+        if self._watch is not None:
+            self.peaks.unseen = self._watch.look()
         if self._tried is not None and now - self._tried < SAMPLE_S:
             return
         self._tried = now
@@ -262,5 +268,11 @@ def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None
         stats = (darwin_jobs.ContainerStats(containers.now, needed=uses_docker)
                  if containers is not None else None)
         return JobMeter(darwin_jobs.JobReader(lambda: pgid_of(unit_name(job_id)), stats))
+    def group() -> list[Path]:
+        opened = slot()
+        return [cgroups.slot_unit_group(opened) if opened is not None
+                else cgroups.unit_group(unit_name(job_id))]
+
     return JobMeter(lambda: read_job(job_id, containers, slot()),
-                    (lambda: containers.names) if containers is not None else dict)
+                    (lambda: containers.names) if containers is not None else dict,
+                    Watch(group, folder))

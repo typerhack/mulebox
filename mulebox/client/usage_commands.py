@@ -64,6 +64,9 @@ def peaks_line(usage: dict[str, Any] | None, average: float | None = None) -> st
         parts.append(f"peak {memory(usage['peak_memory'])} memory" + (f" in {stage}" if stage else ""))
     if average is not None:
         parts.append(f"average {cores(average)} cores")
+    if usage.get("unseen"):
+        parts.append(f"not fully measured (seen: {', '.join(usage['unseen'])}, which Docker runs "
+                     "out of the job's sight)")
     return ", ".join(parts)
 
 
@@ -103,6 +106,10 @@ def render_jobs(found: dict[str, Any]) -> list[str]:
     if any(j["not_measured"] for j in jobs):
         lines.append("runs counted as 'n of m': only n were measured, the rest ended before a reading "
                      "or ran on a node older than 1.38")
+    partly = [f"{j['project']} {j['job']} ({j['partly']})" for j in jobs if j.get("partly")]
+    if partly:
+        lines.append("too low, as Docker built or ran something out of the job's sight in some "
+                     f"runs: {', '.join(partly)}")
     return lines
 
 

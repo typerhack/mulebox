@@ -23,6 +23,8 @@ export function looksScene() {
     run("A41F9C", "build-1", 134, { branch: "feature/login-form", doing: { stage: "command", cpu_pct: 320,
       progress: { pct: 45, source: "counter", runner: "pytest", done: 45, total: 100, text: "45% (pytest's own counter)", whole: 55 } },
       looks: { verdict: "working", text: "", stage: "command", last_line: "vitest run", limit_s: 120 } }),
+    run("4F30C2", "build-1", 200, { project: "docs-site", job: "preview", branch: "nav-rework", usual_s: 420,
+      doing: { stage: "command", cpu_pct: 20, unseen: ["docker build"], last_line: "#12 [build 4/6] RUN npm run build", output_at: now() - 4 } }),
     run("B0E6F5", "build-1", 362, { project: "example-shop", branch: "fix/cart-total", client_os: "Linux", usual_s: 180,
       doing: { stage: "toolchain", cpu_pct: 0, download: { what: "tool", name: "node-v22.tar.xz", done_bytes: 41 * MB,
         total_bytes: 300 * MB, rate_bytes_s: 12_000, as_of_s: 2, net_bytes_s: 12_000, net_scope: "job", quiet_s: 0, stalled: false } },

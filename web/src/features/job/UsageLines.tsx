@@ -3,10 +3,11 @@
 // node at which the Cores meter gets its tick while the job runs. A GitHub run has one bar, so
 // both lines sit under it and name the step. A gap is said in words, never drawn as zero.
 
-import { CircleDashed, Cpu, MemoryStick } from "lucide-react";
+import { CircleDashed, Cpu, EyeOff, MemoryStick } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { duration } from "../../lib/format";
+import { isPartly, unseenWhy } from "../../lib/unseen";
 import { coresOf, memoryOf, one, readings, whyNot, type NodeSize, type RunBody } from "../../lib/usage";
 
 export interface Used {
@@ -55,7 +56,7 @@ export function usedOf(body: RunBody | null, stages: string[], single: boolean, 
       bold={memoryOf(peaks.peak_memory, size)} rest={`, the most it held${soFar}${where(peaks.peak_memory_stage)}`} />);
   }
   const tail = single ? " The cores count the run's Compose containers." : "";
-  const foot = typeof peaks.peak_cores !== "number"
+  const measured = typeof peaks.peak_cores !== "number"
     ? (live ? null : <Gap>Too short to measure cores: it ended before two readings. Memory from {readings(count)}.</Gap>)
     : (
       <p className="border-t border-line pt-2 text-sm text-ink-2">
@@ -65,6 +66,15 @@ export function usedOf(body: RunBody | null, stages: string[], single: boolean, 
         {typeof run.average_cores === "number" ? readings(count) : `From ${readings(count)}`}.{tail}
       </p>
     );
+  const foot = !isPartly(peaks.unseen) ? measured : (
+    <>
+      {measured}
+      <p className="flex items-start gap-2 text-sm text-ink-2">
+        <EyeOff aria-hidden className="mt-px size-icon-s flex-none" />
+        <span><b className="font-semibold text-ink-1">Not fully measured.</b> {unseenWhy(peaks.unseen)} It used more than these figures say.</span>
+      </p>
+    </>
+  );
   const peak = live && typeof peaks.peak_cores === "number" ? peaks.peak_cores : null;
   return {
     under: new Map([...lines].map(([at, found]) => [at, <>{found}</>])), foot,

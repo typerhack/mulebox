@@ -80,3 +80,12 @@ def test_one_run_and_the_machines_sizes(store, staging):
     bad = call(store, staging, "usage", kind="other")
     assert bad.body["code"] == "bad_request"
     assert call(store, staging, "usage", job_id="job-01JC3X0000000000000000000Q").body["code"] == "not_found"
+
+
+def test_runs_with_work_docker_did_out_of_sight_are_counted_apart(store, staging):
+    finished(store, staging, {**peaks(0.2, GB), "unseen": ["docker build"]}, at=10.0)
+    finished(store, staging, {**peaks(0.3, GB), "unseen": []}, at=11.0)
+    finished(store, staging, peaks(0.3, GB), at=12.0)  # an older node's: nobody watched
+    with store.read() as conn:
+        job = usage_report.summary(conn, {})[0]
+    assert (job["measured"], job["partly"]) == (3, 1)

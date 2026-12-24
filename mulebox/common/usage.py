@@ -8,6 +8,10 @@ what travels as `usage` in heartbeats and results and is kept in `jobs.usage`.
 A reading that is unknown is left out, never counted as 0: a run with no cores reading has
 `peak_cores` None ("too short to measure"), and a run from a worker that sends nothing has no
 `usage` at all ("not measured").
+
+`unseen` names the work Docker did for the run that these figures leave out (worker/
+unseen_work.py): a list, empty when the run was watched and nothing was seen, and absent when
+nobody watched (an older worker, a Mac). Only an empty one says the figures are the whole run.
 """
 
 from __future__ import annotations
@@ -15,7 +19,9 @@ from __future__ import annotations
 from typing import Any
 
 STAGE_CHARS = 80
-KEYS = ("peak_cores", "peak_cores_stage", "peak_memory", "peak_memory_stage", "cpu_s", "samples")
+KEYS = ("peak_cores", "peak_cores_stage", "peak_memory", "peak_memory_stage", "cpu_s", "samples",
+        "unseen")
+UNSEEN_CHARS, UNSEEN_MAX = 40, 4
 
 
 class Peaks:
@@ -26,6 +32,7 @@ class Peaks:
         self.peak_memory_stage: str | None = None
         self.cpu_s = 0.0
         self.samples = 0
+        self.unseen: set[str] | None = None  # None: not watched
 
     def add(self, cores: float | None, memory: int | None, stage: str | None,
             cpu_s: float | None = None) -> None:
@@ -44,7 +51,8 @@ class Peaks:
         """None until a reading came: nothing measured yet."""
         if not self.samples:
             return None
-        return {"peak_cores": self.peak_cores, "peak_cores_stage": self.peak_cores_stage,
+        watched = {} if self.unseen is None else {"unseen": sorted(self.unseen)}
+        return {**watched, "peak_cores": self.peak_cores, "peak_cores_stage": self.peak_cores_stage,
                 "peak_memory": self.peak_memory, "peak_memory_stage": self.peak_memory_stage,
                 "cpu_s": round(self.cpu_s, 1), "samples": self.samples}
 
@@ -66,7 +74,16 @@ def clean(report: Any) -> dict[str, Any] | None:
         value = report.get(key)
         if isinstance(value, str) and value.strip():
             out[key] = value.strip()[:STAGE_CHARS]  # a GitHub run's step name can be long
+    unseen = report.get("unseen")
+    if isinstance(unseen, list):
+        out["unseen"] = [kind.strip()[:UNSEEN_CHARS] for kind in unseen
+                         if isinstance(kind, str) and kind.strip()][:UNSEEN_MAX]
     return out if out.get("samples") else None
+
+
+def whole(usage: dict[str, Any] | None) -> bool:
+    """Whether the figures are known to hold all the run did."""
+    return bool(usage) and usage.get("unseen") == []
 
 
 def average_cores(usage: dict[str, Any] | None, run_s: float | None) -> float | None:

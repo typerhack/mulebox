@@ -230,7 +230,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
-- [ ] M16.18 A light place beside the slots (the owner's ask, 2026-12-22; after M27.11). Some jobs
+- [~] M16.18 A light place beside the slots (the owner's ask, 2026-12-22; after M27.11). Some jobs
       hold a slot for minutes and use almost no cores (shell tests, a script that waits), so others
       wait while the node idles. A node gets one light place beside its slots, as the quick place
       is for jobs of seconds; the two stay apart, or an 8-minute light job would shut the quick
@@ -244,6 +244,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       "Beside the slots" shelf under the cards; 2 and 5 as drawn; 3, an icon box for each place
       (`rabbit`, `feather`), and the slots too as `cpu` boxes of the same size (the owner's
       change); 4, a Light jobs list in Settings with the jobs that would fit.
+      Changed 2026-12-24 (the owner), after the node's history was replayed: with every 10 s under
+      1 core no real job was light, while runs of 7 to 25 minutes averaging 0.04 to 0.7 cores held a
+      slot with others waiting (the largest a project's GitHub CI: 15 of its 18 runs over a minute in
+      45 h averaged under 1 core). So a job is light when its last 5 passed runs, each wholly
+      measured, averaged under 1 core each, short bursts allowed; in place of the 1 GB limit, the
+      node's really free memory must hold the most those runs held; and GitHub runs the owner names
+      count too, by the same rule. Built 2026-12-24 (1.176.0), with tests: what Docker does out of a
+      job's sight, said on its card. Open: the place itself.
       In order: first, what a job runs unseen: its own containers count since 1.162.8; a `docker
       build` or a `docker run` that mounts nothing of its folder is still unseen, so its card says
       "Not fully measured" in place of a false figure, and it is never light. Then the past weeks'

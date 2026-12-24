@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-from mulebox.runners import runner_meter
+from mulebox.runners import darwin_runner_meter, runner_meter
 from mulebox.runners.runner_meter import CiContainers, RunnerMeter, runner_containers
 from mulebox.worker import cgroups
 
@@ -109,7 +109,7 @@ def test_a_runner_service_is_found_in_its_template_slice(tmp_path, monkeypatch):
 
 
 def test_an_isolated_runner_is_read_from_its_container(tmp_path, monkeypatch):
-    from mulebox.runners import runner_meter
+    from mulebox.runners import darwin_runner_meter, runner_meter
 
     (tmp_path / "ci").mkdir()
     (tmp_path / "ci" / ".mulebox-place").write_text("mulebox-place-ci-abcd1234\n")
@@ -139,7 +139,7 @@ def test_on_a_mac_the_runner_is_its_agents_process_group_and_its_containers():
             return []
 
     table = [(500, 500, 2.0, 1024), (501, 500, 3.0, 1024), (600, 600, 9.0, 1)]
-    read = runner_meter.DarwinRunnerReading(Known(), Services(), lambda: table)
+    read = darwin_runner_meter.DarwinRunnerReading(Known(), Services(), lambda: table)
     first = read("r1")
     for _ in range(100):  # the engine is asked beside the loop: wait for its first answer
         if first is not None:
@@ -149,9 +149,9 @@ def test_on_a_mac_the_runner_is_its_agents_process_group_and_its_containers():
     assert first == {"unit:500": 2.0, "unit:501": 3.0, "memory": 2048.0}
     assert read("r2") is None  # no agent running: unknown
     mac = RunnerMeter.for_platform(Known(), Services(), platform="darwin")
-    assert isinstance(mac.read, runner_meter.DarwinRunnerReading)
+    assert isinstance(mac.read, darwin_runner_meter.DarwinRunnerReading)
     assert not isinstance(RunnerMeter.for_platform(Known(), Services(), "linux").read,
-                          runner_meter.DarwinRunnerReading)
+                          darwin_runner_meter.DarwinRunnerReading)
 
 
 def test_on_a_mac_launchd_is_asked_for_the_group_once_while_it_lives():
@@ -166,7 +166,7 @@ def test_on_a_mac_launchd_is_asked_for_the_group_once_while_it_lives():
         def of(self, runner):
             return []
 
-    read = runner_meter.DarwinRunnerReading(Known(), Services(), lambda: [])
+    read = darwin_runner_meter.DarwinRunnerReading(Known(), Services(), lambda: [])
     for _ in range(3):
         read("r1")
     assert asked == ["r1"]
@@ -184,3 +184,30 @@ def test_the_meter_keeps_a_runs_peaks_with_its_step():
                                     "cpu_s": 30.0, "samples": 2}
     meter.forget(set())
     assert meter.usage("job-a") is None
+
+
+def test_a_build_a_run_starts_between_two_rounds_is_kept_with_its_peaks(tmp_path):
+    from mulebox.worker import unseen_work
+
+    group, proc = tmp_path / "group", tmp_path / "proc"
+    (proc / "9").mkdir(parents=True)
+    group.mkdir()
+    (group / "cgroup.procs").write_text("")
+    meter = RunnerMeter(read=lambda runner: {"runner": 1.0, runner_meter.MEMORY: 5.0},
+                        group=lambda runner: group)
+    meter.cpu_pct("job-1", "build-1-app", 0.0)
+    assert meter.usage("job-1")["unseen"] == []
+    meter._watches["job-1"]._proc = proc
+    (proc / "9" / "cmdline").write_bytes(b"docker\0build\0.\0")
+    (group / "cgroup.procs").write_text("9\n")
+    assert meter.look() is True and meter.look() is False  # new once
+    assert meter.usage("job-1")["unseen"] == [unseen_work.BUILD]
+    meter.forget(set())
+    assert meter._watches == {}
+
+
+def test_a_run_nobody_watches_says_nothing_of_it():
+    meter = RunnerMeter(read=lambda runner: {"runner": 1.0, runner_meter.MEMORY: 5.0})
+    meter.cpu_pct("job-1", "build-1-app", 0.0)
+    meter.look()
+    assert "unseen" not in meter.usage("job-1")

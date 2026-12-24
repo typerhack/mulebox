@@ -67,6 +67,7 @@ export interface Doing {
   cpu_waiting_pct?: number | null;  // its tasks' wait for a core, % of the last 10 s (M16.14)
   boost_reach?: "full" | "partial" | "best-effort" | null;  // how far a boost reaches (M16.14)
   boost_outside?: number | null;  // with `partial`, its containers outside its slice
+  unseen?: string[] | null;    // work Docker did for it that its cores leave out ("docker build")
   last_line?: string | null;   // the last thing it printed, redacted by the worker (M33.9)
   output_at?: number | null;   // the coordinator's time that line came, so its age counts up
   download?: Download | null;

@@ -355,6 +355,12 @@ Drawn in the specimen, in both themes:
   and a warning icon take `--status-warning` and the line says "No bytes for 75 s"; the open
   track stays as it is. It is not load: one solid fill in both meter styles, and no warning at
   80% (`web/src/features/jobs/DownloadMeter.tsx`).
+- A figure that is only part of the truth (the user's pick, 2026-12-22, part 5 of
+  [design-system/m16/light-place.html](design-system/m16/light-place.html); M16.18): the Cores
+  meter's empty track is hatched, its number says "or more", and a line under it, led by `eye-off`,
+  says "Not fully measured", what was seen (a `docker build`, a `docker run`) and why mulebox
+  cannot count it. The job's page says the same under its figures
+  (`web/src/features/jobs/UnseenLine.tsx`, `.meter-part`).
 - Output row on a running card with no progress bar (the user's pick, 2026-12-15, option A of
   [design-system/m33/live-card.html](design-system/m33/live-card.html); M33.9): under Cores, in the
   meters' three columns, "Output", the last line the job printed (redacted, in code, cut with an
