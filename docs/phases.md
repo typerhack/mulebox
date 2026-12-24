@@ -244,6 +244,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       never be judged light, nor sized rightly. Built 2026-12-24 (1.179.0), with tests (design.md,
       Job usage, Builds). Done when: on the real node a build of known work reads as that much, and
       a real project's job with a build reads as fully measured.
+      Seen 2026-12-24 (1.179.0) on the real node: a build of about 40 CPU seconds in one RUN step
+      read as 44.6, with real jobs running beside it, and as fully measured. Open: a real project's
+      job. A real CI job also starts a plain `docker run`, which stays unmeasured.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

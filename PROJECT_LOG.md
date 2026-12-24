@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.179.1 - 2026-12-24 - patch
+- Roadmap: a build of known work measured on the real node (M16.20)
+
 ## 1.179.0 - 2026-12-24 - minor
 - What Docker's builds use counts for the job or GitHub run that has one running (M16.20): their steps' cores and memory and Docker's own unpacking, read from Docker's control groups. Such a job is fully measured, so it can be judged light or sized rightly, and one that only waits for its build no longer looks idle. While two jobs build at once each counts both, never too little. A plain `docker run` and a build sent to another Docker are still said as not measured
 
