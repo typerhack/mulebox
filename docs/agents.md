@@ -250,8 +250,7 @@ is there or not.
   a core or reading and writing 4 KiB/s (sockets too, so a slow download counts; not on a Mac
   node), its compose services using at least a tenth of a core together, or their traffic
   reaching 4 KiB/s. Containers the job starts itself count when Compose ran in the project's
-  folder or they mount something of it, and so do its Docker builds; a `docker run` that mounts nothing
-  of it is seen only through its output. While a job cannot be measured, and during `images`, nothing counts as idle; such a job
+  folder or they mount something of it, and so do its Docker builds and other containers of its `docker run`. While a job cannot be measured, and during `images`, nothing counts as idle; such a job
   stops only after 24 hours with its question unanswered (`unattended_max_hours`).
 - **A job that looks stuck is said early.** Once a running job has done nothing for
   `stuck_after_min` (2; `[limits]` in the coordinator's `node.toml`, and a project may set more in

@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.180.0 - 2026-12-24 - minor
+- What a job's or GitHub run's plain `docker run` containers use counts for it (M16.21), from their start to their end, also detached ones: found by appearing beside the command that started them with the image it named. Such a job is fully measured, so it can be judged light or sized rightly. What still cannot be told is said as before
+
 ## 1.179.1 - 2026-12-24 - patch
 - Roadmap: a build of known work measured on the real node (M16.20)
 

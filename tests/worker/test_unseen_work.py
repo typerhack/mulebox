@@ -7,6 +7,7 @@ import pytest
 
 from mulebox.common.usage import Peaks, clean, whole
 from mulebox.worker.build_usage import BuildUsage
+from mulebox.worker.run_usage import RunUsage
 from mulebox.worker.job_meter import JobMeter
 from mulebox.worker.unseen_work import BUILD, RUN, Watch, unseen
 
@@ -89,7 +90,8 @@ class Machine:
     def watch(self, builds=None):
         """With no Docker service whose groups could be read, unless `builds` says otherwise."""
         return Watch(lambda: [self.group], proc=self.proc,
-                     builds=builds or BuildUsage(self.proc / "none", self.proc))
+                     builds=builds or BuildUsage(self.proc / "none", self.proc),
+                     runs=RunUsage(lambda: [], root=self.proc / "none"))
 
 
 def test_what_was_seen_is_kept_after_it_ended(tmp_path):

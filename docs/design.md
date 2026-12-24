@@ -545,10 +545,9 @@ dashboard. It is a judgement with its evidence, and stops nothing: the rules abo
 - **Containers the job starts itself** count as its own when they came from its project folder
   (worker/own_containers.py): Compose ran inside it, or they mount something of it, or they share
   the Compose project of one that did. One job at a time runs in that folder.
-- **Blind spot.** A `docker run` that mounts nothing of the folder says nothing of where it came
-  from, so only its output and the `docker` client's own I/O count (worker/job_meter.py), and it can
-  read as `stuck`. The verdict shows its evidence, so an agent can tell. A `docker build` the job
-  starts counts by what builds use while it runs (M16.20; Job usage, Builds).
+- **What Docker does elsewhere** for the job counts too: its builds, and the containers of a `docker
+  run` that mounts nothing of the folder (Job usage, Builds and Runs). Where that cannot be measured
+  only their output counts, and a job can read as `stuck`; the verdict shows its evidence.
 
 ## A quiet job that is working (M33.13, the owner's pick 2026-12-16)
 
@@ -2850,8 +2849,8 @@ from another guess. So every job and every GitHub run keeps what it really used.
   (worker/own_containers.py, since 1.162.8: a load test ran nine of its own at 2 cores while its
   card and `mulebox usage` read 0.1); for a GitHub run, the runner's service or its isolated place, and the containers whose
   Compose folder is in the runner's `_work` (runners/runner_meter.py). Docker's builds
-  count while the job has one running (below). Not counted: a `docker run` that mounts nothing of
-  a job's folder, and any plain `docker run` of a GitHub run.
+  count while the job has one running (below). So do the containers it started
+  with a plain `docker run` (Runs, below).
 - **Builds** (M16.20, 1.179.0; worker/build_usage.py). A build's `RUN` steps run in groups of their
   own beside Docker's service (`system.slice/system.slice:docker:<id>`, seen on the real node), its
   unpacking and copying in `docker.service` and `containerd.service`, and nothing there names the
@@ -2863,6 +2862,17 @@ from another guess. So every job and every GitHub run keeps what it really used.
   job taken for light. Memory is what the steps hold. It is read only while a build runs. Not
   measured, so still said as unseen: a build sent to another Docker (`--context`, `--host`,
   `DOCKER_HOST`), rootless Docker, the cgroupfs driver, a Mac.
+- **Runs** (M16.21, 1.180.0; worker/run_usage.py). A `docker run` that mounts nothing of the job's
+  folder, and any of a GitHub run, makes a container nothing ties to the job. But it appears while
+  the docker client that asked for it lives: on the real node 0.7 s after the command, the client
+  of a `-d` ending 0.2 s later. So a container that is new since the look before the client was
+  first seen is looked up in one `docker ps`; it is the job's when it runs the client's image and
+  no label or mount says it is counted elsewhere. It then counts from its start to its end, client
+  or not. Two jobs starting the same image at the same moment both count both. Still said as
+  unseen: a `docker create`, a `--cgroup-parent` or another Docker, a client there before the first
+  look, one whose container is not among the new ones or that lived over 4 looks with none, and more than 5 in a run whose container was
+  never seen (each lived less than a look, a second at most). Not noticed at all: a `docker run -d`
+  whose client came and went between two looks.
 - **What was not counted is said** (M16.18, 1.176.0). Work on every core out of sight reads as a job
   that sleeps, so the worker looks for the docker client among the processes of the job's own control
   groups (worker/unseen_work.py), every half second for a job and every second for a GitHub run:

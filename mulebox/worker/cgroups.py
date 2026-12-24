@@ -22,6 +22,7 @@ from mulebox.common.slices_feature import PARENT, runner_slice_name, slice_name
 from mulebox.worker.executor import UNIT_PREFIX
 
 ROOT = Path("/sys/fs/cgroup")
+SYSTEM_SLICE = "system.slice"  # Docker's service, and with the systemd driver its containers
 _USAGE = "usage_usec"
 
 

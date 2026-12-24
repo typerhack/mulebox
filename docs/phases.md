@@ -246,7 +246,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       a real project's job with a build reads as fully measured.
       Seen 2026-12-24 (1.179.0) on the real node: a build of about 40 CPU seconds in one RUN step
       read as 44.6, with real jobs running beside it, and as fully measured. Open: a real project's
-      job. A real CI job also starts a plain `docker run`, which stays unmeasured.
+      job.
+- [~] M16.21 Plain `docker run` measured (the owner's yes, 2026-12-24): the last thing that kept a
+      real CI job from being judged. Built 2026-12-24 (1.180.0), with tests (design.md, Job usage,
+      Runs). Done when: on the real node a detached container of known work reads as that much,
+      and a real GitHub run with a `docker run` reads as fully measured.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

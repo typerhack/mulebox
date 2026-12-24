@@ -38,7 +38,9 @@ def rerun(link, command, first, stage="command", setup="echo setup ran"):
 
 
 def calls_after(stand_in, count):
-    return [line.split(" | ") for line in stand_in.read_text().splitlines()[count:]]
+    """Less the storage scan's own `system df`, which may run at any moment beside the job."""
+    return [line.split(" | ") for line in stand_in.read_text().splitlines()[count:]
+            if not line.startswith("system df")]
 
 
 def fail_first(agent, fake_link, daemon, stand_in):

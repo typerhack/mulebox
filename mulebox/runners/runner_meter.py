@@ -26,9 +26,9 @@ host runner's round, or its listener's permanent slice, with its workflow contai
 beside it as before and said to be out of the boost's reach (`OUTSIDE`); an isolated runner's
 container from its scope in the round's slice, all of it in reach.
 
-What Docker's builds use while the run has one going counts too (`BUILD`, worker/build_usage.py).
-Not counted: a container started with plain `docker run`, which says nothing of where it came
-from; that there was one is kept with the peaks (`look`, worker/unseen_work.py). A container counts from its second reading, so one that just appeared never adds the CPU
+What Docker's builds use while the run has one going counts too (worker/build_usage.py), and so
+does a container it started with plain `docker run` (worker/run_usage.py); one that could not be
+measured is kept with the peaks (`look`, worker/unseen_work.py). A container counts from its second reading, so one that just appeared never adds the CPU
 it used before it was seen. A first reading, or a runner group that cannot be read, gives None:
 unknown, never zero.
 """
@@ -55,7 +55,6 @@ NET = "net:job"  # bytes in and out of an isolated runner's own network
 MEMORY = "memory"  # bytes held now, a gauge: never summed as CPU
 WAITING = "waiting"  # percent of the last 10 s its tasks waited for a core (M16.14), a gauge
 OUTSIDE = "outside"  # a run in a slot: its containers out of the slot's reach (M16.14 step 5)
-BUILD = "docker build"  # CPU seconds of the builds while it had one
 _GAUGES = (NET, MEMORY, WAITING, OUTSIDE)
 
 Reading = dict[str, float]  # CPU seconds by source: the runner, and each of its containers
@@ -226,10 +225,10 @@ class RunnerMeter:
             if job_id not in self._watches:
                 self._watches[job_id] = Watch(lambda: [self._group(runner)])
                 peaks.unseen = self._watches[job_id].look()
-            builds = self._watches[job_id].builds
-            reading = {**reading, BUILD: builds.cpu_s}
+            elsewhere, held = self._watches[job_id].figures()
+            reading = {**reading, **elsewhere}
             if MEMORY in reading:
-                reading[MEMORY] += builds.memory
+                reading[MEMORY] += held
         self._last[job_id] = (reading, now)
         if WAITING in reading:
             self._waiting[job_id] = reading[WAITING]

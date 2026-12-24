@@ -3,16 +3,17 @@
 A job's cores and memory are its own processes' and its containers' (own_containers.py). Two
 things run elsewhere, in Docker's own service or in a container nothing ties to the job: a
 `docker build`, and a `docker run` that mounts nothing of the job's folder. What a build uses is
-measured beside the job while its client runs (build_usage.py). Where it cannot be, and for such a
-`docker run`, the figures say too little, so what was started is kept beside them (`unseen` in
-common/usage.py), and a job with any of it is never judged light.
+measured beside the job while its client runs (build_usage.py), and such a container from the
+moment it appears beside its client (run_usage.py). Where they cannot be, the figures say too
+little, so what was started is kept beside them (`unseen` in common/usage.py), and a job with any
+of it is never judged light.
 
 What was started is read from the command lines in the job's own control groups: the docker
 client stays while a build runs, and a build Compose or `buildx bake` starts is a `docker-buildx`
 process of the job as well. Looked at with every round of the worker's loop (half a second; a
 second for a GitHub run). A process is read in its first two rounds, as a new one soon becomes
 another program, then in every eighth, as a shell can `exec` one late. Not seen: a client gone
-between two rounds (`docker run -d`), one that talks to Docker without its commands, and what a
+between two rounds (a `docker run -d` takes about 0.9 s), one that talks to Docker without its commands, and what a
 GitHub run did before its first supervision round, at most 10 s.
 """
 
@@ -25,7 +26,11 @@ from pathlib import Path
 from mulebox.common.compose import LABEL_JOB
 from mulebox.common.mounts import is_within
 from mulebox.common.proc import PROC
+from mulebox.worker.background import Polled
 from mulebox.worker.build_usage import BuildUsage
+from mulebox.worker.docker import Docker
+from mulebox.worker.own_containers import running
+from mulebox.worker.run_usage import RunUsage
 
 BUILD, RUN = "docker build", "docker run"
 KINDS = (BUILD, RUN)
@@ -54,8 +59,8 @@ def _command(words: Sequence[str]) -> list[str]:
     return list(words[at:])
 
 
-def _options(words: Sequence[str]) -> list[tuple[str, str]]:
-    """The options of a `docker run` with their values, up to the image: what follows it is the
+def _options(words: Sequence[str]) -> tuple[list[tuple[str, str]], str]:
+    """The options of a `docker run` with their values, and the image they end at: what follows it is the
     container's own command and says nothing of the container."""
     found, at = [], 0
     while at < len(words) and words[at].startswith("-") and words[at] != "--":
@@ -68,7 +73,18 @@ def _options(words: Sequence[str]) -> list[tuple[str, str]]:
         if not equals and name not in _FLAGS:
             value, at = (words[at] if at < len(words) else ""), at + 1
         found.append((name, value))
-    return found
+    rest = words[at + 1:] if words[at:at + 1] == ["--"] else words[at:]
+    return found, rest[0] if rest else ""
+
+
+def run_image(argv: Sequence[str]) -> str | None:
+    """The image of a `docker run` whose container appears where run_usage.py looks; None for a
+    `docker create`, started later by another command, and one given a place of its own."""
+    words = _command(argv[1:])
+    words = _command(words[1:]) if words[0] in _GROUPS else words
+    options, image = _options(words[1:])
+    placed = any(name == "--cgroup-parent" for name, _ in options)
+    return image if words[0] == "run" and image and not placed else None
 
 
 def _sources(options: Sequence[tuple[str, str]]) -> list[str]:
@@ -100,7 +116,7 @@ def unseen(argv: Sequence[str], cwd: Path | None = None, folder: Path | None = N
         return BUILD
     if client != "docker" or words[0] not in ("run", "create"):
         return None
-    options = _options(words[1:])
+    options, _ = _options(words[1:])
     if any(name in ("-l", "--label") and value.startswith(f"{LABEL_JOB}=")
            for name, value in options):
         return None  # a container mulebox made for the job
@@ -124,15 +140,19 @@ def _pids(group: Path) -> set[str]:
 
 class Watch:
     """One job's look at its own processes. `kinds` is all it has seen so far that no figure
-    holds, `builds` what its docker builds used."""
+    holds, `builds` what its docker builds used, `runs` what the containers it ran did."""
 
     def __init__(self, groups: Callable[[], Iterable[Path | None]],
                  folder: Callable[[], Path | None] = lambda: None, proc: Path = PROC,
-                 builds: BuildUsage | None = None) -> None:
+                 builds: BuildUsage | None = None, runs: RunUsage | None = None,
+                 docker: Docker | None = None) -> None:
         self._groups, self._folder, self._proc = groups, folder, proc
         self._reads: dict[str, int] = {}
         self.kinds: set[str] = set()
         self.builds = builds or BuildUsage()
+        asked = Polled(lambda: running(docker or Docker()))
+        self.runs = runs or RunUsage(asked.value, folder)
+        self._running: dict[str, str] = {}  # a `docker run` client -> its image
         self._building: dict[str, bool] = {}  # a build's client -> whether it can be measured
         self._starters: set[str] = set()  # `compose up --build`: it lives on after its build
         self._buildx = False  # Compose's builds are `docker-buildx` processes here
@@ -162,20 +182,33 @@ class Watch:
                     self._buildx = True
                 elif "--build" in argv:
                     self._starters.add(pid)
-            elif kind is not None:
-                self.kinds.add(kind)
+            elif kind == RUN:
+                image = run_image(argv)
+                if image is not None and self._here(pid, argv):
+                    self._running[pid] = image
+                else:
+                    self.kinds.add(RUN)
         self._building = {pid: here for pid, here in self._building.items() if pid in pids}
         self._starters &= pids
         running = any(here and not (self._buildx and pid in self._starters)
                       for pid, here in self._building.items())
         if not self.builds.look(running) or not all(self._building.values()):
             self.kinds.add(BUILD)
+        self._running = {pid: image for pid, image in self._running.items() if pid in pids}
+        if not self.runs.look(self._running):
+            self.kinds.add(RUN)
         return self.kinds
+
+    def figures(self) -> tuple[dict[str, float], int]:
+        """CPU seconds so far of what Docker did elsewhere, by kind, and the bytes it holds."""
+        return ({BUILD: self.builds.cpu_s, RUN: self.runs.cpu_s},
+                self.builds.memory + self.runs.memory)
 
     def _here(self, pid: str, argv: Sequence[str]) -> bool:
         """Whether a build's client talks to the system's own Docker, as far as it says: another
         one's work (rootless Docker, another machine or context) is not in the groups read."""
-        if any(word.partition("=")[0] in _ELSEWHERE for word in argv[1:]):
+        words = argv[1:len(argv) - len(_command(argv[1:]))]  # Docker's own, not a container's
+        if any(word.partition("=")[0] in _ELSEWHERE for word in words):
             return False
         try:
             raw = (self._proc / pid / "environ").read_bytes()

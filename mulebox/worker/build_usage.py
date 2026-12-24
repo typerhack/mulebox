@@ -22,7 +22,6 @@ from pathlib import Path
 from mulebox.common.proc import PROC
 from mulebox.worker import cgroups
 
-_SLICE = "system.slice"
 _ENGINE = frozenset({"docker.service", "containerd.service"})
 _STEP = ":docker:"  # in the name of a RUN step's group, with the systemd driver
 _BUILDER = "buildkitd"
@@ -33,7 +32,7 @@ class BuildUsage:
     """`look` once per round of the loop; `cpu_s` is all the builds used so far."""
 
     def __init__(self, root: Path = cgroups.ROOT, proc: Path = PROC) -> None:
-        self._slice, self._proc = root / _SLICE, proc
+        self._slice, self._proc = root / cgroups.SYSTEM_SLICE, proc
         self._last: tuple[float, dict[str, float]] | None = None
         self._other_driver = root / "docker"  # there with the cgroupfs driver, holding its groups
         self._groups: list[Path] = []  # the slice's, as of the last look

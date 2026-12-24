@@ -11,8 +11,9 @@ unlabelled container is that job's when
 - it names no working folder and shares its Compose project with one found the first way.
 
 A container left running there by an earlier job counts for the one in the folder now.
-Not found: a `docker run` that mounts nothing of the folder, and every `docker build`, whose
-work Docker does in its own service.
+Not found: a `docker run` that mounts nothing of the folder (run_usage.py finds it by the command
+that started it), and every `docker build`, whose work Docker does in its own service
+(build_usage.py).
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ from mulebox.worker.docker import Docker, DockerError
 
 _FORMAT = "\t".join(("{{.ID}}", *(f'{{{{.Label "{label}"}}}}' for label in (
     compose.LABEL_JOB, compose.LABEL_COMPOSE_PROJECT, compose.LABEL_COMPOSE_WORKDIR,
-    compose.LABEL_COMPOSE_SERVICE)), "{{.Mounts}}"))
+    compose.LABEL_COMPOSE_SERVICE)), "{{.Mounts}}", "{{.Image}}"))
 
 
 @dataclass(frozen=True)
@@ -42,12 +43,13 @@ class Seen:
     folder: str = ""  # the folder Compose ran in
     service: str = ""
     sources: tuple[str, ...] = ()  # what it mounts: folders on the node, and volumes' names
+    image: str = ""  # the name it was started by, or an id
 
 
 def parse(line: str) -> Seen:
     """A line of `docker ps` in `_FORMAT`; what a line lacks at its end is empty."""
-    parts = (line.split("\t") + [""] * 6)[:6]
-    return Seen(*parts[:5], tuple(part for part in parts[5].split(",") if part))
+    parts = (line.split("\t") + [""] * 7)[:7]
+    return Seen(*parts[:5], tuple(part for part in parts[5].split(",") if part), parts[6])
 
 
 def _inside(path: str, folders: list[Path]) -> bool:
@@ -65,6 +67,11 @@ def started_in(seen: Iterable[Seen], folder: Path) -> list[Seen]:
     return [one for one in free if _inside(one.folder, folders)
             or any(_inside(source, folders) for source in one.sources)
             or (not one.folder and one.project in projects)]
+
+
+def running(docker: Docker) -> list[Seen]:
+    """Every container running now."""
+    return [parse(line) for line in docker.lines("ps", "--no-trunc", "--format", _FORMAT)]
 
 
 class ContainerList(background.Polled[list[Seen]]):
@@ -85,7 +92,7 @@ class ContainerList(background.Polled[list[Seen]]):
 
     @staticmethod
     def _ask_docker(docker: Docker, job_id: str, folder: Callable[[], Path | None]) -> list[Seen]:
-        seen = [parse(line) for line in docker.lines("ps", "--no-trunc", "--format", _FORMAT)]
+        seen = running(docker)
         place = folder()
         own = started_in(seen, place) if place is not None else []
         return [one for one in seen if one.job == job_id] + own
