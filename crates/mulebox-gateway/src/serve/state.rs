@@ -115,6 +115,15 @@ impl Snapshot {
         }
     }
 
+    /// Whether `device` may still use its session: trusted, and its switch on.
+    ///
+    /// # Errors
+    /// Those of [`Self::check`] and [`Self::lets_in`].
+    pub fn admits(&self, device: &Device) -> Result<(), Error> {
+        self.check(&device.fingerprint)?;
+        self.lets_in(device.role)
+    }
+
     /// The device tokens the relay is to admit: those of trusted devices and nodes whose switch is
     /// on, named by the device.
     #[must_use]

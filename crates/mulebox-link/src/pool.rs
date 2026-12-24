@@ -149,7 +149,6 @@ fn keep(mut session: Remote) -> Idle {
     let (take, mut taken) = oneshot::channel();
     let task = tokio::spawn(async move {
         let mut tick = tokio::time::interval(HEARTBEAT);
-        let mut buf = vec![0u8; 16 * 1024];
         let mut waiting: Option<tokio::time::Instant> = None; // since the ping not yet answered
         loop {
             let deadline = waiting.map(|since| since + PONG_WAIT);
@@ -162,7 +161,7 @@ fn keep(mut session: Remote) -> Idle {
                 () = tokio::time::sleep_until(deadline.unwrap_or_else(far)), if deadline.is_some() => {
                     return None;
                 }
-                got = session.read_frame(&mut buf) => match got {
+                got = session.read_frame() => match got {
                     Ok(Some(frame)) if frame.kind == Kind::Pong => waiting = None,
                     _ => return None,
                 },

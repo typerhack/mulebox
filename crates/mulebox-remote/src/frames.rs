@@ -121,11 +121,29 @@ fn invalid(why: impl Into<String>) -> std::io::Error {
 #[derive(Default)]
 pub struct Decoder {
     buf: Vec<u8>,
+    /// Where the bytes not yet given as a frame begin.
+    start: usize,
 }
 
 impl Decoder {
     pub fn push(&mut self, bytes: &[u8]) {
+        self.buf.drain(..self.start);
+        self.start = 0;
         self.buf.extend_from_slice(bytes);
+    }
+
+    /// The bytes held, not yet given as a frame.
+    #[must_use]
+    pub fn waiting(&self) -> usize {
+        self.buf.len() - self.start
+    }
+
+    /// Whether a whole frame is there.
+    #[must_use]
+    pub fn whole(&self) -> bool {
+        let buf = &self.buf[self.start..];
+        buf.len() >= 5
+            && buf.len() - 5 >= u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize
     }
 
     /// The next whole frame, if one is there.
@@ -133,26 +151,27 @@ impl Decoder {
     /// # Errors
     /// An unknown kind, or a body over [`MAX_FRAME`].
     pub fn next_frame(&mut self) -> std::io::Result<Option<Frame>> {
-        if self.buf.len() < 5 {
+        let buf = &self.buf[self.start..];
+        if buf.len() < 5 {
             return Ok(None);
         }
-        let kind = Kind::from_byte(self.buf[0]).ok_or_else(|| invalid("an unknown frame kind"))?;
-        let len = u32::from_be_bytes([self.buf[1], self.buf[2], self.buf[3], self.buf[4]]) as usize;
+        let kind = Kind::from_byte(buf[0]).ok_or_else(|| invalid("an unknown frame kind"))?;
+        let len = u32::from_be_bytes([buf[1], buf[2], buf[3], buf[4]]) as usize;
         if len > MAX_FRAME {
             return Err(invalid("a frame over its limit"));
         }
-        if self.buf.len() < 5 + len {
+        if buf.len() < 5 + len {
             return Ok(None);
         }
-        let body = self.buf[5..5 + len].to_vec();
-        self.buf.drain(..5 + len);
+        let body = buf[5..5 + len].to_vec();
+        self.start += 5 + len;
         Ok(Some(Frame { kind, body }))
     }
 
     /// Whether part of a frame is waiting for the rest.
     #[must_use]
     pub fn partial(&self) -> bool {
-        !self.buf.is_empty()
+        self.waiting() > 0
     }
 }
 
@@ -177,11 +196,11 @@ pub async fn read<R: AsyncRead + Unpin>(from: &mut R) -> std::io::Result<Option<
     Ok(Some(Frame { kind, body }))
 }
 
-/// Writes `frame` and flushes it.
+/// `frame` as its bytes.
 ///
 /// # Errors
-/// A body over [`MAX_FRAME`], or a broken stream.
-pub async fn write<W: AsyncWrite + Unpin>(to: &mut W, frame: &Frame) -> std::io::Result<()> {
+/// A body over [`MAX_FRAME`].
+pub fn encode(frame: &Frame) -> std::io::Result<Vec<u8>> {
     let len = u32::try_from(frame.body.len())
         .ok()
         .filter(|n| *n as usize <= MAX_FRAME)
@@ -190,7 +209,15 @@ pub async fn write<W: AsyncWrite + Unpin>(to: &mut W, frame: &Frame) -> std::io:
     bytes.push(frame.kind.byte());
     bytes.extend_from_slice(&len.to_be_bytes());
     bytes.extend_from_slice(&frame.body);
-    to.write_all(&bytes).await?;
+    Ok(bytes)
+}
+
+/// Writes `frame` and flushes it.
+///
+/// # Errors
+/// A body over [`MAX_FRAME`], or a broken stream.
+pub async fn write<W: AsyncWrite + Unpin>(to: &mut W, frame: &Frame) -> std::io::Result<()> {
+    to.write_all(&encode(frame)?).await?;
     to.flush().await
 }
 

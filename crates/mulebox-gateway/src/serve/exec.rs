@@ -15,6 +15,7 @@ use tokio::task::JoinHandle;
 use super::Shared;
 use super::entry::{self, Out, ToEntry};
 use super::registry::{Count, Held};
+use super::state::Snapshot;
 use crate::allow;
 use crate::devices::Device;
 use crate::store::Store;
@@ -120,6 +121,15 @@ impl Exec {
         Ok(exec)
     }
 
+    /// Ends it now: the entry's connection closes, and what it counted is given back.
+    pub fn stop(&mut self) {
+        for task in self.tasks.drain(..) {
+            task.abort();
+        }
+        self.to_entry = None;
+        self.guards.clear();
+    }
+
     fn hold(&mut self, ctx: &Ctx<'_>, count: Count, limit: u32, what: &str) -> Result<(), Exit> {
         let now = ctx.shared.now();
         let held = ctx
@@ -161,6 +171,13 @@ impl Exec {
         let (from, to) = entry::open(&ctx.shared.config.entry, &self.open, device, queued)
             .await
             .map_err(|e| entry::down(&e.to_string()))?;
+        if !first.is_empty() {
+            // What came before may have waited (a code, the node's answer), and this starts it.
+            let fresh = ctx.shared.fresh().await;
+            let fresh = fresh.map_err(|e| refusal("remote.internal", e.to_string()))?;
+            let admitted = fresh.admits(ctx.device);
+            admitted.map_err(|e| refusal(e.code(), e.to_string()))?;
+        }
         let (tx, rx) = mpsc::channel(16);
         self.tasks
             .push(entry::read_back(from, ctx.out.clone(), self.serial));
@@ -291,13 +308,14 @@ impl Exec {
         let Some((project, code)) = self.add.take() else {
             return Ok(());
         };
-        let (dir, fingerprint) = (ctx.shared.dir.clone(), ctx.device.fingerprint.clone());
+        let (dir, device) = (ctx.shared.dir.clone(), ctx.device.clone());
         let (now, settings) = (ctx.shared.now(), ctx.shared.config.settings);
         let added = tokio::task::spawn_blocking(move || {
             let store = Store::open(&dir)?;
+            Snapshot::load(&dir, now, &settings).admits(&device)?;
             crate::projects::add_from_away(
                 &store,
-                &fingerprint,
+                &device.fingerprint,
                 &project,
                 code.as_deref(),
                 now,
@@ -318,8 +336,6 @@ impl Exec {
 
 impl Drop for Exec {
     fn drop(&mut self) {
-        for task in &self.tasks {
-            task.abort(); // the entry's connection closes with them
-        }
+        self.stop();
     }
 }

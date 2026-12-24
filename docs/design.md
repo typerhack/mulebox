@@ -4525,7 +4525,28 @@ home folders, write access to its store and the entry's folder only, no new priv
   20 s and dropped on anything but a pong, or with a ping unanswered for 10 s; a call takes one
   and the next starts connecting at once. Frames pass through unread but for their kind: an
   `Exit` gives the session back, a `Bye` or a caller gone mid-call drops it. Every write has a
-  60 s deadline, so a stalled relay cannot keep a call from hearing a refusal. A frame written counts as hearing from the other side, as the relay takes from one side only as fast as the other takes (1.77.4): over a slow link a long download or upload keeps its session, though the loop reads less often while it writes (found from a phone's hotspot at 20 KB/s, where the gateway took a busy session for a silent one and ended it). A new pairing drops
+  60 s deadline, so a stalled relay cannot keep a call from hearing a refusal. Both ends read
+  beside writing (mulebox-remote, stream.rs), and the gateway takes a session as alive only by
+  what its device sends: a write that ends says only that a buffer, or a relay that reads on,
+  took it, so counting it kept a gone device's session for as long as the request's output
+  lasted. Over a slow link a long download keeps its session by the device's pings every 20 s,
+  read also while a frame is on its way (counting writes had stood in for that since 1.77.4,
+  when a busy session at 20 KB/s was taken for a silent one). Every link since the first pings
+  so, and no message changed. The link hears what the gateway sends the same way, but its upload
+  still counts input taken as a sign of life: the gateway then sends only pongs, each behind the
+  input in the buffers on the way, on a slow link minutes of it.
+  The gateway handles one frame a turn and looks at the store's changes and the clock before
+  anything else, so a device that never stops sending cannot put off its revoke. A revoke, away
+  mode off or the session's day being over is seen during a write too, and while a request waits
+  on the node or a code: it stops at once, before the goodbye, which has a few seconds. The store
+  is read again right before a request goes on to the node. A stream with a write cut short is never written
+  again; what the gateway said before that, such as why it refused, is still read and told
+  first. While the
+  reader of a link's output is slow (a paused pager), `call` and `hold` go on pinging and read no
+  more than about a frame ahead. A reader that never comes back: once the buffers on the way are
+  full the gateway ends the session, as nothing is taken for 60 s; with less output than that it
+  stays, pinged like a quiet live view, until the reader or the caller ends or its day is over.
+  A new pairing drops
   the idle ones, and a session made with the old one (in a call then, or connecting) is never
   kept. One runs per folder (it holds `hold.lock`); it stops only with no call in progress, and
   within 5 s of its socket's folder going. The gateway reads its store again at every request's `Open`, not the

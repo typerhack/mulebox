@@ -40,6 +40,8 @@ pub struct Config {
     pub entry: PathBuf,
     pub settings: Settings,
     pub clock: fn() -> Now,
+    /// How long a session may go with nothing heard from its device ([`mulebox_remote::SILENCE`]).
+    pub silence: Duration,
 }
 
 /// The connection to the relay as the service last saw it.
@@ -71,6 +73,15 @@ impl Shared {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
+    }
+
+    /// The store as it is now, where the `snapshot` is up to a second old.
+    ///
+    /// # Errors
+    /// The read's own thread failing; a store that cannot be read admits nobody.
+    pub async fn fresh(&self) -> Result<Snapshot, tokio::task::JoinError> {
+        let (dir, now, settings) = (self.dir.clone(), self.now(), self.config.settings);
+        tokio::task::spawn_blocking(move || Snapshot::load(&dir, now, &settings)).await
     }
 
     pub fn set_link(&self, change: impl FnOnce(&mut Link)) {

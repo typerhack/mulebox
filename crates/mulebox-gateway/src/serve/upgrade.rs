@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 
 use super::entry;
 use super::exec::{Ctx, refusal};
+use super::state::Snapshot;
 use crate::audit::{self, Record};
 use crate::exposure;
 use crate::store::Store;
@@ -177,6 +178,8 @@ pub async fn confirm(asked: Asked, ctx: &Ctx<'_>) -> Result<(), Exit> {
     let (now, settings) = (ctx.shared.now(), ctx.shared.config.settings);
     let done = tokio::task::spawn_blocking(move || {
         let store = Store::open(&dir)?;
+        // Under the store's lock, as a revoke is: none comes between this and the record.
+        Snapshot::load(&dir, now, &settings).admits(&device)?;
         let by = format!("{} from away", device.name);
         exposure::require_code(
             &store,

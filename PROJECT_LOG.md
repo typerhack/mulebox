@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.5 - 2026-12-24 - patch
+- Remote access: a session stays alive only by what the other side sends, never by what was written to the relay's buffers (M27.7)
+- A revoke or away mode off stops a running request at once, also while a write waits, and nothing new starts for a device already revoked
+- A paused reader (a pager on a live log) keeps its session; a refusal that came during an upload is told instead of a plain write failure
+
 ## 1.184.4 - 2026-12-24 - patch
 - Smart CI after an upgrade: the note that a container was not answered yet is one every older worker wipes, so a rollback in between cannot let a job ask as the gate; nothing is removed between granting a slot and answering, so an answer cannot get stuck there
 - Time saved in Statistics (M34.6) done: over a week of real use seen on the deployed dashboard

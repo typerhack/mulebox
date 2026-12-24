@@ -460,7 +460,11 @@ from the skill alone.
       the request's output lasts, nothing more).
       Seen 2026-12-20 (1.150.5) through the real relay: a fetch of 3 MB over the node's line
       at about 7 KB/s (its own upload, measured apart) kept its session for 7 minutes and
-      matched the node's sha256. Open: the liveness point above.
+      matched the node's sha256.
+      The liveness point built 2026-12-24 (1.184.5), with tests: only what the other side sends keeps a
+      session, reading goes on beside every write, a revoke stops a running request during a write too,
+      nothing starts for a device already revoked, and a paused reader keeps its session. Four reviews
+      by Astra fixed. Open: the same on the real relay, after the next release puts it on the gateway.
 - [x] M27.8 Remote jobs always run isolated, walled, compose and its builds too (2026-12-21, 1.162.1)
 - [x] M27.9 Away mode from the dev machine, both locks with one command (2026-12-08, 1.79.1)
 - [ ] M27.10 A Remote access page on the dashboard: devices with revoke, trust lengths, away mode

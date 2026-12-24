@@ -3,6 +3,7 @@
 //! coordinator's remote entry on a Unix socket, and the device's side (mulebox-remote, device.rs).
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -28,6 +29,8 @@ use super::{TempStore, device_key, pair, tls::cert};
 pub struct Seen {
     pub headers: Vec<Value>,
     pub closed: usize,
+    /// Set: the answer to an upgrade's `release_check` waits until it is not.
+    pub hold_check: bool,
 }
 
 pub struct World {
@@ -59,6 +62,28 @@ pub fn short_dir(tag: &str) -> PathBuf {
 impl World {
     /// Everything up, with away mode on unless `away` is false.
     pub async fn start(tag: &str, away_on: bool) -> Self {
+        Self::start_with(tag, away_on, mulebox_remote::SILENCE).await
+    }
+
+    /// The same, with away mode on and the gateway behind a line that stops once told to.
+    pub async fn start_stalling(tag: &str) -> (Self, Arc<AtomicBool>) {
+        let stalled = Arc::new(AtomicBool::new(false));
+        let line = Some(stalled.clone());
+        let world = Self::begin(tag, true, mulebox_remote::SILENCE, line).await;
+        (world, stalled)
+    }
+
+    /// The same, with a gateway that takes a device silent for `silence` as gone.
+    pub async fn start_with(tag: &str, away_on: bool, silence: Duration) -> Self {
+        Self::begin(tag, away_on, silence, None).await
+    }
+
+    async fn begin(
+        tag: &str,
+        away_on: bool,
+        silence: Duration,
+        stalled: Option<Arc<AtomicBool>>,
+    ) -> Self {
         let store = TempStore::new();
         let key = device_key();
         let paired = pair(&store.open(), "alice-laptop", &key, now());
@@ -78,7 +103,11 @@ impl World {
         tokio::spawn(server::serve(listener, Hub::new(settings), async {
             let _ = stopped.await;
         }));
-        let url = format!("ws://{relay}");
+        let seen_as = match stalled {
+            Some(stalled) => super::tamper::line(relay, stalled).await,
+            None => relay,
+        };
+        let url = format!("ws://{seen_as}");
         relay_link::set(&store.open(), &url, &home_token, "test", now()).unwrap();
         if away_on {
             away::on(&store.open(), Some(3600), "test", now()).unwrap();
@@ -96,6 +125,7 @@ impl World {
             entry: entry.clone(),
             settings: Settings::default(),
             clock: now,
+            silence,
         };
         tokio::spawn(serve::run(config, async {
             let _ = stopped.await;
@@ -176,7 +206,8 @@ pub fn rpc_line(kind: &str, body: &Value) -> Vec<u8> {
 }
 
 /// The coordinator's remote entry, stood in for: it echoes a request's input back with the
-/// header it got, except `watch`, which streams a line every 50 ms until its connection closes.
+/// header it got, except `watch`, which streams a line every 50 ms until its connection closes,
+/// and `logs`, which sends as many bytes as its body's `bytes` says.
 async fn stand_in_entry(listener: UnixListener, seen: Arc<Mutex<Seen>>) {
     loop {
         let Ok((stream, _)) = listener.accept().await else {
@@ -222,7 +253,21 @@ async fn answer(mut stream: UnixStream, seen: &Mutex<Seen>) {
     } else {
         &[]
     };
+    if let Some(count) = asked_bytes(first) {
+        if frames::write_data(&mut stream, &vec![b'l'; count])
+            .await
+            .is_err()
+        {
+            seen.lock().unwrap().closed += 1;
+            return;
+        }
+        let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &Exit::default())).await;
+        return;
+    }
     if let Some(answer) = release_check(first) {
+        while seen.lock().unwrap().hold_check {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
         let _ = frames::write(&mut stream, &Frame::new(Kind::Data, answer.into_bytes())).await;
         let _ = frames::write(&mut stream, &Frame::json(Kind::Exit, &Exit::default())).await;
         return;
@@ -249,6 +294,12 @@ pub fn requests_log(dir: &Path) -> Vec<Value> {
         .lines()
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
+}
+
+fn asked_bytes(first: &[u8]) -> Option<usize> {
+    let line: Value = serde_json::from_slice(first).ok()?;
+    let count = line["body"]["bytes"].as_u64()?;
+    (line["type"] == "logs").then(|| usize::try_from(count).unwrap())
 }
 
 /// The coordinator's answer to an upgrade's `release_check`: it can, except for 9.9.9, which the

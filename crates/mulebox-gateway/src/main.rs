@@ -179,6 +179,7 @@ fn serve(dir: &Path, entry: &Path) -> ExitCode {
         entry: entry.to_path_buf(),
         settings: Settings::default(),
         clock: now,
+        silence: mulebox_remote::SILENCE,
     };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()

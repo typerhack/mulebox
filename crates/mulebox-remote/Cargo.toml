@@ -20,5 +20,8 @@ tokio-rustls = { version = "0.26", default-features = false }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 webpki-roots = "1"
 
+[dev-dependencies]
+tokio = { version = "1.54", features = ["test-util"] }
+
 [lints]
 workspace = true

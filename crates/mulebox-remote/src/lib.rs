@@ -8,11 +8,13 @@
 //! - [`wsio`]: the inner TLS's bytes as binary WebSocket messages, each at most the relay's limit.
 //! - [`frames`]: what travels inside the inner TLS: one request at a time, as the node's
 //!   `mulebox rpc` streams carry it over SSH today.
+//! - [`stream`]: those frames both ways, reading beside writing, and when the other side was heard.
 
 pub mod device;
 pub mod dial;
 pub mod frames;
 pub mod outer;
+pub mod stream;
 pub mod wsio;
 
 use std::time::Duration;
