@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::audit::{self, Record};
 use crate::authority;
 use crate::devices::{self, Device, Devices};
+use crate::enroll;
 use crate::relay_link::{self, RelayConfig};
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
@@ -23,6 +24,8 @@ pub fn list(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
     Ok(json!({
         "devices": rows(&table.devices),
         "nodes": rows(&table.nodes),
+        "two_factor_key_until": enroll::waiting(store, now)?,
+        "two_factor_since": factor.as_ref().filter(|f| f.confirmed).map(|f| f.made_at),
         "two_factor": match factor { None => "none", Some(f) if !f.confirmed => "waiting", Some(_) => "set" },
         "root": authority.as_ref().map(|a| a.root.fingerprint().text()),
         "gateway_pin": authority.as_ref().map(|a| a.gateway_pin.text()),
@@ -81,6 +84,7 @@ pub fn reset_2fa(store: &Store, by: &str, now: Now) -> Result<Value, Error> {
     let mut record = Record::new(now, "two_factor_reset");
     record.by = Some(by);
     audit::write(store, &record)?;
+    store.remove(enroll::FILE)?; // a key shown before the reset opens nothing after it
     store.remove(two_factor::FILE)?;
     store.remove(crate::pairing::PENDING)?;
     Ok(json!({"two_factor": "none"}))

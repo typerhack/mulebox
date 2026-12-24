@@ -32,7 +32,8 @@ SLICES_LINK = f"/usr/local/sbin/{SLICES}"
 
 Say = Callable[[str], None]
 
-_STATE = (f'test -e /etc/systemd/system/mulebox-gateway.service && echo service=yes; '
+# Installed is the binary, not its service: with 2FA and no relay (M35.3) there is no service.
+_STATE = (f'test -x {SYSTEM_GATEWAY} && echo gateway_installed=yes; '
           f'test -x {SLICES_LINK} && echo slices=yes; '
           f'test -x {SYSTEM_UPGRADER} && test -r {UPGRADER_CONF} '
           f'&& echo upgrader=yes; echo "running=$({SYSTEM_GATEWAY} --version 2>/dev/null)"; '
@@ -83,7 +84,7 @@ def one_time_line(user: str, home: str, sha256: str) -> str:
 
 def installed(state: dict[str, str]) -> list[str]:
     """The programs the upgrader keeps on this node: the gateway, mulebox-slices, or both."""
-    return [name for name, key in (("mulebox-gateway", "service"), (SLICES, "slices"))
+    return [name for name, key in (("mulebox-gateway", "gateway_installed"), (SLICES, "slices"))
             if state.get(key) == "yes"]
 
 
@@ -130,7 +131,7 @@ def run(target: str, say: Say, version: str, link: Path,
         return "not set up"
     running = state.get("running") or "an unknown version"
     who = _who(programs)
-    if state.get("service") != "yes":  # mulebox-slices alone: the version its own binary says
+    if state.get("gateway_installed") != "yes":  # mulebox-slices alone: the version its own binary says
         running = (setup_rust.on_node(target, f"{SLICES_LINK} --version 2>/dev/null || true")
                    or "an unknown version")
     if _newer(running.rsplit(" ", 1)[-1], version):

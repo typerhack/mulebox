@@ -1,0 +1,24 @@
+/* The 2FA category of Settings (docs/design-system/m35/two-factor.html, option A;
+   design-system.md, Settings window): the two ways side by side, the one-time key, the QR code. */
+
+@layer components {
+  .tf-ways { display: grid; gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--spacing-col-m) + var(--space-7))), 1fr)); }
+  .tf-way { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; min-width: 0; padding: var(--space-3);
+    border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-2); }
+  .tf-way.in-use { grid-column: 1 / -1; border-color: var(--border-strong); background: var(--surface-1); }
+  .pw-field.tf-wide { max-width: none; }
+
+  .pw-field > .rl-code.tf-key { width: calc(var(--space-7) * 6); max-width: 100%; padding: 0 var(--space-3); text-align: left; letter-spacing: 0.04em; }
+
+  .tf-scan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+  .tf-side { flex: 1 1 var(--spacing-col-m); display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+  .tf-qr { --paper: light-dark(var(--surface-1), var(--text-1)); --ink: light-dark(var(--text-1), var(--surface-0)); flex: none; width: calc(var(--space-7) * 5); max-width: 100%; height: auto;
+    border: 1px solid var(--border); border-radius: var(--radius-m); fill: var(--ink); shape-rendering: crispEdges; }
+  .tf-qr > .paper { fill: var(--paper); }
+
+  @variant touch {
+    .pw-field > .rl-code.tf-key { width: 100%; }
+    .tf-scan { justify-content: center; }
+  }
+}

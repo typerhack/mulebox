@@ -159,6 +159,7 @@ export function entry(change: Change): Entry {
   if (change.setting === "far_nodes") return farNodesEntry(change);
   if (change.setting === "node_order") return nodeOrderEntry(change);
   if (change.setting === "agent_nodes") return agentNodesEntry(change);
+  if (change.setting === "two_factor") return { title: "2FA: turned on.", how: "Nobody asked.", confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
   if (change.setting === "dashboard_password") return passwordEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;

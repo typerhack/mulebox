@@ -9,6 +9,8 @@
 //!     mulebox-gateway systemd-unit [--store <dir>] [--entry <socket>]   the service's unit
 //!     mulebox-gateway --store <dir> init [--label <name>]   at a terminal: the trust root and
 //!                                    the owner's 2FA secret, kept once a first code came back
+//!     mulebox-gateway --store <dir> init --on-page [--label <name>]   the same, with a one-time key
+//!                                    for the dashboard in place of the QR code (enroll.rs)
 //!     mulebox-gateway --store <dir> request [--unprotected]  one JSON request on stdin, its
 //!                                    reply on stdout; --unprotected only for a store under the
 //!                                    node's own user, where pairing may set 2FA up itself
@@ -21,9 +23,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Error, Settings, admin, now, relay_link, request, serve, setup};
+use mulebox_gateway::{Error, Settings, admin, enroll, now, relay_link, request, serve, setup};
 
-const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--label <name>] \
+const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--on-page] [--label <name>] \
                      | --store <dir> request [--unprotected] | --store <dir> reset-2fa \
                      | --store <dir> serve [--entry <socket>] | --store <dir> relay set --url \
                      <url> | systemd-unit [--store <dir>] [--entry <socket>]";
@@ -64,6 +66,8 @@ fn main() -> ExitCode {
         ["relay", "set", "--url", url] => return relay_set(&dir, url),
         ["init"] => return init(&dir, "home"),
         ["init", "--label", label] => return init(&dir, label),
+        ["init", "--on-page"] => return offer(&dir, "home"),
+        ["init", "--on-page", "--label", label] => return offer(&dir, label),
         _ => return usage(),
     };
     let reply = reply.unwrap_or_else(|e| request::reply_error(&e));
@@ -108,17 +112,48 @@ impl setup::Owner for Terminal {
     }
 }
 
-fn init(dir: &Path, label: &str) -> ExitCode {
-    // The secret is shown only to a person: never into a log or another program's output.
-    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+/// What `init` shows is for a person only: never into a log or another program's output.
+fn at_a_terminal() -> bool {
+    let person = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    if !person {
         eprintln!(
-            "mulebox-gateway: init shows the 2FA secret and asks a code: run it at a terminal"
+            "mulebox-gateway: init shows the 2FA secret, or its one-time key: run it at a terminal"
         );
+    }
+    person
+}
+
+fn offer(dir: &Path, label: &str) -> ExitCode {
+    if !at_a_terminal() {
+        return ExitCode::from(2);
+    }
+    match Store::open(dir).and_then(|s| enroll::offer(&s, label, now())) {
+        Ok(Some(key)) => {
+            println!("One-time key: {key}");
+            println!(
+                "Type it on the dashboard, in Settings, 2FA, within {} minutes. It works once.",
+                enroll::MINUTES
+            );
+            ExitCode::SUCCESS
+        }
+        Ok(None) => {
+            println!("2FA is set up already: nothing changed");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("mulebox-gateway: {e} [{}]", e.code());
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn init(dir: &Path, label: &str) -> ExitCode {
+    if !at_a_terminal() {
         return ExitCode::from(2);
     }
     match setup::init(dir, label, &mut Terminal, &now) {
         Ok(done) if done["made"] == true => {
-            println!("2FA is set up. Pair a dev machine with `mulebox remote pair`, at home.");
+            println!("2FA is set up: the app now shows the codes mulebox asks for.");
             println!(
                 "the gateway's key: {}",
                 done["gateway_short"].as_str().unwrap_or("")

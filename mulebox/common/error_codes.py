@@ -247,9 +247,24 @@ _ALL = (
          "ask your user to pair it again at home with `mulebox remote pair`"),
     Code("remote.trust_expired", REFUSED, "the device's trust ran out (30 days unused or 90 "
          "in all)", "ask your user to pair it again at home with `mulebox remote pair`"),
-    Code("remote.two_factor_unset", USAGE, "2FA is not set up on the node, so no dev machine "
-         "can pair yet", "for the owner: the last line of the one sudo step in docs/install.md, "
-         "Pairing a dev machine (`mulebox-gateway ... init`), sets it up at the node's terminal"),
+    Code("remote.two_factor_unset", USAGE, "2FA is not set up on the node, so it can check no "
+         "code", "for the owner: `mulebox 2fa setup` at their terminal turns it on, no relay "
+         "needed; `--on-page` ends on the dashboard, in Settings, 2FA"),
+    Code("remote.two_factor_owner_step", REFUSED, "2FA is off, and turning it on needs your "
+         "user, once", "ask your user to run `mulebox 2fa setup` at their terminal, or show them "
+         "the one sudo line it printed for the node's terminal; `mulebox 2fa status` says when it "
+         "is on"),
+    Code("remote.two_factor_unsupported", REFUSED, "the queue's node cannot keep the 2FA secret "
+         "out of its jobs' reach: it does not run Linux", "nothing to do: tell your user that 2FA "
+         "needs the queue on a Linux node"),
+    Code("remote.two_factor_set", REFUSED, "2FA is set up already", "nothing to do: `mulebox 2fa "
+         "status`; for a new phone your user resets it at the node (docs/install.md, Two-factor "
+         "codes)"),
+    Code("remote.setup_key_wrong", REFUSED, "that is not the one-time key of the 2FA setup",
+         "for your user: type the key again as their terminal shows it"),
+    Code("remote.setup_key_expired", REFUSED, "no one-time key of the 2FA setup is waiting: it "
+         "was used, ran out (15 minutes) or had five wrong tries", "for your user: `mulebox 2fa "
+         "setup --on-page` again gives a new key"),
     Code("remote.code_needed", REFUSED, "this needs your user: a 2FA code, or the QR code at a "
          "terminal", "ask your user only if they want this done; they give you one code from "
          "their authenticator app for this one action (`--code`), or run the command "

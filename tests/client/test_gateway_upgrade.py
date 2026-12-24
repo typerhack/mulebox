@@ -43,7 +43,7 @@ class Node:
 
 @pytest.fixture
 def node(monkeypatch):
-    found = Node(service="yes", running="mulebox-gateway 1.75.0")
+    found = Node(gateway_installed="yes", running="mulebox-gateway 1.75.0")
     monkeypatch.setattr(setup_rust, "on_node", found.on_node)
     monkeypatch.setattr(gateway_upgrade.sshio, "run_with_file", found.run_with_file)
     monkeypatch.setattr(gateway_upgrade.ssh, "run_remote", found.run_remote)
@@ -59,9 +59,9 @@ def _run(get=lambda url: b"signed bytes"):
 
 
 def test_nothing_where_the_service_is_not_set_up_or_newer(node):
-    node.state.pop("service")
+    node.state.pop("gateway_installed")
     assert _run()[0] == "not set up"
-    node.state.update(service="yes", running="mulebox-gateway 1.80.0", upgrader="yes")
+    node.state.update(gateway_installed="yes", running="mulebox-gateway 1.80.0", upgrader="yes")
     done, said = _run()
     assert done == "newer" and "upgrade mulebox" in said[-1]
     assert node.ran == [] and node.staged == {}
@@ -126,7 +126,7 @@ def test_a_current_gateway_without_the_upgrader_still_gets_the_line(node):
 
 
 def test_a_node_with_slices_alone_has_its_service_upgraded_too(node, monkeypatch):
-    node.state.pop("service")
+    node.state.pop("gateway_installed")
     node.state.update(slices="yes", upgrader="yes")
     scripts = []
     plain = node.on_node

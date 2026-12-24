@@ -51,6 +51,16 @@ impl Systemd {
         }
     }
 
+    /// The gateway with no service here yet: a node that only has 2FA (M35.3), where it runs once
+    /// a request. There is nothing to restart or watch. The slices service is never without one.
+    fn no_unit(unit: &str) -> Result<bool, String> {
+        if unit != "mulebox-gateway.service" {
+            return Ok(false);
+        }
+        Self::systemctl(&["show", "--property=LoadState", "--value"], unit)
+            .map(|state| state == "not-found")
+    }
+
     fn restarts(unit: &str) -> Result<String, String> {
         Self::systemctl(&["show", "--property=NRestarts", "--value"], unit)
     }
@@ -64,10 +74,16 @@ impl Default for Systemd {
 
 impl Service for Systemd {
     fn restart(&self, unit: &str) -> Result<(), String> {
+        if Self::no_unit(unit)? {
+            return Ok(());
+        }
         Self::systemctl(&["restart"], unit).map(|_| ())
     }
 
     fn steady(&self, unit: &str) -> Result<(), String> {
+        if Self::no_unit(unit)? {
+            return Ok(());
+        }
         let before = Self::restarts(unit)?;
         let end = Instant::now() + self.watch;
         while Instant::now() < end {

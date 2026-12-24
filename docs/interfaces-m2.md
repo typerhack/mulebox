@@ -618,6 +618,9 @@ What the protection below keeps out is other web pages in the same browser.
 | `POST /api/password/remove` | body `{current}` or `{code}`: no password any more (1.182) |
 | `POST /api/password/sign-out` | ends every sign-in but this browser's; no proof (1.182) |
 | `POST /api/password/not-now` | an agent's ask put away; the ask itself is `password_ask` on the machines panel, `{reason, who, asked_at, state}` or null (1.182) |
+| `GET /api/two-factor` | the owner's 2FA (M35.3, dashboard/two_factor_api.py): `state` (`on`, `off`, `key`: a one-time key waits, `cannot`, `unknown`: the gateway did not answer, with `why`), `since`, `key_until`, `editable`, `plain` (on the network without HTTPS) (1.183) |
+| `POST /api/two-factor/begin` | `{key}`: `secret`, `qr` (rows of 0 and 1), `label`, `until`; refused is 409 with `error`, `message` (1.183) |
+| `POST /api/two-factor/finish` | `{key, code}`: 2FA is on once the app's first code is right (1.183) |
 | `POST /api/remote/revoke` | body `{name}`: the device is refused from now on (the gateway's `revoke`; lowers exposure, so no code). Controls on only, protected like them; 400 for no name, 409 with the gateway's `{error, message}` (1.154) |
 | `POST /api/remote/away-off` | the gateway's lock of away mode off (no code), kept in the settings history; the relay's own lock on the VPS is `mulebox away off`'s, from a dev machine. Controls on only; 409 with the gateway's words (1.154) |
 | `GET /api/remote/audit` | the gateway's two logs (its `audit` request), newest first, 100 at a time: `{entries, more}`; `?before=<at>` for earlier ones (400 for anything but a time). Each entry as its log wrote it, with `log` `pairing` (audit.jsonl) or `requests` (requests.jsonl); never a key, code or payload. `{entries: [], more: false}` with no gateway here; 409 with the gateway's words (1.155) |

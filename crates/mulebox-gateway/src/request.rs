@@ -16,6 +16,7 @@
 //! {"command": "projects", "by": "...", "name": ..., "set": [...], "code": ...}   (`set` left out: read them; M27.14)
 //! {"command": "projects", "by": "...", "name": ..., "compose": [...], "code": ...}   (M27.8)
 //! {"command": "confirm", "by": "...", "what": "boost of job j-1", "asker": "device ...", "code": ...}   (M16.13)
+//! {"command": "two_factor_begin", "by": "...", "key": "ABCD-..."}   (M35.3; `two_factor_finish` with "code")
 //! ```
 //!
 //! What raises exposure (`away_on`, `nodes_on`, a `limits` change that raises any limit, a `projects` list
@@ -25,12 +26,13 @@
 //! The relay's home token is never a request: only the gateway's user gives it (`relay set`).
 //!
 //! A reply is `{"ok": true, ...}` or `{"ok": false, "error": "<code>", "message": "..."}`.
-//! Setting 2FA up and resetting it are not requests: only the gateway's user runs them (`init`,
-//! `reset-2fa`).
+//! Setting 2FA up and resetting it are the gateway's user's (`init`, `reset-2fa`); a request can
+//! only go on from `init --on-page`, with the one-time key it showed (enroll.rs).
 
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::enroll;
 use crate::pairing::{self, Begin, Finish};
 use crate::store::Store;
 use crate::{Error, Now, Settings};
@@ -193,6 +195,8 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
             }
             limits::set(store, wanted, &by, now).map(|l| json!({"limits": l}))
         }
+        "two_factor_begin" => enroll::begin(store, &parse::<enroll::Begin>(line)?, &by, now),
+        "two_factor_finish" => enroll::finish(store, &parse::<enroll::Finish>(line)?, &by, now),
         "relay_forget" => relay_link::forget(store, &by, now),
         "projects" => {
             let ask = parse::<ProjectsAsk>(line)?;

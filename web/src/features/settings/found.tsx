@@ -144,6 +144,8 @@ function useOwnFound(): FoundItem[] {
   ];
   items.unshift({ key: "password", cat: "password", name: "Password", says: "One shared password for the dashboard on your network.",
     words: words("password sign in sign out everywhere browsers login lock access security 2fa"), at: { cat: "password" }, control: null });
+  items.unshift({ key: "twofactor", cat: "twofactor", name: "2FA", says: "Codes from the authenticator app on your phone.",
+    words: words("2fa two-factor codes authenticator app phone qr totp security"), at: { cat: "twofactor" }, control: null });
   if (body) {
     items.unshift({ key: "agents", cat: "agents", name: AGENTS_QUESTION, says: AGENTS_SAYS[picked ?? body.agents] ?? "",
       words: words("agents", AGENTS_QUESTION, ...AGENTS_CHOICES.map((choice) => choice.label)), at: { cat: "agents" },

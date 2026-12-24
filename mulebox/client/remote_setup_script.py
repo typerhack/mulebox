@@ -26,9 +26,10 @@ ENTRY_DIR = "/var/lib/mulebox-remote"
 RULE = "/etc/sudoers.d/mulebox-gateway"
 UNIT = "/etc/systemd/system/mulebox-gateway.service"
 
-_BODY = r"""#!/bin/sh
-# mulebox remote setup: the steps of remote access that need root (docs/install.md, Remote
-# access, in order). Made for {user} by `mulebox remote setup`; each step does only what is missing.
+# What 2FA alone needs, and remote access first: the gateway under a user of its own.
+_GATEWAY = r"""#!/bin/sh
+# {why}
+# Made for {user} by `mulebox {command}`; each step does only what is missing.
 set -eu
 U={user}
 H={home}
@@ -56,13 +57,16 @@ fi
 t=$(mktemp)
 printf '%s ALL=(mulebox-gateway) NOPASSWD: {gateway} --store %s request\n' "$U" "$STORE" > "$t"
 chmod 440 "$t"; visudo -cqf "$t"; install -o root -g root -m 440 "$t" {rule}; rm -f "$t"
-if [ ! -x {upgrader} ] || [ ! -r /etc/mulebox/gateway-upgrade.conf ]; then
+# One of an older release (put there with the slices service) would stop at a gateway with no service.
+if [ ! -r /etc/mulebox/gateway-upgrade.conf ] || ! echo {upgrader_sha}"  {upgrader}" | sha256sum -c --status 2>/dev/null; then
   t=$(checked "$STAGED/{upgrader_name}" {upgrader_sha})
   install -o root -g root -m 755 "$t" {upgrader}; rm -f "$t"
   {upgrader} --setup "$U"
   say "installed the gateway's upgrader: later upgrades need no password"
 fi
-install -d -o "$U" -g mulebox-gateway -m 2750 {entry_dir}
+"""
+
+_RELAY = r"""install -d -o "$U" -g mulebox-gateway -m 2750 {entry_dir}
 if [ ! -e "$STORE/relay.json" ]; then
   say "the relay: type the home token \`mulebox relay home add\` gave on the VPS (not shown)"
   $GW relay set --url {relay_url}
@@ -84,16 +88,36 @@ $GW init --label "$(hostname)"
 say "done: run \`mulebox remote setup\` again on the dev machine"
 """
 
+_TWO_FACTOR = r"""$GW init {on_page}--label "$(hostname)"
+"""
+
+
+def _gateway(command: str, why: str, user: str, home: str, gateway_sha: str,
+             upgrader_sha: str) -> str:
+    q = shlex.quote
+    return _GATEWAY.format(why=why, command=command, user=q(user), home=q(home), staging=STAGING,
+                           store=STORE, gateway=SYSTEM_GATEWAY, gateway_sha=q(gateway_sha),
+                           rule=RULE, upgrader=SYSTEM_UPGRADER, upgrader_name=UPGRADER,
+                           upgrader_sha=q(upgrader_sha))
+
+
+def two_factor_script(user: str, home: str, gateway_sha: str, upgrader_sha: str,
+                      on_page: bool) -> str:
+    """The script of `mulebox 2fa setup` (two_factor_setup.py): 2FA alone, with no relay. It ends
+    with the QR code, or with a one-time key for the dashboard's page."""
+    return _gateway("2fa setup", "mulebox 2FA: the gateway's own user and the owner's secret "
+                    "(docs/install.md, Two-factor codes)", user, home, gateway_sha, upgrader_sha
+                    ) + _TWO_FACTOR.format(on_page="--on-page " if on_page else "")
+
 
 def script(user: str, home: str, gateway_sha: str, upgrader_sha: str, relay_url: str) -> str:
     """The script for the node user `user` (home `home`), the relay at `relay_url`."""
     q = shlex.quote
-    return _BODY.format(user=q(user), home=q(home), staging=STAGING, store=STORE,
-                        gateway=SYSTEM_GATEWAY, gateway_sha=q(gateway_sha), rule=RULE,
-                        upgrader=SYSTEM_UPGRADER, upgrader_name=UPGRADER,
-                        upgrader_sha=q(upgrader_sha), entry_dir=ENTRY_DIR,
-                        relay_url=q(relay_url), unit=UNIT, sysctl=apparmor_rule.SYSCTL,
-                        rule_text=q(apparmor_rule.TEXT), profile=apparmor_rule.PATH)
+    return _gateway("remote setup", "mulebox remote setup: the steps of remote access that need "
+                    "root (docs/install.md, Remote access, in order).", user, home, gateway_sha,
+                    upgrader_sha) + _RELAY.format(
+        entry_dir=ENTRY_DIR, relay_url=q(relay_url), gateway=SYSTEM_GATEWAY, unit=UNIT,
+        sysctl=apparmor_rule.SYSCTL, rule_text=q(apparmor_rule.TEXT), profile=apparmor_rule.PATH)
 
 
 def owner_line(home: str, body: str, name: str = NAME) -> str:

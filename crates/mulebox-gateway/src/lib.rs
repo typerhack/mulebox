@@ -17,6 +17,7 @@ pub mod audit_read;
 pub mod authority;
 pub mod away;
 pub mod devices;
+pub mod enroll;
 pub mod error;
 pub mod exposure;
 pub mod limits;

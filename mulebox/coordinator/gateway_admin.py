@@ -51,9 +51,11 @@ SYSTEM_STORE = Path("/var/lib/mulebox-gateway")
 SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
                       "away_status", "nodes_on", "nodes_off", "nodes_status",
-                      "limits", "relay_forget", "projects", "audit"})
+                      "limits", "relay_forget", "projects", "audit",
+                      "two_factor_begin", "two_factor_finish"})
 SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
-            "nodes_on": "far_nodes", "nodes_off": "far_nodes"}
+            "nodes_on": "far_nodes", "nodes_off": "far_nodes",
+            "two_factor_finish": "two_factor"}
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
 MAX_REQUEST = 64 * 1024
 TIMEOUT_S = 60
@@ -211,7 +213,7 @@ def answer(line: str, node_config: Path | None, env: Mapping[str, str],
 
 
 def remember(ask: dict, reply: dict, node_config: Path | None) -> None:
-    """Away mode or the nodes' switch, in the settings history beside every other change (the gateway's
+    """Away mode, the nodes' switch or 2FA turned on, in the settings history beside every other change (the gateway's
     own audit log has it too). Best effort: a node with no store yet has no history."""
     setting = SWITCHES[ask["command"]]
     if ask["command"].endswith("_off"):

@@ -10,13 +10,13 @@ import { WHERE_NAME, WHERE_PART } from "./placement";
 import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "twofactor" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "twofactor", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", twofactor: "2FA", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
@@ -35,6 +35,7 @@ export const SAYS: Record<Exclude<Cat, "order" | "password">, (node: string) => 
     : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."
     : `Jobs of ${part} try these for Docker Hub images, from the top: its own, then what is left of every node's list. Saved on the coordinator.`),
   agents: () => "What agents may do on every node. Saved on the coordinator.",
+  twofactor: () => "A six-digit code from the authenticator app on your phone, asked for the few acts that must really be you. One secret, kept on the queue's node where jobs cannot read it. It has its own steps; Save below does not touch it.",
   look: () => "How this dashboard looks to you. Applies at once, in this browser only; nothing here waits for Save.",
 };
 

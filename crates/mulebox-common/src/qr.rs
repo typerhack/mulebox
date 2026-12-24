@@ -1,8 +1,9 @@
 //! A QR code drawn in text for a terminal: how the owner's authenticator app takes the 2FA secret,
-//! from `mulebox-link qr` on the dev machine and from `mulebox-gateway init` on the node.
+//! from `mulebox-link qr` on the dev machine and from `mulebox-gateway init` on the node; and as
+//! rows of modules, for the dashboard to draw.
 
-use qrcode::QrCode;
 use qrcode::render::unicode::Dense1x2;
+use qrcode::{Color, QrCode};
 
 /// An `otpauth://` address is about 120 bytes; nothing longer is drawn.
 pub const MAX_TEXT: usize = 1024;
@@ -22,6 +23,23 @@ pub fn draw(text: &str) -> Result<String, String> {
         .light_color(Dense1x2::Dark)
         .quiet_zone(true)
         .build())
+}
+
+/// `text` as a QR code's rows, `1` for a dark module, with no quiet zone.
+///
+/// # Errors
+/// As [`draw`].
+pub fn rows(text: &str) -> Result<Vec<String>, String> {
+    if text.is_empty() || text.len() > MAX_TEXT {
+        return Err(format!("give 1 to {MAX_TEXT} bytes of text"));
+    }
+    let code = QrCode::new(text.as_bytes()).map_err(|e| e.to_string())?;
+    let dark = |c: &Color| if *c == Color::Dark { '1' } else { '0' };
+    Ok(code
+        .to_colors()
+        .chunks(code.width())
+        .map(|row| row.iter().map(dark).collect())
+        .collect())
 }
 
 #[cfg(test)]

@@ -20,8 +20,8 @@ from mulebox.coordinator import gateway_admin
 from mulebox.coordinator.errors import BadRequest
 
 Runner = Callable[[gateway_admin.Gateway, dict], tuple[int, dict]]
-_SETUP = ("2FA is set up with remote access, by the one sudo step in docs/install.md, "
-          "Pairing a dev machine")
+_SETUP = ("`mulebox 2fa setup` on a dev machine turns 2FA on, no relay needed "
+          "(docs/install.md, Two-factor codes)")
 
 
 def confirm(code: str, what: str, by: str, *, asker: str = "",

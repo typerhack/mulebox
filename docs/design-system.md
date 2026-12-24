@@ -591,7 +591,7 @@ Drawn in the specimen, in both themes:
   that node), the Storage page's cleanup line (Storage of that node). The focus goes back to the
   button that opened it. Down its left (`--spacing-col-m`, `--surface-2`) the categories, each its
   icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Docker mirrors, Agents,
-  Password, This browser.
+  Password, 2FA, This browser.
   The open category unfolds its parts under it, set in a little: Order's five, and with more
   than one node a line per node under Nodes and under Storage ("2 slots", "20 GB, cleans
   up on its own"). A line holds a `--status-warning` dot while it has an unsaved edit and a
@@ -610,7 +610,11 @@ Drawn in the specimen, in both themes:
   box (`lock-keyhole`, or `lock-keyhole-open` with none), then one row an act (Change, Sign out
   everywhere, Remove), each opening its form under it with its own button, one at a time; the
   form that removes has a `--status-danger` ring. In code: `web/src/features/password/`,
-  `styles/password.css`. Under 760px the list is the first screen and a category
+  `styles/password.css`. 2FA (the owner's pick, 2026-12-24, option A of
+  [design-system/m35/two-factor.html](design-system/m35/two-factor.html)), no part of Save either: a
+  state box (`shield`, or `shield-check` once on), then while off its two ways side by side, each
+  with its command; a typed key leaves one wide box with the QR code, dark on light in both themes
+  as a camera reads it. In code: `web/src/features/twofactor/`, `styles/two-factor.css`. Under 760px the list is the first screen and a category
   opens over it, with Settings to go back. In code: `web/src/features/settings/`,
   `web/src/state/settings*.ts`, `styles/settings.css`.
 - Queue order, now the Order category of the Settings window (the owner's pick, 2026-12-13, option D of

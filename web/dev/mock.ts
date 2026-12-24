@@ -16,6 +16,7 @@ import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { lightBody, lightChange } from "./light.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
+import { twoFactorBody, twoFactorPost } from "./twoFactor.ts";
 import { passwordAsk, passwordBody, passwordPost } from "./password.ts";
 import { answerPick, orderAsks, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
@@ -207,6 +208,11 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (Array.isArray(answer)) return text(res, answer[1], answer[0]);
     publish();
     return json(res, { ...asksBody(editable, history), ...answer });
+  }
+  if (path.startsWith("/api/two-factor")) {
+    if (!post) return json(res, twoFactorBody(CONTROLS));
+    const [status, answer] = twoFactorPost(path, await body(req));
+    return json(res, answer, status);
   }
   if (path.startsWith("/api/password")) {
     if (!post) return json(res, passwordBody(CONTROLS));

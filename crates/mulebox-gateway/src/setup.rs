@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::audit::{self, Record};
 use crate::authority::{self, Authority};
+use crate::enroll::{self, confirmed};
 use crate::store::Store;
 use crate::two_factor::{self, TwoFactor};
 use crate::{Error, Now, pairing};
@@ -34,11 +35,6 @@ fn state(authority: &Authority, made: bool) -> Value {
         "gateway_pin": authority.gateway_pin.text(),
         "gateway_short": authority.gateway_pin.short(),
     })
-}
-
-fn confirmed(store: &Store) -> Result<bool, Error> {
-    let found: Option<TwoFactor> = store.read_json(two_factor::FILE)?;
-    Ok(found.is_some_and(|f| f.confirmed))
 }
 
 /// Sets the store up: the trust root, then a 2FA secret confirmed by a code. A store whose 2FA is
@@ -103,6 +99,7 @@ pub fn init(
     audit::write(&store, &record)?;
     store.write_json(two_factor::FILE, &fresh)?;
     store.remove(pairing::PENDING)?;
+    store.remove(enroll::FILE)?;
     let authority = authority::load(&store)?
         .ok_or_else(|| Error::Store("the trust root went missing during init".into()))?;
     Ok(state(&authority, true))

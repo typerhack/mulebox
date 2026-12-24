@@ -16,13 +16,14 @@ import { isReadingNode, readNode } from "../../state/nodeEdits";
 import { isReading, loadRules } from "../../state/order";
 import { loadPassword } from "../../state/password";
 import { loadPlacement, placementStore } from "../../state/placementEdits";
+import { loadTwoFactor } from "../../state/twoFactor";
 import { refreshRetired } from "../../state/retired";
 
 const rowOf = (m: Machine) => [m.name, m.settings_pending, m.slots, m.state, m.version, m.jobs.length].join("|");
 
 export function useSettingsData(machines: Machine[]): void {
   useAsksBody();
-  useEffect(() => { void loadRules(); void loadGate(); void loadLight(); void loadMirrors(); void loadPlacement(); void loadPassword(); void refreshRetired(); }, []);
+  useEffect(() => { void loadRules(); void loadGate(); void loadLight(); void loadMirrors(); void loadPlacement(); void loadPassword(); void loadTwoFactor(); void refreshRetired(); }, []);
   const rows = machines.map(rowOf).join(" ");
   useEffect(() => {
     for (const row of rows.split(" ").filter(Boolean)) void readNode(row.split("|")[0]);
@@ -33,6 +34,7 @@ export function useSettingsData(machines: Machine[]): void {
       if (document.hidden) return;
       if (!isReading()) void loadRules();
       void loadPassword();
+      void loadTwoFactor();
       if (!lightStore.get().busy) void loadLight();
       if (!mirrorsStore.get().busy) void loadMirrors();
       if (!placementStore.get().busy) void loadPlacement();

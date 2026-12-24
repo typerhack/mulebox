@@ -2,6 +2,7 @@
 // defaults, so a test of one category can serve only its own requests. Gives null for any other
 // URL. Used by the tests of each category the window holds.
 
+import type { TwoFactorBody } from "./twoFactor";
 import type { AsksBody } from "./asks";
 import type { GateBody } from "./gate";
 import type { LightBody } from "./light";
@@ -22,6 +23,8 @@ export const ASKS_BODY: AsksBody = { asks: [], changes: [], agents: "ask", edita
 export const PASSWORD_BODY: PasswordBody = { lan: true, set: false, code: true, url: "http://192.168.1.50:8090", range: "192.168.1.0/24", tls: false,
   signed_in: 0, others: 0, here: false, min: 10, max: 1024, editable: true };
 
+export const TWO_FACTOR_BODY: TwoFactorBody = { state: "on", since: 1_796_558_400, editable: true, plain: true };
+
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)));
 
 export function otherReads(url: string): Promise<Response> | null {
@@ -32,6 +35,7 @@ export function otherReads(url: string): Promise<Response> | null {
   if (url === "/api/mirrors") return json(MIRRORS_BODY);
   if (url === "/api/placement") return json(PLACEMENT_BODY);
   if (url === "/api/password") return json(PASSWORD_BODY);
+  if (url === "/api/two-factor") return json(TWO_FACTOR_BODY);
   if (url.startsWith("/api/asks")) return json(ASKS_BODY);
   return null;
 }

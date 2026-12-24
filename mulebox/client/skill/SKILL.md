@@ -88,7 +88,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 57. Keep it current, in every session, before
+This skill was written for contract schema 58. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -495,6 +495,11 @@ different versions, tell the user.
   one, or the page is open to a network they do not trust: `mulebox dashboard password --ask
   "<why>"` puts the ask on the dashboard and prints a link to the form, where they type it with
   their code. `--asked` says what came of it (set, changed, not now). Ask once.
+- Two-factor codes need no relay. When something needs a code and 2FA is off (`mulebox 2fa status
+  --json`, or `remote.two_factor_unset`), tell the user what wants it and offer both ways, which
+  they run at their own terminal: `mulebox 2fa setup` shows the QR code there, `mulebox 2fa setup
+  --on-page` ends in the dashboard's Settings, 2FA. Run by you, it changes nothing and gives the
+  one sudo line for them. Never ask for the QR code, its secret or the one-time key.
 - A project the user is done with (an example, a drill, finished work) can be retired: it leaves
   the everyday lists and its files on every node go; its history stays, and its next job brings
   it back, starting cold. Only when the user asks: `mulebox project retire <project>` lists what

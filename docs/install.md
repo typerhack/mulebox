@@ -782,6 +782,38 @@ layout whatever its settings say; `mulebox machine slices status` says why. To r
 `/etc/systemd/system/mulebox.slice`, `/etc/mulebox/slices.toml`, `/usr/local/sbin/mulebox-slices`
 and `/usr/local/lib/mulebox-slices/`, and `systemctl daemon-reload`.
 
+## Two-factor codes
+
+Some actions ask for a six-digit code from an authenticator app on your phone (any TOTP app): the
+dashboard's first password, a third boost in a row, pairing a dev machine, turning away mode on. No
+relay is needed for them, and nothing is set up on the dev machine: the secret lives on the node
+that runs the queue, under a system user of its own that jobs cannot read, and on your phone.
+
+Turn it on in one of two ways. Both start on the dev machine, at your own terminal, and ask your
+sudo password for the node once:
+
+```
+mulebox 2fa setup              # shows the QR code in the terminal and asks the app's first code
+mulebox 2fa setup --on-page    # shows a one-time key: type it on the dashboard, in Settings, 2FA,
+                               # which then shows the QR code and asks the first code
+mulebox 2fa status             # whether it is on
+```
+
+- The one sudo step makes the system user `mulebox-gateway`, its folder, the gateway program
+  (checked against the signed release), its upgrader and one sudo rule. It installs no service.
+- **The one-time key** proves the person on the page is the one who ran sudo on the node, so
+  nobody passing an open dashboard, and no job, can turn 2FA on with a phone of theirs. It works for
+  15 minutes and one setup; five wrong keys end it. Run the command again for a new one.
+- The dashboard is plain HTTP unless you set up HTTPS, so the secret crosses your network once
+  when the page shows it. On a network you do not trust, use the terminal.
+- Run by an agent, or with no terminal, the command only puts the files in place and changes
+  nothing: it prints the one sudo line for you to run on the node.
+- **Remote access later** finds the same secret: `mulebox remote setup` keeps it, and the entry in
+  your app goes on working. If `mulebox remote setup` came first, 2FA is on already.
+- **A new or lost phone**: on the node, forget the old secret, then run `mulebox 2fa setup` again:
+  `sudo -u mulebox-gateway /usr/local/bin/mulebox-gateway --store /var/lib/mulebox-gateway reset-2fa`
+- The queue's node must run Linux. On a Mac the dashboard's password is set on the node.
+
 ## Remote access, in order
 
 Using mulebox away from home takes these steps, once, in this order. Each names who does it; an
@@ -892,8 +924,8 @@ What it does, in order:
    time, and answers with the key's fingerprint as it received it and its own key's. Both are
    printed (`3f2a 91bc 0d4e 77a1`): the first two lines must match, and mulebox compares the
    whole fingerprint itself and stops if they differ.
-3. The 2FA secret was set up once before, by the last line of the sudo step below
-   (`mulebox-gateway ... init`, at the node's terminal): it showed a QR code for an
+3. The 2FA secret was set up once before, by `mulebox 2fa setup` (Two-factor codes, above) or the
+   last line of the sudo step below (`mulebox-gateway ... init`, at the node's terminal): it showed a QR code for an
    authenticator app (any TOTP app), with its secret for an app that cannot scan, and kept the
    secret only once the app's first code came back. This is one 2FA secret for you, the owner,
    for all your devices: one entry in the app. Until it is set up, the node refuses every
@@ -1578,5 +1610,5 @@ forgotten, and `--remove` turns it off; neither needs a restart. A sign-in lasts
 **Optional: no password.** On a network where you trust everyone, set `lan_password = false` and
 restart; the first `mulebox dashboard password` is then not needed. The page opens directly for any
 device in `lan_range`, and it still shows your job logs, so leave the password on anywhere else.
-To add one later, use Settings, Password (it takes your code) or the command on the node. The
+To add one later, use Settings, Password (it takes your code: Two-factor codes, above) or the command on the node. The
 last change wins: a password set there holds until you edit `lan_password` again.

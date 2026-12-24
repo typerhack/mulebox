@@ -15,7 +15,7 @@ from .test_remote_pair import home  # noqa: F401 - the fixture
 VERSION = "1.92.0"
 ALL = {"gateway": f"mulebox-gateway {VERSION}", "gateway_user": "yes", "user": "alice", "home": "/home/alice",
        "rule": "yes", "store": "yes", "upgrader": "yes", "entry_dir": "yes", "entry": "yes",
-       "active": "active", "service": "yes"}
+       "active": "active", "gateway_installed": "yes"}
 LISTED = {"ok": True, "protected": True, "two_factor": "set", "relay": "wss://m.example.com",
           "devices": []}
 

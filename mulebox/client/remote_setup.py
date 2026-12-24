@@ -114,6 +114,16 @@ def owner_steps(state: dict[str, str], listing: dict[str, Any] | None) -> list[S
 def stage(target: str, state: dict[str, str], version: str, link: Path, relay: str,
           get: rust_release.Download | None = None, **ways: Any) -> str:
     """The release's files and the owner's script on the node; the one line that runs it."""
+    return stage_script(target, state, version, link, remote_setup_script.NAME,
+                        lambda *given: remote_setup_script.script(*given, f"wss://{relay}"),
+                        get, **ways)
+
+
+def stage_script(target: str, state: dict[str, str], version: str, link: Path, name: str,
+                 write: Callable[[str, str, str, str], str],
+                 get: rust_release.Download | None = None, **ways: Any) -> str:
+    """The release's files and the script `write` makes (from the node's user, its home and the
+    signed SHA-256 of the gateway and its upgrader), staged as `name`; the line that runs it."""
     get = get or rust_release.download
     manifest_bytes = get(gateway_upgrade.manifest_url(version))
     sig = get(gateway_upgrade.manifest_url(version, ".sig"))
@@ -125,13 +135,12 @@ def stage(target: str, state: dict[str, str], version: str, link: Path, relay: s
     if upgrader is None or hashlib.sha256(upgrader).hexdigest() != upgrader_sha:
         raise rust_release.ReleaseError(f"the upgrader for {built} is not the one release "
                                         f"{version} names")
-    body = remote_setup_script.script(state.get("user", ""), state.get("home", ""),
-                                      gateway_upgrade.sha_of(manifest, "mulebox-gateway", built),
-                                      upgrader_sha, f"wss://{relay}")
+    body = write(state.get("user", ""), state.get("home", ""),
+                 gateway_upgrade.sha_of(manifest, "mulebox-gateway", built), upgrader_sha)
     gateway_upgrade.stage(target, {"manifest.json": manifest_bytes, "manifest.sig": sig,
                                    gateway_upgrade.UPGRADER: upgrader,
-                                   remote_setup_script.NAME: body.encode()}, ["mulebox-gateway"])
-    return remote_setup_script.owner_line(state.get("home", ""), body)
+                                   name: body.encode()}, ["mulebox-gateway"])
+    return remote_setup_script.owner_line(state.get("home", ""), body, name)
 
 
 def restart_coordinator(target: str) -> None:

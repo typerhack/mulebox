@@ -132,8 +132,7 @@ def _list(args: argparse.Namespace) -> int:
     _say(f"2FA: {reply.get('two_factor')}; "
          f"{'protected' if reply.get('protected') else 'under the node user (not protected)'}")
     if reply.get("two_factor") == "none" and reply.get("protected"):
-        _say("2FA is set up by the last line of the sudo step on the node (`mulebox-gateway "
-             "... init`): docs/install.md, Pairing a dev machine")
+        _say("`mulebox 2fa setup` at your terminal turns 2FA on")
     if not rows:
         _say("no device is paired; `mulebox remote pair` at home pairs this one")
     for row in [*rows, *nodes]:

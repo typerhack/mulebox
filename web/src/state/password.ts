@@ -39,7 +39,7 @@ export function openPassword(ask?: PasswordAsk) {
   openSettings({ cat: "password" }, markRef.current);
 }
 
-function refusal(failure: unknown): Refusal {
+export function refusal(failure: unknown): Refusal {
   const text = problemText(failure);
   if (failure instanceof ApiError && failure.status === 409) {
     try { return { wait_s: 0, ...JSON.parse(text) as Partial<Refusal> } as Refusal; } catch { /* plain words */ }

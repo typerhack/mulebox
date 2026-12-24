@@ -133,7 +133,9 @@ from mulebox.common.status import STAGES
 #     only for a light job
 # 57: `mulebox dashboard password --ask "<why>"` (and `--asked`): an agent asks the owner to set the
 #     dashboard's password on the page, and never sees it; dashboard.password_* codes
-SCHEMA = 57
+# 58: `mulebox 2fa setup [--on-page]` and `mulebox 2fa status` (`--json`): two-factor codes with no
+#     relay, turned on by the user; remote.two_factor_* and remote.setup_key_* codes
+SCHEMA = 58
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

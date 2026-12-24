@@ -2,12 +2,13 @@
 // owner's pick): whether the dashboard asks for a password, in words; then what can be done, each
 // act opening its form in its place with its own button. Nothing here waits for the window's Save.
 
-import { Globe, KeyRound, LockKeyhole, LockKeyholeOpen, LogOut, ShieldCheck, Terminal, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Globe, KeyRound, LockKeyhole, LockKeyholeOpen, LogOut, Shield, ShieldCheck, Terminal, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { PASSWORD_COMMAND, browsers, others, type Act, type PasswordAsk, type PasswordBody } from "../../lib/password";
 import { useStore } from "../../lib/store";
 import { formStore, usePassword, usePasswordAsk } from "../../state/password";
+import { setUpFromPassword } from "../../state/twoFactor";
 import { Button } from "../../ui/Button";
 import { CopyButton } from "../../ui/Copy";
 import { Note } from "./Fields";
@@ -37,10 +38,10 @@ function Unset({ body, open, ask }: { body: PasswordBody; open: boolean; ask?: P
       </State>
       {!body.code ? (
         <div className="pw-form">
-          <h4 className="flex items-center gap-2 text-base font-semibold"><ShieldCheck aria-hidden className="size-icon" />Turn on 2FA first, or use the node</h4>
-          <p className="max-w-read">The first password takes a code from an authenticator app on your phone, and 2FA is not set up on this node yet. Without that check, anyone on your network could set a password here and lock you out.</p>
-          <div className="pw-field"><span className="text-sm font-medium">Without 2FA, on the node, run</span><Command /></div>
-          <p className="text-sm text-ink-2">It asks twice and applies at once. 2FA is part of remote access: <code>mulebox remote setup</code> on your dev machine takes you through it, QR code included. Without a relay, its one sudo step alone turns 2FA on (Node configuration, Pairing a dev machine).</p>
+          <h4 className="flex items-center gap-2 text-base font-semibold"><Shield aria-hidden className="size-icon" />The first password takes 2FA, which is off</h4>
+          <p className="max-w-read">Setting one here asks a code from your authenticator app, so that nobody else on your network can set a password and lock you out.</p>
+          <div className="flex flex-wrap items-center gap-3"><Button tone="primary" onClick={setUpFromPassword}><ShieldCheck aria-hidden className="size-icon-s" />Set up 2FA</Button><span className="text-sm text-ink-2">A few minutes, once.</span></div>
+          <div className="pw-field"><span className="text-sm font-medium">Or on the node, with no 2FA, run</span><Command /></div>
         </div>
       ) : open && body.editable ? <SetForm body={body} ask={ask} /> : null}
     </>

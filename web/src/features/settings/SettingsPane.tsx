@@ -18,6 +18,7 @@ import { MirrorsPane } from "../mirrors/MirrorsPane";
 import { OrderPane } from "../order/OrderPane";
 import { PasswordPane, PasswordSays } from "../password/PasswordPane";
 import { OneNode, WherePane } from "../placement/WherePane";
+import { TwoFactorPane } from "../twofactor/TwoFactorPane";
 import { RetiringPane } from "../retired/RetiringPane";
 import { AgentsPane } from "./AgentsPane";
 import { BrowserPane } from "./BrowserPane";
@@ -65,7 +66,7 @@ export function SettingsPane({ base, at, machines, onPick }: Props) {
       {where ? <WherePane machines={machines} />
         : node ? (machine ? <NodePane cat={at.cat as "nodes" | "storage"} machine={machine} />
         : <p className="text-ink-2">No node has checked in yet.</p>)
-        : at.cat === "ci" ? <GatePane /> : at.cat === "light" ? <LightPane part={at.part} /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "password" ? <PasswordPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
+        : at.cat === "ci" ? <GatePane /> : at.cat === "light" ? <LightPane part={at.part} /> : at.cat === "mirrors" ? <MirrorsPane part={at.part ?? NODE_PART} onPick={onPick} /> : at.cat === "agents" ? <AgentsPane /> : at.cat === "password" ? <PasswordPane /> : at.cat === "twofactor" ? <TwoFactorPane /> : at.cat === "retiring" ? <RetiringPane /> : <BrowserPane />}
     </section>
   );
 }

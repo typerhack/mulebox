@@ -102,6 +102,7 @@ export function SettingsFoot({ at, unsaved, asking, onKeep, onClose }: Props) {
           : problems.length ? null
           : cat === "look" ? "Applies at once, in this browser only."
           : cat === "password" ? "No unsaved changes. The password is not part of Save."
+          : cat === "twofactor" ? "No unsaved changes. 2FA is not part of Save."
           : cat === "order" && order.body ? orderNote(order.body)
           : "A change applies once you save it."}
       </p>

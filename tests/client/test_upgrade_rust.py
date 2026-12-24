@@ -14,7 +14,7 @@ BODIES = {"mulebox-gateway": b"gateway", "mulebox-gateway-upgrade": b"upgrader"}
 
 @pytest.fixture
 def node(monkeypatch):
-    state = {"service": "yes"}
+    state = {"gateway_installed": "yes"}
     monkeypatch.setattr(upgrade_rust.gateway_upgrade, "node_state", lambda target: state)
     monkeypatch.setattr(upgrade_rust.setup_rust, "node_target", lambda target: BUILT)
     manifest = {"version": "9.9.9", "files": [
@@ -41,7 +41,7 @@ def test_nothing_without_a_signed_release_or_a_gateway_service(node):
         raise NoRelease("no release")
     files, said = gather(unreleased)
     assert files == {} and "no signed release" in said[0]
-    node["service"] = "no"
+    node["gateway_installed"] = "no"
     assert gather()[0] == {}
 
 

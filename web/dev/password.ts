@@ -2,6 +2,8 @@
 // `on`, `no2fa`, `local`, or `asked` (none, and an agent asks for one). The code 123456 and the
 // current password "correct horse" are right; four wrong ones wait 30 s, as the real page does.
 
+import { twoFactorOn } from "./twoFactor.ts";
+
 type Body = Record<string, unknown>;
 const WHICH = process.env.MULEBOX_MOCK_PASSWORD ?? "none";
 const now = () => Date.now() / 1000;
@@ -12,7 +14,7 @@ export const passwordAsk = () => ask;
 export function passwordBody(editable: boolean): Body {
   if (WHICH === "local") return { lan: false, set: false, editable: false };
   const set = state.password !== null;
-  return { lan: true, set, code: WHICH !== "no2fa", url: "http://192.168.1.50:8090", range: "192.168.1.0/24", tls: false, here: set,
+  return { lan: true, set, code: twoFactorOn(), url: "http://192.168.1.50:8090", range: "192.168.1.0/24", tls: false, here: set,
            signed_in: set ? state.others + 1 : 0, others: set ? state.others : 0, min: 10, max: 1024, editable };
 }
 

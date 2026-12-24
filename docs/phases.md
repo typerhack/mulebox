@@ -817,6 +817,10 @@ manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). P
       no secret; setting up a relay later keeps the same entry in the app.
       Mockups 2026-12-24 (1.182.4): design-system/m35/two-factor.html, options A to C. Picked the same
       day (the owner): A, Fable's (the two ways side by side).
+      Built 2026-12-24 (1.183.0), with tests: `mulebox 2fa setup [--on-page]` and `2fa status`
+      (client/two_factor_setup.py), the gateway's one-time key (enroll.rs), the 2FA category
+      (dashboard/two_factor_api.py, web/src/features/twofactor/); seen in Edge against the dev server,
+      dark, light and at 390 px.
 - [x] M35.2 Docs, website and pictures brought up to date (2026-12-24, 1.182.1)
 
 ## M31: mulebox in the desktop's bar (the user's idea, 2026-12-09)

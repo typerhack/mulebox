@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.183.0 - 2026-12-24 - minor
+- Two-factor codes with no relay (M35.3): `mulebox 2fa setup` on the dev machine turns them on with one sudo step on the node and shows the QR code in the terminal; `mulebox 2fa status` says whether they are on (contract 58)
+- Or on the dashboard: `mulebox 2fa setup --on-page` gives a one-time key, and Settings has a 2FA category that takes it, shows the QR code and asks the first code. Without the key it shows nothing, so neither a passer-by nor a job can turn 2FA on
+- The Password page leads there while 2FA is off, and back once it is on
+- The gateway upgrades on a node that has 2FA and no remote access: its missing service is no longer a failure
+
 ## 1.182.4 - 2026-12-24 - patch
 - Design and mockups for two-factor codes without a relay, seen in Settings, and the owner's pick (M35.3); M35.2 done
 
