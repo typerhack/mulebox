@@ -529,13 +529,12 @@ wrong, or nothing is known yet.
 
 ## 1k. Light jobs
 
-`mulebox light` (`--json`) shows each node's light place (on or off), the jobs named light with
-what their past runs say, and the jobs that would fit. A named job runs beside the node's slots
-when each of its last 5 passed runs, measured whole, averaged under one core; otherwise it takes a
-slot as before, and `status` and `queue` say why (`light`: `light`, `code`, `text`). `mulebox light
-on|off <node>` and `add|remove <job>` (`--project`, and `--workflow` for a GitHub job) change it.
-An agent proposes a job and changes the list only on the user's word; every change is kept with
-who made it.
+mulebox finds them itself: a job runs beside the node's slots when each of its last 5 passed runs,
+measured whole, averaged under one core. There is nothing to ask or set up. `status` and `queue`
+say it of a light job (`light`: `light`, `code`, `text`). `mulebox light` (`--json`) shows each
+node's light place and what each job's runs say. For an exception the user wants: `mulebox light
+slot <job>` (always a slot; `--project`, and `--workflow` for a GitHub job), `auto <job>` to undo
+it, and `off|on <node>`; every change is kept with who made it.
 
 ## 2. Setting up a project (`.mulebox.yml`)
 

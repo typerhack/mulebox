@@ -128,7 +128,10 @@ from mulebox.common.status import STAGES
 #     `light` (light, code, text) in status and queue says why or why not; an agent proposes one
 #     and changes it only on the user's word; light.no_node, light.no_slices, light.any_command,
 #     light.not_named, light.changed
-SCHEMA = 55
+# 56: mulebox finds the light jobs itself, on every node that can: `mulebox light` (list, on, off,
+#     slot, auto); `add`, `remove` and light.any_command are gone; `light` in status and queue
+#     only for a light job
+SCHEMA = 56
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

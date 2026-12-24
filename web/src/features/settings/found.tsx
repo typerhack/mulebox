@@ -123,7 +123,7 @@ function useLightFound(): FoundItem[] {
   if (!body) return [];
   const all = { key: "light", cat: "light" as const, name: "Light jobs", says: "Jobs that hardly use a node run beside its slots.",
     words: words("light jobs light place beside the slots feather", ...body.nodes.map((node) => node.name)), at: { cat: "light" as const }, control: null };
-  return [all, ...[...body.jobs, ...body.fits].map((job) => ({
+  return [all, ...body.jobs.map((job) => ({
     key: `light-${keyOf(job)}`, cat: "light" as const, name: `${job.project.replace("__", "/")} / ${job.job}`, says: job.text,
     words: words("light job", job.project, job.job, job.workflow ?? undefined), at: { cat: "light" as const, part: keyOf(job) }, control: null }))];
 }

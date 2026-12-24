@@ -1,9 +1,10 @@
-"""What the light place keeps (docs/design.md, The light place; M16.18): the owner's choices and
-who is in a place now. Two JSON values in the coordinator's `meta` table, so no schema change and
-an older coordinator put back by a failed upgrade reads its own store as before.
+"""What the light place keeps (docs/design.md, The light place; M16.18, M16.19): the exceptions a
+person made and who is in a place now. Two JSON values in the coordinator's `meta` table, so no
+schema change and an older coordinator put back by a failed upgrade reads its own store as before.
 
-`light_jobs`: `nodes` (the nodes whose place is on), `jobs` (the named ones: project, job, kind
-and, for a GitHub run, its workflow) and the last `changes`, each with who made it.
+`light_exceptions`: `off` (nodes with no light place), `slots` (jobs that always take a slot:
+project, job, kind and, for a GitHub run, its workflow) and the last `changes`, each with who made
+it. Everything else is mulebox's own judgement of a job's past runs (light_runs.py).
 `light_places`: `places` (node -> the job in its light place, with the attempt's start, the
 memory it may hold and its usual length) and `left` (job -> why it counts as a slot now, for one
 that stopped being light while it ran). A job in a place holds no slot (beside.py) until it is in
@@ -19,7 +20,7 @@ from typing import Any
 
 from mulebox.coordinator.store import ACTIVE_STATES
 
-JOBS_KEY, PLACES_KEY = "light_jobs", "light_places"
+CHOICES_KEY, PLACES_KEY = "light_exceptions", "light_places"
 MAX_CHANGES = 20
 Name = tuple[str, str, str, str]  # project, job, kind, workflow ("" for an agent job)
 
@@ -39,26 +40,32 @@ def _write(conn: sqlite3.Connection, key: str, value: dict[str, Any]) -> None:
 
 
 def name_of(row: dict[str, Any]) -> Name:
-    """What the owner names: a GitHub run's workflow is part of it, as two workflows of a
+    """What a job goes by here: a GitHub run's workflow is part of it, as two workflows of a
     repository can each have a job of one name."""
     runner = row["kind"] == "runner"
     return row["project"], row["job"], row["kind"], (row.get("workflow") or "") if runner else ""
 
 
 def choices(conn: sqlite3.Connection) -> dict[str, Any]:
-    """The owner's choices: `nodes`, `jobs` (as `Name`s, in the order named) and `changes`."""
-    found = _read(conn, JOBS_KEY)
-    jobs = [tuple(entry) for entry in found.get("jobs") or [] if isinstance(entry, list)
-            and len(entry) == 4 and all(isinstance(part, str) for part in entry)]
-    return {"nodes": [n for n in found.get("nodes") or [] if isinstance(n, str)], "jobs": jobs,
+    """The exceptions: `off` (nodes), `slots` (`Name`s, in the order made) and `changes`."""
+    found = _read(conn, CHOICES_KEY)
+    slots = [tuple(entry) for entry in found.get("slots") or [] if isinstance(entry, list)
+             and len(entry) == 4 and all(isinstance(part, str) for part in entry)]
+    return {"off": [n for n in found.get("off") or [] if isinstance(n, str)], "slots": slots,
             "changes": [c for c in found.get("changes") or [] if isinstance(c, dict)]}
 
 
-def save_choices(conn: sqlite3.Connection, nodes: list[str], jobs: list[Name],
+def save_choices(conn: sqlite3.Connection, off: list[str], slots: list[Name],
                  change: dict[str, Any]) -> None:
     kept = [change, *choices(conn)["changes"]][:MAX_CHANGES]
-    _write(conn, JOBS_KEY, {"nodes": sorted(set(nodes)), "jobs": [list(j) for j in jobs],
-                            "changes": kept})
+    _write(conn, CHOICES_KEY, {"off": sorted(set(off)), "slots": [list(j) for j in slots],
+                               "changes": kept})
+
+
+def may_be_light(row: dict[str, Any], slots: set[Name]) -> bool:
+    """A job or GitHub run that nobody said always takes a slot, and that was not boosted: a
+    boosted one is given a slot and the cores it was boosted for."""
+    return row["kind"] in ("job", "runner") and not row.get("boost") and name_of(row) not in slots
 
 
 def _live(conn: sqlite3.Connection) -> dict[str, dict[str, dict[str, Any]]]:

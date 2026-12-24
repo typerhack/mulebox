@@ -29,7 +29,7 @@ from mulebox.coordinator.staging import Staging
 from mulebox.coordinator.store import Store
 from mulebox.coordinator.validate import check_job_id
 from mulebox.coordinator import gate_mark, history_api, pauses, retire_api, retire_checks, retired
-from mulebox.coordinator import run_kinds, smart_answers, transfers
+from mulebox.coordinator import light_place, run_kinds, smart_answers, transfers
 from mulebox.coordinator.views import placement, reservation_dict, running_ahead, waiting_for
 from mulebox.dashboard import estimates, machines, notices
 from mulebox.version import get_version
@@ -167,7 +167,7 @@ class DashboardData:
                                       quick_lane.places(conn), line_rules.read(conn).place(),
                                       # a job that left the light place keeps it shut, in a slot
                                       dict.fromkeys(light_state.leavers(conn), {})
-                                      | light_state.places(conn), light_state.choices(conn)["nodes"])
+                                      | light_state.places(conn), light_place.nodes_on(conn))
             panel["notices"] = notices.notices(get_version(), found, clients.recent(conn, now), now,
                                                far_nodes.allowed(conn))
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)

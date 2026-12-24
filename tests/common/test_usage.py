@@ -12,7 +12,7 @@ def test_peaks_keep_the_highest_of_each_with_its_stage():
     peaks.add(None, None, "command")  # unknown: not a reading
     assert peaks.as_dict() == {"peak_cores": 6.0, "peak_cores_stage": "command",
                                "peak_memory": 3_000, "peak_memory_stage": "install",
-                               "cpu_s": 85.0, "samples": 3}
+                               "cpu_s": 85.0, "samples": 3, "cpu_samples": 2}
 
 
 def test_a_short_run_has_memory_and_no_cores():

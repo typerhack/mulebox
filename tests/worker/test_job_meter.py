@@ -199,7 +199,7 @@ def test_the_meter_keeps_the_runs_peaks_with_their_stage():
         meter.update(n * SAMPLE_S, stage)
     assert meter.peaks.as_dict() == {"peak_cores": 2.0, "peak_cores_stage": "setup",
                                      "peak_memory": 300, "peak_memory_stage": "setup",
-                                     "cpu_s": 25.0, "samples": 4}
+                                     "cpu_s": 25.0, "samples": 4, "cpu_samples": 2}
     assert meter.cpu_pct == 50.0  # memory is a gauge, never counted as CPU
 
 

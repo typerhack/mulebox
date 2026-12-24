@@ -24,12 +24,15 @@ READING_S = 10.0  # one reading of a job's cores covers this long (worker/job_me
 MIN_SAMPLES = 3  # fewer readings say little of an average
 COVERED = 0.5  # of a run's length its readings must span: a meter restarted midway forgot the rest
 
-_JOB = ("SELECT duration_s, usage FROM jobs WHERE project = ? AND job = ? AND kind = 'job' "
-        "AND argv = ? AND outcome = 'passed' AND reuses IS NULL AND duration_s IS NOT NULL "
-        "AND seq < ? ORDER BY seq DESC LIMIT ?")
-_RUNNER = ("SELECT duration_s, usage FROM jobs WHERE project = ? AND job = ? AND kind = 'runner' "
-           "AND workflow IS ? AND outcome = 'passed' AND duration_s IS NOT NULL "
-           "AND seq < ? ORDER BY seq DESC LIMIT ?")
+# Only a job's newest LOOKED passed runs are read: every waiting job is judged, at every claim.
+LOOKED = 60
+_NEWEST = ("SELECT * FROM jobs WHERE project = ? AND job = ? AND seq < ? AND kind = '{kind}' "
+           "AND outcome = 'passed' AND reuses IS NULL AND duration_s IS NOT NULL "
+           f"ORDER BY seq DESC LIMIT {LOOKED}")
+_JOB = (f"SELECT duration_s, usage FROM ({_NEWEST.format(kind='job')}) WHERE argv = ? "
+        "ORDER BY seq DESC LIMIT ?")
+_RUNNER = (f"SELECT duration_s, usage FROM ({_NEWEST.format(kind='runner')}) WHERE workflow IS ? "
+           "ORDER BY seq DESC LIMIT ?")
 
 
 def _run(row: sqlite3.Row) -> dict[str, Any]:
@@ -41,7 +44,10 @@ def _run(row: sqlite3.Row) -> dict[str, Any]:
         usage = {}
     samples = usage.get("samples") or 0
     known = samples >= MIN_SAMPLES and usage.get("peak_cores") is not None
-    span = min(row["duration_s"], (samples - 1) * READING_S) if known else 0.0
+    # Only readings that told the CPU used cover time; the first of a run has none before it, and
+    # a worker before 1.178 does not count them.
+    covering = usage.get("cpu_samples", samples - 1)
+    span = min(row["duration_s"], covering * READING_S) if known else 0.0
     return {"duration_s": row["duration_s"], "unseen": usage.get("unseen"),
             "whole": whole(usage) and span >= COVERED * row["duration_s"],
             "cores": round(usage.get("cpu_s", 0.0) / span, 2) if span > 0 else None,
@@ -53,7 +59,7 @@ def past(conn: sqlite3.Connection, row: dict[str, Any]) -> list[dict[str, Any]]:
     runner = row["kind"] == "runner"
     same = row.get("workflow") if runner else json.dumps(row["argv"], sort_keys=True)
     return [_run(found) for found in conn.execute(
-        _RUNNER if runner else _JOB, (row["project"], row["job"], same, row["seq"], RUNS))]
+        _RUNNER if runner else _JOB, (row["project"], row["job"], row["seq"], same, RUNS))]
 
 
 def _code(runs: list[dict[str, Any]]) -> str:

@@ -2,9 +2,10 @@
 place; M16.18).
 
 Some jobs hold a slot for many minutes and use almost no cores, so others wait while the node
-idles. A job or GitHub run the owner named, whose own past runs say it is light (light_runs.py),
-starts in its node's light place, also when a slot is free: a slot it does not need stays free
-for a job that does. The place is off until the owner turns it on for a node.
+idles. A job or GitHub run whose own past runs say it is light (light_runs.py) starts in its
+node's light place, also when a slot is free: a slot it does not need stays free for a job that
+does. Nobody names jobs: mulebox decides, and a person only makes exceptions (light_state.py), a
+node without the place or a job that always takes a slot.
 
 It takes one job at a time, apart from the quick place, on a node whose jobs run in slices of
 their own (so what it uses is known) and whose really free memory holds the most its last runs
@@ -25,19 +26,31 @@ from collections.abc import Callable
 from typing import Any
 
 from mulebox.common import slices_feature
-from mulebox.coordinator import light_runs, light_state, line, quick_place
+from mulebox.coordinator import (far_nodes, light_runs, light_state, line, quick_place,
+                                 workers)
 from mulebox.coordinator.quick_place import Spot
 
 PLACE = "light"  # claim_ok's `place` for a job in the light place
 
 
 def on(conn: sqlite3.Connection, worker: str) -> bool:
-    return worker in light_state.choices(conn)["nodes"]
+    """Whether `worker` can have the place and nobody switched it off."""
+    known = workers.get(conn, worker)
+    return (known is not None and can(set(known["capabilities"]))
+            and worker not in light_state.choices(conn)["off"])
 
 
 def can(have: set[str] | frozenset[str]) -> bool:
     """Whether a node can have the place: its jobs run in slices of their own."""
     return slices_feature.CAPABILITY in have
+
+
+def nodes_on(conn: sqlite3.Connection) -> list[str]:
+    """The nodes with a light place: every one that can have it and is not switched off. A node
+    in another place has none."""
+    off, far = light_state.choices(conn)["off"], far_nodes.allowed(conn)
+    return [w["worker"] for w in workers.listing(conn) if w["worker"] not in off
+            and w["worker"] not in far and can(set(w["capabilities"]))]
 
 
 def left_on(conn: sqlite3.Connection, worker: str) -> bool:
@@ -46,20 +59,31 @@ def left_on(conn: sqlite3.Connection, worker: str) -> bool:
     return worker in light_state.leavers(conn)
 
 
-def named(conn: sqlite3.Connection) -> set[light_state.Name]:
-    return set(light_state.choices(conn)["jobs"])
-
-
 def _open(conn: sqlite3.Connection, order: line.Line, place: Spot) -> bool:
     if not on(conn, place.worker) or not can(place.have) or place.memory is None:
         return False
     if place.worker in light_state.places(conn) or left_on(conn, place.worker):
         return False
-    names = named(conn)
-    # Room is kept for the first row that needs a slot: a named one that is not light does too.
-    first = next((row for row in order.rows if place.runs(row) and not (
-        light_state.name_of(row) in names and light_runs.judge(conn, row)["light"])), None)
-    return first is None or quick_place.small(place.budget, first.get("size") or None)
+    return not keeps_room(conn, order.rows, place)
+
+
+def keeps_room(conn: sqlite3.Connection, rows: list[dict[str, Any]], place: Spot) -> bool:
+    """Whether the first row in line that needs a slot there is a big one: it waits for the node
+    to empty. A light row its place cannot hold now needs a slot too."""
+    slots = set(light_state.choices(conn)["slots"])
+    for row in rows:
+        if place.runs(row) and fitting(conn, row, slots, place.memory) is None:
+            return not quick_place.small(place.budget, row.get("size") or None)
+    return False
+
+
+def fitting(conn: sqlite3.Connection, row: dict[str, Any], slots: set[light_state.Name],
+            memory: float | None) -> dict[str, Any] | None:
+    """The verdict of a light row whose runs' memory is free there, else None."""
+    if memory is None or not light_state.may_be_light(row, slots):
+        return None
+    verdict = light_runs.judge(conn, row)
+    return verdict if verdict["light"] and verdict["memory"] <= memory else None
 
 
 def first(conn: sqlite3.Connection, order: line.Line, place: Spot,
@@ -69,14 +93,12 @@ def first(conn: sqlite3.Connection, order: line.Line, place: Spot,
     while the place is off, taken or shut."""
     if not _open(conn, order, place):
         return None
-    names = named(conn)
+    slots = set(light_state.choices(conn)["slots"])
     for row in order.rows:
-        if row["kind"] not in ("job", "runner") or light_state.name_of(row) not in names:
-            continue
-        if row.get("boost") or not place.runs(row) or not may_take(row):
-            continue  # a boosted job is given a slot and the cores it was boosted for
-        verdict = light_runs.judge(conn, row)
-        if verdict["light"] and verdict["memory"] <= place.memory:
+        # `may_take` last: it notes a job left for another node (node_choice.py), which only a
+        # light one may be here.
+        if (place.runs(row) and (verdict := fitting(conn, row, slots, place.memory))
+                and may_take(row)):
             return row, verdict
     return None
 

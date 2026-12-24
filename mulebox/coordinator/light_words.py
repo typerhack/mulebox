@@ -1,6 +1,7 @@
-"""What a light job's row says (docs/design.md, The light place; M16.18): why a named job runs
-beside the slots, waits for the light place, or takes a slot after all. One wording for the
-dashboard, `mulebox status` and the queue."""
+"""What a light job's row says (docs/design.md, The light place; M16.18): that it runs beside the
+slots, what a waiting one starts in, or why it counts as a slot after all. A job that is not light
+says nothing: it takes a slot like any other. One wording for the dashboard, `mulebox status` and
+the queue."""
 
 from __future__ import annotations
 
@@ -8,10 +9,7 @@ import sqlite3
 from typing import Any
 
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import light_runs, light_state
-from mulebox.coordinator.store import ACTIVE_STATES
-
-_ACTIVE = frozenset(s.value for s in ACTIVE_STATES)
+from mulebox.coordinator import light_place, light_runs, light_state
 
 
 def verdict_text(verdict: dict[str, Any]) -> str:
@@ -38,28 +36,22 @@ def left_text(entry: dict[str, Any]) -> str:
 
 
 def _waiting(conn: sqlite3.Connection, row: dict[str, Any], nodes: list[str],
-             held: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    verdict = light_runs.judge(conn, row)
-    said = {"light": verdict["light"], "code": verdict["code"]}
-    why = verdict_text(verdict)
-    pinned = row.get("pinned_worker")
-    mine = [name for name in nodes if pinned in (None, name)]
-    if not verdict["light"]:
-        return {**said, "text": f"named light, waits for a slot: {why}"}
-    if not mine:
-        return {**said, "light": False, "code": "off",
-                "text": "named light, waits for a slot: no node it may run on has its light place on"}
+             held: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    mine = [name for name in nodes if row.get("pinned_worker") in (None, name)]
+    if not mine or not light_runs.judge(conn, row)["light"]:
+        return None
+    said = {"light": True, "code": "light"}
     busy = [held[name]["job_id"] for name in mine if name in held]
     if len(busy) == len(mine):
-        return {**said, "after": busy, "text": f"light: waits for the light place, which "
-                f"{', '.join(busy)} {'has' if len(busy) == 1 else 'have'}; it takes no slot"}
+        return {**said, "after": busy, "text": f"light: starts when {', '.join(busy)} "
+                f"{'leaves' if len(busy) == 1 else 'leave'} the light place, or in a free slot"}
     return {**said, "text": "light: it starts beside the slots and takes none"}
 
 
 def for_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Job id -> `light` for the rows the owner named and those that ran in a light place."""
-    chosen = light_state.choices(conn)
-    names, held, left = set(chosen["jobs"]), light_state.places(conn), light_state.left(conn)
+    """Job id -> `light` for the light rows and those that ran in a light place."""
+    slots, nodes = set(light_state.choices(conn)["slots"]), light_place.nodes_on(conn)
+    held, left = light_state.places(conn), light_state.left(conn)
     shut = {name: {"job_id": job_id} for name, job_id in light_state.leavers(conn).items()} | held
     beside = {entry["job_id"] for entry in held.values()}
     out: dict[str, dict[str, Any]] = {}
@@ -69,14 +61,9 @@ def for_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, 
         elif row["job_id"] in beside:
             out[row["job_id"]] = {"light": True, "code": "light",
                                   "text": "light: it runs beside the slots and takes none"}
-        elif not chosen["nodes"] or row["kind"] not in ("job", "runner"):
-            continue
-        elif light_state.name_of(row) in names:
-            if row["state"] == JobState.QUEUED:
-                out[row["job_id"]] = _waiting(conn, row, chosen["nodes"], shut)
-            elif row["state"] in _ACTIVE and (verdict := light_runs.judge(conn, row))["code"] != "light":
-                out[row["job_id"]] = {"light": False, "code": verdict["code"], "text":
-                                      f"named light, runs in a slot: {verdict_text(verdict)}"}
+        elif (nodes and row["state"] == JobState.QUEUED and light_state.may_be_light(row, slots)
+              and (said := _waiting(conn, row, nodes, shut))):
+            out[row["job_id"]] = said
     return out
 
 

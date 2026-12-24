@@ -88,7 +88,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
     storage: many ? nodesWords(machines.length, pending("storage")) : single ? storageWords(single, edits[single.name]) : "No node yet",
     retiring: retiringWords(retired, retireDraft.draft),
     ci: ciWords(gate.body, gate.draft),
-    light: lightWords(light.body, lightNow(light).nodes.length, lightNow(light).jobs.length),
+    light: lightWords(light.body, lightNow(light).off, lightNow(light).slots),
     mirrors: summary(mirrors.body, mirrors.body ? listOf(mirrors, NODE_PART) : null, listedProjects(mirrors).filter((p) => listOf(mirrors, p).length).length),
     agents: agents ? AGENTS_LABEL[agents] : "Reading",
     look: `${word(look.mode)}, ${word(look.meters)} meters`,

@@ -14,9 +14,10 @@ it needs no sign-in, and its controls are not gated.
   change lands (a node takes it on its next job); what is set for this browser applies at once.
   The buttons where settings used to be (Order and GitHub CI on the Jobs box, a node's settings
   button on Machines, Settings on the Storage page's cleanup line) open the window at that place.
-- **Light jobs** (in Settings, or "Run as a light job" in a job's three dots): turn on a node's
-  light place and name the jobs that hardly use it; they then run beside its slots. Each says what
-  its last runs used, and the list under them names the jobs that would fit
+- **Light jobs** (in Settings): the jobs mulebox runs beside the slots because they hardly use a
+  node, the ones it still measures and the ones that need a slot, each with what its last runs
+  used. It decides by itself; a switch makes a job always take a slot, or takes a node's light
+  place away. "Light job settings" in a light job's three dots opens it there
   ([how it is judged](features.md#light-jobs)).
 - **Docker mirrors** (in Settings): every node's list and each project's own stand under the
   category. A list shows exactly the order a job tries: a project's own sources on top, then what

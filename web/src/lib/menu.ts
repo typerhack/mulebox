@@ -62,10 +62,10 @@ function moves(job: Job, total: number): MenuItem[] {
 }
 const inLine = (job: Job, total: number) => (WAITING.has(job.state) && job.position ? moves(job, total) : []);
 
-// A shortcut to the Settings window's Light jobs, opened at this job (M16.18).
+// A light job's shortcut to the Settings window's Light jobs, opened at it (M16.18).
 function lightItem(job: Job): MenuItem | null {
-  const name = lightNameOf(job);
-  return name && item("light", Feather, "Run as a light job", "Beside the slots, taking none; opens its settings",
+  const name = job.light ? lightNameOf(job) : null;
+  return name && item("light", Feather, "Light job settings", "What its runs used, and a switch to always take a slot",
                       () => openSettings({ cat: "light", part: keyOf(name) }));
 }
 

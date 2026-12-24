@@ -30,8 +30,8 @@ command prints. The ones you and your agents use:
 | `mulebox nodes pick` / `suggest` / `approve` / `decline` / `agents` | Pick the node of a waiting job, suggest another order, answer an agent's pick or suggestion, and set what agents may pick. |
 | `mulebox mirrors` | Show where jobs pull Docker images from, in order: Docker Hub (`docker.io`) and [mirrors](features.md#docker-mirrors). In a project folder, also that project's own order. |
 | `mulebox mirrors add` / `remove` / `move` / `set` / `clear` | Change the list for every node, or with `--project` a project's own list, which goes first. |
-| `mulebox light` | Show each node's light place, the [light jobs](features.md#light-jobs) and the jobs that would fit. `--json`. |
-| `mulebox light on` / `off <node>`, `add` / `remove <job>` | Turn a node's light place on or off, and name the jobs that may run there (`--project`, `--workflow` for a GitHub job). |
+| `mulebox light` | Show each node's light place and which jobs are [light](features.md#light-jobs) by what their runs used. `--json`. |
+| `mulebox light off` / `on <node>`, `slot` / `auto <job>` | Make an exception: a node without its light place, or a job that always takes a slot (`--project`, `--workflow` for a GitHub job). |
 | `mulebox passed [job]` | In [smart CI](features.md#smart-ci), check for a matching full pass. Read the `passed` step output or use `--json` for inspection. |
 
 ## Follow jobs

@@ -1,15 +1,14 @@
-// The Light jobs category of the Settings window (M16.18, the owner's pick: option 2 of part 4 of
-// docs/design-system/m16/light-place.html): each node's switch on top, then the jobs the owner
-// named with how they did, then the jobs whose figures would fit with how long each held a slot.
-// A job opened from its three dots stands first, named or not. Every switch waits for the
-// window's Save (state/lightEdits.ts).
+// The Light jobs category of the Settings window (M16.18): each node's switch on top, then the jobs
+// mulebox runs as light by what their runs used, each with a switch to make it always take a slot,
+// then those still measured and those that need a slot, with why. A job opened from its three dots
+// stands first. Every switch waits for the window's Save (state/lightEdits.ts).
 
-import { EyeOff, Feather, Hourglass, Lightbulb, TriangleAlert, type LucideIcon } from "lucide-react";
+import { EyeOff, Feather, Hourglass, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { tokenStore } from "../../lib/api";
 import { bytes, duration } from "../../lib/format";
-import { keyOf, nameOf, type LightJob, type LightName, type LightNode } from "../../lib/light";
+import { keyOf, type LightJob, type LightName, type LightNode } from "../../lib/light";
 import { useStore } from "../../lib/store";
 import { discardLight, lightMeanwhile, lightNow, setLightJob, setLightNode, useLight } from "../../state/lightEdits";
 import { Button } from "../../ui/Button";
@@ -18,7 +17,7 @@ import { LightChanges } from "./LightChanges";
 
 const ICONS: Record<string, LucideIcon> = { light: Feather, busy: TriangleAlert, unseen: EyeOff, counting: Hourglass, no_workflow: EyeOff };
 
-interface RowProps { name: ReactNode; Icon?: LucideIcon; tone?: string; says: ReactNode; on: boolean; can: boolean; onChange: (on: boolean) => void }
+interface RowProps { name: ReactNode; Icon?: LucideIcon; tone?: string; says: ReactNode; on?: boolean; can?: boolean; onChange?: (on: boolean) => void }
 
 function Row({ name, Icon, tone, says, on, can, onChange }: RowProps) {
   const id = useId();
@@ -30,7 +29,7 @@ function Row({ name, Icon, tone, says, on, can, onChange }: RowProps) {
           {Icon && <Icon aria-hidden className={`mt-hair size-icon-s flex-none ${tone ?? ""}`} />}<span className="min-w-0 break-words">{says}</span>
         </p>
       </div>
-      <Switch checked={on} disabled={!can} labelledBy={id} describedBy={`${id}-says`} onChange={onChange} />
+      {onChange && <Switch checked={Boolean(on)} disabled={!can} labelledBy={id} describedBy={`${id}-says`} onChange={onChange} />}
     </li>
   );
 }
@@ -49,16 +48,13 @@ function nodeSays(node: LightNode, on: boolean): string {
 const figures = (job: LightJob) => [typeof job.cores === "number" && `at most ${job.cores.toFixed(1)} cores on average`,
   typeof job.memory === "number" && bytes(job.memory), typeof job.usual_s === "number" && `usually ${duration(job.usual_s)}`].filter(Boolean).join(", ");
 
-// A named job: whether it runs as light and why, in the coordinator's words.
-const namedSays = (job: LightJob) => (
-  <><b className="font-semibold text-ink-1">{job.light ? "Runs as light." : "Takes a slot:"}</b>{" "}
-    {job.light ? `Last ${job.need} runs: ${figures(job)}.` : `${job.text}.`}</>
-);
+const ranFor = (job: LightJob, days: number) => (job.held_s ? ` Ran for ${duration(job.held_s)} in the last ${days} days.` : "");
 
-function fitSays(job: LightJob, days: number): string {
-  const held = job.held_s ? ` Held a slot for ${duration(job.held_s)} in the last ${days} days.` : "";
-  return `${job.light ? `Would fit: ${figures(job)}.` : `May fit: ${job.text}, ${figures(job)}.`}${held}`;
-}
+// A job with a switch: what it does now, and on what grounds.
+const lightSays = (job: LightJob, on: boolean, days: number) => (
+  <><b className="font-semibold text-ink-1">{on ? (job.light ? "Beside the slots." : "Left to its runs:") : "Always takes a slot."}</b>{" "}
+    {job.light ? `Last ${job.need} runs: ${figures(job)}.${ranFor(job, days)}` : `${job.text}.`}</>
+);
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title} className="grid gap-2"><h4 className="text-sm font-semibold text-ink-2">{title}</h4>{children}</section>
@@ -70,14 +66,13 @@ export function LightPane({ part }: { part?: string }) {
   const { body, problem } = state;
   if (!body) return <p role={problem ? "alert" : "status"} className="text-ink-2">{problem ?? "Loading"}</p>;
   const now = lightNow(state);
-  const known = [...body.jobs, ...body.fits];
-  const asked = part ? nameOf(part) : null;
-  const stranger = asked && !known.some((job) => keyOf(job) === part) ? asked : null;
-  // The job whose three dots opened this comes first in its list.
-  const lead = <T extends LightJob>(jobs: T[]) => [...jobs].sort((a, b) => Number(keyOf(b) === part) - Number(keyOf(a) === part));
-  const row = (job: LightName, says: ReactNode, Icon: LucideIcon, tone?: string) => (
-    <Row key={keyOf(job)} name={<Name of={job} />} Icon={Icon} tone={tone} says={says} can={can}
-      on={now.jobs.includes(keyOf(job))} onChange={(on) => setLightJob(keyOf(job), on)} />
+  // The job whose three dots opened this comes first in its list, the exceptions last.
+  const lead = [...body.jobs].sort((a, b) => Number(keyOf(b) === part) - Number(keyOf(a) === part) || Number(a.slot) - Number(b.slot));
+  const light = lead.filter((job) => job.light || job.slot);
+  const counting = lead.filter((job) => !light.includes(job) && job.code === "counting");
+  const heavy = lead.filter((job) => !light.includes(job) && job.code !== "counting");
+  const plain = (job: LightJob) => (
+    <Row key={keyOf(job)} name={<Name of={job} />} Icon={ICONS[job.code] ?? Hourglass} says={`${job.text[0].toUpperCase()}${job.text.slice(1)}.`} />
   );
   return (
     <div className="grid gap-5">
@@ -92,28 +87,24 @@ export function LightPane({ part }: { part?: string }) {
         {body.nodes.length ? (
           <ul className="light-rows">
             {body.nodes.map((node) => {
-              const on = now.nodes.includes(node.name);
+              const on = node.can && !now.off.includes(node.name);
               return <Row key={node.name} name={<b className="font-semibold">{node.name}</b>} says={nodeSays(node, on)} on={on}
-                can={can && (node.can || on)} onChange={(next) => setLightNode(node.name, next)} />;
+                can={can && node.can} onChange={(next) => setLightNode(node.name, next)} />;
             })}
           </ul>
         ) : <p className="text-sm text-ink-2">No node has checked in yet.</p>}
       </Part>
-      {stranger && (
-        <Part title="The job you opened">
-          <ul className="light-rows">{row(stranger, "Not enough is known of it yet. Named, it takes a slot until its last 5 runs are measured and light.", Hourglass)}</ul>
-        </Part>
-      )}
-      <Part title="Jobs you named">
-        {body.jobs.length
-          ? <ul className="light-rows">{lead(body.jobs).map((job) => row(job, namedSays(job), ICONS[job.code] ?? Hourglass, job.code === "busy" ? "status-icon text-warning" : undefined))}</ul>
-          : <p className="text-sm text-ink-2">None yet. Turn one on below, or use "Run as a light job" in a job's three dots.</p>}
+      <Part title="Beside the slots">
+        {light.length
+          ? <ul className="light-rows">{light.map((job) => {
+              const key = keyOf(job), on = !now.slots.includes(key);
+              return <Row key={key} name={<Name of={job} />} Icon={ICONS[job.code] ?? Hourglass} says={lightSays(job, on, body.days)} on={on} can={can}
+                onChange={(next) => setLightJob(key, next)} />;
+            })}</ul>
+          : <p className="text-sm text-ink-2">None found yet. A job is judged once {body.need} of its passed runs were measured.</p>}
       </Part>
-      <Part title={`Would fit, from the last ${body.days} days`}>
-        {body.fits.length
-          ? <ul className="light-rows">{lead(body.fits).map((job) => row(job, fitSays(job, body.days), job.light ? Lightbulb : Hourglass))}</ul>
-          : <p className="text-sm text-ink-2">No other job of a minute or more hardly uses its node.</p>}
-      </Part>
+      {counting.length > 0 && <Part title="Still measured"><ul className="light-rows">{counting.map(plain)}</ul></Part>}
+      {heavy.length > 0 && <Part title="Need a slot"><ul className="light-rows">{heavy.map(plain)}</ul></Part>}
       <Part title="Changes"><LightChanges changes={body.changes} now={body.now} /></Part>
     </div>
   );

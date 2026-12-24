@@ -107,13 +107,15 @@ machine names were the others, the strip rejected):
   These take no slot.": the quick job as a slim row (`rabbit`, its time, the three dots), as it is
   gone in seconds; the light job as a short card with its Output row, then `feather` "Light", its
   cores and the most memory it held. The lane's note counts them apart ("2 running, 2 beside the
-  slots"). A job named light says why it waits or took a slot in one line led by the `feather`
-  (`eye-off` when Docker worked out of sight), what matters in bold: "Named light, waits for a
-  slot:" (`Shelf.tsx`, `LightLine.tsx`).
-- The Light jobs category of the Settings window, `feather`: each node's switch on top, then "Jobs
-  you named" with what their last runs say, then "Would fit" with how long each held a slot, then
-  the changes with their makers. "Run as a light job" in a job's three dots opens it at that job.
-  Every switch waits for Save (`web/src/features/light/`).
+  slots"). A light job that waits says in one line led
+  by the `feather` when it starts, and one that turned heavy why it holds a slot, what matters in
+  bold; a job that is not light says nothing (`Shelf.tsx`, `LightLine.tsx`).
+- The Light jobs category of the Settings window, `feather` (changed by the owner, 2026-12-24:
+  mulebox finds the jobs, nobody names them): each node's switch on top, then "Beside the slots", on
+  unless a person switched one to always take a slot, each with how long it stayed out of or held
+  the slots; then "Still measured" and "Need a slot", with why and no switch; then the changes with
+  their makers. "Light job settings" in a light job's three dots opens it at that job. Every
+  switch waits for Save (`web/src/features/light/`).
 - A line of more than 6 shows its first 5 and "Show all waiting (N)", which opens the rest in
   place ("Show the first 5" closes it). Rows keep their real positions either way, and the
   lane's note counts them all.

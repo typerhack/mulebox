@@ -166,7 +166,7 @@ class FakeCanceller:
                                 {"node": msg.body.get("sources") or ["docker.io"]})
         if msg.type is MessageType.LIGHT:
             return self._answer((msg.type.value, msg.body), MessageType.LIGHT_OK,
-                                {"nodes": msg.body["nodes"], "jobs": msg.body["jobs"]})
+                                {"nodes": [], "jobs": []})
         if msg.type is MessageType.NODE_PICK:
             return self._answer((msg.type.value, msg.body), MessageType.NODE_PICK_OK,
                                 {"job_id": msg.body["job_id"], "pick": {"state": "in_force"}})

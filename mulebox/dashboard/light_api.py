@@ -1,9 +1,9 @@
 """Light jobs on the dashboard (M16.18; the node's side: coordinator/light_api.py).
 
-    GET  /api/light   each node's light place, the named jobs with what their runs say, the jobs
-                      that would fit, the last changes with who made them, and `version`
-    POST /api/light   {"nodes": [...], "jobs": [{project, job, kind, workflow}], "base": version}
-                      replaces both lists; refused (409) when they changed since `base`
+    GET  /api/light   each node's light place, the recent jobs with what their runs say, the
+                      last changes with who made them, and `version`
+    POST /api/light   {"off": [node], "slots": [{project, job, kind, workflow}], "base": version}
+                      replaces the exceptions; refused (409) when they changed since `base`
 
 A change is the owner's on the dashboard, as with the Docker mirrors (mirrors_api.py).
 """
@@ -41,11 +41,11 @@ async def change(request: web.Request) -> web.Response:
         said = await request.json()
     except ValueError:
         said = None
-    if not (isinstance(said, dict) and isinstance(said.get("nodes"), list)
-            and isinstance(said.get("jobs"), list) and isinstance(said.get("base"), str)):
-        raise web.HTTPBadRequest(text='send {"nodes": [name], "jobs": [{project, job, kind, '
+    if not (isinstance(said, dict) and isinstance(said.get("off"), list)
+            and isinstance(said.get("slots"), list) and isinstance(said.get("base"), str)):
+        raise web.HTTPBadRequest(text='send {"off": [node], "slots": [{project, job, kind, '
                                       'workflow}], "base": version}\n')
-    asked = {"action": "set", "nodes": said["nodes"], "jobs": said["jobs"], "base": said["base"],
+    asked = {"action": "set", "off": said["off"], "slots": said["slots"], "base": said["base"],
              "by": {"person": BY, "machine": str(request.remote or "")[:80]}}
     try:
         reply = await request.app[keys.CANCELLER].send(message(MessageType.LIGHT, **asked))

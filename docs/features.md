@@ -219,14 +219,15 @@ Use `mulebox gate on` to restore smart mode.
 ## Light jobs
 
 - **A place beside the slots.** Some jobs run for many minutes and use almost no cores: a script
-  that waits, shell tests, a security scan. Name them, turn a node's light place on, and they run
-  beside its slots, one at a time, so the slots stay free for the jobs that need them.
-- **Checked, not trusted.** A named job runs there only while each of its last 5 passed runs
-  averaged under one core and could be measured whole; short bursts are fine. Otherwise it takes a
-  slot as before and says why. One that turns heavy while it runs goes on and counts as a slot.
-- **Agent jobs and GitHub runs**, on Linux nodes with job slices. Off until you turn it on, with
-  `mulebox light` or in the dashboard's Settings, Light jobs, which also lists the jobs that would
-  fit ([design](design.md#the-light-place-m1618)).
+  that waits, shell tests, a security scan. mulebox finds them by itself and runs them beside a
+  node's slots, one at a time, so the slots stay free for the jobs that need them.
+- **By what they used.** A job counts as light while each of its last 5 passed runs averaged under
+  one core and could be measured whole; short bursts are fine. One that turns heavy while it runs
+  goes on and counts as a slot, and takes a slot from the next run on.
+- **Agent jobs and GitHub runs**, on Linux nodes with job slices, with nothing to set up. For an
+  exception, a job that always takes a slot or a node without the place, use `mulebox light` or
+  the dashboard's Settings, Light jobs, which shows what each job's runs say
+  ([design](design.md#the-light-place-m1618)).
 
 ## GitHub Actions on the same machines
 

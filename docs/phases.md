@@ -231,6 +231,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
 - [x] M16.18 A light place beside the slots (2026-12-24, 1.177.1)
+- [~] M16.19 Light jobs found by mulebox itself (the owner, 2026-12-24: users give everything to
+      agents, so the light place is on by default and no one names jobs). Built 2026-12-24
+      (1.178.0), with tests: every node that can has the place, the last 5 passed runs decide, a
+      person only makes exceptions. Done when: on the real node, a job nobody named runs beside
+      full slots once its runs are measured, and a real GitHub run does too.
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

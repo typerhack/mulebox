@@ -121,7 +121,7 @@ def place_lines(body: dict[str, Any]) -> list[str]:
     nothing when arrival alone placed it."""
     reason = body.get("place_reason")
     said = [f"place: {reason}"] if body.get("state") == "queued" and reason else []
-    light = body.get("light")  # a job the owner named light (coordinator/light_words.py)
+    light = body.get("light")  # a light job (coordinator/light_words.py)
     return said + ([str(light["text"])] if isinstance(light, dict) and light.get("text") else [])
 
 

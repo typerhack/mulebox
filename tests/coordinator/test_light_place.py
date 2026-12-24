@@ -29,9 +29,9 @@ def past(store, staging, job="scan", usage=QUIET, runs=5, **fields):
         finished(store, staging, usage, at=10.0 + n, job=job, **fields)
 
 
-def turn_on(store, *names, nodes=("wrk-a",)):
+def exceptions(store, *slots, off=()):
     with store.write() as conn:
-        light_state.save_choices(conn, list(nodes), list(names), {"at": 1.0})
+        light_state.save_choices(conn, list(off), list(slots), {"at": 1.0})
 
 
 SCAN = ("example-app", "scan", "job", "")
@@ -83,7 +83,6 @@ def test_a_changed_command_starts_again(store, staging):
 
 def test_a_light_job_leaves_both_slots_to_the_heavy_ones(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     scan = queued(store, staging, now=T, job="scan")
     heavy = [queued(store, staging, now=T + n, job=f"build{n}", project=f"p{n}") for n in (1, 2, 3)]
     first = claim(store, T + 4, 2)
@@ -98,7 +97,6 @@ def test_a_light_job_leaves_both_slots_to_the_heavy_ones(store, staging):
 
 def test_it_starts_beside_two_full_slots_past_a_heavy_job_that_waits(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     for n in (1, 2, 3):
         queued(store, staging, now=T + n, job="build", project=f"p{n}")
     claim(store, T + 4, 2), claim(store, T + 5, 1)
@@ -108,31 +106,51 @@ def test_it_starts_beside_two_full_slots_past_a_heavy_job_that_waits(store, stag
     assert claim(store, T + 8, 0)["job_id"] == scan
 
 
-def test_it_waits_for_a_slot_while_the_place_is_off_unnamed_or_the_node_cannot(store, staging):
+def test_it_waits_for_a_slot_while_the_place_is_off_excepted_or_the_node_cannot(store, staging):
     past(store, staging)
     queued(store, staging, now=T, job="scan")
-    turn_on(store, SCAN, nodes=())
+    exceptions(store, off=["wrk-a"])
     assert claim(store, T + 1, 0) is None
-    turn_on(store)
+    exceptions(store, SCAN)
     assert claim(store, T + 2, 0) is None
-    turn_on(store, SCAN)
+    exceptions(store)
     assert claim(store, T + 3, 0, caps=["node", "docker"]) is None  # no slices
     assert claim(store, T + 4, 0, light=False) is None  # an older worker
     assert claim(store, T + 5, 0, load=load(available=GB // 2)) is None  # not the memory
     assert claim(store, T + 6, 0)["place"] == "light"
 
 
-def test_a_named_job_that_is_not_light_takes_a_slot(store, staging):
+def test_a_job_that_is_not_light_takes_a_slot(store, staging):
     past(store, staging, usage={**QUIET, "cpu_s": 900.0})
-    turn_on(store, SCAN)
     scan = queued(store, staging, now=T, job="scan")
     taken = claim(store, T + 1, 1)
     assert taken["job_id"] == scan and "place" not in taken
 
 
+def test_only_a_jobs_newest_runs_are_read(store, staging, monkeypatch):
+    past(store, staging)
+    monkeypatch.setattr(light_runs, "_JOB", light_runs._JOB.replace(
+        f"LIMIT {light_runs.LOOKED}", "LIMIT 2"))
+    assert judged(store, queued(store, staging, now=T, job="scan"))["runs"] == 2
+
+
+def test_readings_without_the_cpu_used_cover_no_time(store, staging):
+    past(store, staging, usage={**QUIET, "cpu_samples": 6})  # 60 readings, 1 minute of 10 known
+    assert judged(store, queued(store, staging, now=T, job="scan"))["code"] == "counting"
+
+
+def test_room_is_kept_for_a_big_light_job_the_place_cannot_hold(store, staging):
+    past(store, staging)
+    past(store, staging, job="big", project="p-big", usage={**QUIET, "peak_memory": 900 * GB})
+    queued(store, staging, now=T, job="build")
+    claim(store, T + 1, 2)
+    queued(store, staging, now=T + 2, job="big", project="p-big", size={"cores": 4})
+    queued(store, staging, now=T + 3, job="scan")
+    assert claim(store, T + 4, 1) is None
+
+
 def test_no_place_while_room_is_kept_for_a_big_job(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     queued(store, staging, now=T, job="build")
     claim(store, T + 1, 2)
     queued(store, staging, now=T + 2, job="big", project="p-big", size={"cores": 4})
@@ -142,7 +160,6 @@ def test_no_place_while_room_is_kept_for_a_big_job(store, staging):
 
 def test_a_boosted_light_job_gets_a_slot(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     scan = queued(store, staging, now=T, job="scan")
     with store.write() as conn:
         st.update_job(conn, scan, boost=1)
@@ -157,7 +174,6 @@ def beat(store, staging, job, now, **usage):
 
 def test_a_run_that_turns_heavy_goes_on_and_counts_as_a_slot(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     queued(store, staging, now=T, job="scan")
     for n in (1, 2, 3):
         queued(store, staging, now=T + n, job="build", project=f"p{n}")
@@ -189,7 +205,6 @@ def test_a_run_that_turns_heavy_goes_on_and_counts_as_a_slot(store, staging):
 
 def test_a_meter_that_starts_again_does_not_forget_what_the_run_used(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     queued(store, staging, now=T, job="scan")
     light = claim(store, T + 1, 1)
     beat(store, staging, light, T + 60, cpu_s=500.0)
@@ -201,19 +216,8 @@ def test_a_meter_that_starts_again_does_not_forget_what_the_run_used(store, stag
         assert light_state.left(conn)[light["job_id"]]["code"] == "busy"
 
 
-def test_room_is_kept_for_a_big_job_that_is_named_and_not_light(store, staging):
-    past(store, staging)
-    turn_on(store, SCAN, ("p-big", "big", "job", ""))
-    queued(store, staging, now=T, job="build")
-    claim(store, T + 1, 2)
-    queued(store, staging, now=T + 2, job="big", project="p-big", size={"cores": 4})
-    queued(store, staging, now=T + 3, job="scan")
-    assert claim(store, T + 4, 1) is None
-
-
 def test_a_build_seen_in_a_light_run_takes_it_out_of_the_place(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     queued(store, staging, now=T, job="scan")
     light = claim(store, T + 1, 1)
     beat(store, staging, light, T + 5, cpu_s=0.1, unseen=["docker build"])
@@ -223,7 +227,6 @@ def test_a_build_seen_in_a_light_run_takes_it_out_of_the_place(store, staging):
 
 def test_a_job_that_ended_frees_the_place(store, staging):
     past(store, staging)
-    turn_on(store, SCAN)
     queued(store, staging, now=T, job="scan")
     light = claim(store, T + 1, 1)
     again = queued(store, staging, now=T + 2, job="scan", branch="other")
@@ -235,7 +238,7 @@ def test_a_job_that_ended_frees_the_place(store, staging):
 
 # -- GitHub runs ---------------------------------------------------------------------------
 
-def test_a_named_github_run_takes_the_place_beside_full_slots(store, staging):
+def test_a_light_github_run_takes_the_place_beside_full_slots(store, staging):
     first = reserve(store, staging, now=1.0, workflow="ci")
     with store.read() as conn:
         run = st.require_job(conn, first)
@@ -249,7 +252,6 @@ def test_a_named_github_run_takes_the_place_beside_full_slots(store, staging):
         conn.execute("UPDATE jobs SET state = 'finished', outcome = 'failed' WHERE job_id = ?",
                      (first,))
     worker = run["pinned_worker"]
-    turn_on(store, (run["project"], run["job"], "runner", "ci"), nodes=(worker,))
     for n in (1, 2):
         queued(store, staging, now=T + n, job="build", project=f"p{n}")
     claim(store, T + 3, 2, worker=worker), claim(store, T + 4, 1, worker=worker)
@@ -269,6 +271,6 @@ def test_a_run_whose_hook_names_no_workflow_is_not_judged():
 def test_a_store_with_a_broken_record_reads_as_none(store):
     with store.write() as conn:
         conn.execute("INSERT INTO meta (key, value) VALUES (?, ?), (?, ?)",
-                     (light_state.JOBS_KEY, "[", light_state.PLACES_KEY, json.dumps([1])))
+                     (light_state.CHOICES_KEY, "[", light_state.PLACES_KEY, json.dumps([1])))
     with store.read() as conn:
-        assert light_state.choices(conn)["jobs"] == [] and light_state.placed(conn) == set()
+        assert light_state.choices(conn)["slots"] == [] and light_state.placed(conn) == set()

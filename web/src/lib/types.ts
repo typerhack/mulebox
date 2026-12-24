@@ -224,7 +224,7 @@ export interface Job {
   place_reason?: string | null;
   order?: Order | null;
   place?: "quick" | "light" | null;  // running in its node's quick or light place, beside the slots (M16.11, M16.18)
-  light?: { light: boolean; code: string; text: string; after?: string[] } | null;  // a job named light: why it runs there or not (M16.18)
+  light?: { light: boolean; code: string; text: string; after?: string[] } | null;  // a light job: when it starts, or why it left the place (M16.18)
   moved?: "front" | "before" | "after" | null;
 }
 
@@ -286,7 +286,7 @@ export interface Machine {
   held_slots?: number;            // slots a person holds, not free and not running a job
   held?: HeldBy | null;
   quick_place?: "free" | "busy" | null;  // one more place for a quick job; null while not in force
-  light_place?: "free" | "busy" | null;  // one for a light job; null while the owner has it off (M16.18)
+  light_place?: "free" | "busy" | null;  // one for a light job; null while off (M16.18)
   capabilities: string[];
   last_seen?: number | null;
   cpu_pct?: number | null;

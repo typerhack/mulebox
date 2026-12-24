@@ -28,7 +28,7 @@ export const SAYS: Record<Exclude<Cat, "order">, (node: string) => string> = {
   storage: (node) => `How ${node} keeps its disk in check. Saved on ${node}: applies from its next cleanup; what you marked to keep is exempt from all of it.`,
   retiring: () => "A project with no finished job on any node for this long retires by itself: it leaves the everyday views and gives its space back, its history stays. Saved on the coordinator.",
   ci: () => "Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs. For every node.",
-  light: () => "A light job hardly uses the node, so it runs beside its slots and takes none. You name the jobs; mulebox checks each one's last 5 passed runs, and one that averaged a core or more takes a slot. Saved on the coordinator: counts from the next job.",
+  light: () => "A light job hardly uses the node, so it runs beside its slots and takes none. mulebox finds them by itself: a job whose last 5 passed runs each averaged under one core. Switch one off to make it always take a slot. Saved on the coordinator: counts from the next job.",
   mirrors: (part) => (part === NODE_PART
     ? "Every job's Docker Hub images are tried from these, from the top. Mirrors serve Docker Hub images only: an image of another registry, such as ghcr.io/example/app, comes from where its name says. Saved on the coordinator."
     : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."

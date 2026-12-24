@@ -4,7 +4,7 @@ quick_lane.py, line_rules.py, usual.py)."""
 import json
 
 from mulebox.common.protocol import Outcome
-from mulebox.coordinator import health, line, line_rules, quick_lane, quick_place, queue
+from mulebox.coordinator import light_state, health, line, line_rules, quick_lane, quick_place, queue
 
 from .helpers import queued
 from .test_line import rules
@@ -79,7 +79,12 @@ def test_no_place_without_the_memory_for_it(store, staging):
     full_node(store, staging)
     rules(store, staging, now=T, mode="quick")
     assert place_claim(store, T + 3, load=load(available=GB)) is None
-    assert place_claim(store, T + 4, load=load())["place"] == "quick"
+    with store.write() as conn:  # a job someone said always takes a slot
+        light_state.save_choices(conn, [], [("example-app", "scan", "job", "")], {})
+    assert place_claim(store, T + 4, load=load()) is None
+    with store.write() as conn:
+        light_state.save_choices(conn, [], [], {})
+    assert place_claim(store, T + 5, load=load())["place"] == "quick"
 
 
 def test_a_github_run_takes_no_place_beside_a_boosted_job(store, staging):

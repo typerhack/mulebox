@@ -1,5 +1,4 @@
-// Why a job the owner named light runs beside the slots, waits for the light place or takes a
-// slot after all, in the coordinator's words (coordinator/light_words.py), led by the feather
+// When a light job starts, or why one that turned heavy holds a slot after all, in the coordinator's words (coordinator/light_words.py), led by the feather
 // (parts 2 and 5 of docs/design-system/m16/light-place.html). What comes before the colon leads.
 
 import { EyeOff, Feather } from "lucide-react";

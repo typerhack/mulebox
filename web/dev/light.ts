@@ -1,6 +1,6 @@
 // The light place for `npm run dev` (M16.18): the moment of docs/design-system/m16/light-place.html
-// (two heavy jobs in build-1's slots, a light job 6 minutes in, a quick one beside them, waiting
-// rows named light), and what dashboard/light_api.py answers.
+// (two heavy jobs in build-1's slots, a light job 6 minutes in, a quick one beside them, a
+// light row waiting), and what dashboard/light_api.py answers.
 
 import { job } from "./fixtures.ts";
 
@@ -8,7 +8,7 @@ const now = () => Date.now() / 1000;
 type Name = { project: string; job: string; kind: string; workflow: string | null };
 const RULE = { need: 5, cores: 1, days: 14 };
 const entry = (project: string, name: string, code: string, text: string, more: object = {}) =>
-  ({ project, job: name, kind: "job", workflow: null, light: code === "light", code, text, runs: 5, need: 5, ...more });
+  ({ project, job: name, kind: "job", workflow: null, light: code === "light", code, text, slot: false, runs: 5, need: 5, ...more });
 const MB = 2 ** 20;
 const ALL = [
   entry("example-app", "guards", "light", "its last 5 runs averaged 0.4 cores at most", { cores: 0.4, memory: 110 * MB, usual_s: 480, held_s: 28200 }),
@@ -20,30 +20,30 @@ const ALL = [
 ];
 const key = (n: Name) => [n.project, n.job, n.kind, n.workflow].join("|");
 const said = ({ project, job: name, kind, workflow }: Name): Name => ({ project, job: name, kind, workflow });
-let nodes = ["build-1"], named: Name[] = ALL.slice(0, 4).map(said), version = 1;
+let off = ["build-2"], slots: Name[] = [said(ALL[4])], version = 1;
 const changes: object[] = [
-  { at: now() - 7200, by: { agent: "Claude Code", machine: "dev-1" }, origin: "device dev-1", on: [], off: [], added: [said(ALL[3])], removed: [] },
-  { at: now() - 90000, by: { person: "the dashboard" }, origin: "dashboard", on: ["build-1"], off: [], added: named.slice(0, 3), removed: [] },
+  { at: now() - 7200, by: { agent: "Claude Code", machine: "dev-1" }, origin: "device dev-1", on: [], off: [], slot: [said(ALL[4])], auto: [] },
+  { at: now() - 90000, by: { person: "the dashboard" }, origin: "dashboard", on: [], off: ["build-2"], slot: [], auto: [] },
 ];
 
+const has = (list: Name[], one: Name) => list.some((n) => key(n) === key(one));
+
 export function lightBody() {
-  const names = new Set(named.map(key));
-  return { ...RULE, version: `v${version}`, now: now(), changes,
-    nodes: [{ name: "build-1", on: nodes.includes("build-1"), can: true, job_id: null }, { name: "build-2", on: nodes.includes("build-2"), can: true, job_id: null },
+  const jobs = ALL.map((one) => ({ ...one, slot: has(slots, one) }));
+  return { ...RULE, version: `v${version}`, now: now(), changes, off,
+    nodes: [{ name: "build-1", on: !off.includes("build-1"), can: true, job_id: null }, { name: "build-2", on: !off.includes("build-2"), can: true, job_id: null },
             { name: "office-mac", on: false, can: false, job_id: null }],
-    jobs: named.map((n) => ALL.find((one) => key(one) === key(n)) ?? { ...entry(n.project, n.job, "counting", "0 of the 5 measured runs it needs so far", { runs: 0 }), ...n }),
-    fits: ALL.filter((one) => !names.has(key(one)) && (one.code === "light" || one.code === "counting")) };
+    jobs: [...jobs.filter((one) => one.slot), ...jobs.filter((one) => !one.slot)] };
 }
 
 export function lightChange(given: Record<string, unknown>): ReturnType<typeof lightBody> | [number, string] {
   if (given.base !== `v${version}`) return [409, "the light jobs changed meanwhile; look at them again"];
-  const before = named, was = nodes;
-  named = (given.jobs as Name[]).map(said);
-  nodes = given.nodes as string[];
+  const before = slots, was = off;
+  slots = (given.slots as Name[]).map(said);
+  off = given.off as string[];
   version += 1;
-  const has = (list: Name[], one: Name) => list.some((n) => key(n) === key(one));
-  changes.unshift({ at: now(), by: { person: "the dashboard" }, origin: "dashboard", on: nodes.filter((n) => !was.includes(n)), off: was.filter((n) => !nodes.includes(n)),
-                    added: named.filter((n) => !has(before, n)), removed: before.filter((n) => !has(named, n)) });
+  changes.unshift({ at: now(), by: { person: "the dashboard" }, origin: "dashboard", on: was.filter((n) => !off.includes(n)), off: off.filter((n) => !was.includes(n)),
+                    slot: slots.filter((n) => !has(before, n)), auto: before.filter((n) => !has(slots, n)) });
   return lightBody();
 }
 
@@ -65,10 +65,9 @@ export function lightScene() {
   ];
   const queued = [
     wait("4F4000", 660, { job: "e2e", branch: "main" }),
-    wait("4F4100", 240, { project: "docs-site", job: "links", branch: "nav-rework", ...light("light", "light: waits for the light place, which 4F2100 has; it takes no slot") }),
-    wait("4F4200", 360, { job: "smoke", branch: "fix/path-guards", ...light("busy", "named light, waits for a slot: one of its last 5 runs averaged 2.3 cores") }),
-    wait("4F4300", 420, { project: "docs-site", job: "preview", branch: "nav-rework",
-                          ...light("unseen", "named light, waits for a slot: Docker worked for it out of mulebox's sight (docker build), so what it uses is not known") }),
+    wait("4F4100", 240, { project: "docs-site", job: "links", branch: "nav-rework", ...light("light", "light: starts when 4F2100 leaves the light place, or in a free slot") }),
+    wait("4F4200", 360, { job: "smoke", branch: "fix/path-guards" }),
+    wait("4F4300", 420, { project: "docs-site", job: "preview", branch: "nav-rework" }),
   ];
   return { running, queued, machines: {
     "build-1": { slots: 2, state: "busy", more: { quick_place: "busy", light_place: "busy", free_slots: 0 } },

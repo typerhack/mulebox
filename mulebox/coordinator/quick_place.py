@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from mulebox.common.job_size import Budget, Size
-from mulebox.coordinator import line, quick_lane, sizes, workers
+from mulebox.coordinator import light_state, line, quick_lane, sizes, workers
 
 PLACE = "quick"  # claim_ok's `place` for a job in the quick place
 
@@ -91,9 +91,13 @@ def small(budget: Budget | None, size: Size | None) -> bool:
     return wanted["cores"] <= share["cores"] and wanted["memory"] <= share["memory"]
 
 
-def first(order: line.Line, runnable: Callable[[dict[str, Any]], bool]) -> dict[str, Any] | None:
-    """The first quick row in line that `runnable` says the node could run in its place."""
-    return next((row for row in order.rows if order.quick(row) and runnable(row)), None)
+def first(conn: sqlite3.Connection, order: line.Line,
+          runnable: Callable[[dict[str, Any]], bool]) -> dict[str, Any] | None:
+    """The first quick row in line that `runnable` says the node could run in its place; never a
+    job someone said always takes a slot (light_state.py)."""
+    slots = set(light_state.choices(conn)["slots"])
+    return next((row for row in order.rows if order.quick(row) and runnable(row)
+                 and light_state.name_of(row) not in slots), None)
 
 
 def for_claim(conn: sqlite3.Connection, order: line.Line, place: Spot,
@@ -103,7 +107,7 @@ def for_claim(conn: sqlite3.Connection, order: line.Line, place: Spot,
     that its slots are full and that no hold or boosted job is on it."""
     if not open_on(conn, order, place):
         return None
-    row = first(order, lambda r: place.fits(r) and (r["kind"] == "runner" or may_take(r)))
+    row = first(conn, order, lambda r: place.fits(r) and (r["kind"] == "runner" or may_take(r)))
     if row is None or row["kind"] != "job" or blocked(row):
         return None  # a GitHub run's slot that fits is first: its grant takes the place
     return row
@@ -115,7 +119,7 @@ def for_grant(conn: sqlite3.Connection, job: dict[str, Any], order: line.Line,
     first quick run there that fits it. The caller has checked holds and boosts."""
     if not open_on(conn, order, place):
         return False
-    row = first(order, lambda r: r["kind"] == "runner" and place.fits(r))
+    row = first(conn, order, lambda r: r["kind"] == "runner" and place.fits(r))
     return row is not None and row["job_id"] == job["job_id"]
 
 

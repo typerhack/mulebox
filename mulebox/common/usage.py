@@ -20,7 +20,7 @@ from typing import Any
 
 STAGE_CHARS = 80
 KEYS = ("peak_cores", "peak_cores_stage", "peak_memory", "peak_memory_stage", "cpu_s", "samples",
-        "unseen")
+        "cpu_samples", "unseen")
 UNSEEN_CHARS, UNSEEN_MAX = 40, 4
 
 
@@ -32,6 +32,7 @@ class Peaks:
         self.peak_memory_stage: str | None = None
         self.cpu_s = 0.0
         self.samples = 0
+        self.cpu_samples = 0  # those that told its cores since the one before
         self.unseen: set[str] | None = None  # None: not watched
 
     def add(self, cores: float | None, memory: int | None, stage: str | None,
@@ -40,6 +41,7 @@ class Peaks:
         if cores is None and memory is None:
             return
         self.samples += 1
+        self.cpu_samples += cores is not None
         if cpu_s is not None and cpu_s > 0:
             self.cpu_s += cpu_s
         if cores is not None and (self.peak_cores is None or cores > self.peak_cores):
@@ -54,7 +56,8 @@ class Peaks:
         watched = {} if self.unseen is None else {"unseen": sorted(self.unseen)}
         return {**watched, "peak_cores": self.peak_cores, "peak_cores_stage": self.peak_cores_stage,
                 "peak_memory": self.peak_memory, "peak_memory_stage": self.peak_memory_stage,
-                "cpu_s": round(self.cpu_s, 1), "samples": self.samples}
+                "cpu_s": round(self.cpu_s, 1), "samples": self.samples,
+                "cpu_samples": self.cpu_samples}
 
 
 def clean(report: Any) -> dict[str, Any] | None:
@@ -66,7 +69,7 @@ def clean(report: Any) -> dict[str, Any] | None:
         value = report.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1e9:
             out[key] = float(value)
-    for key in ("peak_memory", "samples"):
+    for key in ("peak_memory", "samples", "cpu_samples"):
         value = report.get(key)
         if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 1 << 50:
             out[key] = value

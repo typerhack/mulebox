@@ -181,7 +181,7 @@ def test_the_meter_keeps_a_runs_peaks_with_its_step():
     assert meter.cpu_pct("job-a", "r1", 10.0, "Run tests") == 300.0  # memory is not CPU
     assert meter.usage("job-a") == {"peak_cores": 3.0, "peak_cores_stage": "Run tests",
                                     "peak_memory": 400, "peak_memory_stage": "Run tests",
-                                    "cpu_s": 30.0, "samples": 2}
+                                    "cpu_s": 30.0, "samples": 2, "cpu_samples": 1}
     meter.forget(set())
     assert meter.usage("job-a") is None
 

@@ -5400,8 +5400,11 @@ cores, the quick place for jobs of seconds, and one light place for jobs that us
 core, however long they take. The two places stay apart, or an 8-minute light job would shut the
 quick ones out.
 
-**Who decides.** The owner turns the place on per node and names the jobs, an agent job by project
-and name, a GitHub job by its workflow too; mulebox checks every run. Light is a job whose last 5
+**Who decides.** mulebox does, by itself, on every node that can have the place (the owner,
+2026-12-24: users give everything to agents, so nobody should have to name a job; before 1.178.0
+the place was off and the owner named jobs). A person only makes exceptions: a node without the
+place, or a job that always takes a slot, an agent job by project and name, a GitHub job by its
+workflow too. Light is a job whose last 5
 passed runs with the same command were each measured whole (common/usage.py, `whole`) and each
 averaged under 1 core over the time measured (coordinator/light_runs.py). The average, not the
 busiest 10 s: judged by its peaks no real job was light (replayed 2026-12-24), while runs of 7 to
@@ -5425,7 +5428,7 @@ meter started again (its supervisor restarted) keeps what it had used. The worke
 free slots the worker names (`turned`), and offers the place to no other until it ended.
 
 **What is kept.** Two values in `meta` (coordinator/light_state.py): the choices with the last 20
-changes and who made each, and who is in a place. No schema change: a coordinator put back by a
+changes and who made each (`light_exceptions`), and who is in a place. No schema change: a coordinator put back by a
 failed upgrade reads its store as before and simply has no light place.
 
 **Messages.** `light` reads and changes the choices (coordinator/light_api.py; `mulebox light`, the
@@ -5433,8 +5436,8 @@ dashboard's Settings). A coordinator with the place on says `light_place: true` 
 heartbeat's reply; the worker then claims with `light_place: true` also when its slots are full
 (worker/agent_place.py), and a job given there comes with `place: light`. An older worker never
 asks and an older coordinator never offers. A GitHub run needs no part of the worker's: its grant
-takes the place. `light` (`light`, `code`, `text`) on a job says why it runs there, waits for it
-or takes a slot after all (coordinator/light_words.py), and a waiting light job's start estimate
+takes the place. `light` (`light`, `code`, `text`) on a light job says that it runs there, what it
+waits for, or why it counts as a slot after all (coordinator/light_words.py), and a waiting light job's start estimate
 is when the place comes free, as it holds no slot (coordinator/estimate_light.py).
 
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)

@@ -1,15 +1,15 @@
 """`mulebox light`: jobs that hardly use the node run beside its slots (design.md, The light
 place, M16.18; the node's side: coordinator/light_api.py).
 
-    mulebox light [list] [--json]       each node's light place, the named jobs with what their
-                                        past runs say, and the jobs that would fit
-    mulebox light on|off <node>         turn a node's light place on or off
-    mulebox light add|remove <job>      name a job of this folder's project (or --project NAME);
-                                        a GitHub job with --workflow NAME
+    mulebox light [list] [--json]       each node's light place and what each recent job's past
+                                        runs say: light, still measured, or needs a slot
+    mulebox light on|off <node>         a node's light place, on unless turned off
+    mulebox light slot|auto <job>       a job of this folder's project (or --project NAME; a
+                                        GitHub job with --workflow NAME) always takes a slot, or
+                                        is left to what its own runs say again
 
-Naming a job only lets it run there: each run is checked against the job's own past runs, and
-one that does not hardly use the node takes a slot as before. Every change is kept with who
-made it.
+mulebox finds the light jobs itself; these commands only make exceptions. Every change is kept
+with who made it.
 """
 
 from __future__ import annotations
@@ -26,13 +26,13 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
 from mulebox.common.units import duration
 
-ACTIONS = ("list", "on", "off", "add", "remove")
+ACTIONS = ("list", "on", "off", "slot", "auto")
 
 
 def register(sub: argparse._SubParsersAction) -> None:
     found = sub.add_parser("light", help="jobs that hardly use the node run beside its slots")
     found.add_argument("action", choices=ACTIONS, nargs="?", default="list")
-    found.add_argument("name", nargs="?", help="for on and off a node, for add and remove a job")
+    found.add_argument("name", nargs="?", help="for on and off a node, for slot and auto a job")
     found.add_argument("--project", help="the job's project (this folder's when absent)")
     found.add_argument("--workflow", help="for a GitHub job: its workflow's name")
     found.add_argument("--json", action="store_true", help="the answer as JSON")
@@ -66,21 +66,25 @@ def _job(entry: dict[str, Any]) -> str:
     return f"{entry['project']} {entry['job']}{where}{usual}"
 
 
+def _says(entry: dict[str, Any]) -> str:
+    if entry.get("slot"):
+        return f"always takes a slot, as set by hand (`mulebox light auto`); {entry['text']}"
+    if entry.get("light"):
+        return f"light, {entry['text']}"
+    return f"{'not known yet' if entry.get('code') == 'counting' else 'takes a slot'}, {entry['text']}"
+
+
 def lines(body: dict[str, Any]) -> list[str]:
     out = ["mulebox: light places, one per node beside its slots:"]
     for node in body.get("nodes") or []:
         state = ("on" if node.get("on") else "off") if node.get("can") else \
-            "cannot have one: its jobs do not run in slices of their own"
+            "cannot have one: its jobs do not run in slices of their own, or it is in another place"
         out.append(f"  {node['name']}: {state}"
                    + (f", {node['job_id']} is in it" if node.get("job_id") else ""))
-    jobs, fits = body.get("jobs") or [], body.get("fits") or []
-    out.append("mulebox: jobs named light:" if jobs else "mulebox: no job is named light yet")
-    out += [f"  {_job(j)}: {'light, ' if j.get('light') else 'takes a slot, '}{j['text']}"
-            for j in jobs]
-    if fits:
-        out.append("mulebox: these would fit, or may once more of their runs are measured:")
-        out += [f"  {_job(j)}: {j['text']}" for j in fits]
-    return out
+    jobs = body.get("jobs") or []
+    out.append(f"mulebox: jobs of the last {body.get('days', 14)} days, by what their runs used:"
+               if jobs else "mulebox: no job has run long enough to tell yet")
+    return out + [f"  {_job(j)}: {_says(j)}" for j in jobs]
 
 
 def _light(args: argparse.Namespace) -> int:

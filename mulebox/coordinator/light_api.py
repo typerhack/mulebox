@@ -1,12 +1,13 @@
-"""The `light` request: the owner's light jobs and each node's light place (docs/design.md, The
-light place; M16.18; client/light_commands.py, dashboard/light_api.py).
+"""The `light` request: which jobs are light, each node's light place and the exceptions a person
+made (docs/design.md, The light place; M16.18; client/light_commands.py, dashboard/light_api.py).
 
 Body: `action`, `read` when absent. `node` with `worker` and `on` turns a node's place on or off;
-`add` and `remove` with `project`, `job`, `kind` and, for a GitHub run, `workflow` change the
-list; `set` with `nodes` and `jobs` replaces both, refused when `base` (the `version` the change
-was made from) is no longer the current one. Every change is kept with who made it. The reply
-is always the whole view: `nodes`, the named `jobs` with what their runs say, the jobs that would
-`fit`, the last `changes` and the rule (`need` runs under `cores`).
+`slot` and `auto` with `project`, `job`, `kind` and, for a GitHub run, `workflow` make a job always
+take a slot, or leave it to its own runs again; `set` with `off` (nodes) and `slots` (jobs)
+replaces both lists, refused when `base` (the `version` the change was made from) is no longer the
+current one. Every change is kept with who made it. The reply is always the whole view: `nodes`,
+`off` as kept (also a node that cannot have the place now), the recent `jobs` with what their runs say (`slot`: one that always takes a slot), the last
+`changes` and the rule (`need` runs under `cores`).
 """
 
 from __future__ import annotations
@@ -27,16 +28,16 @@ from mulebox.coordinator.errors import BadRequest, Conflict
 from mulebox.coordinator.light_state import Name
 from mulebox.coordinator.principal import origin
 
-DAYS = 14  # how far back the jobs that would fit are looked for
+DAYS = 14  # how far back jobs are looked for
 WORTH_S = 60.0  # a shorter job holds a slot for too little to matter; the quick place is its
-MAX_FITS, MAX_JOBS = 12, 200
-ACTIONS = ("read", "node", "add", "remove", "set")
+MAX_SHOWN, MAX_JOBS = 40, 200
+ACTIONS = ("read", "node", "slot", "auto", "set")
 KINDS = ("job", "runner")
 ANY_COMMAND = "run"  # `mulebox run`: another command each time, never one job
 
 
 def version(chosen: dict[str, Any]) -> str:
-    text = json.dumps([sorted(chosen["nodes"]), [list(j) for j in chosen["jobs"]]])
+    text = json.dumps([sorted(chosen["off"]), [list(j) for j in chosen["slots"]]])
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
@@ -47,7 +48,7 @@ def _said(name: Name) -> dict[str, Any]:
 
 def _name(entry: Any) -> Name:
     if not isinstance(entry, dict):
-        raise BadRequest("each light job is an object with project, job and kind")
+        raise BadRequest("each job is an object with project, job and kind")
     kind = v.text(entry, "kind", "job")
     if kind not in KINDS:
         raise BadRequest(f"field 'kind' must be one of {', '.join(KINDS)}")
@@ -82,70 +83,67 @@ def _facts(conn: sqlite3.Connection, name: Name, seen: dict[str, Any] | None) ->
             "held_s": round(sum(seen["lengths"]), 1)}
 
 
+_ORDER = {"light": 0, "counting": 1}  # then those that take a slot, whatever the reason
+
+
 def view(conn: sqlite3.Connection, now: float) -> dict[str, Any]:
     chosen = light_state.choices(conn)
-    held, recent = light_state.places(conn), _recent(conn, now)
-    gone = retired.names(conn)
-    fits = []
+    held, recent, gone = light_state.places(conn), _recent(conn, now), retired.names(conn)
+    slots = set(chosen["slots"])
+    jobs = [{**_facts(conn, name, recent.get(name)), "slot": True} for name in chosen["slots"]]
+    others = []
     for name, seen in recent.items():
-        if (name in chosen["jobs"] or name[0] in gone or name[1] in (ANY_COMMAND, GATE_JOB)
-                or median(seen["lengths"]) < WORTH_S or (name[2] == "runner" and not name[3])):
+        if (name in slots or name[0] in gone or name[1] in (ANY_COMMAND, GATE_JOB)
+                or (name[2] == "runner" and not name[3])):
             continue
         facts = _facts(conn, name, seen)
-        if facts["light"] or (facts["code"] == "counting" and facts["runs"]):
-            fits.append(facts)
-    fits.sort(key=lambda f: (not f["light"], -f["held_s"]))
-    far = far_nodes.allowed(conn)  # nodes in other places have none
-    nodes = [{"name": w["worker"], "on": w["worker"] in chosen["nodes"],
+        if facts["light"] or median(seen["lengths"]) >= WORTH_S:
+            others.append({**facts, "slot": False})
+    others.sort(key=lambda f: (_ORDER.get(f["code"], 2), -f["held_s"]))
+    on, far = light_place.nodes_on(conn), far_nodes.allowed(conn)
+    nodes = [{"name": w["worker"], "on": w["worker"] in on,
               "can": w["worker"] not in far and light_place.can(set(w["capabilities"])),
               "job_id": (held.get(w["worker"]) or {}).get("job_id")} for w in workers.listing(conn)]
-    return {"nodes": nodes, "jobs": [_facts(conn, name, recent.get(name)) for name in chosen["jobs"]],
-            "fits": fits[:MAX_FITS], "changes": chosen["changes"], "version": version(chosen),
+    return {"nodes": nodes, "off": chosen["off"], "jobs": [*jobs, *others[:MAX_SHOWN]],
+            "changes": chosen["changes"], "version": version(chosen),
             "need": light_runs.RUNS, "cores": light_runs.CORES, "days": DAYS, "now": now}
 
 
-def _node(conn: sqlite3.Connection, name: str, on: bool, nodes: list[str]) -> None:
-    if not on or name in nodes:
-        return
+def _node(conn: sqlite3.Connection, name: str, on: bool) -> None:
     known = workers.get(conn, name)
     if known is None:
         raise BadRequest(f"no node named {name!r} has connected", error_code="light.no_node")
-    if name in far_nodes.allowed(conn):
-        raise BadRequest(f"{name} is in another place, where no job runs beside the slots",
-                         error_code="light.no_slices")
-    if not light_place.can(set(known["capabilities"])):
+    if on and (name in far_nodes.allowed(conn) or not light_place.can(set(known["capabilities"]))):
         raise BadRequest(f"{name} cannot have a light place: its jobs do not run in slices of "
-                         "their own", error_code="light.no_slices")
+                         "their own, or it is in another place", error_code="light.no_slices")
 
 
 def _changed(conn: sqlite3.Connection, action: str, body: dict[str, Any],
              chosen: dict[str, Any]) -> tuple[list[str], list[Name]]:
-    nodes, jobs = list(chosen["nodes"]), list(chosen["jobs"])
+    off, slots = list(chosen["off"]), list(chosen["slots"])
     if action == "node":
         name, on = v.text(body, "worker"), body.get("on")
         if not isinstance(on, bool):
             raise BadRequest("field 'on' must be true or false")
-        _node(conn, name, on, nodes)
-        return [n for n in nodes if n != name] + ([name] if on else []), jobs
+        _node(conn, name, on)
+        return [n for n in off if n != name] + ([] if on else [name]), slots
     if action == "set":
         if "base" in body and body["base"] != version(chosen):
             raise Conflict("the light jobs changed meanwhile; look at them again",
                            error_code="light.changed")
-        wanted, listed = v.strings(body, "nodes"), body.get("jobs")
+        wanted, listed = v.strings(body, "off"), body.get("slots")
         if not isinstance(listed, list) or len(listed) > MAX_JOBS:
-            raise BadRequest(f"field 'jobs' must be a list of at most {MAX_JOBS}")
-        for name in wanted:
-            _node(conn, name, True, nodes)
+            raise BadRequest(f"field 'slots' must be a list of at most {MAX_JOBS}")
+        for name in set(wanted) - set(off):
+            _node(conn, name, False)
         return wanted, list(dict.fromkeys(_name(entry) for entry in listed))
     name = _name(body)
-    if action == "add" and name[1] == ANY_COMMAND and name[2] == "job":
-        raise BadRequest("`mulebox run` is another command each time, so it cannot be named light; "
-                         "give the command a name in .mulebox.yml", error_code="light.any_command")
-    if action == "remove" and name not in jobs:
-        raise BadRequest(f"{name[0]} {name[1]} is not named light", error_code="light.not_named")
-    if len(jobs) >= MAX_JOBS and action == "add":
-        raise BadRequest(f"at most {MAX_JOBS} light jobs")
-    return nodes, [j for j in jobs if j != name] + ([name] if action == "add" else [])
+    if action == "auto" and name not in slots:
+        raise BadRequest(f"{name[0]} {name[1]} is not set to always take a slot; its own runs "
+                         "already decide", error_code="light.not_named")
+    if len(slots) >= MAX_JOBS and action == "slot":
+        raise BadRequest(f"at most {MAX_JOBS} jobs that always take a slot")
+    return off, [j for j in slots if j != name] + ([name] if action == "slot" else [])
 
 
 def handle(req: Request) -> Message:
@@ -157,14 +155,14 @@ def handle(req: Request) -> Message:
             return req.reply(MessageType.LIGHT_OK, view(conn, req.now))
     with req.store.write() as conn:
         chosen = light_state.choices(conn)
-        nodes, jobs = _changed(conn, action, req.body, chosen)
-        if set(nodes) != set(chosen["nodes"]) or jobs != chosen["jobs"]:
+        off, slots = _changed(conn, action, req.body, chosen)
+        if set(off) != set(chosen["off"]) or set(slots) != set(chosen["slots"]):
             by = req.body.get("by")
-            light_state.save_choices(conn, nodes, jobs, {
+            light_state.save_choices(conn, off, slots, {
                 "at": req.now, "by": by if isinstance(by, dict) else None,
                 "origin": origin(req.caller),
-                "on": sorted(set(nodes) - set(chosen["nodes"])),
-                "off": sorted(set(chosen["nodes"]) - set(nodes)),
-                "added": [_said(j) for j in jobs if j not in chosen["jobs"]],
-                "removed": [_said(j) for j in chosen["jobs"] if j not in jobs]})
+                "on": sorted(set(chosen["off"]) - set(off)),
+                "off": sorted(set(off) - set(chosen["off"])),
+                "slot": [_said(j) for j in slots if j not in chosen["slots"]],
+                "auto": [_said(j) for j in chosen["slots"] if j not in slots]})
         return req.reply(MessageType.LIGHT_OK, view(conn, req.now))

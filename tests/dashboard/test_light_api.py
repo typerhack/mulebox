@@ -12,11 +12,11 @@ def test_the_page_reads_the_whole_view(call):
 
 def test_a_change_is_the_light_request_made_by_the_dashboard(lan):
     jobs = [{"project": "example-app", "job": "scan", "kind": "job", "workflow": None}]
-    status, _, asked = ask(lan, "/api/light", {"nodes": ["build-1"], "jobs": jobs, "base": "abc"})
+    status, _, asked = ask(lan, "/api/light", {"off": ["build-1"], "slots": jobs, "base": "abc"})
     assert status == 200
     kind, sent = asked[0]
     assert kind == "light" and sent["action"] == "set" and sent["base"] == "abc"
-    assert sent["jobs"] == jobs and sent["by"]["person"] == "the dashboard"
-    for wrong in ({}, {"nodes": [], "jobs": []}, {"nodes": "x", "jobs": [], "base": "a"}, []):
+    assert sent["slots"] == jobs and sent["by"]["person"] == "the dashboard"
+    for wrong in ({}, {"off": [], "slots": []}, {"off": "x", "slots": [], "base": "a"}, []):
         status, _, asked = ask(lan, "/api/light", wrong)
         assert status == 400 and not asked

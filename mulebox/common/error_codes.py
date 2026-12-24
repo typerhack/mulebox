@@ -86,12 +86,9 @@ _ALL = (
          "`mulebox light` lists the nodes"),
     Code("light.no_slices", REFUSED, "the node cannot have a light place: its jobs do not run in "
          "slices of their own, or it is in another place", "turn job slices on for the node first "
-         "(docs/install.md), or leave its light place off"),
-    Code("light.any_command", USAGE, "`mulebox run` is another command each time, so its past "
-         "runs say nothing of the next", "give the command a name in .mulebox.yml and name that "
-         "job"),
-    Code("light.not_named", USAGE, "the job is not in the list of light jobs", "`mulebox light` "
-         "shows the list"),
+         "(docs/install.md), or leave it without one"),
+    Code("light.not_named", USAGE, "the job is not one set to always take a slot", "nothing to "
+         "do: its own runs already decide; `mulebox light` shows them"),
     Code("light.changed", REFUSED, "the light jobs changed since the page read them",
          "look at the list again and make the change on it"),
     Code("boost.code_needed", REFUSED, "a third boost in a row of one project's jobs needs "
