@@ -134,8 +134,9 @@ def decide(place: Any, request: dict[str, str], io_dir: Path, gone: threading.Ev
         return  # the next worker decides on it again, with the same reservation key
     if gone.is_set():
         ok = False  # its container is gone: nothing may be allowed after it
-    asks = ok and not place.taken_over and place_gate.asks(request)
+    asks = ok and place.may_ask and place_gate.asks(request)
     try:
+        place.answering()  # before the answer: the job's steps can run once it is there
         answer(place.paths, io_dir, ok, message, cancelled, asks,
                copy_off=place.mirror_gen is not None and not copy["usable"])
     except (MuleboxError, OSError) as exc:

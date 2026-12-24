@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.2 - 2026-12-24 - patch
+- Smart CI gets its answer for a run that waited through an upgrade: the new worker took its container over and never told it that it may ask, so the whole suite ran again (17 runs since 2026-12-20)
+- The node keeps, out of the job's reach, which container was not answered yet: a job already let in still cannot ask in another's name
+
 ## 1.184.1 - 2026-12-24 - patch
 - `mulebox setup` on a node that has only 2FA names the gateway's real version, not "before", and no longer speaks of a service that is not there
 - Two-factor codes without a relay (M35.3) done: run with the released commands, both ways, on a throwaway node

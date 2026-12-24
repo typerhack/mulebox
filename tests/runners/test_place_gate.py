@@ -137,19 +137,22 @@ def test_a_round_that_ended_answers_nothing(paths):
 
 
 class FakePlace:
-    def __init__(self, folder, paths, link, taken_over=False):
+    def __init__(self, folder, paths, link, may_ask=True):
         self.folder, self.paths, self.link, self.worker = folder, paths, link, "build-1"
-        self.name, self.handed_over, self.taken_over = folder.name, False, taken_over
+        self.name, self.handed_over, self.may_ask = folder.name, False, may_ask
         self.mirror_gen, self.gh = None, None  # no checkout copy (M23.14)
 
+    def answering(self):
+        pass
 
-def decide(paths, monkeypatch, job, taken_over=False):
+
+def decide(paths, monkeypatch, job, may_ask=True):
     folder, io_dir = place_folder(paths)
     layout.write_meta(paths, folder, {**layout.read_meta(folder), "caches_of": "example-app"})
     monkeypatch.setattr(place_bridge, "handle", lambda *a, **k: (True, "granted", False))
     served = []
     monkeypatch.setattr(place_gate, "serve", lambda io, **kw: served.append(kw))
-    place = FakePlace(folder, paths, Link(), taken_over)
+    place = FakePlace(folder, paths, Link(), may_ask)
     place_bridge.decide(place, {**request(), "GITHUB_JOB": job}, io_dir, threading.Event())
     return json.loads((io_dir / "answer.json").read_text()), [kw["meta"] for kw in served], served
 
@@ -164,11 +167,11 @@ def test_only_a_job_let_in_as_mulebox_gate_may_ask(paths, monkeypatch):
         {**request(), "GITHUB_JOB": "mulebox-gate"}, Path("io"), "place-1")[hooks.KEY_ENV]
 
 
-def test_another_job_or_a_round_taken_over_may_not(paths, monkeypatch):
+def test_another_job_or_a_round_the_node_cannot_vouch_for_may_not(paths, monkeypatch):
     said, served, _ = decide(paths, monkeypatch, "tests")
     assert gate_files.ADMITTED not in said and served == []
     shutil.rmtree(paths.runners / "place-1")
-    said, served, _ = decide(paths, monkeypatch, "mulebox-gate", taken_over=True)
+    said, served, _ = decide(paths, monkeypatch, "mulebox-gate", may_ask=False)
     assert gate_files.ADMITTED not in said and served == []
 
 

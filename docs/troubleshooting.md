@@ -246,6 +246,21 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   the project's `.mulebox.yml`. On an isolated runner it names the project only.
 - **Who**: the owner.
 
+### After an upgrade, CI's gate job says `no mulebox on this machine: every job runs`, on the node's own isolated runner
+- **What you see**: the files passed `mulebox check`, yet the run's `mulebox-gate` job prints that
+  line and the whole suite runs again. The job waited while the node was upgraded, or came to a
+  runner whose container was started before the upgrade.
+- **Why**: before 1.184.2 the new worker let such a job in but never told it that it may ask, as
+  it could not tell a waiting job's request from one a running job had rewritten. Since then the
+  node keeps its own record of which container's job has no answer yet.
+- **Confirm**: on the node, `journalctl --user -u mulebox-worker | grep "taking over"` names the
+  container (`mulebox-place-<runner>-<8 letters or digits>`); the last part is also the end of the
+  runner's name in the GitHub job's log ("Set up job").
+- **Fix**: upgrade the node to 1.184.2 or later. The upgrade to it can still meet the fault once,
+  as the containers waiting then were started by the older mulebox. The run itself needs nothing:
+  its suite ran in full. A line starting `mulebox: passed check: no, ...` is a real answer, not this.
+- **Who**: the owner (`mulebox setup <node> --when-idle`).
+
 ### A GitHub job in a slot shows no progress
 - **Why**: it needs 3 passed runs of the same repository and job to time its steps by, or the
   list of steps the runner writes to its diary first, and a node and coordinator on 1.82 or later.
