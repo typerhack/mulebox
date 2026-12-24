@@ -782,7 +782,8 @@ work); M33.4 also asks Astra.
       dev server: the row 494 px with 1, 2, 5 and 12 machines, also at 900 and 1150 px wide, dark and
       light, and on a phone at 390 px. Deployed
       2026-12-24: on the real dashboard in Edge with its one node, the row 494 px, the headings and the
-      panel with all 23 labels. Open: the done-when with two real nodes.
+      panel with all 23 labels. Changed 2026-12-24 (1.183.2, the owner: the headings said the panel
+      twice): one line, "What it offers, 23 labels", for one or two machines. Open: the done-when with two real nodes.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)

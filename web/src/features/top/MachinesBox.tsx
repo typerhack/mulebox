@@ -1,7 +1,7 @@
 // The Machines box of the top row, as tall as its neighbours however many machines there are
 // (M33.17, option A of docs/design-system/m33/machines-box.html, the owner's pick): the list
 // scrolls inside it. One or two machines get a full row each: state, Pause, the settings button,
-// CPU and memory meters, slots, network, and what it offers, in words for one alone. From three
+// CPU and memory meters, slots, network, and a line that opens what it offers. From three
 // on each has three short lines with the same readings and buttons. The labels a machine offers
 // open in a panel beside the box. Clicking a machine's name shows that machine in CPU, Memory
 // and Disk (docs/design-system.md, More than one machine).
@@ -18,7 +18,7 @@ import { Empty, Panel } from "../../ui/Panel";
 import { QuestionMark } from "../jobs/JobBits";
 import { HealthMark } from "../machines/Health";
 import { NodeSettingsButton } from "../machines/NodeSettingsButton";
-import { OffersButton, OffersLine, OffersPanel, OffersWords, type Ask } from "../machines/OffersPanel";
+import { OffersButton, OffersLine, OffersPanel, type Ask } from "../machines/OffersPanel";
 import { PauseMark } from "../pauses/PauseMark";
 import { HostMark, MachinePause, MachineState, Net, Slots, StepMark, isLive } from "../machines/parts";
 
@@ -61,7 +61,7 @@ function PickName({ machine, picked, children }: { machine: Machine; picked: boo
 }
 
 function FullRow({ machine, panel, picked, now, alone, asked, onAsk }: RowProps) {
-  const question = soonest(machine.jobs), Offered = alone ? OffersWords : OffersLine;
+  const question = soonest(machine.jobs);
   return (
     <li><div className={cx("grid gap-2", alone ? "px-2" : `py-3 ${ringed(picked)}`)}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -76,7 +76,7 @@ function FullRow({ machine, panel, picked, now, alone, asked, onAsk }: RowProps)
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-ink-2">
         <Slots machine={machine} /><Net machine={machine} />
       </div>
-      <Offered machine={machine} asked={asked} onAsk={onAsk} />
+      <OffersLine machine={machine} asked={asked} onAsk={onAsk} />
     </div></li>
   );
 }

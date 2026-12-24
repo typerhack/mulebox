@@ -1,13 +1,12 @@
 // What a node offers, asked for from its row in the Machines box (docs/design-system/m33/
-// machines-box.html, option A, the owner's pick): the headings in words where there is room, one
-// line to press where there is not, and the panel beside the box with the labels as typed. On the
-// Machines page the same line opens them in a row under the machine.
+// machines-box.html): one line to press, or its icon alone in a short row, and the panel beside the
+// box with the labels as typed. On the Machines page the line opens them in a row under the machine.
 
 import { ChevronRight, Tags } from "lucide-react";
 import type { RefObject } from "react";
 
 import { plural } from "../../lib/format";
-import { offerGroups, offersLine, type Offer } from "../../lib/offers";
+import { offerGroups, offersLine } from "../../lib/offers";
 import type { Machine } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
 import { CopyWords } from "../../ui/Copy";
@@ -17,9 +16,6 @@ import { FloatPanel } from "../../ui/Float";
 export interface Ask { asked: boolean; onAsk: (button: HTMLButtonElement) => void }
 
 const HELD = "Held back until its check passes";
-
-const Word = ({ offer }: { offer: Offer }) => (offer.held
-  ? <s title={HELD} aria-label={`${offer.word}, held back`} className="text-ink-3">{offer.word}</s> : <>{offer.word}</>);
 
 function Line({ machine, asked, onAsk, below, children }: Ask & { machine: Machine; below?: string; children: React.ReactNode }) {
   return (
@@ -33,28 +29,12 @@ function Line({ machine, asked, onAsk, below, children }: Ask & { machine: Machi
   );
 }
 
-// One node alone has the room: every heading with its offers in words, then the way to the labels.
-export function OffersWords({ machine, ...ask }: Ask & { machine: Machine }) {
-  const groups = offerGroups(machine);
-  if (!groups.length) return null;
-  return (
-    <div className="grid gap-2">
-      <div className="grid gap-1 text-sm text-ink-2">
-        {groups.map((group) => (
-          <p key={group.head}>
-            <strong className="font-semibold text-ink-1">{group.head}</strong>{" "}
-            {group.offers.map((offer, index) => <span key={offer.label}>{index > 0 && ", "}<Word offer={offer} /></span>)}
-          </p>
-        ))}
-      </div>
-      <Line machine={machine} {...ask}>The labels, as typed in .mulebox.yml</Line>
-    </div>
-  );
-}
-
-// `below` is the id of the row the labels open in, on the Machines page; there the column says "Offers".
+// In the box it only leads to the labels, as they matter when someone writes a .mulebox.yml. On the
+// Machines page, `below` is the id of the row they open in, and the line names the first of them.
 export const OffersLine = ({ machine, below, ...ask }: Ask & { machine: Machine; below?: string }) => (machine.capabilities.length ? (
-  <Line machine={machine} below={below} {...ask}>{!below && <><strong className="font-semibold text-ink-1">Offers</strong>{" "}</>}{offersLine(machine)}</Line>
+  <Line machine={machine} below={below} {...ask}>
+    {below ? offersLine(machine) : <><strong className="font-semibold text-ink-1">What it offers</strong>, {plural(machine.capabilities.length, "label")}</>}
+  </Line>
 ) : null);
 
 export const OffersButton = ({ machine, asked, onAsk }: Ask & { machine: Machine }) => (machine.capabilities.length ? (

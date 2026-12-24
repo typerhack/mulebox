@@ -43,15 +43,16 @@ describe("what a machine offers", () => {
   const many = (count: number) => Array.from({ length: count }, (_, i) =>
     machine({ name: `build-${i + 1}`, capabilities: ["linux", "docker", "cache-npm"], cpu_pct: 40, mem_pct: 20 }));
 
-  it("is said in words for one machine alone, with no wall of labels", () => {
+  it("is one line to press for one machine alone, with no list beside it", () => {
     draw(panel(many(1)), shown());
-    expect(screen.getByText("Package caches")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "What it offers, 3 labels" })).toBeTruthy();
+    expect(screen.queryByText("Package caches")).toBeNull();
     expect(screen.queryByText("cache-npm")).toBeNull();
   });
 
   it("opens beside the box from a machine's row, one at a time, and closes with the focus back", () => {
     draw(panel(many(2)), shown());
-    const first = screen.getAllByRole("button", { name: /^Offers Linux, Docker and 1 more/ })[0];
+    const first = screen.getAllByRole("button", { name: /^What it offers, 3 labels/ })[0];
     fireEvent.click(first);
     const open = screen.getByRole("dialog", { name: "What build-1 offers" });
     expect(within(open).getByText("cache-npm")).toBeTruthy();

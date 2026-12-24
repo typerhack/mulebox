@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.183.2 - 2026-12-24 - patch
+- The Machines box no longer lists what a machine offers beside a button that opened the same list: one button, "What it offers, 23 labels", with one machine or two (the owner's ask)
+
 ## 1.183.1 - 2026-12-24 - patch
 - The sign-in page shows the mulebox logo beside the name, the one chosen in Settings in that browser, in that browser's theme
 - The browser tab shows the chosen logo too, on the sign-in page and after a reload of the dashboard: the script that sets it still looked for the old default logo, so every choice but the default was lost on a reload

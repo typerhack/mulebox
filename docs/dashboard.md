@@ -28,8 +28,8 @@ it needs no sign-in, and its controls are not gated.
 
 - **Top panels**: CPU over the last 5 minutes with a meter per core, or a compact view of the
   busiest cores; memory with what jobs use and swap; disk with Docker's share; network in and out;
-  every machine with its slots and what it offers in plain words (Linux, Docker, Playwright and so
-  on); press Offers for every label, grouped by what it is for, with a button to copy them. From
+  every machine with its slots; press "What it offers" for every label a job can ask for, grouped
+  by what it is for, with a button to copy them. From
   three machines on each is three short lines, and the box keeps its height.
 - **Jobs**: tabs for Queue, Failed, Passed and Recent, with live counts. After the node's first
   boot of a day they start empty; older jobs are in History. Each waiting row shows its kind (as in

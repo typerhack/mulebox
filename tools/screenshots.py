@@ -150,7 +150,7 @@ SHOTS = [
                 "?.scrollIntoView(); window.scrollBy(0, -76)"),
     Shot("starts-light", "#/", "light", height=820, env={**CLEAN, "MULEBOX_MOCK_SCENE": "starts"}, script=JOBS),
     Shot("offers-dark", "#/", height=720, env=CLEAN,
-         script="[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Offers')).click()"),
+         script="[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('What it offers')).click()"),
     Shot("sign-in-light", "page:login.html", "light", width=1000, height=640, env=CLEAN, wait=2.0),
     Shot("sign-in-dark", "page:login.html", width=1000, height=640, env=CLEAN, wait=2.0),
     Shot("design-system-light", "file:design-system/specimen.html", "light", height=1100, wait=2.0,

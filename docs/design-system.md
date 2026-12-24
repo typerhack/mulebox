@@ -80,10 +80,12 @@ machine names were the others, the strip rejected):
   or two machines have a full row each; from three on each has three short lines, with every reading
   and button kept: name and marks, CPU and memory side by side, slots and network. Past five, "All
   12 machines" at the foot leads to the Machines page.
-- What a machine offers is said under plain headings (Runs, Package caches, Toolchains, Keeping jobs
-  apart, mulebox's own; a label the page does not know, under Also; `web/src/lib/offers.ts`): in words
-  for one machine alone, one line to press for two, a `tags` button in a short row. Each opens a
-  panel beside the box, under it on a narrow page, with the labels as typed in `.mulebox.yml`.
+- What a machine offers is one line to press, "What it offers, 23 labels", or a `tags` button in a
+  short row; the box itself lists nothing, as the labels matter only to someone writing a
+  `.mulebox.yml` (the owner, 2026-12-24: a list beside the button said it twice). It opens a panel
+  beside the box, under it on a narrow page, with the labels as typed, under plain headings (Runs,
+  Package caches, Toolchains, Keeping jobs apart, mulebox's own; a label the page does not know,
+  under Also; `web/src/lib/offers.ts`).
 - The Jobs box gives a lane only to a machine that runs or waits for something; the rest are one
   line ("Nothing running on 14 machines").
 - A lane that has both running and waiting jobs is two halves: the running cards on the left
