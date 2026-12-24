@@ -145,13 +145,13 @@ class Watch:
     def __init__(self, groups: Callable[[], Iterable[Path | None]],
                  folder: Callable[[], Path | None] = lambda: None, proc: Path = PROC,
                  builds: BuildUsage | None = None, runs: RunUsage | None = None,
-                 docker: Docker | None = None) -> None:
+                 docker: Docker | None = None, fresh: bool = False) -> None:
         self._groups, self._folder, self._proc = groups, folder, proc
         self._reads: dict[str, int] = {}
         self.kinds: set[str] = set()
         self.builds = builds or BuildUsage()
         asked = Polled(lambda: running(docker or Docker()))
-        self.runs = runs or RunUsage(asked.value, folder)
+        self.runs = runs or RunUsage(asked.value, folder, fresh=fresh)
         self._running: dict[str, str] = {}  # a `docker run` client -> its image
         self._building: dict[str, bool] = {}  # a build's client -> whether it can be measured
         self._starters: set[str] = set()  # `compose up --build`: it lives on after its build
@@ -209,11 +209,12 @@ class Watch:
         one's work (rootless Docker, another machine or context) is not in the groups read."""
         words = argv[1:len(argv) - len(_command(argv[1:]))]  # Docker's own, not a container's
         if any(word.partition("=")[0] in _ELSEWHERE for word in words):
-            return False
+            return False  # even one that names the system's own: rare, and only said as unseen
         try:
             raw = (self._proc / pid / "environ").read_bytes()
         except OSError:
             return True
         said = dict(entry.partition(b"=")[::2] for entry in raw.split(b"\0"))
         host = said.get(b"DOCKER_HOST", b"").decode(errors="replace")
-        return not said.get(b"DOCKER_CONTEXT") and host in ("", *_SYSTEM)
+        # Compose starts its builds with both set, to the system's own (seen on a real node).
+        return said.get(b"DOCKER_CONTEXT", b"") in (b"", b"default") and host in ("", *_SYSTEM)

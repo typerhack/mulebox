@@ -281,4 +281,4 @@ def for_job(job_id: str, uses_docker: bool, docker: Docker, executor: Any = None
 
     return JobMeter(lambda: read_job(job_id, containers, slot()),
                     (lambda: containers.names) if containers is not None else dict,
-                    Watch(group, folder, docker=docker))
+                    Watch(group, folder, docker=docker, fresh=True))

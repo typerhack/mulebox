@@ -130,6 +130,17 @@ def test_a_job_with_a_measured_build_is_whole_and_busy(tmp_path):
     assert meter.moved["service"] == "docker build"
 
 
+def test_a_build_compose_starts_is_the_systems_dockers(tmp_path):
+    slices, machine = Slice(tmp_path), Machine(tmp_path)
+    watch = machine.watch(BuildUsage(tmp_path, machine.proc))
+    machine.run(2, "/usr/libexec/docker/cli-plugins/docker-buildx bake --file - --progress rawjson")
+    (machine.proc / "2" / "environ").write_bytes(
+        b"DOCKER_CONTEXT=default\0DOCKER_HOST=unix:///var/run/docker.sock\0")
+    watch.look()
+    slices.use(STEP, 4.0)
+    assert watch.look() == set() and round(watch.builds.cpu_s, 3) == 4.0
+
+
 def test_a_build_sent_to_another_docker_stays_unseen(tmp_path):
     Slice(tmp_path)
     for pid, line, said in ((2, "docker --context far build .", ""),

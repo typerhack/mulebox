@@ -59,7 +59,8 @@ class RunUsage:
     """`look` once per round of the loop; `cpu_s` is all the containers used so far."""
 
     def __init__(self, ask: Ask, folder: Callable[[], Path | None] = lambda: None,
-                 root: Path = cgroups.ROOT) -> None:
+                 root: Path = cgroups.ROOT, fresh: bool = False) -> None:
+        """`fresh`: the job has yet to start, so what is here now is not its own."""
         self._ask, self._folder = ask, folder
         self._slice = root / cgroups.SYSTEM_SLICE
         self._other_driver = root / "docker"
@@ -75,6 +76,9 @@ class RunUsage:
         self._ended: set[str] = set()  # clients gone, their container not known
         self.cpu_s = 0.0
         self.memory = 0  # bytes the containers hold now
+        here = self._containers() if fresh else None
+        if here is not None:
+            self._past.append(here)
 
     def look(self, clients: Mapping[str, str]) -> bool:
         """`clients`: each `docker run` client alive now, pid -> image. False when what they

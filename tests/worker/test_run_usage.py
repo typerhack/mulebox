@@ -118,6 +118,13 @@ def test_one_whose_cpu_cannot_be_read_is_said(node):
     assert node.runs.look({}) is False
 
 
+def test_a_jobs_very_first_command_is_measured(tmp_path):
+    machine, said = Slice(tmp_path), [Seen("aa", image="redis:7")]
+    runs = RunUsage(lambda: said, root=tmp_path, fresh=True)  # made before the job starts
+    machine.use(MINE, 2.0)
+    assert runs.look({"1": "redis:7"}) and runs.cpu_s == 2.0
+
+
 def test_a_containers_own_host_option_is_not_dockers(tmp_path):
     node, machine = Node(tmp_path), Machine(tmp_path)
     watch = Watch(lambda: [machine.group], proc=machine.proc, runs=node.runs,
