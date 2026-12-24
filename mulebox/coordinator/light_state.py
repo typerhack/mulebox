@@ -93,6 +93,12 @@ def left(conn: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     return _live(conn)["left"]
 
 
+def leavers(conn: sqlite3.Connection) -> dict[str, str]:
+    """Node -> the job that left its light place and still runs: the place stays shut until it
+    ends."""
+    return {entry["worker"]: job_id for job_id, entry in left(conn).items()}
+
+
 def memory(conn: sqlite3.Connection, worker: str) -> int:
     """What the job in `worker`'s light place may hold, 0 with none."""
     return int((places(conn).get(worker) or {}).get("memory") or 0)

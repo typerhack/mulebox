@@ -230,37 +230,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Done when: on the real node, with the line full, a waiting job's estimate is within a fair
       margin of when it really started, an agent following the skill offers the choices, and a
       boost asked by an agent needs what was decided.
-- [~] M16.18 A light place beside the slots (the owner's ask, 2026-12-22; after M27.11). Some jobs
-      hold a slot for minutes and use almost no cores (shell tests, a script that waits), so others
-      wait while the node idles. A node gets one light place beside its slots, as the quick place
-      is for jobs of seconds; the two stay apart, or an 8-minute light job would shut the quick
-      ones out. Asked of Fable and Astra; decided with both: off until the owner turns it on per
-      node; the owner names the jobs, mulebox checks every run (the last 5 passed runs each under
-      1 core and 1 GB, wholly measured) and gives a job a slot again when they say otherwise;
-      agent jobs on Linux nodes with job slices only, no GitHub runs; in every order mode; not on
-      a held node, beside a boost at the limit, while room is kept for a big job, or without
-      memory left. A light job that turns heavy is never stopped: it counts as a slot from then on.
-      Picked 2026-12-22 (the owner) from design-system/m16/light-place.html, all Fable's: 1 A, a
-      "Beside the slots" shelf under the cards; 2 and 5 as drawn; 3, an icon box for each place
-      (`rabbit`, `feather`), and the slots too as `cpu` boxes of the same size (the owner's
-      change); 4, a Light jobs list in Settings with the jobs that would fit.
-      Changed 2026-12-24 (the owner), after the node's history was replayed: with every 10 s under
-      1 core no real job was light, while runs of 7 to 25 minutes averaging 0.04 to 0.7 cores held a
-      slot with others waiting (the largest a project's GitHub CI: 15 of its 18 runs over a minute in
-      45 h averaged under 1 core). So a job is light when its last 5 passed runs, each wholly
-      measured, averaged under 1 core each, short bursts allowed; in place of the 1 GB limit, the
-      node's really free memory must hold the most those runs held; and GitHub runs the owner names
-      count too, by the same rule. Built 2026-12-24 (1.176.0), with tests: what Docker does out of a
-      job's sight, said on its card. The place itself and its screens built 2026-12-24 (1.177.0), with
-      tests (design.md, The light place). Open: the done-when.
-      In order: first, what a job runs unseen: its own containers count since 1.162.8; a `docker
-      build` or a `docker run` that mounts nothing of its folder is still unseen, so its card says
-      "Not fully measured" in place of a false figure, and it is never light. Then the past weeks'
-      line replayed for the waiting it would have saved (at most about 40 minutes a day by the
-      figures of 2026-12-22, which had that gap). Then the place. Done when: on the real node, with
-      both slots busy, a job named light starts beside them and passes, a quick job still gets its
-      own place meanwhile, one that goes over 1 core counts as a slot, and one that builds an image
-      is refused the place with why; the deployed dashboard shows each as picked.
+- [x] M16.18 A light place beside the slots (2026-12-24, 1.177.1)
 
 ## M17: Easy for anyone
 Decided by the user on 2026-11-06, after M18: heavy work leaves the laptop, and anyone can set

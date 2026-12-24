@@ -60,6 +60,7 @@ def for_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, 
     """Job id -> `light` for the rows the owner named and those that ran in a light place."""
     chosen = light_state.choices(conn)
     names, held, left = set(chosen["jobs"]), light_state.places(conn), light_state.left(conn)
+    shut = {name: {"job_id": job_id} for name, job_id in light_state.leavers(conn).items()} | held
     beside = {entry["job_id"] for entry in held.values()}
     out: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -72,7 +73,7 @@ def for_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> dict[str, 
             continue
         elif light_state.name_of(row) in names:
             if row["state"] == JobState.QUEUED:
-                out[row["job_id"]] = _waiting(conn, row, chosen["nodes"], held)
+                out[row["job_id"]] = _waiting(conn, row, chosen["nodes"], shut)
             elif row["state"] in _ACTIVE and (verdict := light_runs.judge(conn, row))["code"] != "light":
                 out[row["job_id"]] = {"light": False, "code": verdict["code"], "text":
                                       f"named light, runs in a slot: {verdict_text(verdict)}"}

@@ -211,7 +211,9 @@ def test_route_and_event_stream_snapshot(call, run_job):
     async def go(client):
         body = await (await client.get("/api/machines")).json()
         reply = await client.get("/api/events")
-        text = (await reply.content.read(4096)).decode()
+        text = ""
+        while "event: machines" not in text:  # the events may come in more than one read
+            text += (await asyncio.wait_for(reply.content.read(4096), 5)).decode()
         return body, text
     body, text = call(go)
     assert body["total"] == 1 and body["machines"][0]["name"] == "wrk-a"

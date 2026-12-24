@@ -42,7 +42,8 @@ def _run(row: sqlite3.Row) -> dict[str, Any]:
     samples = usage.get("samples") or 0
     known = samples >= MIN_SAMPLES and usage.get("peak_cores") is not None
     span = min(row["duration_s"], (samples - 1) * READING_S) if known else 0.0
-    return {"duration_s": row["duration_s"], "whole": whole(usage) and span >= COVERED * row["duration_s"], "unseen": usage.get("unseen"),
+    return {"duration_s": row["duration_s"], "unseen": usage.get("unseen"),
+            "whole": whole(usage) and span >= COVERED * row["duration_s"],
             "cores": round(usage.get("cpu_s", 0.0) / span, 2) if span > 0 else None,
             "memory": usage.get("peak_memory")}
 

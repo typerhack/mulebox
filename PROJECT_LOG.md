@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.177.1 - 2026-12-24 - patch
+- Fixed: a node's light place read as free while a job that had left it for a slot still ran, though nothing starts there until that job ends; it now reads as busy, and a light job that waits names it
+- Fixed a dashboard test that failed on a busy machine: it took the event stream's first read for all of it
+- M16.18 done: the light place run on the real node, each case as decided
+
 ## 1.177.0 - 2026-12-24 - minor
 - Light jobs (M16.18): a job or GitHub run the owner names, whose last 5 passed runs each averaged under one core, runs in a light place beside a node's slots, so it no longer holds one while heavy jobs wait. Off until turned on per node; a named job that is not light takes a slot and says why; one that turns heavy goes on and counts as a slot
 - `mulebox light` (`on`, `off`, `add`, `remove`, `--json`; contract 55, the skill) and a Light jobs category in the dashboard's Settings, which also lists the jobs that would fit

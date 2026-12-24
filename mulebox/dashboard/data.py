@@ -165,7 +165,9 @@ class DashboardData:
             # Who runs in a quick place holds no slot, whatever the order is now (M16.11).
             panel = machines.snapshot(found, active, now, self.local_name,
                                       quick_lane.places(conn), line_rules.read(conn).place(),
-                                      light_state.places(conn), light_state.choices(conn)["nodes"])
+                                      # a job that left the light place keeps it shut, in a slot
+                                      dict.fromkeys(light_state.leavers(conn), {})
+                                      | light_state.places(conn), light_state.choices(conn)["nodes"])
             panel["notices"] = notices.notices(get_version(), found, clients.recent(conn, now), now,
                                                far_nodes.allowed(conn))
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)

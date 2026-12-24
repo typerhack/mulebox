@@ -45,7 +45,8 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
     whatever the order of the line is now, as the coordinator counts it. `place_on`: the place
     is in force; `quick_place` then says `free` for a node that could start a job in it (one
     whose free memory can be told, sizes.memory_known), `busy` while a job runs there. `light` and `light_on`: the same for the
-    light place, node -> its record, and the nodes whose place the owner turned on."""
+    light place, node -> its record (empty while a job that left the place, and holds a slot,
+    keeps it shut), and the nodes whose place the owner turned on."""
     beside = (places or {}).get(worker["worker"])
     in_light = ((light or {}).get(worker["worker"]) or {}).get("job_id")
     in_slots = [job for job in jobs if job["job_id"] not in (beside, in_light)]
@@ -67,7 +68,7 @@ def machine(worker: dict[str, Any], jobs: list[dict[str, Any]], now: float,
             "quick_place": (None if not online else "busy" if beside
                             else "free" if place_on and sizes.memory_known(worker) else None),
             # the place for one light job (M16.18), null while off or offline
-            "light_place": (None if not online else "busy" if in_light
+            "light_place": (None if not online else "busy" if worker["worker"] in (light or {})
                             else "free" if worker["worker"] in light_on else None),
             "host": host is not None and worker["worker"] == host, "version": worker.get("version"),
             # node settings (coordinator/node_settings.py): null priority before a worker reports

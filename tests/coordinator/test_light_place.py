@@ -2,9 +2,10 @@
 
 import json
 
-from mulebox.coordinator import (api, beside, light_place, light_runs, light_state, queue, sizes,
-                                 workers)
+from mulebox.coordinator import (api, beside, light_place, light_runs, light_state, light_words,
+                                 queue, sizes, workers)
 from mulebox.coordinator import store as st
+from mulebox.dashboard.data import DashboardData
 
 from .helpers import queued, request
 from .test_quick_lane import GB, T, load
@@ -175,6 +176,12 @@ def test_a_run_that_turns_heavy_goes_on_and_counts_as_a_slot(store, staging):
     assert claim(store, T + 91, 1, light=False) is None
     again = queued(store, staging, now=T + 91, job="scan", branch="other")
     assert claim(store, T + 92, 1) is None  # the place stays its own until it ends
+    with store.read() as conn:
+        rows = [dict(conn.execute("SELECT * FROM jobs WHERE job_id = ?", (again,)).fetchone())]
+        rows[0]["argv"] = json.loads(rows[0]["argv"])
+        assert light_words.for_rows(conn, rows)[again]["after"] == [light["job_id"]]
+    row = DashboardData(store, staging).machines(T + 92)["machines"][0]
+    assert row["light_place"] == "busy" and row["free_slots"] == 0
     with store.write() as conn:
         conn.execute("UPDATE jobs SET state = 'finished' WHERE job_id = ?", (light["job_id"],))
     assert claim(store, T + 93, 0)["job_id"] == again

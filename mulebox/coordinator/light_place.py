@@ -43,7 +43,7 @@ def can(have: set[str] | frozenset[str]) -> bool:
 def left_on(conn: sqlite3.Connection, worker: str) -> bool:
     """Whether a run that left `worker`'s light place still runs there: the place stays its own
     until it ends, and with the slots full the node is one over them."""
-    return any(entry["worker"] == worker for entry in light_state.left(conn).values())
+    return worker in light_state.leavers(conn)
 
 
 def named(conn: sqlite3.Connection) -> set[light_state.Name]:
