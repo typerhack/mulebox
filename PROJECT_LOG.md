@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.181.3 - 2026-12-24 - patch
+- Roadmap: plain `docker run` seen fully measured on a real GitHub run (M16.21 done)
+
 ## 1.181.2 - 2026-12-24 - patch
 - A plain `docker run` of an image Compose built counts for its job: the project label it inherits no longer passes it off as a stack counted elsewhere (M16.21)
 - GitHub runs are looked at every half second for Docker work, like other jobs: at a second a `docker run -d` could be missed, and its figures said to be whole

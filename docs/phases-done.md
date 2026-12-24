@@ -1090,6 +1090,20 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Seen 2026-12-24 (1.180.1): builds Compose starts had been left out until then, as it names
       Docker's default context to its build helper; a real project's check with such a build then
       read as fully measured, 3.0 cores on average. Done 2026-12-24.
+- [x] M16.21 Plain `docker run` measured (the owner's yes, 2026-12-24): the last thing that kept a
+      real CI job from being judged. Built 2026-12-24 (1.180.0), with tests (design.md, Job usage,
+      Runs). Done when: on the real node a detached container of known work reads as that much,
+      and a real GitHub run with a `docker run` reads as fully measured.
+      Seen 2026-12-24 (1.180.1) on the real node: a job whose first command was a detached container
+      of about 40 CPU seconds, then a Compose build of about 10, read as 50.7 and fully measured (on
+      1.180.0 neither was: fixed 1.180.1). Two real GitHub runs the same day on 1.180.1 still read as not
+      fully measured: an image Compose built hands its project label to a plain `docker run`, taken for
+      a stack counted elsewhere, and a `docker run -d` could come and go between two looks a second
+      apart; both fixed 1.181.2. Done
+      2026-12-24 (1.181.2): a real GitHub run that started its database with `docker run -d` read as
+      fully measured, the container taken for the run's own within a second. It was a short run (31 s,
+      its tests skipped as already passed on the node); why a 17-minute run of the same workflow
+      read otherwise on 1.180.1 was not found.
 
 ## M18: Jobs that respect the agent's time
 From the user on 2026-11-06. Comes first: mulebox must beat an agent running directly on the machine.
