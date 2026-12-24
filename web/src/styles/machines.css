@@ -1,0 +1,18 @@
+/* The Machines box of the top row (M33.17, docs/design-system/m33/machines-box.html, option A). */
+@layer components {
+  /* Its size says nothing to the row: CPU, Memory and Disk give the row its height and the box
+     fills it, its list scrolling inside, however many machines there are. */
+  .machines-box { @variant md { contain: size; } }
+  .machines-box > :last-child { min-height: 0; }
+  .machines-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent; }
+  /* Alone in its row on a phone, the box grows with its machines up to about the height it has
+     beside the others on a wide page. */
+  .machines-box { @variant max-md { max-height: calc(var(--space-7) * 12.5); } }
+
+  /* What a machine offers opens beside the box and covers no machine; under it where there is no
+     room beside. */
+  .pop.offers-pop { top: 0; right: calc(100% + var(--space-2)); width: var(--spacing-pop-wide);
+    max-height: min(var(--spacing-pop-tall), 100vh - var(--spacing-head) - var(--space-4));
+    @variant max-lg { top: calc(100% + var(--space-1)); right: 0; left: 0; width: auto; } }
+}

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.181.0 - 2026-12-24 - minor
+- The dashboard's Machines box keeps its size however many machines there are (M33.17): full rows for one and two, three short lines each from three on, with every reading and button kept, scrolling inside the box
+- What a machine offers is said under plain headings in place of a wall of labels; the labels as typed open in a panel, with a button to copy them
+- The README's and docs' pictures of the top row retaken
+
 ## 1.180.3 - 2026-12-24 - patch
 - Mockups for a Machines box that keeps its size with several nodes (M33.17): three options, Fable's pick marked
 

@@ -70,12 +70,20 @@ machine names were the others, the strip rejected):
 - Machines are named by their worker name (`node.toml`), the same for everyone; the dashboard's
   own machine carries a house mark and "Dashboard host".
 - CPU, Memory and Disk show the host by default. Clicking a machine in the Machines box shows that
-  machine in all three, its name in each panel's header and an accent line on its row; "Back to
+  machine in all three, its name in each panel's header and a ring around its row; "Back to
   host" in the CPU header returns. An offline machine keeps the panels' shape and says when it
   was last seen.
-- The top row never changes size with the number of machines or the pick. With two machines the
-  Machines box is as before; with more, one line per machine scrolling inside the box, and a link
-  to the Machines page at its foot.
+- The top row never changes size with the number of machines or the pick (M33.17, the owner's pick
+  2026-12-24, option A of [design-system/m33/machines-box.html](design-system/m33/machines-box.html)):
+  CPU, Memory and Disk give it its height, the Machines box fills it and its list scrolls inside
+  (`web/src/styles/machines.css`); alone in its row on a phone it grows to 500px, then scrolls. One
+  or two machines have a full row each; from three on each has three short lines, with every reading
+  and button kept: name and marks, CPU and memory side by side, slots and network. Past five, "All
+  12 machines" at the foot leads to the Machines page.
+- What a machine offers is said under plain headings (Runs, Package caches, Toolchains, Keeping jobs
+  apart, mulebox's own; a label the page does not know, under Also; `web/src/lib/offers.ts`): in words
+  for one machine alone, one line to press for two, a `tags` button in a short row. Each opens a
+  panel beside the box, under it on a narrow page, with the labels as typed in `.mulebox.yml`.
 - The Jobs box gives a lane only to a machine that runs or waits for something; the rest are one
   line ("Nothing running on 14 machines").
 - A lane that has both running and waiting jobs is two halves: the running cards on the left

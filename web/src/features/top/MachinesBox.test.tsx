@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { MachinesPanel } from "../../lib/types";
@@ -36,5 +36,37 @@ describe("which machine the panels show", () => {
   it("marks nothing with one machine alone", () => {
     draw(panel([host]), shown());
     expect(pressed("build-1")).toBe("false");
+  });
+});
+
+describe("what a machine offers", () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) =>
+    machine({ name: `build-${i + 1}`, capabilities: ["linux", "docker", "cache-npm"], cpu_pct: 40, mem_pct: 20 }));
+
+  it("is said in words for one machine alone, with no wall of labels", () => {
+    draw(panel(many(1)), shown());
+    expect(screen.getByText("Package caches")).toBeTruthy();
+    expect(screen.queryByText("cache-npm")).toBeNull();
+  });
+
+  it("opens beside the box from a machine's row, one at a time, and closes with the focus back", () => {
+    draw(panel(many(2)), shown());
+    const first = screen.getAllByRole("button", { name: /^Offers Linux, Docker and 1 more/ })[0];
+    fireEvent.click(first);
+    const open = screen.getByRole("dialog", { name: "What build-1 offers" });
+    expect(within(open).getByText("cache-npm")).toBeTruthy();
+    fireEvent.keyDown(open, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("is a button in the short rows, which keep every reading; the way to the page only past five", () => {
+    draw(panel(many(5)), shown());
+    expect(screen.getAllByRole("button", { name: /^What build-\d offers$/ })).toHaveLength(5);
+    expect(screen.getAllByRole("meter")).toHaveLength(10);
+    expect(screen.queryByText("All 5 machines")).toBeNull();
+    cleanup();
+    draw(panel(many(6)), shown());
+    expect(screen.getByText("All 6 machines")).toBeTruthy();
   });
 });

@@ -11,7 +11,11 @@ const COUNT = Number(process.env.MULEBOX_MOCK_MACHINES ?? 2);
 // MULEBOX_MOCK_VERSION answers as another version, as after an upgrade (dev/upgrade.ts).
 export const VERSION = process.env.MULEBOX_MOCK_VERSION ?? readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
 export const CLEAN = Boolean(process.env.MULEBOX_MOCK_CLEAN);
-const OFFERS = [["linux", "docker", "node 22", "python 3.12"], ["linux", "docker", "playwright"], ["macos", "docker", "node 22"]];
+// As a real Linux node reports them, and a Mac's.
+const LINUX = ["cache-cocoapods", "cache-composer", "cache-npm", "cache-pip", "cache-pnpm", "cache-spm", "compose-v1", "docker",
+  "fresh-v1", "isolated", "job-slices", "linux", "playwright", "project-retire", "toolchain-bun", "toolchain-go",
+  "toolchain-python", "toolchain-uv", "unisolated", "upgrade-release-v1", "walled", "walled-build", "walled-compose"];
+const OFFERS = [LINUX, LINUX, ["macos", "xcode", "simulator", "docker", "node 22", "cache-npm", "cache-cocoapods", "cache-spm"]];
 
 export interface MockJob { [key: string]: unknown; job_id: string; state: string; kind: string; position?: number | null }
 

@@ -783,7 +783,10 @@ work); M33.4 also asks Astra.
       phone too.
       Mockups 2026-12-24 (1.180.3): design-system/m33/machines-box.html, options A to C, Fable's pick
       A (full rows for one and two nodes with the labels behind a click, three short lines a node
-      from three on). Open: the owner's pick, then the build.
+      from three on). Picked 2026-12-24 (the owner): A, with one machine's
+      labels as five plain headings. Built 2026-12-24 (1.181.0), with tests; seen in Edge against the
+      dev server: the row 494 px with 1, 2, 5 and 12 machines, also at 900 and 1150 px wide, dark and
+      light, and on a phone at 390 px. Open: the done-when (two real nodes on the deployed dashboard).
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
