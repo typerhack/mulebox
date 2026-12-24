@@ -4776,7 +4776,9 @@ allowed or refused and why, and the outcome; never the content. Two files in the
 `requests.jsonl` (every session and request from away). The gateway's `audit` request (1.155)
 reads the end of both (4 MiB each), merged newest first, each line tagged with its log, 100 to
 500 at a time with `before` for earlier ones; the dashboard's Remote access page shows them in its
-Audit log tab (M27.10).
+Audit log tab (M27.10). Every
+message, stream and event the gateway can write has plain words there
+(web/src/lib/remoteAudit.ts); a test reads the gateway's sources and fails when one has none.
 
 ### Numbers (node settings, the owner can change them)
 

@@ -67,8 +67,10 @@ export function runBody(names: string[], row: MockJob) {
   const ran = !started ? null : finished ? (row.duration_s as number | undefined) ?? 200 : now() - started;
   const samples = ran === null ? 0 : Math.floor(ran / 10);
   const step = (row.doing as { step?: string } | undefined)?.step ?? "Build site";
+  // The `skipped` scene has the longest name real workflows give: an action pinned to a commit.
+  const pinned = process.env.MULEBOX_MOCK_SCENE === "skipped" ? `Run actions/checkout@${"9c41e07a5d".repeat(4)}` : "Install dependencies";
   const full = { peak_cores: ci ? 5.9 : 6.1, peak_cores_stage: ci ? step : "command", peak_memory: (ci ? 7.4 : 3.5) * GB,
-                 peak_memory_stage: ci ? "Install dependencies" : "setup", cpu_s: (ci ? 3.1 : 3.5) * (ran ?? 0), samples };
+                 peak_memory_stage: ci ? pinned : "setup", cpu_s: (ci ? 3.1 : 3.5) * (ran ?? 0), samples };
   const usage = ran === null || (finished && ci) ? {}
     : finished && row.outcome === "failed" ? { peak_cores: null, peak_cores_stage: null, peak_memory: 0.212 * GB, peak_memory_stage: "command", cpu_s: 4, samples: 1 }
       : full;

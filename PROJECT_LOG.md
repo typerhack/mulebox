@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.184.6 - 2026-12-24 - patch
+- Remote access page: every line of the audit log in plain words, with room for who did it; a test fails when the gateway gains an event without words
+- A CI job's Time panel keeps long step names inside its box
+
 ## 1.184.5 - 2026-12-24 - patch
 - Remote access: a session stays alive only by what the other side sends, never by what was written to the relay's buffers (M27.7)
 - A revoke or away mode off stops a running request at once, also while a write waits, and nothing new starts for a device already revoked

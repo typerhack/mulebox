@@ -22,7 +22,7 @@ function Row({ entry, now }: { entry: AuditEntry; now: number }) {
   return (
     <li className="rl-row rl-audit">
       <time className="num font-mono text-ink-2" dateTime={new Date(entry.at * 1000).toISOString()}>{auditTime(entry.at, now)}</time>
-      <b className="truncate font-semibold" title={words.who}>{words.who}</b>
+      <b className="min-w-0 font-semibold wrap-anywhere">{words.who}</b>
       <span className="min-w-0 wrap-anywhere"><WithCode text={words.what} codeClassName="font-mono text-ink-1" /></span>
       <span className="flex items-start gap-2">
         <Icon aria-hidden className={cx("status-icon mt-hair size-icon-s flex-none", words.verdict === "refused" ? "text-danger" : "text-ink-2")} />

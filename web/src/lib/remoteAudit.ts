@@ -2,7 +2,8 @@
 // (`GET /api/remote/audit`, newest first; crates/mulebox-gateway/src/audit_read.rs) said as one
 // sentence each: who, what, and allowed or refused with the error code. The pairing log holds
 // pairings, revocations, codes, away mode and limits; the requests log every session and request
-// from away. Neither holds a key, a code or a payload. `backticks` mark what is set in mono.
+// from away. Neither holds a key, a code or a payload. Everything the gateway can write has words
+// here (remoteAudit.words.test.ts reads its sources). `backticks` mark what is set in mono.
 
 import { dayTime } from "./format";
 import { GB } from "./remoteLimits";
@@ -18,7 +19,7 @@ export interface AuditPage { entries: AuditEntry[]; more: boolean }
 export type Verdict = "allowed" | "refused" | "noted";
 export interface AuditWords { who: string; what: string; verdict: Verdict; says: string }
 
-const WRONG_CODE = new Set(["code_wrong", "locked_out", "code_while_locked"]);
+const WRONG_CODE = new Set(["code_wrong", "locked_out", "code_while_locked", "two_factor_key_wrong"]);
 
 // Whether a line is a refusal: a request refused or broken, a session refused, a wrong code.
 export const isRefused = (entry: AuditEntry) =>
@@ -68,8 +69,13 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "project_added": return `Added ${listOf(e.detail, "added from away:")} to the projects of ${device}`;
     case "compose_set": return `Set the compose projects of ${device}: ${listOf(e.detail, "compose from away:")}`;
     case "root_made": return "Made the gateway's root certificate";
+    case "node_cert_renewed": return `Renewed the certificate of ${device}`;
+    case "nodes_on": return "Let in nodes in other places";
+    case "nodes_off": return "Stopped letting in nodes in other places";
     case "gateway_cert_renewed": return "Renewed the gateway's certificate";
     case "two_factor_set": return "Set up codes from the authenticator app";
+    case "two_factor_offered": return "Made a one-time key for setting up codes on the dashboard";
+    case "two_factor_key_wrong": return "Gave a wrong one-time key";
     case "two_factor_reset": return "Reset codes from the authenticator app";
     case "code_wrong": return "Gave a wrong code";
     case "locked_out": return "Gave one wrong code too many: codes are locked for a while";
@@ -80,20 +86,25 @@ function pairingWhat(e: AuditEntry, now: number): string {
 }
 
 // A request from away in words: an `rpc` stream by the message it carried, any other stream by
-// what it moves (crates/mulebox-gateway/src/allow.rs, MESSAGES and OPS). One the page does not
-// know is named as the gateway logged it.
+// what it moves (crates/mulebox-gateway/src/allow.rs: a dev machine's and a node's). One not on
+// those lists was refused, or is from a newer gateway: it is named as the gateway logged it.
 const MESSAGE_WORDS: Record<string, string> = {
   submit: "Sent a job", status: "Read a job's status", watch: "Followed a log", logs: "Read a job's log",
   cancel: "Cancelled a job", job_ok: "Said a long job is fine", take: "Fetched a file a run brought back",
   group: "Read a group of jobs", heartbeat: "Checked in on a job", queue: "Read the queue", history: "Read the history",
   projects: "Read the projects", machines: "Read the machines", asks: "Read the settings history",
   upgrade: "Asked for or followed an upgrade of a node",
+  // A node in another place, about its own jobs.
+  claim: "Asked for a job to run", job_update: "Said how a job is going", log_chunk: "Sent part of a job's log",
+  steps: "Sent a job's steps", result: "Sent a job's result", taken: "Sent a file a run brings back",
+  order_done: "Said a project's cleanup is done", retire: "Read which projects are retired",
 };
 const OP_WORDS: Record<string, string> = {
   "rpc-upload": "Uploaded a snapshot", "rpc-upload-plan": "Compared files before an upload",
   "rpc-upload-delta": "Uploaded the changes since a snapshot", "rpc-upload-resume": "Uploaded part of a snapshot",
   "rpc-upload-delta-resume": "Uploaded part of the changes", "rpc-download-files": "Fetched a job's files",
   "rpc-download-resume": "Fetched part of a job's files",
+  "rpc-download": "Fetched a job to run", "rpc-upload-files": "Sent the files a job kept", renew: "Renewed its certificate",
 };
 function requestDid(e: AuditEntry): string {
   if (e.message) return MESSAGE_WORDS[e.message] ?? `Sent ${mono(e.message)}`;
@@ -114,6 +125,7 @@ function verdictOf(e: AuditEntry): { verdict: Verdict; says: string } {
   const code = mono(e.error);
   if (e.event === "session_end") return { verdict: "noted", says: e.error ? `Ended: ${e.error}` : "Ended" };
   if (e.event === "locked_out" || e.event === "code_while_locked") return { verdict: "refused", says: `Refused (${mono("remote.code_locked")})` };
+  if (e.event === "two_factor_key_wrong") return { verdict: "refused", says: `Refused (${mono("remote.setup_key_wrong")})` };
   if (e.event === "code_wrong") return { verdict: "refused", says: `Refused (${mono("remote.code_wrong")})` };
   if (e.event === "session_refused") return { verdict: "refused", says: code ? `Refused (${code})` : "Refused" };
   if (e.outcome === "refused") return { verdict: "refused", says: code ? `Refused (${code})` : "Refused" };

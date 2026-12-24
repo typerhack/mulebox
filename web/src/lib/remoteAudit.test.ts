@@ -38,6 +38,7 @@ describe("the audit log's sentences", () => {
     expect(auditWords(line({ event: "compose_set", log: "pairing", device: "d", detail: "compose from away: a, b" }), NOW).what)
       .toBe("Set the compose projects of `d`: `a`, `b`");
     expect(auditWords(line({ event: "code_wrong", log: "pairing", by: "x" }), NOW)).toMatchObject({ verdict: "refused", says: "Refused (`remote.code_wrong`)" });
+    expect(auditWords(line({ event: "two_factor_key_wrong", log: "pairing", by: "x" }), NOW)).toMatchObject({ verdict: "refused", says: "Refused (`remote.setup_key_wrong`)" });
     expect(auditWords(line({ event: "something_new", log: "pairing" }), NOW)).toMatchObject({ who: "the gateway", what: "something new" });
   });
 

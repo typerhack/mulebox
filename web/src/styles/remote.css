@@ -10,7 +10,7 @@
   .rl-dev { grid-template-columns: minmax(var(--spacing-col-s), 1fr) minmax(0, 2fr) auto auto auto; }
   .rl-dev.gone { grid-template-columns: minmax(var(--spacing-col-s), 1fr) minmax(0, 3fr); color: var(--text-2); }
   .rl-change { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
-  .rl-audit { grid-template-columns: var(--spacing-col-s) var(--spacing-col-s) minmax(0, 2.4fr) minmax(0, 1.6fr);
+  .rl-audit { grid-template-columns: var(--spacing-col-s) minmax(0, 1.3fr) minmax(0, 2.4fr) minmax(0, 1.6fr);
     align-items: start; font-size: var(--text-sm); }
 
   /* A device's projects: the name, then the compose switch and the X. */
