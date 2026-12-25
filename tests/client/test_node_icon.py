@@ -10,14 +10,13 @@ from mulebox.client import node_icon, setup_rust, tray_desktop, tray_linux
 
 @pytest.fixture
 def node(monkeypatch):
-    ran, state = [], {"found": "new", "had": False}
+    ran, state = [], {"found": "new"}
 
     def on_node(target, script):
         ran.append(script)
         return state["found"] if script == node_icon._LOOK else ""
 
     monkeypatch.setattr(setup_rust, "on_node", on_node)
-    monkeypatch.setattr(setup_rust, "node_has", lambda *a: state["had"])
     monkeypatch.setattr(setup_rust, "for_node", lambda *a, **k: ["mulebox-tray"])
     return ran, state
 
@@ -35,11 +34,10 @@ def test_no_desktop_or_an_icon_its_owner_removed_is_left_alone(node, found):
     assert node_icon.bring("build-1", pytest.fail, "9.9.9") == [] and len(node[0]) == 1
 
 
-@pytest.mark.parametrize("had", [True, False])
-def test_one_there_comes_along_and_runs_the_new_program(node, had):
-    node[1].update(found="installed", had=had)
+def test_one_there_comes_along_and_runs_the_new_program(node):
+    node[1].update(found="installed")
     node_icon.bring("build-1", pytest.fail, "9.9.9")
-    assert "tray refresh" in node[0][-1] and ("try-restart" in node[0][-1]) is not had
+    assert "tray refresh && systemctl --user try-restart" in node[0][-1]
 
 
 def test_what_the_node_is_asked_is_read_by_a_real_shell(tmp_path):

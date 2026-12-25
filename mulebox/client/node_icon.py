@@ -21,7 +21,6 @@ def bring(target: str, say: Say, version: str, **ways) -> list[str]:
     found = setup_rust.on_node(target, _LOOK)
     if found not in (INSTALLED, WANTED):
         return []
-    had = setup_rust.node_has(target, PROGRAM, version)
     done = setup_rust.for_node(target, say, version, (PROGRAM,), **ways)
     if not done:
         return []
@@ -32,7 +31,7 @@ def bring(target: str, say: Say, version: str, **ways) -> list[str]:
             f"away: \"Hide the icon\" in its menu, or `mulebox tray uninstall` on {target} "
             "(docs/desktop-bar-linux.md)")
         return done
-    # `refresh` sees the new program in place and may leave the old one running.
-    again = "" if had else f" && systemctl --user try-restart {PROGRAM}.service"
-    setup_rust.on_node(target, f"{mulebox} tray refresh{again}")
+    # `refresh` sees the new program in place and may leave the old one running, also where the owner
+    # had put the new one there before this setup.
+    setup_rust.on_node(target, f"{mulebox} tray refresh && systemctl --user try-restart {PROGRAM}.service")
     return done

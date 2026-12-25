@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.193.1 - 2026-12-25 - patch
+- `mulebox setup` always restarts a node's icon, so the new version runs also where its program was already in place
+
 ## 1.193.0 - 2026-12-25 - minor
 - The icon's menu is short: what needs you, the running jobs with the time left or the job's own count, how many wait, and Open the dashboard, Cancel a job and More; its rows keep their place while it is open, so a click never reaches another job (M31.8)
 - The icon is the logo picked in Settings, faint when idle, solid when jobs run; a small number of the running jobs can stand beside it, off until switched on in Settings or with `mulebox tray count on`
