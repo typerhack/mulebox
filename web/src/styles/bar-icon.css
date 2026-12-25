@@ -1,0 +1,36 @@
+/* The Bar icon category of Settings (docs/design-system/m31/settings-icon.html, option A): a row a
+   machine, in the lists and boxes of password.css. */
+
+@layer components {
+  .pw-acts > li.bi-row { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-3); }
+  .bi-row > svg, .bi-agent > svg { margin-top: var(--spacing-hair); }
+  .bi-main { display: grid; gap: var(--space-2); min-width: 0; }
+  .bi-state { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+  .bi-state.on { color: var(--text-1); font-weight: var(--font-weight-medium); }
+  .bi-state > svg { flex: none; margin-top: var(--spacing-hair); }
+  .bi-need { display: grid; gap: var(--space-1); min-width: 0; }
+  .bi-need > .pw-command { max-width: calc(var(--spacing-col-l) + var(--space-7)); }
+  .bi-ctl { display: grid; gap: var(--space-2); min-width: calc(var(--space-7) * 4); }
+  .bi-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
+  .bi-agent { display: flex; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); }
+  .bi-agent > svg { flex: none; }
+  .bi-agent > .bi-need { gap: var(--space-2); flex: 1; }
+  .bi-agent > .bi-need > .pw-command { max-width: calc(var(--spacing-col-l) + var(--space-7) * 2); }
+  .pw-command > q { flex: 1; min-width: 0; font-size: var(--text-sm); }
+
+  .bi-more > summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--spacing-ctl-s); font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium); text-decoration: underline; cursor: pointer; list-style: none; }
+  .bi-more > summary::-webkit-details-marker { display: none; }
+  .bi-more[open] > summary > svg { transform: rotate(90deg); }
+  .bi-more > .bi-need { margin-top: var(--space-2); }
+
+  @variant max-md {
+    .pw-acts > li.bi-row { grid-template-columns: auto minmax(0, 1fr); }
+    .bi-ctl { grid-column: 2; min-width: 0; }
+    .bi-need > .pw-command, .bi-agent > .bi-need > .pw-command { max-width: none; }
+  }
+  @variant touch {
+    .bi-more > summary { min-height: var(--spacing-ctl-touch); }
+    .bi-row .pw-command, .bi-agent .pw-command { min-height: var(--spacing-ctl-touch); }
+  }
+}

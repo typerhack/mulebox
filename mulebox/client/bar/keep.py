@@ -11,6 +11,7 @@
   hears, so of two that write at once the loser's entry comes back with the next facts.
 
 - `told.json`: what a notification was shown for (notices.py).
+- `answer.json`: how the last job cancelled from the bar went (cancel.py), said for a moment.
 
 Everything is per coordinator. A file that cannot be read or written is as if it were not there.
 """
@@ -69,20 +70,21 @@ class Keep:
             return None
         return found if isinstance(found, dict) and found.get("target") == self.target else None
 
-    def _write(self, name: str, body: dict[str, Any]) -> None:
+    def _write(self, name: str, body: dict[str, Any]) -> bool:
         text = json.dumps({**body, "target": self.target}) + "\n"
         for _ in range(3):  # another bar writing the same file at the same moment
             try:
                 self.where.mkdir(mode=0o700, parents=True, exist_ok=True)
                 private_file.write(self.where / name, text)
-                return
+                return True
             except OSError:
                 continue
+        return False
 
     def stamp(self) -> tuple[int, ...]:
-        """Changes when another process wrote either file."""
+        """Changes when another process wrote one of these files."""
         out = []
-        for name in ("seen.json", "last.json"):
+        for name in ("seen.json", "last.json", "answer.json"):
             try:
                 out.append(os.stat(self.where / name).st_mtime_ns)
             except OSError:
@@ -141,6 +143,15 @@ class Keep:
 
     def mark_told(self, ids: list[str]) -> set[str]:
         return self._add("told.json", ids)
+
+    def answer(self) -> dict[str, Any]:
+        """`{"id", "text", "at"}`, empty when nothing was cancelled from here yet."""
+        found = self._read("answer.json") or {}
+        whole = all(isinstance(found.get(key), str) for key in ("id", "text"))
+        return found if whole and status.number(found.get("at")) is not None else {}
+
+    def write_answer(self, job_id: str, text: str, at: float) -> bool:
+        return self._write("answer.json", {"id": f"cancel-{job_id}-{int(at)}", "text": text, "at": at})
 
     def _add(self, name: str, ids: list[str]) -> set[str]:
         with self._alone():

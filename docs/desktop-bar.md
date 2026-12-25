@@ -9,8 +9,11 @@ See what the queue does without opening the dashboard. Nothing shows until you a
 | Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
 | your own script or status line | JSON | `mulebox status --bar`, below |
 
+![The icon and its menu with 2 jobs running, on a dark and a light desktop](images/bar-menu.png)
+
 All of them show the same facts, from one command. Your coding agent can install the icon too: ask it to
-"install the mulebox icon".
+"install the mulebox icon". The dashboard's Settings, Bar icon, shows where each machine's icon stands with
+the command that changes it, and switches the icon of the node that serves it.
 
 ## The command
 
@@ -24,6 +27,7 @@ mulebox status --bar --menu               # with the rows of a menu, for a tray
 mulebox status --bar --waybar --follow    # Waybar's own JSON
 mulebox status --bar --seen               # the failures last heard have been seen
 mulebox status --bar --seen <id>,<id>     # only these
+mulebox cancel <id> --bar                 # what a click in the menu runs: cancel, and say what came of it there
 mulebox status --bar --told <id>,<id>     # a tray showed the notifications of these
 ```
 
@@ -44,9 +48,51 @@ node answers or the third try fails. The command always exits 0 with an object: 
 not answer is a state here, not an error. What stays on this dev machine (the last facts, which
 failures you saw) is in `~/.mulebox/bar/`. Every key is in [the design note](design.md#mulebox-in-the-desktops-bar-m31-design-note-2026-12-24);
 one your script does not know may be ignored, and a null one is "not known", never zero.
+`logo` is the letter of the logo picked in the dashboard's Settings (`a` Ears, `b` Pack m, `c` Shoe gauge, `d`
+Pack mule, `e` Mule head), null until somebody picks one or from an older node.
+`show_count` says whether to show the number of running jobs (`counts.running`) beside the icon when more than
+one runs; null, from an older node, means no.
 
 At home a node that can streams its changes, so one shows within a second or two. An older node, and
 any node through the relay, is asked every 5 seconds while jobs run or wait and every 30 when idle.
+
+## The icon and its menu
+
+The icon is the logo picked in the dashboard's settings. Its state is in its shape:
+
+| The logo | State |
+| --- | --- |
+| faint | idle |
+| solid | running |
+| with a dot | needs you |
+| faint, struck through | unreachable |
+
+How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
+([below](#the-number-beside-the-icon)); the tooltip says it either way.
+
+A click opens a short menu: what needs you on top, then the running jobs and how far each is, how many
+wait, and what you can do.
+
+- "about 5m left" is an estimate from how long that job usually takes. "212 of 480 tests" is a count the
+  job itself reported. "40s so far" means neither is known.
+- A job is named without its project, unless two would read the same. Click it for its page.
+- "Cancel a job" lists the running jobs; the second click names the one it stops. You can cancel what
+  `mulebox cancel` lets you cancel from this machine, no more; a GitHub run is not listed, as only GitHub
+  stops it. What came of it is said on top
+  of the menu, and on Linux in a notification.
+- While the menu is open its rows stay where they are, so a click never hits another job. New jobs show when
+  you open it again.
+- "More" pauses or resumes a node, and hides the icon.
+- Opening the menu marks the failures it lists as seen. They stay in it for 5 more minutes.
+
+Away from home (through the relay) the dashboard and pausing are at home only, and you can cancel the jobs you sent.
+
+## The number beside the icon
+
+Off at first. `mulebox tray count on` shows how many jobs run beside the icon when more than one does, on
+every machine's icon, as it is one setting on the node; `off` takes it away and plain `mulebox tray count`
+says which it is. The same switch is in the dashboard's Settings, Bar icon. KDE shows the number when you
+point at the icon. It is changed at home: a device from away is refused.
 
 ## Waybar
 

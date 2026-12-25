@@ -5,9 +5,10 @@
 // clock while a saved change waits for its node. On a phone it is the window's first screen.
 
 import { Archive, ChevronDown, ChevronRight, Clock, Feather, Folder, GitBranch, Hand, HardDrive, Layers, ListOrdered, LockKeyhole, Monitor, Bot,
-         Server, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
+         PanelTop, Server, ShieldCheck, Stamp, Workflow, type LucideIcon } from "lucide-react";
 
 import { AGENTS_LABEL } from "../../lib/asksText";
+import { barIconWords } from "../../lib/barIcon";
 import { lightWords } from "../../lib/light";
 import { NODE_PART, summary } from "../../lib/mirrors";
 import { KEYS_OF, CATS, CAT_NAMES, ORDER_PARTS, hasParts, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
@@ -16,11 +17,13 @@ import { WHERE_NAME, WHERE_PART, whereWords } from "../../lib/placement";
 import { passwordWords } from "../../lib/password";
 import { twoFactorWords } from "../../lib/twoFactor";
 import { ciWords, nodeWords, nodesWords, orderWords, retiringWords, storageWords } from "../../lib/settingsWords";
-import { useLook } from "../../lib/prefs";
+import { logoOf } from "../../lib/logos";
+import { useLogo, useLook } from "../../lib/prefs";
 import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
 import { useAgentsPick } from "../../state/agentsEdit";
 import { asksStore } from "../../state/asks";
+import { useBarIcon } from "../../state/barIcon";
 import { useGate } from "../../state/gateEdits";
 import { lightNow, useLight } from "../../state/lightEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
@@ -33,7 +36,7 @@ import { retireDraftStore, useRetired } from "../../state/retired";
 import { cx } from "../../ui/cx";
 import { MirrorParts } from "../mirrors/MirrorParts";
 
-const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, light: Feather, mirrors: Layers, agents: Bot, password: LockKeyhole, twofactor: ShieldCheck, look: Monitor };
+const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, light: Feather, mirrors: Layers, agents: Bot, password: LockKeyhole, twofactor: ShieldCheck, icon: PanelTop, logo: Stamp, look: Monitor };
 const PART_ICONS: Record<OrderPart, LucideIcon> = { order: ListOrdered, rules: Hand, projects: Folder, branches: GitBranch, github: Workflow };
 const word = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -83,7 +86,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
   const agents = picked ?? asked;
   const retired = useRetired().body?.auto ?? null, retireDraft = useStore(retireDraftStore);
   const light = useLight(), mirrors = useMirrors(), placement = usePlacement();
-  const password = usePassword().body, twoFactor = useTwoFactor().body;
+  const password = usePassword().body, twoFactor = useTwoFactor().body, barIcon = useBarIcon().body, logo = useLogo();
   const many = machines.length > 1;
   const pending = (cat: "nodes" | "storage") => machines.filter((m) => pendingIn(cat, m, edits[m.name])).length;
   const single = machines[0];
@@ -98,6 +101,8 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
     agents: agents ? AGENTS_LABEL[agents] : "Reading",
     password: passwordWords(password),
     twofactor: twoFactorWords(twoFactor),
+    icon: barIconWords(barIcon),
+    logo: logoOf(logo).name,
     look: `${word(look.mode)}, ${word(look.meters)} meters`,
   };
   const dotOf = (cat: Cat) => cat === "ci" || cat === "light" || cat === "agents" || cat === "retiring" ? unsaved.has(cat) : [...unsaved].some((place) => place.startsWith(`${cat}:`));

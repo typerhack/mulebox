@@ -84,7 +84,7 @@ function Set({ body, open, ask }: { body: PasswordBody; open: Act | null; ask?: 
 
 export const PasswordSays = () => {
   const { body } = usePassword();
-  return <>One shared password for everyone who opens the dashboard {body?.url ? <>at <code className="wrap-anywhere">{body.url}</code></> : "on your network"}. Optional. {body?.lan !== false && "It has its own button and applies at once, with no restart; Save below does not touch it."}</>;
+  return <>One shared password for everyone who opens the dashboard {body?.url ? <>at <code className="wrap-anywhere">{body.url}</code></> : "on your network"}. Optional. {body?.lan !== false && "It has its own button and applies at once, with no restart."}</>;
 };
 
 export function PasswordPane() {

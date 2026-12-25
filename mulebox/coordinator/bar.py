@@ -2,7 +2,9 @@
 bar): `queue` with `bar: true`, and each line of the `queue_watch` stream (queue_watch.py).
 
 The reply's `jobs` are every unfinished job and the last finished ones of the asking dev machine.
-Each says `mine`, whether that dev machine sent it, and a running one `usual_s`. For a dev
+Each says `mine`, whether that dev machine sent it, and a running one `usual_s`, `count`, its tests
+done of how many where they are counted (progress.py), and `may_cancel`, whether the asking machine
+may cancel it (steer_rules.py). For a dev
 machine's key `mine` comes from the key (job_marks.py): the job's sender is the caller's key, or
 another key with the caller's name on its line (the same dev machine at home and away, whose two keys
 differ). Over the owner's own login no key says which machine asks, so the request's `client` is
@@ -10,7 +12,8 @@ compared with the job's.
 
 `bar` holds the rest: `workers` with the slots `busy`, the `asks` that wait for the owner, the paused
 `projects_paused`, `now`, the node's `version`, for a device from away its `projects`, and with `away: true` in the
-request `away_until`. A device from away reads all of it through remote_views.py, so what is of other
+request `away_until`, and `logo`, the letter of the one picked for this mulebox or null, and `show_count`,
+whether the icon has the number of running jobs beside it. A device from away reads all of it through remote_views.py, so what is of other
 projects is taken out, and `busy` with it, as it counts their jobs.
 """
 
@@ -23,8 +26,9 @@ from typing import Any
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (gateway_admin, job_marks, line, password_ask, pause_notes,
-                                 project_pause, queue, setting_asks, start_estimate, usual, workers)
+from mulebox.coordinator import (gateway_admin, job_marks, line, logo, password_ask, pause_notes,
+                                 progress, project_pause, queue, setting_asks, shown, start_estimate,
+                                 steer_rules, usual, workers)
 from mulebox.coordinator import store as st
 from mulebox.coordinator.principal import DEVICE_ROLE, Principal, dev_key, identity
 from mulebox.coordinator.views import job_dict
@@ -111,13 +115,16 @@ def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str
     lengths = usual.lengths(conn, active)
     senders = _senders(conn, [job["job_id"] for job, _ in listed])
     rows = [{**job_dict(job, place), **start_estimate.field_of(guesses, job),
-             **({"usual_s": lengths[job["job_id"]]} if job["job_id"] in lengths else {}),
+             **({"usual_s": lengths[job["job_id"]], "count": progress.counted(conn, job),
+                 "may_cancel": steer_rules.may_cancel(conn, caller, job)}
+                if job["job_id"] in lengths else {}),
              "mine": is_mine(caller, client, job, senders[job["job_id"]])} for job, place in listed]
     rows += [{**job_dict(job), "mine": True} for job in _my_finished(conn, caller, client)]
     paused = project_pause.paused(conn, now)
     notes = pause_notes.every(conn, "project")
     said = {"now": now, "version": get_version(), "workers": _workers(conn, now, caller),
-            "asks": _asks(conn, now, caller),
+            "asks": _asks(conn, now, caller), "logo": logo.letter(conn),
+            "show_count": shown.count(conn),
             "projects_paused": [{"project": name, "until": paused[name], "note": notes.get(name)}
                                 for name in sorted(paused)], **(away or {})}
     if caller.role == DEVICE_ROLE:
@@ -139,4 +146,4 @@ def changes(conn: sqlite3.Connection, now: float) -> tuple:
                   for n in nodes),
             tuple(sorted(project_pause.paused(conn, now))),
             tuple(ask["id"] for ask in setting_asks.waiting(conn)),
-            password_ask.waiting(conn, now) is not None)
+            password_ask.waiting(conn, now) is not None, logo.letter(conn), shown.count(conn))

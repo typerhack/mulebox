@@ -13,10 +13,13 @@ Every guard of server.py applies to all of it: these are plain GET routes of the
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from aiohttp import web
+
+from mulebox.dashboard import logo_api
 
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 APP_DIR = Path(__file__).with_name("app")
@@ -48,7 +51,8 @@ def not_built() -> web.Response:
 
 def _page(path: Path) -> Handler:
     async def page(request: web.Request) -> web.StreamResponse:
-        return web.FileResponse(path)
+        text = await asyncio.to_thread(path.read_text, encoding="utf-8")
+        return web.Response(text=await logo_api.marked(request, text), content_type="text/html")
     return page
 
 

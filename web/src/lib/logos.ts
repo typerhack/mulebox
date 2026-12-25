@@ -1,6 +1,6 @@
 // The five marks of mulebox (docs/design-system/logo/): E, Mule head, is the default since
-// 1.121.0 (the owner's pick of 2026-12-13, drawn for the website), C, Shoe gauge, before it; each
-// browser may show another (lib/prefs.ts, the Logo page). Drawn on a 32 unit
+// 1.121.0 (the owner's pick of 2026-12-13, drawn for the website), C, Shoe gauge, before it; another
+// may be picked for every browser (state/logo.ts). Drawn on a 32 unit
 // grid with classes in place of colours, so styles/components.css colours them from the tokens:
 // `ink` is the text colour, `acc` the accent, which is always the load. `{id}` is replaced by
 // an id of the page's own, so two marks with a mask can sit on one page. The tab icons are files

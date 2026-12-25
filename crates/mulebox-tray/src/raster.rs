@@ -1,21 +1,22 @@
 //! Draws the icons of assets/tray/ as pixels, for a desktop that takes no themed icon and for the
-//! small ones beside the menu's rows. Those files hold one filled path each, of M, L, Q and Z with
-//! absolute numbers (`tools/tray_icons.py`), so this reads that and nothing else of SVG.
+//! small ones beside the menu's rows. Those files hold one or two filled paths that do not overlap,
+//! each with an opacity of its own or none, of M, L, Q and Z with absolute numbers
+//! (`tools/tray_icons.py`), so this reads that and nothing else of SVG.
 
 type Point = (f32, f32);
 
 const LINES_PER_PIXEL: u8 = 8;
 const CURVE_STEPS: u8 = 8;
 
-/// The closed outlines of the file's path, in its own units, and the side of its square.
-fn outlines(svg: &str) -> Option<(Vec<Vec<Point>>, f32)> {
-    let between = |from: &str| {
-        let rest = &svg[svg.find(from)? + from.len()..];
-        rest.get(..rest.find('"')?)
-    };
-    let side = between("viewBox=\"0 0 ")?.split(' ').next()?.parse().ok()?;
+fn attribute<'a>(of: &'a str, name: &str) -> Option<&'a str> {
+    let start = format!(" {name}=\"");
+    let rest = &of[of.find(&start)? + start.len()..];
+    rest.get(..rest.find('"')?)
+}
+
+/// The closed outlines of a path, in its own units.
+fn outlines(mut rest: &str) -> Option<Vec<Vec<Point>>> {
     let mut all: Vec<Vec<Point>> = Vec::new();
-    let mut rest = between(" d=\"")?;
     while let Some(verb) = rest.chars().next() {
         rest = &rest[1..];
         let end = rest
@@ -39,7 +40,7 @@ fn outlines(svg: &str) -> Option<(Vec<Vec<Point>>, f32)> {
             _ => return None,
         }
     }
-    Some((all, side))
+    Some(all)
 }
 
 /// The point `part` of the way along a quadratic curve.
@@ -49,11 +50,29 @@ fn curve(from: Point, control: Point, to: Point, part: f32) -> Point {
     (mix(from.0, control.0, to.0), mix(from.1, control.1, to.1))
 }
 
-/// How much of each pixel the icon covers, 0 to 255, for a square of `size` pixels, row by row.
-/// None for a file that is not one of `tools/tray_icons.py`'s.
+/// How opaque the icon is at each pixel, 0 to 255, for a square of `size` pixels, row by row. None
+/// for a file that is not one of `tools/tray_icons.py`'s.
 #[must_use]
 pub fn coverage(svg: &str, size: u8) -> Option<Vec<u8>> {
-    let (outlines, units) = outlines(svg)?;
+    let units: f32 = attribute(svg, "viewBox")?
+        .rsplit(' ')
+        .next()?
+        .parse()
+        .ok()?;
+    let mut whole = vec![0.0; usize::from(size) * usize::from(size)];
+    for path in svg.split("<path").skip(1) {
+        let path = path.split('>').next()?;
+        let opacity = attribute(path, "opacity").map_or(Some(1.0), |o| o.parse().ok())?;
+        let covered = covered(&outlines(attribute(path, "d")?)?, units, size);
+        for (all, one) in whole.iter_mut().zip(covered) {
+            *all += one * opacity;
+        }
+    }
+    Some(whole.into_iter().map(to_byte).collect())
+}
+
+/// How much of each pixel the outlines cover, 0 to 1.
+fn covered(outlines: &[Vec<Point>], units: f32, size: u8) -> Vec<f32> {
     let scale = f32::from(size) / units;
     let edges: Vec<(Point, Point)> = outlines
         .iter()
@@ -79,9 +98,9 @@ pub fn coverage(svg: &str, size: u8) -> Option<Vec<u8>> {
                 }
             }
         }
-        pixels.extend(row.iter().map(|part| to_byte(*part)));
+        pixels.extend(row);
     }
-    Some(pixels)
+    pixels
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped to a byte first
@@ -104,6 +123,13 @@ mod tests {
         let ring = coverage(&icon(&format!("{square}M1 1L3 1L3 3L1 3Z")), 4).unwrap();
         assert_eq!(ring[0..4], [255; 4]);
         assert_eq!(ring[4..8], [255, 0, 0, 255]);
+    }
+
+    #[test]
+    fn a_faint_path_is_as_faint_as_it_says() {
+        let two = r#"<svg viewBox="0 0 4 4"><path opacity="0.5" d="M0 0L2 0L2 4L0 4Z"/>
+            <path class="x" d="M2 0L4 0L4 4L2 4Z"/></svg>"#;
+        assert_eq!(coverage(two, 2).unwrap(), [128, 255, 128, 255]);
     }
 
     #[test]

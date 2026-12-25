@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_LOGO, LOGOS } from "../../lib/logos";
-import { logoStore, setLogo } from "../../lib/prefs";
+import { logoStore, showLogo } from "../../lib/prefs";
+import { nodeLogoStore } from "../../state/logo";
 import { TipProvider } from "../../ui/Tip";
 import { Header } from "../header/Header";
 import { otherReads } from "../../lib/otherReads.testing";
@@ -11,10 +12,17 @@ import { LogoPicks } from "./LogoPicks";
 
 const icons = () => [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href"));
 
+let sent: string[];
 beforeEach(() => {
+  sent = [];
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+    if (url !== "/api/logo") return otherReads(url) ?? Promise.resolve(new Response("{}", { status: 404 }));
+    sent.push((JSON.parse(String(init?.body)) as { logo: string }).logo);
+    return Promise.resolve(new Response(JSON.stringify({ logo: sent[sent.length - 1], at: sent.length })));
+  }));
   document.head.innerHTML = '<link rel="icon" href="/app/icons/c.svg?v=1.57.2"><link rel="apple-touch-icon" href="/app/icons/c-180.png?v=1.57.2">';
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); setLogo(DEFAULT_LOGO); localStorage.clear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); showLogo(DEFAULT_LOGO); nodeLogoStore.set({ at: null, problem: null }); localStorage.clear(); });
 
 describe("the logos to pick from", () => {
   it("offers the five marks, Mule head the default and in use", () => {
@@ -25,16 +33,28 @@ describe("the logos to pick from", () => {
     expect(screen.getByRole("radio", { name: /Mule head/ }).closest("label")?.textContent).toContain("default");
   });
 
-  it("keeps a choice in this browser and points the tab icons at it", () => {
+  it("sends a pick to the node for every browser and points the tab icons at it", async () => {
     render(<TipProvider><LogoPicks /></TipProvider>);
     fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));
     expect(logoStore.get()).toBe("a");
-    expect(localStorage.getItem("mulebox-logo")).toBe("a");
     expect(icons()).toEqual(["/app/icons/a.svg?v=1.57.2", "/app/icons/a-180.png?v=1.57.2"]);
     expect((screen.getByRole("radio", { name: /Ears/ }) as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: /Mule head/ }));
-    expect(localStorage.getItem("mulebox-logo")).toBeNull();  // the default is not stored
-    expect(icons()).toEqual(["/app/icons/e.svg?v=1.57.2", "/app/icons/e-180.png?v=1.57.2"]);
+    await waitFor(() => expect(nodeLogoStore.get().at).toBe(1));
+    fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));  // the one the node has: nothing to send
+    expect(sent).toEqual(["a"]);
+    expect(localStorage.getItem("mulebox-logo")).toBeNull();
+  });
+
+  it("gives this browser's own logo to everyone when it is pressed, while the node has none", async () => {
+    showLogo("b");
+    render(<TipProvider><LogoPicks /></TipProvider>);
+    fireEvent.click(screen.getByRole("radio", { name: /A lowercase m/ }));
+    await waitFor(() => expect(sent).toEqual(["b"]));
+  });
+
+  it("can only be read with the controls off", () => {
+    render(<TipProvider><LogoPicks readOnly /></TipProvider>);
+    expect(screen.getAllByRole("radio").every((radio) => radio.hasAttribute("disabled"))).toBe(true);
   });
 
   it("gives every mask on the page its own id, so two Shoe gauges draw alike", () => {
@@ -46,9 +66,8 @@ describe("the logos to pick from", () => {
 });
 
 describe("the header", () => {
-  it("shows the chosen mark by the name, and picks another in Settings, This browser, over the page in view", () => {
-    vi.stubGlobal("fetch", vi.fn((url: string) => otherReads(url) ?? Promise.resolve(new Response("{}", { status: 404 }))));
-    setLogo("b");
+  it("shows the chosen mark by the name, and picks another in Settings, Logo, over the page in view", async () => {
+    showLogo("b");
     window.location.hash = "#/history";
     render(<TipProvider><Header page="history" /><SettingsHost /></TipProvider>);
     expect(screen.getByRole("link", { name: "mulebox" }).querySelector("svg.logo")).not.toBeNull();
@@ -56,12 +75,13 @@ describe("the header", () => {
     fireEvent.click(gear);
     expect(window.location.hash).toBe("#/history");
     const dialog = screen.getByRole("dialog", { name: "Settings" });
-    fireEvent.click(within(dialog).getByRole("button", { name: /^This browser/ }));
-    expect(dialog.textContent).toContain("Pack m in use.");
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Logo/ }));
+    expect(within(dialog).getByRole("button", { name: /^Logo/ }).textContent).toContain("Pack m");
     fireEvent.click(screen.getByRole("radio", { name: /Ears/ }));
     expect(logoStore.get()).toBe("a");
     expect(dialog.isConnected).toBe(true);  // a pick applies at once and keeps the window open
-    expect(within(dialog).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);  // nothing waits for Save
+    expect(within(dialog).queryByRole("button", { name: "Save" })).toBeNull();  // nothing waits for Save
+    expect(await within(dialog).findByText("Saved for every browser.")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(gear);

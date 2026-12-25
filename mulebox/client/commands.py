@@ -110,6 +110,8 @@ def register(sub: argparse._SubParsersAction) -> None:
 
     cancel = sub.add_parser("cancel", help="cancel a job")
     cancel.add_argument("job_id")
+    cancel.add_argument("--bar", action="store_true", help="asked by a click in the desktop's bar: "
+                        "its menu says how it went")
     json_end.add(cancel)
     cancel.set_defaults(func=guarded(_cancel, notices=True, job=True))
 
@@ -281,6 +283,9 @@ def _projects(args: argparse.Namespace) -> int:
 
 
 def _cancel(args: argparse.Namespace) -> int:
+    if args.bar:
+        from mulebox.client.bar import cancel  # a bar's modules load only for a bar
+        return cancel.run(args.job_id, sys.stderr)
     from mulebox.client import shard_commands  # shard_commands -> submit -> commands
 
     if shard_commands.is_group(args.job_id):

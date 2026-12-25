@@ -34,7 +34,8 @@ def write(repo: Path, files: dict[str, str]) -> None:
         path.write_text(text)
 
 
-DEV_MACHINE = {"client": "alice-laptop", "version": "1.0.0", "skill": "current", "install": "uv"}
+DEV_MACHINE = {"client": "alice-laptop", "version": "1.0.0", "skill": "current", "install": "uv",
+               "icon": {"os": "linux", "state": "on", "notify": False}}
 
 
 @pytest.fixture(autouse=True)
@@ -44,6 +45,15 @@ def dev_machine_said(monkeypatch):
     from mulebox.client import dev_machine
     monkeypatch.setattr(dev_machine, "said", lambda: dict(DEV_MACHINE))
     return DEV_MACHINE
+
+
+@pytest.fixture(autouse=True)
+def tray_tells_nobody(monkeypatch):
+    """`mulebox tray` tells the node of a change (client/tray_told.py): never this host's own."""
+    from mulebox.client import tray_told
+    told = []
+    monkeypatch.setattr(tray_told, "tell", lambda: told.append(True))
+    return told
 
 
 PROJECT_YML = "project: example-app\njobs:\n  check: echo ok\n  test: exit 3\n"

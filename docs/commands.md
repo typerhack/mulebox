@@ -83,6 +83,7 @@ command prints. The ones you and your agents use:
 | `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |
 | `mulebox service status`, `restart`, `stop`, `install`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox tray install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |
+| `mulebox tray count [on\|off] [--json]` | whether every machine's icon shows how many jobs run when more than one does; one setting on the node, off at first |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |

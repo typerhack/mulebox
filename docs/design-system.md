@@ -259,9 +259,15 @@ One radius per level, stepped by size:
 - The drawings live once, in web/src/lib/logos.ts; the header draws them inline so the theme
   colours them. The tab icons are files of the same drawings, `web/public/icons/<letter>.svg`,
   light or dark by the browser's colour scheme, with a 180 px PNG each for a home screen.
-- Each viewer picks theirs in the Settings window, under This browser, over whatever page is in
-  view, kept per browser like the theme and applied at once. The sign-in page always shows the
-  default.
+- In a desktop's bar the logo is one plain shape in the desktop's own colour, whichever of the five is picked,
+  and says the queue's state in one way: idle faint (half), running solid, needs you with a dot at the upper
+  right, unreachable faint and struck through. No fill, ring or bar shows progress there: how many jobs run
+  is a number beside it, off by default (design.md, mulebox in the desktop's bar). `tools/tray_icons.py` makes them from
+  logos.ts; run it when a logo changes (a test asks for it).
+- One logo for everyone (the owner, 2026-12-25; per browser before): picked in the Settings window's
+  Logo, kept on the node, shown at once in every open browser and on the sign-in page, with no other
+  logo at the first paint (the server writes it on `<html>`, `public/theme.js` reads it). Until the first pick each
+  browser goes on with the one it had. In code: `web/src/state/logo.ts`.
 
 ## Components
 
@@ -593,7 +599,7 @@ Drawn in the specimen, in both themes:
   that node), the Storage page's cleanup line (Storage of that node). The focus goes back to the
   button that opened it. Down its left (`--spacing-col-m`, `--surface-2`) the categories, each its
   icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Docker mirrors, Agents,
-  Password, 2FA, This browser.
+  Password, 2FA, Bar icon, Logo, This browser.
   The open category unfolds its parts under it, set in a little: Order's five, and with more
   than one node a line per node under Nodes and under Storage ("2 slots", "20 GB, cleans
   up on its own"). A line holds a `--status-warning` dot while it has an unsaved edit and a
@@ -602,8 +608,11 @@ Drawn in the specimen, in both themes:
   The pane holds settings only, under its name and one sentence that ends with where a change
   lands ("Saved on build-1: applies to its next job; running jobs keep their slot", "For every
   node", "in this browser only"). One Save in the foot sends each changed category to its own
-  request; a category refused keeps its dot and says why in the foot, the others save. This
-  browser (theme, meters, the CPU box's view, the logo) applies at once. "Unsaved changes in
+  request; a category refused keeps its dot and says why in the foot, the others save. Where
+  nothing waits for Save (Password, 2FA, Bar icon, Logo, This browser: theme, meters, the CPU box's
+  view) and nothing is unsaved elsewhere, the foot has no Save button: it says that a change applies
+  at once and, after one, "Saved on build-1.", "Saved for every browser." or "Saved in this browser."
+  with a `check` (the owner, 2026-12-25: a grey Save read as "not saved"). "Unsaved changes in
   Order and build-1" says what waits; closing with unsaved changes asks first (Discard and close,
   Keep editing). One search in the head finds settings by their words across categories and
   nodes, grouped by category, each changed in place with Open beside it, and still finds
@@ -616,7 +625,13 @@ Drawn in the specimen, in both themes:
   [design-system/m35/two-factor.html](design-system/m35/two-factor.html)), no part of Save either: a
   state box (`shield`, or `shield-check` once on), then while off its two ways side by side, each
   with its command; a typed key leaves one wide box with the QR code, dark on light in both themes
-  as a camera reads it. In code: `web/src/features/twofactor/`, `styles/two-factor.css`. Under 760px the list is the first screen and a category
+  as a camera reads it. In code: `web/src/features/twofactor/`, `styles/two-factor.css`. Bar icon (the owner's pick,
+  2026-12-25, option A of [design-system/m31/settings-icon.html](design-system/m31/settings-icon.html)):
+  a state box, then a row a machine that never moves, its state an icon with words in ink, never a
+  status colour (`eye`, `eye-off`, `circle-dashed`, `circle-off`, `circle-question-mark`), under it the one
+  command that changes it, named with the machine; only the node that serves the page has switches.
+  Above the rows a box holds the one setting for every machine, the number of running jobs beside the icon.
+  In code: `web/src/features/baricon/`, `styles/bar-icon.css`. Under 760px the list is the first screen and a category
   opens over it, with Settings to go back. In code: `web/src/features/settings/`,
   `web/src/state/settings*.ts`, `styles/settings.css`.
 - Queue order, now the Order category of the Settings window (the owner's pick, 2026-12-13, option D of

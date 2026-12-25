@@ -1,5 +1,6 @@
 // What a viewer chose, kept per browser: the theme (system, light or dark), the meter style
-// (auto, gauge or rainbow; docs/design-system.md, Meter styles) and the logo (lib/logos.ts).
+// (auto, gauge or rainbow; docs/design-system.md, Meter styles). The logo is the node's, one for
+// every browser (state/logo.ts); here it is shown, from what the page carries.
 // public/theme.js applies them before the first paint; this module holds the switches and
 // follows the system as it changes.
 // `data-theme` and `data-paint` on <html> are what the stylesheet colours by.
@@ -74,7 +75,12 @@ export const useLook = () => useStore(lookStore);
 // The logo: the header's mark, and the tab and home-screen icons, whose links in index.html end
 // in the logo's letter (`icons/e.svg`, `icons/e-180.png`) and are pointed at the chosen one.
 // A link is replaced, not changed: browsers keep showing the old icon when only its href changes.
-export const logoStore = createStore<LogoKey>(read(LOGO_KEY, LOGO_KEYS, DEFAULT_LOGO));
+// The page comes with the node's logo on <html> once somebody picked one; until then a browser goes
+// on with the one it kept before 1.192, when each had its own.
+const isLogo = (key: string | undefined): key is LogoKey => (LOGO_KEYS as string[]).includes(key ?? "");
+const { nodeLogo, nodeLogoAt } = document.documentElement.dataset;
+export const carriedLogoAt = isLogo(nodeLogo) ? Number(nodeLogoAt) || 0 : null;
+export const logoStore = createStore<LogoKey>(isLogo(nodeLogo) ? nodeLogo : read(LOGO_KEY, LOGO_KEYS, DEFAULT_LOGO));
 
 export function pointIcons(key: LogoKey) {
   document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
@@ -87,10 +93,13 @@ export function pointIcons(key: LogoKey) {
   });
 }
 
-export function setLogo(key: LogoKey) {
-  write(LOGO_KEY, key, DEFAULT_LOGO);
+export function showLogo(key: LogoKey) {
   pointIcons(key);
   logoStore.set(key);
+}
+
+export function dropOwnLogo() {
+  try { localStorage.removeItem(LOGO_KEY); } catch { /* private mode */ }
 }
 
 export const useLogo = () => useStore(logoStore);

@@ -33,13 +33,19 @@ impl DbusMenu {
                 self.shared.opened();
                 true
             }
+            "closed" if id == ROOT => {
+                self.shared.closed();
+                true
+            }
             "clicked" => self.shared.clicked(id),
             _ => self.shared.now().menu.children(id).is_some(),
         }
     }
 
+    /// Not yet an opening: Ubuntu's extension asks this once as it finds the icon, with nobody there.
+    /// Each desktop sends the event `opened` when the menu does open.
     fn about_to(&self, id: i32) -> bool {
-        self.happened(id, if id == ROOT { "opened" } else { "shown" })
+        self.happened(id, "shown")
     }
 }
 

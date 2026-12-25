@@ -29,14 +29,14 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import disclaim, private_file
+from mulebox.common import disclaim, icon_state, private_file
+from mulebox.common.icon_state import FOR_GOOD, UNTIL_LOGIN
 from mulebox.services.base import MISSING, RUNNING, STOPPED, ServiceError
 from mulebox.services.launchd import LaunchdServices, logs_dir
 
 LABEL = "mulebox-tray"
-PARTS = ("icons.js", "view.js", "menu.js", "app.js")
-SCRIPT, HIDDEN = "bar.js", "hidden.json"
-UNTIL_LOGIN, FOR_GOOD = "until-login", "for-good"
+PARTS = ("logos.js", "icons.js", "view.js", "menu.js", "app.js")
+SCRIPT = "bar.js"
 SETTLE_S = 5.0
 
 
@@ -62,7 +62,7 @@ class TrayAgent(LaunchdServices):
 
     def __init__(self, home: Path | None = None, **ways: Any) -> None:
         super().__init__(home=home, **ways)
-        self.agent_dir = self.home / ".mulebox" / "tray"
+        self.agent_dir = icon_state.folder(self.home)
         self.login_file = self.home / "Library" / "LaunchAgents" / f"{LABEL}.plist"
 
     @property
@@ -80,7 +80,7 @@ class TrayAgent(LaunchdServices):
 
     @property
     def hidden_file(self) -> Path:
-        return self.agent_dir / HIDDEN
+        return icon_state.hidden_file(self.home)
 
     @property
     def installed(self) -> bool:
@@ -131,11 +131,7 @@ class TrayAgent(LaunchdServices):
             return None
 
     def hidden(self) -> dict[str, Any] | None:
-        try:
-            said = json.loads(self.hidden_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        return said if isinstance(said, dict) else None
+        return icon_state.hidden(self.home) or None
 
     def current(self) -> bool:
         """Whether the script there is this mulebox's."""

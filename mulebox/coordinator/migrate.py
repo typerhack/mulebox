@@ -117,6 +117,8 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores it.
 - 53 -> 54: `same_work_paths` and `same_work_pairs`, branches that waited with the same job
   (coordinator/same_work.py, M34.9). Only tables: an older mulebox ignores them.
+- 54 -> 55: `clients.icon` and `workers.icon` (JSON), where a machine's icon in its desktop's bar
+  stands (coordinator/bar_icons.py, M31.6); NULL until it says, and an older mulebox ignores them.
 """
 
 import sqlite3
@@ -214,6 +216,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
          "ALTER TABLE workers ADD COLUMN internet_asked REAL"),
     52: ci_steps.SKIPPED_ON,
     53: same_work_tables.TABLES,
+    54: ("ALTER TABLE clients ADD COLUMN icon TEXT", "ALTER TABLE workers ADD COLUMN icon TEXT"),
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

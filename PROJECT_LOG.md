@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.193.0 - 2026-12-25 - minor
+- The icon's menu is short: what needs you, the running jobs with the time left or the job's own count, how many wait, and Open the dashboard, Cancel a job and More; its rows keep their place while it is open, so a click never reaches another job (M31.8)
+- The icon is the logo picked in Settings, faint when idle, solid when jobs run; a small number of the running jobs can stand beside it, off until switched on in Settings or with `mulebox tray count on`
+- Settings, Bar icon: where each machine's icon stands, with the command or the words for an agent, and switches for the node's own (M31.6)
+- The logo is one for every browser and icon, kept on the node; categories with nothing to save show no Save button and say "Saved"
+- On Ubuntu a failure no longer counts as seen before the menu was opened
+- Store schema 55 (two added columns)
+
 ## 1.192.0 - 2026-12-25 - minor
 - What mulebox costs an agent goes down: the skill is 7 KB in place of 44, `mulebox contract` 7 KB in place of 33, and the rest is read by topic with `mulebox guide <topic>` when it comes up (M34.11)
 - A project whose rules say to run `mulebox contract` needs no skill loaded; the lines for its AGENTS.md are in docs/agents.md

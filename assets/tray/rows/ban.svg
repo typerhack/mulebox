@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">
-<!-- Lucide's ban, ISC licence, lucide.dev. Made by tools/tray_icons.py. -->
-<style id="current-color-scheme" type="text/css">.ColorScheme-Text{color:#8a8a8a}</style>
-<path class="ColorScheme-Text" fill="currentColor" fill-rule="evenodd" d="M1 12Q1 7.44 4.22 4.22Q7.44 1 12 1Q16.56 1 19.78 4.22Q23 7.44 23 12Q23 16.56 19.78 19.78Q16.56 23 12 23Q7.44 23 4.22 19.78Q1 16.56 1 12ZM6.38 4.96L19.04 17.62Q21 15.22 21 12Q21 8.27 18.36 5.64Q15.73 3 12 3Q8.78 3 6.38 4.96ZM3 12Q3 15.73 5.64 18.36Q8.27 21 12 21Q15.22 21 17.62 19.04L4.96 6.38Q3 8.78 3 12Z"/>
-</svg>

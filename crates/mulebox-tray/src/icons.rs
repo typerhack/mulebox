@@ -1,15 +1,16 @@
-//! The icons: the four states of the mule head (option B, docs/design-system/m31/bar.html) and the
-//! Lucide outlines beside the menu's rows, from assets/tray/ (`tools/tray_icons.py`).
+//! The icons: the four states of each of the five logos, and the few pictures beside the menu's rows,
+//! from assets/tray/ (`tools/tray_icons.py`).
 //!
-//! The head goes to the desktop by name, `mulebox-<state>-symbolic`, from a folder this program
+//! A logo goes to the desktop by name, `mulebox-<logo>-<state>-symbolic`, from a folder this program
 //! writes, so the desktop gives it its own colour. A desktop that finds no file by that name takes
-//! the pixels sent beside it, in a grey readable on a light and on a dark panel.
+//! the pixels sent beside it, in a grey readable on a light and on a dark panel. A row's picture is
+//! pixels alone, which no desktop colours, so it has the same grey on a light and a dark menu.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::feed::State;
+use crate::feed::{Logo, State};
 use crate::{png, raster};
 
 /// `GREY` of `tools/tray_icons.py`.
@@ -23,52 +24,41 @@ macro_rules! rows {
     };
 }
 
-static ROWS: &[(&str, &str)] = &rows![
-    "ban",
-    "bot",
-    "circle-check",
-    "circle-pause",
-    "circle-slash",
-    "circle-x",
-    "clock",
-    "ellipsis",
-    "external-link",
-    "eye-off",
-    "hourglass",
-    "house",
-    "laptop",
-    "layout-dashboard",
-    "log-in",
-    "pause",
-    "play",
-    "radio",
-    "rotate-cw",
-    "server",
-    "triangle-alert",
-    "unplug",
-    "wifi-off",
-];
+static ROWS: &[(&str, &str)] = &rows!["bot", "circle-x", "pause"];
+
+/// One drawing: its name, as the desktop looks it up, and its file.
+type Drawing = (&'static str, &'static str);
+
+macro_rules! drawings {
+    ($($logo:literal),*) => {
+        [$([
+            drawings!(@ $logo, "idle"),
+            drawings!(@ $logo, "running"),
+            drawings!(@ $logo, "needs-you"),
+            drawings!(@ $logo, "unreachable"),
+        ]),*]
+    };
+    (@ $logo:literal, $state:literal) => {
+        (
+            concat!("mulebox-", $logo, "-", $state, "-symbolic"),
+            include_str!(concat!(
+                "../../../assets/tray/mulebox-", $logo, "-", $state, "-symbolic.svg"
+            )),
+        )
+    };
+}
+
+/// In the order of `Logo::ALL`, each in the order of `State::ALL`.
+static DRAWINGS: [[Drawing; 4]; 5] = drawings!["a", "b", "c", "d", "e"];
+
+fn drawing(logo: Logo, state: State) -> Drawing {
+    DRAWINGS[logo as usize][state as usize]
+}
 
 /// The icon's name, as the desktop looks it up.
 #[must_use]
-pub fn name(state: State) -> &'static str {
-    match state {
-        State::Idle => "mulebox-idle-symbolic",
-        State::Running => "mulebox-running-symbolic",
-        State::NeedsYou => "mulebox-needs-you-symbolic",
-        State::Unreachable => "mulebox-unreachable-symbolic",
-    }
-}
-
-fn svg(state: State) -> &'static str {
-    match state {
-        State::Idle => include_str!("../../../assets/tray/mulebox-idle-symbolic.svg"),
-        State::Running => include_str!("../../../assets/tray/mulebox-running-symbolic.svg"),
-        State::NeedsYou => include_str!("../../../assets/tray/mulebox-needs-you-symbolic.svg"),
-        State::Unreachable => {
-            include_str!("../../../assets/tray/mulebox-unreachable-symbolic.svg")
-        }
-    }
+pub fn name(logo: Logo, state: State) -> &'static str {
+    drawing(logo, state).0
 }
 
 /// One picture as the tray's protocol wants it: width, height, and ARGB bytes.
@@ -76,12 +66,12 @@ pub type Pixmap = (i32, i32, Vec<u8>);
 
 /// The state's icon in every size a bar may ask for.
 #[must_use]
-pub fn pixmaps(state: State) -> Vec<Pixmap> {
+pub fn pixmaps(logo: Logo, state: State) -> Vec<Pixmap> {
     let [r, g, b] = GREY;
     SIZES
         .iter()
         .filter_map(|size| {
-            let alpha = raster::coverage(svg(state), *size)?;
+            let alpha = raster::coverage(drawing(logo, state).1, *size)?;
             let argb = alpha.iter().flat_map(|a| [*a, r, g, b]).collect();
             Some((i32::from(*size), i32::from(*size), argb))
         })
@@ -105,22 +95,22 @@ pub fn row(name: &str) -> Option<&'static [u8]> {
         .map(Vec::as_slice)
 }
 
-/// Writes the four drawings under `folder`: loose, where GTK looks, and in `hicolor`, where KDE
-/// does. A file that is there already as it should be is left alone.
+/// Writes the drawings under `folder`: loose, where GTK looks, and in `hicolor`, where KDE does. A
+/// file that is there already as it should be is left alone.
 ///
 /// # Errors
 /// The folder cannot be written; the pixels sent beside the name then serve.
 pub fn write(folder: &Path) -> std::io::Result<()> {
     let themed = folder.join("hicolor/scalable/status");
     std::fs::create_dir_all(&themed)?;
-    for state in State::ALL {
+    for (name, svg) in DRAWINGS.iter().flatten() {
         for place in [folder, &themed] {
-            let file = place.join(format!("{}.svg", name(state)));
-            if std::fs::read(&file).is_ok_and(|now| now == svg(state).as_bytes()) {
+            let file = place.join(format!("{name}.svg"));
+            if std::fs::read(&file).is_ok_and(|now| now == svg.as_bytes()) {
                 continue;
             }
             let new = file.with_extension("new");
-            std::fs::write(&new, svg(state))?;
+            std::fs::write(&new, svg)?;
             std::fs::rename(&new, &file)?;
         }
     }
@@ -129,16 +119,20 @@ pub fn write(folder: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{GREY, ROWS, SIZES, name, pixmaps, row, svg};
-    use crate::feed::State;
+    use super::{DRAWINGS, GREY, ROWS, SIZES, name, pixmaps, row};
+    use crate::feed::{Logo, State};
 
     #[test]
-    fn every_drawing_is_read_and_the_four_states_differ() {
+    fn every_drawing_is_read_and_no_two_are_alike() {
         for (name, _) in ROWS {
             assert!(row(name).is_some(), "{name}");
         }
         assert_eq!(row("no-such-icon"), None);
-        let drawn: Vec<_> = State::ALL.iter().map(|s| pixmaps(*s)).collect();
+        let all = Logo::ALL
+            .iter()
+            .flat_map(|l| State::ALL.iter().map(|s| pixmaps(*l, *s)));
+        let drawn: Vec<_> = all.collect();
+        assert_eq!(drawn.len(), 20);
         for (i, one) in drawn.iter().enumerate() {
             assert_eq!(one.len(), SIZES.len());
             for (w, h, argb) in one {
@@ -149,16 +143,31 @@ mod tests {
     }
 
     #[test]
+    fn idle_is_the_running_logo_made_faint() {
+        for logo in Logo::ALL {
+            let alpha = |state| {
+                let (_, _, argb) = &pixmaps(logo, state)[0];
+                argb.iter().step_by(4).map(|a| u32::from(*a)).sum::<u32>()
+            };
+            let (idle, running) = (alpha(State::Idle), alpha(State::Running));
+            assert!(
+                idle * 9 < running * 5 && idle * 11 > running * 5,
+                "{logo:?}"
+            );
+        }
+        assert_eq!(
+            name(Logo::E, State::NeedsYou),
+            "mulebox-e-needs-you-symbolic"
+        );
+        assert_eq!(name(Logo::A, State::Idle), "mulebox-a-idle-symbolic");
+    }
+
+    #[test]
     fn a_desktop_can_colour_them_and_the_grey_is_the_files() {
         let [r, g, b] = GREY;
-        for state in State::ALL {
-            let svg = svg(state);
-            assert!(name(state).ends_with("-symbolic"));
+        for (name, svg) in DRAWINGS.iter().flatten() {
             assert!(svg.contains(&format!("color:#{r:02x}{g:02x}{b:02x}")));
-            assert!(
-                !svg.contains("stroke") && !svg.contains("mask"),
-                "{state:?}"
-            );
+            assert!(!svg.contains("stroke") && !svg.contains("mask"), "{name}");
         }
     }
 
@@ -167,15 +176,12 @@ mod tests {
         let folder =
             std::env::temp_dir().join(format!("mulebox-tray-icons-{}", std::process::id()));
         super::write(&folder).unwrap();
-        let file = folder.join("mulebox-idle-symbolic.svg");
+        let file = folder.join("mulebox-e-idle-symbolic.svg");
         let made = std::fs::metadata(&file).unwrap().modified().unwrap();
         super::write(&folder).unwrap();
         assert_eq!(std::fs::metadata(&file).unwrap().modified().unwrap(), made);
-        assert!(
-            folder
-                .join("hicolor/scalable/status/mulebox-idle-symbolic.svg")
-                .is_file()
-        );
+        let themed = folder.join("hicolor/scalable/status");
+        assert!(themed.join("mulebox-c-unreachable-symbolic.svg").is_file());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

@@ -1,94 +1,188 @@
-"""The menu's rows, word for word as the picked mockup has them (M31.2)."""
+"""The menu's rows, word for word as the picked mockup has them (option B of design-system/m31/
+tray-2.html), and Waybar's words."""
 
 import json
 
 import pytest
 
 from mulebox.cli import build_parser
-from mulebox.client.bar import menu, status, text, waybar
+from mulebox.client.bar import menu, status, text, waybar, words
 from mulebox.client.bar.ask import facts_of
 from mulebox.client.bar.status import Tries
 
-from .bar_cases import (AWAY, BUSY, CHECK, FRESH, IDLE, LOST, MIN, MINE, NEEDS, NOW, PAUSE, facts,
-                        finished, node, running)
+from .bar_cases import (AWAY, BUSY, CHECK, FRESH, IDLE, LOST, MIN, MINE, NEEDS, NOW, PAUSE, TEST,
+                        facts, finished, node, running)
 
 SEEN = {"j-2"}
 SEP = "---"
-ACTIONS = ["Open the dashboard", "Open the latest failure", "Pause a node >", "Refresh",
-           "Updated 14:02", SEP, "Hide the icon >"]
+BOARD = "Open the dashboard"
+OPEN = ["dashboard", "open", "--direct"]
 
 
-def rows(found, tries=FRESH, now=NOW, seen=SEEN):
-    return menu.rows_of(status.build(found, seen, tries, "alice@build-1"), tries, now)
+def said_of(found, tries=FRESH, seen=SEEN, pending=None):
+    return status.build(found, seen, tries, "alice@build-1", pending)
 
 
-def words(found, tries=FRESH, now=NOW, seen=SEEN):
-    return [SEP if r["kind"] == "separator" else r["text"] + (" >" if r["rows"] else "")
-            for r in rows(found, tries, now, seen)]
+def rows(found, tries=FRESH, now=NOW, seen=SEEN, **more):
+    return menu.rows_of(said_of(found, tries, seen), tries, now, **more)
+
+
+def lines(found):
+    return [SEP if r["kind"] == "separator" else r["text"] + (" >" if r["rows"] else "") for r in found]
+
+
+def shown(found, tries=FRESH, now=NOW, seen=SEEN, **more):
+    return lines(rows(found, tries, now, seen, **more))
+
+
+def under(found, name):
+    return [r["text"] for r in next(r for r in found if r["text"] == name)["rows"]]
 
 
 def test_busy():
-    assert words(BUSY) == [
-        "2 running, 3 waiting", "Running", "example-app check, 4m of about 9m, on build-1",
-        "example-api test, 1m of about 3m, on build-1", "3 waiting, the next starts in about 5m",
-        SEP, "From this dev machine", "example-app lint passed, 12m ago",
-        "example-app check failed, 1h ago", "example-api test passed, 2h ago", SEP,
-        "build-1: 2 of 2 slots busy", "mac-1: free", "At home, over SSH", SEP, *ACTIONS]
+    assert shown(BUSY) == [
+        "check on main, about 5m left", "test on fix-login, 212 of 480 tests",
+        "3 waiting, the next starts in about 5m", SEP, BOARD, "Cancel a job >", "More >"]
+    found = rows(BUSY)
+    assert found[0]["run"] == ["dashboard", "open", "--job", "j-7"]
+    assert under(found, "Cancel a job") == ["Cancel check on main", "Cancel test on fix-login"]
+    assert under(found, "More") == [
+        "Pause build-1", "Pause mac-1", "Hide the icon until I log in again",
+        "Hide the icon for good", "Bring it back: mulebox tray show"]
 
 
-def test_idle():
-    assert words(IDLE) == [
-        "Idle", "Nothing is running or waiting", SEP, "From this dev machine",
-        "example-app lint passed, 12m ago", "example-app check failed, 1h ago", SEP,
-        "build-1: free, 2 slots", "mac-1: free", "At home, over SSH", SEP, *ACTIONS]
+def test_idle_says_the_last_result_and_offers_nothing_to_cancel():
+    assert shown(IDLE) == ["Nothing is running or waiting", "lint on main passed, 12m ago", SEP,
+                           BOARD, "More >"]
 
 
-def test_needs_you():
-    found = words(NEEDS)
-    assert found[:8] == [
-        "Needs you: 1 failure, 1 ask, 1 pause", "example-app check failed 3m ago, exit 1",
+def test_needs_you_is_on_top():
+    found = shown(NEEDS)
+    assert found[:6] == [
+        "check on main failed 3m ago, exit 1",
         "An agent in example-app asks for more space on build-1, 30GB",
-        "mac-1 paused by alice 20m ago: macOS update", SEP, "Running",
-        "example-api test, 1m of about 3m, on build-1", "Nothing waiting"]
-    assert "build-1: 1 of 2 slots busy" in found and "mac-1: paused" in found
-    assert "Resume mac-1, or pause a node >" in found
+        "mac-1 paused by alice 20m ago: macOS update", SEP, "test on fix-login, 212 of 480 tests", SEP]
+    assert under(rows(NEEDS), "More")[:2] == ["Resume mac-1", "Pause build-1"]
 
 
-def test_unreachable_says_every_fact_as_old():
+def test_with_no_answer_the_old_facts_are_grey_and_say_no_progress():
     now = NOW + 9 * MIN
     found = rows(BUSY, LOST, now)
-    assert words(BUSY, LOST, now) == [
-        "build-1 does not answer", "Tried at home and through the relay", SEP,
-        "As it was at 14:02, 9m ago", "2 were running, 3 waiting",
-        "example-app lint passed at 13:50", "example-app check failed at 13:02",
-        "example-api test passed at 12:02", SEP, "Open the dashboard",
-        "Open the latest failure: no answer", "Pause or resume: no answer", "Try again now",
-        "Last tried 14:11, next in 30s", SEP, "Hide the icon >"]
-    assert not any(r["enabled"] or r["run"] for r in found[:9])
+    assert lines(found) == [
+        "build-1 does not answer", "As it was at 14:02, 9m ago:", "check on main",
+        "test on fix-login", "3 waiting", SEP, "Try again", "More >"]
+    assert not any(r["enabled"] or r["run"] for r in found[:6])
+    assert under(found, "More")[0].startswith("Hide")
 
 
-def test_away():
-    assert words(AWAY) == [
-        "1 running, 1 waiting", "Your projects from away: example-app, example-api", "Running",
-        "example-app check, 4m of about 9m, on build-1", "1 waiting, starts in about 6m", SEP,
-        "From this dev machine", "example-app lint passed, 12m ago",
-        "example-app check failed, 1h ago", SEP, "build-1: answers",
-        "Away, through the relay until 21:30", SEP, "Open the dashboard: only at home",
-        "Open the latest failure: only at home", "Pause or resume: only at home", "Refresh",
-        "Updated 14:02, through the relay", SEP, "Hide the icon >"]
-    assert all(r["run"] is None for r in rows(AWAY))  # nothing there can run
+def test_away_nothing_opens_and_only_its_own_jobs_may_be_cancelled():
+    others = {**TEST, "mine": False, "may_cancel": False}
+    found = rows(facts(via="relay", running=[CHECK, others], waiting=0))
+    assert lines(found)[-3:] == ["Open the dashboard: only at home", "Cancel a job >", "More >"]
+    assert under(found, "Cancel a job") == ["Cancel check on main"]
+    assert under(found, "More")[0] == "Pause or resume: only at home"
+    assert all(r["run"] is None for r in found)
+    assert shown(AWAY)[1] == "1 waiting, starts in about 6m"
+
+
+def test_only_what_the_node_would_take_can_be_cancelled():
+    no = [{**job, "may_cancel": False} for job in (CHECK, TEST)]
+    assert "Cancel a job: none of these can be cancelled from here" in shown(facts(running=no))
+    older = [{**job, "may_cancel": None} for job in (CHECK, {**TEST, "mine": False})]
+    assert len(under(rows(facts(running=older)), "Cancel a job")) == 2  # it refuses by itself
+    assert len(under(rows(facts(running=older, via="relay")), "Cancel a job")) == 1
+    worker = status.build(BUSY, SEEN, Tries(NOW, here="worker"), "build-1")
+    found = menu.rows_of(worker, Tries(NOW, here="worker"), NOW)
+    assert not any("ancel" in r["text"] for r in found)
+    assert under(found, "More")[0] == "Pause or resume: from a dev machine"
+
+
+def test_facts_kept_by_an_earlier_version_are_drawn():
+    before = [{k: v for k, v in job.items() if k not in ("count", "may_cancel")} for job in (CHECK, TEST)]
+    assert shown(facts(running=before))[1] == "test on fix-login, about 2m left"
+
+
+@pytest.mark.parametrize(("changed", "how"), [
+    ({}, "about 5m left"),
+    ({"started_at": NOW - 8.8 * MIN}, "under a minute left"),
+    ({"started_at": NOW - 11 * MIN}, "11m so far, usually about 9m"),
+    ({"usual_s": None}, "4m so far"),
+    ({"usual_s": None, "started_at": NOW - 40}, "40s so far"),
+    ({"started_at": None}, "starting"),
+    ({"count": {"source": "tests", "runner": "cargo", "done": 212, "total": 480}},
+     "212 of about 480 tests"),
+    ({"count": {"source": "counter", "runner": "pytest", "done": 45, "total": 100}}, "45% of its tests"),
+])
+def test_how_far_a_job_is(changed, how):
+    assert words.running({**CHECK, **changed}, NOW) == how
+
+
+@pytest.mark.parametrize(("running", "seen", "tries", "label"), [
+    (0, SEEN, FRESH, ""), (1, SEEN, FRESH, ""), (2, SEEN, FRESH, "2"), (9, SEEN, FRESH, "9"),
+    (10, SEEN, FRESH, "9+"), (60, SEEN, FRESH, "9+"), (3, set(), FRESH, ""), (3, SEEN, LOST, "")])
+def test_the_number_beside_the_icon_is_the_jobs_running_and_gives_way(running, seen, tries, label):
+    found = facts(running=[CHECK] * min(running, 50), running_count=running)
+    said = said_of(found, tries, seen)
+    assert words.label({**said, "show_count": True}) == label
+    for off in ({}, {"show_count": None}, {"show_count": False}):  # off until its owner turns it on
+        assert words.label({**said, **off}) == ""
+
+
+def test_only_what_needs_the_owner_has_a_picture():
+    assert [r["icon"] for r in rows(NEEDS) if r["icon"]] == ["circle-x", "bot", "pause"]
+    assert not any(r["icon"] for found in (BUSY, IDLE) for r in rows(found))
+    assert not any(r["icon"] for r in rows(BUSY, LOST))
+
+
+def test_a_project_is_named_only_where_two_jobs_would_read_the_same():
+    api = running("j-5", "example-api", "check", 1, None)
+    assert shown(facts(running=[CHECK, TEST, api]))[:3] == [
+        "check on main, example-app, about 5m left", "test on fix-login, 212 of 480 tests",
+        "check on main, example-api, 1m so far"]
+    again = running("j-6", "example-app", "check", 1, None)
+    assert shown(facts(running=[CHECK, again]))[:2] == [
+        "check on main, started 13:58, about 5m left", "check on main, started 14:01, 1m so far"]
+
+
+def test_no_two_cancel_rows_read_the_same():
+    def told(*jobs):
+        found = under(rows(facts(running=list(jobs))), "Cancel a job")
+        assert len(set(found)) == len(jobs) == len({text[:96] for text in found})  # a Mac's width
+        return found
+    twin = {**CHECK, "job_id": "job-01MAP5RRY6"}
+    assert told(CHECK, {**twin, "node": "mac-1"}) == [
+        "Cancel check on main, on build-1", "Cancel check on main, on mac-1"]
+    assert told({**CHECK, "job_id": "job-01MAP5TPHX"}, twin) == [
+        "Cancel check on main, P5TPHX", "Cancel check on main, P5RRY6"]
+    long = {"job": "j" * 40, "branch": "b" * 40, "project": "p" * 40}
+    told({**CHECK, **long}, {**twin, **long}, {**CHECK, "job_id": "j-99", **long, "project": "p" * 39 + "q"})
+
+
+def test_a_cancel_row_says_what_it_becomes_when_its_job_ends():
+    cancels = next(r for r in rows(BUSY) if r["text"] == "Cancel a job")["rows"]
+    assert [r["gone"] for r in cancels] == ["check on main ended", "test on fix-login ended"]
+
+
+def test_the_tooltip_says_when_old_counts_are_from():
+    assert words.title(said_of(BUSY), NOW) == "2 running, 3 waiting"
+    once = said_of(BUSY, Tries(NOW + 30, missed=1))
+    assert words.title(once, NOW + 30) == "2 running, 3 waiting, as it was at 14:02"
+    assert words.title(said_of(BUSY, LOST), NOW) == "build-1 does not answer"
+
+def test_this_machines_jobs_are_first():
+    theirs = {**TEST, "mine": False}
+    assert shown(facts(running=[theirs, CHECK]))[0].startswith("check on main")
 
 
 def test_missed_once_keeps_the_state_and_stops_the_counting():
-    said = status.build(BUSY, SEEN, Tries(NOW + 30, missed=1), "build-1")
-    assert said["state"] == "running" and said["old"]
-    found = words(BUSY, Tries(NOW + 30, missed=1), NOW + 10 * MIN)
-    assert "example-app check, 4m of about 9m, on build-1" in found
-    assert "Updated 14:02, 10m ago; trying again" in found
+    once = Tries(NOW + 30, missed=1)
+    assert said_of(BUSY, once)["state"] == "running" and said_of(BUSY, once)["old"]
+    assert shown(BUSY, once, NOW + 10 * MIN)[:2] == [
+        "As it was at 14:02, 10m ago; trying again", "check on main, about 5m left"]
 
 
 def test_after_a_sleep_the_facts_are_old_at_once():
-    said = status.build(BUSY, SEEN, Tries(NOW, suspect=True), "build-1")
+    said = said_of(BUSY, Tries(NOW, suspect=True))
     assert said["old"] and said["state"] == "running"
 
 
@@ -102,17 +196,18 @@ def test_no_facts_at_all_is_unreachable_with_nothing_known():
     said = status.build(None, set(), Tries(NOW, missed=1), "build-1")
     assert said["state"] == "unreachable" and said["at"] is None and said["old"]
     assert said["counts"] == {"running": None, "waiting": None, "needs_you": None}
-    assert json.dumps(menu.rows_of(said, Tries(NOW, missed=1), NOW))
+    assert lines(menu.rows_of(said, Tries(NOW, missed=1), NOW)) == [
+        "build-1 does not answer", SEP, "Try again", "More >"]
 
 
 def test_the_schema_has_every_key_the_note_names():
-    said = status.build(BUSY, SEEN, FRESH, "build-1")
+    said = said_of(BUSY)
     assert {"schema", "mulebox", "node_version", "state", "at", "tried_at", "old", "route",
             "counts", "needs_you", "running", "next_start_s", "mine", "nodes", "dashboard",
             "lacks"} <= set(said)
     assert said["schema"] == 1 and set(said["route"]) >= {"via", "away_until", "scope"}
     assert set(said["running"][0]) == {"job_id", "project", "job", "branch", "node", "started_at",
-                                       "usual_s", "mine"}
+                                       "usual_s", "mine", "count", "may_cancel"}
     assert {"job_id", "project", "job", "outcome", "finished_at", "seen"} <= set(said["mine"][0])
     assert set(said["nodes"][0]) == {"name", "id", "online", "slots", "busy", "paused"}
     need = status.build(NEEDS, set(), FRESH, "build-1")["needs_you"]
@@ -121,24 +216,31 @@ def test_the_schema_has_every_key_the_note_names():
 
 
 def test_lists_are_capped_and_the_rest_opens_the_dashboard():
-    many = [running(f"j-{n}", "example-app", f"job{n}", 1, None) for n in range(5)]
-    found = rows(facts(running=many, nodes=[node(f"build-{n}", 1, 0) for n in range(9)]))
+    many = [running(f"j-{n}", "example-app", f"job{n}", 1, None) for n in range(6)]
+    needs = [{**PAUSE, "node": f"mac-{n}", "id": f"mac-{n}"} for n in range(5)]
+    found = rows(facts(running=many, needs=needs))
     more = [r for r in found if r["text"].startswith("and ")]
-    assert [r["text"] for r in more] == ["and 2 more", "and 5 more"]
-    assert all(r["run"] == ["dashboard", "open", "--direct"] for r in more)
+    assert [r["text"] for r in more] == ["and 2 more", "and 2 more"]
+    assert all(r["run"] == OPEN for r in more)
+    assert under(found, "Cancel a job")[-1] == "and 2 more"
+
+
+def test_a_node_that_is_offline_is_named_only_while_something_waits():
+    gone = [node("build-1", 2, 0), node("mac-1", 1, 0, online=False)]
+    assert "mac-1 is offline" in shown(facts(nodes=gone))
+    assert "mac-1 is offline" not in shown(facts(nodes=gone, waiting=0))
+
+
+def runs_of(todo):
+    return [run for r in todo for run in ([r["run"]] if r["run"] else []) + runs_of(r["rows"])]
 
 
 def test_every_click_is_a_command_that_exists():
     paused = {**PAUSE, "what": "project", "node": None, "project": "example-app",
               "id": "example-app"}
-    todo = [r for found in (BUSY, IDLE, NEEDS, facts(needs=[paused]))
-            for r in rows(found, seen=set())]
-    runs = []
-    while todo:
-        r = todo.pop()
-        todo += r["rows"]
-        runs += [r["run"]] if r["run"] else []
-    assert ["dashboard", "open", "--job", "j-7"] in runs
+    runs = [run for found in (BUSY, IDLE, NEEDS, facts(needs=[paused]))
+            for run in runs_of(rows(found, seen=set()))]
+    assert ["dashboard", "open", "--job", "j-7"] in runs and ["cancel", "j-7", "--bar"] in runs
     assert ["machine", "resume", "mac-1"] in runs and ["project", "resume", "example-app"] in runs
     for run in runs:
         assert callable(build_parser().parse_args(run).func)
@@ -156,30 +258,44 @@ def test_a_name_can_neither_add_a_row_nor_turn_the_text_nor_be_an_option():
     assert not any("--port=1" in run or "-x" in run for run in runs)
 
 
-def seen_run(found, tries=FRESH, seen=SEEN, pending=None):
-    return menu.seen_run(status.build(found, seen, tries, "build-1", pending))
+def opening(found, tries=FRESH, seen=SEEN, pending=None, read=(), streamed=True):
+    return menu.opening_run(said_of(found, tries, seen, pending), list(read), streamed=streamed)
 
 
 def test_opening_the_menu_marks_only_the_failures_drawn_in_it():
-    assert seen_run(BUSY) is None and seen_run(IDLE) is None
-    assert seen_run(NEEDS) == ["status", "--bar", "--seen", "j-9"]
+    assert opening(BUSY) is None and opening(IDLE) is None
+    assert opening(NEEDS) == ["status", "--bar", "--seen", "j-9"]
     five = [finished(f"j-{n}", "example-app", f"job{n}", "failed", n * MIN, 1) for n in range(5)]
-    assert seen_run(facts(finished=five), seen=set()) == ["status", "--bar", "--seen", "j-0,j-1,j-2"]
-    # with no answer the menu draws no needs, only the last results
-    assert seen_run(facts(finished=MINE), LOST, set(), five) == ["status", "--bar", "--seen", "j-2"]
-    assert menu.seen_run(status.build(None, set(), FRESH, "build-1")) is None
-    assert build_parser().parse_args(seen_run(NEEDS)).seen == "j-9"
+    assert opening(facts(finished=five), seen=set()) == ["status", "--bar", "--seen", "j-0,j-1,j-2"]
+    assert opening(facts(finished=MINE), LOST, set(), five) is None  # with no answer it draws none
+    assert build_parser().parse_args(opening(NEEDS)).seen == "j-9"
 
 
-def test_a_failure_older_than_the_last_results_is_still_said_and_opened():
+def test_opening_the_menu_asks_a_node_that_does_not_stream():
+    run = opening(BUSY, streamed=False)
+    assert run == ["status", "--bar"] and build_parser().parse_args(run).bar
+    assert opening(BUSY, LOST, streamed=False) is None  # "Try again" is there
+
+
+def test_a_failure_just_seen_stays_on_top_and_is_not_marked_twice():
+    read = said_of(NEEDS)["needs_you"][:1]
+    quiet = facts(running=[], waiting=0, finished=[])
+    assert shown(quiet, read=read)[0] == "check on main failed 3m ago, exit 1"
+    assert opening(quiet, read=read) is None
+
+
+def test_the_answer_to_a_cancel_is_the_first_row():
+    assert shown(BUSY, answer="Cancelled lint on main")[:2] == ["Cancelled lint on main", SEP]
+    assert shown(BUSY, LOST, answer="Did not cancel lint on main: no answer")[1] == SEP
+
+
+def test_a_failure_older_than_the_last_results_is_still_said():
     old = finished("j-old", "example-app", "check", "failed", 3 * MIN, 1)
     passed = [finished(f"p-{n}", "example-api", "test", "passed", n) for n in range(20)]
-    said = status.build(facts(finished=passed), set(), FRESH, "build-1", [old])
+    said = said_of(facts(finished=passed), FRESH, set(), [old])
     texts = {r["text"]: r["run"] for r in menu.rows_of(said, FRESH, NOW)}
-    page = ["dashboard", "open", "--job", "j-old"]
     assert said["state"] == "needs_you"
-    assert texts["example-app check failed 3m ago, exit 1"] == page
-    assert texts["Open the latest failure"] == page
+    assert texts["check on main failed 3m ago, exit 1"] == ["dashboard", "open", "--job", "j-old"]
 
 
 def test_a_long_name_is_cut_for_the_eye_and_whole_in_the_command():
@@ -189,17 +305,12 @@ def test_a_long_name_is_cut_for_the_eye_and_whole_in_the_command():
             "projects_paused": [{"project": "app-" + "y" * 60}]}
     found = facts_of({"jobs": [{"job_id": "j-" + "z" * 60, "state": "running", "kind": "job"}]},
                      rest, target="build-1", via="lan", at=NOW, lacks=[])
-    todo, runs, texts = rows(found), [], []
-    while todo:
-        r = todo.pop()
-        todo += r["rows"]
-        runs.append(r["run"])
-        texts.append(r["text"])
+    runs, texts = runs_of(rows(found)), json.dumps([r["text"] for r in rows(found)])
     assert ["machine", "resume", long + "2"] in runs
     assert ["project", "resume", "app-" + "y" * 60] in runs
     assert ["dashboard", "open", "--job", "j-" + "z" * 60] in runs
     assert any(run and run[:3] == ["machine", "drain", long] for run in runs)
-    assert not any(long in text for text in texts)
+    assert long not in texts
 
 
 def way(found, tries=FRESH, now=NOW, seen=SEEN):
@@ -220,16 +331,17 @@ def test_waybar_marks_and_counts(found, tries, seen, shown, classes):
 
 def test_waybar_tooltips_say_the_facts():
     busy = way(BUSY)["tooltip"]
-    assert busy.startswith("mulebox: 2 running, 3 waiting\n\nrunning  example-app check  4m")
+    assert busy.startswith("mulebox: 2 running, 3 waiting\n\nrunning  check on main      about 5m left")
     assert "build-1  2 of 2 slots busy" in busy and "at home, over SSH    updated 14:02" in busy
     needs = way(NEEDS, seen=set())["tooltip"]
     assert needs.endswith("click: open the latest failure")
     lost = way(BUSY, LOST, NOW + 9 * MIN)["tooltip"]
     assert "last tried 14:11, next in 30s\n\nas it was at 14:02, 9m ago\n2 were running" in lost
-    assert "passed  example-app lint" in lost
+    assert "passed  lint on main" in lost
 
 
 def test_only_waybar_is_escaped():
     odd = [finished("j-1", "a<b>", "x&y", "passed", MIN), *MINE[1:]]
-    assert "a&lt;b&gt; x&amp;y" in way(facts(finished=odd))["tooltip"]
-    assert "a<b> x&y passed, 1m ago" in words(facts(finished=odd))
+    assert "x&amp;y on main" in way(facts(finished=odd))["tooltip"]
+    quiet = facts(finished=odd, running=[], waiting=0)
+    assert "x&y on main passed, 1m ago" in shown(quiet)

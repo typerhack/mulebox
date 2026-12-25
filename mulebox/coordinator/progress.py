@@ -50,6 +50,20 @@ def of(job: dict[str, Any], rows: list[dict[str, Any]], now: float,
     return progress.estimate(reading, known[0], known[1], rows, now, count=True)
 
 
+def counted(conn: sqlite3.Connection, job: dict[str, Any]) -> dict[str, Any] | None:
+    """`{"source", "runner", "done", "total"}` where a running agent job's own tests are counted
+    against a total: the runner's own count of the whole run, or its last pass's; None with neither.
+    For a desktop's bar (bar.py), which shows no estimate by stage, so no stage is read. Cargo's own
+    count is not one: more test binaries may follow (common/progress.py, 3.)."""
+    if not (job.get("activity") or {}).get("progress"):
+        return None
+    found = of(job, [], 0.0, (last_counts(conn, job), None))
+    if found is None or not found.get("total") or (
+            found["source"], found["runner"]) == ("counter", "cargo"):
+        return None
+    return {key: found[key] for key in ("source", "runner", "done", "total")}
+
+
 def for_job(conn: sqlite3.Connection, job: dict[str, Any], rows: list[dict[str, Any]],
             now: float, typical: dict[str, Any] | None = None) -> dict[str, Any] | None:
     if job.get("state") in ACTIVE and job.get("kind") == RUNNER_KIND:

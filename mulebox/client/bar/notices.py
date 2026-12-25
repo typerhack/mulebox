@@ -1,6 +1,8 @@
 """Notifications from a tray (M31.5; design.md, mulebox in the desktop's bar): off until `mulebox
 tray notify on`, for failures of this dev machine's jobs and for what an agent asks, once each.
 
+A cancel's answer comes this way too, whether they are on or not, as it answers a click.
+
 The feed puts `notices` beside `menu`: what is to be told now, `[]` while they are off. A tray shows
 each and runs its `told_run`, which keeps the ids in `~/.mulebox/bar/told.json`, so a tray that starts
 again tells nothing twice. A failure already seen in the menu is not told. More than MANY at once, as
@@ -15,23 +17,15 @@ from typing import Any
 
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import NOTE, clean
-from mulebox.common import private_file
+from mulebox.common import icon_state, private_file
 
 MANY = 3
 OPEN = ["dashboard", "open", "--direct"]
 Notice = dict[str, Any]
 
 
-def switch_file(home: Path | None = None) -> Path:
-    return (home or Path.home()) / ".mulebox" / "tray" / "notify.json"
-
-
-def wanted(home: Path | None = None) -> bool:
-    try:
-        said = json.loads(switch_file(home).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    return isinstance(said, dict) and said.get("on") is True
+switch_file = icon_state.notify_file
+wanted = icon_state.notifies
 
 
 def switch(on: bool, home: Path | None = None) -> None:
@@ -73,11 +67,18 @@ def of(needs: list[dict[str, Any]], texts: list[str], keep: Keep, *, home: bool)
                  for n, word in ((len(failed), "failure"), (asks, "ask")) if n]
         return [_notice([i for i, _, _ in new], [], f"mulebox needs you: {' and '.join(parts)}",
                         f"The newest: {new[0][2]}", OPEN if home else None)]
-    return [_notice([i], [i], text, " on ".join(filter(None, ("mulebox", need.get("branch")))),
+    return [_notice([i], [i], text, "Click to open its page" if home else "",
                     ["dashboard", "open", "--job", i] if home else None)
             if need["kind"] == "failed" else
             _notice([i], [], text, "Click to answer it" if home else "Answer it at home",
                     OPEN if home else None) for i, need, text in new]
+
+
+def answered(answer: dict[str, Any], keep: Keep) -> list[Notice]:
+    """How a cancel clicked in the menu went (cancel.py), once."""
+    if not answer or answer["id"] in keep.told():
+        return []
+    return [_notice([answer["id"]], [], answer["text"], "", None)]
 
 
 def mark_now(keep: Keep) -> None:

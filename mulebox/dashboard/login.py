@@ -21,7 +21,7 @@ from pathlib import Path
 from aiohttp import web
 
 from mulebox.common.log import get_logger
-from mulebox.dashboard import keys, pages, password
+from mulebox.dashboard import keys, logo_api, pages, password
 from mulebox.dashboard.session import LanAccess
 from mulebox.dashboard.sessions import LONGEST_S
 
@@ -109,7 +109,8 @@ def same_site(request: web.Request) -> None:
         raise web.HTTPForbidden(text="cross-site request refused\n")
 
 
-def _render(app_dir: Path, message: str = "", status: int = 200) -> web.Response:
+async def _render(request: web.Request, app_dir: Path, message: str = "",
+                  status: int = 200) -> web.Response:
     """The page with `message` in it; while no try is taken, the way back in is shown open."""
     path = app_dir / "login.html"
     if not path.is_file():
@@ -117,7 +118,8 @@ def _render(app_dir: Path, message: str = "", status: int = 200) -> web.Response
     page = path.read_text(encoding="utf-8")
     if status == 429:
         page = page.replace(FORGOT, f"{FORGOT[:-1]} open>")
-    return web.Response(text=page.replace(MARKER, message), status=status,
+    page = await logo_api.marked(request, page.replace(MARKER, message))
+    return web.Response(text=page, status=status,
                         content_type="text/html", headers={"Cache-Control": "no-store"})
 
 
@@ -127,7 +129,7 @@ def _page(app_dir: Path) -> Handler:
             raise web.HTTPSeeOther("/")
         if _lan(request).sessions.valid(request.cookies.get(COOKIE)):
             raise web.HTTPSeeOther("/")
-        return _render(app_dir)
+        return await _render(request, app_dir)
     return page
 
 
@@ -138,7 +140,7 @@ def _submit(app_dir: Path) -> Handler:
         who = request.remote or ""
         wait = access.limiter.retry_after(who)
         if wait > 0:
-            return _render(app_dir, WAIT.format(math.ceil(wait)), 429)
+            return await _render(request, app_dir, WAIT.format(math.ceil(wait)), 429)
         form = await request.post()
         given = form.get("password")
         given = given if isinstance(given, str) else ""
@@ -147,7 +149,7 @@ def _submit(app_dir: Path) -> Handler:
             # first is still being hashed, and each would otherwise get its guess.
             wait = access.limiter.retry_after(who)
             if wait > 0:
-                return _render(app_dir, WAIT.format(math.ceil(wait)), 429)
+                return await _render(request, app_dir, WAIT.format(math.ceil(wait)), 429)
             stored = access.password_hash
             good = (stored is not None
                     and await asyncio.to_thread(password.verify, given, stored)
@@ -156,7 +158,7 @@ def _submit(app_dir: Path) -> Handler:
                 access.limiter.failed(who)
         if not good:
             _log.warning("failed dashboard login from %s", who)
-            return _render(app_dir, FAILED, 401)
+            return await _render(request, app_dir, FAILED, 401)
         access.limiter.succeeded(who)
         response = web.HTTPSeeOther("/")
         sign_in(request, response)

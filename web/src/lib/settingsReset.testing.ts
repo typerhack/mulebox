@@ -6,6 +6,7 @@
 import { afterEach } from "vitest";
 
 afterEach(async () => {
+  if (typeof window === "undefined") return;  // a script's test, with no page
   const [{ agentsPickStore }, { EMPTY_GATE, gateStore }, { nodeEditsStore }, { EMPTY_SETTINGS, settingsStore }, { EMPTY_SAVE, saveStore }] =
     await Promise.all([import("../state/agentsEdit"), import("../state/gateEdits"), import("../state/nodeEdits"),
                        import("../state/settings"), import("../state/settingsSave")]);

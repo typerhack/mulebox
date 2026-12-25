@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import json
+import os
+import platform
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -50,3 +52,17 @@ def notes(desktop: str | None, has: bool | None) -> list[str]:
                 "icon appears once it is there"]
     return ["this desktop shows no tray now; the icon appears once one runs. In Waybar the text "
             "module needs none: `mulebox status --bar --waybar --follow`"]
+
+
+def logged_in(run: command.Runner = command.run, system: str | None = None) -> bool:
+    """Whether somebody is logged in to a desktop of this machine, as this user: where the icon could
+    be. A server has none."""
+    system = system or platform.system()
+    try:
+        if system == "Darwin":  # only the session at the Mac's screen has a menu bar
+            return run(["launchctl", "print", f"gui/{os.getuid()}"]).returncode == 0
+        if system != "Linux":
+            return False
+        return bool(name({}, lambda: run(["systemctl", "--user", "show-environment"]).stdout))
+    except command.CommandError:
+        return False

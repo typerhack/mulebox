@@ -27,7 +27,7 @@ from mulebox.common.status import PREPARE, TOOLCHAIN
 from mulebox.worker import activity, advert, background, job_meter, live_config, runspec
 from mulebox.worker import kept as kept_jobs
 from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, upgrade_left, xcode
-from mulebox.worker import internet
+from mulebox.worker import desktop_icon, internet
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -75,6 +75,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         # The machine's CPU, memory and fullest disk, sent with claims and heartbeats.
         self.host = HostLoad(roots=dict(node.roots))
         self.internet = internet.Watch()  # whether the node reaches the internet (M33.16)
+        self.icon = desktop_icon.Watch(far=node.relay)  # its icon in the desktop's bar (M31.6)
         self.tools = tool_path.ToolPath(clock)  # the job PATH and the tools on it
         self.machine = runspec.Machine(node.name, paths, docker, self.ports, node.job_env,
                                        node.job_path)
@@ -177,7 +178,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                       **self._with_place(self._claim_body(fields, self._free_slots(), now)),
                       restarted=self.fresh,
                       settings=self._settings(), **self._storage_fields(),
-                      **self._kept_fields(now), **self.internet.fields())
+                      **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now))
         try:
             reply = self._call(msg, now)
         except LinkError:
@@ -294,7 +295,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         msg = request(MessageType.HEARTBEAT, job_id=job.job_id, lease="worker",
                       attempt_id=job.attempt_id, load=self.host.sample(), settings=self._settings(),
                       **self._storage_fields(), **self._heartbeat_health(now),
-                      **self._kept_fields(now), **self.internet.fields(),
+                      **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now),
                       activity=activity.report(
                           self.meter, job.meter, job.started_at, job.last_output,
                           job.steps.stage, job.steps.last_line, now, *job.tailer.readings()))

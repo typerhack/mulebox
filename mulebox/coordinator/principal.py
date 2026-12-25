@@ -76,7 +76,7 @@ FAR_WORKER_MESSAGES = frozenset({
 _ACTIONS = {
     (DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask"}),  # never answer an ask
     (LAN_DEVICE_ROLE, MessageType.ASKS): frozenset({"read", "ask", "password_ask",
-                                                    "password_read"}),
+                                                    "password_read", "show_count"}),
     (LAN_DEVICE_ROLE, MessageType.MACHINE): frozenset({"check"}),  # not drain, resume, remove
     (LAN_DEVICE_ROLE, MessageType.NODE_PICK): frozenset({"pick", "order"}),  # not answer one
     (LAN_DEVICE_ROLE, MessageType.PLACEMENT): frozenset({  # suggest, not answer
@@ -86,6 +86,8 @@ _ACTIONS = {
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
 }
+# An action a person reads of when it is refused, in words.
+_ACTION_WORDS = {"show_count": "change whether the icons show how many jobs run; that is changed at home"}
 _DEFAULT_ACTION = {MessageType.ASKS: "read", MessageType.PLACEMENT: "get"}
 _ROLE_MESSAGES = {WORKER_ROLE: WORKER_MESSAGES, DEVICE_ROLE: DEVICE_MESSAGES,
                   LAN_DEVICE_ROLE: LAN_DEVICE_MESSAGES, FAR_WORKER_ROLE: FAR_WORKER_MESSAGES}
@@ -199,7 +201,8 @@ def check(store: Store, principal: Principal, msg: Message) -> None:
     if actions is not None:
         action = msg.body.get("action", _DEFAULT_ACTION.get(msg.type))
         if action not in actions:
-            raise refused(principal, f"send {msg.type} with action {action!r}")
+            raise refused(principal, _ACTION_WORDS.get(str(action))
+                          or f"send {msg.type} with action {action!r}")
     if principal.role in (WORKER_ROLE, FAR_WORKER_ROLE):
         _as_itself(store, principal, msg)
     elif principal.role == LAN_DEVICE_ROLE:
@@ -249,6 +252,8 @@ def _as_a_device(principal: Principal, msg: Message) -> None:
 def stamp(principal: Principal, msg: Message) -> Message:
     """`msg` with the caller's name where it names its dev machine: a lan device is the name on
     its key line, a device from away the name its certificate has, never what its message says."""
+    if principal.role in (WORKER_ROLE, FAR_WORKER_ROLE):  # a node is no dev machine, nor speaks for one
+        return replace(msg, body={k: v for k, v in msg.body.items() if k != "dev_machine"})
     if principal.role not in (LAN_DEVICE_ROLE, DEVICE_ROLE):
         return msg
     body = dict(msg.body)

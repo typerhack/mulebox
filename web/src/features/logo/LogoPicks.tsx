@@ -1,15 +1,15 @@
-// The logos to pick from (docs/design-system/logo/), in the Settings window's This browser: the
-// five marks, each at its tab sizes and beside the name, to pick the one this browser shows in
-// the header and the tab. A pick applies at once. E, Mule head, is the default; the choice is
-// kept per browser, like the theme.
+// The logos to pick from (docs/design-system/logo/), in the Settings window's Logo: the five marks,
+// each at its tab sizes and beside the name, to pick the one every browser shows in the header and
+// the tab. A pick applies at once (state/logo.ts). E, Mule head, is the default.
 
 import { Check } from "lucide-react";
 
 import { DEFAULT_LOGO, LOGOS } from "../../lib/logos";
-import { setLogo, useLogo } from "../../lib/prefs";
+import { useLogo } from "../../lib/prefs";
+import { nodeLogoStore, pickLogo } from "../../state/logo";
 import { Logo } from "../../ui/Logo";
 
-export function LogoPicks() {
+export function LogoPicks({ readOnly = false }: { readOnly?: boolean }) {
   const chosen = useLogo();
   return (
     <div role="radiogroup" aria-label="Logo" className="logo-picks">
@@ -17,8 +17,8 @@ export function LogoPicks() {
         const on = logo.key === chosen;
         return (
           <label key={logo.key} className="logo-pick">
-            <input type="radio" name="logo" value={logo.key} checked={on} onChange={() => setLogo(logo.key)}
-              className="sr-only" />
+            <input type="radio" name="logo" value={logo.key} checked={on} disabled={readOnly} onChange={() => void pickLogo(logo.key)}
+              onClick={() => { if (on && nodeLogoStore.get().at === null) void pickLogo(logo.key); }} className="sr-only" />
             <span className="logo-plate"><Logo logo={logo.key} /></span>
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-semibold">{logo.name}</span>

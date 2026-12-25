@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 
 import { tokenStore } from "../../lib/api";
+import { LOGOS } from "../../lib/logos";
 import { AGENTS_SAYS } from "../../lib/asksText";
 import { MODES, SWITCH_WORDS, inForce, type SwitchName } from "../../lib/orderMode";
 import type { Cat, Place } from "../../lib/settingsCats";
@@ -14,6 +15,8 @@ import { useStore } from "../../lib/store";
 import type { Machine } from "../../lib/types";
 import { pickAgents, useAgentsPick } from "../../state/agentsEdit";
 import { useAsksBody } from "../../state/asks";
+import { switchHere, useBarIcon } from "../../state/barIcon";
+import { COUNT_NAME, COUNT_SAYS } from "../../lib/barIcon";
 import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
 import { useLight } from "../../state/lightEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
@@ -26,7 +29,7 @@ import { stepsOf, usePlacement } from "../../state/placementEdits";
 import { setMeters, setTheme, useLook } from "../../lib/prefs";
 import { Segmented } from "../../ui/Segmented";
 import { AGENTS_CHOICES, AGENTS_QUESTION } from "./AgentsPane";
-import { BROWSER_SAYS, CPU_CHOICES, METER_CHOICES, THEME_CHOICES } from "./BrowserPane";
+import { BROWSER_SAYS, CPU_CHOICES, METER_CHOICES, THEME_CHOICES, kept } from "./BrowserPane";
 import { NODE_FOUND } from "./foundNodes";
 import { setCpuView, useCpuView } from "../top/CpuCores";
 
@@ -129,19 +132,27 @@ function useLightFound(): FoundItem[] {
 }
 
 function useOwnFound(): FoundItem[] {
-  const { body } = useAsksBody();
+  const { body } = useAsksBody(), { body: barIcon, busy: switching } = useBarIcon();
   const picked = useAgentsPick();
   const { mode, meters } = useLook();
   const [cpu] = useCpuView();
   const items: FoundItem[] = [
     { key: "look-theme", cat: "look", name: "Theme", says: BROWSER_SAYS.theme, words: words("theme dark light system", BROWSER_SAYS.theme), at: { cat: "look" },
-      control: <Segmented small label="Theme" choices={THEME_CHOICES} value={mode} onChange={setTheme} /> },
+      control: <Segmented small label="Theme" choices={THEME_CHOICES} value={mode} onChange={kept(setTheme)} /> },
     { key: "look-meters", cat: "look", name: "Meters", says: BROWSER_SAYS.meters, words: words("meters gauge rainbow auto", BROWSER_SAYS.meters), at: { cat: "look" },
-      control: <Segmented small label="Meters" choices={METER_CHOICES} value={meters} onChange={setMeters} /> },
+      control: <Segmented small label="Meters" choices={METER_CHOICES} value={meters} onChange={kept(setMeters)} /> },
     { key: "look-cpu", cat: "look", name: "CPU box", says: BROWSER_SAYS.cpu, words: words("cpu box details compact cores", BROWSER_SAYS.cpu), at: { cat: "look" },
-      control: <Segmented small label="CPU box" choices={CPU_CHOICES} value={cpu} onChange={setCpuView} /> },
-    { key: "look-logo", cat: "look", name: "Logo", says: BROWSER_SAYS.logo, words: words("logo mark icon", BROWSER_SAYS.logo), at: { cat: "look" }, control: null },
+      control: <Segmented small label="CPU box" choices={CPU_CHOICES} value={cpu} onChange={kept(setCpuView)} /> },
   ];
+  items.unshift({ key: "logo", cat: "logo", name: "Logo", says: "The mark by the name and on the tab, for every browser.",
+    words: words("logo mark tab icon favicon every browser", ...LOGOS.map((logo) => logo.name)), at: { cat: "logo" }, control: null });
+  if (barIcon) {
+    items.unshift({ key: "icon-count", cat: "icon", name: COUNT_NAME, says: COUNT_SAYS, words: words(COUNT_NAME, COUNT_SAYS, "count slots tray bar icon"), at: { cat: "icon" },
+      control: <Segmented small label={COUNT_NAME} disabled={!barIcon.editable || switching !== null} choices={ON_OFF} value={barIcon.show_count ? "on" : "off"}
+        onChange={(next) => void switchHere("show_count", next === "on")} /> });
+  }
+  items.unshift({ key: "icon", cat: "icon", name: "Bar icon", says: "mulebox's icon in each machine's desktop bar.",
+    words: words("bar icon tray menu bar desktop install hide show notifications", ...(barIcon?.machines ?? []).map((row) => row.name)), at: { cat: "icon" }, control: null });
   items.unshift({ key: "password", cat: "password", name: "Password", says: "One shared password for the dashboard on your network.",
     words: words("password sign in sign out everywhere browsers login lock access security 2fa"), at: { cat: "password" }, control: null });
   items.unshift({ key: "twofactor", cat: "twofactor", name: "2FA", says: "Codes from the authenticator app on your phone.",

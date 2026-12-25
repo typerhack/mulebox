@@ -56,7 +56,7 @@ def bar(capsys):
 
 
 def rows(said):
-    return [row["text"] for row in said["menu"]]
+    return [row["text"] for top in said["menu"] for row in [top, *top["rows"]]]
 
 
 def test_the_coordinators_own_machine_asks_itself(home, capsys):
@@ -64,7 +64,7 @@ def test_the_coordinators_own_machine_asks_itself(home, capsys):
     said = bar(capsys)
     assert (said["state"], said["route"]["here"], said["coordinator"]) == (
         "idle", "coordinator", "build-1")
-    assert "This machine keeps the queue" in rows(said)
+    assert "Open the dashboard" in rows(said)
     assert cli.main(["project", "pause", "example-app"]) == 0
     capsys.readouterr()
     said = bar(capsys)
@@ -96,7 +96,7 @@ def test_a_worker_asks_with_its_own_key_and_steers_nothing(home, capsys):
     said.heard(facts())
     texts = rows(said.said()[0])
     assert "Pause or resume: from a dev machine" in texts
-    assert "This machine is a node of 192.168.1.50" in texts
+    assert not any("ancel" in text for text in texts)
 
 
 def test_a_client_config_comes_first_and_a_node_elsewhere_is_refused(home):

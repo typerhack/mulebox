@@ -9,11 +9,12 @@ from typing import Any
 from mulebox.client.bar.ask import Facts
 from mulebox.client.bar.keep import failed, unseen
 from mulebox.client.bar.text import clean
+from mulebox.client.bar.words import UNREACHABLE, failure_text, names
 from mulebox.version import get_version
 
 SCHEMA = 1
 MISSES = 3  # tries in a row that make the node unreachable
-IDLE, RUNNING, NEEDS_YOU, UNREACHABLE = "idle", "running", "needs_you", "unreachable"
+IDLE, RUNNING, NEEDS_YOU = "idle", "running", "needs_you"
 
 
 @dataclass(frozen=True)
@@ -27,16 +28,6 @@ class Tries:
     paired: bool = False  # a relay was tried too
     error: str | None = None  # the last miss's error code (common/error_codes.py)
     here: str | None = None  # on a node's own desktop: its role (client/node_here.py)
-
-
-def outcome_words(job: dict[str, Any]) -> str:
-    """`failed`, `timed out`, `stopped as stuck`: how a job ended, in a sentence."""
-    known = {"timed_out": "timed out", "stopped": "stopped as stuck"}
-    return known.get(job["outcome"], job["outcome"] or "ended")
-
-
-def name_of(job: dict[str, Any]) -> str:
-    return " ".join(filter(None, (job["project"], job["job"]))) or "a job"
 
 
 def need_text(need: dict[str, Any]) -> str:
@@ -54,12 +45,7 @@ def need_text(need: dict[str, Any]) -> str:
     return f"{what} paused{by}" + (f": {need['why']}" if need.get("why") else "")
 
 
-def failure_text(job: dict[str, Any]) -> str:
-    code = f", exit {job['exit_code']}" if job.get("exit_code") else ""
-    return f"{name_of(job)} {outcome_words(job)}{code}"
-
-
-_KEYS = {"failed": ("job_id", "project", "job", "outcome", "exit_code"), "ask": ("node", "project"),
+_KEYS = {"failed": ("job_id", "project", "job", "branch", "outcome", "exit_code"), "ask": ("node", "project"),
          "paused": ("id", "node", "project")}
 
 
@@ -74,8 +60,8 @@ def _whole(at: float | None) -> int | None:
 
 def needs_of(facts: Facts, pending: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The failures that wait to be seen, the asks and the pauses, each with all known of it."""
-    new = [{**job, "kind": "failed", "at": _whole(job["finished_at"]), "text": failure_text(job)}
-           for job in pending]
+    new = [{**job, "kind": "failed", "at": _whole(job["finished_at"]),
+            "text": failure_text(job, name)} for job, name in zip(pending, names(pending))]
     return new + facts.needs
 
 
@@ -112,5 +98,5 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
         "mine": [{**{k: v for k, v in job.items() if k != "same"},
                   "finished_at": _whole(job["finished_at"]), "seen": not failed(job) or job["job_id"] in seen}
                  for job in known.finished],
-        "nodes": known.nodes, "dashboard": known.dashboard, "lacks": known.lacks,
+        "nodes": known.nodes, "dashboard": known.dashboard, "logo": known.logo, "show_count": known.show_count, "lacks": known.lacks,
     }

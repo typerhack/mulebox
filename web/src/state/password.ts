@@ -5,6 +5,7 @@
 import { ApiError, actionToken, getJson, post, problemText } from "../lib/api";
 import { others, type Act, type PasswordAsk, type PasswordBody, type Proof, type Refusal } from "../lib/password";
 import { createStore, useStore } from "../lib/store";
+import { applied } from "./applied";
 import { useMachines } from "./live";
 import { openStore, markRef, say } from "./notices";
 import { openSettings, settingsStore } from "./settings";
@@ -54,6 +55,7 @@ async function act(url: string, body: unknown, said: (ended: number) => { head: 
     if (ask) answeredStore.set(ask.asked_at);
     formStore.set(null);
     say(said(ended));
+    if (!url.endsWith("/sign-out")) applied("Saved on the node.");
     await actionToken(true);
     await loadPassword();
     return null;

@@ -10,19 +10,21 @@ import { WHERE_NAME, WHERE_PART } from "./placement";
 import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "twofactor" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "twofactor" | "icon" | "logo" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "twofactor", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "twofactor", "icon", "logo", "look"];
+// Nothing in these waits for Save: each change is sent, or kept, as it is made.
+export const AT_ONCE: readonly Cat[] = ["password", "twofactor", "icon", "logo", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", twofactor: "2FA", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", twofactor: "2FA", icon: "Bar icon", logo: "Logo", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
 // What each pane's sentence says, ending with where a change lands. Password's names the page's
-// address (features/password/PasswordPane.tsx).
-export const SAYS: Record<Exclude<Cat, "order" | "password">, (node: string) => string> = {
+// address (features/password/PasswordPane.tsx), Bar icon's the node (features/baricon/BarIconPane.tsx).
+export const SAYS: Record<Exclude<Cat, "order" | "password" | "icon">, (node: string) => string> = {
   nodes: (node) => (node === WHERE_PART
     ? "A job goes to the first node in its system's order that can run it. If that node cannot start it within the wait, the next one may take it. Saved on the coordinator: counts from the next job."
     : `What ${node} takes on. Saved on ${node}: applies to its next job; running jobs keep their slot.`),
@@ -35,8 +37,9 @@ export const SAYS: Record<Exclude<Cat, "order" | "password">, (node: string) => 
     : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."
     : `Jobs of ${part} try these for Docker Hub images, from the top: its own, then what is left of every node's list. Saved on the coordinator.`),
   agents: () => "What agents may do on every node. Saved on the coordinator.",
-  twofactor: () => "A six-digit code from the authenticator app on your phone, asked for the few acts that must really be you. One secret, kept on the queue's node where jobs cannot read it. It has its own steps; Save below does not touch it.",
-  look: () => "How this dashboard looks to you. Applies at once, in this browser only; nothing here waits for Save.",
+  twofactor: () => "A six-digit code from the authenticator app on your phone, asked for the few acts that must really be you. One secret, kept on the queue's node where jobs cannot read it. It has its own steps, and applies at once.",
+  logo: () => "The mark beside the name, on the browser's tab and on the sign-in page. One for everyone who opens this dashboard: a pick shows at once in every browser.",
+  look: () => "How this dashboard looks to you. Applies at once, in this browser only.",
 };
 
 // The node settings each node category holds; one save of a node sends both.

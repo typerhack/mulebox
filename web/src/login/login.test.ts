@@ -18,7 +18,7 @@ function load(page: string, logo?: string) {
   return [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href"));
 }
 
-afterEach(() => { localStorage.clear(); delete root.dataset.logo; document.head.innerHTML = ""; });
+afterEach(() => { localStorage.clear(); delete root.dataset.logo; delete root.dataset.nodeLogo; document.head.innerHTML = ""; });
 
 it.each(["login.html", "index.html"])("%s shows the chosen logo in the tab after a load", (page) => {
   expect(load(page)).toEqual(["/icons/e.svg?v=1.2.3", "/icons/e-180.png?v=1.2.3"]);
@@ -29,6 +29,12 @@ it.each(["login.html", "index.html"])("%s shows the chosen logo in the tab after
   }
   delete root.dataset.logo;
   expect(load(page, "x")).toEqual(["/icons/e.svg?v=1.2.3", "/icons/e-180.png?v=1.2.3"]);
+});
+
+it("shows the node's logo before the first paint and drops this browser's own", () => {
+  root.dataset.nodeLogo = "c";
+  expect(load("index.html", "a")).toEqual(["/icons/c.svg?v=1.2.3", "/icons/c-180.png?v=1.2.3"]);
+  expect([root.dataset.logo, localStorage.getItem("mulebox-logo")]).toEqual(["c", null]);
 });
 
 it("carries every mark, one the default, and a rule that shows each", () => {

@@ -5,6 +5,7 @@
 import { getJson, post, problemText } from "../lib/api";
 import { createStore, useStore } from "../lib/store";
 import type { Shown, TwoFactorBody } from "../lib/twoFactor";
+import { applied } from "./applied";
 import { say } from "./notices";
 import { loadPassword, refusal } from "./password";
 import { goTo, settingsStore } from "./settings";
@@ -47,6 +48,7 @@ export async function turnOn(key: string, code: string): Promise<{ error: string
   try { await post("/api/two-factor/finish", { key, code }); }
   catch (failure) { return refusal(failure); }
   say({ head: "2FA is on.", rest: "The new entry in your app gives the codes." });
+  applied("Saved on the node.");
   await loadTwoFactor();
   return null;
 }

@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the tray's menu, second look (M31)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<link rel="stylesheet" href="bar.css">
+<style>
+/* M31 mockup, second look at the tray. Beside ../m33/mock.css (the page) and bar.css (the bars).
+   Everything of mulebox's own is a token of ../tokens.css or derived from one. The three blocks
+   named "a desktop's own look" hold that desktop's colours and font, typed once, since its menu
+   is drawn by the desktop and not by mulebox. */
+:root {
+  --t2-menu-w: calc(var(--col-l) + var(--space-7));      /* 360px: GNOME's menu with these rows */
+  --t2-soft: 0.4;                                        /* the part of an icon still to do */
+  --t2-label: calc(var(--col-m) * 0.6);                  /* 144px */
+  --t2-cell: calc(var(--space-7) * 2.2);                 /* 88px: one state in an icon row */
+  --t2-zoom: calc(var(--icon) * 3);                      /* 48px */
+  --t2-scr-h: calc(var(--space-7) * 5);                  /* 200px: a drawn screen */
+}
+
+/* ---------- Icon rows ---------- */
+.t2-scroll { overflow-x: auto; margin-top: var(--space-4); padding-bottom: var(--space-2); }
+.t2-grid { display: grid; gap: var(--space-2); min-width: max-content; }
+.t2-line { display: grid; grid-template-columns: var(--t2-label) repeat(7, var(--t2-cell)); align-items: center; }
+.t2-line > .bx-where { padding-right: var(--space-3); }
+.t2-line.heads { font-size: var(--text-sm); font-weight: 600; align-items: end; }
+.t2-line.heads > span { padding: 0 var(--space-3) 0 0; line-height: 1.25; }
+.t2-strip { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(7, var(--t2-cell)); min-height: var(--bx-bar-h); align-items: center;
+  background: var(--bx-bg); color: var(--bx-ink); border: 1px solid var(--border-strong); border-radius: var(--radius-m); }
+.t2-strip > span { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); }
+.t2-strip .near { color: var(--bx-dim); }
+.t2-strip.zoom { background: var(--surface-1); color: var(--text-1); border-color: var(--border); padding: var(--space-3) 0; }
+.t2-strip.zoom svg.bx-i { width: var(--t2-zoom); height: var(--t2-zoom); }
+.t2-logo { margin-top: var(--space-6); }
+.t2-logo h4 { font-size: var(--text-base); font-weight: 600; }
+.t2-logo h4 span { color: var(--text-2); font-weight: 400; }
+.t2-logo .t2-scroll { margin-top: var(--space-2); }
+.t2-word { display: inline-block; padding: 0 var(--space-2); border-radius: var(--radius-full); border: 1px solid var(--border-strong); font-size: var(--text-xs); font-weight: 600; line-height: 1.7; margin-left: var(--space-2); }
+.t2-word.bad { border-color: var(--status-warning); color: var(--status-warning); }
+
+/* ---------- Cases ---------- */
+.t2-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--t2-menu-w)), 1fr)); gap: var(--space-6) var(--space-5); margin-top: var(--space-5); align-items: start; }
+.t2-case { min-width: 0; display: grid; gap: var(--space-2); }
+.t2-case > figcaption b { font-weight: 600; display: block; }
+.t2-case > figcaption span { color: var(--text-2); font-size: var(--text-sm); }
+.t2-sub { margin-top: var(--space-6); font-size: var(--text-lg); font-weight: 600; }
+.t2-sub + p { max-width: var(--read); color: var(--text-2); margin-top: var(--space-1); }
+svg.t2-m { width: var(--icon); height: var(--icon); flex: none; display: block; }
+
+/* ---------- A desktop's own look: GNOME (Ubuntu), dark and light, as in the owner's screenshots ---------- */
+.gn { --gn-bar: #131313; --gn-bar-ink: #ffffff; --gn-pill: #3d3d3d; --gn-bg: #363636; --gn-ink: #ffffff; --gn-dim: #a6a6a6; --gn-line: #4d4d4d; --gn-open: #474747; --gn-red: #ff8a80;
+  max-width: var(--t2-menu-w); font-family: "Ubuntu Sans", "Adwaita Sans", "Cantarell", system-ui, sans-serif; font-size: var(--text-lg); line-height: 1.4; }
+:root[data-theme="light"] .gn { --gn-bar: #ebebed; --gn-bar-ink: #1e1e1e; --gn-pill: #c6c6c8; --gn-bg: #f7f7f7; --gn-ink: #1e1e1e; --gn-dim: #8d8d8d; --gn-line: #d6d6d6; --gn-open: #cfcfcf; --gn-red: #c01c28; }
+.gn-bar { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-3); height: var(--ctl); padding: 0 var(--space-3); background: var(--gn-bar); color: var(--gn-bar-ink);
+  border-radius: var(--radius-m) var(--radius-m) 0 0; font-size: var(--text-base); font-weight: 600; }
+.gn-pill { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--space-6); padding: 0 var(--space-3); border-radius: var(--radius-full); background: var(--gn-pill); }
+.gn-pill svg.bx-i { width: var(--icon); height: var(--icon); }
+.gn-menu { margin-top: var(--space-1); padding: var(--space-3) var(--space-2); background: var(--gn-bg); color: var(--gn-ink); border-radius: calc(var(--radius-l) * 2); box-shadow: var(--shadow-2); }
+.gn-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--space-6) + var(--space-2)); border-radius: var(--radius-l); }
+.gn-row.off { color: var(--gn-dim); }
+.gn-row.open { background: var(--gn-open); }
+.gn-row .red { color: var(--gn-red); }
+.gn-row > svg { flex: none; }
+.gn-sep { height: 1px; background: var(--gn-line); margin: var(--space-2) var(--space-4) var(--space-2) calc(var(--space-6) + var(--space-2)); }
+.gn-kids { padding-left: 0; }
+
+/* ---------- A desktop's own look: KDE Plasma (Breeze) ---------- */
+.kd { --kd-bg: #2a2e32; --kd-ink: #fcfcfc; --kd-dim: #8b9196; --kd-line: #4a4f55; --kd-red: #f0757d;
+  max-width: calc(var(--col-l) + var(--space-5)); padding: var(--space-1); background: var(--kd-bg); color: var(--kd-ink); border: 1px solid var(--kd-line); border-radius: var(--radius-s);
+  box-shadow: var(--shadow-2); font-family: "Noto Sans", system-ui, sans-serif; font-size: var(--text-base); line-height: 1.4; }
+:root[data-theme="light"] .kd { --kd-bg: #eff0f1; --kd-ink: #232629; --kd-dim: #868b8f; --kd-line: #c4c7ca; --kd-red: #c0392b; }
+.kd-row, .mc-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-s); }
+.kd-row.off { color: var(--kd-dim); }
+.kd-row .red { color: var(--kd-red); }
+.kd-row .end, .mc-row .end { margin-left: auto; }
+.kd-row.plain, .mc-row.plain { padding-left: calc(var(--space-2) * 2 + var(--icon)); }
+.kd-sep { height: 1px; background: var(--kd-line); margin: var(--space-1) 0; }
+
+/* ---------- A desktop's own look: macOS ---------- */
+.mc { --mc-bg: #2c2c2e; --mc-ink: #f2f2f2; --mc-dim: #8e8e93; --mc-line: #48484a; --mc-red: #ff6961;
+  max-width: calc(var(--col-l) + var(--space-5)); padding: var(--space-1); background: var(--mc-bg); color: var(--mc-ink); border: 1px solid var(--mc-line); border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2); font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; font-size: var(--text-base); line-height: 1.5; }
+:root[data-theme="light"] .mc { --mc-bg: #ececec; --mc-ink: #262626; --mc-dim: #9a9a9e; --mc-line: #cfcfcf; --mc-red: #d70015; }
+.mc-row.off { color: var(--mc-dim); }
+.mc-row .red { color: var(--mc-red); }
+.mc-sep { height: 1px; background: var(--mc-line); margin: var(--space-1) var(--space-2); }
+.mc-bar { flex: 1; min-width: var(--space-7); max-width: calc(var(--space-7) * 2); height: var(--meter-h); border-radius: var(--meter-r); background: var(--mc-line); overflow: hidden; margin-left: auto; }
+.mc-bar i { display: block; height: 100%; width: var(--v); background: currentColor; border-radius: var(--meter-r); }
+.mc-bar.est i { opacity: 0.55; }
+
+/* ---------- C: a panel of mulebox's own, in the design system ---------- */
+.t2-panel { width: 100%; max-width: var(--pop-width); background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-l); box-shadow: var(--shadow-2); }
+.t2-panel > * { padding: var(--space-3) var(--space-4); }
+.t2-panel > * + * { border-top: 1px solid var(--border); }
+.t2-ph { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.t2-ph .ib { margin-left: auto; }
+.t2-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; }
+.t2-job .nm b { font-weight: 600; }
+.t2-job .nm span { color: var(--text-2); }
+.t2-job .how { grid-column: 1; color: var(--text-2); font-size: var(--text-sm); }
+.t2-job .ib { grid-row: 1 / span 2; grid-column: 2; align-self: start; }
+.t2-stages { grid-column: 1; display: grid; gap: var(--hair); height: var(--meter-h); }
+.t2-stages > span { display: block; border-radius: var(--meter-r); background: var(--meter-track); overflow: hidden; }
+.t2-stages > span.done { background: var(--meter-fill); }
+.t2-stages > span.now > i { display: block; height: 100%; width: var(--v); background: var(--meter-fill); border-radius: var(--meter-r); }
+.t2-stages > span.now.est { outline: 1px solid var(--meter-fill); outline-offset: -1px; }
+.t2-stages > span.now.est > i { background: var(--meter-fill-soft); }
+.t2-stagewords { grid-column: 1; display: grid; gap: var(--hair); color: var(--text-3); font-size: var(--text-xs); }
+.t2-stagewords .on { color: var(--text-1); font-weight: 600; }
+.t2-wait { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.t2-wait .l { display: flex; gap: var(--space-2); align-items: center; }
+.t2-wait .l .num { margin-left: auto; }
+.t2-wait b { color: var(--text-1); font-weight: 600; font-size: var(--text-base); }
+.t2-slots { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); font-size: var(--text-sm); color: var(--text-2); }
+.t2-slots > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.t2-slot { display: inline-block; width: var(--space-3); height: var(--space-3); border-radius: var(--radius-s); border: 1px solid var(--border-strong); }
+.t2-slot.busy { background: var(--meter-fill); border-color: var(--meter-fill); }
+.t2-foot { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.t2-foot .ib { margin-left: auto; }
+.t2-fail { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: start; }
+.t2-fail b { font-weight: 600; }
+.t2-fail p { grid-column: 2; color: var(--text-2); font-size: var(--text-sm); }
+.t2-fail .t2-foot { grid-column: 2; margin-top: var(--space-1); }
+.t2-ask { display: grid; gap: var(--space-2); background: var(--surface-2); }
+.t2-old { color: var(--text-3); display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+
+/* ---------- Where a panel appears ---------- */
+.t2-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-l)), 1fr)); gap: var(--space-5); margin-top: var(--space-4); }
+.t2-place { display: grid; gap: var(--space-2); align-content: start; }
+.t2-place figcaption b { display: block; font-weight: 600; }
+.t2-place figcaption span { color: var(--text-2); font-size: var(--text-sm); }
+.t2-scr { position: relative; height: var(--t2-scr-h); border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-2); overflow: hidden; }
+.t2-scr .sbar { position: absolute; left: 0; right: 0; height: var(--space-4); background: var(--text-1); display: flex; justify-content: flex-end; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); color: var(--surface-1); }
+.t2-scr .sbar.top { top: 0; }
+.t2-scr .sbar.low { bottom: 0; height: var(--space-5); }
+.t2-scr .sbar i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-full); background: var(--border-strong); }
+.t2-scr .sbar i.me { background: var(--accent); outline: var(--hair) solid var(--accent); outline-offset: var(--hair); }
+.t2-scr .win { position: absolute; width: 34%; height: 62%; background: var(--surface-1); border: 1px solid var(--border-strong); border-radius: var(--radius-m); box-shadow: var(--shadow-2); display: grid; align-content: start; gap: var(--space-2); padding: var(--space-2); }
+.t2-scr .win u { display: block; height: var(--space-1); border-radius: var(--radius-full); background: var(--meter-track); text-decoration: none; }
+.t2-scr .win u.f { background: var(--meter-fill); width: 60%; }
+.t2-scr .win .title { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--text-2); margin: calc(var(--space-1) * -1) 0 0; }
+.t2-scr .win.mid { left: 33%; top: 22%; }
+.t2-scr .win.kde { right: var(--space-3); bottom: calc(var(--space-5) + var(--space-1)); }
+.t2-scr .win.mac { right: var(--space-5); top: calc(var(--space-4) + var(--space-2)); }
+.t2-scr .win.mac::before { content: ""; position: absolute; top: calc(var(--space-1) * -1 - 1px); right: var(--space-4); width: var(--space-2); height: var(--space-2); background: var(--surface-1);
+  border: 1px solid var(--border-strong); border-right-color: transparent; border-bottom-color: transparent; transform: rotate(45deg); }
+.t2-scr .far { position: absolute; right: var(--space-3); top: calc(var(--space-4) + var(--space-1)); font-size: var(--text-xs); color: var(--text-2); max-width: 30%; text-align: right; line-height: 1.3; }
+
+/* ---------- Against today's menu ---------- */
+.t2-table { margin-top: var(--space-4); display: grid; gap: var(--space-1); max-width: calc(var(--read) + 50ch); }
+.t2-tr { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
+.t2-tr.heads { border-color: transparent; background: none; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); padding-block: 0; }
+.t2-tr > div { min-width: 0; color: var(--text-2); }
+.t2-tr > div:first-child { color: var(--text-1); }
+.t2-tr .cut { color: var(--text-3); }
+.t2-tr .new { color: var(--text-1); font-weight: 600; }
+.t2-tr > div[data-h]::before { content: attr(data-h) ": "; display: none; color: var(--text-3); font-weight: 400; }
+.t2-two { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--t2-menu-w)), 1fr)); gap: var(--space-5); margin-top: var(--space-4); align-items: start; }
+@media (max-width: 760px) {
+  .t2-tr.heads { display: none; }
+  .t2-tr { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .t2-tr > div:first-child { font-weight: 600; }
+  .t2-tr > div[data-h]::before { display: inline; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The tray's menu, a second look</h1>
+      <p class="doc-lead">M31. The owner tried today's menu on the node's Ubuntu desktop and was not happy: it opened slowly, most rows were not worth reading, it is nearly all text where a picture of how a job is doing was hoped for, it should hold nothing about the projects, and it does too little. This page has three directions that really differ, each with the same five moments, and before them the icon, now for all five logos.</p>
+      <p class="doc-lead">Decided on 2026-12-24 and questioned here, each where it comes up: one flat native menu, no window of the tray's own, no cancel, an icon that changes only by one swap, and lists of results, nodes and the route. Not questioned: no GNOME Shell extension of mulebox's own, no colour in the bar's icon, old facts shown as old.</p>
+      <p class="doc-lead">The GNOME, KDE and macOS menus below wear that desktop's own colours and font, as the desktop draws them. The panel in direction C is mulebox's own and wears the design system.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#slow">Why it opened slowly</a><span class="what">What a click costs today, and what each direction does to it.</span></li>
+    <li><a href="#icon">1. The icon says how far</a><span class="what">Today's swap, a ring around the logo, a bar under it, or the logo itself filling.</span><span class="pick">Fable's pick: the logo fills</span></li>
+    <li><a href="#logos">2. All five logos in the tray</a><span class="what">One way of saying the state for every shape, which shapes hold at 16 px, and what was simplified.</span></li>
+    <li><a href="#a">A. The bar says it</a><span class="what">Icon, a few characters beside it, a notification. A menu of four rows.</span></li>
+    <li><a href="#b">B. A short menu, a meter on every job</a><span class="what">Still the desktop's menu, a third as long, with a drawn meter per job and cancel.</span><span class="pick">Fable's pick</span></li>
+    <li><a href="#c">C. A panel of mulebox's own</a><span class="what">Stages, slots and buttons, and where it lands on GNOME, KDE and macOS.</span></li>
+    <li><a href="#diff">Against today's menu</a><span class="what">Row by row: kept, cut, added.</span></li>
+    <li><a href="#name">How a job is named</a><span class="what">Two readings of "nothing regarding the projects".</span></li>
+    <li><a href="#pick">The pick, Astra's view, and what the owner decides</a></li>
+  </ul>
+
+  <section class="part" id="slow">
+    <h2>Why it opened slowly</h2>
+    <p>Not measured yet, so this is the likely cause and not a finding. On GNOME the menu is not held by the desktop: at the click the AppIndicator extension asks the tray program for every row, and each row with an icon carries that icon as a picture. Today that is about 20 rows, 14 pictures and two submenus, asked for while the node was building. A node under load answers its own desktop late too.</p>
+    <p>What each direction does to it: A sends 4 rows, B sends 6 to 9 with a picture only on a job's row, and both should have the rows ready before the click instead of making them then. C opens a window, which is fast only if its program stays in memory all day. Whichever is picked, the build measures click to drawn on the node with two jobs running, before and after.</p>
+  </section>
+
+  <section class="part" id="icon">
+    <h2>1. The icon says how far</h2>
+    <p>The owner asked for a picture of how a job is doing. The cheapest picture is the one already in the bar: with it most glances need no click at all. Four ways, each on the mule head, at the size each bar really gives it and then enlarged. This questions "a change is one swap": the icon would be redrawn up to eight times in a job's life, never moving in between.</p>
+    <p>An amount in the icon is always the estimate (time run against the usual time) or a real count where the job gives one; at 16 px the two cannot look different, so the menu says which. The amount stops at seven eighths until the job has really ended. With no usual time the icon says "running" and no amount.</p>
+
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">1</span><h3>Today: one swap</h3></div>
+      <p class="opt-idea">Outlined head idle, filled head running. No amount.</p>
+      <div data-way="today"></div>
+    </section>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">2</span><h3>A ring around the logo</h3><span class="t2-word">Astra's</span></div>
+      <p class="opt-idea">A progress ring on the outside, the logo inside it.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>A ring is read as progress by everyone, and it has the same shape whatever logo is inside.</dd>
+        <dt>Cost</dt><dd>At 16 px the ring takes 2 px on every side and one of air, so the logo is left 9 px. The mule is a blot, and every other tray icon beside it is twice its size. Look at the first two rows before the enlarged one.</dd>
+      </dl>
+      <div data-way="ring"></div>
+    </section>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">3</span><h3>A bar under the logo</h3></div>
+      <p class="opt-idea">The logo on top, a small meter along the bottom edge.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The most exact of the four: 16 steps across, and plainly a meter.</dd>
+        <dt>Cost</dt><dd>The bar and its gap take 4 px of 16, so the logo is 12 px and sits high beside its neighbours. A 2 px line at the foot of a dark bar is easy to miss.</dd>
+      </dl>
+      <div data-way="bar"></div>
+    </section>
+    <section class="opt">
+      <div class="opt-head"><span class="opt-letter">4</span><h3>The logo fills</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">The logo keeps its full size. While a job runs, the part still to do is faint and the part done is solid, rising from the bottom. A whole, solid logo means nothing is left to do. Faint all over means running with no usual time to measure against. A round dot is "look here", a stroke through a faint logo is "out of reach".</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>No pixel is given away, so the logo stays as large as its neighbours. It needs no second drawing of any logo: faint and solid work on a silhouette and on a line drawing alike, which is what lets all five logos share it (part 2). A job's start is the largest change the icon can make, from solid to faint.</dd>
+        <dt>Cost</dt><dd>Read in quarters, not in percent. Two pairs look alike at 16 px: "nearly done" and "idle" (on purpose, as nearly done is nearly idle), and "just started" and "no usual time" (both say: running, a long way to go). It gives up the picked "filled means running". Faintness needs a tray that keeps the picture's transparency: macOS, GNOME's AppIndicator and KDE do; it must be tried on Xfce.</dd>
+        <dt>Several jobs</dt><dd>The icon shows one job: this machine's job nearest its end, or with none of this machine's, anyone's nearest its end. When that one ends the icon drops back to the next, which reads as "one done".</dd>
+      </dl>
+      <div data-way="fill"></div>
+    </section>
+  </section>
+
+  <section class="part" id="logos">
+    <h2>2. All five logos in the tray</h2>
+    <p>Decided by the owner: the tray's icon follows the logo picked in Settings, kept on the node so every tray and browser of that mulebox shows the same one. Today only the mule head has the tray's states. Below, each logo in one colour with way 4, the same for all five: solid when idle, filling while a job runs, faint all over with no usual time, a dot for "needs you", a stroke through a faint logo for "out of reach". No logo needs a drawing of its own per state.</p>
+    <p>In one colour the teal part of a logo (its load) cannot differ from the rest, so each drawing below is the logo's shape alone. What was simplified, and how each holds at 16 px, is said beside its name.</p>
+    <div data-logos></div>
+    <dl class="facts">
+      <dt>Hold at 16 px</dt><dd><b>E, Mule head</b> and <b>A, Ears</b>: both are one solid shape, and the fill reads well on them. <b>B, Pack m</b> holds as a shape; its fill rises through the letter's legs first and reaches the block last, which reads fine.</dd>
+      <dt>Weak at 16 px</dt><dd><b>C, Shoe gauge</b>: the shape survives, but the logo is itself a gauge, so a half-filled shoe reads as two meters at once, and the stroke for "out of reach" crosses a ring and looks like a "no entry" sign. <b>D, Pack mule</b>: a line drawing with 1.5 px legs; it is a small table with a box on it at 16 px, and the faint part nearly vanishes on a light bar. Both are fine from 22 px.</dd>
+      <dt>Simplified</dt><dd>A: both slots are plain holes (the busy one was teal). B: the block is the same ink as the letter. C and D: the simpler drawings made for the browser tab, with C's tick marks dropped. E: as it is; under 18 px the nostril closes and only the eye stays open.</dd>
+      <dt>Suggestion</dt><dd>Keep the owner's rule (the tray follows the logo) with no exception, and say in Settings beside C and D that they are hard to read in a 16 px tray. The state stays readable on all five, because it never depends on the logo's own parts.</dd>
+    </dl>
+  </section>
+
+  <section class="part" id="a">
+    <h2>A. The bar says it</h2>
+    <p>The owner should rarely need to open anything. The icon fills; beside it, where the desktop draws a label, the time left of the job it shows; a failure arrives as a notification with "Open it". The menu shrinks to one sentence and three actions, so it opens at once.</p>
+    <dl class="facts">
+      <dt>Several jobs</dt><dd>The icon and the label speak for one job (as in part 1). The menu's second row says the rest in one line, "1 more running, 3 waiting", and opens the dashboard's queue.</dd>
+      <dt>Cut</dt><dd>Every list: other running jobs, past results, nodes, the route, Refresh, "Updated".</dd>
+      <dt>Added</dt><dd>The amount in the icon, the time left beside it, the notification as the way a failure reaches the owner.</dd>
+      <dt>Cost</dt><dd>It is still words, fewer of them. No picture beyond the icon, nothing to do to a job. A label beside the icon is drawn by GNOME's AppIndicator and by macOS, not by KDE, and it pushes its neighbours when it changes width. On macOS today's script cannot send a notification that can be clicked.</dd>
+    </dl>
+    <div data-cases="a"></div>
+  </section>
+
+  <section class="part" id="b">
+    <h2>B. A short menu, a meter on every job <span class="pick">Fable's pick</span></h2>
+    <p>Still the desktop's own menu, so it opens under the icon on every desktop and looks at home. A third as long as today's. Each running job is one row: its name, what is left, and a small round meter that mulebox draws itself, which GNOME shows at the row's end at 16 px. A click on a job opens its page. Cancel is here, two clicks deep.</p>
+    <dl class="facts">
+      <dt>The meter</dt><dd>Two shapes, as on the dashboard, because an estimate must not look measured: an <b>open ring</b> is an estimate from the usual time and stops at seven eighths; a <b>filled pie</b> is a real count the job reported ("212 of 480 tests"). A dashed ring is running with no usual time. The words beside it say the same.</dd>
+      <dt>Several jobs</dt><dd>One row each, this machine's first, at most four, then "and 2 more", which opens the queue. Under them one grey line for the waiting: how many, and when the next starts.</dd>
+      <dt>Cancel</dt><dd>Questions "no cancel". "Cancel a job" opens a short list; the second click names the job and cancels it, the way "Hide the icon, For good" works today. A menu cannot ask "are you sure", so the second click is the confirmation, and a notification says "Cancelled check on main". At home only, like Pause.</dd>
+      <dt>Cut</dt><dd>The summary line, the "Running" and "From this dev machine" labels, the list of past results (one row stays, only when idle), every node line, the route, Open the latest failure (the failure's own row does it), Refresh (opening the menu asks again), "Updated" (said only when the facts are old). Pause and Hide move under More.</dd>
+      <dt>Added</dt><dd>The meter, the time left in place of "4m of about 9m", a real count where there is one, cancel.</dd>
+      <dt>Cost</dt><dd>The meter is 16 px and sits at the row's far end on GNOME; that is all a native menu allows. No bars, no stages, no buttons. A node is named only when it is the reason for something ("build-1 is paused").</dd>
+    </dl>
+    <div data-cases="b"></div>
+
+    <h3 class="t2-sub">Its two submenus, open</h3>
+    <p>On GNOME a submenu opens in place, as in the owner's screenshot of "Hide the icon". GNOME does not nest one inside another, so More is one flat list.</p>
+    <div class="t2-two" data-subs></div>
+
+    <h3 class="t2-sub">The same rows on KDE and macOS</h3>
+    <p>KDE draws the meter at the row's start. On macOS a menu row may hold any drawing at any width, so the same row can carry a real bar; that is a second step, for after the rows are right.</p>
+    <div class="t2-two" data-others></div>
+  </section>
+
+  <section class="part" id="c">
+    <h2>C. A panel of mulebox's own</h2>
+    <p>Questions "no window of the tray's own". A click opens a small panel that mulebox draws: each job with its stages as a strip, the waiting jobs with their start times, the nodes' slots as squares, real buttons, a real question before a cancel. This is the picture the owner described. What it costs is below the five moments.</p>
+    <dl class="facts">
+      <dt>The strip</dt><dd>One segment per stage, as wide as that stage usually takes. Finished stages are solid, as they are facts. The stage in progress is faint with an outline while it is an estimate, and solid when the job reports a count.</dd>
+      <dt>Several jobs</dt><dd>Each has its own block with its strip; the waiting are listed under them, three at most, with when each starts.</dd>
+      <dt>Added</dt><dd>Stages, the failure's first line, slots, cancel with a real question.</dd>
+      <dt>Cut</dt><dd>Past results, the route, Refresh, "Updated". Slots stay, as one line: they explain why something waits.</dd>
+    </dl>
+    <div data-cases="c"></div>
+
+    <h3 class="t2-sub">Where it would really appear</h3>
+    <p>The same panel, three desktops. The marked dot in each bar is mulebox's icon.</p>
+    <div class="t2-places">
+      <figure class="t2-place">
+        <div class="t2-scr"><div class="sbar top"><i></i><i class="me"></i><i></i></div>
+          <div class="win mid"><div class="title"><span>mulebox</span><span>x</span></div><u class="f"></u><u></u><u></u></div>
+          <span class="far">the icon is up here</span></div>
+        <figcaption><b>GNOME on Wayland (the owner's node)</b><span>A program may not choose its window's place. The panel opens as an ordinary window where GNOME puts it, mostly the middle of the screen, with a title bar, and it is listed in the overview and in Alt+Tab. It closes when it loses focus only if mulebox makes it so. Anchoring it under the icon takes a GNOME Shell extension, ruled out and still ruled out: it breaks with most GNOME releases.</span></figcaption>
+      </figure>
+      <figure class="t2-place">
+        <div class="t2-scr"><div class="sbar low"><i></i><i class="me"></i><i></i></div>
+          <div class="win kde"><u class="f"></u><u></u><u></u></div></div>
+        <figcaption><b>KDE Plasma</b><span>Plasma can place a window at the panel, so it sits above the icon like Plasma's own panels. <span class="bx-unsure">not tried</span> how exactly, and whether it holds on every Plasma version.</span></figcaption>
+      </figure>
+      <figure class="t2-place">
+        <div class="t2-scr"><div class="sbar top"><i></i><i class="me"></i><i></i></div>
+          <div class="win mac"><u class="f"></u><u></u><u></u></div></div>
+        <figcaption><b>macOS</b><span>A popover under the icon with its arrow, the usual thing there. <span class="bx-unsure">not tried</span> whether today's script can draw it, or whether it takes the Swift program that a release cannot yet build.</span></figcaption>
+      </figure>
+    </div>
+    <dl class="facts">
+      <dt>Costs</dt><dd>A second program per desktop family (GTK, or a small web view), kept in memory all day or slow at the first click. A second place that shows jobs, to keep in step with the dashboard at every change. On the owner's own desktop it lands in the middle of the screen, which is the worst of the three places.</dd>
+      <dt>Fair use of it</dt><dd>Later, and first on macOS and KDE where it can be anchored, if B's rows turn out to be too little.</dd>
+    </dl>
+  </section>
+
+  <section class="part" id="diff">
+    <h2>Against today's menu</h2>
+    <p>Every row of today's menu, and what each direction does with it. Below the line, what is new.</p>
+    <div class="t2-table" data-diff></div>
+  </section>
+
+  <section class="part" id="name">
+    <h2>How a job is named</h2>
+    <p>"It should not have anything regarding the projects" can be read two ways. Everything above is drawn with the first.</p>
+    <div class="t2-two" data-names></div>
+    <dl class="facts">
+      <dt>Reading 1</dt><dd>No project names. A job is its own name and its branch: "check on main". The project is added only when two rows would otherwise read the same ("check on main, example-api"). Shorter, and close to what the owner said. Its weakness: with many projects that all have a job called "check", the tiebreak is on most rows anyway.</dd>
+      <dt>Reading 2</dt><dd>No lists about projects (the results under "From this dev machine", pauses of a project), while a job keeps its project as the first word, as on the dashboard: "example-app check".</dd>
+    </dl>
+  </section>
+
+  <section class="verdict" id="pick">
+    <h2>The pick <span class="pick">Fable's pick: B, with the icon that fills</span></h2>
+    <p><b>Why, in one sentence:</b> it puts a picture of each job where the owner already clicks, opens under the icon on every desktop and faster than today because it sends a third of the rows, and needs no new program; the filling icon then answers most glances with no click at all.</p>
+    <p><b>Where this differs from Astra.</b></p>
+    <ul>
+      <li><b>The icon.</b> Astra: a progress ring around it. Here: the logo itself fills. A ring leaves the logo 9 px at GNOME's size, and with five logos to carry, a way that needs no room of its own is the one that works for all of them.</li>
+      <li><b>Retry a failed job.</b> Astra: yes. Here: not in the tray. A failed job is mostly fixed by changing files, which only the dev machine's checkout can send; running the same files again helps only a flaky test, and the job's page is one click away.</li>
+      <li><b>Past results.</b> Astra cuts them all. Here one row stays, only when nothing runs: "did my last one pass" is what an idle icon is asked.</li>
+      <li><b>Nodes and times.</b> Astra cuts them. Here they are cut as lists but said when they are the reason: a paused node, a node that does not answer, facts that are old.</li>
+      <li><b>Agreed:</b> keep the native menu, small round meters in the rows, a click on a job opens it, cancel with a second step, pause under More, a panel of our own only later.</li>
+    </ul>
+    <p><b>For the owner to decide.</b></p>
+    <ul>
+      <li><b>Project names:</b> reading 1 or 2 above.</li>
+      <li><b>Whose jobs may be cancelled from the tray:</b> only those this machine sent, or any job when at home (the dashboard lets the owner cancel any). On the node's own desktop no job is "this machine's", so the first answer leaves nothing to cancel there.</li>
+      <li><b>Is the second click enough before a cancel,</b> or should a cancel wait five seconds behind a notification with "Undo"?</li>
+      <li><b>The icon in steps:</b> is an icon that changes up to eight times during a job wanted, in place of the one swap picked on 2026-12-24?</li>
+      <li><b>Logos C and D in a 16 px tray:</b> let them through with a word of warning in Settings (suggested), or have the tray fall back to the mule head for them?</li>
+      <li><b>A label beside the icon</b> (direction A's "5m") as an extra on GNOME and macOS, off unless asked for?</li>
+    </ul>
+  </section>
+
+  <p class="foot">Names are examples (build-1, mac-1, example-app, example-api). The logos are the five marks of web/src/lib/logos.ts in one colour. Row icons are Lucide's outlines; the meters are drawn by mulebox. Earlier mockups: bar.html beside this file. The design note is in docs/design.md, mulebox in the desktop's bar.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script>
+(() => {
+Object.assign(ICONS, {
+  "layout-dashboard": "<rect width='7' height='9' x='3' y='3' rx='1'/><rect width='7' height='5' x='14' y='3' rx='1'/><rect width='7' height='9' x='14' y='12' rx='1'/><rect width='7' height='5' x='3' y='16' rx='1'/>",
+  "power": "<path d='M12 2v10'/><path d='M18.4 6.6a9 9 0 1 1-12.77.04'/>",
+  "wifi": "<path d='M12 20h.01'/><path d='M2 8.82a15 15 0 0 1 20 0'/><path d='M5 12.859a10 10 0 0 1 14 0'/><path d='M8.5 16.429a5 5 0 0 1 7 0'/>",
+  "battery": "<rect width='16' height='10' x='2' y='7' rx='2'/><path d='M22 11v2'/>",
+});
+
+/* ---------- The five logos in one colour (web/src/lib/logos.ts), on the 32 unit grid ---------- */
+const HEAD = "M2 31 Q2 22 8 17 L3 18 Q5 13 10 12 Q5 8 5 1 Q12 2 14 11 Q15 3 22 0 Q22 7 19 11 Q23 12 24 16 L30 22 C34 27 28 33 23 30 L15 26 L12 31 Z";
+const EYES = " M17 17 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 M25 24.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0";
+const SHAPE = {
+  a: `<path fill-rule="evenodd" d="M7 14h18a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3zM8 18v6h6v-6zM18 18v6h6v-6z"/><path d="M5 15C4 10 4.5 5 6.5 1 10 4 12 9 12 15z"/><path d="M27 15C28 10 27.5 5 25.5 1 22 4 20 9 20 15z"/>`,
+  b: `<path fill="none" stroke="currentColor" stroke-width="4" d="M6 30V14M6 21a5 5 0 0 1 10 0v9M16 21a5 5 0 0 1 10 0v9"/><rect x="10" y="2" width="12" height="8" rx="1"/>`,
+  c: `<path fill="none" stroke="currentColor" stroke-width="5" d="M6.81 27.19A13 13 0 1 1 25.19 27.19"/><rect x="12" y="14" width="8" height="8" rx="0.5"/>`,
+  d: `<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 29V18h14v11M20 18l4-7M24 10V3"/><path fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" d="M25 11.5l3.5 3.5"/><rect x="6" y="4" width="12" height="10" rx="1"/>`,
+  e: `<path fill-rule="evenodd" d="${HEAD}${EYES}"/>`,
+};
+const OUTLINE = `<path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" d="${HEAD}"/><circle cx="19" cy="17.5" r="2"/>`;
+const SLASH = "M4 3 L29 30";
+const slashCut = `<path d="${SLASH}" stroke="black" stroke-width="8" stroke-linecap="round"/>`;
+const slashMark = `<path d="${SLASH}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`;
+const dotCut = `<circle cx="26" cy="6.5" r="8.5" fill="black"/>`;
+const dotMark = `<circle fill="currentColor" cx="26" cy="6.5" r="5.5"/>`;
+const SOFT = 0.4;
+const GAP = 1;   // a hairline of air at the level, so it reads as a line at 16 px
+let ids = 0;
+
+// One tray icon. way: today, ring, bar or fill. state: idle, run (with lv 0..1 or null), needs, out.
+function tray(way, logo, state, lv) {
+  const id = `t2i${++ids}`, shape = SHAPE[logo];
+  const cut = state === "needs" ? dotCut : state === "out" ? slashCut : "";
+  const mark = state === "needs" ? dotMark : state === "out" ? slashMark : "";
+  const soft = (s) => `<g opacity="${SOFT}">${s}</g>`;
+  let body = "", extra = "", fit = "";
+  if (way === "today") {
+    body = state === "idle" || state === "out" ? OUTLINE : shape;
+    fit = "translate(1.6 1.6) scale(0.9)";
+  } else if (way === "ring") {
+    fit = "translate(7.2 7.2) scale(0.55)";
+    body = state === "out" ? soft(shape) : shape;
+    if (state === "run") {
+      extra = `<circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="3.5" opacity="${SOFT}"${lv == null ? ' stroke-dasharray="5 6"' : ""}/>` +
+        (lv == null ? "" : `<circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="3.5" pathLength="100" stroke-dasharray="${lv * 100} 100" transform="rotate(-90 16 16)"/>`);
+    }
+  } else if (way === "bar") {
+    fit = "translate(4 0) scale(0.75)";
+    body = state === "out" ? soft(shape) : shape;
+    if (state === "run") {
+      extra = `<rect x="0" y="27" width="32" height="5" rx="2.5" fill="currentColor" opacity="${SOFT}"/>` +
+        (lv == null ? "" : `<rect x="0" y="27" width="${32 * lv}" height="5" rx="2.5" fill="currentColor"/>`);
+    }
+  } else if (state === "idle" || state === "needs") {
+    body = shape;
+  } else if (state === "out" || lv == null) {
+    body = soft(shape);
+  } else {
+    const y = 32 - 32 * lv;
+    body = `<clipPath id="${id}a"><rect x="-2" y="-2" width="36" height="${y + 2 - GAP}"/></clipPath><clipPath id="${id}b"><rect x="-2" y="${y + GAP}" width="36" height="36"/></clipPath>` +
+      `<g clip-path="url(#${id}a)" opacity="${SOFT}">${shape}</g><g clip-path="url(#${id}b)">${shape}</g>`;
+  }
+  return `<svg class="bx-i" viewBox="0 0 32 32" aria-hidden="true"><mask id="${id}"><rect x="-2" y="-2" width="36" height="36" fill="white"/>${cut}</mask>` +
+    `<g mask="url(#${id})" fill="currentColor"><g${fit ? ` transform="${fit}"` : ""}>${body}</g>${extra}</g>${mark}</svg>`;
+}
+
+const STATES = [["Idle", "idle"], ["Just started", "run", 0.125], ["Halfway", "run", 0.5], ["Nearly done", "run", 0.875], ["No usual time", "run", null], ["Needs you", "needs"], ["Out of reach", "out"]];
+const BARS = [
+  ["GNOME top bar", "dark, 16 px", "bx-dark", "s16"],
+  ["GNOME or Xfce", "light panel, 16 px", "bx-light", "s16"],
+  ["macOS menu bar", "light, 18 px", "bx-light", ""],
+  ["KDE panel", "dark, 22 px", "bx-dark", "s22"],
+];
+function iconRows(way, logo, bars = BARS) {
+  const cells = () => STATES.map(([, st, lv], i) => `<span>${i % 2 ? "" : ic("wifi", "near s")}${tray(way, logo, st, lv)}</span>`).join("");
+  return `<div class="t2-scroll"><div class="t2-grid">` +
+    `<div class="t2-line heads"><span></span>${STATES.map(([w]) => `<span>${w}</span>`).join("")}</div>` +
+    bars.map(([name, what, tone, size]) => `<div class="t2-line"><span class="bx-where"><b>${name}</b>${what}</span><div class="t2-strip ${tone} ${size}">${cells()}</div></div>`).join("") +
+    `<div class="t2-line"><span class="bx-where"><b>Enlarged</b>the same drawing</span><div class="t2-strip zoom">${STATES.map(([, st, lv]) => `<span>${tray(way, logo, st, lv)}</span>`).join("")}</div></div>` +
+    `</div></div>`;
+}
+document.querySelectorAll("[data-way]").forEach((el) => { el.innerHTML = iconRows(el.dataset.way, "e"); });
+
+const LOGOS = [
+  ["e", "E, Mule head", "the default. Holds at 16 px.", ""],
+  ["a", "A, Ears", "both slots as holes. Holds at 16 px.", ""],
+  ["b", "B, Pack m", "the block in the letter's ink. Holds at 16 px.", ""],
+  ["c", "C, Shoe gauge", "the browser tab's drawing, no tick marks. A gauge inside a gauge.", "Weak at 16 px"],
+  ["d", "D, Pack mule", "the browser tab's drawing. Thin legs, faint parts nearly gone on a light bar.", "Weak at 16 px"],
+];
+document.querySelectorAll("[data-logos]").forEach((el) => {
+  el.innerHTML = LOGOS.map(([k, name, what, word]) => `<div class="t2-logo"><h4>${name}<span>, ${what}</span>${word ? `<span class="t2-word bad">${word}</span>` : ""}</h4>${iconRows("fill", k)}</div>`).join("");
+});
+
+/* ---------- Meters a row can carry: drawn by mulebox, shown by the desktop at 16 px ---------- */
+const ring = (p) => `<svg class="t2-m" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" opacity="0.3"/>` +
+  `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 8 8)"/></svg>`;
+const pie = (p) => {
+  const a = (p / 100) * 2 * Math.PI, x = (8 + 4.6 * Math.sin(a)).toFixed(2), y = (8 - 4.6 * Math.cos(a)).toFixed(2);
+  return `<svg class="t2-m" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/>` +
+    `<path fill="currentColor" d="M8 8 L8 3.4 A4.6 4.6 0 ${p > 50 ? 1 : 0} 1 ${x} ${y} Z"/></svg>`;
+};
+const I = { ring45: ring(45), pie44: pie(44), nousual: ic("circle-dashed"), wait: ic("clock"), ok: ic("circle-check"), bad: ic("circle-x", "red"), sub: ic("chevron-right"), down: ic("chevron-down") };
+
+/* ---------- Menus: [text, {off, icon, sub, open, kids}] or "-" ---------- */
+function menu(kind, rows) {
+  const row = ([text, o = {}]) => {
+    const end = o.open ? I.down : o.sub ? I.sub : "";
+    if (kind === "gn") {
+      return `<div class="gn-row${o.off ? " off" : ""}${o.open ? " open" : ""}"><span>${text}</span>${end || o.icon || ""}</div>` +
+        (o.kids ? `<div class="gn-kids">${o.kids.map(row).join("")}</div>` : "");
+    }
+    const bar = kind === "mc" && o.bar ? `<span class="mc-bar${o.est ? " est" : ""}" style="--v:${o.bar}%"><i></i></span>` : "";
+    return `<div class="${kind}-row${o.off ? " off" : ""}${o.icon ? "" : " plain"}">${o.icon || ""}<span>${text}</span>${bar}${end ? `<span class="end">${end}</span>` : ""}</div>`;
+  };
+  const body = rows.map((r) => (r === "-" ? `<div class="${kind}-sep"></div>` : row(r))).join("");
+  return kind === "gn" ? `<div class="gn-menu">${body}</div>` : `<div class="${kind}">${body}</div>`;
+}
+const gnome = (icon, label, rows) => `<div class="gn"><div class="gn-bar"><span class="gn-pill">${icon}${label ? `<span>${label}</span>` : ""}</span>${ic("power")}</div>${menu("gn", rows)}</div>`;
+const fig = (title, note, body) => `<figure class="t2-case"><figcaption><b>${title}</b><span>${note}</span></figcaption>${body}</figure>`;
+
+const TAIL = ["-", ["Open the dashboard"], ["More", { sub: 1 }]];
+const A = [
+  ["Idle", "A solid logo, no label.", tray("fill", "e", "idle"), "", [["Nothing is running", { off: 1 }], ...TAIL]],
+  ["One job running", "The label is the time left.", tray("fill", "e", "run", 0.5), "5m", [["check on main, about 5m left"], ...TAIL]],
+  ["Two running, three waiting", "Icon and label speak for the job nearest its end.", tray("fill", "e", "run", 0.5), "5m", [["check on main, about 5m left"], ["1 more running, 3 waiting"], ...TAIL]],
+  ["A failure to look at", "It also came as a notification with Open it.", tray("fill", "e", "needs"), "1 failed", [["check on main failed 3m ago, exit 1"], ["2 running, 3 waiting"], ...TAIL]],
+  ["The node out of reach", "No label: nothing is known.", tray("fill", "e", "out"), "", [["build-1 does not answer, since 14:02", { off: 1 }], "-", ["Try again"], ["More", { sub: 1 }]]],
+];
+const BTAIL = ["-", ["Open the dashboard"], ["Cancel a job", { sub: 1 }], ["More", { sub: 1 }]];
+const B = [
+  ["Idle", "One past result, only now.", tray("fill", "e", "idle"), "", [["Nothing is running or waiting", { off: 1 }], ["check on main passed, 12m ago", { icon: I.ok }], "-", ["Open the dashboard"], ["More", { sub: 1 }]]],
+  ["One job running", "An open ring: an estimate.", tray("fill", "e", "run", 0.5), "", [["check on main, about 5m left", { icon: I.ring45 }], ...BTAIL]],
+  ["Two running, three waiting", "A filled pie: the job reports a real count. A dashed ring would be no usual time.", tray("fill", "e", "run", 0.5), "", [["check on main, about 5m left", { icon: I.ring45 }], ["test on fix-login, 212 of 480 tests", { icon: I.pie44 }], ["3 waiting, the next starts in about 5m", { off: 1, icon: I.wait }], ...BTAIL]],
+  ["A failure to look at", "On top; a click opens its page and marks it seen.", tray("fill", "e", "needs"), "", [["check on main failed 3m ago, exit 1", { icon: I.bad }], "-", ["test on fix-login, 212 of 480 tests", { icon: I.pie44 }], ["lint on main, 40s so far", { icon: I.nousual }], ...BTAIL]],
+  ["The node out of reach", "Old facts grey, with no meters: a meter would claim to know.", tray("fill", "e", "out"), "", [["build-1 does not answer", { off: 1 }], ["As it was at 14:02, 9m ago:", { off: 1 }], ["check on main", { off: 1 }], ["test on fix-login", { off: 1 }], "-", ["Try again"], ["More", { sub: 1 }]]],
+];
+
+/* ---------- C: the panel ---------- */
+const stages = (cols, done, v, est, words, on) =>
+  `<div class="t2-stages" style="grid-template-columns:${cols}">${cols.split(" ").map((_, i) => i < done ? `<span class="done"></span>` : i === done ? `<span class="now${est ? " est" : ""}" style="--v:${v}%"><i></i></span>` : `<span></span>`).join("")}</div>` +
+  `<div class="t2-stagewords" style="grid-template-columns:${cols}">${words.map((w, i) => `<span class="${i === on ? "on" : ""}">${w}</span>`).join("")}</div>`;
+const W4 = ["Fetch", "Install", "Build", "Tests"];
+const job1 = `<div class="t2-job"><span class="nm"><b>check</b> <span>on main</span></span>${stages("1fr 2fr 2fr 4fr", 3, 20, true, W4, 3)}<span class="how">Tests, about 5m left of a usual 9m</span>${ib("x", "Cancel check on main")}</div>`;
+const job2 = `<div class="t2-job"><span class="nm"><b>test</b> <span>on fix-login</span></span>${stages("1fr 2fr 6fr", 2, 44, false, ["Fetch", "Install", "Tests"], 2)}<span class="how">212 of 480 tests, counted by the job</span>${ib("x", "Cancel test on fix-login")}</div>`;
+const slots = (a, b) => `<div class="t2-slots"><span>build-1 <i class="t2-slot ${a > 0 ? "busy" : ""}"></i><i class="t2-slot ${a > 1 ? "busy" : ""}"></i></span><span>mac-1 <i class="t2-slot ${b ? "busy" : ""}"></i></span><span class="end">${a + b} of 3 slots busy</span></div>`;
+const foot = (more = "") => `<div class="t2-foot">${btn("Open the dashboard", { small: 1 })}${more}${ib("ellipsis", "Pause a node, hide the icon")}</div>`;
+const head = (icon, cls, text) => `<div class="t2-ph">${ic(icon, cls)}<span>${text}</span></div>`;
+const waiting = `<div class="t2-wait"><b>3 waiting</b><span class="l">${ic("clock", "s")}lint on main<span class="num">in about 5m</span></span><span class="l">${ic("clock", "s")}check on fix-login<span class="num">in about 5m</span></span><span class="l">${ic("clock", "s")}build on main<span class="num">in about 14m</span></span></div>`;
+const panel = (...parts) => `<div class="t2-panel">${parts.join("")}</div>`;
+const C = [
+  ["Idle", "Slots stay: they say the nodes are free.", panel(head("circle-check", "c-passed", "Nothing is running. check on main passed 12m ago."), slots(0, 0), foot())],
+  ["One job running", "The stage in progress is faint with an outline: an estimate.", panel(head("play", "c-running", "1 running"), job1, slots(1, 0), foot())],
+  ["Two running, three waiting", "The second job's stage is solid: it reports a count.", panel(head("play", "c-running", "2 running, 3 waiting"), job1, job2, waiting, slots(2, 0), foot())],
+  ["A failure to look at", "With its first line, so the page is often not needed.", panel(`<div class="t2-fail">${ic("circle-x", "c-danger up")}<b>check on main failed 3m ago, exit 1</b><p>2 tests failed: test_login, test_logout</p><div class="t2-foot">${btn("Open it", { small: 1 })}</div></div>`, job2, slots(1, 0), foot())],
+  ["After the x on a job", "A real question, which a native menu cannot ask.", panel(head("play", "c-running", "2 running, 3 waiting"), `<div class="t2-ask"><span><b class="b">Cancel check on main?</b> It has run 4m and would end in about 5m.</span><div class="t2-foot">${btn("Cancel the job", { small: 1, tone: "danger" })}${btn("Keep it", { small: 1 })}</div></div>`, job2, slots(2, 0), foot())],
+  ["The node out of reach", "Old facts grey, no strips.", panel(head("unplug", "c-warning", "build-1 does not answer"), `<div class="t2-old"><span>Tried at home and through the relay, last at 14:11.</span><span>As it was at 14:02: check on main and test on fix-login running, 3 waiting.</span></div>`, `<div class="t2-foot">${btn("Try again", { small: 1 })}${ib("ellipsis", "Hide the icon")}</div>`)],
+];
+
+document.querySelectorAll("[data-cases]").forEach((el) => {
+  const k = el.dataset.cases;
+  el.className = "t2-cases";
+  el.innerHTML = k === "c" ? C.map(([t, n, body]) => fig(t, n, body)).join("")
+    : (k === "a" ? A : B).map(([t, n, icon, label, rows]) => fig(t, n, gnome(icon, label, rows))).join("");
+});
+
+document.querySelectorAll("[data-subs]").forEach((el) => {
+  const jobs = [["check on main, about 5m left", { icon: I.ring45 }], ["test on fix-login, 212 of 480 tests", { icon: I.pie44 }], "-", ["Open the dashboard"]];
+  el.innerHTML =
+    fig("Cancel a job, open", "The second click names the job; it is the confirmation.", gnome(tray("fill", "e", "run", 0.5), "", [...jobs,
+      ["Cancel a job", { open: 1, kids: [["Cancel check on main"], ["Cancel test on fix-login"]] }], ["More", { sub: 1 }]])) +
+    fig("More, open", "Pause and Hide, off the first level.", gnome(tray("fill", "e", "run", 0.5), "", [...jobs, ["Cancel a job", { sub: 1 }],
+      ["More", { open: 1, kids: [["Pause build-1"], ["Pause mac-1"], ["Hide the icon until I log in again"], ["Hide the icon for good"], ["Bring it back: mulebox tray show", { off: 1 }]] }]]));
+});
+
+document.querySelectorAll("[data-others]").forEach((el) => {
+  const rows = (bars) => [["check on main, about 5m left", { icon: I.ring45, ...(bars ? { bar: 45, est: 1 } : {}) }], ["test on fix-login, 212 of 480 tests", { icon: I.pie44, ...(bars ? { bar: 44 } : {}) }],
+    ["3 waiting, the next starts in about 5m", { off: 1, icon: I.wait }], "-", ["Open the dashboard"], ["Cancel a job", { sub: 1 }], ["More", { sub: 1 }]];
+  el.innerHTML = fig("KDE Plasma", "The meter at the row's start. Submenus open to the side.", menu("kd", rows(false))) +
+    fig("macOS, first step", "The same rows as an ordinary menu.", menu("mc", rows(false))) +
+    fig("macOS, second step", "A row may hold a drawing of any width: the same facts as a bar, faint for an estimate.", menu("mc", rows(true).map((r) => (Array.isArray(r) && r[1]?.bar ? [r[0], { ...r[1], icon: "" }] : r))));
+});
+
+/* ---------- Against today's menu ---------- */
+const cut = `<span class="cut">Cut</span>`;
+const DIFF = [
+  ["\"2 running, 3 waiting\" on top", "The one sentence", cut + ", the rows say it", "The panel's head"],
+  ["\"Running\" and \"From this dev machine\" labels", cut, cut, cut],
+  ["A row per running job, \"4m of about 9m, on build-1\"", "One job only", "Kept, as time left, with a meter, no node", "A block per job with its stages"],
+  ["\"3 waiting, the next starts in about 5m\"", "In the second row", "Kept", "Kept, with the next three named"],
+  ["Past results of this dev machine", cut, "One row, only when idle", "In the head, only when idle"],
+  ["A line per node", cut, cut + ", said when a node is the reason", "One line of slots"],
+  ["The route, \"At home, over SSH\"", cut, cut, cut],
+  ["Open the dashboard", "Kept", "Kept", "Kept"],
+  ["Open the latest failure", "The failure's row", "The failure's row", "\"Open it\" on the failure"],
+  ["Pause a node", "Under More", "Under More", "Under the three dots"],
+  ["Refresh", cut, cut + ", opening asks again", cut],
+  ["\"Updated 14:02\"", cut, "Only when the facts are old", "Only when the facts are old"],
+  ["Hide the icon", "Under More", "Under More", "Under the three dots"],
+  ["New: how far, in the bar's icon", `<span class="new">Yes</span>, with the time left beside it`, `<span class="new">Yes</span>`, `<span class="new">Yes</span>`],
+  ["New: a meter per job", "No", `<span class="new">Yes</span>, 16 px, ring or pie`, `<span class="new">Yes</span>, a strip of stages`],
+  ["New: cancel a job", "No", `<span class="new">Yes</span>, two clicks`, `<span class="new">Yes</span>, with a question`],
+  ["New: why a job failed", "No", "No", `<span class="new">Yes</span>, its first line`],
+  ["Top-level rows with two jobs running", "5", "7", "not a menu"],
+];
+document.querySelectorAll("[data-diff]").forEach((el) => {
+  el.innerHTML = `<div class="t2-tr heads"><div>Today's menu</div><div>A. The bar says it</div><div>B. Short menu</div><div>C. Own panel</div></div>` +
+    DIFF.map(([t, a, b, c]) => `<div class="t2-tr"><div>${t}</div><div data-h="A">${a}</div><div data-h="B">${b}</div><div data-h="C">${c}</div></div>`).join("");
+});
+
+document.querySelectorAll("[data-names]").forEach((el) => {
+  const icon = tray("fill", "e", "run", 0.5);
+  el.innerHTML =
+    fig("Reading 1: no project names", "The project only where two rows would read the same.", gnome(icon, "", [["check on main, about 5m left", { icon: I.ring45 }], ["test on fix-login, 212 of 480 tests", { icon: I.pie44 }], ["check on main, example-api, 1m so far", { icon: I.nousual }]])) +
+    fig("Reading 2: no lists about projects", "A job keeps its project, as on the dashboard.", gnome(icon, "", [["example-app check, about 5m left", { icon: I.ring45 }], ["example-app test, 212 of 480 tests", { icon: I.pie44 }], ["example-api check, 1m so far", { icon: I.nousual }]]));
+});
+
+Mock.start({});
+})();
+</script>
+</body>
+</html>

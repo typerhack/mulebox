@@ -12,7 +12,7 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ci_steps, far_nodes, files, health, image_sources, internet,
+from mulebox.coordinator import (bar_icons, ci_steps, far_nodes, files, health, image_sources, internet,
                                  leases, light_place,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
@@ -64,6 +64,7 @@ def claim(req: Request) -> Message:
         workers.save_slices(conn, worker, slices_feature.clean(req.body.get("slices")))
         held.save(conn, worker, req.body, req.now)
         internet.save(conn, worker, req.body)
+        bar_icons.save(conn, worker, req.body, allowed is None)
         waiting = {**node_settings.settle(conn, worker, settings, req.now),
                    **health.hand_out(conn, worker, req.now),
                    **internet.reply_fields(conn, worker, req.now),
@@ -123,6 +124,7 @@ def heartbeat(req: Request) -> Message:
         held.save(conn, job["worker"], req.body, req.now)
         health.save(conn, job["worker"], req.body)
         internet.save(conn, job["worker"], req.body, from_worker=job["kind"] != RUNNER_KIND)
+        bar_icons.save(conn, job["worker"], req.body, allowed is None and job["kind"] != RUNNER_KIND)
         settings = node_settings.reported(req.body)
         # A runner slot's heartbeat comes from the runner supervisor, which reads no orders:
         # one handed out there would be marked taken and never run (runners/supervise.py).

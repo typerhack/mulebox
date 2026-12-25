@@ -16,7 +16,7 @@ from mulebox.client.bar.follow import Bar, Follower
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
 from mulebox.client.guard import UsageError
-from mulebox.common import interrupts
+from mulebox.common import icon_state, interrupts
 
 OPTIONS = ("follow", "waybar", "menu", "seen", "told")
 FRESH_S = 90.0  # facts older than the time three tries take under --follow
@@ -70,6 +70,7 @@ def run(args: argparse.Namespace) -> int:
         print(json.dumps(bar.said()[0], ensure_ascii=False))
         return 0
     if args.follow:
+        icon_state.started()
         with interrupts.killed_as(interrupts.as_ctrl_c):  # so an ssh it holds is closed too
             try:
                 return Follower(bar, sys.stdout).run()

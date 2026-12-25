@@ -25,8 +25,10 @@
 - Offer it once, in a sentence, when you set mulebox up on their dev machine.
 - Then run `mulebox tray status` and tell them what it says: on a GNOME with no tray it names the
   extension only they can turn on.
-- `mulebox tray hide`, or "Hide the icon" in its menu, takes it away; `show` brings it back;
+- `mulebox tray hide`, or "Hide the icon" under More in its menu, takes it away; `show` brings it back;
   `uninstall` removes it.
 - `mulebox tray notify on` (Linux): notifications of failed jobs, only if they want them.
+- `mulebox tray count on|off`: a small number beside the icon, how many jobs run when more than one
+  does, on every machine's icon at once. Off by default; change it only when the user asks. At home only.
 - A Linux node with a desktop gets the icon from `mulebox setup` by itself: tell the user so, with
   how to take it away, as setup prints it.

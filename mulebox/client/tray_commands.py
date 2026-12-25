@@ -6,6 +6,7 @@
     mulebox tray show                  bring it back, starting at login again
     mulebox tray autostart on|off      whether it starts at login
     mulebox tray notify on|off         a notification for a failed job or an agent's question (Linux)
+    mulebox tray count [on|off]        how many jobs run beside every machine's icon (tray_count.py)
     mulebox tray uninstall             take it away with every file of it
 
 Nothing shows until `install`. Each takes `--json`.
@@ -19,8 +20,9 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from mulebox.client import tray
+from mulebox.client import tray, tray_count, tray_told
 from mulebox.client.guard import guarded
+from mulebox.common.error_report import Kinds
 from mulebox.common.errors import MuleboxError
 
 KINDS = (((MuleboxError, OSError), 1, "tray.failed"),)
@@ -34,16 +36,18 @@ def register(sub: argparse._SubParsersAction) -> None:
     actions = top.add_subparsers(dest="tray_command", metavar="<action>", required=True)
 
     def add(name: str, text: str, act: Callable[[argparse.Namespace], State],
-            lines: Callable[[State], list[str]]) -> argparse.ArgumentParser:
+            lines: Callable[[State], list[str]], kinds: Kinds = KINDS) -> argparse.ArgumentParser:
         cmd = actions.add_parser(name, help=text)
         cmd.add_argument("--json", action="store_true")
 
         def run(args: argparse.Namespace) -> int:
             state = act(args)
-            print(json.dumps(state) if args.json else "\n".join(lines(state)))
+            print(json.dumps(state) if args.json else "\n".join(lines(state)), flush=True)
+            if name not in ("status", "refresh", "count"):
+                tray_told.tell()  # last: the icon's own menu waits for no node
             return 0
 
-        cmd.set_defaults(func=guarded(run, kinds=KINDS))
+        cmd.set_defaults(func=guarded(run, kinds=kinds))
         return cmd
 
     add("install", "put the icon in the bar and start it at login",
@@ -60,6 +64,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     tell = add("notify", "a notification when a job of yours fails or an agent asks you something",
                lambda args: tray.notify(args.switch == "on"), lambda s: [_notify(s)])
     tell.add_argument("switch", choices=("on", "off"))
+    shown = add("count", "whether every machine's icon shows how many jobs run, when more than one does",
+                lambda args: tray_count.count(args.switch), tray_count.lines, kinds=())
+    shown.add_argument("switch", nargs="?", choices=("on", "off"))
     add("refresh", "bring an installed icon to this mulebox; `mulebox setup` runs it",
         lambda _: {"refreshed": tray.refresh()},
         lambda s: ["the icon is this mulebox's now" if s["refreshed"] else "nothing to bring along"])

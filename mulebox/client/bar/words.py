@@ -1,0 +1,178 @@
+"""The bar's facts in words, one place for every desktop's menu (menu.py), for Waybar (waybar.py) and
+for notifications (notices.py). A job is named without its project, "check on main" (the owner,
+2026-12-25); two jobs that would read the same get their projects behind the name."""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import Any
+
+from mulebox.client.bar.text import about, ago, clean, clock, length
+from mulebox.common.status import number
+
+UNREACHABLE = "unreachable"
+LONG, SHORT = 80, 44  # of a running job's name, alone and with a mark behind it, in a row
+
+
+def plain_name(job: dict[str, Any]) -> str:
+    return " on ".join(filter(None, (job.get("job") or "a job", job.get("branch"))))
+
+
+def names(jobs: list[dict[str, Any]]) -> list[str]:
+    """One for each of `jobs`, with its project where two that differ would read the same."""
+    plain = [plain_name(job) for job in jobs]
+    whose = {(name, job.get("project")) for name, job in zip(plain, jobs)}
+    shared = Counter(name for name, _ in whose)
+    return [f"{name}, {job['project']}" if shared[name] > 1 and job.get("project") else name
+            for name, job in zip(plain, jobs)]
+
+
+def running_names(jobs: list[dict[str, Any]], now: float) -> list[str]:
+    """One for each running job, no two alike, as a click cancels the one it names: jobs of one
+    project, name and branch get their node, else when they started, else the end of their id."""
+    found = [clean(name, LONG) for name in names(jobs)]
+    count = Counter(found)
+    by_id = lambda job: job["job_id"][-6:]  # noqa: E731
+    ways = [lambda job: job.get("node") and f"on {job['node']}",
+            lambda job: job.get("started_at") and f"started {clock(job['started_at'], now)}",
+            by_id]
+    for name in [name for name, times in count.items() if times > 1]:
+        alike = [i for i, other in enumerate(found) if other == name]
+        for way in ways if len(name) <= SHORT else [by_id]:  # what tells them apart is never cut off
+            marks = [way(jobs[i]) for i in alike]
+            if all(marks) and len(set(marks)) == len(marks):
+                for i, mark in zip(alike, marks):
+                    found[i] = f"{clean(name, SHORT)}, {mark}"
+                break
+    return found
+
+
+def outcome_words(job: dict[str, Any]) -> str:
+    """`failed`, `timed out`, `stopped as stuck`: how a job ended, in a sentence."""
+    known = {"timed_out": "timed out", "stopped": "stopped as stuck"}
+    return known.get(job["outcome"], job["outcome"] or "ended")
+
+
+def _many(count: int, one: str) -> str:
+    return f"{count} {one}{'' if count == 1 else 's'}"
+
+
+def title(said: dict[str, Any], now: float) -> str:
+    """The state in words: the icon's tooltip, and what a screen reader says of it. Old facts say
+    when they are from."""
+    if said["old"] and said["state"] != UNREACHABLE:
+        return f"{state_text(said)}, as it was at {clock(said['at'], now)}"
+    return state_text(said)
+
+
+def state_text(said: dict[str, Any]) -> str:
+    counts = said["counts"]
+    if said["state"] == UNREACHABLE:
+        return f"{said['coordinator']} does not answer"
+    if said["needs_you"]:
+        kinds = [need["kind"] for need in said["needs_you"]]
+        parts = [_many(kinds.count(kind), word) for kind, word in
+                 (("failed", "failure"), ("ask", "ask"), ("paused", "pause")) if kind in kinds]
+        return "Needs you: " + ", ".join(parts)
+    parts = [f"{counts[key]} {key}" for key in ("running", "waiting") if counts[key]]
+    return ", ".join(parts) or "Idle"
+
+
+def label(said: dict[str, Any]) -> str:
+    """The number beside the icon: how many jobs run, where more than one does and nothing matters
+    more. Empty for no label, as it is until its owner turns it on (`show_count`, from the node)."""
+    running = said["counts"]["running"]
+    if said.get("show_count") is not True or said["state"] != "running" or running < 2:
+        return ""
+    return str(running) if running < 10 else "9+"
+
+
+def _so_far(ran: float) -> str:
+    return f"{int(ran)}s so far" if ran < 60 else f"{length(ran)} so far"
+
+
+def _counted(count: dict[str, Any]) -> str:
+    """A count the job reported. Its total is the runner's own, or its last pass's: then "about"."""
+    done, total = count["done"], count["total"]
+    if count["source"] != "counter":
+        return f"{done} of about {total} tests"
+    if count.get("runner") == "pytest":  # it tells a percentage alone
+        return f"{min(100, done * 100 // total)}% of its tests"
+    return f"{done} of {total} tests"
+
+
+def running(job: dict[str, Any], now: float) -> str:
+    """How far a running job is: its own count, else what is left of its usual time."""
+    if job.get("count"):
+        return _counted(job["count"])
+    if job["started_at"] is None:
+        return "starting"
+    ran, usual = max(0.0, now - job["started_at"]), number(job["usual_s"])
+    if not usual:
+        return _so_far(ran)
+    if ran < usual:
+        return f"{about(usual - ran)} left"
+    return f"{_so_far(ran)}, usually {about(usual)}"
+
+
+def waiting_text(said: dict[str, Any], now: float) -> str:
+    count, start = said["counts"]["waiting"], said["next_start_s"]
+    if start is None:
+        return f"{count} waiting"
+    left = max(0.0, start - max(0.0, now - (said["at"] or now)))
+    when = "now" if left < 30 else f"in {about(left)}"
+    return f"{count} waiting, {'' if count == 1 else 'the next '}starts {when}"
+
+
+def failure_text(job: dict[str, Any], name: str, when: str = "") -> str:
+    """`check on main failed 3m ago, exit 1`."""
+    code = f", exit {job['exit_code']}" if job.get("exit_code") else ""
+    return f"{name} {outcome_words(job)}{when}{code}"
+
+
+def result_text(job: dict[str, Any], name: str, now: float) -> str:
+    return f"{name} {outcome_words(job)}, {ago(job['finished_at'], now)}"
+
+
+def need_text(need: dict[str, Any], name: str, now: float) -> str:
+    """What needs the owner, with when it was; `name` is a failure's job's."""
+    when = f" {ago(need['at'], now)}" if need["at"] else ""
+    if need["kind"] == "failed":
+        return failure_text(need, name, when)
+    if need["kind"] == "paused":
+        what, colon, why = need["text"].partition(": ")
+        return what + when + colon + why
+    return need["text"]
+
+
+def need_texts(needs: list[dict[str, Any]], now: float) -> list[str]:
+    failed = [need for need in needs if need["kind"] == "failed"]
+    named = dict(zip((need["job_id"] for need in failed), names(failed)))
+    return [need_text(need, named.get(need.get("job_id"), ""), now) for need in needs]
+
+
+def node_text(node: dict[str, Any], away: bool) -> str:
+    slots, busy = node["slots"], node["busy"]
+    if node["paused"]:
+        said = "paused"
+    elif not node["online"]:
+        said = "offline"
+    elif away or busy is None:
+        said = "answers"  # its jobs of other projects are not shown there
+    elif not busy:
+        said = f"free, {slots} slots" if slots and slots > 1 else "free"
+    else:
+        said = f"{busy} of {slots} slots busy" if slots and slots > 1 else "busy"
+    return f"{node['name']}: {said}"
+
+
+def route_text(said: dict[str, Any], now: float) -> str:
+    route = said["route"]
+    if route["via"] == "relay":
+        until = f" until {clock(route['away_until'], now)}" if route["away_until"] else ""
+        return f"away, through the relay{until}"
+    if route["here"] == "coordinator":
+        return "this machine keeps the queue"
+    if route["here"]:
+        return f"this machine is a node of {said['coordinator']}"
+    return "at home, over SSH"

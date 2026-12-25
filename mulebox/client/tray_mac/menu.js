@@ -1,6 +1,6 @@
 /* The rows drawn as a native menu, and the pictures as template images, which macOS colours for a
    light or a dark bar, a greyed row and the row under the pointer. A menu that is open is changed
-   in place, row by row, so it neither closes nor loses the row the pointer is on. */
+   in place, row by row, and no row in it moves or becomes another (view.js, held). */
 "use strict";
 
 const ICON_PT = 18, ROW_ICON_PT = 16, WIDEST = 96;
@@ -10,16 +10,16 @@ function svg(body, grid, attrs = "") {
   return $.NSImage.alloc.initWithData($(text).dataUsingEncoding($.NSUTF8StringEncoding));
 }
 
-// One drawing at `scale` pixels a point: its layers painted or erased in turn.
-function bitmap(layers, scale) {
+// A logo's state at `scale` pixels a point: its parts, each as opaque as it says.
+function bitmap(parts, scale) {
   const px = ICON_PT * scale;
   const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
     null, px, px, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
   $.NSGraphicsContext.saveGraphicsState;
   $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep));
-  for (const layer of layers) {
-    svg(layer.draw || layer.cut, 32).drawInRectFromRectOperationFraction($.NSMakeRect(0, 0, px, px), $.NSZeroRect,
-      layer.cut ? $.NSCompositingOperationDestinationOut : $.NSCompositingOperationSourceOver, 1);
+  for (const [opacity, path] of parts) {
+    svg(`<path fill-rule='evenodd' d='${path}'/>`, 32).drawInRectFromRectOperationFraction(
+      $.NSMakeRect(0, 0, px, px), $.NSZeroRect, $.NSCompositingOperationSourceOver, opacity);
   }
   $.NSGraphicsContext.restoreGraphicsState;
   rep.setSize($.NSMakeSize(ICON_PT, ICON_PT));
@@ -27,14 +27,15 @@ function bitmap(layers, scale) {
 }
 
 const drawn = {};
-function headImage(state) {
-  if (!drawn[state]) {
+function logoImage(logo, state) {
+  const key = `${logo} ${state}`;
+  if (!drawn[key]) {
     const image = $.NSImage.alloc.initWithSize($.NSMakeSize(ICON_PT, ICON_PT));
-    for (const scale of [1, 2, 3]) image.addRepresentation(bitmap(HEADS[state], scale));
+    for (const scale of [1, 2, 3]) image.addRepresentation(bitmap(LOGOS[logo][state], scale));
     image.setTemplate(true);
-    drawn[state] = image;
+    drawn[key] = image;
   }
-  return drawn[state];
+  return drawn[key];
 }
 
 function rowImage(name) {
@@ -49,24 +50,11 @@ function rowImage(name) {
   return drawn[key];
 }
 
-function styled(text, size, color) {
-  const words = $.NSMutableAttributedString.alloc.init;
-  words.replaceCharactersInRangeWithString($.NSMakeRange(0, 0), text);
-  const all = $.NSMakeRange(0, words.length);
-  words.addAttributeValueRange($.NSFontAttributeName, $.NSFont.systemFontOfSizeWeight(size, $.NSFontWeightSemibold), all);
-  words.addAttributeValueRange($.NSForegroundColorAttributeName, color, all);
-  return words;
-}
-
-function fill(item, row, first, target) {
+function fill(item, row, target) {
   const whole = JSON.stringify(row);
   if (item.representedObject.js === whole) return;   // nothing new in it or under it
   const text = row.text.length > WIDEST ? `${row.text.slice(0, WIDEST - 1)}…` : row.text;
   item.setTitle(text);
-  if (row.kind === "head") {   // the state in words is read first; a later head names its list
-    const size = $.NSFont.menuFontOfSize(0).pointSize;
-    item.setAttributedTitle(first ? styled(text, size, $.NSColor.labelColor) : styled(text, size - 2, $.NSColor.secondaryLabelColor));
-  } else item.setAttributedTitle($());
   item.setToolTip(text === row.text ? $() : row.text);
   item.setImage(row.icon ? rowImage(row.icon) : $());
   item.setEnabled(row.enabled);
@@ -86,14 +74,26 @@ function newMenu() {
   return menu;
 }
 
+const does = (item) => {
+  const row = item.representedObject.js ? JSON.parse(item.representedObject.js) : {};
+  return JSON.stringify([row.run, row.tray]);
+};
+
+// An item is one row's for good: a row that does something else gets an item of its own, as a click
+// may be on its way from the old one.
 function fillMenu(menu, rows, target) {
   rows.forEach((row, i) => {
     const apart = row.kind === "separator";
+    if (i < menu.numberOfItems && !apart && !menu.itemAtIndex(i).isSeparatorItem &&
+        does(menu.itemAtIndex(i)) !== JSON.stringify([row.run, row.tray])) {
+      menu.removeItemAtIndex(i);
+      menu.insertItemAtIndex($.NSMenuItem.alloc.init, i);
+    }
     if (i < menu.numberOfItems && Boolean(menu.itemAtIndex(i).isSeparatorItem) !== apart) menu.removeItemAtIndex(i);
     if (i >= menu.numberOfItems || Boolean(menu.itemAtIndex(i).isSeparatorItem) !== apart) {
       menu.insertItemAtIndex(apart ? $.NSMenuItem.separatorItem : $.NSMenuItem.alloc.init, i);
     }
-    if (!apart) fill(menu.itemAtIndex(i), row, i === 0, target);
+    if (!apart) fill(menu.itemAtIndex(i), row, target);
   });
   while (menu.numberOfItems > rows.length) menu.removeItemAtIndex(menu.numberOfItems - 1);
 }

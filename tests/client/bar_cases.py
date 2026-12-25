@@ -1,4 +1,4 @@
-"""The mockup's five cases as Facts (docs/design-system/m31/bar.js, menu A), for the bar's tests."""
+"""The mockup's cases as Facts (docs/design-system/m31/tray-2.html, option B), for the bar's tests."""
 
 import time
 
@@ -9,9 +9,10 @@ NOW = time.mktime((2026, 12, 24, 14, 2, 0, 0, 0, -1))
 MIN, HOUR = 60, 3600
 
 
-def running(job_id, project, job, minutes, usual, node="build-1"):
-    return {"job_id": job_id, "project": project, "job": job, "branch": "main", "node": node,
-            "started_at": NOW - minutes * MIN, "usual_s": usual and usual * MIN, "mine": True}
+def running(job_id, project, job, minutes, usual, node="build-1", branch="main", count=None):
+    return {"job_id": job_id, "project": project, "job": job, "branch": branch, "node": node,
+            "started_at": NOW - minutes * MIN, "usual_s": usual and usual * MIN, "mine": True,
+            "count": count, "may_cancel": True}
 
 
 def finished(job_id, project, job, outcome, ago_s, exit_code=0, branch="main"):
@@ -27,7 +28,8 @@ MINE = [finished("j-1", "example-app", "lint", "passed", 12 * MIN),
         finished("j-2", "example-app", "check", "failed", HOUR, 1),
         finished("j-3", "example-api", "test", "passed", 2 * HOUR)]
 CHECK = running("j-7", "example-app", "check", 4, 9)
-TEST = running("j-8", "example-api", "test", 1, 3)
+TEST = running("j-8", "example-api", "test", 1, 3, branch="fix-login",
+               count={"source": "counter", "runner": "playwright", "done": 212, "total": 480})
 PAUSE = {"kind": "paused", "what": "node", "node": "mac-1", "id": "mac-1", "by": "alice", "why": "macOS update",
          "at": NOW - 20 * MIN}
 ASK = {"kind": "ask", "what": "space", "node": "build-1", "value": "30GB",

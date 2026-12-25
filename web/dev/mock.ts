@@ -17,6 +17,8 @@ import { gateBody, gateSwitch } from "./gate.ts";
 import { lightBody, lightChange } from "./light.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
 import { twoFactorBody, twoFactorPost } from "./twoFactor.ts";
+import { barIconBody, barIconPost } from "./barIcon.ts";
+import { logoPicked, logoPost } from "./logo.ts";
 import { passwordAsk, passwordBody, passwordPost } from "./password.ts";
 import { answerPick, orderAsks, placementBody, placementChange } from "./placement.ts";
 import { answerSettings, withSettings } from "./settings.ts";
@@ -65,7 +67,7 @@ function panel() {
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
                      ...machines.filter((m) => m.version !== VERSION).map((m) => ({ kind: "worker", level: "danger", name: m.name,
                        text: `Worker ${m.name} runs mulebox ${m.version}, the coordinator ${VERSION}.`, fix: `Run \`mulebox setup ${m.name}\`.` }))],
-           ...asksLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), route: remoteRoute() };
+           ...asksLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), route: remoteRoute() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
@@ -213,6 +215,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (!post) return json(res, twoFactorBody(CONTROLS));
     const [status, answer] = twoFactorPost(path, await body(req));
     return json(res, answer, status);
+  }
+  if (path === "/api/bar-icon") {
+    if (!post) return json(res, barIconBody(CONTROLS));
+    const answer = await barIconPost(await body(req));
+    return typeof answer === "string" ? text(res, answer, 409) : json(res, answer);
+  }
+  if (path === "/api/logo" && post) {
+    const answer = logoPost(await body(req));
+    if (typeof answer === "string") return text(res, answer, 409);
+    publish();
+    return json(res, answer);
   }
   if (path.startsWith("/api/password")) {
     if (!post) return json(res, passwordBody(CONTROLS));

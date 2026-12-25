@@ -34,7 +34,7 @@ from typing import Any
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import boosts, code_check, job_marks, line_rules, queue
 from mulebox.coordinator.errors import BadRequest
-from mulebox.coordinator.principal import (STEER_FEATURE, Principal, code_asker, dev_key,
+from mulebox.coordinator.principal import (OWNER_ROLE, STEER_FEATURE, Principal, code_asker, dev_key,
                                           identity)
 from mulebox.coordinator.store import ACTIVE_STATES
 
@@ -69,6 +69,19 @@ def own(conn: sqlite3.Connection, caller: Principal, job: dict[str, Any], what: 
              else f"an {job['kind']}, the owner's")
     raise BadRequest(f"{caller} may not {what} job {job['job_id']}: it is {whose}, so that is "
                      "the user's call", error_code="job.not_yours")
+
+
+def may_cancel(conn: sqlite3.Connection, caller: Principal, job: dict[str, Any]) -> bool:
+    """Whether a `cancel` of the running `job` by `caller` would be taken and stop it, so a menu
+    offers no other (bar.py); api.cancel decides again when it comes. A GitHub run in a slot only
+    GitHub stops, and an upgrade nothing."""
+    if job["kind"] != queue.JOB_KIND or not (held(caller) or caller.role == OWNER_ROLE):
+        return False
+    try:
+        own(conn, caller, job, "cancel")
+    except BadRequest:
+        return False
+    return True
 
 
 def boost_holders(conn: sqlite3.Connection, job: dict[str, Any]) -> list[sqlite3.Row]:

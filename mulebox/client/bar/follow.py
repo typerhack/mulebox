@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any, TextIO
 
 from mulebox.client import route
-from mulebox.client.bar import menu, notices, status, waybar
+from mulebox.client.bar import menu, notices, status, waybar, words
 from mulebox.client.bar.ask import Asker, Facts
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.status import Tries
@@ -34,10 +34,13 @@ BUSY_S, IDLE_S, RETRY_S = 5.0, 30.0, 30.0
 STALE_S, SOON_S = 90.0, 5.0  # facts this old (after a sleep, at the start) are made sure of sooner
 TICK_S = 1.0
 MINUTE_S = 60.0
+YOUNG_S = 10.0  # while a job's own seconds are shown ("40s so far")
 SLEPT_S = 15.0  # a tick this much late: the machine slept
 SILENT_S = 75.0  # the node speaks every 30 s; a stream quiet this long is dead
 SHORT_S, NO_STREAM_S = 5.0, 300.0  # a stream that ends at once is not opened again for a while
 SAVE_S = 30.0
+READ_S = 300.0  # a failure just seen stays in the menu, as opening it is what marks it
+ANSWER_S = 120.0  # how long a cancel's answer is said
 
 
 def reader_gone(out: TextIO) -> bool:
@@ -61,6 +64,8 @@ class Bar:
         self.tried_at = tried or 0.0
         self.suspect, self.next_s, self.error = False, None, None
         self.saved_at, self.stamp = 0.0, keep.stamp()
+        self.waited: dict[str, dict[str, Any]] = {}  # the failures not seen when last looked at
+        self.read: dict[str, tuple[float, dict[str, Any]]] = {}  # those seen since, until when
 
     def ask(self) -> bool:
         """One try; whether the node answered."""
@@ -107,6 +112,14 @@ class Bar:
     def busy(self) -> bool:
         return self.facts is not None and bool(self.facts.running or self.facts.waiting)
 
+    @property
+    def young(self) -> bool:
+        """Whether a job with no usual time is in its first minute, and its facts are of now."""
+        now = self.clock()
+        return self.facts is not None and not (self.missed or self.suspect) and any(
+            job["started_at"] and not job["usual_s"] and now - job["started_at"] < MINUTE_S + YOUNG_S
+            for job in self.facts.running)
+
     def said(self) -> tuple[dict[str, Any], tuple]:
         """The object to print, and what makes it worth printing again at once."""
         now = self.clock()
@@ -120,19 +133,38 @@ class Bar:
         if self.for_waybar:
             return waybar.of(found, tries, now), (key,)
         if self.with_menu:
-            found["menu"], found["seen_run"] = menu.rows_of(found, tries, now), menu.seen_run(found)
-            found["notices"] = self._notices(found, pending)
-            return found, (key, json.dumps(found["notices"]))
+            read = self._just_read(found, now)
+            answer = self.keep.answer()
+            answer = answer if 0 <= now - answer.get("at", 0) < ANSWER_S else {}
+            streamed = self.facts is not None and self.facts.watch and self.facts.via == "lan"
+            found["title"], found["label"] = words.title(found, now), words.label(found)
+            found["menu"] = menu.rows_of(found, tries, now, read=read, answer=answer.get("text"))
+            found["seen_run"] = menu.opening_run(found, read, streamed=streamed)
+            found["notices"] = self._notices(found, pending, answer)
+            return found, (key, json.dumps([found["notices"], answer, [n["job_id"] for n in read]]))
         return found, (key,)
 
+    def _just_read(self, found: dict[str, Any], now: float) -> list[dict[str, Any]]:
+        """The failures seen in the last READ_S: a row that went as its menu opened could be
+        neither read nor clicked."""
+        waits = {n["job_id"]: n for n in found["needs_you"] if n["kind"] == "failed"}
+        seen = self.keep.seen(self.facts)
+        self.read.update({i: (now + READ_S, need) for i, need in self.waited.items()
+                          if i not in waits and i in seen})
+        self.waited = waits
+        self.read = {i: said for i, said in self.read.items() if now < said[0]}
+        return [need for _, need in self.read.values()]
 
-    def _notices(self, found: dict[str, Any], pending: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Never from old facts: what they say may have been answered since."""
+    def _notices(self, found: dict[str, Any], pending: list[dict[str, Any]],
+                 answer: dict[str, Any]) -> list[dict[str, Any]]:
+        """Never from old facts: what they say may have been answered since. The answer to a click
+        is told also while notifications are off."""
+        out = notices.answered(answer, self.keep)
         if self.facts is None or found["old"] or not notices.wanted():
-            return []
+            return out
         needs = status.needs_of(self.facts, pending)
-        return notices.of(needs, [need["text"] for need in found["needs_you"]], self.keep,
-                          home=found["route"]["via"] != "relay")
+        return out + notices.of(needs, [need["text"] for need in found["needs_you"]], self.keep,
+                                home=found["route"]["via"] != "relay")
 
 
 class Slept(Exception):
@@ -155,7 +187,8 @@ class Follower:
 
     def show(self) -> None:
         said, key = self.bar.said()
-        if key == self.printed and self.clock() - self.printed_at < MINUTE_S:
+        lasts = YOUNG_S if self.bar.with_menu and self.bar.young else MINUTE_S
+        if key == self.printed and self.clock() - self.printed_at < lasts:
             return
         try:
             self.out.write(json.dumps(said, ensure_ascii=False) + "\n")

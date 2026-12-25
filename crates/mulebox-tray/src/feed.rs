@@ -26,6 +26,31 @@ impl State {
     }
 }
 
+/// One of the five logos (web/src/lib/logos.ts), by its letter; the mule head where none is said.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Logo {
+    A,
+    B,
+    C,
+    D,
+    #[default]
+    E,
+}
+
+impl Logo {
+    pub const ALL: [Self; 5] = [Self::A, Self::B, Self::C, Self::D, Self::E];
+
+    fn read(said: Option<&serde_json::Value>) -> Self {
+        match said.and_then(serde_json::Value::as_str) {
+            Some("a") => Self::A,
+            Some("b") => Self::B,
+            Some("c") => Self::C,
+            Some("d") => Self::D,
+            _ => Self::E,
+        }
+    }
+}
+
 /// A row of the menu.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct Row {
@@ -45,6 +70,9 @@ pub struct Row {
     pub tray: Option<String>,
     #[serde(default, deserialize_with = "or_default")]
     pub rows: Vec<Row>,
+    /// The words for this row once its job ended, in a menu that is still open.
+    #[serde(default)]
+    pub gone: Option<String>,
 }
 
 /// Something to notify the owner of, once.
@@ -77,10 +105,18 @@ where
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Said {
     pub state: State,
+    /// The logo picked in the dashboard's settings.
+    pub logo: Logo,
+    /// The state in words, for a tooltip and a screen reader.
+    pub title: Option<String>,
+    /// The number beside the icon, where the desktop draws one; empty for none.
+    pub label: String,
     pub menu: Vec<Row>,
     /// What to give `mulebox` when the menu opens, so the failures it lists count as seen; None
     /// when there is nothing to tell.
     pub seen_run: Option<Vec<String>>,
+    /// The jobs that run; None when it was not said.
+    pub running: Option<Vec<String>>,
     /// Facts of an earlier answer, as the CLI gives at its start before the node answers.
     pub old: bool,
     /// Empty unless the owner turned notifications on.
@@ -94,12 +130,24 @@ impl Said {
     /// The line is not JSON, or has no `state`.
     pub fn read(line: &str) -> Result<Self, String> {
         #[derive(Deserialize)]
+        struct Job {
+            job_id: String,
+        }
+        #[derive(Deserialize)]
         struct Line {
             state: String,
+            #[serde(default)]
+            logo: Option<serde_json::Value>,
+            #[serde(default)]
+            title: Option<String>,
+            #[serde(default, deserialize_with = "or_default")]
+            label: String,
             #[serde(default, deserialize_with = "or_default")]
             menu: Vec<Row>,
             #[serde(default)]
             seen_run: Option<Vec<String>>,
+            #[serde(default)]
+            running: Option<Vec<Job>>,
             #[serde(default, deserialize_with = "or_default")]
             old: bool,
             #[serde(default, deserialize_with = "or_default")]
@@ -108,32 +156,34 @@ impl Said {
         let line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
         Ok(Self {
             state: State::read(&line.state),
+            logo: Logo::read(line.logo.as_ref()),
+            title: line.title.filter(|title| !title.is_empty()),
+            label: line.label,
             menu: line.menu,
             seen_run: line.seen_run.filter(|args| !args.is_empty()),
+            running: line
+                .running
+                .map(|jobs| jobs.into_iter().map(|job| job.job_id).collect()),
             old: line.old,
             notices: line.notices,
         })
     }
 
-    /// The state in words: the menu's first row, or the program's name.
+    /// The state in words, or the program's name.
     #[must_use]
     pub fn words(&self) -> &str {
-        self.menu
-            .iter()
-            .map(|row| row.text.as_str())
-            .find(|text| !text.is_empty())
-            .unwrap_or("mulebox")
+        self.title.as_deref().unwrap_or("mulebox")
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Said, State};
+    use super::{Logo, Said, State};
 
     #[test]
     fn a_line_of_the_design_note_is_read() {
         let said = Said::read(
-            r#"{"schema": 1, "state": "needs_you", "at": 1798120920, "nodes": [], "menu": [
+            r#"{"schema": 1, "state": "needs_you", "title": "Needs you: 1 failure", "at": 1798120920, "nodes": [], "menu": [
                 {"kind": "head", "icon": null, "text": "Needs you: 1 failure", "enabled": false,
                  "run": null, "rows": []},
                 {"kind": "row", "icon": "play", "text": "example-app check", "enabled": true,
@@ -149,9 +199,21 @@ mod tests {
     }
 
     #[test]
+    fn a_logo_it_does_not_know_is_the_mule_head() {
+        let logo = |said: &str| {
+            let line = format!(r#"{{"state":"idle","logo":{said}}}"#);
+            Said::read(&line).unwrap().logo
+        };
+        assert_eq!(logo(r#""b""#), Logo::B);
+        assert_eq!([logo("null"), logo(r#""z""#), logo("3")], [Logo::E; 3]);
+        assert_eq!(Said::read(r#"{"state":"idle"}"#).unwrap().logo, Logo::E);
+    }
+
+    #[test]
     fn what_is_new_or_null_is_no_error() {
         let said = Said::read(r#"{"state": "asleep", "menu": null, "new": {"a": 1}}"#).unwrap();
         assert_eq!((said.state, said.menu.len()), (State::Unreachable, 0));
+        assert_eq!(said.label, "");
         assert_eq!(said.words(), "mulebox");
         let row = &Said::read(r#"{"state":"idle","menu":[{"text":null,"rows":null}]}"#)
             .unwrap()

@@ -6,11 +6,15 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::mpsc::UnboundedSender;
 
-use crate::feed::{Said, State};
+use crate::feed::{Logo, Row, Said, State};
+use crate::held::held;
 use crate::menu::{Action, Change, Menu};
 
 /// A Wayland desktop hands over a token just before the click it is for; an older one is stale.
 const TOKEN_LASTS: Duration = Duration::from_secs(2);
+
+/// A menu that was opened counts as open this long, for a desktop that never says it closed.
+const OPEN_LASTS: Duration = Duration::from_secs(120);
 
 /// What the owner did in the desktop's bar.
 #[derive(Debug, PartialEq, Eq)]
@@ -19,6 +23,10 @@ pub enum Asked {
     Clicked(Action, Option<String>),
     /// The menu was opened, or a notification shown; with what has to run then.
     Opened(Vec<String>),
+    /// The menu closed, so what waited for that may be drawn.
+    Closed,
+    /// A click was on a row that is gone.
+    Stale,
     /// A command a click ran did not go well; from the program itself.
     Failed(String),
 }
@@ -26,8 +34,12 @@ pub enum Asked {
 #[derive(Debug)]
 pub struct Shown {
     pub state: State,
+    pub logo: Logo,
     pub words: String,
+    pub label: String,
     pub menu: Menu,
+    /// Since when the menu is open, and its rows then.
+    open: Option<(Instant, Vec<Row>)>,
     seen_run: Option<Vec<String>>,
     token: Option<(Instant, String)>,
 }
@@ -37,6 +49,7 @@ pub struct Shown {
 pub struct Changes {
     pub icon: bool,
     pub words: bool,
+    pub label: bool,
     pub menu: Change,
 }
 
@@ -51,8 +64,11 @@ impl Shared {
     pub fn new(asks: UnboundedSender<Asked>) -> Self {
         let shown = Shown {
             state: State::Unreachable,
+            logo: Logo::default(),
             words: "mulebox".into(),
+            label: String::new(),
             menu: Menu::default(),
+            open: None,
             seen_run: None,
             token: None,
         };
@@ -70,12 +86,19 @@ impl Shared {
     #[must_use]
     pub fn show(&self, said: &Said) -> Changes {
         let mut now = self.now();
+        let open = now.open.take_if(|(since, _)| since.elapsed() < OPEN_LASTS);
+        let rows = open
+            .as_ref()
+            .map(|(_, drawn)| held(drawn, &said.menu, said.running.as_deref()));
+        now.open = open;
         let changes = Changes {
-            icon: now.state != said.state,
+            icon: (now.state, now.logo) != (said.state, said.logo),
+            label: now.label != said.label,
             words: now.words != said.words(),
-            menu: now.menu.replace(&said.menu),
+            menu: now.menu.replace(rows.as_deref().unwrap_or(&said.menu)),
         };
-        now.state = said.state;
+        (now.state, now.logo) = (said.state, said.logo);
+        now.label.clone_from(&said.label);
         now.seen_run.clone_from(&said.seen_run);
         said.words().clone_into(&mut now.words);
         changes
@@ -91,6 +114,9 @@ impl Shared {
         let mut now = self.now();
         let known = now.menu.item(id).is_some();
         let Some(action) = now.menu.action(id) else {
+            if now.menu.is_gone(id) {
+                let _ = self.asks.send(Asked::Stale);
+            }
             return known;
         };
         let token = now.token.take();
@@ -106,10 +132,19 @@ impl Shared {
     }
 
     pub fn opened(&self) {
-        let seen = self.now().seen_run.clone();
+        let seen = {
+            let mut now = self.now();
+            now.open = Some((Instant::now(), now.menu.rows().to_vec()));
+            now.seen_run.clone()
+        };
         if let Some(args) = seen {
             self.tell(args);
         }
+    }
+
+    pub fn closed(&self) {
+        self.now().open = None;
+        let _ = self.asks.send(Asked::Closed);
     }
 
     /// Runs `args` for this program's own bookkeeping.

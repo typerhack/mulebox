@@ -914,7 +914,7 @@ through the relay).
       Drilled the same day in a container with a real notification service (dunst) and a made-up feed: shown
       once though the feed said it again and again, a click ran the job's page and marked it seen. Open: the
       done-when on a real Linux desktop with a real job; the Mac, with a real program there.
-- [ ] M31.6 The icon in Settings (the owner, 2026-12-24: nothing on the settings page handles it).
+- [~] M31.6 The icon in Settings (the owner, 2026-12-24: nothing on the settings page handles it).
       `mulebox tray` in a terminal is the only way today. The dashboard is served by the node and cannot
       install a program on the dev machine that looks at it, so the page can show which machines have
       the icon, on, hidden or off, and give the one command to copy, or leave a wish that the machine's
@@ -923,6 +923,9 @@ through the relay).
       Settings, for a Mac and a Linux dev machine.
       The owner, 2026-12-25: a machine with no icon says so in Settings, with the command to run or "ask your
       agent to install it"; the page shows each machine's icon as on, hidden or not installed.
+      Picked 2026-12-25 (the owner): A of design-system/m31/settings-icon.html, Fable's (a row a machine). Built the
+      same day (1.193.0), with tests, with one logo for every browser and icon kept on the node; Astra's four
+      findings fixed; seen in Edge against the dev server. Open: the done-when.
 - [~] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
       GNOME, the AppIndicator extension there) cannot show it: `mulebox status --bar` asks a node over
       ssh and the node has no client settings of its own ("client.toml: file not found"). On the
@@ -931,6 +934,13 @@ through the relay).
       its desktop, it follows a real job, and it is there again after a login.
       Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Open:
       the done-when, after a release holds `mulebox-tray` of this version.
+- [~] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
+      text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
+      native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and
+      light. No ring or fill for progress, in the icon or a row, as it cannot say several jobs; a small number of the
+      running jobs beside the icon in its place, off by default. Built 2026-12-25 (1.193.0), with tests; Astra's
+      five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
+      owner saw as slow is not explained. Done when: the owner uses it on the node and on the Mac, with jobs running.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

@@ -20,7 +20,7 @@ from functools import partial
 from typing import Any
 
 from mulebox.client import dev_machine, remote_state, route
-from mulebox.client.bar.text import NOTE, argument, clean
+from mulebox.client.bar.text import NOTE, argument, clean, counted
 from mulebox.client.remote import CoordinatorError, Remote, request
 from mulebox.common import pause_text, status
 from mulebox.common.config import ClientConfig
@@ -56,6 +56,8 @@ class Facts:
     away_until: float | None = None
     projects: list[str] | None = None  # from away: the ones the node shows
     dashboard: str | None = None
+    logo: str | None = None  # the one picked for this mulebox, a letter
+    show_count: bool | None = None  # the number of running jobs beside the icon
     lacks: list[str] = field(default_factory=list)
     watch: bool = False  # the node can stream (`queue_watch`)
 
@@ -77,10 +79,14 @@ def _list(value: Any) -> list[dict[str, Any]]:
 
 
 def _running(job: dict[str, Any]) -> dict[str, Any]:
+    ours = job.get("kind", JOB) == JOB  # no key stops a GitHub run or an upgrade, whatever a node says
     return {"job_id": argument(job.get("job_id")) or "", "project": clean(job.get("project")),
             "job": clean(job.get("job")), "branch": clean(job.get("branch")) or None,
             "node": clean(job.get("worker")) or None, "started_at": _time(job.get("started_at")),
-            "usual_s": number(job.get("usual_s")), "mine": job.get("mine") is True}
+            "usual_s": number(job.get("usual_s")), "mine": job.get("mine") is True,
+            "count": counted(job.get("count")),
+            "may_cancel": False if not ours else job["may_cancel"] if isinstance(job.get("may_cancel"), bool)
+            else None}
 
 
 def _finished(job: dict[str, Any]) -> dict[str, Any]:
@@ -148,7 +154,8 @@ def facts_of(body: dict[str, Any], rest: dict[str, Any], *, target: str, via: st
         away_until=number(rest.get("away_until")),
         projects=[clean(p) for p in projects][:MAX_ROWS] if isinstance(projects, list) else None,
         dashboard=clean(where, 200) if isinstance(where, str) and via == "lan" else None,
-        lacks=lacks, watch=FEATURE in (body.get("features") or ()))
+        logo=argument(rest.get("logo")),
+        show_count=c if isinstance(c := rest.get("show_count"), bool) else None, lacks=lacks, watch=FEATURE in (body.get("features") or ()))
 
 
 class Asker:

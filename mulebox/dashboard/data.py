@@ -21,7 +21,7 @@ from mulebox.common.redact import Redactor
 from mulebox.common.slices_feature import reach_fields as boost_reach
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
 from mulebox.coordinator import (api, attendance, ci_steps, clients, far_nodes, files, fresh_day,
-                                 job_places, line, line_rules, node_hold, node_settings, order_asks,
+                                 job_places, line, line_rules, logo, node_hold, node_settings, order_asks,
                                  password_ask, progress, queue,
                                  light_place, light_state, light_words, quick_lane, quick_place, setting_asks,
                                  stats, stats_api, steps, storage, upgrade_usual, usual, workers)
@@ -173,6 +173,8 @@ class DashboardData:
                                                far_nodes.allowed(conn))
             panel.update(setting_asks.live(conn, now))  # the strip's requests (asks_api.py)
             panel["password_ask"] = password_ask.waiting(conn, now)  # an agent's (M35.1)
+            picked = logo.current(conn)  # the one every page shows (logo_api.py)
+            panel["logo"] = {"logo": picked["logo"], "at": picked["at"]} if picked else None
             panel["order_asks"] = order_asks.live(conn)  # suggested orders of nodes (M27.11)
         panel["route"] = self._route() if self._route else None  # M27.10
         return panel, found

@@ -48,10 +48,18 @@ def test_an_older_node_is_asked_the_older_way(fake, client_config):
     assert [(n["name"], n["busy"], n["paused"]) for n in found.nodes] == [
         ("build-1", 1, False), ("mac-1", 0, True)]
     assert found.needs[0]["by"] == "alice" and found.needs[0]["why"] == "macOS update"
-    assert found.lacks == ["watch", "away_until", "asks", "paused_projects"]
+    assert found.lacks == ["watch", "away_until", "asks", "paused_projects"] and found.logo is None
     before = len(fake.requests())
     asker.ask()
     assert [r["type"] for r in fake.requests()[before:]] == ["queue"]  # the rest is kept a while
+
+
+def test_a_github_run_is_never_one_to_cancel_whatever_a_node_says():
+    body = {"jobs": [job("j-1", "running"), job("j-2", "running", kind="runner"),
+                     job("j-3", "running", kind="runner", may_cancel=True)]}
+    found = facts_of(body, {}, target="build-1", via="lan", at=1.0, lacks=[])
+    assert {j["job_id"]: j["may_cancel"] for j in found.running} == {
+        "j-1": None, "j-2": False, "j-3": False}
 
 
 def test_an_older_nodes_long_queue_is_counted_whole(fake, client_config):
@@ -181,3 +189,16 @@ def test_the_latest_failure_is_the_newest_unseen_and_then_seen(client_config):
     assert page.latest_failure(client_config) == "j-8"
     keep.write_last(facts(finished=[finished("j-9", "a", "c", "passed", 0)]), 0, 1.0)
     assert page.latest_failure(client_config) is None
+
+
+@pytest.mark.parametrize("logo, said", [("b", "b"), (None, None), ({"x": 1}, None), ("-x y", None)])
+def test_the_logo_of_this_mulebox_reaches_the_json_as_the_node_gives_it(logo, said):
+    found = facts_of({"jobs": []}, {"logo": logo}, target="build-1", via="lan", at=1.0, lacks=[])
+    assert found.logo == said
+    assert status.build(found, set(), status.Tries(1.0), "build-1")["logo"] == said
+
+
+@pytest.mark.parametrize("given, said", [(True, True), (False, False), (None, None), ("yes", None)])
+def test_whether_to_show_the_number_reaches_the_json(given, said):
+    found = facts_of({"jobs": []}, {"show_count": given}, target="build-1", via="lan", at=1.0, lacks=[])
+    assert status.build(found, set(), status.Tries(1.0), "build-1")["show_count"] is said

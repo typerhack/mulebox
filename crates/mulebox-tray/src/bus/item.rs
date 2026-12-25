@@ -13,6 +13,8 @@ use super::MENU_PATH;
 use crate::icons::{self, Pixmap};
 use crate::shown::Shared;
 
+pub const LABEL_GUIDE: &str = "9+";
+
 #[derive(Debug)]
 pub struct Item {
     shared: Shared,
@@ -26,7 +28,8 @@ impl Item {
     }
 
     fn state_icon(&self) -> &'static str {
-        icons::name(self.shared.now().state)
+        let now = self.shared.now();
+        icons::name(now.logo, now.state)
     }
 }
 
@@ -78,13 +81,27 @@ impl Item {
 
     #[zbus(property)]
     fn icon_pixmap(&self) -> Vec<Pixmap> {
-        icons::pixmaps(self.shared.now().state)
+        let now = self.shared.now();
+        icons::pixmaps(now.logo, now.state)
     }
 
     /// For a screen reader, on the desktops that ask.
     #[zbus(property)]
     fn icon_accessible_desc(&self) -> String {
         format!("mulebox: {}", self.shared.now().words)
+    }
+
+    /// The words beside the icon: how many jobs run, when more than one does. Ubuntu's own addition,
+    /// which GNOME's extension draws and Plasma does not know.
+    #[zbus(property, name = "XAyatanaLabel")]
+    fn label(&self) -> String {
+        self.shared.now().label.clone()
+    }
+
+    /// The widest label, for a desktop that keeps room for it.
+    #[zbus(property, name = "XAyatanaLabelGuide")]
+    fn label_guide(&self) -> &'static str {
+        LABEL_GUIDE
     }
 
     #[zbus(property)]
@@ -134,4 +151,7 @@ impl Item {
 
     #[zbus(signal)]
     pub async fn new_tool_tip(to: &SignalEmitter<'_>) -> zbus::Result<()>;
+
+    #[zbus(signal, name = "XAyatanaNewLabel")]
+    pub async fn new_label(to: &SignalEmitter<'_>, label: &str, guide: &str) -> zbus::Result<()>;
 }

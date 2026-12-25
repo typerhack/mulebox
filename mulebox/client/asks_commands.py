@@ -30,7 +30,8 @@ OPTION_WORDS = {"ask": "ask me first: a request waits for the owner's answer",
 HOW = {"owner": "changed by the owner", "approved": "approved as asked",
        "approved_other": "approved at another value", "declined": "declined",
        "allowed": "applied without asking, as allowed", "undo": "undone",
-       "agents": "Agents option changed"}
+       "agents": "Agents option changed", "logo": "picked for every browser and icon",
+       "show_count": "the number of running jobs beside every icon"}
 
 
 def register_actions(actions: argparse._SubParsersAction) -> None:
@@ -135,9 +136,9 @@ def _answer(args: argparse.Namespace) -> int:
 
 def change_line(row: dict[str, Any], now: float) -> str:
     when = format_duration(now - float(row.get("at") or now))
-    what = (f"{row.get('node')}, {row.get('setting')}: {row.get('old')} to {row.get('new')}"
-            if row.get("how") != "declined" else f"{row.get('node')}, {row.get('setting')}: "
-            f"stays {row.get('old')}")
+    name = ", ".join(str(row[key]) for key in ("node", "setting") if row.get(key))
+    what = (f"{name}: {row.get('old')} to {row.get('new')}" if row.get("how") != "declined"
+            else f"{name}: stays {row.get('old')}")
     if row.get("how") == "agents":
         what = f"agents: {row.get('old')} to {row.get('new')}"
     asked = row.get("asked") or {}

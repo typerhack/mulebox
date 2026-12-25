@@ -173,6 +173,11 @@ impl App {
                 tokio::spawn(async move { mulebox.run(&args, None).await });
                 return Ok(());
             }
+            Asked::Closed => return self.draw().await,
+            Asked::Stale => {
+                self.failed = Some(trouble::STALE.into());
+                return self.draw().await;
+            }
             Asked::Failed(command) => {
                 self.failed = Some(command);
                 return self.draw().await;

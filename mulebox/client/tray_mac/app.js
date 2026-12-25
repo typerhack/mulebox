@@ -1,5 +1,5 @@
 /* mulebox in the macOS menu bar (docs/design.md, mulebox in the desktop's bar). Run by macOS's own
-   osascript, after icons.js, view.js and menu.js in one file (mulebox/client/tray_macos.py):
+   osascript, after logos.js, icons.js, view.js and menu.js in one file (mulebox/client/tray_macos.py):
 
      osascript -l JavaScript bar.js <mulebox> <LaunchAgent's file> <hidden.json>
 
@@ -10,6 +10,7 @@
 ObjC.import("Cocoa");
 
 const FEED = ["status", "--bar", "--menu", "--follow"];
+const CLOSED_S = 0.5;   // AppKit says a menu closed before it sends the click that closed it
 const TICK_S = 5, ASLEEP_S = 20;   // ticks this far apart: the Mac slept
 const seconds = () => Date.now() / 1000;
 
@@ -81,19 +82,34 @@ function run(argv) {
 
   /* Drawing. */
   let item = null, menu = null, shown = "";
+  let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
   function show() {
     if (!item) return;
     const v = view(m, seconds());
+    if (opened) v.rows = held(opened, v.rows, m.said && Array.isArray(m.said.running) ? m.said.running.map((j) => j && j.job_id) : null);
     const now = JSON.stringify(v);
     if (now === shown) return;
     shown = now;
     const button = item.button;
-    button.setImage(headImage(v.state));
+    button.setImage(logoImage(v.logo, v.state));
+    button.setTitle(v.label);   // how many jobs run, when more than one does
+    button.setImagePosition(v.label ? $.NSImageLeading : $.NSImageOnly);
     button.setAppearsDisabled(v.dim);
     button.setToolTip(`mulebox: ${v.title}`);
     button.setAccessibilityLabel(`mulebox: ${v.title}`);
-    fillMenu(menu, v.rows, target);
+    rows = v.rows;
+    fillMenu(menu, rows, target);
   }
+
+  function release() {      // the menu may be made anew
+    if (isOpen) return;
+    opened = null;
+    show();
+  }
+
+  const later = (after, selector, repeats) => $.NSRunLoop.currentRunLoop.addTimerForMode(
+    $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(after, target, selector, null, repeats),
+    $.NSRunLoopCommonModes);
 
   /* Clicks. */
   function hide(until) {
@@ -150,7 +166,10 @@ function run(argv) {
       "tick:": { types: id, implementation: tick },
       "woke:": { types: id, implementation: () => { ticked = seconds(); askAgain(true); } },
       "clicked:": { types: id, implementation: (sender) => clicked(JSON.parse(ObjC.unwrap(sender.representedObject))) },
-      "menuWillOpen:": { types: id, implementation: () => { const seen = seenRun(m.said); if (seen) task(seen); } },
+      "menuNeedsUpdate:": { types: id, implementation: release },   // just before it opens
+      "menuDidClose:": { types: id, implementation: () => { isOpen = false; later(CLOSED_S, "release:", false); } },
+      "release:": { types: id, implementation: release },
+      "menuWillOpen:": { types: id, implementation: () => { isOpen = true; opened = rows; const seen = seenRun(m.said); if (seen) task(seen); } },
       "applicationWillTerminate:": { types: id, implementation: stopFeed },
     },
   });
@@ -160,12 +179,12 @@ function run(argv) {
   app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);   // no Dock icon
   app.setDelegate(target);
   files.removeItemAtPathError(hiddenFile, null);   // started again, so no longer hidden
-  item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSSquareStatusItemLength);
+  item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);
+  item.button.setFont($.NSFont.monospacedDigitSystemFontOfSizeWeight($.NSFont.menuBarFontOfSize(0).pointSize, $.NSFontWeightRegular));
   menu = newMenu();
   menu.setDelegate(target);
   item.setMenu(menu);
-  const timer = $.NSTimer.timerWithTimeIntervalTargetSelectorUserInfoRepeats(TICK_S, target, "tick:", null, true);
-  $.NSRunLoop.currentRunLoop.addTimerForMode(timer, $.NSRunLoopCommonModes);
+  later(TICK_S, "tick:", true);
   $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(target, "woke:", $.NSWorkspaceDidWakeNotification, $());
   startFeed();
   show();

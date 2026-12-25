@@ -2,6 +2,7 @@
 // the words of the approved mockups (docs/design-system/approvals/, option A). Sizes print
 // with the page's one formatter, `bytes`, so "30GB" reads "30.0 GB".
 
+import { logoOf, type LogoKey } from "./logos";
 import type { AskGroup, Change } from "./asks";
 import { ago, bytes, day } from "./format";
 import { sizeBytes } from "./storage";
@@ -142,6 +143,18 @@ function passwordEntry(change: Change): Entry {
            confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
 }
 
+// The logo of every browser and bar icon: `old` null is the first pick, before which each browser had its own.
+function logoEntry(change: Change): Entry {
+  const name = (key: unknown) => logoOf(key as LogoKey).name;
+  return { title: change.old === null ? `The logo: ${name(change.new)}.` : `The logo: ${name(change.old)} to ${name(change.new)}.`,
+           how: "For every browser and bar icon.", confirm: change.by ? `Picked ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
+}
+
+// Whether the bar icons have the number of running jobs beside them.
+const countEntry = (change: Change): Entry => ({
+  title: `The number of running jobs beside the bar icon: turned ${(change.new as unknown) === true ? "on" : "off"}.`,
+  how: "For every machine's icon.", confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null });
+
 // Which nodes an agent may pick for a job (`mulebox nodes agents`).
 function agentNodesEntry(change: Change): Entry {
   const { level, never } = change.new as unknown as { level: "allow" | "ask" | "never"; never: string[] };
@@ -161,13 +174,15 @@ export function entry(change: Change): Entry {
   if (change.setting === "agent_nodes") return agentNodesEntry(change);
   if (change.setting === "two_factor") return { title: "2FA: turned on.", how: "Nobody asked.", confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
   if (change.setting === "dashboard_password") return passwordEntry(change);
+  if (change.setting === "logo") return logoEntry(change);
+  if (change.setting === "show_count") return countEntry(change);
   const asked = change.asked?.value ? `Asked ${valueText(change.setting, change.asked.value)}; ` : "";
   const what = change.setting === "agents" ? "Agents, when an agent asks for a setting change" : `${change.node}, ${settingName(change.setting)}`;
   const title = change.how === "declined" ? `${what}: stays ${valueText(change.setting, change.old)}.`
     : `${what}: ${valueText(change.setting, change.old)} to ${valueText(change.setting, change.new)}.`;
   const by = change.by ?? "";
   const how = {
-    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", password: "Nobody asked.", undo: "An earlier change undone.",
+    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", password: "Nobody asked.", logo: "Nobody asked.", show_count: "Nobody asked.", undo: "An earlier change undone.",
     approved: `${asked}approved as asked.`, approved_other: `${asked}approved at another value.`,
     declined: `${asked}declined.`, allowed: `${asked}applied without asking, as you allowed.`,
   }[change.how] ?? "";

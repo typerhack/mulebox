@@ -50,8 +50,8 @@ def test_nothing_is_told_until_the_owner_asks_for_it(bar):
 def test_a_failure_is_one_notice_that_opens_its_page_and_is_told_once(bar, monkeypatch, capsys):
     notices.switch(True)
     (one,) = told(bar, finished=[failed(1)])
-    assert one["title"] == "example-app check failed, exit 1"
-    assert one["text"] == "mulebox on main-1"
+    assert one["title"] == "check on main-1 failed, exit 1"
+    assert one["text"] == "Click to open its page"
     assert one["run"] == ["dashboard", "open", "--job", "j-1"]
     assert one["seen_run"] == ["status", "--bar", "--seen", "j-1"]
     before = bar.said()[1]
@@ -77,7 +77,7 @@ def test_many_at_once_are_one(bar):
     notices.switch(True)
     (one,) = told(bar, finished=[failed(n) for n in range(1, 6)], needs=[ASK])
     assert one["title"] == "mulebox needs you: 5 failures and 1 ask"
-    assert one["text"].startswith("The newest: example-app check failed")
+    assert one["text"].startswith("The newest: check on main-")
     assert len(one["ids"]) == 6
     bar.keep.mark_told(one["ids"])
     assert told(bar, finished=[failed(n) for n in range(1, 6)], needs=[ASK]) == []
@@ -115,6 +115,30 @@ def test_a_mac_says_it_cannot(monkeypatch):
         tray.notify(True)
     assert refused.value.error_code == "tray.unsupported"
     assert json.dumps(notices.wanted()) == "false"
+
+
+def test_a_cancels_answer_is_told_once_and_said_in_the_menu_for_a_while(bar):
+    bar.heard(facts())
+    bar.keep.write_answer("j-7", "Cancelled check on main", NOW)
+    assert bar.others()  # so a feed that runs prints it
+    found = bar.said()[0]
+    (one,) = found["notices"]  # they are off: this answers a click
+    assert one["title"] == "Cancelled check on main" and one["run"] is None
+    assert found["menu"][0]["text"] == "Cancelled check on main"
+    bar.keep.mark_told(one["ids"])
+    assert bar.said()[0]["notices"] == []
+    bar.clock = lambda: NOW + 121
+    assert bar.said()[0]["menu"][0]["text"] != "Cancelled check on main"
+
+
+def test_a_failure_seen_as_the_menu_opened_is_not_gone_from_it(bar):
+    bar.heard(facts(finished=[failed(1)]))
+    row, before = bar.said()[0]["menu"][0], bar.said()[1]
+    bar.keep.mark_ids(["j-1"])
+    found, key = bar.said()
+    assert found["state"] == "running" and found["menu"][0]["text"] == row["text"] and key != before
+    bar.clock = lambda: NOW + 301
+    assert "failed" not in bar.said()[0]["menu"][0]["text"]
 
 
 def test_two_told_at_once_lose_neither(home):

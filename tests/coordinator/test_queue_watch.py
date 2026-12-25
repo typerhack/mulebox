@@ -6,7 +6,7 @@ import json
 import pytest
 
 from mulebox.common.protocol import MessageType, encode
-from mulebox.coordinator import api, bar, principal, rpc
+from mulebox.coordinator import api, bar, principal, rpc, steer_rules
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.queue_watch import queue_watch
 
@@ -176,3 +176,25 @@ def test_a_pause_is_a_change(store, staging):
     msg = request("project_pause", action="pause", projects=["example-app"], minutes=5)
     _, bodies = stream(store, {3: lambda now: api.handle(store, staging, msg, now)}, max_s=20)
     assert [p["project"] for p in bodies[-1]["bar"]["projects_paused"]] == ["example-app"]
+
+
+def test_a_running_job_says_its_count_and_who_may_cancel_it(store, staging):
+    own = send(store, staging, LAPTOP)
+    claimed(store, staging, worker="build-1")
+
+    def of(caller):
+        return next(j for j in ask(store, staging, caller)["jobs"] if j["state"] in ("starting", "running"))
+    assert of(LAPTOP)["count"] is None and of(LAPTOP)["job_id"] == own
+    counter = {"runner": "playwright", "done": 212, "total": 480}
+    report = {"progress": {"runner": "playwright", "seen": {}, "counter": counter}}
+    with store.write() as conn:
+        conn.execute("UPDATE jobs SET activity = ? WHERE job_id = ?", (json.dumps(report), own))
+    assert of(LAPTOP)["count"] == {"source": "counter", **counter}
+    may = {str(who): of(who)["may_cancel"] for who in (principal.OWNER, LAPTOP, DESKTOP)}
+    assert may == {str(principal.OWNER): True, str(LAPTOP): True, str(DESKTOP): False}
+    with store.read() as conn:
+        job = {"job_id": own, "kind": "job", "state": "running", "client": "alice-laptop"}
+        assert not steer_rules.may_cancel(conn, principal.worker("build-1"), job)
+        assert steer_rules.may_cancel(conn, principal.OWNER, job)
+        for kind in ("upgrade", "runner"):  # a GitHub run in a slot only GitHub stops
+            assert not steer_rules.may_cancel(conn, principal.OWNER, {**job, "kind": kind})

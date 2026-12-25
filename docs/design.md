@@ -6022,7 +6022,8 @@ CLI, no GNOME Shell extension of mulebox's own. Mockups: design-system/m31/bar.h
 Picked 2026-12-24 (the owner): Fable's, icon B (the head itself is the state), menu A (one flat
 native menu) and Waybar A (marks and counts), with the smaller points as drawn: "pause" pauses a
 node, unreachable wins over a waiting failure, opening the menu marks its failures seen, and the
-filled head means anyone's jobs.
+filled head means anyone's jobs. The icon and the menu were drawn again on 2026-12-25 after the owner
+used them (option B of design-system/m31/tray-2.html, without its meters): below.
 
 **States, and which wins.** The icon shows one; the menu says the rest. First that holds:
 
@@ -6034,9 +6035,30 @@ filled head means anyone's jobs.
 4. `idle`: nothing is running or waiting.
 
 Old facts are shown as old, never as a failure: one or two missed refreshes keep the icon and
-change only the "Updated" time; the needs-you mark is never used for a lost connection. The four
-states differ by shape, as a macOS template image and a Linux symbolic icon have no colour of
-their own. The icon does not spin, pulse or blink; a change is one swap.
+say so at the top of the menu; the needs-you mark is never used for a lost connection. The icon
+does not spin, pulse or blink; a change is one swap.
+
+**The icon** is the logo picked in the dashboard's settings (`logo` in the object, a to e; the mule head
+where none is known), so the browser's tab and the bar show the same mark. All five say the four states
+in one way: idle is the logo faint, running the logo solid, needs you the logo with a dot at its upper
+right, unreachable the faint logo struck through. A macOS template image and a Linux symbolic icon have no
+colour of their own, only opacity. Faint is half: at the mockup's 0.4 a 16 px logo is lost on a light bar,
+at 0.6 it is hard to tell from the solid one. The drawings come from web/src/lib/logos.ts alone: `tools/tray_icons.py`
+writes the SVG files of assets/tray/ and client/tray_mac/logos.js, and a test fails when a logo
+changed and they were not made again.
+
+**How many run** can be a small number beside the icon, "2", "3", "9+" from ten, when more than one job
+runs anywhere, and nothing for one job or none. It is off by default (the owner, 2026-12-25) and shows only when
+`show_count` in the node's reply is true; missing, null or false is no number. That is decided in one place
+(client/bar/words.py): the trays get `label`, ready to draw or empty, and hold no rule of their own. Needs you and unreachable show no
+number: there the logo's own state is what matters. The desktop draws it as text: `XAyatanaLabel` in GNOME and others
+that know it, the status item's title on macOS. Plasma draws no such label; there it is in the tooltip
+and the menu. It is never squeezed into the 16 px logo.
+
+**No meters** (the owner, 2026-12-25, Astra agreeing). An icon that fills up, a ring round it, and a small ring,
+pie or bar at each running job were drawn and turned down. One fill cannot say how several jobs do, and a node with four
+slots would show four rings; most of them would be guesses from the usual time that look measured. How far a job is
+stays in words, where an estimate says "about".
 
 **How fresh.** At home a node that announces `queue-watch` streams: the CLI holds one connection, and a
 change arrives within a second or two (coordinator/queue_watch.py). Against an older node, and always
@@ -6047,15 +6069,51 @@ facts are from before a sleep or an earlier run, the first retries come after 5 
 linger. After a sleep, and when `--follow` starts, the facts are said as old at once, before the node is asked
 again. Two bars on one dev machine share what they hear, and neither asks sooner for it.
 
-**The menu** is a native one (AppKit, StatusNotifierItem with dbusmenu): rows of plain text with a
-small icon, greyed rows, separators, submenus; no second column, bars or buttons. In order: the
-state in words; what needs the owner; running jobs (time of their usual time) and the waiting
-count with the next start; the last results of this dev machine's jobs; the nodes; the route; then
-the actions and "Updated 14:02". Each list is capped (3, 3, 3, 4 nodes), the rest behind "and N
-more", which opens the dashboard. A job's row opens its page. The actions, and no others: open
-the dashboard, open the latest failure, pause or resume, refresh, hide the icon. Away from home
-the first three are greyed with why ("only at home"): the dashboard is never served through the
-relay, and a device from away may not steer (principal.py).
+**The menu** is a native one (AppKit, StatusNotifierItem with dbusmenu): rows of plain text, greyed rows,
+separators, submenus; no second column, bars or buttons. It is short, as it is opened for one look: today's
+state, not a list of everything known. In order:
+
+1. What needs the owner, with a small picture: a failure ("check on main failed 3m ago, exit 1"), an ask,
+   a pause. No other row has a picture.
+2. The running jobs, this machine's first, at most 4 and then "and N more". Each says how far it is: "check on
+   main, about 5m left" from its usual time; "test on fix-login, 212 of 480 tests" when the job reports a count,
+   "about 480" when the total is its last pass's; "lint on main, 40s so far" with neither. Then in grey "3 waiting, the next
+   starts in about 5m", and a node that is offline while something waits. With nothing running or
+   waiting, that, and this machine's last result.
+3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, hide the icon).
+
+A job is named without its project; the project is added only where two rows would read the same. A job's
+row opens its page. Unreachable, the last facts stay under "As it was at 14:02, 9m ago:", all grey and with
+nothing of how far a job is, then "Try again". Away from home opening and pausing are greyed with why ("only at
+home"): the dashboard is never served through the relay, and a device from away may not steer (principal.py).
+
+There is no row for the state, as the rows say it (`title` has it in words for the tooltip and a screen
+reader; old counts with "as it was at 14:02"), none for the nodes, the route or "Updated", and no "Refresh": a menu that opens asks a node that
+does not stream by itself. GNOME's extension asks for every row with its picture at the click, so fewer
+rows and pictures of four bits a pixel also open sooner. A row's picture is pixels no desktop colours,
+and which of light and dark a menu is cannot be asked reliably: its one grey (`#8a8a8a`) has about the same
+contrast on both, 3.4 to 1.
+
+**An open menu holds still.** A job may end between aiming and clicking, and then no other job may be under
+the pointer. So while a menu is open its rows keep their place and what they do; only words follow. A Cancel
+row whose job ended turns grey, "check on main ended" (the row's `gone`), and what is new waits until the menu
+closes (view.js and held.rs, `held`). On macOS an item, and on Linux a dbusmenu number, is one row's for good; a click on a
+number that is gone runs nothing and the menu says so. A Linux desktop that never says the menu closed is
+taken to have closed it after 2 minutes. Two running jobs of one project, name and branch are told apart by their node, else
+when they started, else the end of their id.
+
+**Cancel** (the owner, 2026-12-25). "Cancel a job" lists the running jobs shown, and the second click names the
+one it stops. It widens nothing: the click runs `mulebox cancel <id> --bar`, the same request as `mulebox
+cancel`, and the coordinator decides as always (steer_rules.py). So that the menu offers no more than is
+allowed, each running job says `may_cancel` for whoever asked: at home by the rules for that key, from away the device's
+own jobs, never for a worker's key, so a worker's icon has no such row, and never for a GitHub run in a
+slot or an upgrade, which mulebox cannot stop. An older node says nothing of it
+(null): then at home every job is offered and the node refuses what it must. What came of it is said as a
+notification (also with notifications off, as it answers a click) and on top of the menu for 2 minutes:
+only what the reply proves: "Asked to stop check on main", as a running job ends a moment later, or "Did not
+cancel check on main: it was not sent from this machine". When that cannot be kept on the machine, the
+command fails and the tray says the click did not work. macOS has
+only the menu's row, as below.
 
 **Show and hide.** `mulebox tray install` puts the icon in the bar and starts it at login (a
 LaunchAgent, a systemd user service). "Hide the icon" in the menu, until the next login or for
@@ -6084,7 +6142,7 @@ needs no tray program: `mulebox status --bar --waybar --follow` prints Waybar's 
 click that fails, hiding included, is said on top of the menu, as a log alone is not seen; of
 lines that came together only the newest is drawn.
 
-**Left out**, for the dashboard and the CLI: logs, graphs, cancel, boost and queue order, pairing,
+**Left out**, for the dashboard and the CLI: logs, graphs, boost and queue order, pairing,
 settings, away mode on or off, answering an ask. No window of the tray's own (it cannot be placed
 under the icon on Wayland, and would be a second dashboard). Notifications: below.
 
@@ -6139,8 +6197,12 @@ ways above, and `mine` compared by name.
 Keys added since the note: `error` (the last miss's error code, null while the node answers),
 `coordinator` (its name, for "build-1 does not answer"), `route.projects` (from away, the projects
 shown), `exit_code` and `branch` in `mine`; `project`, and for a failure `job`, `outcome` and
-`exit_code`, in `needs_you`; `id` in `nodes` and in a pause, the whole name where `name` is cut for the
-eye (null when it cannot be a word of a command), which the commands use; `seen_run`, with `--menu`. With no facts at all, `counts` are null.
+`exit_code`, in `needs_you`; `logo`, the letter (`a` to `e`) of the logo picked for this mulebox, null until one is
+picked and from an older node; `show_count`, whether the icon has the number of running jobs beside it, null from
+an older node, which means off; in `running`, `may_cancel` (above) and `count`, what the job reported of its
+tests (`{"source": "counter" | "tests", "runner": "playwright", "done": 212, "total": 480}`, `counter` with the runner's
+own total, `tests` with its last pass's), both null from an older node; `id` in `nodes` and in a pause, the whole name where `name` is cut for the
+eye (null when it cannot be a word of a command), which the commands use; `seen_run`, `title` and `label`, with `--menu`. With no facts at all, `counts` are null.
 
 **Versions.** The tray and the CLI are one install and one version, so they always agree; `schema`
 is for others who read the JSON (a Waybar script, a status line). A new key is added without a
@@ -6153,18 +6215,21 @@ error, and neither turns the icon to unreachable.
 
 **One place decides what the menu says.** With `--menu` the object also has `menu`, the rows
 ready to draw, so the Linux tray, the macOS item and any other reader show the same words and hold
-no logic of their own. A row is `{"kind": "head" | "row" | "separator", "icon": "play", "text":
-"example-app check, 4m of about 9m, on build-1", "enabled": true, "run": ["dashboard", "open",
-"--job", "j-7f3a"], "rows": []}`: `icon` is a Lucide name or null; `run` is what a click runs, the
-arguments for the same `mulebox`, or null for a fact; `rows` is a submenu. A tray draws a `kind` or
-`icon` it does not know as a plain greyed row. Two actions are the tray's own and come as
+no logic of their own. A row is `{"kind": "head" | "row" | "separator", "icon": null, "text":
+"check on main, about 5m left", "enabled": true, "run": ["dashboard", "open",
+"--job", "j-7f3a"], "rows": []}`: `icon` is one of three Lucide names (`circle-x`, `bot`, `pause`) or null; `run` is what a click runs, the
+arguments for the same `mulebox`, or null for a fact; `rows` is a submenu; `gone`, on a Cancel row, its words once the job ended. A tray draws a `kind`
+it does not know as a plain greyed row, and an `icon` it does not know as none. Two actions are the tray's own and come as
 `{"run": null, "tray": "refresh" | "hide" | "hide-until-login"}`. Text that ages ("3m ago") is
-printed again each minute under `--follow`. 
+printed again each minute under `--follow`, and every 10 s in the first minute of a job with no usual time.
+
 **What opening the menu marks seen.** Beside `menu` the object has `seen_run`: the arguments to run when
 this menu opens (`["status", "--bar", "--seen", "<job ids, commas between>"]`), or null when nothing
 drawn in it is a new failure. A tray runs those of the object it has drawn, so a failure that came
 while the menu opened is never marked unread. Only the ids named are marked, and with facts under 90 s
-old the node is not asked. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
+old the node is not asked. A failure marked this way stays on top of the menu for 5 minutes, so it does not
+vanish under the pointer; the icon's dot goes at once. With nothing to mark and a node that does not stream,
+`seen_run` is `["status", "--bar"]`, which asks it. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
 failure last heard. A `--follow` running beside either takes it within a second.
 
 **A failure waits until it is seen.** The node says only the last 20 results, so the dev machine keeps
@@ -6175,13 +6240,41 @@ project and branch ran again after it and passed: then there is nothing left to 
 **On a node's own desktop (M31.7).** A node has no client.toml. There the icon's commands, and no others,
 take what stands for one from node.toml (client/node_here.py): on the coordinator's machine `mulebox rpc` run
 directly, with no ssh, as the owner's login may do there already; on a worker's its coordinator over the
-worker's own key, which may read the queue and steer nothing, so pausing is greyed, and which may not
+worker's own key, which may read the queue and steer nothing, so pausing is greyed and there is no cancelling, and which may not
 hold `queue_watch`, so it asks. A far worker may not read the queue and is refused. `route.here` is `coordinator`,
-`worker` or null. A node's icon does not send `dev_machine`, so the dashboard does not list it as one.
+`worker` or null. A node's icon does not send `dev_machine`, so the dashboard does not list it as one; its worker says
+where the icon stands (M31.6, below).
 On by default there (the owner, 2026-12-25): `mulebox setup` installs it on a Linux node whose systemd
 login names a desktop, says how to take it away, and brings it along on upgrades (client/node_icon.py). One
 its owner uninstalled stays away (`~/.config/mulebox/no-tray`). On a dev machine it is asked for, by the
 owner or their agent.
+
+**In the dashboard's Settings (M31.6).** The page is served by the node and can switch only that node's own
+icon; for any other machine it says where the icon stands and the one command to run there.
+- *Where it stands* is read from three small files (common/icon_state.py: the unit or plist, `hidden.json`,
+  `notify.json`), with no program started: `on`, `until-login`, `for-good` or `none`, with `os` and, on
+  Linux, `notify`. A dev machine says it as `icon` in `dev_machine` (a submit's `client_icon`), and
+  `mulebox tray` asks the node one small thing after a change, so the page has it at once. A node with a
+  desktop somebody is logged in to, or with the icon installed, sends `icon` with each claim and
+  heartbeat (worker/desktop_icon.py; it looks for a desktop every 5 minutes, beside its loop); a server
+  and a far node send none and are not listed. Kept in `clients.icon` and `workers.icon` (schema 55). An
+  older mulebox says nothing: a dev machine is then "Not known". A bad value counts the same and refuses
+  nothing. Dev machines are those heard in the last 14 days, as for the upgrade notices.
+- On Linux nothing else took `hidden.json` away once the next login came, so the icon's own feed does
+  as it starts (told by its cgroup).
+- *The switches* (dashboard/bar_icon_api.py) are guarded as every control is and call what `mulebox tray
+  install|show|hide|notify` calls, in the dashboard's process, which is the same user's; a request holds one
+  boolean and nothing of it reaches a command. That row is read live, so it also tells an icon whose
+  program stopped.
+- *The logo* is one for the whole mulebox: under `meta` (coordinator/logo.py), picked on the dashboard alone,
+  each pick in the settings history with who. A browser's own pick from before goes on until the node
+  has one, then is dropped.
+- *The number beside the icon* (the owner, 2026-12-25), how many jobs run when more than one does, is one
+  setting for every machine's icon, off by default, kept beside the logo (coordinator/shown.py) and given as
+  `show_count` in the bar's reply, so an open icon follows it within seconds. Changed with the switch in Bar
+  icon or `mulebox tray count on|off` (client/tray_count.py), at once, by the owner, the dashboard or a dev
+  machine's key at home; a device from away and a worker are refused. The settings history keeps who, a key by its own
+  name. An older node says it has none.
 
 **Notifications (M31.5)**, Linux only and off until `mulebox tray notify on` (`~/.mulebox/tray/notify.json`,
 which the feed reads itself). With `--menu` the object has `notices`, `[]` while they are off or the

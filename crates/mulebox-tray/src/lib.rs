@@ -6,6 +6,7 @@ pub mod app;
 pub mod bus;
 pub mod feed;
 pub mod feeder;
+pub mod held;
 pub mod icons;
 pub mod menu;
 pub mod mulebox;

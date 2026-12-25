@@ -378,15 +378,15 @@ opening the dashboard.
 mulebox tray install     # put it there, and start it at login
 mulebox tray status
 mulebox tray hide        # take it away; `mulebox tray show` brings it back
+mulebox tray count on    # how many jobs run beside every machine's icon, when more than one
 mulebox tray uninstall
 ```
 
-The mule head is the state: an outline when nothing runs or waits, filled while anything does,
-filled with a dot when something needs you (a failed job of this dev machine, an agent's ask, a
-pause), struck through when the node does not answer. A click opens a menu with what runs, the
-last results, the nodes and the route. Greyed rows are facts; the others do something. The menu
-stays current while it is open. "Hide the icon" in it takes the icon away until you log in again,
-or for good.
+The icon is the logo picked in the dashboard's settings, and its shape is the state: faint when nothing
+runs or waits, solid while anything does, with a
+dot when something needs you (a failed job of this dev machine, an agent's ask, a pause), faint and
+struck through when the node does not answer. A click opens [a short menu](desktop-bar.md#the-icon-and-its-menu),
+whose rows stay in place while it is open. "More" in it takes the icon away until you log in again, or for good.
 
 It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is
 nothing to build or to allow. macOS may list it as `osascript` in System Settings > General >

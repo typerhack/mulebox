@@ -74,6 +74,7 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         "client_version": me["version"],
         "skill": me["skill"],
         "client_install": me["install"],
+        "client_icon": me["icon"],
         "setup": project.setup,
         "install": project.install,
         "toolchain": dict(project.toolchain),

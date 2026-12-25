@@ -103,7 +103,8 @@ def number(body: dict[str, Any], name: str, default: Any = _MISSING) -> Any:
     return value
 
 
-def flag(body: dict[str, Any], name: str, default: bool = False) -> bool:
+def flag(body: dict[str, Any], name: str, default: bool | None = False) -> bool:
+    """`default` None: it has to be there."""
     value = _get(body, name, default)
     if not isinstance(value, bool):
         raise BadRequest(f"field '{name}' must be true or false")

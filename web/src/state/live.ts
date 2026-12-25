@@ -4,6 +4,7 @@
 import { actionToken, getJson } from "../lib/api";
 import { carry, takeCarried } from "../lib/carry";
 import { followedJobs, follow } from "./followed";
+import { heardLogo } from "./logo";
 import { routeStore } from "./route";
 import { liveStream, type Stream } from "../lib/live";
 import { isNewer, otherBuild, reloadWhenFree } from "../lib/upgraded";
@@ -37,6 +38,7 @@ const parse = <T,>(event: MessageEvent<string>) => JSON.parse(event.data) as T;
 function takePanel(panel: MachinesPanel) {
   machinesStore.set(panel);
   routeStore.set(panel.route ?? null);
+  heardLogo(panel.logo);
 }
 
 async function sessionEnded() {

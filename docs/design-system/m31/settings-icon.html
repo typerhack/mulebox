@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: the bar icon in Settings (M31.6)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../m33/mock.css">
+<style>
+/* M31.6 mockup: mulebox's icon in the desktop's bar, as a category of the Settings window. One
+   file, as asked: its own rules and script are here; the kit (../m33/mock.css, mock.js) and the
+   tokens are only read. Every colour, size, space, corner and duration is a token of
+   ../tokens.css or made of tokens here or in mock.css, once. The only typed sizes are 1px
+   hairlines and the widths at which the dashboard folds (520, 760). */
+:root {
+  --rail: var(--col-m);                                   /* 240px: the Settings window's list */
+  --win-tall: calc(var(--space-7) * 16);                  /* 640px: one height for A, B and C */
+  --form-w: calc(var(--col-l) + var(--space-7));          /* 360px: a command, at most */
+}
+
+/* The page's own switch: which state the three windows show. */
+.sw { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-5); padding: var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); max-width: calc(var(--read) + 16ch); }
+.sw button { height: var(--ctl); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-m); font-weight: 500; }
+.sw button:hover { background: var(--surface-3); }
+.sw button[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); font-weight: 600; }
+.shot.ground { padding: var(--space-5) var(--gutter); }
+.opt > .opt-idea { margin-top: var(--space-2); }
+.part h2 .pick { vertical-align: middle; margin-left: var(--space-1); }
+.other iframe { display: block; width: min(100%, var(--window-wide)); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-0); }
+.other { display: grid; gap: var(--space-2); margin-top: var(--space-5); }
+.other figcaption { color: var(--text-2); font-size: var(--text-sm); }
+
+/* The Settings window, as web/src/features/settings draws it (m33/settings.html, B). */
+.win { position: relative; display: flex; flex-direction: column; max-width: var(--window-wide); margin: 0 auto; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); }
+.win-h { display: flex; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+.win-h h3 { font-size: var(--text-lg); font-weight: 600; }
+.win-b { flex: 1; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: var(--win-tall); }
+.win-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); padding: var(--space-3);
+  border-top: 1px solid var(--border); background: var(--surface-2); }
+.win-f > p { flex: 1; flex-basis: var(--col-m); min-width: 0; }
+.rail { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) var(--space-2); border-right: 1px solid var(--border); background: var(--surface-2); }
+.cat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-2); align-items: center; width: 100%; padding: var(--space-2); border-radius: var(--radius-m); }
+.cat:hover { background: var(--surface-3); }
+.cat > svg:first-child { grid-row: span 2; align-self: start; margin-top: var(--hair); color: var(--text-2); }
+.cat > b { font-weight: 500; }
+.cat > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cat > .tail { grid-row: span 2; display: inline-flex; align-items: center; color: var(--text-2); }
+.cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 1px var(--border-strong); }
+.cat[aria-current="true"] > b { font-weight: 600; }
+.cat[aria-current="true"] > svg:first-child { color: var(--text-1); }
+.pane { display: grid; gap: var(--space-4); align-content: start; padding: var(--space-4); min-width: 0; }
+.pane > header { display: grid; gap: var(--space-1); }
+.pane > header h4 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.pane > header p { font-size: var(--text-sm); color: var(--text-2); max-width: 76ch; }
+
+/* What the three options share: a state box, a command with its copy button, a sentence for an
+   agent, a machine's state as an icon with its words, a switch with its label. */
+.box { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface-2); }
+.box > svg { margin-top: var(--hair); }
+.box > p { flex: 1 1 var(--col-m); min-width: 0; }
+.cmd { display: flex; align-items: center; gap: var(--space-2); width: 100%; max-width: var(--form-w); min-height: var(--ctl); padding: var(--hair) var(--hair) var(--hair) var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-0); }
+.cmd code { flex: 1; min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.cmd.say { max-width: calc(var(--form-w) + var(--space-7)); }
+.cmd.say q { flex: 1; min-width: 0; font-size: var(--text-sm); }
+.lab { font-size: var(--text-sm); font-weight: 500; }
+.need { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.st { display: inline-flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.st > svg { margin-top: var(--hair); }
+.st.is-on { color: var(--text-1); font-weight: 500; }
+.swl { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); font-weight: 500; cursor: pointer; }
+.swl .switch { cursor: pointer; }
+.agent { display: flex; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-l); }
+.agent > svg { margin-top: var(--hair); }
+.agent > div { display: grid; gap: var(--space-2); flex: 1; min-width: 0; }
+.quiet-line { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); max-width: 76ch; }
+.quiet-line > svg { margin-top: var(--hair); }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.who b { font-weight: 600; }
+.who .here { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 500; }
+.who .here svg { align-self: center; }
+
+/* A: a row a machine. */
+.mcs > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; }
+.mcs > li > svg { margin-top: var(--hair); color: var(--text-2); }
+.mc-main { display: grid; gap: var(--space-2); min-width: 0; justify-items: start; }
+.mc-main > .need, .mc-main > details { justify-self: stretch; }
+.mc-ctl { display: grid; gap: var(--space-2); justify-items: stretch; min-width: calc(var(--space-7) * 4); }
+details.more > summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-s); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  text-decoration: underline; text-underline-offset: var(--space-1); list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary svg { transform: rotate(90deg); }
+details.more > div { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* B: by what to do. */
+.todo { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-l); min-width: 0; }
+.todo.calm { padding: var(--space-3); border-color: var(--border); background: var(--surface-2); }
+.todo h5 { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-base); font-weight: 600; }
+.todo h5 svg { margin-top: var(--hair); }
+.todo > p { color: var(--text-2); max-width: 72ch; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-m)), 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+.grp { display: grid; gap: var(--space-2); min-width: 0; }
+.grp > h5 { font-size: var(--text-base); font-weight: 600; }
+.grp .rows > li { align-items: flex-start; }
+.grp .rows > li > svg { margin-top: var(--hair); color: var(--text-2); }
+.names > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-sm); }
+.names { display: grid; gap: var(--space-1); }
+
+/* C: a table. */
+.tb { width: 100%; border-collapse: collapse; }
+.tb th { padding: 0 var(--space-3) var(--space-2) 0; text-align: left; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); }
+.tb td { padding: var(--space-2) var(--space-3) var(--space-2) 0; border-top: 1px solid var(--border); vertical-align: middle; }
+.tb tr > :last-child { padding-right: 0; }
+.cell { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--ctl-s); }
+.legend { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+.legend dt { color: var(--text-2); }
+
+/* The phone: the window covers the screen; a category opens over the list (as built). */
+html.frame .win { max-width: none; min-height: 100vh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.ph .win-b { grid-template-columns: minmax(0, 1fr); min-height: 0; align-content: start; }
+.ph .rail { border-right: 0; background: none; padding: var(--space-2); gap: 0; }
+.ph .cat { min-height: calc(var(--ctl-touch) + var(--space-3)); border-radius: 0; border-bottom: 1px solid var(--border); padding: var(--space-2) var(--space-1); }
+.ph .pane { padding: var(--space-3); }
+.ph .back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-touch); font-weight: 500; }
+@media (max-width: 520px) {
+  .cmd { max-width: none; min-height: var(--ctl-touch); }
+  .sw button { height: var(--ctl-touch); }
+  .swl { min-height: var(--ctl-touch); width: 100%; }
+  details.more > summary { min-height: var(--ctl-touch); }
+  .mcs > li { grid-template-columns: auto minmax(0, 1fr); }
+  .mc-ctl { grid-column: 2; min-width: 0; }
+  .grp .rows > li > .mc-ctl { flex: 1 1 100%; padding-left: calc(var(--icon) + var(--space-3)); }
+  .mc-main, .need { justify-items: stretch; }
+  .todo { padding: var(--space-3); }
+  .todo .btn { width: 100%; justify-content: center; }
+  .tb, .tb tbody, .tb tr, .tb td { display: block; }
+  .tb thead { display: none; }
+  .tb tr { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+  .tb td { padding: 0; border: 0; }
+  .tb td[data-label] { display: grid; grid-template-columns: calc(var(--space-7) * 2.5) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+  .tb td[data-label]::before { content: attr(data-label); font-size: var(--text-sm); color: var(--text-2); }
+  .cell { min-height: var(--ctl-touch); }
+  .legend { grid-template-columns: minmax(0, 1fr); }
+  .legend dd { margin-bottom: var(--space-2); }
+}
+@media (max-width: 760px) { .shot .win-b { grid-template-columns: minmax(0, 1fr); } .shot .rail { display: none; } .shot.ground { padding: var(--space-3) var(--space-2); } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>The bar icon in Settings</h1>
+      <p class="doc-lead">M31.6. mulebox's icon in a desktop's bar (the macOS menu bar, a Linux tray) is handled today only by <code>mulebox tray</code> in a terminal. This page draws a category for it in the Settings window. The owner's words: "in settings, if the tray is not installed, we should have this showing: hey, the tray is not installed; if you want to enable it, run this command yourself, or ask your agent to install it."</p>
+      <p class="doc-lead">Decided already and not open here: the dashboard is served by the node, so it switches only that node's own icon. On every other machine the icon is a program in a person's own account there, and the page gives the one command to run on that machine, or a sentence for a coding agent. Listed are the nodes with a desktop and the dev machines that sent a job lately; a node with no desktop is left out. Notifications exist on Linux only.</p>
+      <p class="doc-lead">Example data: alice has two nodes with a desktop (build-1, which serves this dashboard, and build-2) and three dev machines (mac-1, alice-laptop, alice-desk). The switches answer, the copy buttons copy, "Hide it" opens. Not built in web/.</p>
+    </div>
+    <button type="button" class="btn small" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A. A row a machine</a><span class="what">Every machine keeps its place; what to run sits under the machine that needs it.</span><span class="pick">Fable's pick</span></li>
+    <li><a href="#b">B. By what to do</a><span class="what">The pane leads with what is missing and says each command once, with the machines named in it.</span></li>
+    <li><a href="#c">C. A table</a><span class="what">Machines down, Icon and Notifications across; a cell's copy button gives its command.</span></li>
+    <li><a href="#phone">On a phone</a><span class="what">Each option at 390 px, in the three states.</span></li>
+    <li><a href="#light">The other theme</a><span class="what">A, mixed, in the theme this page is not in.</span></li>
+  </ul>
+
+  <section class="part" id="where">
+    <h2>The category, in three options</h2>
+    <p>Named "Bar icon", with <code>panel-top</code>, after 2FA and before This browser. Its state in the list is words: "Not installed", "On 1 of 5 machines", "On all 4 machines". Like Password and 2FA it is no part of Save: the node's own switch applies at once, and a command is run elsewhere. A machine's state is an icon with its words, in ink, never a status colour: the icon in the bar is not a job's result.</p>
+    <div class="sw" role="group" aria-label="State shown in the three windows below">
+      <span class="b">The three windows below show</span>
+      <button type="button" data-now="none">Nothing installed</button><button type="button" data-now="mixed">Mixed</button><button type="button" data-now="all">All on</button>
+    </div>
+
+    <section class="opt" id="a">
+      <div class="opt-head"><span class="opt-letter">A</span><h3>A row a machine</h3><span class="pick">Fable's pick</span></div>
+      <p class="opt-idea">One row for each machine, always in the same place: who it is, where its icon stands, and under it the one command that changes that, named with the machine to run it on. build-1 has real switches in its row. The sentence for an agent is said once, under the list. <b class="t1">Picked because a person asks "what about my Mac?" and the answer and the next step are in that one row, which never moves.</b></p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The state and the way to change it are read together. The node's switch stays where it was when pressed. With one node and one dev machine, the usual case, it is two rows.</dd>
+        <dt>Cost</dt><dd>With nothing installed the same command is on screen once per machine. A machine with the icon on keeps its commands behind one press ("Hide it or change notifications"; on a Mac, "Hide it").</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>A</b><span>Use the switch above.</span></div><div class="shot ground" data-screen="a"></div></figure></div>
+    </section>
+
+    <section class="opt" id="b">
+      <div class="opt-head"><span class="opt-letter">B</span><h3>By what to do</h3></div>
+      <p class="opt-idea">The pane is sorted by state, not by machine. First, in the one ringed box, the owner's sentence: not installed on these machines, run this yourself or ask your agent, the two ways side by side. Then the hidden ones with the command that brings them back, then the machines that have it.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>Each command is on screen once however many machines need it. The owner's sentence is the first thing read. With everything on, the pane is one short list.</dd>
+        <dt>Cost</dt><dd>A machine changes place when its state changes, build-1 the moment its switch is pressed. To learn about one machine a person scans up to four groups. Notifications sit apart from the machine they belong to.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>B</b><span>Use the switch above.</span></div><div class="shot ground" data-screen="b"></div></figure></div>
+    </section>
+
+    <section class="opt" id="c">
+      <div class="opt-head"><span class="opt-letter">C</span><h3>A table</h3></div>
+      <p class="opt-idea">Machines down, Icon and Notifications across. build-1's cells hold switches; every other cell holds its state and a copy button for the command that changes it. The commands themselves are listed once under the table, with the sentence for an agent.</p>
+      <dl class="facts">
+        <dt>Good</dt><dd>The densest: twelve machines fit in one window, and the two things a machine can have line up to compare.</dd>
+        <dt>Cost</dt><dd>A person copies a command they have not read, and where to run it is only in the button's tooltip. The owner's sentence shrinks to a line over the table. On a phone the table has to become stacked blocks, so it is A with less said.</dd>
+      </dl>
+      <div class="shots"><figure><div class="shot-cap"><b>C</b><span>Use the switch above.</span></div><div class="shot ground" data-screen="c"></div></figure></div>
+    </section>
+  </section>
+
+  <section class="part" id="phone">
+    <h2>On a phone, 390 px</h2>
+    <p>The list is the window's first screen and Bar icon opens over it, as every category does. Commands and switches are 44 px tall and as wide as the screen.</p>
+    <div class="phones" style="margin-top: var(--space-5)">
+      <figure class="phone" data-phone="ph-list" data-h="760"><figcaption><b>The list.</b> Bar icon says its state in words.</figcaption></figure>
+    </div>
+    <h3 class="b" style="margin-top: var(--space-6)">A <span class="pick">Fable's pick</span></h3>
+    <div class="phones" style="margin-top: var(--space-3)">
+      <figure class="phone" data-phone="ph-a-none" data-h="1230"><figcaption><b>Nothing installed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-a-mixed" data-h="1430"><figcaption><b>Mixed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-a-all" data-h="1050"><figcaption><b>All on.</b></figcaption></figure>
+    </div>
+    <h3 class="b" style="margin-top: var(--space-6)">B</h3>
+    <div class="phones" style="margin-top: var(--space-3)">
+      <figure class="phone" data-phone="ph-b-none" data-h="700"><figcaption><b>Nothing installed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-b-mixed" data-h="1265"><figcaption><b>Mixed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-b-all" data-h="855"><figcaption><b>All on.</b></figcaption></figure>
+    </div>
+    <h3 class="b" style="margin-top: var(--space-6)">C</h3>
+    <div class="phones" style="margin-top: var(--space-3)">
+      <figure class="phone" data-phone="ph-c-none" data-h="1090"><figcaption><b>Nothing installed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-c-mixed" data-h="1115"><figcaption><b>Mixed.</b></figcaption></figure>
+      <figure class="phone" data-phone="ph-c-all" data-h="990"><figcaption><b>All on.</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="part" id="light">
+    <h2>The other theme</h2>
+    <p>A, mixed, at the window's width, in the theme this page is not showing. The button at the top of the page turns every window and phone above to it.</p>
+    <figure class="other" data-other="wide-a" data-h="1065"><figcaption id="other-cap"></figcaption></figure>
+  </section>
+
+  <div class="verdict">
+    <h2>Fable's pick: A <span class="pick">Fable's pick</span></h2>
+    <p><b>A answers "what about this machine?" in one row that never moves,</b> and the command under it names the machine to run it on. B says each command once, which is tidier with many machines, but its rows jump between groups; C hides the words a person is asked to run.</p>
+    <ul>
+      <li><b>Worth taking from B whichever is picked:</b> with nothing installed anywhere, the state box on top is the owner's sentence in full. It is drawn that way in A.</li>
+      <li><b>The name:</b> "Bar icon" here, as the docs say "in your desktop's bar" and the menu says "Hide the icon". "Tray icon" is the other candidate; a Mac has no tray.</li>
+    </ul>
+    <h3 style="margin-top: var(--space-4)">To build beyond what exists</h3>
+    <ul>
+      <li>Each machine telling the node where its icon stands (in the bar, hidden until the next login, hidden for good, not installed, notifications), a dev machine with each job it sends, so the page says "as of its last job"; an older mulebox says nothing and shows as "Not known".</li>
+      <li>Whether a node has a desktop somebody is logged in to, so a server is left out.</li>
+      <li>An API for the node that serves the page to install, show and hide its own icon and switch its notifications, for the user the node runs as.</li>
+      <li>Which dev machines count as "lately" (drawn: a job in the last 30 days).</li>
+    </ul>
+    <h3 style="margin-top: var(--space-4)">Not drawn</h3>
+    <ul>
+      <li>A switch for every machine that leaves a wish the machine's own mulebox carries out later (the other idea in M31.6): the owner's words of 2026-12-25 settle on a command or an agent, and a web page with no sign-in that installs programs on other machines needs its own protection first.</li>
+      <li><code>mulebox tray autostart off</code> and <code>uninstall</code>: they stay in the docs, linked from the pane.</li>
+    </ul>
+  </div>
+  <p class="foot">Names are examples (build-1, build-2, mac-1, alice-laptop, alice-desk). The Settings window is drawn as built (web/src/features/settings, option B of m33/settings.html), its other categories with example states. Commands as in docs/desktop-bar.md and docs/desktop-bar-linux.md.</p>
+</div>
+<script src="../m33/mock.js"></script>
+<script>
+/* Uses ../m33/mock.js's kit (ICONS, ic, ib, btn, Mock); the icons it lacks are added here,
+   Lucide's own paths. Nothing is wired to a node: the switches flip, the copy buttons copy. */
+Object.assign(ICONS, {
+  "panel-top": "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M3 9h18'/>",
+  "eye": "<path d='M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0'/><circle cx='12' cy='12' r='3'/>",
+  "eye-off": "<path d='M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49'/><path d='M14.084 14.158a3 3 0 0 1-4.242-4.242'/><path d='M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143'/><path d='m2 2 20 20'/>",
+  "bell-off": "<path d='M10.268 21a2 2 0 0 0 3.464 0'/><path d='M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742'/><path d='m2 2 20 20'/><path d='M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05'/>",
+  "lock-keyhole": "<circle cx='12' cy='16' r='1'/><rect x='3' y='10' width='18' height='12' rx='2'/><path d='M7 10V7a5 5 0 0 1 10 0v3'/>",
+  "shield-check": "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/><path d='m9 12 2 2 4-4'/>",
+  "settings": "<path d='M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'/><circle cx='12' cy='12' r='3'/>",
+  "archive": "<rect width='20' height='5' x='2' y='3' rx='1'/><path d='M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8'/><path d='M10 12h4'/>",
+  "monitor": "<rect width='20' height='14' x='2' y='3' rx='2'/><line x1='8' x2='16' y1='21' y2='21'/><line x1='12' x2='12' y1='17' y2='21'/>",
+  "feather": "<path d='M14.086 18.412A2 2 0 0112.67 19H5v-7.672a2 2 0 01.586-1.414L11.75 3.75a6 6 0 118.49 8.49z'/><path d='M16 8 2 22'/><path d='M17.488 15H9'/>",
+});
+
+/* alice's machines. `here`: the node that serves this page, the only one the page can switch. */
+const B1 = { name: "build-1", icon: "server", kind: "Ubuntu, GNOME", here: true, linux: true };
+const B2 = { name: "build-2", icon: "server", kind: "Node. Debian, Xfce", linux: true };
+const MAC = { name: "mac-1", icon: "laptop", kind: "alice's dev machine, macOS. Last job 12 min ago" };
+const LAP = { name: "alice-laptop", icon: "laptop", kind: "alice's dev machine, Fedora, KDE. Last job yesterday", linux: true };
+const DESK = { name: "alice-desk", icon: "laptop", kind: "alice's dev machine, Linux. Last job 6 days ago", linux: true, old: "1.180.0" };
+/* Each entry: the machine, where its icon stands (on, login, gone, off, unknown), notifications. */
+const DATA = {
+  none: [[B1, "off"], [B2, "off"], [MAC, "off"], [LAP, "off"]],
+  mixed: [[B1, "on", false], [B2, "gone"], [MAC, "off"], [LAP, "login"], [DESK, "unknown"]],
+  all: [[B1, "on", true], [B2, "on", false], [MAC, "on"], [LAP, "on", true]],
+};
+const ST = {
+  on: ["eye", "In the bar"], login: ["eye-off", "Hidden until the next login"], gone: ["eye-off", "Hidden for good"],
+  off: ["circle-dashed", "Not installed"], unknown: ["circle-question-mark", "Not known"],
+};
+const FIX = { off: "mulebox tray install", login: "mulebox tray show", gone: "mulebox tray show", unknown: "mulebox tray install", on: "mulebox tray hide" };
+const ASK = "Install the mulebox icon in this machine's bar (mulebox tray install).";
+const SAYS = { none: "Not installed", mixed: "On 1 of 5 machines", all: "On all 4 machines" };
+
+const cmd = (text, where) => `<div class="cmd"><code>${text}</code><button type="button" class="ib" data-copy="${text}" aria-label="Copy the command, to run on ${where}" title="Copy the command, to run on ${where}">${ic("copy", "s")}</button></div>`;
+const say = (text = ASK) => `<div class="cmd say"><q>${text}</q><button type="button" class="ib" data-copy="${text}" aria-label="Copy the sentence" title="Copy the sentence">${ic("copy", "s")}</button></div>`;
+const toggle = (label, on) => `<label class="swl"><span>${label}</span><button type="button" role="switch" aria-checked="${on}" class="switch ${on ? "on" : ""}"></button></label>`;
+const state = (st, more = "") => `<span class="st ${st === "on" ? "is-on" : ""}">${ic(ST[st][0], "s")}<span>${ST[st][1]}${more}</span></span>`;
+const who = (m) => `<p class="who"><b>${m.name}</b>${m.here ? `<span class="here">${ic("house", "s")}This node, serves the dashboard</span>` : ""}<span class="sm t2">${m.kind}</span></p>`;
+const names = (list) => list.map(([m]) => m.name).join(", ").replace(/, ([^,]*)$/, " and $1");
+const head = (text) => `<header><h4>${ic("panel-top")}Bar icon</h4><p>${text}</p></header>`;
+const HEAD = head(`mulebox's icon in a desktop's bar shows the queue without the dashboard open: idle, running, needs you, or out of reach. Optional, one for each machine. This page is served by build-1, so it switches build-1's icon at once; any other machine takes one command, run on that machine. No part of Save. <a class="link" href="#">The docs</a>`);
+const notifyWord = (m, st, n) => (st !== "on" ? "" : m.linux ? `, notifications ${n ? "on" : "off"}` : ", no notifications on a Mac yet");
+
+/* The state box on top: with nothing installed it is the owner's sentence. */
+const lead = (now, list) => {
+  const on = list.filter(([, st]) => st === "on").length;
+  if (!on) return `<div class="box">${ic("panel-top", "t2")}<p><b class="b">The icon is not installed on any machine.</b> <span class="t2">To have it, switch it on for build-1 here, run <code>mulebox tray install</code> on a machine yourself, or ask your coding agent there to install it.</span></p></div>`;
+  return `<div class="box">${ic("panel-top")}<p><b class="b">In the bar on ${on === list.length ? `all ${on}` : `${on} of ${list.length}`} machines.</b> <span class="t2">${on === list.length
+    ? "Each can hide its own from the icon's menu." : "The others say below what they need."}</span></p></div>`;
+};
+const AGENT = `<div class="agent">${ic("bot")}<div><p><b class="b">Or ask your coding agent on that machine.</b> <span class="t2">It runs the same command for you. Give it this:</span></p>${say()}</div></div>`;
+const AGENT_QUIET = `<p class="quiet-line">${ic("bot", "s")}<span>A coding agent on a machine can do the same: ask it to hide or show the mulebox icon.</span></p>`;
+
+/* A: a row a machine. */
+function rowA([m, st, n]) {
+  let need = "", ctl = "";
+  if (m.here) {
+    ctl = `<div class="mc-ctl">${toggle("Show the icon", st === "on")}${st === "on" ? toggle("Notifications", n) : ""}</div>`;
+    need = st === "on" ? `<p class="sm t2">A notification for each question an agent asks you.</p>` : `<p class="sm t2">Switching it on installs it for alice, who is logged in to its desktop.</p>`;
+  } else if (st === "on") {
+    need = `<details class="more"><summary>${ic("chevron-right", "s")}${m.linux ? "Hide it or change notifications" : "Hide it"}</summary><div>
+      <div class="need"><span class="lab">To hide it, on ${m.name} run</span>${cmd("mulebox tray hide", m.name)}</div>
+      ${m.linux ? `<div class="need"><span class="lab">Notifications ${n ? "off" : "on"}, on ${m.name} run</span>${cmd(`mulebox tray notify ${n ? "off" : "on"}`, m.name)}</div>` : ""}</div></details>`;
+  } else {
+    const lead = { off: `On ${m.name}, run`, gone: `To bring it back, on ${m.name} run`, login: `It comes back by itself at the next login. Sooner, on ${m.name} run`,
+      unknown: `Its mulebox, ${m.old}, is from before the icon and cannot say. Upgrade mulebox there, then run` }[st];
+    need = `<div class="need"><span class="lab">${lead}</span>${cmd(FIX[st], m.name)}</div>`;
+  }
+  return `<li>${ic(m.icon)}<div class="mc-main">${who(m)}${state(st, notifyWord(m, st, n))}${need}</div>${ctl}</li>`;
+}
+const A = (now) => {
+  const list = DATA[now], all = list.every(([, st]) => st === "on");
+  return `${HEAD}${lead(now, list)}<ul class="rows boxed mcs">${list.map(rowA).join("")}</ul>${all ? AGENT_QUIET : AGENT}`;
+};
+
+/* B: by what to do. Each command once, the machines named in it. */
+const B = (now) => {
+  const list = DATA[now], by = (...s) => list.filter(([, st]) => s.includes(st));
+  const off = by("off"), hid = by("login", "gone"), unk = by("unknown"), on = by("on");
+  const far = off.filter(([m]) => !m.here), here = off.find(([m]) => m.here);
+  const missing = !off.length ? "" : `<section class="todo" aria-label="Not installed"><h5>${ic("circle-dashed")}<span>${on.length || hid.length ? `Not installed on ${names(off)}` : "The icon is not installed on any machine"}</span></h5>
+    <p>${on.length || hid.length ? "" : `That is ${names(off)}. `}The icon shows the queue in the bar without the dashboard open. To have it on a machine, do one of these on that machine:</p>
+    ${far.length ? `<div class="ways"><div class="need"><span class="lab">Run this yourself</span>${cmd("mulebox tray install", far.length > 1 ? "each machine" : far[0][0].name)}</div>
+      <div class="need"><span class="lab">Or ask your coding agent there</span>${say()}</div></div>` : ""}
+    ${here ? `<div class="row"><p class="grow sm"><b class="b">build-1 is this node,</b> <span class="t2">so the page can install it there, for alice, who is logged in to its desktop.</span></p>${btn("Install on build-1", { tone: "primary", icon: "panel-top" })}</div>` : ""}</section>`;
+  const hidden = !hid.length ? "" : `<section class="todo calm" aria-label="Hidden"><h5>${ic("eye-off")}<span>Hidden on ${names(hid)}</span></h5>
+    <ul class="names">${hid.map(([m, st]) => `<li><b class="b">${m.name}</b><span class="t2">${st === "login" ? "until its next login, then it comes back by itself" : "for good, until somebody brings it back"}</span></li>`).join("")}</ul>
+    <div class="need"><span class="lab">To bring one back, on that machine run</span>${cmd("mulebox tray show", "that machine")}</div></section>`;
+  const unknown = !unk.length ? "" : `<section class="todo calm" aria-label="Not known"><h5>${ic("circle-question-mark")}<span>Not known for ${names(unk)}</span></h5>
+    <p>Its mulebox, ${unk[0][0].old}, is from before the icon and cannot say. Upgrade mulebox there, then install the icon as above.</p></section>`;
+  const have = !on.length ? "" : `<section class="grp" aria-label="In the bar"><h5>In the bar</h5><ul class="rows boxed">${on.map(([m, , n]) => `<li>${ic(m.icon)}<div class="grow">${who(m)}
+      ${m.here ? "" : `<span class="st">${ic(m.linux ? (n ? "bell" : "bell-off") : "bell-off", "s")}<span>${m.linux ? `Notifications ${n ? "on" : "off"}` : "No notifications on a Mac yet"}</span></span>`}</div>
+      ${m.here ? `<div class="mc-ctl">${toggle("Show the icon", true)}${toggle("Notifications", n)}</div>` : ""}</li>`).join("")}</ul>
+    <div class="ways"><div class="need"><span class="lab">To hide one, on that machine run</span>${cmd("mulebox tray hide", "that machine")}</div>
+      <div class="need"><span class="lab">Notifications, on a Linux machine run</span>${cmd("mulebox tray notify on", "that machine")}</div></div></section>`;
+  return `${HEAD}${missing}${hidden}${unknown}${have}${off.length ? "" : AGENT_QUIET}`;
+};
+
+/* C: a table. A cell is its state and, for another machine, a copy button for its command. */
+const C = (now) => {
+  const list = DATA[now], none = list.every(([, st]) => st === "off");
+  const copyOf = (text, m, what) => `<button type="button" class="ib" data-copy="${text}" aria-label="Copy ${text}, to ${what}; run it on ${m.name}" title="Copy ${text}, to ${what}; run it on ${m.name}">${ic("copy", "s")}</button>`;
+  const row = ([m, st, n]) => {
+    const icon = m.here ? `<label class="swl cell">${state(st)}<button type="button" role="switch" aria-checked="${st === "on"}" aria-label="Show the icon on build-1" class="switch ${st === "on" ? "on" : ""}"></button></label>`
+      : `<span class="cell">${state(st)}${copyOf(FIX[st], m, st === "on" ? "hide it" : st === "off" || st === "unknown" ? "install it" : "bring it back")}</span>`;
+    const bell = st !== "on" ? `<span class="cell st">Needs the icon</span>` : !m.linux ? `<span class="cell st">None on a Mac yet</span>`
+      : m.here ? `<label class="swl cell"><span class="st ${n ? "is-on" : ""}">${ic(n ? "bell" : "bell-off", "s")}<span>${n ? "On" : "Off"}</span></span><button type="button" role="switch" aria-checked="${n}" aria-label="Notifications on build-1" class="switch ${n ? "on" : ""}"></button></label>`
+        : `<span class="cell"><span class="st ${n ? "is-on" : ""}">${ic(n ? "bell" : "bell-off", "s")}<span>${n ? "On" : "Off"}</span></span>${copyOf(`mulebox tray notify ${n ? "off" : "on"}`, m, `turn them ${n ? "off" : "on"}`)}</span>`;
+    return `<tr><td>${who(m)}</td><td data-label="Icon">${icon}</td><td data-label="Notifications">${bell}</td></tr>`;
+  };
+  return `${HEAD}${none ? `<div class="box">${ic("panel-top", "t2")}<p><b class="b">The icon is not installed on any machine.</b> <span class="t2">Copy a row's command and run it on that machine, or ask your coding agent there.</span></p></div>` : ""}
+    <table class="tb"><thead><tr><th scope="col">Machine</th><th scope="col">Icon</th><th scope="col">Notifications</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table>
+    <dl class="legend"><dt>A copy button gives</dt><dd><code>mulebox tray install</code>, <code>show</code>, <code>hide</code> or <code>notify on</code>, whichever changes that cell. Run it on the machine of that row.</dd>
+      <dt>Or ask your agent there</dt><dd>${say()}</dd></dl>`;
+};
+
+/* The Settings window around a pane. */
+const CATS = (text) => [["list-ordered", "Order", "Quick jobs first"], ["server", "Nodes", "4 slots"], ["hard-drive", "Storage", "20 GB, cleans up on its own"],
+  ["archive", "Retiring", "After 30 days"], ["workflow", "GitHub CI", "Smart"], ["feather", "Light jobs", "On, 1 place"], ["layers", "Docker mirrors", "Docker Hub alone"],
+  ["bot", "Agents", "Ask me first"], ["lock-keyhole", "Password", "On, 3 browsers signed in"], ["shield-check", "2FA", "On"], ["panel-top", "Bar icon", text, true],
+  ["monitor", "This browser", "Dark, Gauge meters"]];
+const rail = (text, phone) => `<nav class="rail" aria-label="Settings, by category">${CATS(text).map(([i, n, t, on]) =>
+  `<button type="button" class="cat" ${on && !phone ? 'aria-current="true"' : ""}>${ic(i)}<b>${n}</b><span class="tail">${phone ? ic("chevron-right", "s") : ""}</span><small>${t}</small></button>`).join("")}</nav>`;
+const QUIET = `<p class="sm t2">No unsaved changes. The bar icon is not part of Save.</p><button type="button" class="btn primary" disabled>Save</button>`;
+function win(now, pane, { phone, list } = {}) {
+  const bar = phone && !list ? `<button type="button" class="back">${ic("arrow-left")}Settings</button><span class="grow"></span>` : `${ic("settings")}<h3 class="grow">Settings</h3>`;
+  return `<div class="win ${phone ? "ph" : ""}" role="dialog" aria-label="Settings"><div class="win-h">${bar}${ib("x", "Close")}</div>
+    <div class="win-b">${phone && !list ? "" : rail(SAYS[now], phone)}${list ? "" : `<div class="pane" role="region" aria-label="Bar icon">${pane(now)}</div>`}</div>
+    ${phone && list ? "" : `<div class="win-f">${QUIET}</div>`}</div>`;
+}
+
+let NOW = "mixed";
+const PANES = { a: A, b: B, c: C };
+const SCREENS = { "ph-list": () => win("mixed", A, { phone: true, list: true }), "wide-a": () => win("mixed", A) };
+for (const [k, pane] of Object.entries(PANES)) {
+  SCREENS[k] = () => win(NOW, pane);
+  for (const now of Object.keys(DATA)) SCREENS[`ph-${k}-${now}`] = () => win(now, pane, { phone: true });
+}
+
+Mock.start(SCREENS);
+const paint = () => {
+  document.querySelectorAll(".sw button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.now === NOW)));
+  document.querySelectorAll("[data-screen]").forEach((el) => { el.innerHTML = SCREENS[el.dataset.screen](false); });
+};
+paint();
+/* The other theme: one window in an iframe of its own, as wide as the Settings window. */
+document.querySelectorAll("[data-other]").forEach((el) => {
+  const other = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.getElementById("other-cap").textContent = `A, mixed, ${other} theme.`;
+  el.insertAdjacentHTML("beforeend", `<iframe title="${el.dataset.other}, ${other} theme" height="${el.dataset.h}" loading="lazy" src="?s=${el.dataset.other}&t=${other}"></iframe>`);
+});
+/* A frame is as tall as what it holds, where the browser lets the page measure it (not from file://). */
+document.querySelectorAll("iframe").forEach((f) => f.addEventListener("load", () => {
+  try {
+    const least = f.closest("[data-other]") ? 0 : 700;
+    f.height = 300;
+    f.height = Math.max(least, f.contentDocument.documentElement.scrollHeight);
+  } catch { f.height = f.parentElement.dataset.h; }
+}));
+document.addEventListener("click", (event) => {
+  const now = event.target.closest(".sw button"), copy = event.target.closest("[data-copy]"), flip = event.target.closest('[role="switch"]');
+  if (now) { NOW = now.dataset.now; paint(); }
+  if (copy) {
+    navigator.clipboard?.writeText(copy.dataset.copy).catch(() => {});
+    copy.innerHTML = ic("check", "s");
+    setTimeout(() => { copy.innerHTML = ic("copy", "s"); }, 1200);
+  }
+  if (flip) {
+    const on = flip.getAttribute("aria-checked") !== "true";
+    flip.setAttribute("aria-checked", String(on));
+    flip.classList.toggle("on", on);
+  }
+});
+</script>
+</body>
+</html>

@@ -100,11 +100,6 @@ async fn work(
     let desktop = NotificationsProxy::new(bus).await?;
     // One stream for all of them, as a click is often followed at once by the close.
     let mut signals = desktop.inner().receive_all_signals().await?;
-    let icon = if icons_folder.is_empty() {
-        String::new()
-    } else {
-        format!("file://{icons_folder}/{}.svg", icons::name(State::NeedsYou))
-    };
     let mut told: HashSet<String> = HashSet::new();
     let mut open: HashMap<u32, Notice> = HashMap::new();
     let mut token: Option<(u32, String)> = None;
@@ -112,6 +107,7 @@ async fn work(
         tokio::select! {
             new = notices.recv() => {
                 let Some(new) = new else { return Ok(()) };
+                let icon = icon(shared, icons_folder);
                 for notice in new {
                     // The feed says a notice again until it heard that it was told; one that
                     // holds a told id comes again a moment later, worded without it.
@@ -153,6 +149,15 @@ async fn work(
             },
         }
     }
+}
+
+/// The logo of now, as the file the notification shows.
+fn icon(shared: &Shared, folder: &str) -> String {
+    if folder.is_empty() {
+        return String::new();
+    }
+    let name = icons::name(shared.now().logo, State::NeedsYou);
+    format!("file://{folder}/{name}.svg")
 }
 
 async fn show(desktop: &NotificationsProxy<'_>, notice: &Notice, icon: &str) -> zbus::Result<u32> {

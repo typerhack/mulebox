@@ -57,3 +57,13 @@ def ignored_snapshot(snapshot):
 @pytest.fixture
 def fake_link(snapshot):
     return FakeLink(snapshot)
+
+
+@pytest.fixture(autouse=True)
+def no_icon_of_this_machine(request, monkeypatch):
+    """A worker made in a test says nothing of the real icon in this machine's desktop bar (seen on a
+    node that has one); test_desktop_icon.py tests what it says."""
+    if request.module.__name__.endswith("test_desktop_icon"):
+        return
+    from mulebox.worker import desktop_icon
+    monkeypatch.setattr(desktop_icon.Watch, "fields", lambda self, now: {})

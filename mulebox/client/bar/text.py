@@ -30,6 +30,16 @@ def argument(value: Any) -> str | None:
     return value if isinstance(value, str) and _ARG.fullmatch(value) else None
 
 
+def counted(value: Any) -> dict[str, Any] | None:
+    """A count the job reported (coordinator/progress.py, `counted`)."""
+    found = value if isinstance(value, dict) else {}
+    done, total = found.get("done"), found.get("total")
+    if not isinstance(done, int) or not isinstance(total, int) or done < 0 or total <= 0:
+        return None
+    return {"source": clean(found.get("source")), "runner": clean(found.get("runner")) or None,
+            "done": done, "total": total}
+
+
 def length(seconds: Any) -> str:
     """`4m`, `1h 12m`; `under 1m`. A menu is printed again once a minute, so no seconds."""
     minutes = int(max(0.0, number(seconds) or 0.0) // 60)

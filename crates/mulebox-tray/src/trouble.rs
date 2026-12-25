@@ -3,6 +3,9 @@
 
 use crate::feed::{Row, Said};
 
+/// In place of a command: the row clicked was gone, so nothing was run.
+pub const STALE: &str = "that row had changed, so nothing was done";
+
 /// `said` with the command that failed above its rows.
 #[must_use]
 pub fn over(said: &Said, failed: Option<&str>) -> Said {
@@ -14,8 +17,8 @@ pub fn over(said: &Said, failed: Option<&str>) -> Said {
             text,
             ..Row::default()
         };
-        let rows = [
-            row("head", None, format!("Did not work: {command}")),
+        let mut rows = vec![
+            row("row", None, format!("Did not work: {command}")),
             row(
                 "row",
                 Some("circle-x"),
@@ -23,9 +26,10 @@ pub fn over(said: &Said, failed: Option<&str>) -> Said {
             ),
             row("separator", None, String::new()),
         ];
-        // After the first row, which says the state.
-        let at = usize::from(!said.menu.is_empty());
-        said.menu.splice(at..at, rows);
+        if command == STALE {
+            rows.remove(1); // nothing ran, so there is nothing to see in the log
+        }
+        said.menu.splice(0..0, rows);
     }
     said
 }
@@ -36,12 +40,14 @@ mod tests {
     use crate::feed::Said;
 
     #[test]
-    fn a_failed_hide_is_said_under_the_state_and_goes_with_it() {
-        let said = Said::read(r#"{"state":"idle","menu":[{"kind":"head","text":"Idle"}]}"#);
+    fn a_failed_hide_is_said_on_top_and_goes_with_it() {
+        let said = Said::read(r#"{"state":"idle","title":"Idle","menu":[{"text":"More"}]}"#);
         let said = said.unwrap();
         let told = over(&said, Some("mulebox tray hide"));
         assert_eq!(told.words(), "Idle");
-        assert_eq!(told.menu[1].text, "Did not work: mulebox tray hide");
+        assert_eq!(told.menu[0].text, "Did not work: mulebox tray hide");
         assert_eq!(over(&said, None), said);
+        let stale = over(&said, Some(super::STALE)).menu;
+        assert_eq!((stale.len(), stale[1].kind.as_str()), (3, "separator"));
     }
 }

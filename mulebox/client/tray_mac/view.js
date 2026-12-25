@@ -8,6 +8,7 @@ const GIVE_UP_S = 60;     // nothing heard this long after the feed ended or the
 const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const STATES = ["idle", "running", "needs_you", "unreachable"];
 const KINDS = ["head", "row", "separator"];
+const LETTERS = ["a", "b", "c", "d", "e"];   // the five logos; the last, the mule head, by default
 const TRAY = ["refresh", "hide", "hide-until-login"];
 
 const two = (n) => String(n).padStart(2, "0");
@@ -28,9 +29,8 @@ function parse(line) {
   return said;
 }
 
-const fact = (text) => ({ kind: "row", icon: null, text, enabled: false, run: null, tray: null, rows: [] });
-const act = (icon, text, tray) => ({ kind: "row", icon, text, enabled: true, run: null, tray, rows: [] });
-const headRow = (text) => ({ ...fact(text), kind: "head" });
+const fact = (text) => ({ kind: "row", icon: null, text, enabled: false, run: null, tray: null, rows: [], gone: null });
+const act = (text, tray) => ({ ...fact(text), enabled: true, tray });
 const line = () => ({ ...fact(""), kind: "separator" });
 
 // A row as the menu draws it: every key there, and one it does not know is a plain greyed row.
@@ -43,7 +43,31 @@ function tidy(row) {
     kind: known ? row.kind : "row", icon: known && row.icon || null,
     text: String(row && row.text || "").replace(/\s+/g, " ").trim(),
     enabled: Boolean(known && row.enabled !== false && (run || tray || rows.length)), run, tray, rows,
+    gone: known && typeof row.gone === "string" && row.gone || null,
   };
+}
+
+/* The rows of a menu that is open. `drawn` is what it held when it opened, `next` what a new one
+   would hold, `running` the ids of the jobs that still run. A row stays where it is and what it is,
+   so a click does what was under the pointer; only its words follow. A row whose job ended meanwhile
+   says so, greyed. What is new waits for the menu to close. */
+function held(drawn, next, running) {
+  const acts = (r) => Boolean(r.run || r.tray), like = (r) => JSON.stringify([r.run, r.tray]);
+  const plain = (r) => r.kind !== "separator" && !acts(r) && !r.rows.length;
+  const facts = next.filter(plain), same = drawn.filter(plain).length === facts.length;
+  return drawn.map((row) => {
+    if (row.rows.length) {
+      const now = next.find((r) => r.rows.length && r.text === row.text);
+      return { ...row, rows: held(row.rows, now ? now.rows : [], running) };
+    }
+    if (acts(row)) {
+      const now = next.filter((r) => like(r) === like(row));
+      if (now.length === 1 && drawn.filter((r) => like(r) === like(row)).length === 1) return now[0];
+      const ended = row.gone && row.run && running && !row.run.some((word) => running.includes(word));
+      return ended ? { ...row, text: row.gone, enabled: false, run: null } : row;
+    }
+    return plain(row) && same ? facts.shift() : row;
+  });
 }
 
 // The same rows with nothing left to click but what the bar itself does.
@@ -54,12 +78,12 @@ function greyed(rows) {
   });
 }
 
-// What to run when the menu of `said` opens: the feed's own words for "these failures are seen", or
-// null. A failure that came after the menu was drawn is not among them.
+// What to run when the menu of `said` opens: the feed's own words for "these failures are seen" or for
+// "ask the node", or null. A failure that came after the menu was drawn is not among them.
 function seenRun(said) {
   const run = said && said.seen_run;
-  const ours = Array.isArray(run) && run.length === 4 && run.every((a) => typeof a === "string") &&
-    ["status", "--bar", "--seen"].every((word, i) => run[i] === word);
+  const ours = Array.isArray(run) && [2, 4].includes(run.length) && run.every((a) => typeof a === "string") &&
+    ["status", "--bar", "--seen"].slice(0, run.length).every((word, i) => run[i] === word);
   return ours ? run : null;
 }
 
@@ -74,9 +98,9 @@ function hideFirst(until, remove, write) {
 }
 
 const hasTray = (rows) => rows.some((r) => r.tray || hasTray(r.rows));
-const OWN = () => [line(), act("rotate-cw", "Try again now", "refresh"),
-  { ...act("eye-off", "Hide the icon", null), rows: [act("eye-off", "Until I log in again", "hide-until-login"),
-    act("eye-off", "For good", "hide"), fact("Bring it back: mulebox tray show")] }];
+const OWN = () => [line(), act("Try again", "refresh"),
+  { ...act("More", null), rows: [act("Hide the icon until I log in again", "hide-until-login"),
+    act("Hide the icon for good", "hide"), fact("Bring it back: mulebox tray show")] }];
 
 /* `m`: `said` the last object read or null, `heard` when, `ended` when the feed last ended or the
    Mac woke with nothing heard since (null while it is heard), `woke` whether it was the latter,
@@ -87,22 +111,23 @@ function view(m, now) {
   let out;
   if (!m.said) {
     const text = lost ? "mulebox gives no answer" : "Asking the node";
-    out = { state: "unreachable", dim: !lost, title: text,
-      rows: [headRow(text), ...(m.trouble ? [fact(m.trouble)] : []), ...OWN()] };
+    out = { state: "unreachable", dim: !lost, title: text, label: "",
+      rows: [fact(text), ...(m.trouble ? [fact(m.trouble)] : []), ...OWN()] };
   } else {
-    const rows = (Array.isArray(m.said.menu) ? m.said.menu : [headRow(m.said.state.replace("_", " "))]).map(tidy);
+    const rows = (Array.isArray(m.said.menu) ? m.said.menu : [fact(m.said.state.replace("_", " "))]).map(tidy);
     const own = hasTray(rows) ? [] : OWN();
-    const title = (rows.find((r) => r.text) || fact("mulebox")).text;
+    const title = typeof m.said.title === "string" && m.said.title || "mulebox";
     const late = now - (m.said.at || m.heard) > SILENT_S && !m.said.old && m.said.state !== "unreachable";
     if (!lost && !m.woke && !late) {
-      out = { state: m.said.state, dim: false, title, rows: [...rows, ...own] };
+      out = { state: m.said.state, dim: false, title, label: typeof m.said.label === "string" ? m.said.label : "", rows: [...rows, ...own] };
     } else {
       const text = lost ? "mulebox gives no answer" : "Asking the node again";
-      out = { state: lost ? "unreachable" : m.said.state, dim: !lost, title: text,
-        rows: [headRow(text), ...(m.trouble ? [fact(m.trouble)] : []), line(),
-          headRow(`As it was at ${clock(m.said.at || m.heard)}`), ...greyed(rows).map((r) => r.kind === "head" ? { ...r, kind: "row" } : r), ...own] };
+      out = { state: lost ? "unreachable" : m.said.state, dim: !lost, title: text, label: "",
+        rows: [fact(text), ...(m.trouble ? [fact(m.trouble)] : []), line(),
+          fact(`As it was at ${clock(m.said.at || m.heard)}:`), ...greyed(rows), ...own] };
     }
   }
-  if (m.failed) out.rows = [...out.rows, line(), fact(`Did not work: ${m.failed}`)];
+  if (m.failed) out.rows = [fact(`Did not work: ${m.failed}`), line(), ...out.rows];
+  out.logo = m.said && LETTERS.includes(m.said.logo) ? m.said.logo : LETTERS[4];
   return out;
 }

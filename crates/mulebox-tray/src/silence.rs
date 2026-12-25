@@ -2,22 +2,30 @@
 //! unreachable icon, with the last rows kept and greyed. The CLI words every other case, the node
 //! not answering included.
 
-use crate::feed::{Row, Said, State};
+use crate::feed::{Logo, Row, Said, State};
 
-fn row(kind: &str, icon: Option<&str>, text: &str) -> Row {
+const SILENT: &str = "mulebox on this machine does not answer";
+
+fn row(text: &str) -> Row {
     Row {
-        kind: kind.into(),
-        icon: icon.map(Into::into),
+        kind: "row".into(),
         text: text.into(),
         ..Row::default()
     }
 }
 
-fn own(icon: &str, text: &str, tray: &str) -> Row {
+fn line() -> Row {
+    Row {
+        kind: "separator".into(),
+        ..Row::default()
+    }
+}
+
+fn own(text: &str, tray: &str) -> Row {
     Row {
         enabled: true,
         tray: Some(tray.into()),
-        ..row("row", Some(icon), text)
+        ..row(text)
     }
 }
 
@@ -40,34 +48,34 @@ fn old(row: &Row) -> Row {
 /// The menu when nothing was heard for a while, from the last one heard, if any.
 #[must_use]
 pub fn said(last: Option<&Said>) -> Said {
-    let mut menu = vec![
-        row("head", None, "mulebox on this machine does not answer"),
-        row("row", Some("unplug"), "See why: mulebox tray status"),
-        row("separator", None, ""),
-    ];
+    let mut menu = vec![row(SILENT), row("See why: mulebox tray status"), line()];
     match last {
         Some(last) if !last.menu.is_empty() => {
-            menu.push(row("head", None, "The last it said"));
+            menu.push(row("The last it said:"));
             menu.extend(last.menu.iter().map(old));
         }
         _ => {}
     }
     if !has_own(&menu) {
-        let hide = Row {
+        let more = Row {
             enabled: true,
             rows: vec![
-                own("eye-off", "Until I log in again", "hide-until-login"),
-                own("eye-off", "For good", "hide"),
-                row("row", None, "Bring it back: mulebox tray show"),
+                own("Hide the icon until I log in again", "hide-until-login"),
+                own("Hide the icon for good", "hide"),
+                row("Bring it back: mulebox tray show"),
             ],
-            ..row("row", Some("eye-off"), "Hide the icon")
+            ..row("More")
         };
-        menu.extend([own("rotate-cw", "Try again now", "refresh"), hide]);
+        menu.extend([own("Try again", "refresh"), more]);
     }
     Said {
         state: State::Unreachable,
+        logo: last.map_or_else(Logo::default, |last| last.logo),
+        title: Some(SILENT.into()),
+        label: String::new(),
         menu,
         seen_run: None,
+        running: last.and_then(|last| last.running.clone()),
         old: false,
         notices: Vec::new(),
     }
@@ -76,7 +84,7 @@ pub fn said(last: Option<&Said>) -> Said {
 #[cfg(test)]
 mod tests {
     use super::said;
-    use crate::feed::{Said, State};
+    use crate::feed::{Logo, Said, State};
 
     #[test]
     fn with_nothing_ever_heard_it_can_still_be_tried_again_and_hidden() {
@@ -94,7 +102,7 @@ mod tests {
     #[test]
     fn old_rows_are_greyed_and_only_the_trays_own_still_work() {
         let last = Said::read(
-            r#"{"state":"running","menu":[
+            r#"{"state":"running","logo":"b","label":"2","menu":[
                 {"kind":"row","text":"example-app check","enabled":true,"run":["dashboard","open"]},
                 {"kind":"row","text":"Pause a node","enabled":true,"rows":[
                     {"kind":"row","text":"build-1","enabled":true,"run":["machine","pause"]}]},
@@ -103,7 +111,9 @@ mod tests {
                     {"kind":"row","text":"For good","enabled":true,"tray":"hide"}]}]}"#,
         )
         .unwrap();
-        let menu = said(Some(&last)).menu;
+        let now = said(Some(&last));
+        assert_eq!((now.logo, now.label.as_str()), (Logo::B, ""));
+        let menu = now.menu;
         let find = |text: &str| menu.iter().find(|r| r.text == text).unwrap();
         assert!(!find("example-app check").enabled && find("example-app check").run.is_none());
         assert!(!find("Pause a node").enabled && !find("Pause a node").rows[0].enabled);

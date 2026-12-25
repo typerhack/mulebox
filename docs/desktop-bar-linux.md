@@ -11,20 +11,30 @@ mulebox tray hide --until-login   # only until you log in again
 mulebox tray show                 # bring it back
 mulebox tray autostart off        # keep it now, but do not start it at login
 mulebox tray notify on            # a notification for each failed job or agent's question
+mulebox tray count on             # how many jobs run beside every machine's icon, when more than one
 mulebox tray uninstall            # remove it with every file of it
 ```
 
-The icon says one of four things by its shape, as the desktop gives it its colour:
+The icon is the logo picked in the dashboard's settings, in your desktop's own colour, and says one
+of four things by its shape:
+
+![The four states, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
 
 | Icon | State |
 | --- | --- |
-| an empty head | idle: nothing is running or waiting |
-| a filled head | running: anything is running or waiting |
-| a filled head with a dot | needs you: a failure you have not seen, an agent's request, or a pause |
-| an empty head, struck through | unreachable: the node does not answer |
+| the logo, faint | idle: nothing is running or waiting |
+| the logo | running: anything is running or waiting |
+| the logo with a dot | needs you: a failure you have not seen, an agent's request, or a pause |
+| the faint logo, struck through | unreachable: the node does not answer |
 
-A click opens the menu: what runs, your last results, the nodes, and the actions. Opening it marks
-the failures it lists as seen. A click that did not work is said at the top of the menu. "Hide the icon" in the menu does what `mulebox tray hide` does.
+`mulebox tray count on` puts the number of running jobs beside the icon when more than one runs. KDE
+Plasma draws no text beside an icon: there it is in the tooltip and the menu.
+
+A click opens the menu, described in [mulebox in your desktop's bar](desktop-bar.md#the-icon-and-its-menu).
+A click that did not work is said at the top of it. "More", then "Hide the icon", does what `mulebox
+tray hide` does.
+
+![The menu with a failure on top, and the list to cancel from](images/bar-cancel.png)
 
 ## Notifications
 
@@ -33,18 +43,19 @@ each failed job sent from this dev machine and one for each question an agent as
 and none for what waited before you turned them on or what you already saw in the menu. A click opens
 the job's page and marks it seen. More than three at once are said as one. Away from home a click opens
 nothing, as the dashboard is only served at home. The icon has to be in the bar: with no tray, or with
-the icon hidden, nothing is asked and nothing is told. On a Mac there are none yet.
+the icon hidden, nothing is asked and nothing is told. What came of "Cancel a job" is always told, on or
+off, as it answers your click. On a Mac there are none yet.
 
 ## On a node's own desktop
 
 `mulebox setup` puts the icon in a node's bar by itself when somebody is logged in to a desktop there, and
-says so. Take it away with "Hide the icon" in its menu, or `mulebox tray uninstall` on the node: setup then
+says so. Take it away with "Hide the icon for good" in its menu, under "More",, or `mulebox tray uninstall` on the node: setup then
 leaves it out for good (`~/.config/mulebox/no-tray`), until `mulebox tray install` there. It needs no ssh and no
 client.toml.
 
 - On the machine that keeps the queue it asks the queue directly, and does everything it does on a dev
-  machine: open the dashboard, pause and resume.
-- On another node it asks that machine with the node's own key. It shows the queue; pausing stays with a
+  machine: open the dashboard, cancel a job, pause and resume.
+- On another node it asks that machine with the node's own key. It shows the queue; cancelling and pausing stay with a
   dev machine, as a node's key may not.
 - A node in another place, reached through the relay, cannot have it: it may read only its own jobs.
 - "Needs you" and notifications count failures of jobs sent from the machine the icon is on. A node
@@ -62,7 +73,7 @@ marked; the rest is what those desktops document, and nobody has looked yet.
 | Xfce | the panel's item "Status Tray Plugin", there by default | Xfce's panel 4.20 on Debian 13, light and dark: the four icons, the menu on a left click, a panel that stops and comes back |
 | KDE Plasma | nothing | not tried |
 | Cinnamon | nothing | not tried |
-| GNOME as Ubuntu ships it | nothing: its extension is on | not tried |
+| GNOME as Ubuntu ships it | nothing: its extension is on | GNOME 46 of Ubuntu 24.04 in a container with a made-up queue, light and dark: the five logos, the number, the menu, a notification; not yet a real login |
 | GNOME elsewhere | the extension "AppIndicator and KStatusNotifierItem Support" | not tried |
 
 With no tray the program waits, asks your node nothing, and shows the icon once there is one:

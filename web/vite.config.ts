@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 
 import { loginMarksPlugin } from "./dev/loginMarks.ts";
+import { logoOnPage } from "./dev/logo.ts";
 import { mockApi } from "./dev/mock.ts";
 
 const dashboard = process.env.MULEBOX_DASHBOARD;
@@ -38,7 +39,7 @@ function versionedIcons(): Plugin {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), ...(dashboard ? [] : [mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), ...(dashboard ? [] : [logoOnPage(), mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,

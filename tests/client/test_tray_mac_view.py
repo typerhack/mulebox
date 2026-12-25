@@ -2,7 +2,6 @@
 node, or by a Mac's osascript; menu.js, which needs AppKit, on a Mac only."""
 
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -10,6 +9,7 @@ import sys
 import pytest
 
 from mulebox.client import tray_macos
+from mulebox.client.bar import menu
 
 OSASCRIPT = sys.platform == "darwin"
 NOW = 1798120920
@@ -24,7 +24,8 @@ MENU = [
     {"kind": "row", "icon": "rotate-cw", "text": "Refresh", "enabled": True, "run": None,
      "tray": "refresh", "rows": []},
 ]
-SAID = {"schema": 1, "state": "running", "at": NOW, "old": False, "menu": MENU}
+SAID = {"schema": 1, "state": "running", "at": NOW, "old": False, "title": "2 running", "label": "2",
+        "logo": "b", "menu": MENU}
 
 
 def javascript(parts, expression):
@@ -55,7 +56,8 @@ def flat(rows):
 
 def test_fresh_facts_are_drawn_as_the_feed_gave_them():
     v = shown()
-    assert (v["state"], v["dim"], v["title"]) == ("running", False, "1 running")
+    assert (v["state"], v["dim"], v["title"]) == ("running", False, "2 running")
+    assert (v["logo"], v["label"]) == ("b", "2")
     assert [r["text"] for r in v["rows"]] == [r.get("text", "") for r in MENU]  # none of its own
     assert v["rows"][1]["run"] == ["dashboard", "open", "--job", "j-7f3a"]
     assert v["rows"][3]["enabled"] and v["rows"][3]["rows"][0]["run"] == ["machine", "drain", "build-1"]
@@ -66,6 +68,7 @@ def test_a_feed_that_just_ended_keeps_the_icon_and_then_gives_up():
     v = shown(now=NOW + 61, ended=NOW)
     assert (v["state"], v["title"]) == ("unreachable", "mulebox gives no answer")
     assert any(r["text"].startswith("As it was at ") for r in v["rows"])
+    assert (v["logo"], v["label"]) == ("b", "")  # the number is not known now
     assert [r["tray"] for r in flat(v["rows"]) if r["enabled"]] == ["refresh"]
 
 
@@ -84,7 +87,7 @@ def test_after_sleep_the_old_facts_are_said_as_old_at_once():
 def test_a_line_printed_from_old_facts_is_not_current_either():
     said = {**SAID, "at": NOW - 3600}
     assert shown(said=said)["title"] == "Asking the node again"
-    assert shown(said={**said, "state": "unreachable"})["title"] == "1 running"  # it says so itself
+    assert shown(said={**said, "state": "unreachable"})["title"] == "2 running"  # it says so itself
 
 
 def test_before_the_first_line_and_when_mulebox_is_gone():
@@ -96,8 +99,15 @@ def test_before_the_first_line_and_when_mulebox_is_gone():
     assert {"refresh", "hide", "hide-until-login"} == {r["tray"] for r in flat(gone["rows"])} - {None}
 
 
+def test_a_logo_it_does_not_know_is_the_mule_head_and_a_number_that_is_none_is_no_number():
+    for logo in (None, "z", 3, "constructor"):
+        v = shown(said={**SAID, "logo": logo, "label": None})
+        assert (v["logo"], v["label"]) == ("e", "")
+    assert shown(said={"state": "idle", "at": NOW})["logo"] == "e"
+
+
 def test_a_click_that_did_not_work_is_named():
-    assert shown(failed="build-1")["rows"][-1]["text"] == "Did not work: build-1"
+    assert shown(failed="build-1")["rows"][0]["text"] == "Did not work: build-1"
 
 
 def test_rows_it_does_not_know_are_plain_and_greyed():
@@ -122,9 +132,10 @@ def test_the_waits_grow_and_stop_growing():
 
 def test_an_opened_menu_runs_what_the_drawn_object_says_and_nothing_else():
     run = ["status", "--bar", "--seen", "j-1,j-2"]
-    said = [{"seen_run": run}, {"seen_run": None}, {}, None, {"seen_run": "rm -rf /"},
+    ask = ["status", "--bar"]
+    said = [{"seen_run": run}, {"seen_run": ask}, {"seen_run": None}, {}, None, {"seen_run": "rm -rf /"},
             {"seen_run": ["cancel", "j-1"]}, {"seen_run": ["status", "--bar", "--seen"]}]
-    assert javascript(["view.js"], f"{json.dumps(said)}.map(seenRun)") == [run] + [None] * 6
+    assert javascript(["view.js"], f"{json.dumps(said)}.map(seenRun)") == [run, ask] + [None] * 6
     app = tray_macos.resources.files("mulebox.client").joinpath("tray_mac/app.js").read_text()
     assert "seenRun(m.said)" in app and '"--seen"' not in app
 
@@ -143,18 +154,47 @@ def test_hiding_that_did_not_work_is_said(until, removed, written, calls, said):
     assert found[0] == calls and (found[1] is None if said is None else said in found[1])
 
 
-def test_every_icon_the_mockup_names_is_there():
-    bar = (tray_macos.Path(__file__).parents[2] / "docs/design-system/m31/bar.js").read_text()
-    menu = bar.split("---------- The menu ----------")[1].split("// B: six short rows")[0]
-    named = set(re.findall(r'(?:row|off|more)\("([a-z-]+)"', menu))
-    assert {"play", "server", "eye-off"} <= named
-    assert named <= set(javascript(["icons.js"], "Object.keys(LUCIDE)"))
+def test_every_picture_a_row_may_have_is_there():
+    assert set(menu.ICONS.values()) == set(javascript(["icons.js"], "Object.keys(LUCIDE)"))
+
+
+def cancels(*ids):
+    return [{"kind": "row", "text": "Cancel a job", "enabled": True, "rows": [
+        {"kind": "row", "text": f"Cancel {i}", "enabled": True, "gone": f"{i} ended",
+         "run": ["cancel", i, "--bar"]} for i in ids]}]
+
+
+def test_an_open_menu_keeps_each_row_its_job():
+    drawn = [{"kind": "row", "text": "a, 2m left", "run": ["open", "a"]},
+             {"kind": "row", "text": "3 waiting", "enabled": False}, *cancels("a", "b")]
+    after = [{"kind": "row", "text": "2 waiting", "enabled": False}, *cancels("b", "c")]
+    def held(rows, running):
+        found = javascript(["view.js"], f"held({json.dumps(drawn)}.map(tidy), {json.dumps(rows)}.map(tidy), {json.dumps(running)})")
+        return [r["text"] for r in found], [(r["text"], r["enabled"], r["run"]) for r in found[2]["rows"]]
+    b = ("Cancel b", True, ["cancel", "b", "--bar"])
+    assert held(after, ["b", "c"]) == (["a, 2m left", "2 waiting", "Cancel a job"], [("a ended", False, None), b])
+    a = ("Cancel a", True, ["cancel", "a", "--bar"])
+    assert held(after, ["a", "b", "c"])[1] == [a, b]  # it runs, it is only not listed
+    assert held([], None)[1] == [a, b]
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_a_row_that_does_something_else_is_another_item():
+    found = javascript(["logos.js", "icons.js", "view.js", "menu.js"], f"""(() => {{
+      ObjC.import('Cocoa');
+      const menu = newMenu(), under = () => menu.itemAtIndex(0).submenu;
+      fillMenu(menu, {json.dumps(cancels("a", "b"))}.map(tidy), $());
+      const [a, sub] = [under().itemAtIndex(0), under()];
+      fillMenu(menu, {json.dumps(cancels("b", "c"))}.map(tidy), $());
+      return [JSON.parse(a.representedObject.js).run[1], Boolean(sub.isEqual(under())),
+              Boolean(a.isEqual(under().itemAtIndex(0))), under().itemAtIndex(0).title.js]; }})()""")
+    assert found == ["a", True, False, "Cancel b"]
 
 
 @pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
 def test_a_native_menu_is_changed_in_place():
     after = [MENU[0], {**MENU[1], "text": "example-app check, 2m"}, *MENU[3:]]
-    rows = javascript(["icons.js", "view.js", "menu.js"], f"""(() => {{
+    rows = javascript(["logos.js", "icons.js", "view.js", "menu.js"], f"""(() => {{
       ObjC.import('Cocoa');
       const menu = newMenu(), seen = () => {{ const r = [];
         for (let i = 0; i < menu.numberOfItems; i++) {{ const x = menu.itemAtIndex(i);
@@ -164,11 +204,11 @@ def test_a_native_menu_is_changed_in_place():
       const kept = menu.itemAtIndex(1), one = seen();
       fillMenu(menu, {json.dumps(after)}.map(tidy), $());
       return [one, seen(), Boolean(kept.isEqual(menu.itemAtIndex(1))),
-              Object.keys(HEADS).map((s) => Boolean(headImage(s).isTemplate) && Number(headImage(s).representations.count))];
+              LETTERS.flatMap((l) => STATES.map((s) => Boolean(logoImage(l, s).isTemplate) && Number(logoImage(l, s).representations.count)))];
     }})()""")
     assert rows[0] == [["1 running", False, False, False, False],
-                       ["example-app check", True, False, True, False],
+                       ["example-app check", True, False, False, False],
                        ["", False, False, False, True],
-                       ["Pause a node", True, True, True, False], ["Refresh", True, False, True, False]]
+                       ["Pause a node", True, True, True, False], ["Refresh", True, False, False, False]]
     assert [r[0] for r in rows[1]] == ["1 running", "example-app check, 2m", "Pause a node", "Refresh"]
-    assert rows[2] is True and rows[3] == [3, 3, 3, 3]
+    assert rows[2] is True and rows[3] == [3] * 20

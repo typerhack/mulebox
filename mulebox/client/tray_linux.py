@@ -28,14 +28,14 @@ from typing import Any
 from mulebox.client import node_here, setup_rust, tray_desktop
 from mulebox.client.bar import notices
 from mulebox.client.bar.keep import Keep
-from mulebox.common import command, private_file, rust_release
+from mulebox.common import command, icon_state, private_file, rust_release
 from mulebox.common.errors import MuleboxError
+from mulebox.common.icon_state import FOR_GOOD, UNTIL_LOGIN
 from mulebox.services.base import ServiceError
 from mulebox.version import get_version
 
 PROGRAM = "mulebox-tray"
 UNIT = f"{PROGRAM}.service"
-UNTIL_LOGIN, FOR_GOOD = "until-login", "for-good"
 SETTLE_S = 1.0
 LOG_LINES = 3
 State = dict[str, Any]
@@ -75,9 +75,9 @@ class Tray:
         self.version = version or get_version()
         self.mulebox = list(mulebox or mulebox_command())
         self.bin = self.home / setup_rust.BIN
-        self.folder = self.home / ".mulebox" / "tray"
-        self.unit_file = self.home / ".config" / "systemd" / "user" / UNIT
-        self.hidden_file = self.folder / "hidden.json"
+        self.folder = icon_state.folder(self.home)
+        self.unit_file = icon_state.installed_file("Linux", self.home)
+        self.hidden_file = icon_state.hidden_file(self.home)
 
     # --- the pieces ---------------------------------------------------------------------------
 
@@ -139,11 +139,7 @@ class Tray:
         self.systemctl("daemon-reload")
 
     def hidden(self) -> State:
-        try:
-            said = json.loads(self.hidden_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
-        return said if isinstance(said, dict) else {}
+        return icon_state.hidden(self.home)
 
     def current(self) -> bool:
         try:

@@ -1,4 +1,6 @@
-//! A PNG of one colour with an alpha per pixel, uncompressed: how dbusmenu takes a row's icon.
+//! A small PNG of one colour with an opacity per pixel: how dbusmenu takes a row's picture. The desktop
+//! asks for all of them at a click, so a pixel is four bits, one of sixteen opacities of the colour:
+//! an eighth of the four bytes it would be in full, with nothing to compress.
 
 fn crc(bytes: &[u8]) -> u32 {
     !bytes.iter().fold(!0_u32, |crc, byte| {
@@ -30,21 +32,27 @@ fn chunk(out: &mut Vec<u8>, name: [u8; 4], body: &[u8]) {
     out.extend(sum.to_be_bytes());
 }
 
+const LEVELS: u8 = 16;
+
 /// A square PNG, `size` pixels a side, of `colour` with the opacities `alpha`.
 ///
 /// # Panics
-/// When `alpha` is not `size` times `size` long, or the icon is over 64 KB.
+/// When `alpha` is not `size` times `size` long, or the picture is over 64 KB.
 #[must_use]
 pub fn of(size: u8, colour: [u8; 3], alpha: &[u8]) -> Vec<u8> {
-    assert_eq!(alpha.len(), usize::from(size) * usize::from(size));
+    let width = usize::from(size);
+    assert_eq!(alpha.len(), width * width);
+    let step = u8::MAX / (LEVELS - 1);
+    let level = |a: &u8| a.saturating_add(step / 2) / step;
     let mut raw = Vec::new();
-    for line in alpha.chunks_exact(usize::from(size)) {
+    for line in alpha.chunks_exact(width) {
         raw.push(0); // no filter
-        for a in line {
-            raw.extend([colour[0], colour[1], colour[2], *a]);
-        }
+        raw.extend(
+            line.chunks(2)
+                .map(|two| (level(&two[0]) << 4) | two.get(1).map_or(0, level)),
+        );
     }
-    let length = u16::try_from(raw.len()).expect("an icon is small");
+    let length = u16::try_from(raw.len()).expect("a row's picture is small");
     let mut packed = vec![0x78, 0x01, 1]; // zlib, one last block, stored as it is
     packed.extend(length.to_le_bytes());
     packed.extend((!length).to_le_bytes());
@@ -54,9 +62,12 @@ pub fn of(size: u8, colour: [u8; 3], alpha: &[u8]) -> Vec<u8> {
     let mut head = Vec::new();
     head.extend(u32::from(size).to_be_bytes());
     head.extend(u32::from(size).to_be_bytes());
-    head.extend([8, 6, 0, 0, 0]); // 8 bits, RGBA
+    head.extend([4, 3, 0, 0, 0]); // 4 bits, a palette
+    let opacities: Vec<u8> = (0..LEVELS).map(|l| l * step).collect();
     let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
     chunk(&mut out, *b"IHDR", &head);
+    chunk(&mut out, *b"PLTE", &colour.repeat(usize::from(LEVELS)));
+    chunk(&mut out, *b"tRNS", &opacities);
     chunk(&mut out, *b"IDAT", &packed);
     chunk(&mut out, *b"IEND", &[]);
     out
@@ -77,8 +88,9 @@ mod tests {
         let png = of(2, [1, 2, 3], &[0, 255, 128, 7]);
         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(&png[16..24], [0, 0, 0, 2, 0, 0, 0, 2]);
-        let first_line = [0, 1, 2, 3, 0, 1, 2, 3, 255];
-        assert!(png.windows(9).any(|w| w == first_line));
+        let has = |bytes: &[u8]| png.windows(bytes.len()).any(|w| w == bytes);
+        assert!(has(&[0, 0x0F, 0, 0x80])); // none, whole; half, almost none
+        assert!(has(b"PLTE\x01\x02\x03\x01") && has(b"tRNS\x00\x11\x22"));
         assert!(png.ends_with(b"IEND\xAE\x42\x60\x82"));
     }
 }
