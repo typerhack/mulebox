@@ -82,7 +82,7 @@ command prints. The ones you and your agents use:
 | `mulebox toolchain install`, `list` | on a node: put a toolchain there ahead of the first job that pins it, and see which it has |
 | `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |
 | `mulebox service status`, `restart`, `stop`, `install`, `logs` | on a node: mulebox's own services, systemd or launchd |
-| `mulebox tray install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |
+| `mulebox tray on`, `off`, `install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |
 | `mulebox tray count [on\|off] [--json]` | whether every machine's icon shows how many jobs run when more than one does; one setting on the node, off at first |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |

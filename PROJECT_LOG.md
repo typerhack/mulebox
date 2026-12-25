@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.197.0 - 2026-12-25 - minor
+- `mulebox tray on` and `off`: the bar's icon as a switch. `on` installs it the first time, `off` stops
+  its program and keeps it off after a login; `install`, `hide` and `show` go on working
+
 ## 1.196.5 - 2026-12-25 - patch
 - Docs brought up to date: new pictures of every Settings page and of the icon's plain menu and states,
   one of Settings, Bar icon, and the icon in the features and the dashboard guide. Old there: the logo

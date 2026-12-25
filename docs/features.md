@@ -342,9 +342,9 @@ From the CLI or the dashboard:
 
   ![An upgrade as a row in build-1's line: mulebox upgrade to 9.9.9 with its steps Prepare, Send and Install done, Restart services running, the 60 s trial and Programs to come, as a waterfall with where each step usually ends; the two jobs waiting say they start once the upgrade of build-1 is done](images/upgrade-light.png)
 
-- **The queue in your desktop's bar**: `mulebox tray install` puts an icon in the menu bar of a Mac or
+- **The queue in your desktop's bar**: `mulebox tray on` puts an icon in the menu bar of a Mac or
   the tray of a Linux desktop: idle, running, needs you, being upgraded or out of reach. A click shows
-  what runs and how far it is, and opens the dashboard or cancels a job
+  what runs and how far it is, and opens the dashboard or cancels a job; `mulebox tray off` takes it away
   ([mulebox in your desktop's bar](desktop-bar.md)).
 
   ![The icon's panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)

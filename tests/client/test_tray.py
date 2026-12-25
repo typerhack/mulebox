@@ -217,11 +217,26 @@ def test_the_command_prints_the_state_and_the_way_back(make, monkeypatch, capsys
     assert cli.main(["tray", "install"]) == 0
     assert "the icon is in the bar, and starts at login" in capsys.readouterr().out
     assert cli.main(["tray", "hide", "--until-login"]) == 0
-    assert "bring it back: mulebox tray show" in capsys.readouterr().out
+    assert "bring it back: mulebox tray on" in capsys.readouterr().out
     assert cli.main(["tray", "status", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["hidden"] == "until-login"
     assert cli.main(["tray", "autostart", "off"]) == 0
     assert "does not start at login" in capsys.readouterr().out
+
+
+def test_on_and_off_are_a_switch_whatever_was_there(make, monkeypatch, capsys):
+    _use(monkeypatch, make(Login()))
+    assert cli.main(["tray", "off"]) == 0
+    assert "there is no icon on this machine" in capsys.readouterr().out
+    assert cli.main(["tray", "on"]) == 0
+    assert "the icon is in the bar, and starts at login" in capsys.readouterr().out
+    for _ in range(2):
+        assert cli.main(["tray", "off", "--json"]) == 0
+        off = json.loads(capsys.readouterr().out)
+        assert (off["running"], off["hidden"], off["autostart"]) == (False, "for-good", False)
+    assert cli.main(["tray", "on", "--json"]) == 0
+    on = json.loads(capsys.readouterr().out)
+    assert (on["running"], on["hidden"], on["autostart"]) == (True, None, True)
 
 
 def test_doctor_speaks_only_of_an_icon_someone_asked_for(make, monkeypatch):
@@ -236,7 +251,7 @@ def test_doctor_speaks_only_of_an_icon_someone_asked_for(make, monkeypatch):
     assert tray.doctor_lines() == [(True, "the icon is in the desktop's bar")]
     icon.hide(until_login=False)
     ((fine, text),) = tray.doctor_lines()
-    assert fine and "mulebox tray show" in text
+    assert fine and "mulebox tray on" in text
 
 
 def test_a_system_with_no_bar_of_ours_is_refused_and_left_alone_by_setup(monkeypatch):

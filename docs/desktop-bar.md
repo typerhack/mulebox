@@ -4,8 +4,8 @@ See what the queue does without opening the dashboard. Nothing shows until you a
 
 | Your desktop | What you get | How |
 | --- | --- | --- |
-| macOS | an icon with a menu | `mulebox tray install`: [the Mac's menu bar](install.md#mulebox-in-the-macos-menu-bar) |
-| GNOME, KDE, Xfce, Cinnamon | an icon with a menu, and notifications if you want them | `mulebox tray install`: [a Linux desktop](desktop-bar-linux.md) |
+| macOS | an icon with a menu | `mulebox tray on`: [the Mac's menu bar](install.md#mulebox-in-the-macos-menu-bar) |
+| GNOME, KDE, Xfce, Cinnamon | an icon with a menu, and notifications if you want them | `mulebox tray on`: [a Linux desktop](desktop-bar-linux.md) |
 | Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
 | your own script or status line | JSON | `mulebox status --bar`, below |
 
@@ -15,7 +15,8 @@ On GNOME and on a Mac it opens as above; on KDE, Xfce and others as a plain menu
 
 ![The plain menu with 2 jobs running, on a dark and a light desktop](images/bar-menu.png)
 
-All of them show the same facts, from one command. Your coding agent can install the icon too: ask it to
+All of them show the same facts, from one command. `mulebox tray off` takes the icon
+away, with nothing of it left running, until the next `mulebox tray on`; both also work away from home. Your coding agent can install the icon too: ask it to
 "install the mulebox icon". The dashboard's Settings, Bar icon, shows where each machine's icon stands with
 the command that changes it, and switches the icon of the node that serves it.
 

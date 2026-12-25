@@ -375,11 +375,11 @@ Optional, and off until you ask for it: the queue's state as an icon in the Mac'
 opening the dashboard.
 
 ```sh
-mulebox tray install     # put it there, and start it at login
+mulebox tray on          # put it there, now and at each login
+mulebox tray off         # take it away: nothing of it runs until you turn it on again
 mulebox tray status
-mulebox tray hide        # take it away; `mulebox tray show` brings it back
 mulebox tray count on    # how many jobs run beside every machine's icon, when more than one
-mulebox tray uninstall
+mulebox tray uninstall   # take it away with every file of it
 ```
 
 The icon is the logo picked in the dashboard's settings, and its shape is the state: faint when nothing

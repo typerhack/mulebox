@@ -155,7 +155,7 @@ def _more(rows: list[Row]) -> Row:
     return row(pictures.MORE, "More", role="more", rows=[
         *rows, row(pictures.HIDE, "Hide the icon until I log in again", tray="hide-until-login"),
         row(pictures.HIDE, "Hide the icon for good", tray="hide"),
-        fact(pictures.TYPED, "Bring it back: mulebox tray show")])
+        fact(pictures.TYPED, "Bring it back: mulebox tray on")])
 
 
 def drawn(said: dict[str, Any], read: list[dict[str, Any]]) -> list[str]:

@@ -108,15 +108,15 @@ function seenRun(said) {
    nothing said, is worse than still there. */
 function hideFirst(until, remove, write) {
   if (until === "for-good" && !remove()) {
-    return "Hide the icon for good: could not take it out of the login items. Run: mulebox tray hide";
+    return "Hide the icon for good: could not take it out of the login items. Run: mulebox tray off";
   }
-  return write() ? null : "Hide the icon: could not write that it is hidden. Run: mulebox tray hide";
+  return write() ? null : "Hide the icon: could not write that it is hidden. Run: mulebox tray off";
 }
 
 const hasTray = (rows) => rows.some((r) => r.tray || hasTray(r.rows));
 const OWN = () => [line(), act("Try again", "refresh", "rotate-cw"),
   { ...act("More", null, "ellipsis"), role: "more", rows: [act("Hide the icon until I log in again", "hide-until-login", "eye-off"),
-    act("Hide the icon for good", "hide", "eye-off"), { ...fact("Bring it back: mulebox tray show"), icon: "terminal" }] }];
+    act("Hide the icon for good", "hide", "eye-off"), { ...fact("Bring it back: mulebox tray on"), icon: "terminal" }] }];
 
 /* `m`: `said` the last object read or null, `heard` when, `ended` when the feed last ended or the
    Mac woke with nothing heard since (null while it is heard), `woke` whether it was the latter,

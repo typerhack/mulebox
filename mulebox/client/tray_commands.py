@@ -1,15 +1,17 @@
 """`mulebox tray`: mulebox's icon in the desktop's bar, on this dev machine alone (tray.py).
 
+    mulebox tray on                    put it in the bar, now and at each login (installs it the first time)
+    mulebox tray off                   take it away and stop its program, until `on`
     mulebox tray install               put it in the bar and start it at login
     mulebox tray status                whether it is there, hidden, or waits for a tray
-    mulebox tray hide [--until-login]  take it away, for good or until the next login
-    mulebox tray show                  bring it back, starting at login again
+    mulebox tray hide [--until-login]  the same as off, or only until the next login
+    mulebox tray show                  bring a hidden one back, the same as on
     mulebox tray autostart on|off      whether it starts at login
     mulebox tray notify on|off         a notification for a failed job or an agent's question (Linux)
     mulebox tray count [on|off]        how many jobs run beside every machine's icon (tray_count.py)
     mulebox tray uninstall             take it away with every file of it
 
-Nothing shows until `install`. Each takes `--json`.
+Nothing shows until `on` or `install`. Each takes `--json`.
 """
 
 from __future__ import annotations
@@ -26,13 +28,12 @@ from mulebox.common.error_report import Kinds
 from mulebox.common.errors import MuleboxError
 
 KINDS = (((MuleboxError, OSError), 1, "tray.failed"),)
-BACK = "bring it back: mulebox tray show"
+BACK = "bring it back: mulebox tray on"
 State = dict[str, Any]
 
 
 def register(sub: argparse._SubParsersAction) -> None:
-    top = sub.add_parser("tray", help="mulebox's icon in this dev machine's desktop bar: install, "
-                                      "hide, show")
+    top = sub.add_parser("tray", help="mulebox's icon in this dev machine's desktop bar: on, off")
     actions = top.add_subparsers(dest="tray_command", metavar="<action>", required=True)
 
     def add(name: str, text: str, act: Callable[[argparse.Namespace], State],
@@ -50,6 +51,10 @@ def register(sub: argparse._SubParsersAction) -> None:
         cmd.set_defaults(func=guarded(run, kinds=kinds))
         return cmd
 
+    add("on", "put the icon in the bar, now and at each login; installs it the first time",
+        lambda _: tray.switch(True), _installed)
+    add("off", "take the icon away and stop its program, until `mulebox tray on`",
+        lambda _: tray.switch(False), _hidden)
     add("install", "put the icon in the bar and start it at login",
         lambda _: tray.part().install(), _installed)
     add("show", "bring a hidden icon back, starting at login again",
@@ -95,10 +100,12 @@ def _shown(state: State) -> list[str]:
 
 
 def _installed(state: State) -> list[str]:
-    return [*_shown(state), "hide it: mulebox tray hide, or the icon's own menu"]
+    return [*_shown(state), "take it away: mulebox tray off, or the icon's own menu"]
 
 
 def _hidden(state: State) -> list[str]:
+    if not state.get("installed", True):
+        return ["there is no icon on this machine; `mulebox tray on` puts it in the bar"]
     until = state["hidden"] == "until-login"
     return ["hidden until you log in again" if until
             else "hidden, and no longer started at login", BACK]
@@ -111,13 +118,13 @@ def _removed(state: State) -> list[str]:
 
 def status_lines(state: State) -> list[str]:
     if not state["installed"]:
-        return ["not installed; put it in the bar with `mulebox tray install`"]
+        return ["not installed; put it in the bar with `mulebox tray on`"]
     lines = []
     if state["hidden"]:
         until = " until you log in again" if state["hidden"] == "until-login" else ""
         lines += [f"hidden by you on this dev machine{until} ({_when(state['hidden_at'])})", BACK]
     elif not state["running"]:
-        lines.append("stopped; start it with `mulebox tray show`")
+        lines.append("stopped; start it with `mulebox tray on`")
     elif state.get("tray") is False:
         lines.append("running, and waiting for a tray")
     else:

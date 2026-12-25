@@ -6149,7 +6149,9 @@ only the menu's row, as below.
 **Show and hide.** `mulebox tray install` puts the icon in the bar and starts it at login (a
 LaunchAgent, a systemd user service). "Hide the icon" in the menu, until the next login or for
 good; `mulebox tray hide|show|status` from a terminal, `show` being the way back and printed by
-`hide`. Hiding changes nothing on the node.
+`hide`. Hiding changes nothing on the node. `mulebox tray on` and `off` (the owner, 2026-12-25: no icon
+of an app not in use, and no install each time) are the two words for all of it: `on` installs or shows, `off` hides for
+good and is no error where there is none.
 
 **macOS (M31.4).** The item is a script for macOS's own `osascript` (JavaScript and AppKit,
 client/tray_mac/), shipped in the wheel and run by a LaunchAgent (client/tray_macos.py). Weighed

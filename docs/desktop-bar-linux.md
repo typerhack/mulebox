@@ -4,11 +4,10 @@ An icon in your desktop's tray that shows the queue's state without the dashboar
 machine or [on a node with a desktop](#on-a-nodes-own-desktop). It is off until you ask for it, opens no port, and changes nothing on the node.
 
 ```bash
-mulebox tray install              # put it in the bar; it starts at login
+mulebox tray on                   # put it in the bar, now and at each login
+mulebox tray off                  # take it away: nothing of it runs until you turn it on again
 mulebox tray status               # is it there, hidden, or waiting for a tray?
-mulebox tray hide                 # take it away for good
 mulebox tray hide --until-login   # only until you log in again
-mulebox tray show                 # bring it back
 mulebox tray autostart off        # keep it now, but do not start it at login
 mulebox tray notify on            # a notification for each failed job or agent's question
 mulebox tray count on             # how many jobs run beside every machine's icon, when more than one
@@ -42,7 +41,7 @@ plain menu too, and `mulebox tray status` says so.
 
 A click opens the menu, described in [mulebox in your desktop's bar](desktop-bar.md#the-icon-and-its-menu).
 A click that did not work is said at the top of it. "More", then "Hide the icon", does what `mulebox
-tray hide` does.
+tray off` does.
 
 ![The menu with a failure on top, and the list to cancel from](images/bar-cancel.png)
 
@@ -103,7 +102,7 @@ Waybar (Hyprland, Sway) needs no icon: `mulebox status --bar --waybar --follow` 
 - `mulebox setup` brings an installed icon along with an upgrade; a changed panel shows after the next login.
 - If your user services go on after you log out (`loginctl enable-linger`, as on a node) on a
   desktop that does not start systemd's `graphical-session.target`, "until I log in again" lasts
-  until the next boot; `mulebox tray show` brings it back sooner.
+  until the next boot; `mulebox tray on` brings it back sooner.
 
 ## When something is wrong
 

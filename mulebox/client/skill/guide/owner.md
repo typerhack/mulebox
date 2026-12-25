@@ -20,13 +20,13 @@
 
 ## The icon in the desktop's bar
 
-- `mulebox tray install` shows the queue's state in the menu bar or tray of the machine it runs on.
+- `mulebox tray on` shows the queue's state in the menu bar or tray of the machine it runs on.
   It needs no password and no sudo: run it yourself when the user asks for the icon.
 - Offer it once, in a sentence, when you set mulebox up on their dev machine.
 - Then run `mulebox tray status` and tell them what it says: on a GNOME with no tray it names the
   extension only they can turn on.
-- `mulebox tray hide`, or "Hide the icon" under More in its menu, takes it away; `show` brings it back;
-  `uninstall` removes it.
+- `mulebox tray off`, or "Hide the icon" under More in its menu, takes it away and stops it until the
+  next `on`; `uninstall` removes it.
 - `mulebox tray notify on` (Linux): notifications of failed jobs, only if they want them.
 - `mulebox tray count on|off`: a small number beside the icon, how many jobs run when more than one
   does, on every machine's icon at once. Off by default; change it only when the user asks. At home only.

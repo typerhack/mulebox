@@ -48,7 +48,7 @@ def test_busy():
     assert under(found, "Cancel a job") == ["Cancel check on main", "Cancel test on fix-login"]
     assert under(found, "More") == [
         "Pause build-1", "Pause mac-1", "Hide the icon until I log in again",
-        "Hide the icon for good", "Bring it back: mulebox tray show"]
+        "Hide the icon for good", "Bring it back: mulebox tray on"]
 
 
 def test_idle_says_the_last_result_and_offers_nothing_to_cancel():

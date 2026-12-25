@@ -51,6 +51,16 @@ def part(system: str | None = None) -> ModuleType:
                        error_code="tray.unsupported")
 
 
+def switch(on: bool) -> dict[str, Any]:
+    """The icon on or off, whatever was there before: on installs it the first time, off stops its
+    program and keeps it off after a login. Off where there is none is no error."""
+    chosen = part()
+    there = chosen.status()
+    if on:
+        return chosen.show() if there["installed"] else chosen.install()
+    return chosen.hide(until_login=False) if there["installed"] else there
+
+
 def notify(on: bool) -> dict[str, Any]:
     """Turn notifications on or off. macOS lets a script, which the icon is there, send none that
     can be clicked, so there they are refused."""
@@ -80,7 +90,7 @@ def doctor_lines() -> list[tuple[bool, str]]:
     if not state.get("installed"):
         return []
     if state.get("hidden"):
-        return [(True, "the icon is hidden; `mulebox tray show` brings it back")]
+        return [(True, "the icon is off; `mulebox tray on` brings it back")]
     notes = [(False, note) for note in state.get("notes") or ()]
     if not notes and not state.get("running"):
         return [(False, "the icon's program does not run: `mulebox tray status`")]
