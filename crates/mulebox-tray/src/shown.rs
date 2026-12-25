@@ -38,8 +38,8 @@ pub struct Shown {
     pub words: String,
     pub label: String,
     pub menu: Menu,
-    /// Since when the menu is open, and its rows then.
-    open: Option<(Instant, Vec<Row>)>,
+    /// Until when at most the menu is open (None: until it is said to have closed), and its rows then.
+    open: Option<(Option<Instant>, Vec<Row>)>,
     seen_run: Option<Vec<String>>,
     token: Option<(Instant, String)>,
 }
@@ -51,6 +51,13 @@ pub struct Changes {
     pub words: bool,
     pub label: bool,
     pub menu: Change,
+}
+
+impl Changes {
+    #[must_use]
+    pub fn any(&self) -> bool {
+        self.icon || self.words || self.label || self.menu != Change::Nothing
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -86,7 +93,9 @@ impl Shared {
     #[must_use]
     pub fn show(&self, said: &Said) -> Changes {
         let mut now = self.now();
-        let open = now.open.take_if(|(since, _)| since.elapsed() < OPEN_LASTS);
+        let open = now
+            .open
+            .take_if(|(until, _)| until.is_none_or(|until| Instant::now() < until));
         let rows = open
             .as_ref()
             .map(|(_, drawn)| held(drawn, &said.menu, said.running.as_deref()));
@@ -131,10 +140,12 @@ impl Shared {
         let _ = self.asks.send(Asked::Failed(command));
     }
 
-    pub fn opened(&self) {
+    /// The menu opened. `sure`: whoever says so also always says that it closed, or is seen to go.
+    pub fn opened(&self, sure: bool) {
         let seen = {
             let mut now = self.now();
-            now.open = Some((Instant::now(), now.menu.rows().to_vec()));
+            let until = (!sure).then(|| Instant::now() + OPEN_LASTS);
+            now.open = Some((until, now.menu.rows().to_vec()));
             now.seen_run.clone()
         };
         if let Some(args) = seen {

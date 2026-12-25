@@ -23,14 +23,20 @@ class Login:
         self.desktop, self.host, self.systemd = desktop, host, systemd
         self.enabled = self.active = self.dies = False
         self.refuses = None
+        self.extensions, self.gnome, self.panel = "['other@example.com']", "46.0", {}
         self.calls = []
 
     def __call__(self, argv):
         self.calls.append(argv[2:] if argv[0] == "systemctl" else argv)
         if argv[0] == "journalctl":
             return self._done(0, "mulebox-tray: a line\n")
+        if argv[0] == "gsettings":
+            return self._gsettings(argv)
+        if argv[0] == "gnome-shell":
+            return self._done(0, f"GNOME Shell {self.gnome}\n")
         if argv[0] != "systemctl":
-            return self._done(0, json.dumps({"bus": True, "watcher": self.host, "host": self.host}))
+            return self._done(0, json.dumps({"bus": True, "watcher": self.host, "host": self.host,
+                                             **self.panel}))
         if not self.systemd:
             raise command.CommandError("no systemctl")
         verb = argv[2]
@@ -47,6 +53,12 @@ class Login:
         if verb == "stop" or "--now" in argv and verb == "disable":
             self.active = False
         return self._done(0)
+
+    def _gsettings(self, argv):
+        assert argv[2:4] == ["org.gnome.shell", "enabled-extensions"]
+        if argv[1] == "set":
+            self.extensions = argv[4]
+        return self._done(0 if self.extensions else 1, self.extensions or "")
 
     @staticmethod
     def _done(code, out=""):
@@ -172,7 +184,10 @@ def test_an_upgrade_brings_the_icon_along_and_leaves_a_hidden_one_hidden(make, m
 
 
 def test_a_gnome_with_no_tray_names_the_extension(make):
-    state = make(Login(GNOME, host=False)).install()
+    login = Login(GNOME, host=False)
+    login.gnome = "44.2"  # one the panel is not made for
+    state = make(login).install()
+    assert "GNOME 44" in state["notes"].pop(0)
     assert "AppIndicator and KStatusNotifierItem Support" in state["notes"][0]
     assert "running, and waiting for a tray" in status_lines(state)
     assert "this desktop has a tray: no (ubuntu:GNOME)" in status_lines(state)
@@ -216,7 +231,7 @@ def test_doctor_speaks_only_of_an_icon_someone_asked_for(make, monkeypatch):
     assert tray.doctor_lines() == []
     icon.install()
     ((fine, text),) = tray.doctor_lines()
-    assert not fine and "AppIndicator" in text
+    assert not fine and "log out and in once" in text  # which needs no tray
     login.host = True
     assert tray.doctor_lines() == [(True, "the icon is in the desktop's bar")]
     icon.hide(until_login=False)

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::os::unix::net::UnixStream;
 
 use futures_util::StreamExt as _;
-use mulebox_tray::bus::{ITEM_PATH, MENU_PATH, Served};
+use mulebox_tray::bus::{ITEM_PATH, MENU_PATH, Served, panel::PANEL_PATH};
 use mulebox_tray::feed::Said;
 use mulebox_tray::menu::Action;
 use mulebox_tray::shown::{Asked, Shared};
@@ -41,7 +41,8 @@ async fn desk() -> Desk {
     let (tray, desktop) = tokio::try_join!(tray, desktop).unwrap();
     let (ask, asked) = unbounded_channel();
     let shared = Shared::new(ask);
-    let served = Served::at(&tray, &shared, "/icons").await.unwrap();
+    let mut served = Served::at(&tray, &shared, "/icons").await.unwrap();
+    served.put_icon(tray.clone()).await.unwrap();
     Desk {
         desktop,
         _tray: tray,
@@ -299,4 +300,47 @@ async fn an_open_menu_keeps_each_row_its_jobs_and_a_gone_one_does_nothing() {
         .map(|row| text(&child(row).1, "label").unwrap())
         .collect();
     assert_eq!(texts, ["Cancel b", "Cancel c"]);
+}
+
+#[tokio::test]
+async fn the_panel_gets_the_rows_in_columns_and_its_clicks_are_the_menus() {
+    let mut desk = desk().await;
+    let mut signals = zbus::MessageStream::from(&desk.desktop);
+    let row = r#"{"kind":"row","icon":"ring-3","text":"check on main, 5m left","name":"check",
+        "detail":"main","said":"5m left","enabled":true,"run":["dashboard","open"]}"#;
+    let more = r#"{"kind":"row","text":"More","role":"more","enabled":true,"rows":[
+        {"kind":"row","text":"For good","enabled":true,"tray":"hide"}]}"#;
+    let changes = desk.shared.show(&said("running", &[row, more].join(",")));
+    desk.served.tell(&changes).await.unwrap();
+    while signals
+        .next()
+        .await
+        .unwrap()
+        .unwrap()
+        .header()
+        .member()
+        .is_none_or(|m| m != "Changed")
+    {}
+    let call = |method: &'static str| {
+        let to = Some("io.github.typerhack.mulebox.Panel1");
+        desk.desktop
+            .call_method(None::<&str>, PANEL_PATH, to, method, &())
+    };
+    let answer = call("Show").await.unwrap();
+    let shown: String = answer.body().deserialize().unwrap();
+    let shown: serde_json::Value = serde_json::from_str(&shown).unwrap();
+    assert_eq!(shown["icon"], "mulebox-e-running-symbolic");
+    let first = &shown["rows"][0];
+    let words = ["name", "detail", "said", "icon"].map(|key| first[key].as_str().unwrap());
+    assert_eq!(words, ["check", "main", "5m left", "ring-3"]);
+    assert_eq!(shown["rows"][1]["role"], "more");
+    let hide = i32::try_from(shown["rows"][1]["rows"][0]["id"].as_i64().unwrap()).unwrap();
+    let to = Some("io.github.typerhack.mulebox.Panel1");
+    let body = (hide, "a-token");
+    desk.desktop
+        .call_method(None::<&str>, PANEL_PATH, to, "Click", &body)
+        .await
+        .unwrap();
+    let clicked = Asked::Clicked(Action::Own("hide".into()), Some("a-token".into()));
+    assert_eq!(desk.asked.recv().await, Some(clicked));
 }

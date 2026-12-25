@@ -14,8 +14,10 @@ prints:
     program      the `mulebox` it asks
     current      whether its files are this mulebox's
     notes        what to tell the owner, a sentence each (optional)
+    tips         what the owner may do, with nothing wrong (Linux only)
     notify       whether notifications are on (Linux only)
     tray         whether the desktop has a tray to show it in; None when not known (optional)
+    panel        whether it is mulebox's own panel in GNOME that shows it (Linux only)
     log          the program's last lines (optional)
     removed      what `uninstall()` removed
 

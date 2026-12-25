@@ -31,6 +31,15 @@ of four things by its shape:
 `mulebox tray count on` puts the number of running jobs beside the icon when more than one runs. KDE
 Plasma draws no text beside an icon: there it is in the tooltip and the menu.
 
+On GNOME the click opens mulebox's own panel, after you logged out and in once; elsewhere, and until
+then, the desktop's plain menu with the same rows:
+
+![The panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+
+The panel is a small extension of GNOME that `mulebox tray install` puts in your home. Turn it off in GNOME's
+Extensions app and the plain menu is back; mulebox does not turn it on again. A GNOME it is not made for yet has the
+plain menu too, and `mulebox tray status` says so.
+
 A click opens the menu, described in [mulebox in your desktop's bar](desktop-bar.md#the-icon-and-its-menu).
 A click that did not work is said at the top of it. "More", then "Hide the icon", does what `mulebox
 tray hide` does.
@@ -75,7 +84,7 @@ marked; the rest is what those desktops document, and nobody has looked yet.
 | KDE Plasma | nothing | not tried |
 | Cinnamon | nothing | not tried |
 | GNOME as Ubuntu ships it | nothing: its extension is on | GNOME 46 of Ubuntu 24.04 in a container with a made-up queue, light and dark: the five logos, the number, the menu, a notification; not yet a real login |
-| GNOME elsewhere | the extension "AppIndicator and KStatusNotifierItem Support" | not tried |
+| GNOME elsewhere | log out and in once, for mulebox's own panel; before that, or without it, the extension "AppIndicator and KStatusNotifierItem Support" | not tried |
 
 With no tray the program waits, asks your node nothing, and shows the icon once there is one:
 nothing has to be started again. `mulebox tray status` and `mulebox doctor` say when it waits.
@@ -87,9 +96,10 @@ Waybar (Hyprland, Sway) needs no icon: `mulebox status --bar --waybar --follow` 
 - A processor of the kind mulebox's programs are built for (x86-64 or ARM64).
 - systemd's user services, which start and stop it. A login without them is told so, and nothing
   is installed.
-- Files only in your own home: `~/.mulebox/bin/mulebox-tray`, `~/.mulebox/tray/` and
-  `~/.config/systemd/user/mulebox-tray.service`. `mulebox tray uninstall` removes all three.
-- `mulebox setup` brings an installed icon along with an upgrade.
+- Files only in your own home: `~/.mulebox/bin/mulebox-tray`, `~/.mulebox/tray/`,
+  `~/.config/systemd/user/mulebox-tray.service` and, on GNOME,
+  `~/.local/share/gnome-shell/extensions/mulebox@typerhack.github.io/`. `mulebox tray uninstall` removes them all.
+- `mulebox setup` brings an installed icon along with an upgrade; a changed panel shows after the next login.
 - If your user services go on after you log out (`loginctl enable-linger`, as on a node) on a
   desktop that does not start systemd's `graphical-session.target`, "until I log in again" lasts
   until the next boot; `mulebox tray show` brings it back sooner.

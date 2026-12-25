@@ -49,6 +49,17 @@ def running_names(jobs: list[dict[str, Any]], now: float) -> list[str]:
     return found
 
 
+def parts(job: dict[str, Any], name: str) -> dict[str, str]:
+    """`name`, as names or running_names has it, for a row drawn in columns: what runs, and where."""
+    if job.get("upgrade"):
+        return {"name": f"Upgrade {job.get('node') or 'a node'}", "detail": job.get("branch") or ""}
+    first = clean(job.get("job") or "a job", LONG)
+    if not name.startswith(first):
+        return {"name": name, "detail": ""}  # cut in the middle of the job's own name
+    rest = name[len(first):]
+    return {"name": first, "detail": rest.removeprefix(" on ").removeprefix(", ")}
+
+
 def outcome_words(job: dict[str, Any]) -> str:
     """`failed`, `timed out`, `stopped as stuck`: how a job ended, in a sentence."""
     known = {"timed_out": "timed out", "stopped": "stopped as stuck"}
@@ -128,13 +139,24 @@ def running(job: dict[str, Any], now: float) -> str:
     return f"{_so_far(ran)}, usually {about(usual)}"
 
 
+def _next_start(said: dict[str, Any], now: float) -> str | None:
+    if said["next_start_s"] is None:
+        return None
+    left = max(0.0, said["next_start_s"] - max(0.0, now - (said["at"] or now)))
+    return "now" if left < 30 else f"in {about(left)}"
+
+
 def waiting_text(said: dict[str, Any], now: float) -> str:
-    count, start = said["counts"]["waiting"], said["next_start_s"]
-    if start is None:
+    count, when = said["counts"]["waiting"], _next_start(said, now)
+    if when is None:
         return f"{count} waiting"
-    left = max(0.0, start - max(0.0, now - (said["at"] or now)))
-    when = "now" if left < 30 else f"in {about(left)}"
     return f"{count} waiting, {'' if count == 1 else 'the next '}starts {when}"
+
+
+def waiting_parts(said: dict[str, Any], now: float) -> dict[str, str]:
+    count, when = said["counts"]["waiting"], _next_start(said, now)
+    first = "starts" if count == 1 else "next"
+    return {"name": f"{count} waiting", "detail": "", "said": f"{first} {when}" if when else ""}
 
 
 def failure_text(job: dict[str, Any], name: str, when: str = "") -> str:

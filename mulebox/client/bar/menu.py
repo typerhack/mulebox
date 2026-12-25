@@ -2,6 +2,8 @@
 design-system/m31/tray-2.html): short, how far each running job is in words and as a small picture (pictures.py), and no list of
 anything that is not running or needs nobody. One place decides the rows, so every tray shows the same. A row's `run`
 is the words of a mulebox command that exists; a name that cannot be such a word runs nothing.
+A desktop that draws columns (the panel, option of 2026-12-25) finds the same words apart in `name`, `detail`
+and `said`, and the three rows it draws as buttons by their `role`.
 """
 
 from __future__ import annotations
@@ -26,8 +28,8 @@ def row(icon: str | None, text: str, run: list[str] | None = None, *, enabled: b
             "rows": rows or [], **more}
 
 
-def fact(icon: str | None, text: str) -> Row:
-    return row(icon, text, enabled=False)
+def fact(icon: str | None, text: str, **more: Any) -> Row:
+    return row(icon, text, enabled=False, **more)
 
 
 def _page(job_id: Any, home: bool) -> list[str] | None:
@@ -45,6 +47,14 @@ def _named(said: dict[str, Any], now: float) -> list[tuple[dict[str, Any], str]]
     """The running jobs and their names, this machine's first."""
     jobs = sorted(said["running"], key=lambda job: not job["mine"])
     return list(zip(jobs, words.running_names(jobs, now)))
+
+
+def _need_parts(need: dict[str, Any], text: str) -> dict[str, str]:
+    """A failure in columns; an ask and a pause are a sentence."""
+    if need["kind"] != "failed":
+        return {}
+    name, _, rest = text.partition(f" {words.outcome_words(need)}")
+    return {**words.parts(need, name), "said": f"{words.outcome_words(need)}{rest}"}
 
 
 def on_top(said: dict[str, Any], read: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -65,23 +75,25 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
     needs = on_top(said, read)
     if needs:
         rows = [row(pictures.NEEDS[need["kind"]], text, _page(need.get("job_id"), home)
-                    if need["kind"] == "failed" else OPEN if home else None)
+                    if need["kind"] == "failed" else OPEN if home else None, **_need_parts(need, text))
                 for need, text in zip(needs, words.need_texts(needs, now))]
         out += [*_capped(rows, len(needs), NEEDS, home), SEPARATOR]
     if counts["running"]:
         rows = [row(pictures.running(job, moment), f"{name}, {words.running(job, moment)}",
-                    _page(job["job_id"], home)) for job, name in _named(said, now)]
+                    _page(job["job_id"], home), **words.parts(job, name), said=words.running(job, moment)) for job, name in _named(said, now)]
         out += _capped(rows, counts["running"], JOBS, home)
     if counts["waiting"]:
-        out.append(fact(pictures.WAITING, words.waiting_text(said, moment)))
+        out.append(fact(pictures.WAITING, words.waiting_text(said, moment), **words.waiting_parts(said, moment)))
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
                 if not node["online"] and not node["paused"]][:NEEDS]  # so it may be why they wait
     if not counts["running"] and not counts["waiting"]:
         out.append(fact(None, "Nothing is running or waiting"))
         if said["mine"] and not needs:  # did my last one pass? is what an idle icon is asked
             job = said["mine"][0]
-            out.append(row(pictures.result(job), words.result_text(job, words.plain_name(job), now),
-                           _page(job["job_id"], home)))
+            name = words.plain_name(job)
+            ended = words.result_text(job, "", now).strip()
+            out.append(row(pictures.result(job), words.result_text(job, name, now), _page(job["job_id"], home),
+                           **words.parts(job, name), said=ended))
     return [*out, SEPARATOR]
 
 
@@ -113,10 +125,10 @@ def _cancel(said: dict[str, Any], now: float) -> list[Row]:
     may = [(job, name) for job, name in _named(said, now) if argument(job["job_id"])
            and (home or job["mine"] if job.get("may_cancel") is None else job["may_cancel"])]
     if not may:
-        return [fact(pictures.STOP, "Cancel a job: none of these can be cancelled from here")]
+        return [fact(pictures.STOP, "Cancel a job: none of these can be cancelled from here", role="cancel")]
     rows = [row(pictures.STOP, f"Cancel {name}", ["cancel", job["job_id"], "--bar"], gone=clean(f"{name} ended", ROW))
             for job, name in may]
-    return [row(pictures.STOP, "Cancel a job", rows=_capped(rows, len(may), JOBS, home))]
+    return [row(pictures.STOP, "Cancel a job", role="cancel", rows=_capped(rows, len(may), JOBS, home))]
 
 
 def _pauses(said: dict[str, Any]) -> list[Row]:
@@ -140,7 +152,7 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
 
 
 def _more(rows: list[Row]) -> Row:
-    return row(pictures.MORE, "More", rows=[
+    return row(pictures.MORE, "More", role="more", rows=[
         *rows, row(pictures.HIDE, "Hide the icon until I log in again", tray="hide-until-login"),
         row(pictures.HIDE, "Hide the icon for good", tray="hide"),
         fact(pictures.TYPED, "Bring it back: mulebox tray show")])
@@ -171,5 +183,5 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *,
     if said["state"] == UNREACHABLE:
         return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
     home = said["route"]["via"] != "relay"
-    board = row(pictures.BOARD, "Open the dashboard", OPEN) if home else fact(pictures.BOARD, "Open the dashboard: only at home")
+    board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board") if home else fact(pictures.BOARD, "Open the dashboard: only at home", role="board")
     return [*first, *_facts(said, now, read or []), board, *_cancel(said, now), _more(_pauses(said))]

@@ -157,6 +157,11 @@ pub fn row(name: &str) -> Option<&'static [u8]> {
         .map(Vec::as_slice)
 }
 
+/// The name of a row's picture as a file; bus/panel.rs gives the panel the bare name.
+fn row_file(name: &str) -> String {
+    format!("mulebox-row-{name}-symbolic")
+}
+
 /// Writes the drawings under `folder`: loose, where GTK looks, and in `hicolor`, where KDE does. A
 /// file that is there already as it should be is left alone.
 ///
@@ -165,7 +170,11 @@ pub fn row(name: &str) -> Option<&'static [u8]> {
 pub fn write(folder: &Path) -> std::io::Result<()> {
     let themed = folder.join("hicolor/scalable/status");
     std::fs::create_dir_all(&themed)?;
-    for (name, svg) in DRAWINGS.iter().flatten() {
+    // The rows' pictures too, which mulebox's own panel gives the colour of its light or dark side.
+    let rows = ROWS.iter().map(|(name, svg)| (row_file(name), *svg));
+    let logos = DRAWINGS.iter().flatten();
+    let logos = logos.map(|(name, svg)| ((*name).to_owned(), *svg));
+    for (name, svg) in logos.chain(rows) {
         for place in [folder, &themed] {
             let file = place.join(format!("{name}.svg"));
             if std::fs::read(&file).is_ok_and(|now| now == svg.as_bytes()) {

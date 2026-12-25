@@ -60,6 +60,7 @@ pub fn said(last: Option<&Said>) -> Said {
     if !has_own(&menu) {
         let more = Row {
             icon: Some("ellipsis".into()),
+            role: "more".into(),
             enabled: true,
             rows: vec![
                 own(

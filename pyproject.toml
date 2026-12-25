@@ -57,7 +57,7 @@ include = ["mulebox*"]
 
 [tool.setuptools.package-data]
 "mulebox.dashboard" = ["app/*", "app/assets/*", "app/fonts/*", "app/icons/*"]
-"mulebox.client" = ["skill/SKILL.md", "skill/guide/*.md", "tray_mac/*.js"]
+"mulebox.client" = ["skill/SKILL.md", "skill/guide/*.md", "tray_mac/*.js", "tray_gnome/*"]
 "mulebox.worker" = ["builder_seccomp.json"]
 "mulebox.machine" = ["install.sh", "venv.sh", "requirements.lock", "*.example", "systemd/*"]
 

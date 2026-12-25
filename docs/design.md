@@ -6018,7 +6018,7 @@ The queue's state on the dev machine without opening the dashboard: an icon in t
 bar and in a Linux tray, a text module for Waybar. Optional, off until asked for. One command,
 `mulebox status --bar`, gives the facts over the route the CLI already has (SSH at home, the relay
 away); each desktop gets the thinnest piece that shows them. No new port, no secret outside the
-CLI, no GNOME Shell extension of mulebox's own. Mockups: design-system/m31/bar.html.
+CLI. Mockups: design-system/m31/bar.html.
 Picked 2026-12-24 (the owner): Fable's, icon B (the head itself is the state), menu A (one flat
 native menu) and Waybar A (marks and counts), with the smaller points as drawn: "pause" pauses a
 node, unreachable wins over a waiting failure, opening the menu marks its failures seen, and the
@@ -6080,6 +6080,24 @@ the relay a held stream would take one of the 8 sessions a device has, and the g
 facts are from before a sleep or an earlier run, the first retries come after 5 s, so they do not
 linger. After a sleep, and when `--follow` starts, the facts are said as old at once, before the node is asked
 again. Two bars on one dev machine share what they hear, and neither asks sooner for it.
+
+**The panel** (the owner, 2026-12-25, reversing "no GNOME Shell extension of mulebox's own"). A tray's menu
+draws rows of text and no more; the owner wanted columns and the three actions as small buttons side by side.
+Astra's design, picked: [panel.png](design-system/m31/panel.png), 336 px wide. A window of our own under the icon was tried
+first: Wayland lets no program place one, and Ubuntu's tray says no single left click to an icon without a menu.
+- *GNOME*: `client/tray_gnome/`, an extension of the Shell that only draws. `mulebox-tray` stays the one that reads the
+  feed, holds an open menu's rows and does what a click asks; the panel asks it over the session bus (bus/panel.rs: `Show`,
+  `Click`, `Opened`, `Closed`, the signal `Changed`), with the same row numbers as the menu. The panel owns the bus name
+  `io.github.typerhack.mulebox.Panel` while it is there. The program then closes the icon's own bus connection, which
+  takes the icon out of any tray, and makes it again once the name is gone: a GNOME the panel is not made for, an
+  error in it, or the owner turning it off each end in the plain menu, never in nothing.
+- *macOS*: the same in the native menu: attributed titles in columns, and one item whose view holds the buttons.
+  For VoiceOver, Full Keyboard Access or a menu opened by a key the buttons are plain rows, as no key reaches a view in a menu.
+- *KDE, Xfce and the others*: the plain menu.
+- A list a button opens is under the buttons, so nothing above moves. A row says its columns in `name`, `detail` and
+  `said` beside `text`, and which button it is in `role` (`board`, `cancel`, `more`); a tray that knows none draws `text`.
+- `tray install` puts the extension there and turns it on once (tray_gnome.py); GNOME reads a new one at the next
+  login only, which `tray status` says. An upgrade brings its files along, drawn from the next login on.
 
 **The menu** is a native one (AppKit, StatusNotifierItem with dbusmenu): rows of plain text, greyed rows,
 separators, submenus; no second column, bars or buttons. It is short, as it is opened for one look: today's

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.0 - 2026-12-25 - minor
+- The icon opens mulebox's own panel on GNOME: jobs in columns with their rings, and three small buttons (dashboard, cancel, more) in one row, light and dark. It is a small GNOME extension that `mulebox tray install` puts in place, shown after logging out and in once; wherever it does not run the plain menu is back by itself (M31.8)
+- The Mac's menu has the same columns and buttons
+
 ## 1.195.0 - 2026-12-25 - minor
 - While a node is being upgraded the desktop's icon shows it: the logo with an arrow up, filling from below as the upgrade goes on, on Linux and macOS; its row and tooltip name the node and the version (M31.8)
 - Every row that can be clicked has its picture: open the dashboard, cancel, pause, resume, hide

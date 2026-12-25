@@ -30,7 +30,7 @@ impl DbusMenu {
     fn happened(&self, id: i32, event: &str) -> bool {
         match event {
             "opened" if id == ROOT => {
-                self.shared.opened();
+                self.shared.opened(false);
                 true
             }
             "closed" if id == ROOT => {

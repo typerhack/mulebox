@@ -35,7 +35,7 @@ from mulebox.services.base import MISSING, RUNNING, STOPPED, ServiceError
 from mulebox.services.launchd import LaunchdServices, logs_dir
 
 LABEL = "mulebox-tray"
-PARTS = ("logos.js", "icons.js", "view.js", "menu.js", "app.js")
+PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "menu.js", "app.js")
 SCRIPT = "bar.js"
 SETTLE_S = 5.0
 

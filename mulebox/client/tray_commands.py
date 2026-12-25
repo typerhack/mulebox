@@ -91,7 +91,7 @@ def _shown(state: State) -> list[str]:
         where = "the icon's program runs and waits: this desktop shows no tray"
     else:
         where = f"the icon is in the bar, and {_login(state)}"
-    return [where, *(state.get("notes") or ())]
+    return [where, *(state.get("notes") or ()), *(state.get("tips") or ())]
 
 
 def _installed(state: State) -> list[str]:
@@ -121,14 +121,15 @@ def status_lines(state: State) -> list[str]:
     elif state.get("tray") is False:
         lines.append("running, and waiting for a tray")
     else:
-        lines.append("running; if you do not see the icon, your desktop may be hiding it")
+        lines.append("running, in mulebox's own panel" if state.get("panel") else
+                     "running; if you do not see the icon, your desktop may be hiding it")
     lines.append(_login(state))
     if "notify" in state:
         lines.append(_notify(state))
     if (has := state.get("tray")) is not None:
         lines.append(f"this desktop has a tray: {'yes' if has else 'no'}"
                      + (f" ({state['desktop']})" if state["desktop"] else ""))
-    lines += state.get("notes") or ()
+    lines += [*(state.get("notes") or ()), *(state.get("tips") or ())]
     if state.get("log"):
         lines += ["its last lines:", *(f"  {line}" for line in state["log"])]
     return lines

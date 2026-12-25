@@ -1,0 +1,7 @@
+{
+  "uuid": "mulebox@typerhack.github.io",
+  "name": "mulebox",
+  "description": "mulebox's queue in the top bar. Installed by `mulebox tray install`; without it the tray icon's menu shows the same.",
+  "url": "https://github.com/typerhack/mulebox",
+  "shell-version": ["46"]
+}

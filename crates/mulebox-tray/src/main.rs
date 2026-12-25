@@ -4,7 +4,7 @@
 //!     mulebox-tray --version
 //!     mulebox-tray run [--icons <folder>] -- <mulebox> [<argument>...]
 //!                         draw what that mulebox says, until stopped; the drawings go to <folder>
-//!     mulebox-tray probe  whether this desktop has a tray, as JSON: {"bus", "watcher", "host"}
+//!     mulebox-tray probe  whether this desktop has a tray, as JSON: {"bus", "watcher", "host", "panel"}
 //!
 //! Exit 0, 1 when the session bus is not there or went away, 2 for a usage error.
 
@@ -54,7 +54,8 @@ async fn probe() -> ExitCode {
     };
     println!(
         "{}",
-        serde_json::json!({"bus": bus.is_ok(), "watcher": tray.watcher.is_some(), "host": tray.host})
+        serde_json::json!({"bus": bus.is_ok(), "watcher": tray.watcher.is_some(), "host": tray.host,
+            "panel": tray.panel})
     );
     ExitCode::SUCCESS
 }

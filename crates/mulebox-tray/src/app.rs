@@ -65,7 +65,6 @@ pub async fn run(mulebox: Mulebox, icons_folder: Option<&Path>, pace: Pace) -> z
     let icons = folder.map_or(String::new(), |f| f.display().to_string());
     let served = Served::at(&bus, &shared, &icons).await?;
     let service = format!("org.kde.StatusNotifierItem-{}-1", std::process::id());
-    bus.request_name(service.as_str()).await?;
 
     let (notices, to_tell) = unbounded_channel();
     tokio::spawn(notify::serve(bus.clone(), shared.clone(), icons, to_tell));
@@ -98,7 +97,7 @@ pub async fn run(mulebox: Mulebox, icons_folder: Option<&Path>, pace: Pace) -> z
                 return Err(zbus::Error::Failure("the session bus went away".into()));
             }
             Ok(()) = tray_changed.changed() => app.look().await?,
-            heard = app.feeder.next(&app.mulebox), if app.tray.host => app.heard(heard).await?,
+            heard = app.feeder.next(&app.mulebox), if app.tray.shows() => app.heard(heard).await?,
             Some(asked) = asked.recv() => app.asked(asked).await?,
         }
     }
@@ -118,25 +117,47 @@ impl App {
     /// A tray came, went, or is another one.
     async fn look(&mut self) -> zbus::Result<()> {
         let had = std::mem::replace(&mut self.tray, watcher::look(&self.bus).await?);
-        if self.tray.host && !had.host {
+        if had.panel && !self.tray.panel {
+            self.shared.closed(); // it can no longer say so itself
+        }
+        if self.tray.shows() && !had.shows() {
             self.mulebox.login = login::environment(&self.bus).await;
             self.feeder.begin();
         }
-        if had.host && !self.tray.host {
+        if had.shows() && !self.tray.shows() {
             self.feeder.stop();
         }
         self.register().await;
         Ok(())
     }
 
-    /// Tells a tray that does not know the icon yet, once there is something to show.
+    /// Tells a tray that does not know the icon yet, once there is something to show. With
+    /// mulebox's own panel there the icon is taken away; the panel gone, whyever, the tray gets it
+    /// back.
     async fn register(&mut self) {
+        if self.tray.panel {
+            self.served.take_icon().await;
+            self.told = None;
+            return;
+        }
         if self.drawn.is_none() || self.tray.watcher.is_none() || self.told == self.tray.watcher {
             return;
         }
-        match watcher::register(&self.bus, &self.service).await {
+        match self.tell_tray().await {
             Ok(()) => self.told.clone_from(&self.tray.watcher),
             Err(why) => eprintln!("mulebox-tray: the tray did not take the icon: {why}"),
+        }
+    }
+
+    async fn tell_tray(&mut self) -> zbus::Result<()> {
+        if self.served.icon().is_none() {
+            let bus = Connection::session().await?;
+            bus.request_name(self.service.as_str()).await?;
+            self.served.put_icon(bus).await?;
+        }
+        match self.served.icon() {
+            Some(bus) => watcher::register(bus, &self.service).await,
+            None => Ok(()),
         }
     }
 

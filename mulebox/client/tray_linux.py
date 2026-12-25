@@ -5,6 +5,7 @@ mulebox in the desktop's bar). tray.py says what each function returns.
     ~/.config/systemd/user/mulebox-tray.service    enabled only while it starts at login
     ~/.mulebox/tray/hidden.json                    what was hidden and when; gone once shown again
     ~/.mulebox/tray/notify.json                    there while notifications are on
+    ~/.local/share/gnome-shell/extensions/         on GNOME, the panel (tray_gnome.py)
     ~/.mulebox/tray/icons/                         the drawings, written by the program
 
 The service starts with the owner's systemd or, where the desktop has it, with the graphical login,
@@ -25,7 +26,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import node_here, setup_rust, tray_desktop
+from mulebox.client import node_here, setup_rust, tray_desktop, tray_gnome
 from mulebox.client.bar import notices
 from mulebox.client.bar.keep import Keep
 from mulebox.common import command, icon_state, private_file, rust_release
@@ -78,6 +79,7 @@ class Tray:
         self.folder = icon_state.folder(self.home)
         self.unit_file = icon_state.installed_file("Linux", self.home)
         self.hidden_file = icon_state.hidden_file(self.home)
+        self.panel = tray_gnome.Panel(self.home, run)
 
     # --- the pieces ---------------------------------------------------------------------------
 
@@ -104,6 +106,19 @@ class Tray:
             raise ServiceError(f"`systemctl --user {' '.join(args)}` failed: "
                                f"{(done.stderr or '').strip()}", error_code="tray.failed")
         return None
+
+    def desktop(self) -> str | None:
+        return tray_desktop.name(
+            os.environ, lambda: self.systemctl("show-environment", check=False))
+
+    def put_panel(self) -> None:
+        """GNOME's panel; without it the icon has its menu, so what goes wrong here ends nothing."""
+        if not tray_gnome.is_gnome(self.desktop()):
+            return
+        try:
+            self.panel.put()
+        except (MuleboxError, OSError) as exc:
+            self.say(f"mulebox's panel could not be put in GNOME, so the icon has its plain menu: {exc}")
 
     def need_systemd(self) -> None:
         try:
@@ -146,6 +161,8 @@ class Tray:
             same = self.unit_file.read_text(encoding="utf-8") == self.unit()
         except OSError:
             return False
+        if tray_gnome.is_gnome(self.desktop()) and not self.panel.current():
+            return False
         return same and setup_rust.has_here(self.bin / PROGRAM, PROGRAM, self.version)
 
     def running(self) -> bool:
@@ -168,6 +185,7 @@ class Tray:
         self.put_program()
         self.write_unit()
         self.say("installed as a user service (systemd)")
+        self.put_panel()
         return self.start()
 
     def show(self) -> State:
@@ -176,6 +194,7 @@ class Tray:
         if not self.current():
             self.put_program()
             self.write_unit()
+            self.put_panel()
         return self.start()
 
     def hide(self, until_login: bool) -> State:
@@ -212,6 +231,7 @@ class Tray:
         files = [path for path in (self.unit_file, self.bin / PROGRAM) if path.is_file()]
         for path in files:
             path.unlink()
+        files += self.panel.remove()
         if files:
             self.systemctl("daemon-reload", check=False)
             self.systemctl("reset-failed", UNIT, check=False)
@@ -227,11 +247,16 @@ class Tray:
         installed = self.installed
         running = installed and self.running()
         hidden = self.hidden() if installed and not running else {}
-        desktop = tray_desktop.name(
-            os.environ, lambda: self.systemctl("show-environment", check=False))
-        has = tray_desktop.has_tray(self.bin / PROGRAM, self._run) if installed else None
+        desktop = self.desktop()
+        looked = tray_desktop.probe(self.bin / PROGRAM, self._run) if installed else {}
+        panel = looked.get("panel") is True
+        has = panel or looked.get("host")
         current = installed and self.current()
-        notes = tray_desktop.notes(desktop, has) if running else []
+        waits = running and not panel and tray_gnome.is_gnome(desktop)
+        tips = self.panel.notes() if waits else []
+        notes = []
+        if running and has is False:  # no icon at all: the panel's login is what brings one, if anything
+            notes, tips = tips + (tray_desktop.notes(desktop, has) if tray_gnome.LOGIN not in tips else []), []
         if installed and not current:
             notes.append(f"its files are not mulebox {self.version}'s: `mulebox tray install` "
                          "brings them up to date")
@@ -241,7 +266,7 @@ class Tray:
             "autostart": installed
             and self.systemctl("is-enabled", "--quiet", UNIT, check=False) is not None,
             "program": " ".join(self.mulebox), "current": current,
-            "notify": notices.wanted(self.home), "tray": has, "notes": notes,
+            "notify": notices.wanted(self.home), "tray": has, "panel": panel, "notes": notes, "tips": tips,
             "log": self.log() if installed and not hidden else []}
 
     def log(self) -> list[str]:
@@ -257,6 +282,7 @@ class Tray:
             return False
         self.put_program()
         self.write_unit()
+        self.put_panel()
         self.systemctl("try-restart", UNIT)
         return True
 

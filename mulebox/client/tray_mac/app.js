@@ -1,5 +1,5 @@
 /* mulebox in the macOS menu bar (docs/design.md, mulebox in the desktop's bar). Run by macOS's own
-   osascript, after logos.js, icons.js, view.js and menu.js in one file (mulebox/client/tray_macos.py):
+   osascript, after the other files here in one file (mulebox/client/tray_macos.py):
 
      osascript -l JavaScript bar.js <mulebox> <LaunchAgent's file> <hidden.json>
 
@@ -81,13 +81,13 @@ function run(argv) {
   }
 
   /* Drawing. */
-  let item = null, menu = null, shown = "";
+  let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: the button whose rows are shown
   let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
   function show() {
     if (!item) return;
     const v = view(m, seconds());
     if (opened) v.rows = held(opened, v.rows, m.said && Array.isArray(m.said.running) ? m.said.running.map((j) => j && j.job_id) : null);
-    const now = JSON.stringify(v);
+    const now = JSON.stringify([v, list, plain]);
     if (now === shown) return;
     shown = now;
     const button = item.button;
@@ -98,13 +98,34 @@ function run(argv) {
     button.setToolTip(`mulebox: ${v.title}`);
     button.setAccessibilityLabel(`mulebox: ${v.title}`);
     rows = v.rows;
-    fillMenu(menu, rows, target);
+    fillMenu(menu, laid(rows, list, plain), target, ROW_PT, strip);
+  }
+
+  /* VoiceOver and the keyboard reach no button inside a menu's item. "Keyboard navigation", which
+     many have on beside a mouse, is not taken for it (AppKit's isFullKeyboardAccessEnabled is that one). */
+  function byKeyboard() {
+    const event = app.currentEvent;
+    return Boolean($.NSWorkspace.sharedWorkspace.isVoiceOverEnabled) ||
+      Boolean($.NSUserDefaults.alloc.initWithSuiteName("com.apple.Accessibility").boolForKey("FullKeyboardAccessEnabled")) ||
+      (Boolean(event.js) && Number(event.type) === Number($.NSEventTypeKeyDown));
   }
 
   function release() {      // the menu may be made anew
     if (isOpen) return;
     opened = null;
+    list = null;
+    plain = byKeyboard();
+    strip.rest();
     show();
+  }
+
+  function pressed(row) {   // one of the small buttons
+    if (row.rows.length) {
+      list = list === row.role ? null : row.role;
+      return show();
+    }
+    menu.cancelTracking;
+    return clicked(row);
   }
 
   const later = (after, selector, repeats) => $.NSRunLoop.currentRunLoop.addTimerForMode(
@@ -167,6 +188,7 @@ function run(argv) {
       "woke:": { types: id, implementation: () => { ticked = seconds(); askAgain(true); } },
       "clicked:": { types: id, implementation: (sender) => clicked(JSON.parse(ObjC.unwrap(sender.representedObject))) },
       "menuNeedsUpdate:": { types: id, implementation: release },   // just before it opens
+      "menu:willHighlightItem:": { types: ["void", ["id", "id"]], implementation: (of, one) => lit(of, one) },
       "menuDidClose:": { types: id, implementation: () => { isOpen = false; later(CLOSED_S, "release:", false); } },
       "release:": { types: id, implementation: release },
       "menuWillOpen:": { types: id, implementation: () => { isOpen = true; opened = rows; const seen = seenRun(m.said); if (seen) task(seen); } },
@@ -182,6 +204,7 @@ function run(argv) {
   item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);
   item.button.setFont($.NSFont.monospacedDigitSystemFontOfSizeWeight($.NSFont.menuBarFontOfSize(0).pointSize, $.NSFontWeightRegular));
   menu = newMenu();
+  strip = buttonStrip(pressed);
   menu.setDelegate(target);
   item.setMenu(menu);
   later(TICK_S, "tick:", true);

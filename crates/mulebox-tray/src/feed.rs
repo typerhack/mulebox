@@ -66,6 +66,16 @@ pub struct Row {
     pub icon: Option<String>,
     #[serde(default, deserialize_with = "or_default")]
     pub text: String,
+    /// The same words in columns, for a panel that draws them so; empty where there are none.
+    #[serde(default, deserialize_with = "or_default")]
+    pub name: String,
+    #[serde(default, deserialize_with = "or_default")]
+    pub detail: String,
+    #[serde(default, deserialize_with = "or_default")]
+    pub said: String,
+    /// The row a panel draws as a button: `board`, `cancel` or `more`.
+    #[serde(default, deserialize_with = "or_default")]
+    pub role: String,
     #[serde(default, deserialize_with = "or_default")]
     pub enabled: bool,
     /// The arguments a click gives the same `mulebox`.

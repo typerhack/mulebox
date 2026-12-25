@@ -29,6 +29,9 @@ SAID = {"schema": 1, "state": "running", "at": NOW, "old": False, "title": "2 ru
         "logo": "b", "menu": MENU}
 
 
+NATIVE = [name for name in tray_macos.PARTS if name != "app.js"]
+
+
 def javascript(parts, expression):
     folder = tray_macos.resources.files("mulebox.client").joinpath("tray_mac")
     code = "\n".join(folder.joinpath(name).read_text(encoding="utf-8") for name in parts)
@@ -192,7 +195,7 @@ def test_an_open_menu_keeps_each_row_its_job():
 
 @pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
 def test_a_row_that_does_something_else_is_another_item():
-    found = javascript(["logos.js", "icons.js", "view.js", "menu.js"], f"""(() => {{
+    found = javascript(NATIVE, f"""(() => {{
       ObjC.import('Cocoa');
       const menu = newMenu(), under = () => menu.itemAtIndex(0).submenu;
       fillMenu(menu, {json.dumps(cancels("a", "b"))}.map(tidy), $());
@@ -206,11 +209,11 @@ def test_a_row_that_does_something_else_is_another_item():
 @pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
 def test_a_native_menu_is_changed_in_place():
     after = [MENU[0], {**MENU[1], "text": "example-app check, 2m"}, *MENU[3:]]
-    rows = javascript(["logos.js", "icons.js", "view.js", "menu.js"], f"""(() => {{
+    rows = javascript(NATIVE, f"""(() => {{
       ObjC.import('Cocoa');
       const menu = newMenu(), seen = () => {{ const r = [];
         for (let i = 0; i < menu.numberOfItems; i++) {{ const x = menu.itemAtIndex(i);
-          r.push([x.title.js, Boolean(x.isEnabled), Boolean(x.hasSubmenu), Boolean(x.image.js && x.image.isTemplate), Boolean(x.isSeparatorItem)]); }}
+          r.push([x.title.js.split("\\t")[0], Boolean(x.isEnabled), Boolean(x.hasSubmenu), Boolean(!x.attributedTitle.isNil() && x.attributedTitle.containsAttachments), Boolean(x.isSeparatorItem)]); }}
         return r; }};
       fillMenu(menu, {json.dumps(MENU)}.map(tidy), $());
       const kept = menu.itemAtIndex(1), one = seen();
@@ -224,3 +227,84 @@ def test_a_native_menu_is_changed_in_place():
                        ["Pause a node", True, True, True, False], ["Refresh", True, False, True, False]]
     assert [r[0] for r in rows[1]] == ["1 running", "example-app check, 2m", "Pause a node", "Refresh"]
     assert rows[2] is True and rows[3] == [3] * 60
+
+
+COLUMNS = {"kind": "row", "icon": "ring-3", "text": "check on main, about 5m left", "name": "check",
+           "detail": "main", "said": "about 5m left", "enabled": True, "run": ["open", "check"]}
+BOARD = {"kind": "row", "icon": "layout-dashboard", "text": "Open the dashboard", "role": "board",
+         "enabled": True, "run": ["dashboard", "open"]}
+CANCEL = {**cancels("check", "test")[0], "icon": "circle-stop", "role": "cancel"}
+MORE = {"kind": "row", "icon": "ellipsis", "text": "More", "role": "more", "enabled": True, "rows": [
+    {"kind": "row", "text": "Hide the icon for good", "tray": "hide", "enabled": True}]}
+PANEL = [COLUMNS, {"kind": "separator"}, BOARD, CANCEL, MORE]
+
+
+def laid(rows, opened, plain=False):
+    return javascript(["view.js"], f"laid({json.dumps(rows)}.map(tidy), {json.dumps(opened)}, {json.dumps(plain)})")
+
+
+def test_the_three_are_one_row_of_buttons_with_their_lists_hidden_under_it():
+    drawn = laid(PANEL, None)
+    assert [r["kind"] for r in drawn] == ["row", "separator", "buttons", "row", "row", "row"]
+    assert [t["role"] for t in drawn[2]["tools"]] == ["board", "cancel", "more"]
+    assert [r["hidden"] for r in drawn[3:]] == [True] * 3
+    for role, hidden in (("cancel", [False, False, True]), ("more", [True, True, False])):
+        now = laid(PANEL, role)
+        assert [r["hidden"] for r in now[3:]] == hidden
+        assert [r["text"] for r in now] == [r["text"] for r in drawn]  # nothing moves
+
+
+def test_for_a_keyboard_and_from_an_older_feed_they_are_plain_rows():
+    assert [r["text"] for r in laid(PANEL, None, plain=True)][2:] == ["Open the dashboard", "Cancel a job", "More"]
+    assert [r["text"] for r in laid(MENU, None)] == [r.get("text", "") for r in MENU]
+
+
+def test_a_part_that_is_no_text_or_a_role_it_does_not_know_is_left():
+    odd = {**COLUMNS, "name": 3, "detail": None, "said": ["x"], "role": "constructor"}
+    row = javascript(["view.js"], f"tidy({json.dumps(odd)})")
+    assert (row["name"], row["detail"], row["said"], row["role"]) == (None, "", "", None)
+
+
+def test_an_open_menu_keeps_its_buttons_and_its_columns_follow():
+    after = [{**COLUMNS, "said": "about 4m left"}, {"kind": "row", "text": "1 waiting"}, BOARD,
+             {"kind": "row", "text": "Cancel a job: none", "role": "cancel", "enabled": False}, MORE]
+    found = javascript(["view.js"], f"held({json.dumps(PANEL)}.map(tidy), {json.dumps(after)}.map(tidy), [])")
+    assert found[0]["said"] == "about 4m left"
+    assert [r["role"] for r in found[2:]] == ["board", "cancel", "more"]
+    assert [(r["text"], r["enabled"]) for r in found[3]["rows"]] == [("check ended", False), ("test ended", False)]
+    none = [after[3], {"kind": "row", "text": "2 waiting"}]  # a fact never takes a button's place
+    now = javascript(["view.js"], f"held({json.dumps(none)}.map(tidy), {json.dumps(none[1:])}.map(tidy), [])")
+    assert [r["text"] for r in now] == ["Cancel a job: none", "2 waiting"]
+
+
+def test_a_mulebox_that_gives_no_answer_still_has_its_more():
+    rows = shown(said=None, ended=NOW - 100)["rows"]
+    assert [r["role"] for r in rows if r["role"]] == ["more"]
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_the_columns_fit_with_the_branch_cut_in_the_middle():
+    long = {**COLUMNS, "detail": "feat/a-very-long-name-of-a-branch-for-login"}
+    whole, short = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      return {json.dumps([COLUMNS, long])}.map(tidy).map((r) => {{ const t = title(r, ROW_PT);
+        return [t.line.string.js, t.whole, Number(t.line.size.width) <= ROW_PT + 1]; }}); }})()""")
+    assert whole[0].startswith("check  main\tabout 5m left") and whole[1:] == [True, True]
+    assert "feat/" in short[0] and "…" in short[0] and "login\tabout" in short[0]
+    assert short[1:] == [False, True]
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_the_buttons_go_with_the_menu_that_is_drawn_and_are_pressed():
+    greyed = {**CANCEL, "text": "Cancel a job: none", "enabled": False, "rows": []}
+    found = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      const menu = newMenu(), hits = [], strip = buttonStrip((row) => hits.push(row.role));
+      fillMenu(menu, laid({json.dumps([MORE])}.map(tidy), null, false), $(), ROW_PT, strip);
+      const first = menu.itemAtIndex(0);
+      fillMenu(menu, laid({json.dumps([COLUMNS, BOARD, greyed, MORE])}.map(tidy), "more", false), $(), ROW_PT, strip);
+      const of = (role) => strip.buttons[role].button;
+      for (const role of ROLES) of(role).performClick(null);
+      return [first.view.isNil(), Boolean(menu.itemAtIndex(1).view.isEqual(strip.view)), hits,
+              ROLES.map((r) => of(r).toolTip.js), ROLES.map((r) => Boolean(of(r).isEnabled)),
+              Boolean(menu.itemAtIndex(2).isHidden)]; }})()""")
+    assert found == [True, True, ["board", "more"], ["Open the dashboard", "Cancel a job: none", "More"],
+                     [True, False, True], False]

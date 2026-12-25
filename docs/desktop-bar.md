@@ -9,7 +9,11 @@ See what the queue does without opening the dashboard. Nothing shows until you a
 | Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
 | your own script or status line | JSON | `mulebox status --bar`, below |
 
-![The icon and its menu with 2 jobs running, on a dark and a light desktop](images/bar-menu.png)
+![The icon's panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+
+On GNOME and on a Mac it opens as above; on KDE, Xfce and others as a plain menu with the same rows:
+
+![The plain menu with 2 jobs running, on a dark and a light desktop](images/bar-menu.png)
 
 All of them show the same facts, from one command. Your coding agent can install the icon too: ask it to
 "install the mulebox icon". The dashboard's Settings, Bar icon, shows where each machine's icon stands with
@@ -78,6 +82,7 @@ wait, and what you can do.
   with a filled pie, is a count the job itself reported. "40s so far", with a dashed ring, means neither is known.
   A clock is for what waits, a green check for a pass, a red cross for a failure.
 - A job is named without its project, unless two would read the same. Click it for its page.
+- Under the jobs are three small buttons: open the dashboard, cancel a job, more. In a plain menu they are rows.
 - "Cancel a job" lists the running jobs; the second click names the one it stops. You can cancel what
   `mulebox cancel` lets you cancel from this machine, no more; a GitHub run is not listed, as only GitHub
   stops it. What came of it is said on top

@@ -1,0 +1,42 @@
+/* The design system's gauge colours (docs/design-system/tokens.css), which the Shell cannot import: a test
+   holds each to its token. The dark side first, then what the light side changes. */
+.mulebox-count { padding-left: 4px; font-feature-settings: "tnum"; }
+.mulebox-panel { width: 336px; padding: 8px 0; border-radius: 8px; border: 1px solid #27313b; background-color: #151a20; color: #e6ebf0; }
+.mulebox-panel .mulebox-row { min-height: 22px; padding: 5px 12px; margin: 0; spacing: 8px; border-radius: 0; background-color: transparent; color: #e6ebf0; }
+.mulebox-panel .mulebox-row:hover, .mulebox-panel .mulebox-row:focus, .mulebox-panel .mulebox-row:selected { background-color: #1c232b; color: #e6ebf0; }
+.mulebox-panel .mulebox-row:active { background-color: #28323c; }
+.mulebox-name { font-size: 13px; }
+.mulebox-strong { font-weight: 600; }
+.mulebox-said { font-size: 12.5px; font-feature-settings: "tnum"; }
+.mulebox-panel .mulebox-detail { font-family: monospace; font-size: 11.5px; color: #aeb8c3; }
+.mulebox-panel .mulebox-row:insensitive, .mulebox-panel .mulebox-row:insensitive .mulebox-said { color: #aeb8c3; }
+.mulebox-row:insensitive .mulebox-strong { font-weight: 500; }
+.mulebox-icon { icon-size: 16px; }
+.mulebox-panel .mulebox-quiet { color: #aeb8c3; }
+.mulebox-panel .mulebox-moving { color: #62c6ba; }
+.mulebox-panel .mulebox-failed { color: #f47f76; }
+.mulebox-panel .mulebox-passed { color: #4dc46d; }
+.mulebox-panel .popup-separator-menu-item { padding: 0 12px; margin: 0; min-height: 17px; }
+.mulebox-panel .popup-separator-menu-item-separator { background-color: #27313b; height: 1px; margin: 0; }
+.mulebox-panel .mulebox-actions { padding: 0; margin: 0; min-height: 28px; }
+.mulebox-buttons { spacing: 8px; }
+.mulebox-panel .mulebox-button { width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid #6f7c8a; background-color: transparent; color: #aeb8c3; }
+.mulebox-panel .mulebox-button:hover, .mulebox-panel .mulebox-button:focus { background-color: #1c232b; color: #e6ebf0; }
+.mulebox-panel .mulebox-button:focus { border-color: #62c6ba; }
+.mulebox-panel .mulebox-button:active, .mulebox-panel .mulebox-button:checked { background-color: #28323c; color: #e6ebf0; }
+.mulebox-hint { padding: 4px 8px; border-radius: 6px; font-size: 12px; background-color: #28323c; color: #e6ebf0; }
+
+.mulebox-light { border-color: #d5dbe2; background-color: #ffffff; color: #141b22; }
+.mulebox-light .mulebox-row { color: #141b22; }
+.mulebox-light .mulebox-row:hover, .mulebox-light .mulebox-row:focus, .mulebox-light .mulebox-row:selected { background-color: #f0f2f5; color: #141b22; }
+.mulebox-light .mulebox-row:active { background-color: #e2e6eb; }
+.mulebox-light .mulebox-detail, .mulebox-light .mulebox-quiet { color: #46525e; }
+.mulebox-light .mulebox-row:insensitive, .mulebox-light .mulebox-row:insensitive .mulebox-said { color: #46525e; }
+.mulebox-light .mulebox-moving { color: #0b7268; }
+.mulebox-light .mulebox-failed { color: #c22f3a; }
+.mulebox-light .mulebox-passed { color: #1a7a3c; }
+.mulebox-light .popup-separator-menu-item-separator { background-color: #d5dbe2; }
+.mulebox-light .mulebox-button { border-color: #76838f; color: #46525e; }
+.mulebox-light .mulebox-button:hover, .mulebox-light .mulebox-button:focus { background-color: #f0f2f5; color: #141b22; }
+.mulebox-light .mulebox-button:focus { border-color: #0b7268; }
+.mulebox-light .mulebox-button:active, .mulebox-light .mulebox-button:checked { background-color: #e2e6eb; color: #141b22; }

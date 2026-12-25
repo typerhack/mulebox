@@ -29,13 +29,16 @@ def name(env: Mapping[str, str], login: Callable[[], str | None]) -> str | None:
     return next((v for k, _, v in (line.partition("=") for line in lines) if k == VARIABLE), None)
 
 
-def has_tray(program: Path, run: command.Runner) -> bool | None:
-    """Whether something shows tray icons now (`mulebox-tray probe`); None when it cannot say."""
+def probe(program: Path, run: command.Runner) -> dict[str, bool]:
+    """What shows mulebox here now, as `mulebox-tray probe` says it: `host`, a tray, and `panel`, its own
+    in GNOME (an older program does not say). Empty when it cannot say."""
     try:
         said = json.loads(run([str(program), "probe"]).stdout or "")
-        return bool(said["host"]) if said["bus"] else None
-    except (command.CommandError, ValueError, KeyError, TypeError):
-        return None
+        if not said["bus"]:
+            return {}
+        return {"host": bool(said["host"]), "panel": bool(said.get("panel"))}
+    except (command.CommandError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
 
 
 def notes(desktop: str | None, has: bool | None) -> list[str]:

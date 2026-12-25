@@ -13,7 +13,7 @@ fn like(a: &Row, b: &Row) -> bool {
 }
 
 fn plain(row: &Row) -> bool {
-    row.kind != "separator" && !acts(row) && row.rows.is_empty()
+    row.kind != "separator" && !acts(row) && row.rows.is_empty() && row.role.is_empty()
 }
 
 /// The one row of `rows` that does what `row` does.
@@ -33,6 +33,7 @@ fn ended(row: &Row, running: Option<&[String]>) -> Option<Row> {
     }
     Some(Row {
         text,
+        name: String::new(), // so a panel says `text`
         enabled: false,
         run: None,
         ..row.clone()
@@ -50,16 +51,19 @@ pub fn held(drawn: &[Row], next: &[Row], running: Option<&[String]>) -> Vec<Row>
         .iter()
         .map(|row| {
             if !row.rows.is_empty() {
-                let now = next
-                    .iter()
-                    .find(|other| !other.rows.is_empty() && other.text == row.text);
+                let now = next.iter().find(|other| {
+                    !other.rows.is_empty() && other.text == row.text && other.role == row.role
+                });
                 let under = now.map_or(&[][..], |now| &now.rows);
                 return Row {
                     rows: held(&row.rows, under, running),
                     ..row.clone()
                 };
             }
-            let now = if acts(row) {
+            let button = |other: &&Row| other.role == row.role && other.rows.is_empty();
+            let now = if !row.role.is_empty() {
+                next.iter().find(button)
+            } else if acts(row) {
                 only(drawn, row).and(only(next, row))
             } else if same && plain(row) {
                 facts.next()
@@ -129,6 +133,19 @@ mod tests {
         let drawn = [under(vec![cancel("a")])];
         assert_eq!(held(&drawn, &[], Some(&["a".to_string()])), drawn);
         assert_eq!(held(&drawn, &[], None), drawn);
+    }
+
+    #[test]
+    fn a_button_takes_the_words_of_the_same_button_alone() {
+        let button = |text: &str, role: &str| Row {
+            role: role.into(),
+            ..row(text, &[])
+        };
+        let drawn = [button("Cancel a job: not from here", "cancel")];
+        let next = [row("Nothing is running", &[]), button("More", "more")];
+        assert_eq!(held(&drawn, &next, None), drawn);
+        let next = [button("Cancel a job: only at home", "cancel")];
+        assert_eq!(held(&drawn, &next, None), next);
     }
 
     #[test]

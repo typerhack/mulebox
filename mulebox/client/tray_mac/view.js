@@ -9,6 +9,7 @@ const BACKOFF_S = [1, 2, 4, 8, 16, 30];
 const STATES = ["idle", "running", "needs_you", "unreachable"];
 const KINDS = ["head", "row", "separator"];
 const LETTERS = ["a", "b", "c", "d", "e"];   // the five logos; the last, the mule head, by default
+const ROLES = ["board", "cancel", "more"];   // the rows drawn as small buttons, side by side
 const TRAY = ["refresh", "hide", "hide-until-login"];
 
 const two = (n) => String(n).padStart(2, "0");
@@ -29,9 +30,12 @@ function parse(line) {
   return said;
 }
 
-const fact = (text) => ({ kind: "row", icon: null, text, enabled: false, run: null, tray: null, rows: [], gone: null });
+const fact = (text) => ({ kind: "row", icon: null, text, enabled: false, run: null, tray: null, rows: [], gone: null,
+  name: null, detail: "", said: "", role: null });
 const act = (text, tray, icon) => ({ ...fact(text), enabled: true, tray, icon });
 const line = () => ({ ...fact(""), kind: "separator" });
+
+const plainText = (value) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "");
 
 // A row as the menu draws it: every key there, and one it does not know is a plain greyed row.
 function tidy(row) {
@@ -44,6 +48,8 @@ function tidy(row) {
     text: String(row && row.text || "").replace(/\s+/g, " ").trim(),
     enabled: Boolean(known && row.enabled !== false && (run || tray || rows.length)), run, tray, rows,
     gone: known && typeof row.gone === "string" && row.gone || null,
+    name: known && plainText(row.name) || null, detail: known ? plainText(row.detail) : "", said: known ? plainText(row.said) : "",
+    role: known && ROLES.includes(row.role) ? row.role : null,
   };
 }
 
@@ -53,21 +59,31 @@ function tidy(row) {
    says so, greyed. What is new waits for the menu to close. */
 function held(drawn, next, running) {
   const acts = (r) => Boolean(r.run || r.tray), like = (r) => JSON.stringify([r.run, r.tray]);
-  const plain = (r) => r.kind !== "separator" && !acts(r) && !r.rows.length;
+  const plain = (r) => r.kind !== "separator" && !acts(r) && !r.rows.length && !r.role;
   const facts = next.filter(plain), same = drawn.filter(plain).length === facts.length;
   return drawn.map((row) => {
     if (row.rows.length) {
-      const now = next.find((r) => r.rows.length && r.text === row.text);
+      const now = next.find((r) => r.rows.length && (row.role ? r.role === row.role : r.text === row.text));
       return { ...row, rows: held(row.rows, now ? now.rows : [], running) };
     }
     if (acts(row)) {
       const now = next.filter((r) => like(r) === like(row));
       if (now.length === 1 && drawn.filter((r) => like(r) === like(row)).length === 1) return now[0];
       const ended = row.gone && row.run && running && !row.run.some((word) => running.includes(word));
-      return ended ? { ...row, text: row.gone, enabled: false, run: null } : row;
+      return ended ? { ...row, text: row.gone, enabled: false, run: null, name: null, detail: "", said: "" } : row;
     }
     return plain(row) && same ? facts.shift() : row;
   });
+}
+
+/* The rows as the menu draws them: those with a role are one item of small buttons, and under it the
+   rows of the button that is pressed (`open`), those of the others hidden. `plain`: for a keyboard or
+   a screen reader, which reach nothing inside such an item, they stay rows with a submenu. */
+function laid(rows, open, plain) {
+  const tools = rows.filter((r) => r.role);
+  if (plain || !tools.length) return rows;
+  const lists = tools.flatMap((t) => t.rows.map((r) => ({ ...r, hidden: t.role !== open })));
+  return rows.flatMap((r) => (r === tools[0] ? [{ ...fact(""), kind: "buttons", tools, open }, ...lists] : r.role ? [] : [r]));
 }
 
 // The same rows with nothing left to click but what the bar itself does.
@@ -99,7 +115,7 @@ function hideFirst(until, remove, write) {
 
 const hasTray = (rows) => rows.some((r) => r.tray || hasTray(r.rows));
 const OWN = () => [line(), act("Try again", "refresh", "rotate-cw"),
-  { ...act("More", null, "ellipsis"), rows: [act("Hide the icon until I log in again", "hide-until-login", "eye-off"),
+  { ...act("More", null, "ellipsis"), role: "more", rows: [act("Hide the icon until I log in again", "hide-until-login", "eye-off"),
     act("Hide the icon for good", "hide", "eye-off"), { ...fact("Bring it back: mulebox tray show"), icon: "terminal" }] }];
 
 /* `m`: `said` the last object read or null, `heard` when, `ended` when the feed last ended or the
