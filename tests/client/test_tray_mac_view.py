@@ -302,7 +302,8 @@ def test_the_buttons_go_with_the_menu_that_is_drawn_and_are_pressed():
       const first = menu.itemAtIndex(0);
       fillMenu(menu, laid({json.dumps([COLUMNS, BOARD, greyed, MORE])}.map(tidy), "more", false), $(), ROW_PT, strip);
       const of = (role) => strip.buttons[role].button;
-      for (const role of ROLES) of(role).performClick(null);
+      // Not performClick, which does nothing on a Mac with nobody at its screen, such as GitHub's.
+      for (const role of ROLES) if (of(role).isEnabled) of(role).target.performSelectorWithObject("press:", of(role));
       return [first.view.isNil(), Boolean(menu.itemAtIndex(1).view.isEqual(strip.view)), hits,
               ROLES.map((r) => of(r).toolTip.js), ROLES.map((r) => Boolean(of(r).isEnabled)),
               Boolean(menu.itemAtIndex(2).isHidden)]; }})()""")

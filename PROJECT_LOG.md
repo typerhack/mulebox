@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.3 - 2026-12-25 - patch
+- The test of the Mac menu's buttons presses them in a way that works on GitHub's Mac too
+
 ## 1.196.2 - 2026-12-25 - patch
 - mulebox's panel opens on GNOME 50 too (Ubuntu 26.04), where a call it used is gone
 
