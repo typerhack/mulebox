@@ -88,7 +88,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 58. Keep it current, in every session, before
+This skill was written for contract schema 59. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -130,7 +130,13 @@ SKILL.md it names again, as this session loaded the old text. Tell the user it w
   (`mulebox check`), and report a related run only as "the related tests passed". One whose end line says no test
   reaches the changed files tested nothing: say so, never "passed". If it always
   runs the full job because the project's pull requests target a branch other than the default,
-  set `base: <that branch>` on the related job.
+  set `base: <that branch>` on the related job. Prefer it to naming test files yourself with
+  `mulebox run`: you may miss one your change reaches; name files only to look closer at a failing one.
+- **After a failed full check:** fix it, run the job that narrows it, and go on until that passes; then
+  the full check once. Never the full check after each fix. The related run counts your change from
+  the branch's last full check sent from this machine, passed or failed, so a lockfile or migration changed earlier no
+  longer makes it run everything. After a failed one it runs what your fix reaches, not every
+  test that failed.
 
 ## Tests must show they ran
 

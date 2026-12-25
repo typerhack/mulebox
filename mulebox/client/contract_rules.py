@@ -144,4 +144,6 @@ TESTS = (
     "use it while coding; it runs the full job instead when in doubt and says why, and it is "
     "never a pass of the full job: run that before you say the work passed, and say a related "
     "run passed only as that",
+    "after a full check that failed: fix, run the job that narrows it (it counts your change from "
+    "that check), and the full check once at the end, not after each fix",
 )

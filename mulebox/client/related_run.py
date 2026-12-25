@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import json_end, node_where, related, report
+from mulebox.client import full_runs, gitinfo, json_end, node_where, related, report
 from mulebox.client.remote import CoordinatorError, request
 from mulebox.client.submit import run_job
 from mulebox.common.config_jobs import JobOptions
@@ -38,6 +38,19 @@ def standard(project: str, connect: Callable[..., Any]) -> bool:
     return reply.body.get("mode") == "standard"
 
 
+def last_full(project: str, job: str, root: Path, connect: Callable[..., Any]
+              ) -> full_runs.FullRun | None:
+    """The branch's last full run that tested its files, from this machine's records."""
+    remote: list[Any] = []  # one link, and none when there is no record
+
+    def ask(job_id: str) -> dict[str, Any]:
+        if not remote:
+            remote.append(connect())
+        return remote[0].call(request(MessageType.STATUS, job_id=job_id)).body
+
+    return full_runs.latest(project, job, gitinfo.branch(root), ask)
+
+
 def check(args: argparse.Namespace, project: Any, root: Path, options: JobOptions,
           full: Callable[[], int], connect: Callable[..., Any]) -> int:
     name, err = args.job, sys.stderr
@@ -51,22 +64,31 @@ def check(args: argparse.Namespace, project: Any, root: Path, options: JobOption
                            "project is set to standard (`mulebox gate status`)")
         json_end.record(related={"full": True, "why": "standard"})
         return full()
-    change = related.changes(root, project.exclude, options.full_when, project.compose,
-                             options.base)
+    last = last_full(project.project, options.narrows, root, connect)
+    if last is not None:
+        change = related.since_run(root, last.files, project.exclude, project.ignore_changes,
+                                   options.full_when, project.compose)
+        since = f"the full {options.narrows} {last.job_id}, which "
+        since += "passed" if last.passed else "failed"
+        json_end.record(since={"job_id": last.job_id, "passed": last.passed})
+    else:
+        change = related.changes(root, project.exclude, options.full_when, project.compose,
+                                 options.base)
+        since = f"`{options.base}`" if options.base else "the default branch"
     if change.full_why is not None:
         report.status(err, f"running the full `{options.narrows}` instead of `{name}`: "
                            f"{change.full_why}")
         json_end.record(related={"full": True, "why": change.full_why})
         return full()
     if not change.files:
-        since = f"`{options.base}`" if options.base else "the default branch"
         report.status(err, f"`{name}`: no file changed since {since}, so no test "
                            f"to pick; nothing was run (`mulebox check {options.narrows}` runs "
                            "them all)")
         json_end.record(related={"files": 0, "ran": False})
         return 0
     report.status(err, f"`{name}`: {len(change.files)} changed "
-                       f"{'file' if len(change.files) == 1 else 'files'}; a related run is never "
+                       f"{'file' if len(change.files) == 1 else 'files'} since {since}; a "
+                       f"related run is never "
                        f"a pass of `{options.narrows}`, and posts no GitHub status")
     json_end.record(related={"files": len(change.files), "ran": True})
     narrowed = dataclasses.replace(project, jobs={

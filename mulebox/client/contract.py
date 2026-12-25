@@ -135,7 +135,10 @@ from mulebox.common.status import STAGES
 #     dashboard's password on the page, and never sees it; dashboard.password_* codes
 # 58: `mulebox 2fa setup [--on-page]` and `mulebox 2fa status` (`--json`): two-factor codes with no
 #     relay, turned on by the user; remote.two_factor_* and remote.setup_key_* codes
-SCHEMA = 58
+# 59: a related run counts the change from the branch's last full run sent from this machine, passed
+#     or failed with its tests run (`since` with --json), else from the merge base as before; a full
+#     check that failed names the related job to run after the fix (`after_fix` with --json)
+SCHEMA = 59
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

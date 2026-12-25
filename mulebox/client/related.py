@@ -14,6 +14,10 @@ with the reason said, when:
 - more than MAX_FILES files changed;
 - there is no merge base (no default branch known, or no history in common with it).
 An empty selection runs nothing, and says so.
+
+Once the branch had a full run (client/full_runs.py), the change is what differs from the files that run
+tested (`since_run`), by the same rules: a lockfile changed at the branch's start no longer sends every
+later related run to the full job.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
-from mulebox.client import gitinfo, version_bump
+from mulebox.client import checkout_tree, gitinfo, version_bump
 from mulebox.client.excludes import Excludes, Patterns
 from mulebox.common.related_jobs import FILES
 
@@ -90,6 +94,29 @@ def changes(root: Path, exclude: tuple[str, ...] = (), full_when: tuple[str, ...
     paths = sorted({p for p in tracked if not excludes.excluded(p, True)}
                    | {p for p in gitinfo.untracked_files(root) if not excludes.excluded(p, False)})
     return decide(paths, full_when, compose)
+
+
+def since_run(root: Path, files: dict[str, tuple[str, str]], exclude: tuple[str, ...] = (),
+              ignore_changes: tuple[str, ...] = (), full_when: tuple[str, ...] = (),
+              compose: tuple[str, ...] = ()) -> Change:
+    """What differs from `files`, the paths a full run of this branch tested with their git mode
+    and object id. `ignore_changes` paths are left out: the project says they need no run."""
+    now = checkout_tree.collect(root, exclude, ignore_changes).entries
+    ignored = Patterns(ignore_changes)
+    gone = sorted(path for path in files if path not in now and not ignored.matches(path))
+    if gone:
+        return Change((), f"a file was deleted or renamed: {gone[0]}")
+    changed = (path for path, entry in now.items()
+               if files.get(path) != entry and not ignored.matches(path))
+    return decide(sorted(path for path in changed
+                         if not _only_version(root, path, files.get(path), now[path])),
+                  full_when, compose)
+
+
+def _only_version(root: Path, path: str, before: tuple[str, str] | None,
+                  now: tuple[str, str]) -> bool:
+    return (before is not None and before[0] == now[0]  # the same git mode
+            and version_bump.only_version_of(root, before[1], path))
 
 
 def decide(paths: list[str], full_when: tuple[str, ...] = (),

@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.188.0 - 2026-12-25 - minor
+- `mulebox check related` counts the change from the branch's last full check, passed or failed, not from where the branch began: a lockfile or migration changed early no longer sends every later related run to the full job (M34.10)
+- A full check that failed on its tests names the related job to run after the fix; the skill says fix, related, then the full check once
+- The dev machine keeps the paths and git ids of the last three full checks per branch, never content, in `~/.mulebox/full-runs`
+- Contract 59
+
 ## 1.187.2 - 2026-12-25 - patch
 - The tray icon leaves nothing running when it asks again or stops: a program its feed was just starting could miss the signal to stop, seen as a failed test on GitHub's Mac (M31.3)
 - Two of the tray's tests no longer depend on how fast a shell starts

@@ -32,10 +32,21 @@ def _without_version(name: str, data: Any) -> Any:
 def only_version(root: Path, base: str, path: str) -> bool:
     """True when `path` is a package manifest or npm lockfile that differs from `base` in its
     version alone."""
+    return may_be(path) and _same_but_version(root, path, gitinfo.file_at(root, base, path))
+
+
+def only_version_of(root: Path, oid: str, path: str) -> bool:
+    """The same against an earlier content of the file, by its git object id."""
+    return may_be(path) and _same_but_version(root, path, gitinfo.blob(root, oid))
+
+
+def may_be(path: str) -> bool:
     name = PurePosixPath(path).name
-    if name != MANIFEST and name not in LOCKS:
-        return False
-    before = gitinfo.file_at(root, base, path)
+    return name == MANIFEST or name in LOCKS
+
+
+def _same_but_version(root: Path, path: str, before: bytes | None) -> bool:
+    name = PurePosixPath(path).name
     try:
         now = (root / path).read_bytes()
         old, new = json.loads(before) if before is not None else None, json.loads(now)

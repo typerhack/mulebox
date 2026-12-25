@@ -18,7 +18,7 @@ import os
 import tarfile
 import tempfile
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
 
@@ -62,6 +62,7 @@ class Snapshot:
     commit: str = ""  # base_commit when the files sent are exactly it, else "" (git_tree.py)
     tree: str = ""  # the files sent, told the git way (git_tree.py)
     left_out: int = 0  # the commit's entries not sent (git_tree.py)
+    entries: dict[str, tuple[str, str]] = field(default_factory=dict, repr=False)  # git_tree.py
 
     def discard(self) -> None:
         """Delete the temporary archive (our own temp file; safe to call twice)."""
@@ -121,7 +122,7 @@ def make_snapshot(root: Path, extra_excludes: Iterable[str] = (),
         path.unlink(missing_ok=True)
         raise
     return Snapshot(path, digest, fingerprint, commit, branch, files, size, tuple(skipped), known,
-                    default, git.commit, git.tree, git.left_out)
+                    default, git.commit, git.tree, git.left_out, tree.entries)
 
 
 def _write_archive(root: Path, paths: list[str], raw: BinaryIO,

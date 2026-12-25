@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import (attention, fetch, json_end, node_where, report, rerun_lines, send_job, sent_files,
+from mulebox.client import (attention, fetch, full_runs, json_end, node_where, report, rerun_lines, send_job, sent_files,
                             summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
@@ -118,6 +118,8 @@ def run_job(
         watcher.job_id = reply.body["job_id"]
         if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
             send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
+        if isinstance(target, str) and not (warm or fewer_tests or from_stage or extra):
+            full_runs.remember(project, job, snap.branch, watcher.job_id, snap.entries)
         for said in (rerun_lines.submitted(reply.body, from_stage),
                      retire_feature.brought_back_line(reply.body), node_where.text(reply.body)):
             if said:
@@ -278,6 +280,9 @@ class Watcher:
     def finish(self, result: dict[str, Any]) -> None:
         """The last lines of all, after the log and its container logs: the outcome, then what
         went wrong. Everything else a command has to say comes first, so the error stays last."""
+        if after := full_runs.after_failure(self.job_id, result):
+            json_end.record(after_fix=after)
+            report.status(self.io.err, after)
         report.status(self.io.err, report.outcome_line(self.job_id, result))
         json_end.record(**{**result, "job_id": self.job_id})
         if not summary.wanted(result):  # a summary says it itself, before its log lines

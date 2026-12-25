@@ -689,13 +689,15 @@ Astra and Sol. Design: design.md, One full gate per change set.
       plainly, `own_pass: false`; Astra: no), and how a job is known to be safe to join (picked: by
       itself, from test results seen and no sign of a deploy, `join: false` as the exception; Astra:
       only jobs a person marked). Open: whether to start with step 1 (asked 2026-12-24).
-- [ ] M34.10 Why agents run the full check where the related tests would do (found by M34.9's replay,
-      2026-12-24): in 11 days one project ran 4 related runs beside 94 full checks, another 7 beside
-      183, a third 31 beside 147, though related runs exist (M34.2) and the skill asks for them while
-      coding. Probably a larger saving than joining; not measured. Find out why (the project has no
-      `related` job, an older skill, the skill's words, the project's own rules), then fix that. Done
-      when: the reason is known for each project, and a week after the fix shows the related runs up and
-      the full checks down.
+- [~] M34.10 Why agents run the full check where the related tests would do (found by M34.9's replay,
+      2026-12-24). Found 2026-12-25 from 12 days on the real node and 30 days of merged changes: agents do
+      test narrowly, but by naming test files in `mulebox run` (about 360 such runs in two projects);
+      related runs fell back to the full job for 47% and 55% of changes, and once a branch touched such a
+      path, every time after; one project ran 62 of 209 full checks within 30 minutes of a failed one.
+      Fixed 1.188.0, with tests (design.md, Testing only what changed): the change is counted from the
+      branch's last full run, a failed full check names the related job, the skill says fix, related, then
+      full once. Open: one project's own rules never name `mulebox check related` (its owner's to add). Done
+      when: a week after the fix shows the related runs up and the full checks down.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

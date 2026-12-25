@@ -176,6 +176,17 @@ def untracked_files(root: Path) -> list[str]:
     return sorted(os.fsdecode(raw) for raw in out.split(b"\0") if raw)
 
 
+def blob(root: Path, oid: str) -> bytes | None:
+    """The content of a git object, or None when this repository does not have it. Never read in a
+    partial clone: git would ask the remote for an object it lacks, and so tell it the id of a
+    file that was never committed."""
+    partial = r"^(extensions\.partialclone|remote\..*\.promisor)$"
+    if _git(root, "config", "--get-regexp", partial, check=False).returncode != 1:  # 1: not set
+        return None
+    proc = _git(root, "cat-file", "blob", oid, check=False)
+    return proc.stdout if proc.returncode == 0 else None
+
+
 def file_at(root: Path, commit: str, path: str) -> bytes | None:
     """A file's bytes as `commit` holds it, `path` relative to `root`; None when it has none."""
     proc = _git(root, "show", f"{commit}:./{path}", check=False)

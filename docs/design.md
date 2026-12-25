@@ -844,6 +844,20 @@ that differs from the merge base only in its `version` (the lockfile's own entry
 too) is left out of the change (client/version_bump.py), as most projects bump it on every pull
 request and it reaches no test; any other change to the file still runs the full job.
 
+Since 1.188.0 the change is counted from the branch's last full run (M34.10). In 12 days one project ran 209
+full checks, 62 of them within 30 minutes of a failed one, and 9 related runs in the same weeks. The reason: of 30 days of
+merged changes, 47% (another project: 55%) touch a path that can reach every test, and counted from the
+merge base such a path sent every later related run of that branch to the full job. Now the dev machine
+keeps, per job and branch, what each full run of a narrowed job sent: paths, modes and git object ids, no
+content, the newest three, 30 days at most, in `~/.mulebox/full-runs` (client/full_runs.py). The dev
+machine, as about half the full checks run on files that are no commit and the node keeps no list
+of them. `check related` asks the node how those runs ended and takes the newest that passed, or failed
+after some of its tests ran; the files that differ from it go through the rules above
+(`related.since_run`), `ignore_changes` left out. With no such run it counts from the merge base. It
+says which: `3 changed files since the full check job-..., which failed`. Counted from a failed run it
+runs what the fix reaches, not each test that failed, and it is still never a pass of the full job. A
+full check that failed on its tests ends with the related job to run after the fix.
+
 ### CI asks the node
 A small first job in the project's workflow runs on the node's runner and runs `mulebox passed
 <job>`: it fingerprints the checkout the git way (content and executable bit, as above), asks the

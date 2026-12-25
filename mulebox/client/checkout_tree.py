@@ -19,8 +19,15 @@ from mulebox.client.tree import link_stays_inside, selected_paths, walk
 def files_of(root: Path, exclude: tuple[str, ...] = (),
              ignore_changes: tuple[str, ...] = ()) -> git_tree.GitFiles:
     root = Path(root).resolve()
-    algorithm = git_tree.algorithm(root)
     commit = gitinfo.base_commit(root)
+    return collect(root, exclude, ignore_changes).against(root, commit, Excludes(exclude))
+
+
+def collect(root: Path, exclude: tuple[str, ...] = (),
+            ignore_changes: tuple[str, ...] = ()) -> git_tree.GitTree:
+    """Every file a snapshot of the checkout would send, with its git mode and object id."""
+    root = Path(root).resolve()
+    algorithm = git_tree.algorithm(root)
     found = git_tree.GitTree(Patterns(ignore_changes))
     for entry in walk(root, selected_paths(root, Excludes(exclude))):
         if entry.link is not None:
@@ -34,4 +41,4 @@ def files_of(root: Path, exclude: tuple[str, ...] = (),
         for chunk in iter(lambda: entry.file.read(1024 * 1024), b""):  # type: ignore[union-attr]
             blob.update(chunk)
         found.add(entry.path, entry.st.st_mode, blob.hexdigest())
-    return found.against(root, commit, Excludes(exclude))
+    return found
