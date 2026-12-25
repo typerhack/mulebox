@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.187.2 - 2026-12-25 - patch
+- The tray icon leaves nothing running when it asks again or stops: a program its feed was just starting could miss the signal to stop, seen as a failed test on GitHub's Mac (M31.3)
+- Two of the tray's tests no longer depend on how fast a shell starts
+
 ## 1.187.1 - 2026-12-25 - patch
 - One test for several branches (M34.9): the design, and a replay of four weeks of real jobs that shows it saves little unless done strictly; in steps, a count and a hint first
 - New open item: why agents run the full check where the related tests would do (M34.10)

@@ -3,16 +3,18 @@
 
 use std::time::Duration;
 
-use rustix::process::{Pid, Signal, kill_process_group};
+use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 use tokio::io::{AsyncBufReadExt as _, BufReader, Lines};
 use tokio::process::{Child, ChildStdout};
-use tokio::time::{Instant, sleep_until, timeout};
+use tokio::time::{Instant, sleep, sleep_until};
 
 use crate::feed::{Said, State};
 use crate::mulebox::Mulebox;
 
 /// How long a feed asked to stop may take, before it is killed.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// How often a feed asked to stop is looked at.
+const LOOK: Duration = Duration::from_millis(20);
 
 /// The waits and patience, shorter in tests.
 #[derive(Clone, Copy, Debug)]
@@ -128,16 +130,21 @@ impl Feeder {
         if let Some(mut running) = self.running.take() {
             // Its number is known only while it has not been waited for, so it is still its own.
             let id = running.child.id().and_then(|id| i32::try_from(id).ok());
-            if let Some(group) = id.and_then(Pid::from_raw) {
+            let group = id.and_then(Pid::from_raw);
+            if let Some(group) = group {
                 let _ = kill_process_group(group, Signal::TERM);
             }
             tokio::spawn(async move {
-                if timeout(PATIENCE, running.child.wait()).await.is_err() {
-                    if let Some(group) = id.and_then(Pid::from_raw) {
-                        let _ = kill_process_group(group, Signal::KILL);
+                if let Some(group) = group {
+                    let until = Instant::now() + PATIENCE;
+                    while !has_ended(group) && Instant::now() < until {
+                        sleep(LOOK).await;
                     }
-                    let _ = running.child.wait().await;
+                    // Also when it ended in time: a program it was just starting may have missed
+                    // the first signal, and would run on with nobody to stop it.
+                    let _ = kill_process_group(group, Signal::KILL);
                 }
+                let _ = running.child.wait().await;
             });
         }
     }
@@ -239,6 +246,12 @@ impl Drop for Feeder {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// Whether the child ended. It is not waited for yet, so its number stays its own until then.
+fn has_ended(child: Pid) -> bool {
+    let look = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
+    !matches!(waitid(WaitId::Pid(child), look), Ok(None))
 }
 
 async fn read(running: Option<&mut Running>) -> Option<String> {

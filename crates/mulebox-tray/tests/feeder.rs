@@ -7,11 +7,12 @@ use mulebox_tray::feed::State;
 use mulebox_tray::feeder::{Feeder, Heard, Pace};
 use mulebox_tray::mulebox::Mulebox;
 
+/// `lost` leaves room for a shell that is slow to start on a busy machine.
 const PACE: Pace = Pace {
     first: Duration::from_millis(20),
     longest: Duration::from_millis(80),
-    lost: Duration::from_millis(400),
-    hung: Duration::from_millis(1500),
+    lost: Duration::from_millis(1000),
+    hung: Duration::from_millis(3000),
 };
 
 struct Fake {
@@ -38,6 +39,26 @@ impl Fake {
         let text = std::fs::read_to_string(self.folder.join("runs")).unwrap_or_default();
         text.lines().map(String::from).collect()
     }
+
+    /// The process groups of the feeds that wrote theirs down.
+    fn ids(&self) -> Vec<String> {
+        let text = std::fs::read_to_string(self.folder.join("ids")).unwrap();
+        text.lines().map(String::from).collect()
+    }
+}
+
+/// Whether nothing of process group `id` runs any more, given a few seconds on a busy machine.
+async fn ends(id: &str) -> bool {
+    for _ in 0..100 {
+        let alive = std::process::Command::new("kill")
+            .args(["-0", "--", &format!("-{id}")])
+            .output();
+        if !alive.unwrap().status.success() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+    }
+    false
 }
 
 impl Drop for Fake {
@@ -69,9 +90,11 @@ async fn a_feed_that_ends_is_started_again_and_a_bad_line_is_passed_over() {
 
 #[tokio::test]
 async fn of_lines_that_came_together_only_the_newest_is_shown() {
-    let script = r#"printf '{"state":"idle"}\n{"state":"needs_you"}\nbad\n{"state":"running"}\n'
-        exec sleep 60"#;
+    // Written by `cat` in one go: a shell's own printf may hand its lines over one by one.
+    let script = r#"cat "$DIR/lines"; exec sleep 60"#;
     let fake = fake("burst", script);
+    let lines = "{\"state\":\"idle\"}\n{\"state\":\"needs_you\"}\nbad\n{\"state\":\"running\"}\n";
+    std::fs::write(fake.folder.join("lines"), lines).unwrap();
     let mut feeder = Feeder::new(PACE);
     assert_eq!(
         state(feeder.next(&fake.mulebox).await),
@@ -87,7 +110,7 @@ async fn with_nothing_heard_it_says_so_once_and_goes_on_trying() {
     let mut feeder = Feeder::new(PACE);
     assert_eq!(feeder.next(&fake.mulebox).await, Heard::Silence);
     let tried = fake.runs().len();
-    assert!((3..=8).contains(&tried), "{tried} starts"); // 20, 40, 80, 80 ms apart
+    assert!((3..=16).contains(&tried), "{tried} starts"); // 20, 40, 80, 80 ms apart
     std::fs::write(fake.folder.join("up"), "").unwrap();
     assert_eq!(state(feeder.next(&fake.mulebox).await), Some(State::Idle));
 }
@@ -120,16 +143,22 @@ async fn refresh_asks_at_once_and_stops_the_old_feed_with_what_it_started() {
     feeder.refresh();
     feeder.next(&fake.mulebox).await;
     feeder.stop();
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let ids = std::fs::read_to_string(fake.folder.join("ids")).unwrap();
-    assert_eq!(ids.lines().count(), 2);
-    for id in ids.lines() {
-        let group = format!("-{id}");
-        let alive = std::process::Command::new("kill")
-            .args(["-0", "--", &group])
-            .output();
-        assert!(!alive.unwrap().status.success(), "{id} still runs");
+    assert_eq!(fake.ids().len(), 2);
+    for id in fake.ids() {
+        assert!(ends(&id).await, "{id} still runs");
     }
+}
+
+#[tokio::test]
+async fn what_the_feed_started_is_stopped_even_when_it_missed_the_first_signal() {
+    let script = r#"echo $$ >> "$DIR/ids"
+        (trap '' TERM; echo '{"state":"idle"}'; sleep 60) & wait"#;
+    let fake = fake("missed", script);
+    let mut feeder = Feeder::new(PACE);
+    feeder.next(&fake.mulebox).await;
+    feeder.stop();
+    assert_eq!(fake.ids().len(), 1);
+    assert!(ends(&fake.ids()[0]).await, "its child still runs");
 }
 
 #[tokio::test]
