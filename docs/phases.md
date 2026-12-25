@@ -553,6 +553,12 @@ from the skill alone.
 - [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
 - [x] M27.20 Upgrading the node from away (2026-12-21, 1.161.5)
+- [ ] M27.22 The dashboard from away (the owner's ask, 2026-12-25): away from home the desktop icon's "Open the
+      dashboard" is greyed ("only at home"), and `mulebox dashboard open` cannot open it; both should open the
+      dashboard through the relay. Design note first: the page must not be served from the VPS (below), so
+      perhaps the dev machine's own mulebox serves it to that machine alone and asks the node over the route it has;
+      what a device may see and do there is what M27.14 and principal.py let it. Done when: from a network away from
+      home, a click on the icon opens the dashboard with the live queue, and at home it opens as today.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
@@ -939,7 +945,9 @@ through the relay).
       five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
       owner saw as slow is not explained. Released 2026-12-25 (1.196.3): the owner
       approved the panel on the node after a login. Done when: the owner uses it on the node and on the
-      Mac, with jobs running. Open: the Mac.
+      Mac, with jobs running. Used on the Mac the same day, its owner found the
+      colours too dim, the buttons gone, percentages beside minutes and the waiting jobs only counted: fixed
+      1.198.0, with the list of waiting jobs in the menu and "Turn the icon off". Open: the owner's look at that.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

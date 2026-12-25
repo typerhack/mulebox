@@ -964,3 +964,13 @@ up out of order, such as "Nothing is running" under a finished job.
 **Confirm** `~/.mulebox/bin/mulebox-tray --version` says a version before 1.194.0, and the order is right again
 after `systemctl --user restart mulebox-tray.service`.
 **Fix** Upgrade mulebox on that machine; for a node, `mulebox setup <host> --when-idle` from the dev machine.
+
+## The Mac menu shows an empty strip where its three buttons were
+
+**Why** From 1.196.0 to 1.197.0, when the rows above the buttons became fewer while the menu was closed (a failure
+you had seen left it), two items of the menu held the buttons for a moment, and macOS kept them out of both.
+**Confirm** `mulebox --version` says one of these versions, and the buttons are back after `mulebox tray off` and
+`mulebox tray on`.
+**Fix** Upgrade mulebox on that Mac (`uv tool upgrade mulebox`, then `mulebox tray on`). Until then, a menu opened
+from the keyboard has them as plain rows.
+**Who** You.

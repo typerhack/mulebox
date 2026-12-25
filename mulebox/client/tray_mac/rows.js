@@ -1,5 +1,5 @@
 /* A row's words in columns, as an attributed title: what runs, where, how it is and its picture at the
-   right end. The colours are the system's own, which follow a light or a dark menu. */
+   right end. The words are in the system's own colours, which follow a light or a dark menu. */
 "use strict";
 
 const ROW_PT = 308, GAP_PT = 8;   // the words of a row; with the menu's own margins about 336
@@ -51,8 +51,17 @@ const pictured = (row) => (row.icon && rowImage(row.icon).js ? ROW_ICON_PT + GAP
 
 // How wide the rows of a submenu are drawn: as wide as they need, never more than the menu itself.
 function wide(rows) {
-  const { text } = styles();
-  return Math.ceil(Math.min(ROW_PT, Math.max(0, ...rows.map((r) => width(r.text, text) + pictured(r) + GAP_PT))));
+  const f = styles();
+  const words = (r) => (r.name ? width(r.name, f.name) + width(`  ${r.detail}`, f.detail) + width(r.said, f.said) + 3 * GAP_PT
+    : width(r.text, f.text));
+  return Math.ceil(Math.min(ROW_PT, Math.max(0, ...rows.map((r) => words(r) + pictured(r) + GAP_PT))));
+}
+
+// The colour of a branch beside its job: the pictures' own, as the system's second grey fades on a
+// see-through menu.
+function quiet() {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(INKS[ground].ink.slice(at, at + 2), 16) / 255);
+  return $.NSColor.colorWithSRGBRedGreenBlueAlpha(r, g, b, 1);
 }
 
 // The title of `row`, `room` points wide and `light` under the pointer, and whether something of it was cut.
@@ -71,7 +80,7 @@ function title(row, room, light = false) {
     const detail = row.detail && left > 24 ? cut(row.detail, f.detail, left, true) : "";
     whole = name === row.name && detail === row.detail;
     add(name, row.enabled ? f.name : f.said, first);
-    if (detail) add(`  ${detail}`, f.detail, $.NSColor.secondaryLabelColor);
+    if (detail) add(`  ${detail}`, f.detail, light ? first : quiet());
     add(`\t${row.said}`, f.said, first);
   } else {
     const text = cut(row.text, f.text, room - picture, false);
@@ -82,7 +91,7 @@ function title(row, room, light = false) {
   if (picture) {
     add("  ", f.text, first);
     const attached = $.NSTextAttachment.alloc.init;
-    attached.setImage(light ? rowImage(row.icon, "white", true) : rowImage(row.icon, GREY_INK));
+    attached.setImage(rowImage(row.icon, light ? "white" : null));
     attached.setBounds($.NSMakeRect(0, -3.5, ROW_ICON_PT, ROW_ICON_PT));
     line.appendAttributedString($.NSAttributedString.attributedStringWithAttachment(attached));
   }

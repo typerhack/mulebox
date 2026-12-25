@@ -28,7 +28,7 @@ def bring(target: str, say: Say, version: str, **ways) -> list[str]:
     if found == WANTED:
         setup_rust.on_node(target, f"{mulebox} tray install")
         say(f"mulebox's icon is in the desktop's bar of {target}, and starts at login. To take it "
-            f"away: \"Hide the icon\" in its menu, or `mulebox tray uninstall` on {target} "
+            f"away: \"Turn the icon off\" in its menu, or `mulebox tray uninstall` on {target} "
             "(docs/desktop-bar-linux.md)")
         return done
     # `refresh` sees the new program in place and may leave the old one running, also where the owner

@@ -14,7 +14,7 @@ from mulebox.client.bar import pictures, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
 
-NEEDS, JOBS = 3, 4
+NEEDS, JOBS, LINE = 3, 4, 8
 OPEN = ["dashboard", "open", "--direct"]
 ASK = ["status", "--bar"]  # asks the node, and a feed that runs beside it shows the answer
 WHY = ["--reason", "paused from the desktop's bar"]
@@ -64,6 +64,22 @@ def on_top(said: dict[str, Any], read: list[dict[str, Any]]) -> list[dict[str, A
             *(need for need in said["needs_you"] if need["kind"] != "failed")]
 
 
+def _line(said: dict[str, Any], moment: float, home: bool) -> list[Row]:
+    """The waiting jobs in the line's order, each with when it starts; a click opens its page. `gone` is
+    said of one that left the list while the menu is open: it started, ended or was moved back."""
+    jobs = said.get("waiting") or []
+    if not jobs:  # facts kept by an earlier version name none
+        return []
+    out = []
+    for job, name in zip(jobs, words.names(jobs)):
+        when = words.queued_text(job, said, moment)
+        page = _page(job["job_id"], home)
+        out.append(row(pictures.WAITING, ", ".join(filter(None, (name, when))), page, enabled=page is not None,
+                       **words.parts(job, name), said=when.removeprefix("starts "),
+                       gone=clean(f"{name}: no longer in this list", ROW)))
+    return _capped(out, max(said["counts"]["waiting"], len(out)), LINE, home)
+
+
 def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list[Row]:
     """The rows above the actions."""
     home, counts = said["route"]["via"] != "relay", said["counts"]
@@ -83,7 +99,9 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
                     _page(job["job_id"], home), **words.parts(job, name), said=words.running(job, moment)) for job, name in _named(said, now)]
         out += _capped(rows, counts["running"], JOBS, home)
     if counts["waiting"]:
-        out.append(fact(pictures.WAITING, words.waiting_text(said, moment), **words.waiting_parts(said, moment)))
+        line = _line(said, moment, home)
+        out.append(row(pictures.WAITING, words.waiting_text(said, moment), rows=line, enabled=bool(line),
+                       **words.waiting_parts(said, moment)))
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
                 if not node["online"] and not node["paused"]][:NEEDS]  # so it may be why they wait
     if not counts["running"] and not counts["waiting"]:
@@ -153,8 +171,8 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
 
 def _more(rows: list[Row]) -> Row:
     return row(pictures.MORE, "More", role="more", rows=[
-        *rows, row(pictures.HIDE, "Hide the icon until I log in again", tray="hide-until-login"),
-        row(pictures.HIDE, "Hide the icon for good", tray="hide"),
+        *rows, row(pictures.HIDE, "Turn the icon off", tray="hide"),
+        row(pictures.HIDE, "Turn it off until I log in again", tray="hide-until-login"),
         fact(pictures.TYPED, "Bring it back: mulebox tray on")])
 
 

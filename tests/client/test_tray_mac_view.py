@@ -235,7 +235,7 @@ BOARD = {"kind": "row", "icon": "layout-dashboard", "text": "Open the dashboard"
          "enabled": True, "run": ["dashboard", "open"]}
 CANCEL = {**cancels("check", "test")[0], "icon": "circle-stop", "role": "cancel"}
 MORE = {"kind": "row", "icon": "ellipsis", "text": "More", "role": "more", "enabled": True, "rows": [
-    {"kind": "row", "text": "Hide the icon for good", "tray": "hide", "enabled": True}]}
+    {"kind": "row", "text": "Turn the icon off", "tray": "hide", "enabled": True}]}
 PANEL = [COLUMNS, {"kind": "separator"}, BOARD, CANCEL, MORE]
 
 
@@ -277,6 +277,30 @@ def test_an_open_menu_keeps_its_buttons_and_its_columns_follow():
     assert [r["text"] for r in now] == ["Cancel a job: none", "2 waiting"]
 
 
+def test_the_waiting_list_follows_in_an_open_menu_and_keeps_its_rows():
+    job = lambda i, when: {"kind": "row", "icon": "clock", "text": f"{i}, {when}", "run": ["open", i], "enabled": True, "gone": f"{i} gone"}  # noqa: E731
+    line = lambda text, *jobs: {"kind": "row", "icon": "clock", "text": text, "enabled": True, "rows": list(jobs)}  # noqa: E731
+    before, after = [line("2 waiting", job("a", "5m"), job("b", "9m"))], [line("1 waiting", job("b", "8m"))]
+    row, = javascript(["view.js"], f"held({json.dumps(before)}.map(tidy), {json.dumps(after)}.map(tidy), ['a', 'b'])")
+    assert row["text"] == "1 waiting" and [(r["text"], r["enabled"]) for r in row["rows"]] == [("a gone", False), ("b, 8m", True)]
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_the_buttons_stay_when_rows_above_them_come_and_go():
+    fails = [{**COLUMNS, "text": f"f{i}", "run": ["open", f"f{i}"]} for i in range(3)]
+    found = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      const menu = newMenu(), strip = buttonStrip(() => {{}}), out = [];
+      for (const rows of {json.dumps([[*fails, *PANEL], PANEL, [fails[0], *PANEL], PANEL[1:], [*fails, *PANEL]])}) {{
+        fillMenu(menu, laid(rows.map(tidy), null, false), $(), ROW_PT, strip);
+        const holds = [];
+        for (let i = 0; i < menu.numberOfItems; i++) if (!menu.itemAtIndex(i).view.isNil()) holds.push(i);
+        const on = strip.view.enclosingMenuItem;
+        out.push([holds.length, on.isNil() ? -1 : Number(menu.indexOfItem(on)) === holds[0]]);
+      }}
+      return out; }})()""")
+    assert found == [[1, True]] * 5
+
+
 def test_a_mulebox_that_gives_no_answer_still_has_its_more():
     rows = shown(said=None, ended=NOW - 100)["rows"]
     assert [r["role"] for r in rows if r["role"]] == ["more"]
@@ -309,3 +333,30 @@ def test_the_buttons_go_with_the_menu_that_is_drawn_and_are_pressed():
               Boolean(menu.itemAtIndex(2).isHidden)]; }})()""")
     assert found == [True, True, ["board", "more"], ["Open the dashboard", "Cancel a job: none", "More"],
                      [True, False, True], False]
+
+
+def _bright(colour):
+    parts = [int(colour[at:at + 2], 16) / 255 for at in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_the_pictures_hold_on_the_greys_a_see_through_menu_becomes():
+    inks = javascript(NATIVE, "INKS")
+    for ground, greys in (("dark", ("#1e1e1e", "#3d3d3d", "#5c5c5c")), ("light", ("#f5f5f5", "#d1d1d1"))):
+        for name, colour in inks[ground].items():
+            for grey in greys:
+                low, high = sorted((_bright(colour), _bright(grey)))
+                assert (high + 0.05) / (low + 0.05) >= 3, (ground, name, grey)
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_a_menu_that_turns_dark_draws_its_pictures_again():
+    found = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      const look = (name) => lookedAt($.NSAppearance.appearanceNamed(name)), menu = newMenu();
+      const draw = () => {{ fillMenu(menu, {json.dumps([COLUMNS])}.map(tidy), $()); return menu.itemAtIndex(0).representedObject.js; }};
+      const first = [look($.NSAppearanceNameAqua), draw()], same = [look($.NSAppearanceNameAqua), draw()];
+      const dark = [look($.NSAppearanceNameDarkAqua), draw()];
+      return [first[0], same[0], first[1] === same[1], dark[0], dark[1] === same[1]]; }})()""")
+    assert found == [False, False, True, True, False]

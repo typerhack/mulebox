@@ -55,16 +55,17 @@ function tidy(row) {
 
 /* The rows of a menu that is open. `drawn` is what it held when it opened, `next` what a new one
    would hold, `running` the ids of the jobs that still run. A row stays where it is and what it is,
-   so a click does what was under the pointer; only its words follow. A row whose job ended meanwhile
-   says so, greyed. What is new waits for the menu to close. */
+   so a click does what was under the pointer; only its words follow, those over a list too, which is
+   known by its button or its picture. A row whose job ended meanwhile says so, greyed. What is new waits for the menu to close. */
 function held(drawn, next, running) {
   const acts = (r) => Boolean(r.run || r.tray), like = (r) => JSON.stringify([r.run, r.tray]);
   const plain = (r) => r.kind !== "separator" && !acts(r) && !r.rows.length && !r.role;
   const facts = next.filter(plain), same = drawn.filter(plain).length === facts.length;
   return drawn.map((row) => {
     if (row.rows.length) {
-      const now = next.find((r) => r.rows.length && (row.role ? r.role === row.role : r.text === row.text));
-      return { ...row, rows: held(row.rows, now ? now.rows : [], running) };
+      const now = next.find((r) => r.rows.length && r.role === row.role && (row.role || r.icon === row.icon));
+      // Only the running jobs are told apart from those that ended: one that waits is in its list or not.
+      return { ...(now || row), rows: held(row.rows, now ? now.rows : [], row.icon === "clock" ? [] : running) };
     }
     if (acts(row)) {
       const now = next.filter((r) => like(r) === like(row));
@@ -108,15 +109,15 @@ function seenRun(said) {
    nothing said, is worse than still there. */
 function hideFirst(until, remove, write) {
   if (until === "for-good" && !remove()) {
-    return "Hide the icon for good: could not take it out of the login items. Run: mulebox tray off";
+    return "Turn the icon off: could not take it out of the login items. Run: mulebox tray off";
   }
-  return write() ? null : "Hide the icon: could not write that it is hidden. Run: mulebox tray off";
+  return write() ? null : "Turn the icon off: could not write that it is hidden. Run: mulebox tray off";
 }
 
 const hasTray = (rows) => rows.some((r) => r.tray || hasTray(r.rows));
 const OWN = () => [line(), act("Try again", "refresh", "rotate-cw"),
-  { ...act("More", null, "ellipsis"), role: "more", rows: [act("Hide the icon until I log in again", "hide-until-login", "eye-off"),
-    act("Hide the icon for good", "hide", "eye-off"), { ...fact("Bring it back: mulebox tray on"), icon: "terminal" }] }];
+  { ...act("More", null, "ellipsis"), role: "more", rows: [act("Turn the icon off", "hide", "eye-off"),
+    act("Turn it off until I log in again", "hide-until-login", "eye-off"), { ...fact("Bring it back: mulebox tray on"), icon: "terminal" }] }];
 
 /* `m`: `said` the last object read or null, `heard` when, `ended` when the feed last ended or the
    Mac woke with nothing heard since (null while it is heard), `woke` whether it was the latter,

@@ -129,7 +129,8 @@ class Bar:
         found = status.build(self.facts, self.keep.seen(self.facts), tries, self.asker.target,
                              pending)
         drifts = {"at", "next_start_s"} | (set() if found["old"] else {"tried_at"})
-        key = json.dumps({k: v for k, v in found.items() if k not in drifts}, sort_keys=True)
+        line = [{**job, "start_s": None} for job in found["waiting"]]  # they drift too
+        key = json.dumps({**{k: v for k, v in found.items() if k not in drifts}, "waiting": line}, sort_keys=True)
         if self.for_waybar:
             return waybar.of(found, tries, now), (key,)
         if self.with_menu:

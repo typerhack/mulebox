@@ -30,6 +30,15 @@ MINE = [finished("j-1", "example-app", "lint", "passed", 12 * MIN),
 CHECK = running("j-7", "example-app", "check", 4, 9)
 TEST = running("j-8", "example-api", "test", 1, 3, branch="fix-login",
                count={"source": "counter", "runner": "playwright", "done": 212, "total": 480})
+
+
+def waiting(job_id, job, branch, start_s):
+    return {"job_id": job_id, "project": "example-app", "job": job, "branch": branch, "mine": True, "node": None,
+            "upgrade": False, "start_s": start_s}
+
+
+WAITING = [waiting("w-1", "check", "fix-a", 300.0), waiting("w-2", "test", "fix-b", 720.0),
+           waiting("w-3", "lint", "fix-c", None)]
 PAUSE = {"kind": "paused", "what": "node", "node": "mac-1", "id": "mac-1", "by": "alice", "why": "macOS update",
          "at": NOW - 20 * MIN}
 ASK = {"kind": "ask", "what": "space", "node": "build-1", "value": "30GB",
@@ -38,19 +47,19 @@ ASK = {"kind": "ask", "what": "space", "node": "build-1", "value": "30GB",
 
 def facts(**changed):
     base = {"target": "build-1", "at": NOW, "via": "lan", "node_version": "1.185.0",
-            "running": [CHECK, TEST], "waiting": 3, "next_start_s": 300.0, "finished": MINE,
+            "running": [CHECK, TEST], "waiting": 3, "queued": WAITING, "next_start_s": 300.0, "finished": MINE,
             "nodes": [node("build-1", 2, 2), node("mac-1", 1, 0)],
             "dashboard": "http://192.168.1.50:8090", "watch": True}
     return Facts(**{**base, **changed})
 
 
 BUSY = facts()
-IDLE = facts(running=[], waiting=0, next_start_s=None, finished=MINE[:2],
+IDLE = facts(running=[], waiting=0, queued=[], next_start_s=None, finished=MINE[:2],
              nodes=[node("build-1", 2, 0), node("mac-1", 1, 0)])
-NEEDS = facts(running=[TEST], waiting=0, next_start_s=None, needs=[ASK, PAUSE],
+NEEDS = facts(running=[TEST], waiting=0, queued=[], next_start_s=None, needs=[ASK, PAUSE],
               finished=[finished("j-9", "example-app", "check", "failed", 3 * MIN, 1)],
               nodes=[node("build-1", 2, 1), node("mac-1", 1, 0, paused=True)])
-AWAY = facts(via="relay", running=[CHECK], waiting=1, next_start_s=360.0, finished=MINE[:2],
+AWAY = facts(via="relay", running=[CHECK], waiting=1, queued=[{**WAITING[0], "start_s": 360.0}], next_start_s=360.0, finished=MINE[:2],
              nodes=[node("build-1", 2, None)], dashboard=None, away_until=NOW + 448 * MIN,
              projects=["example-app", "example-api"])
 FRESH = Tries(tried_at=NOW)

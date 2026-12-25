@@ -9,6 +9,16 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.198.0 - 2026-12-25 - minor
+- The bar icon's menu lists the waiting jobs, each with when it should start, under its "3 waiting" row; a click
+  opens a job's page. `mulebox status --bar` has them as `waiting`
+- Every running job in it says a time, with the share of its tests in front where it reports them ("44%, about
+  2m left"); before, some said a count alone and others minutes
+- "Turn the icon off" in the menu, under More, in the words of `mulebox tray off`
+- Mac: the menu's three buttons no longer vanish after rows above them went; brighter colours of its own for a
+  dark and a light menu
+- Website: pages for the desktop icon. Roadmap: the dashboard from away (M27.22)
+
 ## 1.197.0 - 2026-12-25 - minor
 - `mulebox tray on` and `off`: the bar's icon as a switch. `on` installs it the first time, `off` stops
   its program and keeps it off after a login; `install`, `hide` and `show` go on working

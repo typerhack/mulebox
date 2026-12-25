@@ -1,5 +1,5 @@
 /* The panel's rows, and its actions as small buttons in one line. A list a button opens is under the buttons, so
-   nothing above it moves. Rows whose numbers did not change are changed in place. */
+   nothing above it moves; the waiting jobs open under their own row the same way. Rows whose numbers did not change are changed in place. */
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
@@ -10,6 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {Hint} from './hint.js';
 
+const LINE = 'waiting';   // the list of waiting jobs, which no button opens
 const MIDDLE = Clutter.ActorAlign.CENTER;
 // Colour says how a job does, and nothing else.
 const COLOURS = {ring: 'moving', pie: 'moving', 'circle-check': 'passed', 'circle-x': 'failed'};
@@ -27,7 +28,7 @@ export class Rows {
         this._menu = menu;
         this._click = click;
         this._shape = '';
-        this._opened = null;     // the role of the button whose list is open
+        this._opened = null;     // the role of the button whose list is open, or LINE
         this._hint = new Hint();
         menu.box.add_style_class_name('mulebox-panel');
         menu.actor.add_style_class_name('mulebox-popup');
@@ -67,27 +68,36 @@ export class Rows {
     _make(rows) {
         this._hint.hide();
         this._menu.removeAll();
+        this._arrow = null;
         this._items = new Map();
         this._buttons = new Map();
         this._lists = new Map();
         const plain = rows.filter(row => !row.role), acts = rows.filter(row => row.role);
         while (plain.at(-1)?.separator) plain.pop();   // the buttons have a line of their own
-        for (const row of plain) this._menu.addMenuItem(this._item(row));
-        if (!acts.length) return;
+        for (const row of plain) {
+            this._menu.addMenuItem(this._item(row));
+            if (row.rows.length) this._list(row, LINE);
+        }
+        if (acts.length) this._actions(plain, acts);
+        if (!this._lists.has(this._opened)) this._opened = null;
+        this._toggle(this._opened);
+    }
+
+    _list(row, name) {
+        const list = new PopupMenu.PopupMenuSection();
+        for (const under of row.rows) list.addMenuItem(this._item(under));
+        this._menu.addMenuItem(list);
+        this._lists.set(name, list);
+    }
+
+    _actions(plain, acts) {
         if (plain.length) this._menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const line = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: 'mulebox-actions'});
         const box = new St.BoxLayout({x_expand: true, x_align: MIDDLE, style_class: 'mulebox-buttons'});
         for (const row of acts) box.add_child(this._button(row));
         line.add_child(box);
         this._menu.addMenuItem(line);
-        for (const row of acts.filter(r => r.rows.length)) {
-            const list = new PopupMenu.PopupMenuSection();
-            for (const under of row.rows) list.addMenuItem(this._item(under));
-            this._menu.addMenuItem(list);
-            this._lists.set(row.role, list);
-        }
-        if (!this._lists.has(this._opened)) this._opened = null;
-        this._toggle(this._opened);
+        for (const row of acts.filter(r => r.rows.length)) this._list(row, row.role);
     }
 
     _item(row) {
@@ -99,7 +109,12 @@ export class Rows {
             icon: new St.Icon({style_class: 'mulebox-icon', y_align: MIDDLE}),
         };
         parts.detail.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
-        for (const part of [parts.name, parts.detail, parts.said, parts.icon]) item.add_child(part);
+        if (row.rows.length) {   // it opens its list, and its menu stays
+            parts.arrow = new St.Icon({style_class: 'mulebox-icon mulebox-quiet', icon_name: 'pan-end-symbolic', y_align: MIDDLE});
+            this._arrow = parts.arrow;
+            item.activate = () => this._toggle(this._opened === LINE ? null : LINE);
+        }
+        for (const part of [parts.name, parts.arrow, parts.detail, parts.said, parts.icon]) if (part) item.add_child(part);
         item.connect('activate', () => this._click(row.id, token()));
         this._items.set(row.id, parts);
         return item;
@@ -125,6 +140,7 @@ export class Rows {
 
     _toggle(role) {
         this._opened = role;
+        if (this._arrow) this._arrow.icon_name = role === LINE ? 'pan-down-symbolic' : 'pan-end-symbolic';
         for (const [name, list] of this._lists ?? []) list.actor.visible = name === role;
         for (const {button, role: name} of this._buttons?.values() ?? []) {
             if (name === role) button.add_style_pseudo_class('checked');

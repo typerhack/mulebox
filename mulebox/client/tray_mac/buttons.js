@@ -78,7 +78,7 @@ function buttonStrip(pressed) {
         part.setHidden(false);
         part.setFrameOrigin($.NSMakePoint(i * (SIDE_PT + BETWEEN_PT), ABOVE_PT));
       }
-      b.button.setImage(rowImage(row.icon || "ellipsis"));
+      b.button.setImage(rowImage(row.icon || "ellipsis", null, true));
       b.button.setEnabled(row.enabled);
       b.button.setToolTip(row.text);
       b.button.setAccessibilityLabel(row.text);
@@ -88,6 +88,7 @@ function buttonStrip(pressed) {
 
   function rest() {   // the menu closed under the pointer, which nothing says to a button
     for (const role of Object.keys(all)) { Object.assign(all[role], { over: false, down: false }); paint(role); }
+    holder.setFrameOrigin($.NSMakePoint((view.frame.size.width - holder.frame.size.width) / 2, 0));   // lost if the menu was ever narrower
   }
 
   return { view, lay, rest, buttons: all };

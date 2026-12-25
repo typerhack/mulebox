@@ -33,14 +33,14 @@ Plasma draws no text beside an icon: there it is in the tooltip and the menu.
 On GNOME the click opens mulebox's own panel, after you logged out and in once; elsewhere, and until
 then, the desktop's plain menu with the same rows:
 
-![The panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+![The panel on GNOME: running jobs, the waiting list, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
 
 The panel is a small extension of GNOME that `mulebox tray install` puts in your home. Turn it off in GNOME's
 Extensions app and the plain menu is back; mulebox does not turn it on again. A GNOME it is not made for yet has the
 plain menu too, and `mulebox tray status` says so.
 
 A click opens the menu, described in [mulebox in your desktop's bar](desktop-bar.md#the-icon-and-its-menu).
-A click that did not work is said at the top of it. "More", then "Hide the icon", does what `mulebox
+A click that did not work is said at the top of it. "More", then "Turn the icon off", does what `mulebox
 tray off` does.
 
 ![The menu with a failure on top, and the list to cancel from](images/bar-cancel.png)
@@ -58,7 +58,7 @@ off, as it answers your click. On a Mac there are none yet.
 ## On a node's own desktop
 
 `mulebox setup` puts the icon in a node's bar by itself when somebody is logged in to a desktop there, and
-says so. Take it away with "Hide the icon for good" in its menu, under "More",, or `mulebox tray uninstall` on the node: setup then
+says so. Take it away with "Turn the icon off" in its menu, under "More", or `mulebox tray uninstall` on the node: setup then
 leaves it out for good (`~/.config/mulebox/no-tray`), until `mulebox tray install` there. It needs no ssh and no
 client.toml.
 

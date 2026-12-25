@@ -344,10 +344,10 @@ From the CLI or the dashboard:
 
 - **The queue in your desktop's bar**: `mulebox tray on` puts an icon in the menu bar of a Mac or
   the tray of a Linux desktop: idle, running, needs you, being upgraded or out of reach. A click shows
-  what runs and how far it is, and opens the dashboard or cancels a job; `mulebox tray off` takes it away
+  what runs and how far it is, what waits and when it starts, and opens the dashboard or cancels a job; `mulebox tray off` takes it away
   ([mulebox in your desktop's bar](desktop-bar.md)).
 
-  ![The icon's panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+  ![The icon's panel on GNOME: running jobs, the waiting list, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
 
 - **Clean up**: `mulebox projects` shows each project's folder and size; `project clean` removes old
   branch folders, `project reset` a whole project, on every node. Each node also cleans up on

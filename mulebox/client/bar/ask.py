@@ -49,6 +49,7 @@ class Facts:
     running: list[dict[str, Any]] = field(default_factory=list)
     running_count: int | None = None  # all of them, where `running` was cut
     waiting: int = 0
+    queued: list[dict[str, Any]] = field(default_factory=list)  # the waiting jobs, in the line's order
     next_start_s: float | None = None
     finished: list[dict[str, Any]] = field(default_factory=list)  # this dev machine's, newest first
     nodes: list[dict[str, Any]] = field(default_factory=list)
@@ -87,6 +88,15 @@ def _running(job: dict[str, Any]) -> dict[str, Any]:
             "count": counted(job.get("count")), "upgrade": job.get("kind") == UPGRADE and job.get("job") == UPGRADE,
             "may_cancel": False if not ours else job["may_cancel"] if isinstance(job.get("may_cancel"), bool)
             else None}
+
+
+def _queued(job: dict[str, Any]) -> dict[str, Any]:
+    """A waiting job; `start_s`, from the facts' time, null where the node cannot tell."""
+    guess = job.get("estimate")
+    return {"job_id": argument(job.get("job_id")) or "", "project": clean(job.get("project")),
+            "job": clean(job.get("job")), "branch": clean(job.get("branch")) or None, "mine": job.get("mine") is True,
+            "node": clean(job.get("worker")) or None, "upgrade": job.get("kind") == UPGRADE and job.get("job") == UPGRADE,
+            "start_s": number(guess.get("start_s")) if isinstance(guess, dict) else None}
 
 
 def _finished(job: dict[str, Any]) -> dict[str, Any]:
@@ -137,15 +147,15 @@ def facts_of(body: dict[str, Any], rest: dict[str, Any], *, target: str, via: st
     parts = {name: rows for name, rows in status.sections(jobs)}
     running = [j for j in parts["running"] if j.get("kind") != HOLD]
     waiting = [j for j in parts["queued"] if j.get("kind") != HOLD]
-    starts = [s for j in waiting if isinstance(j.get("estimate"), dict)
-              and (s := number(j["estimate"].get("start_s"))) is not None]
+    queued = [_queued(j) for j in waiting]
+    starts = [j["start_s"] for j in queued if j["start_s"] is not None]
     where = body.get("dashboard")
     where = where.get("url") if isinstance(where, dict) else None
     projects = rest.get("projects")
     return Facts(
         target=target, at=at, via=via, node_version=clean(rest.get("version")) or None,
         running=[_running(j) for j in running[:MAX_ROWS]], running_count=len(running),
-        waiting=len(waiting), next_start_s=min(starts) if starts else None,
+        waiting=len(waiting), queued=queued[:MAX_ROWS], next_start_s=min(starts) if starts else None,
         finished=[_finished(j) for j in parts["recent"]
                   if j.get("mine") is True and j.get("kind") in (None, JOB)][:FINISHED],
         nodes=[_node(row, row.get("busy") if isinstance(row.get("busy"), int) else None)

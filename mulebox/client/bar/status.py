@@ -94,7 +94,7 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
                    "needs_you": len(needs)} if facts else dict.fromkeys(
                        ("running", "waiting", "needs_you")),  # not known is never zero
         "needs_you": [_need(need) for need in needs],
-        "running": known.running, "next_start_s": known.next_start_s,
+        "running": known.running, "next_start_s": known.next_start_s, "waiting": known.queued,
         "mine": [{**{k: v for k, v in job.items() if k != "same"},
                   "finished_at": _whole(job["finished_at"]), "seen": not failed(job) or job["job_id"] in seen}
                  for job in known.finished],

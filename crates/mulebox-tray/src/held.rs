@@ -1,5 +1,6 @@
 //! The rows of a menu that is open, while the feed goes on. A row stays where it is and what it is, so a
-//! click does what was under the pointer; only its words follow. A row whose job ended meanwhile says
+//! click does what was under the pointer; only its words follow, those over a list too, which is known by
+//! its button or its picture. A row whose job ended meanwhile says
 //! so, greyed. What is new waits for the menu to close. As `held` in `client/tray_mac/view.js`.
 
 use crate::feed::Row;
@@ -52,12 +53,23 @@ pub fn held(drawn: &[Row], next: &[Row], running: Option<&[String]>) -> Vec<Row>
         .map(|row| {
             if !row.rows.is_empty() {
                 let now = next.iter().find(|other| {
-                    !other.rows.is_empty() && other.text == row.text && other.role == row.role
+                    !other.rows.is_empty()
+                        && other.role == row.role
+                        && (!row.role.is_empty() || other.icon == row.icon)
                 });
                 let under = now.map_or(&[][..], |now| &now.rows);
                 return Row {
-                    rows: held(&row.rows, under, running),
-                    ..row.clone()
+                    // Only the running jobs are told: one that waits is in its list or not.
+                    rows: held(
+                        &row.rows,
+                        under,
+                        if row.icon.as_deref() == Some("clock") {
+                            Some(&[])
+                        } else {
+                            running
+                        },
+                    ),
+                    ..now.unwrap_or(row).clone()
                 };
             }
             let button = |other: &&Row| other.role == row.role && other.rows.is_empty();
@@ -126,6 +138,27 @@ mod tests {
         assert_eq!(rows[1], cancel("b"));
         let none = held(&drawn, &[], Some(&[])); // nothing runs any more: the list stays
         assert!(none[1].rows.iter().all(|row| !row.enabled));
+    }
+
+    #[test]
+    fn a_job_that_waits_no_more_is_greyed_and_the_words_over_the_list_follow() {
+        let wait = |job: &str| Row {
+            gone: Some(format!("{job} gone")),
+            ..row(job, &["open", job])
+        };
+        let line = |text: &str, rows: Vec<Row>| Row {
+            icon: Some("clock".into()),
+            enabled: true,
+            rows,
+            ..row(text, &[])
+        };
+        let drawn = [line("2 waiting", vec![wait("a"), wait("b")])];
+        let next = [line("1 waiting", vec![wait("b")])];
+        let now = held(&drawn, &next, Some(&["a".to_string()])); // it started
+        assert_eq!(now[0].text, "1 waiting");
+        assert_eq!(now[0].rows[0].text, "a gone");
+        assert!(!now[0].rows[0].enabled);
+        assert_eq!(now[0].rows[1], wait("b"));
     }
 
     #[test]

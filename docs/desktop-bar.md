@@ -9,7 +9,7 @@ See what the queue does without opening the dashboard. Nothing shows until you a
 | Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
 | your own script or status line | JSON | `mulebox status --bar`, below |
 
-![The icon's panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+![The icon's panel on GNOME: running jobs, the waiting list, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
 
 On GNOME and on a Mac it opens as above; on KDE, Xfce and others as a plain menu with the same rows:
 
@@ -76,13 +76,16 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
 ([below](#the-number-beside-the-icon)); the tooltip says it either way.
 
-A click opens a short menu: what needs you on top, then the running jobs and how far each is, how many
+A click opens a short menu: what needs you on top, then the running jobs and how far each is, those that
 wait, and what you can do.
 
-- "about 5m left", with an open ring, is an estimate from how long that job usually takes. "212 of 480 tests",
-  with a filled pie, is a count the job itself reported. "40s so far", with a dashed ring, means neither is known.
+- Every running job says a time: "about 5m left" is an estimate from how long it usually takes, "40s so far" means
+  that is not known. "44%, about 2m left" has the share of its tests the job itself reported in front. The picture at
+  the end is a filled pie for such a share, an open ring for the estimate, a dashed one for neither.
   A clock is for what waits, a green check for a pass, a red cross for a failure.
 - A job is named without its project, unless two would read the same. Click it for its page.
+- "3 waiting" opens the list of the waiting jobs in their order, each with when it should start (nothing there: not
+  known). On a Mac point at the row; on GNOME click it. A click on a job opens its page.
 - Under the jobs are three small buttons: open the dashboard, cancel a job, more. In a plain menu they are rows.
 - "Cancel a job" lists the running jobs; the second click names the one it stops. You can cancel what
   `mulebox cancel` lets you cancel from this machine, no more; a GitHub run is not listed, as only GitHub
@@ -90,7 +93,7 @@ wait, and what you can do.
   of the menu, and on Linux in a notification.
 - While the menu is open its rows stay where they are, so a click never hits another job. New jobs show when
   you open it again.
-- "More" pauses or resumes a node, and hides the icon.
+- "More" pauses or resumes a node, and has "Turn the icon off", the same as `mulebox tray off`.
 - Opening the menu marks the failures it lists as seen. They stay in it for 5 more minutes.
 
 Away from home (through the relay) the dashboard and pausing are at home only, and you can cancel the jobs you sent.

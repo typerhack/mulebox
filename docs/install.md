@@ -386,7 +386,7 @@ The icon is the logo picked in the dashboard's settings, and its shape is the st
 runs or waits, solid while anything does, with a
 dot when something needs you (a failed job of this dev machine, an agent's ask, a pause), faint and
 struck through when the node does not answer. A click opens [a short menu](desktop-bar.md#the-icon-and-its-menu),
-whose rows stay in place while it is open. "More" in it takes the icon away until you log in again, or for good.
+whose rows stay in place while it is open. "More" in it turns the icon off, for good or until you log in again; `mulebox tray on` brings it back.
 
 It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is
 nothing to build or to allow. macOS may list it as `osascript` in System Settings > General >

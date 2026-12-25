@@ -25,7 +25,7 @@
 - Offer it once, in a sentence, when you set mulebox up on their dev machine.
 - Then run `mulebox tray status` and tell them what it says: on a GNOME with no tray it names the
   extension only they can turn on.
-- `mulebox tray off`, or "Hide the icon" under More in its menu, takes it away and stops it until the
+- `mulebox tray off`, or "Turn the icon off" under More in its menu, takes it away and stops it until the
   next `on`; `uninstall` removes it.
 - `mulebox tray notify on` (Linux): notifications of failed jobs, only if they want them.
 - `mulebox tray count on|off`: a small number beside the icon, how many jobs run when more than one

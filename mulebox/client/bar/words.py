@@ -115,35 +115,44 @@ def _so_far(ran: float) -> str:
     return f"{int(ran)}s so far" if ran < 60 else f"{length(ran)} so far"
 
 
-def _counted(count: dict[str, Any]) -> str:
-    """A count the job reported. Its total is the runner's own, or its last pass's: then "about"."""
-    done, total = count["done"], count["total"]
-    if count["source"] != "counter":
-        return f"{done} of about {total} tests"
-    if count.get("runner") == "pytest":  # it tells a percentage alone
-        return f"{min(100, done * 100 // total)}% of its tests"
-    return f"{done} of {total} tests"
+def _percent(count: dict[str, Any]) -> str:
+    """Of its tests, as the job reported them. Only a runner's own total can be all of them."""
+    most = 100 if count["source"] == "counter" else 99
+    return f"{max(0, min(most, count['done'] * 100 // count['total']))}%" if count["total"] > 0 else ""
 
 
 def running(job: dict[str, Any], now: float) -> str:
-    """How far a running job is: its own count, else what is left of its usual time."""
-    if job.get("count"):
-        return _counted(job["count"])
+    """How far a running job is: what is left of its usual time, and before it the percentage of its
+    tests where it reports them, so that every row says a time (the owner, 2026-12-25)."""
+    done = _percent(job["count"]) if job.get("count") else ""
     if job["started_at"] is None:
-        return "starting"
+        return done or "starting"
     ran, usual = max(0.0, now - job["started_at"]), number(job["usual_s"])
-    if not usual:
-        return _so_far(ran)
-    if ran < usual:
-        return f"{about(usual - ran)} left"
-    return f"{_so_far(ran)}, usually {about(usual)}"
+    if usual and ran < usual:
+        how = f"{about(usual - ran)} left"
+    elif usual and not done:
+        how = f"{_so_far(ran)}, usually {about(usual)}"
+    else:
+        how = _so_far(ran)
+    return ", ".join(filter(None, (done, how)))
+
+
+def _starts(start_s: float | None, said: dict[str, Any], now: float) -> str | None:
+    """`now` or `in about 5m`, from a start counted from when the facts are from."""
+    if start_s is None:
+        return None
+    left = max(0.0, start_s - max(0.0, now - (said["at"] or now)))
+    return "now" if left < 30 else f"in {about(left)}"
 
 
 def _next_start(said: dict[str, Any], now: float) -> str | None:
-    if said["next_start_s"] is None:
-        return None
-    left = max(0.0, said["next_start_s"] - max(0.0, now - (said["at"] or now)))
-    return "now" if left < 30 else f"in {about(left)}"
+    return _starts(said["next_start_s"], said, now)
+
+
+def queued_text(job: dict[str, Any], said: dict[str, Any], now: float) -> str:
+    """When a waiting job starts; empty where the node cannot tell."""
+    when = _starts(job["start_s"], said, now)
+    return f"starts {when}" if when else ""
 
 
 def waiting_text(said: dict[str, Any], now: float) -> str:

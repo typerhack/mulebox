@@ -115,6 +115,7 @@ function run(argv) {
     opened = null;
     list = null;
     plain = byKeyboard();
+    if (lookedAt(app.effectiveAppearance)) shown = "";   // the pictures in the other colours
     strip.rest();
     show();
   }

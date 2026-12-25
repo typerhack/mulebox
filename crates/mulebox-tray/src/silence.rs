@@ -63,13 +63,13 @@ pub fn said(last: Option<&Said>) -> Said {
             role: "more".into(),
             enabled: true,
             rows: vec![
+                own("eye-off", "Turn the icon off", "hide"),
                 own(
                     "eye-off",
-                    "Hide the icon until I log in again",
+                    "Turn it off until I log in again",
                     "hide-until-login",
                 ),
-                own("eye-off", "Hide the icon for good", "hide"),
-                row("Bring it back: mulebox tray show"),
+                row("Bring it back: mulebox tray on"),
             ],
             ..row("More")
         };
@@ -98,7 +98,7 @@ mod tests {
         let said = said(None);
         assert_eq!(said.state, State::Unreachable);
         let last = said.menu.last().unwrap();
-        assert_eq!(last.rows[1].tray.as_deref(), Some("hide"));
+        assert_eq!(last.rows[0].tray.as_deref(), Some("hide"));
         assert!(
             said.menu
                 .iter()

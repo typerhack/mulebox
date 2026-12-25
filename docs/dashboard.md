@@ -92,7 +92,7 @@ it needs no sign-in, and its controls are not gated.
 | Light jobs, found by mulebox itself | Where Docker images come from, in order |
 | ![Settings on Where jobs go: the nodes in the order they are tried, how long a job waits before the next may take it, and what agents may pick](images/where-jobs-go-light.png) | ![The Remote access page: dev machines away and nodes in other places as lines into the relay and home, what moves through it now, and the paired devices](images/remote-dark.png) |
 | Which node a job goes to first | Remote access, and what moves through it |
-| ![Settings on Bar icon: build-1, which serves the page, with switches for its icon and notifications; build-2 hidden and mac-1 not installed, each with the command to run there](images/bar-icon-light.png) | ![mulebox's panel in GNOME's top bar: running jobs, the list to cancel from, a failure and an upgrade, dark and light](images/bar-panel.png) |
+| ![Settings on Bar icon: build-1, which serves the page, with switches for its icon and notifications; build-2 hidden and mac-1 not installed, each with the command to run there](images/bar-icon-light.png) | ![mulebox's panel in GNOME's top bar: running jobs, the waiting list, the list to cancel from, a failure and an upgrade, dark and light](images/bar-panel.png) |
 | The bar icon of every machine | The queue from your desktop's bar |
 
 A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its

@@ -12,6 +12,8 @@ const groups = {
   'Guides': {
     features: ['Features', 'layers'],
     dashboard: ['Dashboard', 'panels-top-left'],
+    'desktop-bar': ['Desktop icon', 'monitor'],
+    'desktop-bar-linux': ['Icon on Linux', 'app-window'],
     agents: ['Coding agents', 'bot'],
     'github-runners': ['GitHub runners', 'hourglass'],
     away: ['Remote access', 'globe'],

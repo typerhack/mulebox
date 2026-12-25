@@ -264,6 +264,11 @@ One radius per level, stepped by size:
   right, unreachable faint and struck through. No fill, ring or bar shows progress there: how many jobs run
   is a number beside it, off by default (design.md, mulebox in the desktop's bar). `tools/tray_icons.py` makes them from
   logos.ts; run it when a logo changes (a test asks for it).
+- The Mac's menu under it is see-through, so its colours are its own, one set for a dark and one for a
+  light menu (`INKS` in client/tray_mac/menu.js): the light one's are the tokens, the dark one's are the tokens made
+  lighter, each at least 3:1 on the greys a wallpaper makes of the menu (a test). What is left of a ring is
+  grey, so a job just started still shows its ring. One middle colour for both faded on a dark menu (the
+  owner, 2026-12-25).
 - One logo for everyone (the owner, 2026-12-25; per browser before): picked in the Settings window's
   Logo, kept on the node, shown at once in every open browser and on the sign-in page, with no other
   logo at the first paint (the server writes it on `<html>`, `public/theme.js` reads it). Until the first pick each

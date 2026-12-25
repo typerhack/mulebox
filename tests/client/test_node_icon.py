@@ -26,7 +26,7 @@ def test_a_node_with_a_desktop_gets_it_and_its_owner_is_told_how_to_take_it_away
     said = []
     assert node_icon.bring("build-1", said.append, "9.9.9") == ["mulebox-tray"]
     assert node[0][-1].endswith("tray install")
-    assert "Hide the icon" in said[0] and "mulebox tray uninstall" in said[0]
+    assert "Turn the icon off" in said[0] and "mulebox tray uninstall" in said[0]
 
 
 @pytest.mark.parametrize("found", ["none", "refused", ""])

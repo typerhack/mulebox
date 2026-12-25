@@ -6105,11 +6105,13 @@ state, not a list of everything known. In order:
 
 1. What needs the owner: a failure ("check on main failed 3m ago, exit 1"), an ask, a pause.
 2. The running jobs, this machine's first, at most 4 and then "and N more". Each says how far it is: "check on
-   main, about 5m left" from its usual time; "test on fix-login, 212 of 480 tests" when the job reports a count,
-   "about 480" when the total is its last pass's; "lint on main, 40s so far" with neither. Then in grey "3 waiting, the next
-   starts in about 5m", and a node that is offline while something waits. With nothing running or
+   main, about 5m left" from its usual time; "test on fix-login, 44%, about 2m left" when the job also reports how many
+   of its tests are done (never 100% when the total is its last pass's); "lint on main, 40s so far" with no usual time. So
+   every row says a time (the owner, 2026-12-25: some said a percentage and others minutes). Then "3 waiting, the next
+   starts in about 5m", whose own rows are the waiting jobs in the line's order, at most 8, each with when it starts (the
+   owner's ask, the same day), and a node that is offline while something waits. With nothing running or
    waiting, that, and this machine's last result.
-3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, hide the icon).
+3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, turn the icon off).
 
 A job is named without its project; the project is added only where two rows would read the same. A job's
 row opens its page. Unreachable, the last facts stay under "As it was at 14:02, 9m ago:", all grey and with
@@ -6125,7 +6127,7 @@ same contrast on both, over 3 to 1: the dashboard's teal for rings and pies, gre
 
 **An open menu holds still.** A job may end between aiming and clicking, and then no other job may be under
 the pointer. So while a menu is open its rows keep their place and what they do; only words follow. A Cancel
-row whose job ended turns grey, "check on main ended" (the row's `gone`), and what is new waits until the menu
+row whose job ended turns grey, "check on main ended" (the row's `gone`), as does a waiting job that left the list, and what is new waits until the menu
 closes (view.js and held.rs, `held`). On macOS an item, and on Linux a dbusmenu number, is one row's for good; a click on a
 row that is gone or greyed runs nothing and the menu says so. When the rows themselves change, on Linux all get new
 numbers: GNOME's extension moves rows it knows at once and adds new ones later, which drew kept rows out of order. A click
@@ -6147,8 +6149,8 @@ command fails and the tray says the click did not work. macOS has
 only the menu's row, as below.
 
 **Show and hide.** `mulebox tray install` puts the icon in the bar and starts it at login (a
-LaunchAgent, a systemd user service). "Hide the icon" in the menu, until the next login or for
-good; `mulebox tray hide|show|status` from a terminal, `show` being the way back and printed by
+LaunchAgent, a systemd user service). "Turn the icon off" in the menu, for good or until the next
+login; `mulebox tray hide|show|status` from a terminal, `show` being the way back and printed by
 `hide`. Hiding changes nothing on the node. `mulebox tray on` and `off` (the owner, 2026-12-25: no icon
 of an app not in use, and no install each time) are the two words for all of it: `on` installs or shows, `off` hides for
 good and is no error where there is none.
@@ -6190,6 +6192,8 @@ changes). Schema 1:
      "running": [{"job_id": "j-7f3a", "project": "example-app", "job": "check",
                   "branch": "main", "node": "build-1", "started_at": 1798120680,
                   "usual_s": 540, "mine": true}],
+     "waiting": [{"job_id": "j-7f3c", "project": "example-app", "job": "test", "branch": "fix-login",
+                  "node": null, "upgrade": false, "start_s": 300, "mine": true}],
      "next_start_s": 300,
      "mine": [{"job_id": "j-7e11", "project": "example-app", "job": "lint",
                "outcome": "passed", "finished_at": 1798120200, "seen": true}],
@@ -6207,7 +6211,8 @@ Where each fact comes from today, and what the coordinator cannot yet answer:
 
 - Jobs, counts and `dashboard`: one `queue` request (`queue_ok`: every running and waiting job and
   the last 20 finished, with `project`, `job`, `branch`, `client`, `worker`, the times, `outcome`,
-  `paused`, `estimate` for a waiting job). `next_start_s` is the least `estimate` of the waiting.
+  `paused`, `estimate` for a waiting job). `next_start_s` is the least `estimate` of the waiting,
+  and `start_s` in `waiting` (at most 50) each job's own, both counted from `at`, null when not known.
 - Nodes: one `machines` request (`online`, `slots`, `draining` with its note, `health`); `busy`
   is counted from the queue's rows by `worker`.
 - `mine` and a failure's `needs_you`: `client` is the name the dev machine gave when it sent the

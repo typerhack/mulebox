@@ -11,9 +11,10 @@ from mulebox.client.bar.ask import facts_of
 from mulebox.client.bar.status import Tries
 
 from .bar_cases import (AWAY, BUSY, CHECK, FRESH, IDLE, LOST, MIN, MINE, NEEDS, NOW, PAUSE, TEST,
-                        facts, finished, node, running)
+                        WAITING, facts, finished, node, running)
 
 SEEN = {"j-2"}
+COUNT = TEST["count"]
 SEP = "---"
 BOARD = "Open the dashboard"
 OPEN = ["dashboard", "open", "--direct"]
@@ -41,14 +42,29 @@ def under(found, name):
 
 def test_busy():
     assert shown(BUSY) == [
-        "check on main, about 5m left", "test on fix-login, 212 of 480 tests",
-        "3 waiting, the next starts in about 5m", SEP, BOARD, "Cancel a job >", "More >"]
+        "check on main, about 5m left", "test on fix-login, 44%, about 2m left",
+        "3 waiting, the next starts in about 5m >", SEP, BOARD, "Cancel a job >", "More >"]
     found = rows(BUSY)
     assert found[0]["run"] == ["dashboard", "open", "--job", "j-7"]
     assert under(found, "Cancel a job") == ["Cancel check on main", "Cancel test on fix-login"]
     assert under(found, "More") == [
-        "Pause build-1", "Pause mac-1", "Hide the icon until I log in again",
-        "Hide the icon for good", "Bring it back: mulebox tray on"]
+        "Pause build-1", "Pause mac-1", "Turn the icon off",
+        "Turn it off until I log in again", "Bring it back: mulebox tray on"]
+
+
+def test_the_waiting_jobs_are_a_list_with_when_each_starts():
+    line = next(r for r in rows(BUSY) if r["text"].startswith("3 waiting"))["rows"]
+    assert [r["text"] for r in line] == ["check on fix-a, starts in about 5m", "test on fix-b, starts in about 12m",
+                                         "lint on fix-c"]
+    assert [(r["name"], r["detail"], r["said"]) for r in line][0] == ("check", "fix-a", "in about 5m")
+    assert line[0]["run"] == ["dashboard", "open", "--job", "w-1"]
+    many = facts(waiting=60, queued=WAITING * 10)
+    line = next(r for r in rows(many) if r["text"].startswith("60 waiting"))["rows"]
+    assert len(line) == 9 and line[-1]["text"] == "and 52 more"
+    away = rows(facts(via="relay"))  # its pages are at home
+    assert not any(r["run"] or r["enabled"] for r in next(r for r in away if r["rows"] and not r.get("role"))["rows"])
+    none = next(r for r in rows(facts(waiting=12, queued=[])) if r["text"].startswith("12 waiting"))
+    assert not none["rows"] and not none["enabled"]  # facts kept by an earlier version
 
 
 def test_idle_says_the_last_result_and_offers_nothing_to_cancel():
@@ -61,7 +77,7 @@ def test_needs_you_is_on_top():
     assert found[:6] == [
         "check on main failed 3m ago, exit 1",
         "An agent in example-app asks for more space on build-1, 30GB",
-        "mac-1 paused by alice 20m ago: macOS update", SEP, "test on fix-login, 212 of 480 tests", SEP]
+        "mac-1 paused by alice 20m ago: macOS update", SEP, "test on fix-login, 44%, about 2m left", SEP]
     assert under(rows(NEEDS), "More")[:2] == ["Resume mac-1", "Pause build-1"]
 
 
@@ -72,7 +88,7 @@ def test_with_no_answer_the_old_facts_are_grey_and_say_no_progress():
         "build-1 does not answer", "As it was at 14:02, 9m ago:", "check on main",
         "test on fix-login", "3 waiting", SEP, "Try again", "More >"]
     assert not any(r["enabled"] or r["run"] for r in found[:6])
-    assert under(found, "More")[0].startswith("Hide")
+    assert under(found, "More")[0].startswith("Turn")
 
 
 def test_away_nothing_opens_and_only_its_own_jobs_may_be_cancelled():
@@ -82,7 +98,7 @@ def test_away_nothing_opens_and_only_its_own_jobs_may_be_cancelled():
     assert under(found, "Cancel a job") == ["Cancel check on main"]
     assert under(found, "More")[0] == "Pause or resume: only at home"
     assert all(r["run"] is None for r in found)
-    assert shown(AWAY)[1] == "1 waiting, starts in about 6m"
+    assert shown(AWAY)[1] == "1 waiting, starts in about 6m >"
 
 
 def test_only_what_the_node_would_take_can_be_cancelled():
@@ -110,8 +126,10 @@ def test_facts_kept_by_an_earlier_version_are_drawn():
     ({"usual_s": None, "started_at": NOW - 40}, "40s so far"),
     ({"started_at": None}, "starting"),
     ({"count": {"source": "tests", "runner": "cargo", "done": 212, "total": 480}},
-     "212 of about 480 tests"),
-    ({"count": {"source": "counter", "runner": "pytest", "done": 45, "total": 100}}, "45% of its tests"),
+     "44%, about 5m left"),
+    ({"count": {"source": "counter", "runner": "pytest", "done": 45, "total": 100}}, "45%, about 5m left"),
+    ({"count": {"source": "tests", "runner": "cargo", "done": 480, "total": 480}}, "99%, about 5m left"),
+    ({"count": COUNT, "usual_s": None}, "44%, 4m so far"), ({"count": COUNT, "started_at": NOW - 11 * MIN}, "44%, 11m so far"),
 ])
 def test_how_far_a_job_is(changed, how):
     assert words.running({**CHECK, **changed}, NOW) == how
@@ -169,7 +187,7 @@ def test_the_picture_of_a_result(outcome, picture):
 def test_a_project_is_named_only_where_two_jobs_would_read_the_same():
     api = running("j-5", "example-api", "check", 1, None)
     assert shown(facts(running=[CHECK, TEST, api]))[:3] == [
-        "check on main, example-app, about 5m left", "test on fix-login, 212 of 480 tests",
+        "check on main, example-app, about 5m left", "test on fix-login, 44%, about 2m left",
         "check on main, example-api, 1m so far"]
     again = running("j-6", "example-app", "check", 1, None)
     assert shown(facts(running=[CHECK, again]))[:2] == [
@@ -235,7 +253,7 @@ def test_no_facts_at_all_is_unreachable_with_nothing_known():
 def test_the_schema_has_every_key_the_note_names():
     said = said_of(BUSY)
     assert {"schema", "mulebox", "node_version", "state", "at", "tried_at", "old", "route",
-            "counts", "needs_you", "running", "next_start_s", "mine", "nodes", "dashboard",
+            "counts", "needs_you", "running", "waiting", "next_start_s", "mine", "nodes", "dashboard",
             "lacks"} <= set(said)
     assert said["schema"] == 1 and set(said["route"]) >= {"via", "away_until", "scope"}
     assert set(said["running"][0]) == {"job_id", "project", "job", "branch", "node", "started_at",
