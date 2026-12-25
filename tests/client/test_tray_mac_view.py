@@ -5,11 +5,12 @@ import json
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from mulebox.client import tray_macos
-from mulebox.client.bar import menu
+from mulebox.client.bar import pictures
 
 OSASCRIPT = sys.platform == "darwin"
 NOW = 1798120920
@@ -155,7 +156,11 @@ def test_hiding_that_did_not_work_is_said(until, removed, written, calls, said):
 
 
 def test_every_picture_a_row_may_have_is_there():
-    assert set(menu.ICONS.values()) == set(javascript(["icons.js"], "Object.keys(LUCIDE)"))
+    root = Path(__file__).resolve().parents[2]
+    assert set(pictures.ALL) == set(javascript(["icons.js"], "Object.keys(PICTURES)"))
+    assert set(pictures.ALL) == {file.stem for file in (root / "assets/tray/rows").glob("*.svg")}
+    linux = (root / "crates/mulebox-tray/src/icons.rs").read_text(encoding="utf-8")
+    assert all(f'    "{name}",\n' in linux for name in pictures.ALL)
 
 
 def cancels(*ids):

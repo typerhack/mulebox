@@ -1,6 +1,6 @@
 """Draws the desktop's bar (docs/design.md, mulebox in the desktop's bar): the four states of each
 logo, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
-beside the Linux menu's rows. Run by hand when a drawing changes:
+at the end of a menu's rows, for both. Run by hand when a drawing changes:
 
     uv run --with fonttools --with skia-pathops tools/tray_icons.py \
         --lucide web/node_modules/lucide-react
@@ -24,19 +24,31 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "tray"
 MAC = ROOT / "mulebox" / "client" / "tray_mac" / "logos.js"
+MAC_ROWS = MAC.with_name("icons.js")
 LOGOS = ROOT / "web" / "src" / "lib" / "logos.ts"
 GREY = "#8a8a8a"
+TRACK = 0.35  # what is left of a ring
 FAINT = 0.5  # at 16 px still 3:1 against a light bar; 0.4 is not
 
 SLASH = "M4 3 L29 30"
 DOT = (26, 6.5, 5.5)
-ROWS = ("bot", "circle-x", "pause")  # what needs the owner; no other row has a picture
+LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-x", "clock", "pause")
+PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
+
+
+ROWS_JS = '''/* The pictures of the menu's rows, on a 24 unit grid: made by tools/tray_icons.py, the same drawings
+   as assets/tray/rows. Not edited by hand. Those not a ring or a pie are Lucide's, ISC licensed,
+   Copyright (c) Lucide Icons and Contributors (lucide.dev). */
+"use strict";
+
+'''
 
 
 def path_of(d: str):
@@ -137,6 +149,27 @@ def lucide(package: Path, name: str):
     return stroked(path, 2)
 
 
+def sector(part: int, r: float):
+    """`part` eighths of a disc round the middle of the 24 unit grid, clockwise from the top."""
+    if part == PARTS:
+        return circle(12, 12, r)
+    turn = 2 * math.pi * part / PARTS
+    x, y = 12 + r * math.sin(turn), 12 - r * math.cos(turn)
+    return path_of(f"M12 12 L12 {12 - r} A{r} {r} 0 {int(part > PARTS / 2)} 1 {x:.4f} {y:.4f} Z")
+
+
+def meters() -> dict:
+    """{name: [(opacity, shape)]}: an open ring for an estimate, never whole, and a pie for a count."""
+    band, rim = joined(circle(12, 12, 10.5), cut=circle(12, 12, 7.5)), joined(circle(12, 12, 10.5), cut=circle(12, 12, 8.5))
+    out = {"ring-0": [(TRACK, band)], "pie-0": [(1, rim)]}
+    for part in range(1, PARTS):
+        off = sector(part, 12)
+        out[f"ring-{part}"] = [(TRACK, joined(band, cut=off)), (1, joined(band, cut=joined(circle(12, 12, 12), cut=off)))]
+    for part in range(1, PARTS + 1):
+        out[f"pie-{part}"] = [(1, joined(rim, sector(part, 6.5)))]
+    return out
+
+
 def number(value: float) -> str:
     return f"{round(value, 2) + 0:.2f}".rstrip("0").rstrip(".")
 
@@ -197,10 +230,16 @@ def main() -> None:
             (OUT / f"mulebox-{key}-{state}-symbolic.svg").write_text(
                 svg(layers, 32, f"mulebox's logo {key}, {hashes[key]} of web/src/lib/logos.ts."))
     MAC.write_text(javascript(drawn, hashes))
-    for name in ROWS:
-        (OUT / "rows" / f"{name}.svg").write_text(svg([(1, d_of(flat(lucide(args.lucide, name))))], 24,
-                                                      f"Lucide's {name}, ISC licence, lucide.dev."))
-    print(f"{4 * len(drawn)} drawings of {len(drawn)} logos and {len(ROWS)} row icons in {OUT}")
+    rows = {name: ([(1, lucide(args.lucide, name))], f"Lucide's {name}, ISC licence, lucide.dev.")
+            for name in LUCIDE}
+    rows |= {name: (layers, "mulebox's own.") for name, layers in meters().items()}
+    lines = []
+    for name, (layers, note) in rows.items():
+        paths = [(opacity, d_of(flat(path))) for opacity, path in layers]
+        (OUT / "rows" / f"{name}.svg").write_text(svg(paths, 24, note))
+        lines.append(f"  {json.dumps(name)}: {json.dumps(paths)},\n")
+    MAC_ROWS.write_text(ROWS_JS + f"const PICTURES = {{\n{''.join(lines)}}};\n")
+    print(f"{4 * len(drawn)} drawings of {len(drawn)} logos and {len(rows)} row pictures in {OUT}")
 
 
 if __name__ == "__main__":

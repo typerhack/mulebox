@@ -276,9 +276,11 @@ async fn an_open_menu_keeps_each_row_its_jobs_and_a_gone_one_does_nothing() {
     let now: Vec<Layout> = rows.iter().map(child).collect();
     assert_eq!(text(&now[0].1, "label").unwrap(), "a ended");
     assert_eq!(now[0].1["enabled"], false.into());
-    assert_eq!((now.len(), now[1].0), (2, drawn[1]));
-    let clicked: zbus::Result<()> = desk.call("Event", &event(drawn[0], "clicked")).await;
-    assert!(clicked.is_err());
+    assert_eq!([now[0].0, now[1].0], drawn[..]);
+    let () = desk
+        .call("Event", &event(drawn[0], "clicked"))
+        .await
+        .unwrap();
     assert_eq!(desk.asked.recv().await, Some(Asked::Stale));
     let () = desk
         .call("Event", &event(drawn[1], "clicked"))

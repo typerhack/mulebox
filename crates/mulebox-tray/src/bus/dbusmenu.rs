@@ -54,6 +54,17 @@ fn label(row: &Row) -> Variant<'static> {
     Variant::from(row.text.replace('_', "__"))
 }
 
+/// A row's picture; None for no picture, or one this program does not know.
+fn picture(row: &Row) -> Option<Variant<'static>> {
+    let png = icons::row(row.icon.as_deref()?)?;
+    Some(Variant::from(png.to_vec()))
+}
+
+/// A row of a kind or with a picture this program does not know can only be read.
+fn enabled(row: &Row) -> bool {
+    row.enabled && row.kind == "row" && (row.icon.is_none() || picture(row).is_some())
+}
+
 /// A row as dbusmenu's properties. What is as dbusmenu takes it to be is left out. A kind or an
 /// icon this program does not know is a plain greyed row.
 fn properties(item: &Item) -> Properties {
@@ -64,11 +75,10 @@ fn properties(item: &Item) -> Properties {
         return out;
     }
     out.insert("label".into(), label(row));
-    let icon = row.icon.as_deref().map(icons::row);
-    if let Some(Some(png)) = icon {
-        out.insert("icon-data".into(), Variant::from(png.to_vec()));
+    if let Some(png) = picture(row) {
+        out.insert("icon-data".into(), png);
     }
-    if !row.enabled || row.kind != "row" || icon == Some(None) {
+    if !enabled(row) {
         out.insert("enabled".into(), false.into());
     }
     if !item.children.is_empty() {
@@ -109,12 +119,19 @@ fn as_variant((id, properties, children): Layout) -> Variant<'static> {
     Variant::from(fields.expect("three fields"))
 }
 
-/// The new words of the rows `ids`, for `ItemsPropertiesUpdated`.
+/// The new words and pictures of the rows `ids`, for `ItemsPropertiesUpdated`.
 #[must_use]
 pub fn labels(menu: &Menu, ids: &[i32]) -> Vec<(i32, Properties)> {
     ids.iter()
         .filter_map(|id| Some((*id, &menu.item(*id)?.row)))
-        .map(|(id, row)| (id, Properties::from([("label".into(), label(row))])))
+        .map(|(id, row)| {
+            let picture = picture(row).map(|png| ("icon-data".into(), png));
+            let words = [
+                ("label".into(), label(row)),
+                ("enabled".into(), enabled(row).into()),
+            ];
+            (id, picture.into_iter().chain(words).collect())
+        })
         .collect()
 }
 

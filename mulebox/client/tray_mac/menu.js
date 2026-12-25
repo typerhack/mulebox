@@ -1,8 +1,11 @@
-/* The rows drawn as a native menu, and the pictures as template images, which macOS colours for a
+/* The rows drawn as a native menu, and the pictures as template images (but those of COLOURS), which macOS colours for a
    light or a dark bar, a greyed row and the row under the pointer. A menu that is open is changed
    in place, row by row, and no row in it moves or becomes another (view.js, held). */
 "use strict";
 
+// The pictures that say how a job does, as readable on a light menu as on a dark one; as in
+// crates/mulebox-tray/src/icons.rs. The others are template images.
+const COLOURS = { ring: "#129a8f", pie: "#129a8f", "circle-check": "#2f9a5b", "circle-x": "#de524b" };
 const ICON_PT = 18, ROW_ICON_PT = 16, WIDEST = 96;
 
 function svg(body, grid, attrs = "") {
@@ -11,18 +14,18 @@ function svg(body, grid, attrs = "") {
 }
 
 // A logo's state at `scale` pixels a point: its parts, each as opaque as it says.
-function bitmap(parts, scale) {
-  const px = ICON_PT * scale;
+function bitmap(parts, scale, points, grid, colour = "black") {
+  const px = points * scale;
   const rep = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
     null, px, px, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0);
   $.NSGraphicsContext.saveGraphicsState;
   $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(rep));
   for (const [opacity, path] of parts) {
-    svg(`<path fill-rule='evenodd' d='${path}'/>`, 32).drawInRectFromRectOperationFraction(
+    svg(`<path fill='${colour}' fill-rule='evenodd' d='${path}'/>`, grid).drawInRectFromRectOperationFraction(
       $.NSMakeRect(0, 0, px, px), $.NSZeroRect, $.NSCompositingOperationSourceOver, opacity);
   }
   $.NSGraphicsContext.restoreGraphicsState;
-  rep.setSize($.NSMakeSize(ICON_PT, ICON_PT));
+  rep.setSize($.NSMakeSize(points, points));
   return rep;
 }
 
@@ -31,7 +34,7 @@ function logoImage(logo, state) {
   const key = `${logo} ${state}`;
   if (!drawn[key]) {
     const image = $.NSImage.alloc.initWithSize($.NSMakeSize(ICON_PT, ICON_PT));
-    for (const scale of [1, 2, 3]) image.addRepresentation(bitmap(LOGOS[logo][state], scale));
+    for (const scale of [1, 2, 3]) image.addRepresentation(bitmap(LOGOS[logo][state], scale, ICON_PT, 32));
     image.setTemplate(true);
     drawn[key] = image;
   }
@@ -39,12 +42,13 @@ function logoImage(logo, state) {
 }
 
 function rowImage(name) {
-  if (!Object.prototype.hasOwnProperty.call(LUCIDE, name)) return $();
+  if (!Object.prototype.hasOwnProperty.call(PICTURES, name)) return $();
   const key = `row ${name}`;
   if (!drawn[key]) {
-    const image = svg(LUCIDE[name], 24, "fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'");
-    image.setSize($.NSMakeSize(ROW_ICON_PT, ROW_ICON_PT));
-    image.setTemplate(true);
+    const colour = COLOURS[name] || COLOURS[name.split("-")[0]];
+    const image = $.NSImage.alloc.initWithSize($.NSMakeSize(ROW_ICON_PT, ROW_ICON_PT));
+    for (const scale of [1, 2, 3]) image.addRepresentation(bitmap(PICTURES[name], scale, ROW_ICON_PT, 24, colour));
+    image.setTemplate(!colour);
     drawn[key] = image;
   }
   return drawn[key];

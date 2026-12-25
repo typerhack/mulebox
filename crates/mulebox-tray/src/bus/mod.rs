@@ -68,15 +68,9 @@ impl Served {
                 let labels = dbusmenu::labels(&self.shared.now().menu, ids);
                 DbusMenu::items_properties_updated(to, labels, Vec::new()).await?;
             }
-            Change::Layout(ids) => {
-                let (revision, labels) = {
-                    let menu = &self.shared.now().menu;
-                    (menu.revision, dbusmenu::labels(menu, ids))
-                };
+            Change::Layout => {
+                let revision = self.shared.now().menu.revision;
                 DbusMenu::layout_updated(to, revision, ROOT).await?;
-                if !labels.is_empty() {
-                    DbusMenu::items_properties_updated(to, labels, Vec::new()).await?;
-                }
             }
         }
         Ok(())

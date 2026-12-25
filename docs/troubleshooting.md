@@ -955,3 +955,12 @@ sends nothing; posting needs the user's approval of the final file.
 **Confirm** Open docs search with `/`, type a word and press Escape once.
 **Fix** Readers can click the close button on older pages. Site maintainers can rebuild
 and publish the updated site, which closes the dialog on the first Escape.
+
+## The desktop icon's menu lists its rows in the wrong order on GNOME
+
+**Why** Before 1.194.0 the icon's program kept a row's number when jobs started or ended. GNOME's
+AppIndicator extension moves the rows it knows at once and adds new ones a moment later, so they ended
+up out of order, such as "Nothing is running" under a finished job.
+**Confirm** `~/.mulebox/bin/mulebox-tray --version` says a version before 1.194.0, and the order is right again
+after `systemctl --user restart mulebox-tray.service`.
+**Fix** Upgrade mulebox on that machine; for a node, `mulebox setup <host> --when-idle` from the dev machine.

@@ -73,8 +73,9 @@ How many jobs run can be a small number beside it ("2", "3", "9+"), when more th
 A click opens a short menu: what needs you on top, then the running jobs and how far each is, how many
 wait, and what you can do.
 
-- "about 5m left" is an estimate from how long that job usually takes. "212 of 480 tests" is a count the
-  job itself reported. "40s so far" means neither is known.
+- "about 5m left", with an open ring, is an estimate from how long that job usually takes. "212 of 480 tests",
+  with a filled pie, is a count the job itself reported. "40s so far", with a dashed ring, means neither is known.
+  A clock is for what waits, a green check for a pass, a red cross for a failure.
 - A job is named without its project, unless two would read the same. Click it for its page.
 - "Cancel a job" lists the running jobs; the second click names the one it stops. You can cancel what
   `mulebox cancel` lets you cancel from this machine, no more; a GitHub run is not listed, as only GitHub

@@ -937,8 +937,9 @@ through the relay).
 - [~] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
       text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
       native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and
-      light. No ring or fill for progress, in the icon or a row, as it cannot say several jobs; a small number of the
-      running jobs beside the icon in its place, off by default. Built 2026-12-25 (1.193.0), with tests; Astra's
+      light. No fill for progress in the icon, as it cannot say several jobs; a small number of the
+      running jobs beside the icon in its place, off by default. The rows' small pictures, first turned down too, asked
+      for again the same day (the plain menu read as text alone) and built as drawn for Linux and the Mac (1.194.0). Built 2026-12-25 (1.193.0), with tests; Astra's
       five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
       owner saw as slow is not explained. Done when: the owner uses it on the node and on the Mac, with jobs running.
 

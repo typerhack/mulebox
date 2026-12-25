@@ -4,7 +4,7 @@
 //! A logo goes to the desktop by name, `mulebox-<logo>-<state>-symbolic`, from a folder this program
 //! writes, so the desktop gives it its own colour. A desktop that finds no file by that name takes
 //! the pixels sent beside it, in a grey readable on a light and on a dark panel. A row's picture is
-//! pixels alone, which no desktop colours, so it has the same grey on a light and a dark menu.
+//! pixels alone, which no desktop colours, so it has one colour for a light and a dark menu.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -15,6 +15,11 @@ use crate::{png, raster};
 
 /// `GREY` of `tools/tray_icons.py`.
 pub const GREY: [u8; 3] = [0x8a, 0x8a, 0x8a];
+/// The pictures of a row that say how a job does, as readable on a light menu as on a dark one; as
+/// `COLOURS` in `client/tray_mac/menu.js`.
+const TEAL: [u8; 3] = [0x12, 0x9a, 0x8f];
+const GREEN: [u8; 3] = [0x2f, 0x9a, 0x5b];
+const RED: [u8; 3] = [0xde, 0x52, 0x4b];
 const SIZES: [u8; 5] = [16, 22, 24, 32, 48];
 const ROW_SIZE: u8 = 32;
 
@@ -24,7 +29,32 @@ macro_rules! rows {
     };
 }
 
-static ROWS: &[(&str, &str)] = &rows!["bot", "circle-x", "pause"];
+static ROWS: &[(&str, &str)] = &rows![
+    "bot",
+    "circle-check",
+    "circle-dashed",
+    "circle-slash",
+    "circle-x",
+    "clock",
+    "pause",
+    "ring-0",
+    "ring-1",
+    "ring-2",
+    "ring-3",
+    "ring-4",
+    "ring-5",
+    "ring-6",
+    "ring-7",
+    "pie-0",
+    "pie-1",
+    "pie-2",
+    "pie-3",
+    "pie-4",
+    "pie-5",
+    "pie-6",
+    "pie-7",
+    "pie-8",
+];
 
 /// One drawing: its name, as the desktop looks it up, and its file.
 type Drawing = (&'static str, &'static str);
@@ -78,7 +108,16 @@ pub fn pixmaps(logo: Logo, state: State) -> Vec<Pixmap> {
         .collect()
 }
 
-/// A row's icon as a PNG, by its Lucide name; None for one this program does not have.
+fn colour_of(picture: &str) -> [u8; 3] {
+    match picture.split('-').next() {
+        Some("ring" | "pie") => TEAL,
+        _ if picture == "circle-check" => GREEN,
+        _ if picture == "circle-x" => RED,
+        _ => GREY,
+    }
+}
+
+/// A row's picture as a PNG, by its name; None for one this program does not have.
 #[must_use]
 pub fn row(name: &str) -> Option<&'static [u8]> {
     static DRAWN: OnceLock<BTreeMap<&str, Vec<u8>>> = OnceLock::new();
@@ -87,7 +126,8 @@ pub fn row(name: &str) -> Option<&'static [u8]> {
             ROWS.iter()
                 .filter_map(|(name, svg)| {
                     let alpha = raster::coverage(svg, ROW_SIZE)?;
-                    Some((*name, png::of(ROW_SIZE, GREY, &alpha)))
+                    let colour = colour_of(name);
+                    Some((*name, png::of(ROW_SIZE, colour, &alpha)))
                 })
                 .collect()
         })

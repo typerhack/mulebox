@@ -6023,7 +6023,7 @@ Picked 2026-12-24 (the owner): Fable's, icon B (the head itself is the state), m
 native menu) and Waybar A (marks and counts), with the smaller points as drawn: "pause" pauses a
 node, unreachable wins over a waiting failure, opening the menu marks its failures seen, and the
 filled head means anyone's jobs. The icon and the menu were drawn again on 2026-12-25 after the owner
-used them (option B of design-system/m31/tray-2.html, without its meters): below.
+used them (option B of design-system/m31/tray-2.html): below.
 
 **States, and which wins.** The icon shows one; the menu says the rest. First that holds:
 
@@ -6055,10 +6055,17 @@ number: there the logo's own state is what matters. The desktop draws it as text
 that know it, the status item's title on macOS. Plasma draws no such label; there it is in the tooltip
 and the menu. It is never squeezed into the 16 px logo.
 
-**No meters** (the owner, 2026-12-25, Astra agreeing). An icon that fills up, a ring round it, and a small ring,
-pie or bar at each running job were drawn and turned down. One fill cannot say how several jobs do, and a node with four
-slots would show four rings; most of them would be guesses from the usual time that look measured. How far a job is
-stays in words, where an estimate says "about".
+**No progress in the icon** (the owner, 2026-12-25). An icon that fills up and a ring round it were drawn and
+turned down, as one fill cannot say how several jobs do.
+
+**A small picture at a row's end** says how that row's job does (client/bar/pictures.py), beside words that say the
+same. The owner first turned these down and, after seeing the plain menu on the node the same day, asked for option B
+as drawn, the same on every desktop. An open ring is an estimate from the usual time, in eighths, and never closes; a
+filled pie is a count the job reported, full only from a runner's own total; a dashed ring is neither. A clock is
+for what waits, a check, a cross or a slash (cancelled, lost) for a result. A node that does not answer has none:
+a picture would claim to know.
+`tools/tray_icons.py` draws them for Linux (assets/tray/rows) and macOS (client/tray_mac/icons.js), and a test holds the
+lists together. While a menu is open a picture changes in place, like the words.
 
 **How fresh.** At home a node that announces `queue-watch` streams: the CLI holds one connection, and a
 change arrives within a second or two (coordinator/queue_watch.py). Against an older node, and always
@@ -6073,8 +6080,7 @@ again. Two bars on one dev machine share what they hear, and neither asks sooner
 separators, submenus; no second column, bars or buttons. It is short, as it is opened for one look: today's
 state, not a list of everything known. In order:
 
-1. What needs the owner, with a small picture: a failure ("check on main failed 3m ago, exit 1"), an ask,
-   a pause. No other row has a picture.
+1. What needs the owner: a failure ("check on main failed 3m ago, exit 1"), an ask, a pause.
 2. The running jobs, this machine's first, at most 4 and then "and N more". Each says how far it is: "check on
    main, about 5m left" from its usual time; "test on fix-login, 212 of 480 tests" when the job reports a count,
    "about 480" when the total is its last pass's; "lint on main, 40s so far" with neither. Then in grey "3 waiting, the next
@@ -6091,14 +6097,16 @@ There is no row for the state, as the rows say it (`title` has it in words for t
 reader; old counts with "as it was at 14:02"), none for the nodes, the route or "Updated", and no "Refresh": a menu that opens asks a node that
 does not stream by itself. GNOME's extension asks for every row with its picture at the click, so fewer
 rows and pictures of four bits a pixel also open sooner. A row's picture is pixels no desktop colours,
-and which of light and dark a menu is cannot be asked reliably: its one grey (`#8a8a8a`) has about the same
-contrast on both, 3.4 to 1.
+and which of light and dark a menu is cannot be asked reliably: so each has one colour with about the
+same contrast on both, over 3 to 1: the dashboard's teal for rings and pies, green for passed, red for failed, grey for the rest.
 
 **An open menu holds still.** A job may end between aiming and clicking, and then no other job may be under
 the pointer. So while a menu is open its rows keep their place and what they do; only words follow. A Cancel
 row whose job ended turns grey, "check on main ended" (the row's `gone`), and what is new waits until the menu
 closes (view.js and held.rs, `held`). On macOS an item, and on Linux a dbusmenu number, is one row's for good; a click on a
-number that is gone runs nothing and the menu says so. A Linux desktop that never says the menu closed is
+row that is gone or greyed runs nothing and the menu says so. When the rows themselves change, on Linux all get new
+numbers: GNOME's extension moves rows it knows at once and adds new ones later, which drew kept rows out of order. A click
+on its way at that moment still does what its row said. A Linux desktop that never says the menu closed is
 taken to have closed it after 2 minutes. Two running jobs of one project, name and branch are told apart by their node, else
 when they started, else the end of their id.
 
@@ -6217,7 +6225,7 @@ error, and neither turns the icon to unreachable.
 ready to draw, so the Linux tray, the macOS item and any other reader show the same words and hold
 no logic of their own. A row is `{"kind": "head" | "row" | "separator", "icon": null, "text":
 "check on main, about 5m left", "enabled": true, "run": ["dashboard", "open",
-"--job", "j-7f3a"], "rows": []}`: `icon` is one of three Lucide names (`circle-x`, `bot`, `pause`) or null; `run` is what a click runs, the
+"--job", "j-7f3a"], "rows": []}`: `icon` is a name of client/bar/pictures.py (`ring-0` to `ring-7`, `pie-0` to `pie-8`, `clock`, `circle-x` and so on) or null; `run` is what a click runs, the
 arguments for the same `mulebox`, or null for a fact; `rows` is a submenu; `gone`, on a Cancel row, its words once the job ended. A tray draws a `kind`
 it does not know as a plain greyed row, and an `icon` it does not know as none. Two actions are the tray's own and come as
 `{"run": null, "tray": "refresh" | "hide" | "hide-until-login"}`. Text that ages ("3m ago") is

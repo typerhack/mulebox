@@ -1,7 +1,6 @@
 """The object as a menu's rows, for `--menu` (design.md, mulebox in the desktop's bar; option B of
-design-system/m31/tray-2.html): short, how far each running job is in words (no meters: the owner, 2026-12-25), and no list of
-anything that is not running or needs nobody. A row has a picture only where something needs the
-owner. One place decides the rows, so every tray shows the same. A row's `run`
+design-system/m31/tray-2.html): short, how far each running job is in words and as a small picture (pictures.py), and no list of
+anything that is not running or needs nobody. One place decides the rows, so every tray shows the same. A row's `run`
 is the words of a mulebox command that exists; a name that cannot be such a word runs nothing.
 """
 
@@ -9,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mulebox.client.bar import words
+from mulebox.client.bar import pictures, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
 
@@ -18,7 +17,6 @@ OPEN = ["dashboard", "open", "--direct"]
 ASK = ["status", "--bar"]  # asks the node, and a feed that runs beside it shows the answer
 WHY = ["--reason", "paused from the desktop's bar"]
 SEPARATOR = {"kind": "separator", "icon": None, "text": "", "enabled": False, "run": None, "rows": []}
-ICONS = {"failed": "circle-x", "ask": "bot", "paused": "pause"}
 Row = dict[str, Any]
 
 
@@ -66,23 +64,23 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
                               "trying again"))
     needs = on_top(said, read)
     if needs:
-        rows = [row(ICONS[need["kind"]], text, _page(need.get("job_id"), home)
+        rows = [row(pictures.NEEDS[need["kind"]], text, _page(need.get("job_id"), home)
                     if need["kind"] == "failed" else OPEN if home else None)
                 for need, text in zip(needs, words.need_texts(needs, now))]
         out += [*_capped(rows, len(needs), NEEDS, home), SEPARATOR]
     if counts["running"]:
-        rows = [row(None, f"{name}, {words.running(job, moment)}", _page(job["job_id"], home))
-                for job, name in _named(said, now)]
+        rows = [row(pictures.running(job, moment), f"{name}, {words.running(job, moment)}",
+                    _page(job["job_id"], home)) for job, name in _named(said, now)]
         out += _capped(rows, counts["running"], JOBS, home)
     if counts["waiting"]:
-        out.append(fact(None, words.waiting_text(said, moment)))
+        out.append(fact(pictures.WAITING, words.waiting_text(said, moment)))
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
                 if not node["online"] and not node["paused"]][:NEEDS]  # so it may be why they wait
     if not counts["running"] and not counts["waiting"]:
         out.append(fact(None, "Nothing is running or waiting"))
         if said["mine"] and not needs:  # did my last one pass? is what an idle icon is asked
             job = said["mine"][0]
-            out.append(row(None, words.result_text(job, words.plain_name(job), now),
+            out.append(row(pictures.result(job), words.result_text(job, words.plain_name(job), now),
                            _page(job["job_id"], home)))
     return [*out, SEPARATOR]
 

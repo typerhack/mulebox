@@ -6,7 +6,7 @@ import json
 import pytest
 
 from mulebox.cli import build_parser
-from mulebox.client.bar import menu, status, text, waybar, words
+from mulebox.client.bar import menu, pictures, status, text, waybar, words
 from mulebox.client.bar.ask import facts_of
 from mulebox.client.bar.status import Tries
 
@@ -128,10 +128,32 @@ def test_the_number_beside_the_icon_is_the_jobs_running_and_gives_way(running, s
         assert words.label({**said, **off}) == ""
 
 
-def test_only_what_needs_the_owner_has_a_picture():
-    assert [r["icon"] for r in rows(NEEDS) if r["icon"]] == ["circle-x", "bot", "pause"]
-    assert not any(r["icon"] for found in (BUSY, IDLE) for r in rows(found))
-    assert not any(r["icon"] for r in rows(BUSY, LOST))
+def test_a_row_has_a_picture_where_it_says_how_something_is():
+    def icons(*of):
+        return [r["icon"] for r in rows(*of) if r["icon"]]
+    assert icons(NEEDS)[:3] == ["circle-x", "bot", "pause"]
+    assert icons(BUSY) == ["ring-3", "pie-3", "clock"] and icons(IDLE) == ["circle-check"]
+    assert not icons(BUSY, LOST)  # a picture would claim to know
+
+
+@pytest.mark.parametrize(("changed", "picture"), [
+    ({}, "ring-3"), ({"started_at": NOW}, "ring-0"), ({"started_at": NOW + 5}, "ring-0"),
+    ({"started_at": NOW - 60 * MIN}, "ring-7"),  # an estimate never reads as done
+    ({"usual_s": None}, "circle-dashed"), ({"usual_s": -60}, "circle-dashed"),
+    ({"count": {"source": "counter", "done": 3.0, "total": 8}}, "pie-3"),
+    ({"count": {"source": "tests", "done": -4, "total": 0}}, "pie-0"), ({"started_at": None}, "circle-dashed"),
+    ({"count": {"source": "counter", "runner": "playwright", "done": 480, "total": 480}}, "pie-8"),
+    ({"count": {"source": "counter", "runner": "playwright", "done": 0, "total": 480}}, "pie-0"),
+    ({"count": {"source": "tests", "runner": "cargo", "done": 500, "total": 480}}, "pie-7")])
+def test_the_picture_of_a_running_job(changed, picture):
+    assert pictures.running({**CHECK, **changed}, NOW) == picture
+
+
+@pytest.mark.parametrize(("outcome", "picture"), [
+    ("passed", "circle-check"), ("failed", "circle-x"), ("timed_out", "circle-x"),
+    ("stopped", "circle-x"), ("cancelled", "circle-slash"), (None, "circle-slash")])
+def test_the_picture_of_a_result(outcome, picture):
+    assert pictures.result({"outcome": outcome}) == picture
 
 
 def test_a_project_is_named_only_where_two_jobs_would_read_the_same():
