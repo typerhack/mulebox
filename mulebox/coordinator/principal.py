@@ -60,7 +60,7 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEV
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
-    MessageType.GATE, MessageType.RETIRE, MessageType.MIRRORS, MessageType.LIGHT,
+    MessageType.GATE, MessageType.JOIN, MessageType.RETIRE, MessageType.MIRRORS, MessageType.LIGHT,
     MessageType.PLACEMENT, MessageType.NODE_PICK,
     # The bar's stream, at home only: from away it would hold one of a device's few sessions, and
     # the gateway's own list (allow.rs) has no word for it, so a bar there asks `queue` instead.

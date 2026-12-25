@@ -1159,7 +1159,7 @@ caching results per file, skipping lint or types, small jobs slipping in beside 
 
 ### One run for several branches (joined runs, design note 2026-12-25)
 
-Not built. The owner's wish: many agents work on one project at once, each on its own branch, and
+Only the first step is built (below): counting, and a word at submit. The owner's wish: many agents work on one project at once, each on its own branch, and
 each sends the same test. When several of them wait with the same job, mulebox joins them itself:
 one run on the branches merged together, and each agent gets its answer. **Decided by the owner
 (2026-12-25): on by default, with a switch like smart CI's.** A train (above) is one agent holding
@@ -1446,6 +1446,14 @@ Smaller, useful alone, and it merges nothing for anyone.
 
   An agent that holds only its own branch does nothing with it. The replay says not to expect much
   from this line; it costs one query and tells a person who watches why the line is long.
+
+Built 1.189.0 (coordinator/same_work.py, schema 54, `mulebox join status`). As a job starts, every job of
+another branch that waits with the same work is kept as a pair with it, each job in one group, with
+whether both were likely to pass; how both ended is read from the jobs. Counted so: pairs, not groups.
+**Not counted: how many would merge.** The node has both branches' files but not the text they started
+from, so it counts pairs with no changed file in common, from the paths the dev machine now sends
+(`changed`, kept only while the job waits), and no more. `same_waiting` names the dev machine, as the
+node does not know which agent sent a job. A device that is away is told of no other branch.
 
 Then, in order: joined runs for two, with the switch, the skill and `--alone`; the dashboard's card; more
 than two, only if the counts ask for it.

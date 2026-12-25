@@ -202,7 +202,18 @@ def notices(body: dict[str, Any]) -> list[tuple[str, dict[str, Any], str]]:
     found += [("heavy_node", heavy, heavy_line(heavy)) for heavy in _dicts(body.get("heavy_nodes"))]
     found += [("space_answer", answer, answer_line(answer))
               for answer in _dicts(body.get("space_answers"))]
+    if others := _dicts(body.get("same_waiting")):
+        found.append(("same_waiting", {"jobs": others}, same_line(others)))
     return found
+
+
+def same_line(others: list[dict[str, Any]]) -> str:
+    """Branches that wait with the same job, for who holds more than one of them."""
+    names = ", ".join(f"{other.get('branch')} ({format_duration(number(other.get('waited_s')))})"
+                      for other in others)
+    return (f"note: waiting with the same job: {names}. If you hold those branches too and all are "
+            "ready, one train checks them together (the skill, Several ready branches); else "
+            "nothing to do")
 
 
 def _total(value: Any) -> int | None:

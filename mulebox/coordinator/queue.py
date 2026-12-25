@@ -32,6 +32,7 @@ from mulebox.coordinator import health as node_health
 from mulebox.coordinator import (boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, project_pause,
                                  quick_place, rerun, retire_cleanup, sizes, upgrades,
                                  workers)
+from mulebox.coordinator import same_work
 from mulebox.coordinator import store as st
 from mulebox.coordinator.attendance import LIMITS_BY_COORDINATOR
 from mulebox.coordinator.leases import WORKER_LEASE_S
@@ -119,6 +120,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
 
         def start(job: dict[str, Any]) -> dict[str, Any]:
             job_places.write(conn, job["job_id"], choice.why.get(job["job_id"]))
+            same_work.started(conn, job, now)  # here, so no other claim comes between
             return st.transition(
                 conn, job, JobState.STARTING, worker=worker, attempt_id=new_id("att"),
                 worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version)

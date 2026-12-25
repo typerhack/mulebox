@@ -138,7 +138,9 @@ from mulebox.common.status import STAGES
 # 59: a related run counts the change from the branch's last full run sent from this machine, passed
 #     or failed with its tests run (`since` with --json), else from the merge base as before; a full
 #     check that failed names the related job to run after the fix (`after_fix` with --json)
-SCHEMA = 59
+# 60: a submit's `same_waiting` (notice kind `same_waiting`): branches that wait with the same job; a
+#     train only for branches the agent holds, never another agent's; `mulebox join status` counts them
+SCHEMA = 60
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

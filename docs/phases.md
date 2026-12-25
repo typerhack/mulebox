@@ -669,7 +669,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
       but no step ever proven, as real conditions have a second term. Fixed 1.185.0, with tests: the
       diary's own record of a condition's values proves which term skipped the step (57 of 150 past
       yes answers would be, 91 have no step that reads the answer). Open: a real run after the deploy.
-- [ ] M34.9 The same test on several branches run once (the owner, 2026-12-24, seen with many agents on
+- [~] M34.9 The same test on several branches run once (the owner, 2026-12-24, seen with many agents on
       one project: their branches wait in line with mostly the same test, "just waste of time and
       resources"). Trains (M34.3) help one agent holding all the branches; separate agents never hear of
       each other. On by default, with a switch in Settings like smart CI's (the owner, 2026-12-24).
@@ -682,13 +682,15 @@ Astra and Sol. Design: design.md, One full gate per change set.
       1. The node counts, silently, how often branches wait with the same job, would merge and would
          all have passed, and tells an agent at submit that others wait with the same job. Merges
          nothing. Done when: an agent on the real node was told so, and the counts of two weeks are read.
+         Built 2026-12-25 (1.189.0), with tests: `mulebox join status`; whether two would merge is not
+         counted, only whether they changed a file in common. Open: the done-when (counts from the deploy on).
       2. If those are good: joining by itself, pairs first, with the switch. Done when: on the real
          node, branches of separate agents waiting with the same job get one run and each its own true
          answer, and a failing branch does not take the other with it.
       For the owner to decide before step 2: whether a joined pass exits 0 (picked in the note: yes, said
       plainly, `own_pass: false`; Astra: no), and how a job is known to be safe to join (picked: by
       itself, from test results seen and no sign of a deploy, `join: false` as the exception; Astra:
-      only jobs a person marked). Open: whether to start with step 1 (asked 2026-12-24).
+      only jobs a person marked).
 - [~] M34.10 Why agents run the full check where the related tests would do (found by M34.9's replay,
       2026-12-24). Found 2026-12-25 from 12 days on the real node and 30 days of merged changes: agents do
       test narrowly, but by naming test files in `mulebox run` (about 360 such runs in two projects);

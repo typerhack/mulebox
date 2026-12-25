@@ -35,6 +35,7 @@ from mulebox.client import (
     usage_commands,
     passed_commands,
     gate_commands,
+    join_commands,
     mirror_commands,
     light_commands,
     node_order_commands,
@@ -58,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", metavar="<command>")
     sub.add_parser("version", help="print the mulebox version")
     for package in (client_commands, log_commands, fetch_commands, hold, init_commands, job_commands, job_controls, machine_commands,
-                    order_commands, project_commands, stats_commands, history_commands, passed_commands, gate_commands, mirror_commands, light_commands, node_order_commands, usage_commands, storage_commands, asks_commands,
+                    order_commands, project_commands, stats_commands, history_commands, passed_commands, gate_commands, join_commands, mirror_commands, light_commands, node_order_commands, usage_commands, storage_commands, asks_commands,
                     setup_commands, device_commands, remote_commands, two_factor_commands, away_commands, tray_commands, relay_commands, doctor_commands, skill_commands, feedback_commands, coordinator_commands, worker_commands, runner_commands, service_commands,
                     dashboard_commands):
         package.register(sub)

@@ -96,6 +96,22 @@ def changes(root: Path, exclude: tuple[str, ...] = (), full_when: tuple[str, ...
     return decide(paths, full_when, compose)
 
 
+def changed_paths(root: Path, exclude: tuple[str, ...] = (), base_branch: str | None = None
+                  ) -> list[str] | None:
+    """Every path the branch changed since its merge base, deleted ones too, without what the
+    excludes keep here; None when git cannot say. For the node's count of branches that wait with
+    the same job (coordinator/same_work.py)."""
+    ref = _base_ref(root, base_branch)
+    base = gitinfo.merge_base(root, ref) if ref else ""
+    listed = gitinfo.changed_since(root, base) if base else None
+    if listed is None:
+        return None
+    excludes = Excludes(exclude)
+    return sorted({path for _, path in listed if not excludes.excluded(path, True)}
+                  | {path for path in gitinfo.untracked_files(root)
+                     if not excludes.excluded(path, False)})
+
+
 def since_run(root: Path, files: dict[str, tuple[str, str]], exclude: tuple[str, ...] = (),
               ignore_changes: tuple[str, ...] = (), full_when: tuple[str, ...] = (),
               compose: tuple[str, ...] = ()) -> Change:

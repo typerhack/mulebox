@@ -56,7 +56,7 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
                 where: dict[str, Any] | None = None, fewer_tests: str | None = None,
                 from_stage: str | None = None, group: str | None = None,
                 folder: str | None = None, scope: str | None = None,
-                narrows: str | None = None) -> dict:
+                narrows: str | None = None, changed: list[str] | None = None) -> dict:
     me = dev_machine.said()
     return {
         "project": project.project,
@@ -96,4 +96,5 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         **({"folder": folder} if folder else {}),
         **({"scope": scope} if scope else {}),  # a related run (common/related_jobs.py)
         **({"narrows": narrows} if scope and narrows else {}),  # the full job it stands in for
+        **({"changed": changed} if changed is not None else {}),  # coordinator/same_work.py
     }

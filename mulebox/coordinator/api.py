@@ -25,6 +25,7 @@ from mulebox.coordinator import (asks_api, attendance, bar, branch_lists, client
 from mulebox.coordinator import store as st
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request, error_message, error_reply
+from mulebox.coordinator import same_work
 from mulebox.coordinator.errors import BadRequest, Conflict, CoordinatorError, NoWorker
 from mulebox.coordinator.principal import DEVICE_ROLE, OWNER, Principal, origin
 from mulebox.coordinator.staging import Staging
@@ -103,6 +104,7 @@ def submit(req: Request) -> Message:
         **git_files.asked(body), **git_files.scope(body),  # the commit the files are, and their git tree (client/git_tree.py)
     }
     said, names = clients.fields(body), branch_lists.checked(body)
+    changed = same_work.checked(body)
     with req.store.write() as conn:
         if said:  # first, as a repeat answered from an earlier result returns early
             clients.seen(conn, fields["client"], said, req.now)
@@ -136,7 +138,7 @@ def submit(req: Request) -> Message:
             if req.caller.role == DEVICE_ROLE and req.caller.name:
                 transfers.mark_sent(conn, job["job_id"], req.caller.name)
         back = retired.brought_back(conn, job["job_id"])  # a retired project starts cold
-        news = _news(conn, fields["project"], req.now)
+        news = {**_news(conn, fields["project"], req.now), **same_work.sent(conn, req, job, changed)}
     # `detached` is echoed: a client must not leave a job behind that a coordinator too old to
     # know the flag would cancel 5 minutes later.
     return req.reply(MessageType.SUBMIT_OK, {"job_id": job["job_id"], "state": job["state"],
@@ -347,6 +349,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.STATUS: status,
     MessageType.PASSED: passed.handle,
     MessageType.GATE: gate_mode.handle,
+    MessageType.JOIN: same_work.handle,
     MessageType.MIRRORS: image_sources.handle,
     MessageType.LIGHT: light_api.handle,
     MessageType.PLACEMENT: placement_api.handle,

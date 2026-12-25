@@ -19,6 +19,7 @@ warning, and the person or agent decides. Check-ins and results from while away:
 
 from __future__ import annotations
 
+import json
 import sys
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -26,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
-from mulebox.client import (attention, fetch, full_runs, json_end, node_where, report, rerun_lines, send_job, sent_files,
+from mulebox.client import (attention, fetch, full_runs, json_end, node_where, related, report, rerun_lines, send_job, sent_files,
                             summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
@@ -38,6 +39,8 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message, MessageType
 from mulebox.common.ssh import RemoteError, SSHUnavailable
 
+MAX_CHANGED = 5000  # coordinator/same_work.py takes no more
+MAX_CHANGED_BYTES = 200_000
 CANCEL_WAIT_S = 15.0
 CANCEL_POLL_S = 1.0
 WATCH_RETRIES = 24  # with the delay: keep trying for 4 min, inside the 300 s client lease
@@ -111,14 +114,16 @@ def run_job(
         for path in snap.skipped_links:
             report.status(io.err, f"skipped symlink pointing outside the project: {path}")
         report.status(io.err, f"snapshot {snap.files} files, {units.size(snap.size)}")
+        whole = isinstance(target, str) and not (warm or fewer_tests or from_stage or extra)
         reply = send_job.submit(remote, submit_body(
             project, job, argv, snap, detach,
             reuse=isinstance(target, str) and not (again or warm or fewer_tests or from_stage),
-            take=take, where=where, fewer_tests=fewer_tests, from_stage=from_stage, **(extra or {})))
+            take=take, where=where, fewer_tests=fewer_tests, from_stage=from_stage,
+            changed=_changed(project, job, root) if whole else None, **(extra or {})))
         watcher.job_id = reply.body["job_id"]
         if (extra or {}).get("scope") and reply.body.get("scope") != extra["scope"]:
             send_job.too_old(remote, watcher.job_id, "related runs")  # related_run.py
-        if isinstance(target, str) and not (warm or fewer_tests or from_stage or extra):
+        if whole:
             full_runs.remember(project, job, snap.branch, watcher.job_id, snap.entries)
         for said in (rerun_lines.submitted(reply.body, from_stage),
                      retire_feature.brought_back_line(reply.body), node_where.text(reply.body)):
@@ -158,6 +163,18 @@ def run_job(
     if take and code == 0:
         code = take_back.bring_back(remote.call, request, watcher.job_id, take, root, io.err)
     return code
+
+
+def _changed(project: ProjectConfig, job: str, root: Path) -> list[str] | None:
+    """What the branch changed, for the node's count of branches with the same job; None when git
+    cannot say or it is too much to send."""
+    narrowing = full_runs.narrowed_by(project, job)
+    base = project.job_options[narrowing].base if narrowing else None
+    paths = related.changed_paths(root, project.exclude, base)
+    if paths is None or len(paths) > MAX_CHANGED:
+        return None
+    # Counted as JSON may write them: one submit must stay well under the protocol's message limit.
+    return paths if len(json.dumps(paths)) <= MAX_CHANGED_BYTES else None
 
 
 def left_out(names: Sequence[str]) -> str:

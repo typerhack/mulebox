@@ -150,6 +150,8 @@ class MessageType(StrEnum):
     PASSED_OK = "passed_ok"
     GATE = "gate"
     GATE_OK = "gate_ok"
+    JOIN = "join"
+    JOIN_OK = "join_ok"
     GH_QUEUE = "gh_queue"
     GH_QUEUE_OK = "gh_queue_ok"
     RETIRE = "retire"
@@ -180,6 +182,8 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     MessageType.PASSED_OK: frozenset({"passed", "why"}),
     # client -> coordinator: read or switch smart or standard CI (coordinator/gate_mode.py).
     MessageType.GATE: frozenset(),
+    MessageType.JOIN: frozenset(),
+    MessageType.JOIN_OK: frozenset({"jobs", "days"}),
     MessageType.GATE_OK: frozenset({"mode", "from"}),
     # client -> coordinator: retire a project, bring it back, list them (coordinator/retire_api.py).
     MessageType.RETIRE: frozenset(),

@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.189.0 - 2026-12-25 - minor
+- When branches wait with the same job, the node counts it and tells who sends one; nothing is joined or moved (M34.9, step 1)
+- `mulebox join status`: how often that happens, how often both branches passed, and how often they changed no file in common
+- Store schema 54 (two added tables), contract 60
+
 ## 1.188.0 - 2026-12-25 - minor
 - `mulebox check related` counts the change from the branch's last full check, passed or failed, not from where the branch began: a lockfile or migration changed early no longer sends every later related run to the full job (M34.10)
 - A full check that failed on its tests names the related job to run after the fix; the skill says fix, related, then the full check once

@@ -88,7 +88,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 59. Keep it current, in every session, before
+This skill was written for contract schema 60. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -177,6 +177,10 @@ will land:
   back to work: rebuild the train without it and check again. When it does not (two branches
   that pass alone can fail together), split the train in half and check each half, until the
   branch or the pair is found. Never land a branch whose train did not pass.
+
+A submit may say `waiting with the same job: <branches>`. Only when you hold those branches yourself and
+they are ready is that a train; other agents' branches are never yours to merge or touch. Nothing
+is joined by itself: your job runs as sent.
 
 ## Smart or standard CI
 

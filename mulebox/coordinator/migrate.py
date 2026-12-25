@@ -115,11 +115,13 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
   NULL until used, and an older mulebox ignores them.
 - 52 -> 53: `ci_steps.skipped_on`, the `id:` of the step whose yes alone skipped a GitHub step
   (ci_steps.py, M34.8); NULL from an older worker, and an older mulebox ignores it.
+- 53 -> 54: `same_work_paths` and `same_work_pairs`, branches that waited with the same job
+  (coordinator/same_work.py, M34.9). Only tables: an older mulebox ignores them.
 """
 
 import sqlite3
 
-from mulebox.coordinator import ci_steps, clients, gate_answers, image_source_tables, retired
+from mulebox.coordinator import ci_steps, clients, gate_answers, image_source_tables, retired, same_work_tables
 
 from mulebox.common.errors import MuleboxError
 
@@ -211,6 +213,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     51: ("ALTER TABLE workers ADD COLUMN internet TEXT",
          "ALTER TABLE workers ADD COLUMN internet_asked REAL"),
     52: ci_steps.SKIPPED_ON,
+    53: same_work_tables.TABLES,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (
