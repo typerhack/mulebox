@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.198.1 - 2026-12-25 - patch
+- Roadmap: the Mac menu that sometimes opens far from its icon (M31.9), and an idle menu that says only idle, with
+  a short history of the last results (M31.10)
+
 ## 1.198.0 - 2026-12-25 - minor
 - The bar icon's menu lists the waiting jobs, each with when it should start, under its "3 waiting" row; a click
   opens a job's page. `mulebox status --bar` has them as `waiting`

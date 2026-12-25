@@ -948,6 +948,14 @@ through the relay).
       Mac, with jobs running. Used on the Mac the same day, its owner found the
       colours too dim, the buttons gone, percentages beside minutes and the waiting jobs only counted: fixed
       1.198.0, with the list of waiting jobs in the menu and "Turn the icon off". Open: the owner's look at that.
+- [ ] M31.9 The Mac menu opens far from its icon (the owner, 2026-12-25, 1.198.0): sometimes a click on the icon opens
+      the menu well to the right of it, about 250 points, under other apps' icons, not under its own. Seen twice within a
+      minute, in an idle menu; cause not known. Done when: the cause is found and shown by a test or a drill, and on the
+      owner's Mac the menu opens under its icon every time, for a day of use.
+- [ ] M31.10 Idle says idle, and a short history (the owner, 2026-12-25): with nothing running the menu shows the last job
+      that passed, which the owner does not like. In its place idle alone, and a history to open with the last five results,
+      passed and failed, each with when it ended and a click to its page; on the Mac, GNOME and the plain menu. Done
+      when: the owner sees both on the Mac, idle and with jobs running.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a
