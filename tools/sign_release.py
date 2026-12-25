@@ -33,6 +33,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import mac_try
@@ -43,6 +46,9 @@ WORKFLOW = "binaries.yml"
 ROOT = Path(__file__).resolve().parent.parent
 KEY = Path.home() / ".config" / "mulebox-release" / "main.key"
 _HEX = re.compile(r"[0-9a-f]{64}")
+SIGSTORE_KEYS = "https://tuf-repo-cdn.sigstore.dev/timestamp.json"
+_DROPPED = re.compile(r"\bEOF\b|timed? ?out|connection (reset|refused)|TLS handshake|"
+                      r"broken pipe|HTTP 5\d\d", re.IGNORECASE)
 # What binaries.yml builds: a manifest names all of it or is not signed, as a signed manifest is
 # never changed and a missing program or target could never be upgraded through it.
 PROGRAMS = ("mulebox-gateway", "mulebox-gateway-upgrade", "mulebox-link", "mulebox-relay",
@@ -126,8 +132,53 @@ def _run(*argv: str | Path, cwd: Path | None = None) -> str:
     return done.stdout.strip()
 
 
+def fetch(*argv: str | Path, tries: int = 4, wait: float = 5.0) -> str:
+    """`_run` for a command that only reads: run again when the connection dropped, never when
+    GitHub answered no."""
+    for left in range(tries - 1, -1, -1):
+        try:
+            return _run(*argv)
+        except SystemExit as error:
+            if not left or not _DROPPED.search(str(error)):
+                raise
+            print(f"{argv[0]}: the connection dropped, trying again", file=sys.stderr)
+            time.sleep(wait)
+    raise AssertionError("not reached")
+
+
 def _download(tag: str, file: str, into: Path) -> None:
-    _run("gh", "release", "download", tag, "--repo", REPO, "--pattern", file, "--dir", into)
+    fetch("gh", "release", "download", tag, "--repo", REPO, "--pattern", file, "--dir", into,
+          "--clobber")
+
+
+def upload(tag: str, manifest_file: Path, sig: Path, there: set[str], work: Path) -> None:
+    """The signature first, so a drop between the two never leaves a manifest without one. One left
+    by such a drop (`there`: the release's files) stays if it is this very signature; nothing on a
+    release is ever written over."""
+    if sig.name in there:
+        left = work / "left"
+        left.mkdir()
+        _download(tag, sig.name, left)
+        if (left / sig.name).read_bytes() != sig.read_bytes():
+            raise SystemExit(f"{tag} has a {sig.name} that is not this manifest's; a release is "
+                             "never changed, so find out who put it there")
+    else:
+        _run("gh", "release", "upload", tag, sig, "--repo", REPO)
+    _run("gh", "release", "upload", tag, manifest_file, "--repo", REPO)
+
+
+def sigstore_refuses(url: str = SIGSTORE_KEYS) -> str | None:
+    """Why no attestation can be checked from here, or None. Without Sigstore's keys every check
+    fails, which reads as a release nobody attested."""
+    try:
+        with urllib.request.urlopen(url, timeout=20):
+            return None
+    except urllib.error.HTTPError as error:
+        why = f"answered HTTP {error.code}"
+    except OSError as error:
+        why = f"cannot be reached ({error})"
+    return (f"{url} {why}, so no attestation can be checked from here; the release is not at fault. "
+            "Its host refuses some addresses, such as a VPN's: try another network or VPN server")
 
 
 def verify_args(bundle: Path, tag: str, commit: str, digest: str,
@@ -146,7 +197,7 @@ def checked(tag: str, commit: str, digest: str, work: Path,
     tag and commit, and the bytes fetched. A tag pushed again can have several; any other is
     refused."""
     try:
-        raw = _run("gh", "api", f"repos/{REPO}/attestations/sha256:{digest}")
+        raw = fetch("gh", "api", f"repos/{REPO}/attestations/sha256:{digest}")
     except SystemExit as error:
         if "(HTTP 404)" not in str(error):
             raise
@@ -175,11 +226,13 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("sigstore-python is missing: uv tool install sigstore")
     if (why := mac_try.can_run_here()) is not None:
         raise SystemExit(why)
+    if (why := sigstore_refuses()) is not None:
+        raise SystemExit(why)
     version = args.tag[1:]
     _run("git", "tag", "-v", args.tag, cwd=ROOT)
     commit = _run("git", "rev-list", "-n", "1", args.tag, cwd=ROOT)
     name = f"mulebox-{version}-manifest.json"
-    assets = json.loads(_run("gh", "api", f"repos/{REPO}/releases/tags/{args.tag}"))["assets"]
+    assets = json.loads(fetch("gh", "api", f"repos/{REPO}/releases/tags/{args.tag}"))["assets"]
     if any(a["name"] == name for a in assets):
         raise SystemExit(f"{args.tag} has a manifest already; a release is never changed")
     _run("cargo", "build", "-q", "--release", "--locked", "-p", "mulebox-release", "--bin",
@@ -220,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         _run(tool, "sign", "--key", args.key, out)
         sig = out.with_name(out.name + ".sig")
         print(_run(tool, "verify", out, sig), file=sys.stderr)
-        _run("gh", "release", "upload", args.tag, out, sig, "--repo", REPO)
+        upload(args.tag, out, sig, {a["name"] for a in assets}, work)
     print(f"{args.tag}: {name} and its signature are on the release ({len(files)} files, "
           f"{fetched // 1024} KB fetched: checksums, attestations and the Mac binaries)")
     return 0

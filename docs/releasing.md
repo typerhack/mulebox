@@ -230,7 +230,8 @@ GitHub, so a workflow, a token or an Action taken over cannot make a release tha
 
 `tools/sign_release.py <tag>` checks the tag's signature (`git tag -v`) and downloads, besides
 the macOS binaries, only a few kilobytes: for each target, one archive's `.sha256` file and
-GitHub's attestation of that digest. The macOS binaries (about 8 MB) are cross-built on Linux,
+GitHub's attestation of that digest. A dropped connection is tried again; when Sigstore's keys cannot be
+fetched it says so and stops, as its host refuses some addresses (seen 2026-12-25 with one VPN server). The macOS binaries (about 8 MB) are cross-built on Linux,
 where they cannot run, so each is downloaded, matched against the digest the signed statement
 gives, and run with `--version` (`tools/mac_try.py`): natively, and through Rosetta for Intel
 (`softwareupdate --install-rosetta` once). Signing so needs a Mac with an Apple chip, and a Mac

@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.189.1 - 2026-12-25 - patch
+- Signing a release says when Sigstore cannot be reached, in place of "no attestation", and tries again when GitHub drops a request
+- The signature is put on the release before the manifest, so a drop between the two leaves nothing half signed
+
 ## 1.189.0 - 2026-12-25 - minor
 - When branches wait with the same job, the node counts it and tells who sends one; nothing is joined or moved (M34.9, step 1)
 - `mulebox join status`: how often that happens, how often both branches passed, and how often they changed no file in common

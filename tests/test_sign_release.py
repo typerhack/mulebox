@@ -179,3 +179,57 @@ def test_the_targets_are_the_ones_binaries_yml_builds():
     # The plain binaries are attested under the names sign_release.py reads.
     assert 'cp "target/${{ matrix.target }}/release/$bin" "plain/$name"' in workflow
     assert "            plain/*\n" in workflow
+
+
+def test_a_dropped_connection_is_tried_again_and_a_no_is_not(monkeypatch):
+    said = ["gh api: unexpected EOF", "gh api: HTTP 502", None]
+
+    def run(*argv, cwd=None):
+        if (error := said.pop(0)) is not None:
+            raise SystemExit(error)
+        return "ok"
+
+    monkeypatch.setattr(sign_release, "_run", run)
+    assert sign_release.fetch("gh", "api", wait=0) == "ok"
+    said[:] = ["gh api: Not Found (HTTP 404)", None]
+    with pytest.raises(SystemExit, match="404"):
+        sign_release.fetch("gh", "api", wait=0)
+    said[:] = ["gh api: unexpected EOF"] * 4 + [None]
+    with pytest.raises(SystemExit, match="EOF"):
+        sign_release.fetch("gh", "api", wait=0)
+
+
+def test_the_signature_goes_up_before_the_manifest_and_nothing_is_written_over(
+        monkeypatch, tmp_path):
+    sent, on_github = [], b"sig"
+
+    def gh(*argv, cwd=None):
+        assert "--clobber" not in argv or argv[2] == "download"
+        if argv[2] == "download":
+            (argv[argv.index("--dir") + 1] / "m.json.sig").write_bytes(on_github)
+        else:
+            sent.append(argv[4].name)
+
+    monkeypatch.setattr(sign_release, "_run", gh)
+    out, sig = tmp_path / "m.json", tmp_path / "m.json.sig"
+    sig.write_bytes(b"sig")
+    for n, there in enumerate((set(), {"m.json.sig"})):  # the second: left by a dropped try
+        (work := tmp_path / str(n)).mkdir()
+        sign_release.upload("v1.2.3", out, sig, there, work)
+    assert sent == ["m.json.sig", "m.json", "m.json"]
+    on_github = b"another's"
+    (work := tmp_path / "2").mkdir()
+    with pytest.raises(SystemExit, match="never changed"):
+        sign_release.upload("v1.2.3", out, sig, {"m.json.sig"}, work)
+    assert len(sent) == 3
+
+
+def test_sigstore_out_of_reach_is_not_said_as_a_missing_attestation(monkeypatch):
+    import urllib.error
+
+    def refused(url, timeout):
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    monkeypatch.setattr(sign_release.urllib.request, "urlopen", refused)
+    assert "HTTP 403" in sign_release.sigstore_refuses()
+    assert "the release is not at fault" in sign_release.sigstore_refuses()
