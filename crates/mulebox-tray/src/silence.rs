@@ -69,6 +69,7 @@ pub fn said(last: Option<&Said>) -> Said {
         menu,
         seen_run: None,
         old: false,
+        notices: Vec::new(),
     }
 }
 

@@ -3,15 +3,15 @@
 use std::path::Path;
 
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::mpsc::unbounded_channel;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::sync::watch;
 use zbus::Connection;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 use zbus::names::WellKnownName;
 
 use crate::bus::watcher::{self, Tray};
-use crate::bus::{Served, login};
-use crate::feed::Said;
+use crate::bus::{Served, login, notify};
+use crate::feed::{Notice, Said};
 use crate::feeder::{Feeder, Heard, Pace};
 use crate::menu::Action;
 use crate::mulebox::Mulebox;
@@ -27,6 +27,8 @@ struct App {
     feeder: Feeder,
     shared: Shared,
     served: Served,
+    /// To the task that shows notifications.
+    notices: UnboundedSender<Vec<Notice>>,
     /// The icon's own bus name, as the tray is told it.
     service: String,
     tray: Tray,
@@ -65,6 +67,8 @@ pub async fn run(mulebox: Mulebox, icons_folder: Option<&Path>, pace: Pace) -> z
     let service = format!("org.kde.StatusNotifierItem-{}-1", std::process::id());
     bus.request_name(service.as_str()).await?;
 
+    let (notices, to_tell) = unbounded_channel();
+    tokio::spawn(notify::serve(bus.clone(), shared.clone(), icons, to_tell));
     let (trays, mut tray_changed) = watch::channel(());
     let mut follows = tokio::spawn(watcher::follow(bus.clone(), move || {
         let _ = trays.send(());
@@ -77,6 +81,7 @@ pub async fn run(mulebox: Mulebox, icons_folder: Option<&Path>, pace: Pace) -> z
         feeder: Feeder::new(pace),
         shared,
         served,
+        notices,
         service,
         tray: Tray::default(),
         told: None,
@@ -140,6 +145,9 @@ impl App {
             Heard::Silence => silence::said(self.last.as_ref()),
             Heard::Said(said) => {
                 self.last = Some(said.clone());
+                if !said.notices.is_empty() {
+                    let _ = self.notices.send(said.notices.clone());
+                }
                 said
             }
         };

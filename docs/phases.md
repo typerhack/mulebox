@@ -898,8 +898,13 @@ through the relay).
       drops it. Seen on a Mac by hand with a made-up feed: the four icons, light and dark, the menu
       changing while open, the unreachable state and recovery. Open: the done-when (the LaunchAgent for
       real, the real feed, sleep, another Mac).
-- [ ] M31.5 Notifications, off by default: failures and asks only, one per job. Done when: one
+- [~] M31.5 Notifications, off by default: failures and asks only, one per job. Done when: one
       failed job gives one notification whose click opens its page.
+      Built 2026-12-25 (1.190.0), with tests, for Linux: `mulebox tray notify on|off`. The owner the same
+      day: Linux now, the Mac later, as macOS lets a script send none that can be clicked (design.md).
+      Drilled the same day in a container with a real notification service (dunst) and a made-up feed: shown
+      once though the feed said it again and again, a click ran the job's page and marked it seen. Open: the
+      done-when on a real Linux desktop with a real job; the Mac, with a real program there.
 - [ ] M31.6 The icon in Settings (the owner, 2026-12-24: nothing on the settings page handles it).
       `mulebox tray` in a terminal is the only way today. The dashboard is served by the node and cannot
       install a program on the dev machine that looks at it, so the page can show which machines have

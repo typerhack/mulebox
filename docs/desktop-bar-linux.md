@@ -10,6 +10,7 @@ mulebox tray hide                 # take it away for good
 mulebox tray hide --until-login   # only until you log in again
 mulebox tray show                 # bring it back
 mulebox tray autostart off        # keep it now, but do not start it at login
+mulebox tray notify on            # a notification for each failed job or agent's question
 mulebox tray uninstall            # remove it with every file of it
 ```
 
@@ -24,6 +25,15 @@ The icon says one of four things by its shape, as the desktop gives it its colou
 
 A click opens the menu: what runs, your last results, the nodes, and the actions. Opening it marks
 the failures it lists as seen. A click that did not work is said at the top of the menu. "Hide the icon" in the menu does what `mulebox tray hide` does.
+
+## Notifications
+
+Off until `mulebox tray notify on`; `mulebox tray notify off` turns them off again. You get one for
+each failed job sent from this dev machine and one for each question an agent asks you, never twice,
+and none for what waited before you turned them on or what you already saw in the menu. A click opens
+the job's page and marks it seen. More than three at once are said as one. Away from home a click opens
+nothing, as the dashboard is only served at home. The icon has to be in the bar: with no tray, or with
+the icon hidden, nothing is asked and nothing is told. On a Mac there are none yet.
 
 ## What each desktop needs
 

@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any, TextIO
 
 from mulebox.client import route
-from mulebox.client.bar import menu, status, waybar
+from mulebox.client.bar import menu, notices, status, waybar
 from mulebox.client.bar.ask import Asker, Facts
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.status import Tries
@@ -112,15 +112,27 @@ class Bar:
         now = self.clock()
         tries = Tries(self.tried_at, self.missed, self.suspect, self.next_s,
                       route.paired_with(self.asker.target), self.error)
+        pending = self.keep.pending(self.facts)
         found = status.build(self.facts, self.keep.seen(self.facts), tries, self.asker.target,
-                             self.keep.pending(self.facts))
+                             pending)
         drifts = {"at", "next_start_s"} | (set() if found["old"] else {"tried_at"})
         key = json.dumps({k: v for k, v in found.items() if k not in drifts}, sort_keys=True)
         if self.for_waybar:
             return waybar.of(found, tries, now), (key,)
         if self.with_menu:
             found["menu"], found["seen_run"] = menu.rows_of(found, tries, now), menu.seen_run(found)
+            found["notices"] = self._notices(found, pending)
+            return found, (key, json.dumps(found["notices"]))
         return found, (key,)
+
+
+    def _notices(self, found: dict[str, Any], pending: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Never from old facts: what they say may have been answered since."""
+        if self.facts is None or found["old"] or not notices.wanted():
+            return []
+        needs = status.needs_of(self.facts, pending)
+        return notices.of(needs, [need["text"] for need in found["needs_you"]], self.keep,
+                          home=found["route"]["via"] != "relay")
 
 
 class Slept(Exception):

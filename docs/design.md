@@ -6050,8 +6050,7 @@ lines that came together only the newest is drawn.
 
 **Left out**, for the dashboard and the CLI: logs, graphs, cancel, boost and queue order, pairing,
 settings, away mode on or off, answering an ask. No window of the tray's own (it cannot be placed
-under the icon on Wayland, and would be a second dashboard). Notifications are M31.5, off by
-default.
+under the icon on Wayland, and would be a second dashboard). Notifications: below.
 
 **`mulebox status --bar`** prints one JSON object (`--follow`: one per line, each time it
 changes). Schema 1:
@@ -6136,6 +6135,16 @@ failure last heard. A `--follow` running beside either takes it within a second.
 the failures nobody saw apart (`~/.mulebox/bar/pending.json`, the newest 20) and `needs_you` names
 them however many results follow. One leaves when it is seen, or when the same job of the same
 project and branch ran again after it and passed: then there is nothing left to look at.
+
+**Notifications (M31.5)**, Linux only and off until `mulebox tray notify on` (`~/.mulebox/tray/notify.json`,
+which the feed reads itself). With `--menu` the object has `notices`, `[]` while they are off or the
+facts are old: `{"ids": [], "title": "", "text": "", "run": [], "seen_run": [], "told_run": []}`, one for each
+failure not seen and each ask not told yet, or one for all of them when there are more than 3. The tray shows
+each over `org.freedesktop.Notifications` and runs its `told_run` (`status --bar --told <ids>`), kept in
+`~/.mulebox/bar/told.json`, so a tray that starts again tells nothing twice; a click runs `run`, then
+`seen_run`. Not on macOS (the owner, 2026-12-25, after tries on macOS 27.3): macOS takes a
+notification from a script run by `osascript`, and from a small app made by `osacompile`, but lists neither as a
+sender; asking for permission the modern way ends both. It needs a real program of mulebox's there, for later.
 
 A click must leave nothing behind, so `dashboard open --job <id>`, `--direct` (the front page) and
 `--latest-failure` open the node's LAN address where it has one, else a tunnel an earlier click left,

@@ -1,9 +1,11 @@
 //! The desktop's side, all on the session bus: the icon (`item`), its menu (`dbusmenu`) and the
-//! tray that shows them (`watcher`), and the environment of the login (`login`).
+//! tray that shows them (`watcher`), notifications (`notify`), and the environment of the login
+//! (`login`).
 
 pub mod dbusmenu;
 pub mod item;
 pub mod login;
+pub mod notify;
 pub mod watcher;
 
 use zbus::Connection;

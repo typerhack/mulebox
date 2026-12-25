@@ -10,13 +10,18 @@
   same project and branch passed after it; the newest MAX_PENDING are kept. Every bar adds what it
   hears, so of two that write at once the loser's entry comes back with the next facts.
 
+- `told.json`: what a notification was shown for (notices.py).
+
 Everything is per coordinator. A file that cannot be read or written is as if it were not there.
 """
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import os
+from collections.abc import Iterator
 from dataclasses import fields
 from pathlib import Path
 from typing import Any
@@ -128,8 +133,35 @@ class Keep:
 
     def mark_ids(self, ids: list[str]) -> set[str]:
         """These failures are seen, and no other: one that came since, nobody saw."""
-        before = (self._read("seen.json") or {}).get("ids")
-        ids = list(dict.fromkeys(ids))
-        ids += [i for i in before if i not in ids] if isinstance(before, list) else []
-        self._write("seen.json", {"ids": ids[:MAX_SEEN]})
+        return self._add("seen.json", ids)
+
+    def told(self) -> set[str]:
+        ids = (self._read("told.json") or {}).get("ids")
+        return {i for i in ids if isinstance(i, str)} if isinstance(ids, list) else set()
+
+    def mark_told(self, ids: list[str]) -> set[str]:
+        return self._add("told.json", ids)
+
+    def _add(self, name: str, ids: list[str]) -> set[str]:
+        with self._alone():
+            before = (self._read(name) or {}).get("ids")
+            ids = list(dict.fromkeys(ids))
+            ids += [i for i in before if i not in ids] if isinstance(before, list) else []
+            self._write(name, {"ids": ids[:MAX_SEEN]})
         return set(ids)
+
+    @contextlib.contextmanager
+    def _alone(self) -> Iterator[None]:
+        """One at a time: a tray runs a command per notification, and none may undo another's."""
+        try:
+            self.where.mkdir(mode=0o700, parents=True, exist_ok=True)
+            held = os.open(self.where / "lock", os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        except OSError:
+            yield
+            return
+        try:
+            with contextlib.suppress(OSError):  # a file system with no locks
+                fcntl.flock(held, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(held)

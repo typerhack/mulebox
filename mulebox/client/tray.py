@@ -14,6 +14,7 @@ prints:
     program      the `mulebox` it asks
     current      whether its files are this mulebox's
     notes        what to tell the owner, a sentence each (optional)
+    notify       whether notifications are on (Linux only)
     tray         whether the desktop has a tray to show it in; None when not known (optional)
     log          the program's last lines (optional)
     removed      what `uninstall()` removed
@@ -46,6 +47,16 @@ def part(system: str | None = None) -> ModuleType:
             raise
     raise ServiceError(f"this mulebox has no icon for the desktop's bar on {system}",
                        error_code="tray.unsupported")
+
+
+def notify(on: bool) -> dict[str, Any]:
+    """Turn notifications on or off. macOS lets a script, which the icon is there, send none that
+    can be clicked, so there they are refused."""
+    chosen = part()
+    if not hasattr(chosen, "notify"):
+        raise ServiceError("this desktop's icon cannot send notifications; it shows a failure by "
+                           "its shape and first in its menu", error_code="tray.unsupported")
+    return chosen.notify(on)
 
 
 def refresh() -> bool:

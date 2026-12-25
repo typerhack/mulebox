@@ -18,7 +18,7 @@ from mulebox.client.guard import UsageError
 from mulebox.common import interrupts
 from mulebox.common.config import load_client_config
 
-OPTIONS = ("follow", "waybar", "menu", "seen")
+OPTIONS = ("follow", "waybar", "menu", "seen", "told")
 FRESH_S = 90.0  # facts older than the time three tries take under --follow
 BETWEEN_S = 1.0
 ALL = ""
@@ -36,6 +36,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--seen", nargs="?", const=ALL, metavar="JOB_IDS",
                        help="with --bar: these failed jobs (ids with commas between) have been seen, "
                        "or with no ids every one last shown")
+    group.add_argument("--told", metavar="IDS", help="with --bar: a tray has shown the "
+                       "notifications of these ids")
 
 
 def check(args: argparse.Namespace) -> None:
@@ -58,6 +60,9 @@ def run(args: argparse.Namespace) -> int:
         keep.mark_ids([job_id for job_id in args.seen.split(",") if argument(job_id)])
     elif args.seen == ALL and (shown := keep.last()[0]) is not None:
         keep.mark_seen(shown)
+    if args.told:
+        keep.mark_told([one for one in args.told.split(",") if argument(one)])
+        return 0
     bar = Bar(Asker(config), keep, with_menu=args.menu, for_waybar=args.waybar)
     fresh = bar.facts is not None and not bar.missed and time.time() - bar.facts.at < FRESH_S
     if args.seen and fresh and not args.follow:  # a menu that opens: nothing to ask the node for

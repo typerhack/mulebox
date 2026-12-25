@@ -4,6 +4,7 @@ mulebox in the desktop's bar). tray.py says what each function returns.
     ~/.mulebox/bin/mulebox-tray                    the program, as mulebox-link comes (setup_rust.py)
     ~/.config/systemd/user/mulebox-tray.service    enabled only while it starts at login
     ~/.mulebox/tray/hidden.json                    what was hidden and when; gone once shown again
+    ~/.mulebox/tray/notify.json                    there while notifications are on
     ~/.mulebox/tray/icons/                         the drawings, written by the program
 
 The service starts with the owner's systemd or, where the desktop has it, with the graphical login,
@@ -25,7 +26,10 @@ from pathlib import Path
 from typing import Any
 
 from mulebox.client import setup_rust, tray_desktop
+from mulebox.client.bar import notices
+from mulebox.client.bar.keep import Keep
 from mulebox.common import command, private_file, rust_release
+from mulebox.common.config import load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.services.base import ServiceError
 from mulebox.version import get_version
@@ -194,6 +198,14 @@ class Tray:
         self.systemctl("enable" if on else "disable", "--quiet", UNIT)
         return self.status()
 
+    def notify(self, on: bool) -> State:
+        """The feed reads the switch itself, so nothing starts again."""
+        self.need_installed()
+        if on and not notices.wanted(self.home):
+            notices.mark_now(Keep(load_client_config().coordinator))
+        notices.switch(on, self.home)
+        return self.status()
+
     def uninstall(self) -> State:
         if self.installed:
             self.systemctl("disable", "--now", "--quiet", UNIT)
@@ -225,7 +237,8 @@ class Tray:
             "hidden": hidden.get("hidden"), "hidden_at": hidden.get("at"),
             "autostart": installed
             and self.systemctl("is-enabled", "--quiet", UNIT, check=False) is not None,
-            "program": " ".join(self.mulebox), "current": current, "tray": has, "notes": notes,
+            "program": " ".join(self.mulebox), "current": current,
+            "notify": notices.wanted(self.home), "tray": has, "notes": notes,
             "log": self.log() if installed and not hidden else []}
 
     def log(self) -> list[str]:
@@ -263,6 +276,10 @@ def hide(until_login: bool = False) -> State:
 
 def autostart(on: bool) -> State:
     return Tray().autostart(on)
+
+
+def notify(on: bool) -> State:
+    return Tray().notify(on)
 
 
 def status() -> State:

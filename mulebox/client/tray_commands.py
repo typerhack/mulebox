@@ -5,6 +5,7 @@
     mulebox tray hide [--until-login]  take it away, for good or until the next login
     mulebox tray show                  bring it back, starting at login again
     mulebox tray autostart on|off      whether it starts at login
+    mulebox tray notify on|off         a notification for a failed job or an agent's question (Linux)
     mulebox tray uninstall             take it away with every file of it
 
 Nothing shows until `install`. Each takes `--json`.
@@ -56,6 +57,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     start = add("autostart", "whether the icon starts at login",
                 lambda args: tray.part().autostart(args.switch == "on"), lambda s: [_login(s)])
     start.add_argument("switch", choices=("on", "off"))
+    tell = add("notify", "a notification when a job of yours fails or an agent asks you something",
+               lambda args: tray.notify(args.switch == "on"), lambda s: [_notify(s)])
+    tell.add_argument("switch", choices=("on", "off"))
     add("status", "whether the icon is in the bar", lambda _: tray.part().status(), status_lines)
     add("uninstall", "take the icon away with every file of it",
         lambda _: tray.part().uninstall(), _removed)
@@ -63,6 +67,11 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def _login(state: State) -> str:
     return "starts at login" if state["autostart"] else "does not start at login"
+
+
+def _notify(state: State) -> str:
+    return ("notifications are on: a failed job of yours, an agent's question" if state["notify"]
+            else "notifications are off; turn them on with `mulebox tray notify on`")
 
 
 def _shown(state: State) -> list[str]:
@@ -104,6 +113,8 @@ def status_lines(state: State) -> list[str]:
     else:
         lines.append("running; if you do not see the icon, your desktop may be hiding it")
     lines.append(_login(state))
+    if "notify" in state:
+        lines.append(_notify(state))
     if (has := state.get("tray")) is not None:
         lines.append(f"this desktop has a tray: {'yes' if has else 'no'}"
                      + (f" ({state['desktop']})" if state["desktop"] else ""))

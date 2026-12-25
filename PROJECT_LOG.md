@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.190.0 - 2026-12-25 - minor
+- The icon on Linux can notify you when a job of yours fails or an agent asks you something: `mulebox tray notify on`, off by default, once each, and a click opens the job's page (M31.5)
+- Not on a Mac yet: macOS does not let the icon's script send notifications you can click
+
 ## 1.189.1 - 2026-12-25 - patch
 - Signing a release says when Sigstore cannot be reached, in place of "no attestation", and tries again when GitHub drops a request
 - The signature is put on the release before the manifest, so a drop between the two leaves nothing half signed

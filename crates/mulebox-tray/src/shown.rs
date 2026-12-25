@@ -17,7 +17,7 @@ const TOKEN_LASTS: Duration = Duration::from_secs(2);
 pub enum Asked {
     /// A row was clicked; with the token that lets what it opens come to the front on Wayland.
     Clicked(Action, Option<String>),
-    /// The menu was opened; with what the object it shows has to run then.
+    /// The menu was opened, or a notification shown; with what has to run then.
     Opened(Vec<String>),
     /// A command a click ran did not go well; from the program itself.
     Failed(String),
@@ -108,7 +108,17 @@ impl Shared {
     pub fn opened(&self) {
         let seen = self.now().seen_run.clone();
         if let Some(args) = seen {
-            let _ = self.asks.send(Asked::Opened(args));
+            self.tell(args);
         }
+    }
+
+    /// Runs `args` for this program's own bookkeeping.
+    pub fn tell(&self, args: Vec<String>) {
+        let _ = self.asks.send(Asked::Opened(args));
+    }
+
+    /// A click on a notification.
+    pub fn notice_clicked(&self, run: Vec<String>, token: Option<String>) {
+        let _ = self.asks.send(Asked::Clicked(Action::Run(run), token));
     }
 }

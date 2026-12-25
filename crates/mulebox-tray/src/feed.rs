@@ -47,6 +47,24 @@ pub struct Row {
     pub rows: Vec<Row>,
 }
 
+/// Something to notify the owner of, once.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+pub struct Notice {
+    pub ids: Vec<String>,
+    pub title: String,
+    #[serde(default, deserialize_with = "or_default")]
+    pub text: String,
+    /// The arguments a click gives the same `mulebox`; None when it can open nothing.
+    #[serde(default)]
+    pub run: Option<Vec<String>>,
+    /// What to run beside `run`, so what was opened counts as seen.
+    #[serde(default)]
+    pub seen_run: Option<Vec<String>>,
+    /// What to run once it is shown, so it is never told again.
+    #[serde(default, deserialize_with = "or_default")]
+    pub told_run: Vec<String>,
+}
+
 fn or_default<'de, D, T>(from: D) -> Result<T, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -65,6 +83,8 @@ pub struct Said {
     pub seen_run: Option<Vec<String>>,
     /// Facts of an earlier answer, as the CLI gives at its start before the node answers.
     pub old: bool,
+    /// Empty unless the owner turned notifications on.
+    pub notices: Vec<Notice>,
 }
 
 impl Said {
@@ -82,6 +102,8 @@ impl Said {
             seen_run: Option<Vec<String>>,
             #[serde(default, deserialize_with = "or_default")]
             old: bool,
+            #[serde(default, deserialize_with = "or_default")]
+            notices: Vec<Notice>,
         }
         let line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
         Ok(Self {
@@ -89,6 +111,7 @@ impl Said {
             menu: line.menu,
             seen_run: line.seen_run.filter(|args| !args.is_empty()),
             old: line.old,
+            notices: line.notices,
         })
     }
 
