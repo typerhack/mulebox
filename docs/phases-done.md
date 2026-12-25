@@ -2950,3 +2950,12 @@ Design: design.md, One full gate per change set.
       design-system/m31/bar.html, with the owner's added wishes (show and hide on both systems, Linux
       desktop by desktop, the glance on a click). Asked of Fable and Astra, who both said a native
       menu. Picked the same day (the owner): Fable's, icon B, menu A, Waybar A.
+- [x] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
+      GNOME, the AppIndicator extension there) cannot show it: `mulebox status --bar` asks a node over
+      ssh and the node has no client settings of its own ("client.toml: file not found"). On the
+      coordinator's machine it asks the coordinator there directly; on a worker's, its coordinator, with
+      only what a worker may read. Done when: on the real node, `mulebox tray install` shows the icon in
+      its desktop, it follows a real job, and it is there again after a login.
+      Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Released 2026-12-25 (1.196.3, signed).
+      Seen that day on the real node: after its owner logged out and in, the icon was there by itself,
+      in mulebox's own panel (M31.8), and it had shown the running jobs and a real upgrade.

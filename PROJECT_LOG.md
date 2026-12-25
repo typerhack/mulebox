@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.4 - 2026-12-25 - patch
+- Roadmap: 1.196.3 is released; the icon on the node's own desktop is done (M31.7), and what a real
+  agent session did with the reminder to read the contract is noted (M34.11)
+
 ## 1.196.3 - 2026-12-25 - patch
 - The test of the Mac menu's buttons presses them in a way that works on GitHub's Mac too
 

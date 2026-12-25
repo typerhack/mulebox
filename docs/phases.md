@@ -698,7 +698,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
       path, every time after; one project ran 62 of 209 full checks within 30 minutes of a failed one.
       Fixed 1.188.0, with tests (design.md, Testing only what changed): the change is counted from the
       branch's last full run, a failed full check names the related job, the skill says fix, related, then
-      full once. Open: one project's own rules never name `mulebox check related` (its owner's to add). Done
+      full once. The project whose rules never named `mulebox check related` does now (seen 2026-12-25). Done
       when: a week after the fix shows the related runs up and the full checks down.
 - [~] M34.11 What mulebox costs an agent, under 5% of a session (the owner, 2026-12-25: Claude Code's usage
       page showed 21% for the skill). Measured over 24 h of a real account: about 7% was mulebox's (the skill's
@@ -706,8 +706,9 @@ Astra and Sol. Design: design.md, One full gate per change set.
       skill with every request of the turn it was loaded in, and two projects' rules had every session load it, so that
       agents hear of new features. Built 2026-12-25 (1.192.0), with tests (design.md, What mulebox costs an
       agent): a skill of 7 KB, `mulebox guide`, a contract that is enough without the skill, and each session told by the CLI
-      what changed; Astra's four findings fixed. Open: the owner told when their projects can stop loading the skill, with
-      the lines for them. Done when: a real session is told of changed rules after an upgrade, and a day of that account
+      what changed; Astra's four findings fixed. Released 2026-12-25 (1.196.3), and the owner told, with
+      the lines for their projects. Seen that day: a real session was told to run the contract, once, in
+      its first job command after the upgrade, and read past it, so a project's own rules must say it too. Done when: a real session is told of changed rules after an upgrade, and a day of that account
       measures under 5%.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
@@ -926,14 +927,7 @@ through the relay).
       Picked 2026-12-25 (the owner): A of design-system/m31/settings-icon.html, Fable's (a row a machine). Built the
       same day (1.193.0), with tests, with one logo for every browser and icon kept on the node; Astra's four
       findings fixed; seen in Edge against the dev server. Open: the done-when.
-- [~] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
-      GNOME, the AppIndicator extension there) cannot show it: `mulebox status --bar` asks a node over
-      ssh and the node has no client settings of its own ("client.toml: file not found"). On the
-      coordinator's machine it asks the coordinator there directly; on a worker's, its coordinator, with
-      only what a worker may read. Done when: on the real node, `mulebox tray install` shows the icon in
-      its desktop, it follows a real job, and it is there again after a login.
-      Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Open:
-      the done-when, after a release holds `mulebox-tray` of this version.
+- [x] M31.7 The icon on the node's own desktop (2026-12-25, 1.196.3)
 - [~] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
       text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
       native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and
@@ -943,7 +937,9 @@ through the relay).
       arrow up, filling (1.195.0), and for a panel with columns and three small buttons (Astra's design, 1.196.0: a
       small GNOME extension, the same in the Mac's menu). Built 2026-12-25 (1.193.0), with tests; Astra's
       five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
-      owner saw as slow is not explained. Done when: the owner uses it on the node and on the Mac, with jobs running.
+      owner saw as slow is not explained. Released 2026-12-25 (1.196.3): the owner
+      approved the panel on the node after a login. Done when: the owner uses it on the node and on the
+      Mac, with jobs running. Open: the Mac.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a
