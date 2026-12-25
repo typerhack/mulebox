@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.1 - 2026-12-25 - patch
+- The test suite no longer reaches the GNOME settings of the machine it runs on: a test had added the panel to the owner's list of extensions, and would have taken it out again
+
 ## 1.196.0 - 2026-12-25 - minor
 - The icon opens mulebox's own panel on GNOME: jobs in columns with their rings, and three small buttons (dashboard, cancel, more) in one row, light and dark. It is a small GNOME extension that `mulebox tray install` puts in place, shown after logging out and in once; wherever it does not run the plain menu is back by itself (M31.8)
 - The Mac's menu has the same columns and buttons

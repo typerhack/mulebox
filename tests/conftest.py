@@ -37,6 +37,13 @@ def no_xcode_of_this_machine(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def no_desktop_settings_of_this_machine(monkeypatch):
+    """GNOME's settings are read from and written to memory: the suite runs on nodes with a desktop, whose
+    owner's list of extensions a test changed on 2026-12-25 (client/tray_gnome.py)."""
+    monkeypatch.setenv("GSETTINGS_BACKEND", "memory")
+
+
+@pytest.fixture(autouse=True)
 def not_a_mulebox_service(monkeypatch):
     """The suite run under a Mac node's worker does not start its fake ssh disclaimed
     (common/disclaim.py); the worker leaves the marker out of a job's environment too."""

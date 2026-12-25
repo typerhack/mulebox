@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from mulebox.client import node_icon, setup_rust, tray_desktop, tray_linux
+from mulebox.common import command
 
 
 @pytest.fixture
@@ -66,7 +67,9 @@ def test_what_the_node_is_asked_is_read_by_a_real_shell(tmp_path):
 
 def test_removing_it_on_a_node_is_remembered_until_it_is_installed_again(tmp_path, monkeypatch):
     monkeypatch.setattr(tray_linux.node_here, "client_config", lambda: None)
-    icon = tray_linux.Tray(home=tmp_path, mulebox=["mulebox"], say=lambda _: None)
+    def refuse(argv):  # nothing here is for the machine the suite runs on
+        raise command.CommandError(argv[0])
+    icon = tray_linux.Tray(home=tmp_path, run=refuse, mulebox=["mulebox"], say=lambda _: None)
     monkeypatch.setattr(icon, "status", dict)
     for name in ("need_systemd", "put_program", "write_unit", "start"):
         monkeypatch.setattr(icon, name, lambda: {})
