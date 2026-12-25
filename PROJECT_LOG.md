@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.2 - 2026-12-25 - patch
+- mulebox's panel opens on GNOME 50 too (Ubuntu 26.04), where a call it used is gone
+
 ## 1.196.1 - 2026-12-25 - patch
 - The test suite no longer reaches the GNOME settings of the machine it runs on: a test had added the panel to the owner's list of extensions, and would have taken it out again
 

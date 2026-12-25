@@ -81,6 +81,7 @@ marked; the rest is what those desktops document, and nobody has looked yet.
 | Desktop | What it needs | Tried |
 | --- | --- | --- |
 | Xfce | the panel's item "Status Tray Plugin", there by default | Xfce's panel 4.20 on Debian 13, light and dark: the four icons, the menu on a left click, a panel that stops and comes back |
+| mulebox's panel on GNOME | log out and in once after `mulebox tray install` | GNOME 46 of Ubuntu 24.04 in a container, light and dark: clicks, keys, a job that ends meanwhile, the plain menu back when it is off or fails; GNOME 50 of Ubuntu 26.04: seen to open, no click tried. Not GNOME 47 to 49 |
 | KDE Plasma | nothing | not tried |
 | Cinnamon | nothing | not tried |
 | GNOME as Ubuntu ships it | nothing: its extension is on | GNOME 46 of Ubuntu 24.04 in a container with a made-up queue, light and dark: the five logos, the number, the menu, a notification; not yet a real login |

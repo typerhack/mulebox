@@ -9,7 +9,7 @@ const AFTER_MS = 350, GAP = 6;
 export class Hint {
     constructor() {
         this._label = new St.Label({style_class: 'mulebox-hint', visible: false});
-        Main.layoutManager.addTopChrome(this._label, {affectsInputRegion: false});
+        Main.layoutManager.uiGroup.add_child(this._label);
         this._timer = 0;
     }
 
@@ -49,7 +49,6 @@ export class Hint {
 
     destroy() {
         this.hide();
-        Main.layoutManager.removeChrome(this._label);
         this._label.destroy();
     }
 }
