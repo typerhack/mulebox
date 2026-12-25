@@ -2,13 +2,13 @@
 
 Live, in the browser: the line of jobs with each machine's lane, every job's stages and log as
 they happen, and controls to pause, freeze, boost, reorder or cancel. It has a dark and a light
-theme and follows the system's by default. Its mark is a mule's shoe drawn as a gauge; three
-other marks can be picked in Settings, per browser. It is the owner's: through the ssh tunnel
+theme and follows the system's by default. Its logo is a mule's
+head; Settings, Logo has four others, and the pick is for every browser and bar icon. It is the owner's: through the ssh tunnel
 it needs no sign-in, and its controls are not gated.
 
 - **Settings**: every setting is in one window, opened by the gear in the header: the queue's
   Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Light jobs, Docker
-  mirrors, Agents, Password, and This browser (theme, meters, the CPU box's view, the logo). The open category unfolds its parts,
+  mirrors, Agents, Password, 2FA, Bar icon, Logo, and This browser (theme, meters, the CPU box's view). The open category unfolds its parts,
   with a line per node, each saying its state in words; one search finds a setting by its words
   across all of them. One Save sends what changed, each to where it is kept, and says where a
   change lands (a node takes it on its next job); what is set for this browser applies at once.
@@ -19,6 +19,9 @@ it needs no sign-in, and its controls are not gated.
   used. It decides by itself; a switch makes a job always take a slot, or takes a node's light
   place away. "Light job settings" in a light job's three dots opens it there
   ([how it is judged](features.md#light-jobs)).
+- **Bar icon** (in Settings): mulebox's icon in each machine's [desktop bar](desktop-bar.md), a row a
+  machine: shown, hidden or not installed, with the one command to run there or to give your agent.
+  The node that serves the page has switches in place of a command.
 - **Docker mirrors** (in Settings): every node's list and each project's own stand under the
   category. A list shows exactly the order a job tries: a project's own sources on top, then what
   is left of every node's, locked. Drag a source by its handle (or Space and the arrows on it),
@@ -89,6 +92,8 @@ it needs no sign-in, and its controls are not gated.
 | Light jobs, found by mulebox itself | Where Docker images come from, in order |
 | ![Settings on Where jobs go: the nodes in the order they are tried, how long a job waits before the next may take it, and what agents may pick](images/where-jobs-go-light.png) | ![The Remote access page: dev machines away and nodes in other places as lines into the relay and home, what moves through it now, and the paired devices](images/remote-dark.png) |
 | Which node a job goes to first | Remote access, and what moves through it |
+| ![Settings on Bar icon: build-1, which serves the page, with switches for its icon and notifications; build-2 hidden and mac-1 not installed, each with the command to run there](images/bar-icon-light.png) | ![mulebox's panel in GNOME's top bar: running jobs, the list to cancel from, a failure and an upgrade, dark and light](images/bar-panel.png) |
+| The bar icon of every machine | The queue from your desktop's bar |
 
 A running job that has gone quiet is judged on its evidence: its output, its own CPU, what its
 processes read and write, its services and its downloads. Its card says which it is: a slow
@@ -296,7 +301,7 @@ can also be read-only (`controls = false`).
 
 From then on the password is under Settings, Password: set, change or remove it, or sign every other
 browser out. It applies at once, with no restart. Setting the first one there takes the six-digit
-code from your authenticator app (it comes with [remote access](relay.md)), so nobody else on your
+code from your authenticator app ([Two-factor codes](install.md#two-factor-codes)), so nobody else on your
 network can lock you out; the secret behind the code is on the node and in
 the app on your phone, not on the dev machine. Without 2FA, use the command on the node. An agent can ask you to set
 one: you get a notice and type it yourself.

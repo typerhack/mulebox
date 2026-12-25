@@ -15,10 +15,10 @@ mulebox tray count on             # how many jobs run beside every machine's ico
 mulebox tray uninstall            # remove it with every file of it
 ```
 
-The icon is the logo picked in the dashboard's settings, in your desktop's own colour, and says one
-of four things by its shape:
+The icon is the logo picked in the dashboard's settings, in your desktop's own colour, and says
+one of five things by its shape:
 
-![The four states, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
+![The five states, and the number of running jobs turned on, on a dark and a light bar](images/bar-states.png)
 
 | Icon | State |
 | --- | --- |

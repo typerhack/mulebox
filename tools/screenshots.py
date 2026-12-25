@@ -143,6 +143,7 @@ SHOTS = [
     Shot("password-ask-dark", "#/settings/password", height=1040, env={**CLEAN, "MULEBOX_MOCK_PASSWORD": "asked"}),
     Shot("light-jobs-light", "#/", "light", height=1100, env=CLEAN, script=settings("Light jobs")),
     Shot("mirrors-dark", "#/", height=900, env=CLEAN, script=settings("Docker mirrors")),
+    Shot("bar-icon-light", "#/", "light", height=1000, env=CLEAN, script=settings("Bar icon")),
     Shot("where-jobs-go-light", "#/", "light", height=1000, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "4", "MULEBOX_MOCK_SCENE": "where"},
          script=settings("Nodes")),
     Shot("remote-dark", "#/remote", height=1060, env={**CLEAN, "MULEBOX_MOCK_SCENE": "remote"},

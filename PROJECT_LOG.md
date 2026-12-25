@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.196.5 - 2026-12-25 - patch
+- Docs brought up to date: new pictures of every Settings page and of the icon's plain menu and states,
+  one of Settings, Bar icon, and the icon in the features and the dashboard guide. Old there: the logo
+  picked per browser, and 2FA codes as part of remote access only
+
 ## 1.196.4 - 2026-12-25 - patch
 - Roadmap: 1.196.3 is released; the icon on the node's own desktop is done (M31.7), and what a real
   agent session did with the reminder to read the contract is noted (M34.11)

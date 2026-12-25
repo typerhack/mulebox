@@ -342,6 +342,13 @@ From the CLI or the dashboard:
 
   ![An upgrade as a row in build-1's line: mulebox upgrade to 9.9.9 with its steps Prepare, Send and Install done, Restart services running, the 60 s trial and Programs to come, as a waterfall with where each step usually ends; the two jobs waiting say they start once the upgrade of build-1 is done](images/upgrade-light.png)
 
+- **The queue in your desktop's bar**: `mulebox tray install` puts an icon in the menu bar of a Mac or
+  the tray of a Linux desktop: idle, running, needs you, being upgraded or out of reach. A click shows
+  what runs and how far it is, and opens the dashboard or cancels a job
+  ([mulebox in your desktop's bar](desktop-bar.md)).
+
+  ![The icon's panel on GNOME: running jobs, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+
 - **Clean up**: `mulebox projects` shows each project's folder and size; `project clean` removes old
   branch folders, `project reset` a whole project, on every node. Each node also cleans up on
   its own: the folder of a branch your dev machines no longer have goes at once, one unused for
