@@ -95,12 +95,15 @@ def _question_row(job: dict[str, Any]) -> str:
 
 def render_table(
     jobs: list[dict[str, Any]], now: float, width: int = 120, full_ids: bool = False,
-    fresh: bool = False,
+    fresh: bool = False, brief: bool = False,
 ) -> list[str]:
     """Lines of the job table, each cut to `width` characters. `fresh`: the node started today, so
-    the finished jobs are today's alone (the reply's `fresh_since`, coordinator/fresh_day.py)."""
+    the finished jobs are today's alone (the reply's `fresh_since`, coordinator/fresh_day.py).
+    `brief` (report.brief): what runs and waits and about when; the finished jobs are in `mulebox
+    history`, a job's place and what would bring it forward in its `status`."""
     titles = {**_TITLES, "recent": "Recent today"} if fresh else _TITLES
-    groups = [(titles[name], group) for name, group in sections(jobs)]
+    groups = [(titles[name], group) for name, group in sections(jobs)
+              if not (brief and name == "recent")]
     rows = [job_row(j, now, full_ids) for _, group in groups for j in group]
     widths = [max([len(c), *(len(r[i]) for r in rows)]) for i, c in enumerate(COLUMNS)]
 
@@ -120,8 +123,8 @@ def render_table(
             reason = waiting_reason(job)
             if reason:
                 out.append(f"  waiting: {_cell(reason, None)}"[:width])
-            out += [f"  {_cell(text, None)}"[:width] for text in place_lines(job)]
-            out += [f"  {_cell(text, None)}"[:width] for text in estimate_lines(job)]
+            said = estimate_lines(job)[:1] if brief else [*place_lines(job), *estimate_lines(job)]
+            out += [f"  {_cell(text, None)}"[:width] for text in said]
             out += [f"  {_cell(text, None)}"[:width] for text in clock_lines(job, now)]
             moving = transfer_progress.node_line(job.get("transfer"))
             if moving:

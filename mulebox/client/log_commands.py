@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Callable
 
-from mulebox.client import json_end, report, shard_commands, summary
+from mulebox.client import json_end, log_read, report, shard_commands, summary
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import Remote, request
 from mulebox.client.submit import Streams, Watcher
@@ -21,7 +20,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     logs.add_argument("--summary", action="store_true",
                       help="only why it failed: stage, exit code, last relevant lines")
     json_end.add(logs)
-    logs.set_defaults(func=guarded(_logs, notices=True))
+    logs.set_defaults(func=guarded(_logs, notices=True, job=True))
 
 
 def _logs(args: argparse.Namespace) -> int:
@@ -30,7 +29,7 @@ def _logs(args: argparse.Namespace) -> int:
         if args.follow:  # every shard to its end, each log as it ends: what `wait` gives
             return shard_commands.wait(remote, args.job_id, Streams())
         read = (lambda job_id: _log_summary(remote, job_id)) if args.summary else (
-            lambda job_id: _read_log(remote, job_id, 0, Watcher(remote, Streams()).write_log))
+            lambda job_id: log_read.read(remote, job_id, 0, Watcher(remote, Streams()).write_log))
         return shard_commands.logs(remote, args.job_id, read, sys.stderr)
     watcher = Watcher(remote, Streams())
     watcher.job_id = args.job_id
@@ -42,7 +41,7 @@ def _logs(args: argparse.Namespace) -> int:
         note_expired_log(watcher)
         watcher.finish(result)
         return report.exit_code_for(result)
-    _read_log(remote, args.job_id, 0, watcher.write_log)
+    log_read.read(remote, args.job_id, 0, watcher.write_log)
     note_expired_log(watcher)
     return 0
 
@@ -60,16 +59,6 @@ def note_expired_log(watcher: Watcher) -> None:
         report.status(watcher.io.err, report.expired_line(watcher.job_id))
 
 
-def _read_log(remote: Remote, job_id: str, offset: int, sink: Callable[[dict], None]) -> None:
-    while True:
-        reply = remote.call(request(MessageType.LOGS, job_id=job_id, offset=offset))
-        sink(reply.body)
-        next_offset = reply.body.get("next_offset", offset)
-        if reply.body.get("eof", True) or next_offset == offset:
-            return
-        offset = next_offset
-
-
 def _log_summary(remote: Remote, job_id: str) -> int:
     body = remote.call(request(MessageType.STATUS, job_id=job_id)).body
     state = body.get("state")
@@ -79,11 +68,7 @@ def _log_summary(remote: Remote, job_id: str) -> int:
     elif not summary.wanted(body):
         print(report.outcome_line(job_id, body))
     else:
-        tail = summary.LogTail()
-        size = body.get("log_size")
-        start = max(0, size - summary.TAIL_BYTES) if isinstance(size, int) else 0
-        tail.cut = start > 0
-        _read_log(remote, job_id, start, lambda chunk: tail.feed(chunk.get("data") or ""))
+        tail = log_read.tail_of(remote, job_id, body)
         if not tail.text and report.log_expired(body):
             report.status(sys.stderr, report.expired_line(job_id))
         lines = summary.render(job_id, body, summary.relevant_lines(tail))

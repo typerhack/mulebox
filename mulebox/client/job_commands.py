@@ -13,8 +13,8 @@ import sys
 import time
 from typing import Any
 
-from mulebox.client import (attention, events, gitinfo, json_end, node_where, report, shard_commands,
-                            start_lines, transfer_progress, usage_commands)
+from mulebox.client import (attention, events, fetch, gitinfo, json_end, node_where, report, shard_commands,
+                            start_lines, summary, transfer_progress, usage_commands)
 from mulebox.client.bar import commands as bar_commands
 from mulebox.client.commands import connect, guarded, project_here
 from mulebox.client.log_commands import note_expired_log
@@ -30,24 +30,25 @@ def register(sub: argparse._SubParsersAction) -> None:
     wait = sub.add_parser("wait", help="wait for a job and return what an attached check would")
     wait.add_argument("job_id")
     json_end.add(wait)
-    wait.set_defaults(func=guarded(_wait, notices=True))
+    wait.set_defaults(func=guarded(_wait, notices=True, job=True))
 
     follow = sub.add_parser("events", help="follow a job's state changes as lines, without its log")
     follow.add_argument("--job", required=True, metavar="JOB_ID", dest="job_id")
     follow.add_argument("--json", action="store_true", help="one JSON object per line")
-    follow.set_defaults(func=guarded(_events, notices=True))
+    follow.set_defaults(func=guarded(_events, notices=True, job=True))
 
     fine = sub.add_parser("ok", help="answer a job's question: it is fine, let it go on")
     fine.add_argument("job_id")
     json_end.add(fine)
-    fine.set_defaults(func=guarded(_ok))
+    fine.set_defaults(func=guarded(_ok, job=True))
 
     state = sub.add_parser("status", help="show one job's current state, or with --bar the "
                            "queue's for a desktop's bar")
     state.add_argument("job_id", nargs="?")
     state.add_argument("--json", action="store_true", help="stable keys for tools")
+    report.add_full(state)
     bar_commands.add_arguments(state)
-    job, bar = guarded(_status, notices=True), guarded(bar_commands.run)
+    job, bar = guarded(_status, notices=True, job=True), guarded(bar_commands.run)
     state.set_defaults(func=lambda args: bar(args) if args.bar else job(args))
 
 
@@ -134,6 +135,21 @@ def _pick_line(body: dict[str, Any]) -> list[str]:
     return [said for said in (node_where.text(body), node_where.placed(body)) if said]
 
 
+def _brief(job_id: str, body: dict[str, Any]) -> list[str]:
+    """What a program or an agent reads (report.brief): the state, what it needs an answer or a
+    look for, and where a failure is told; no stage rows, usage or dashboard address."""
+    lines = [_status_line(job_id, body)]
+    if body.get("state") == status.FINISHED:
+        if summary.wanted(body):
+            stage = f"failed stage: {body['stage']}; " if body.get("stage") else ""
+            lines.append(f"  {stage}why: mulebox logs {job_id} --summary")
+        return [*lines, *_pick_line(body)] + [f"  {line}" for line in fetch.kept_lines(job_id, body)]
+    return [*lines, *report.place_lines(body), *_pick_line(body), *start_lines.estimate_lines(body),
+            *report.clock_lines(body, time.time()), *report.usual_line(body),
+            *attention.status_lines(body), *steer_text.job_lines(body), *_internet_lines(body),
+            *_transfer_lines(body)]
+
+
 def _status(args: argparse.Namespace) -> int:
     bar_commands.check(args)
     if shard_commands.is_group(args.job_id):
@@ -141,6 +157,9 @@ def _status(args: argparse.Namespace) -> int:
     body = connect().call(request(MessageType.STATUS, job_id=args.job_id)).body
     if args.json:
         print(json.dumps(status.row(body, time.time()), indent=2, sort_keys=True))
+    elif report.brief(args, sys.stdout):
+        print("\n".join(_brief(args.job_id, body)))
+        return 0
     else:
         print("\n".join([_status_line(args.job_id, body), *report.place_lines(body),
                          *_pick_line(body),

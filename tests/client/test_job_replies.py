@@ -35,6 +35,10 @@ def test_status_lists_stages_beside_what_is_usual(local, in_project, capsys):
         job_id, _ = detach(capsys)
         FakeWorker(local.store, local.staging, exit_code=0, steps=rows).run_next()
     assert cli.main(["status", job_id]) == 0
+    brief = capsys.readouterr()  # not a terminal: the result alone
+    assert brief.out.startswith(f"job {job_id} passed in") and brief.out.count("\n") == 1
+    assert "dashboard" not in brief.err
+    assert cli.main(["status", job_id, "--full"]) == 0
     out = capsys.readouterr().out
     assert "  command: 30s (usual 30s)\n" in out and "usual for this job: 30s (1 past runs)" in out
     assert "%" not in out

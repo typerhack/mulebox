@@ -5,6 +5,7 @@ Pure functions only, shared by `run_job`, `logs` and the queue view.
 
 from __future__ import annotations
 
+import argparse
 from typing import Any, TextIO
 
 from mulebox.common import gh_clock
@@ -36,14 +37,23 @@ EXIT_STOPPED = 76  # stuck, and the agent did not answer: the check said nothing
 EXIT_TESTS = test_lines.EXIT_TESTS  # passed, but did not prove its tests ran
 
 PREFIX = "mulebox: "
-LONG_QUEUE_POSITION = 2  # jobs ahead in line, not only one running
-LONG_JOB_S = 300.0
 
 
 def status(err: TextIO, text: str) -> None:
     """One mulebox status line on stderr (never mixed into the job log on stdout)."""
     err.write(f"{PREFIX}{text}\n")
     err.flush()
+
+
+def add_full(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--full", action="store_true",
+                        help="all of it also when the output is not a terminal")
+
+
+def brief(args: argparse.Namespace, out: TextIO) -> bool:
+    """Whether `queue` or `status` prints only what matters: its reader is no person at a terminal
+    but an agent, which carries every line along for the rest of its session."""
+    return not (getattr(args, "full", False) or out.isatty())
 
 
 def dashboard_hint(err: TextIO, body: dict[str, Any], job_id: str | None = None) -> None:
@@ -77,7 +87,8 @@ def outcome_line(job_id: str, result: dict[str, Any]) -> str:
     took = format_duration(duration_of(result))
     if stopped(result):
         reason = STOP_TEXT.get(result["stop_reason"], result["stop_reason"])
-        return f"job {job_id} {SHOWN_STOPPED} after {took}: {reason}; it is not a failed check"
+        return (f"job {job_id} {SHOWN_STOPPED} after {took}: {reason}; it is not a failed check. "
+                f"Find what hangs (mulebox logs {job_id}), then run it again")
     outcome = result.get("outcome", "unknown")
     code = result.get("exit_code")
     detail = ""
@@ -87,7 +98,8 @@ def outcome_line(job_id: str, result: dict[str, Any]) -> str:
             detail = f" (exit {code}: tests)"
     if outcome == Outcome.TIMED_OUT:
         detail = " (job timeout reached)"
-    return f"job {job_id} {outcome}{detail} in {took}{test_lines.sentence(result)}"
+    return (f"job {job_id} {outcome}{detail} in {took}{test_lines.sentence(result)}"
+            f"{test_lines.related(result)}")
 
 
 def log_expired(body: dict[str, Any]) -> bool:
@@ -162,15 +174,6 @@ def _estimate(body: dict[str, Any]) -> str | None:
     return f"estimate: runs about {format_duration(seconds)} once started ({runs} past runs)"
 
 
-def long_wait(body: dict[str, Any]) -> bool:
-    """Is this a wait worth leaving? Known only from the line and the job's past runs: a job
-    at position 1 behind a long job looks short, as nothing says how long that one takes."""
-    if body.get("state") != "queued":
-        return False
-    place, estimate = number(body.get("position")), number(body.get("estimate_s"))
-    return (place or 0) >= LONG_QUEUE_POSITION or (estimate or 0) >= LONG_JOB_S
-
-
 def stage_lines(body: dict[str, Any], now: float) -> list[str]:
     """A job's stages for `mulebox status`, each beside its usual length. What is usual is only
     what past runs took, not how far along this one is, so nothing here is a percentage."""
@@ -185,11 +188,14 @@ def stage_lines(body: dict[str, Any], now: float) -> list[str]:
         usual = number(stages.get(row.get("stage")))
         line = f"  {row.get('stage')}: {took}{' so far' if is_open else ''}"
         lines.append(f"{line} (usual {format_duration(usual)})" if usual is not None else line)
+    return lines + usual_line(body)
+
+
+def usual_line(body: dict[str, Any]) -> list[str]:
+    typical = body.get("usual") if isinstance(body.get("usual"), dict) else {}
     seconds = number(typical.get("job_s"))
-    if seconds is not None:
-        lines.append(f"  usual for this job: {format_duration(seconds)} "
-                     f"({typical.get('runs')} past runs)")
-    return lines
+    return [] if seconds is None else [f"  usual for this job: {format_duration(seconds)} "
+                                       f"({typical.get('runs')} past runs)"]
 
 
 def short_id(job_id: str, length: int = 8) -> str:

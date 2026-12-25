@@ -16,7 +16,8 @@ command prints. The ones you and your agents use:
 | `mulebox fetch <id>` | bring the files a job kept (`keep:`, `--keep <path>`) into `.mulebox/files/<id>/` |
 | `mulebox warm` | get toolchains, images, caches and installs ready ahead of a job |
 | `mulebox doctor` | check the project and the node before sending anything, whether each node reaches the internet too; changes nothing |
-| `mulebox contract` | how this project works through mulebox, written for agents |
+| `mulebox contract` | this project's jobs and the rules, written for agents; `--project` the jobs alone, `--new` what changed in the rules since the agent's session read them (`--since <schema>`), `--full` or `--json` every fact |
+| `mulebox guide [topic]` | for agents: one topic, such as `trains` or `away`, or an error code; alone, the list of topics |
 
 ## Related tests and smart CI
 
@@ -38,8 +39,8 @@ command prints. The ones you and your agents use:
 
 | Command | What it does |
 | --- | --- |
-| `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json` |
-| `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward; an `internet:` line when its node, or the nodes it may go to, do not reach the internet |
+| `mulebox queue` | what is running, waiting and recently finished, why a job waits, its place and its start estimate; `--watch` full screen, `--json`; piped, only what runs and waits (`--full` for all) |
+| `mulebox status <id>` | one job's state, stage, progress, last line and usual length; when waiting, its place, start estimate and what would bring it forward; an `internet:` line when its node, or the nodes it may go to, do not reach the internet; piped, no stages or usage (`--full` for all) |
 | `mulebox status --bar` | the whole queue's state as JSON for a [desktop's bar](desktop-bar.md): `--follow` a line at each change, `--menu` a tray's menu, `--waybar` Waybar's JSON, `--seen` marks failures seen |
 | `mulebox wait <id>` | wait for a job and end with its result and exit code, as `check` would |
 | `mulebox events --job <id>` | a job's changes of state as lines, for agents that want to be pinged |

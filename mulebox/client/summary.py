@@ -34,6 +34,12 @@ SKIPPED = "[...]"
 HINT_LINES = 6  # a network failure ends the job; one earlier in a log was survived
 SIMILAR_RUN = 3  # shorter runs of similar lines stay: they may be different test failures
 STAGE_START = "start"
+# What next, for a job that ended with no word on the code (no exit code of its own).
+NOT_THE_CODE = {
+    report.EXIT_NOT_STARTED: "not a failed check, no project code ran. Do the fix below, or tell "
+                             "your user when it is theirs",
+    report.EXIT_INTERRUPTED: "not a failed check, its node stopped it. Run it again once",
+}
 
 _DIGITS = re.compile(r"\d+")
 _LAYER_WORDS = ("Pulling fs layer|Pulling|Waiting|Downloading|Verifying Checksum|Extracting|"
@@ -43,6 +49,8 @@ _COMPOSE_WORDS = ("Creating|Created|Starting|Started|Waiting|Healthy|Running|Pul
 _PROGRESS = re.compile("|".join((
     r"\[[=#>.\- ]{4,}\]",  # [=====>    ]
     r"[█▉▊▋▌▍▎▏░▒▓]{2,}",  # bars
+    # a test runner's dots, with no F or E among them, and how far it is
+    r"^\s*[.sS]{20,}\s*(\d+ / \d+ +\(\s*\d+%\)|\[\s*\d+%\])?\s*$",
     r"^\s*\d{1,3}(\.\d+)?%",  # 45% ...
     r"\b\d+(\.\d+)?\s*[kKMG]?i?B\s*/\s*\d",  # 12MB/40MB
     r"^\s*Progress: resolved\b",  # pnpm
@@ -170,7 +178,10 @@ def render(job_id: str, result: dict[str, Any], lines: list[str]) -> list[str]:
     stage = _stage(result, lines)
     if stage:
         out.append(f"failed stage: {stage}")
-    out.append(f"outcome: {result.get('outcome')}, exit code {report.exit_code_for(result)}")
+    code = report.exit_code_for(result)
+    out.append(f"outcome: {result.get('outcome')}, exit code {code}")
+    if result.get("exit_code") is None and code in NOT_THE_CODE:
+        out.append(NOT_THE_CODE[code])
     out += rerun_lines.kept_lines(result.get("job"), result)
     out += fetch.kept_lines(job_id, result)
     out += _network_hint(lines)

@@ -18,7 +18,6 @@ from typing import Any
 
 from mulebox.client import (
     code_arg,
-    contract,
     github_status,
     github_waiting_lines,
     json_end,
@@ -29,7 +28,6 @@ from mulebox.client import (
     report,
     rerun_lines,
     shards,
-    skill_install,
     take_back,
     tui,
 )
@@ -39,7 +37,6 @@ from mulebox.client.submit import run_job
 from mulebox.common import cancel_lines
 from mulebox.common.config import (
     ProjectConfig,
-    ProjectNotFound,
     find_project_config,
     load_client_config,
     load_project_config,
@@ -47,7 +44,6 @@ from mulebox.common.config import (
 from mulebox.common.config_jobs import BARE
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
-from mulebox.version import get_version
 
 QUEUE_LIMIT = 20
 def register(sub: argparse._SubParsersAction) -> None:
@@ -68,7 +64,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     _from_stage(check)
     _keep(check)
     json_end.add(check)
-    check.set_defaults(func=guarded(_check))
+    check.set_defaults(func=guarded(_check, job=True))
 
     warm = sub.add_parser("warm", help="prepare a job ahead of time: toolchains, images, caches, "
                           "install; no command")
@@ -76,7 +72,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     warm.add_argument("--detach", action="store_true",
                       help="print the job id once it is queued and leave it running")
     node_where.add(warm)
-    warm.set_defaults(func=guarded(_warm, notices=True))
+    warm.set_defaults(func=guarded(_warm, notices=True, job=True))
 
     run = sub.add_parser("run", help="run an ad-hoc command on a node")
     run.add_argument("--detach", action="store_true",
@@ -94,13 +90,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     _keep(run)
     json_end.add(run)
     run.add_argument("argv", nargs=argparse.REMAINDER, help="-- command and arguments")
-    run.set_defaults(func=guarded(_run))
+    run.set_defaults(func=guarded(_run, job=True))
 
     queue = sub.add_parser("queue", help="list running, waiting and recent jobs")
     queue.add_argument("--watch", action="store_true", help="full-screen live view")
     queue.add_argument("--json", action="store_true",
                        help="the coordinator's reply as JSON: every job with its place and reason")
-    queue.set_defaults(func=guarded(_queue))
+    report.add_full(queue)
+    queue.set_defaults(func=guarded(_queue, job=True))
 
     known = sub.add_parser("projects", help="list every project that has run here")
     known.add_argument("--json", action="store_true", help="stable keys for tools")
@@ -114,12 +111,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     cancel = sub.add_parser("cancel", help="cancel a job")
     cancel.add_argument("job_id")
     json_end.add(cancel)
-    cancel.set_defaults(func=guarded(_cancel, notices=True))
-
-    terms = sub.add_parser("contract", help="print how to work in this project through "
-                           "mulebox, for agents")
-    terms.add_argument("--json", action="store_true", help="stable keys for tools")
-    terms.set_defaults(func=guarded(_contract))
+    cancel.set_defaults(func=guarded(_cancel, notices=True, job=True))
 
 
 def _code(parser: argparse.ArgumentParser) -> None:
@@ -156,19 +148,6 @@ def connect(owner: bool = False, code: str | None = None, on_node: bool = False)
     remote = Remote(node_here.steering_config() if on_node else load_client_config(), owner=owner)
     remote.project_code = code_arg.read(code)
     return remote
-
-
-def _contract(args: argparse.Namespace) -> int:
-    try:
-        config = project_here()[0]
-    except ProjectNotFound:
-        config = None
-    terms = contract.build(config, get_version())
-    if stale := skill_install.stale_here():
-        report.status(sys.stderr, stale)
-    sys.stdout.write(json.dumps(terms, indent=2) + "\n" if args.json
-                     else contract.render(terms))
-    return 0
 
 
 def _named_job(name: str) -> tuple[ProjectConfig, Path]:
@@ -264,10 +243,12 @@ def _queue(args: argparse.Namespace) -> int:
 
     if args.watch:
         return tui.watch(fetch, remote.target, fresh=fresh)
-    tui.show_once(fetch, sys.stdout, fresh=fresh)
+    brief = report.brief(args, sys.stdout)
+    tui.show_once(fetch, sys.stdout, fresh=fresh, brief=brief)
     if github := github_waiting_lines.render(latest.get("github_waiting"), time.time()):
         sys.stdout.write("\n".join(github) + "\n")
-    report.dashboard_hint(sys.stderr, latest)
+    if not brief:
+        report.dashboard_hint(sys.stderr, latest)
     return 0
 
 

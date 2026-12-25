@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from mulebox.client import submit
+from mulebox.client import submit, submit_said
 from mulebox.client.submit import Streams, run_job
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import NO_SETUP, JobOptions
@@ -282,7 +282,7 @@ def test_submit_body_keeps_the_env_order_of_the_file(make_repo):
 
 def test_the_failure_summary_is_the_last_thing_printed_after_the_container_logs(
         make_repo, monkeypatch):
-    monkeypatch.setattr(submit, "current_fingerprint", lambda *_: "changed")
+    monkeypatch.setattr(submit_said, "current_fingerprint", lambda *_: "changed")
     text = (f"src/a.ts(1,1): error TS2322: the real error\n{CONTAINER_LOGS_NOTE}\n"
             + "db  | a line of a container\n" * 3)
     remote = FakeRemote([[log(0, text), result("failed", 2)]])

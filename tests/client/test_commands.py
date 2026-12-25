@@ -87,43 +87,25 @@ def test_a_stream_cut_mid_line_reconnects(fake, in_repo, capsys, monkeypatch):
     assert capsys.readouterr().out == "one\ntwo\n"
 
 
-def test_a_long_queue_prints_the_position_and_suggests_detaching(fake, in_repo, capsys):
+def test_a_long_queue_prints_the_position_and_suggests_nothing(fake, in_repo, capsys):
     fake.scenario(log=["ok\n"])
     assert cli.main(["check"]) == 0
     err = capsys.readouterr().err
     assert "queued, position 2" in err
-    assert err.count("next time add --detach") == 1
+    assert "--detach" not in err and "mulebox events" not in err  # one request, not three
 
 
-def test_position_one_of_a_short_job_needs_no_suggestion(fake, in_repo, capsys):
-    fake.scenario(log=["ok\n"], queue_position=1)
-    assert cli.main(["check"]) == 0
-    assert "--detach" not in capsys.readouterr().err
-
-
-def test_a_known_long_job_suggests_detaching_and_labels_the_estimate(fake, in_repo, capsys):
+def test_a_known_long_job_labels_the_estimate(fake, in_repo, capsys):
     fake.scenario(log=["ok\n"], queue_position=1, estimate_s=600.0, estimate_runs=4)
     assert cli.main(["check"]) == 0
     err = capsys.readouterr().err
     assert "estimate: runs about 10m 00s once started (4 past runs)" in err
-    assert "--detach" in err
 
 
 def test_without_past_runs_no_estimate_is_shown(fake, in_repo, capsys):
     fake.scenario(log=["ok\n"])
     assert cli.main(["check"]) == 0
     assert "estimate" not in capsys.readouterr().err
-
-
-def test_waiting_with_logs_follow_does_not_suggest_detaching(fake, capsys):
-    fake.scenario(log=["ok\n"])
-    assert cli.main(["logs", JOB, "-f"]) == 0
-    assert "--detach" not in capsys.readouterr().err
-
-
-def test_a_detached_job_gets_no_suggestion(fake, in_repo, capsys):
-    assert cli.main(["check", "--detach"]) == 0
-    assert "next time" not in capsys.readouterr().err
 
 
 def test_coordinator_error_exits_4(fake, in_repo, capsys):
@@ -183,6 +165,8 @@ def test_queue_prints_a_plain_table(fake, capsys):
 def test_queue_says_where_the_dashboard_is_on_stderr(fake, capsys):
     fake.scenario(jobs=[], dashboard={"url": "http://192.168.1.50:8090"})
     assert cli.main(["queue"]) == 0
+    assert capsys.readouterr().err == ""  # an agent's pipe goes without
+    assert cli.main(["queue", "--full"]) == 0
     captured = capsys.readouterr()
     assert "dashboard: http://192.168.1.50:8090" in captured.err
     assert "192.168" not in captured.out

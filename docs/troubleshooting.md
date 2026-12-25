@@ -163,7 +163,7 @@ bug found in real use adds or updates an entry here, in the same commit as its f
 ### A job waits with no such line
 - **Why**: normal: there is one line for everyone, other projects and CI share it.
 - **Confirm**: `mulebox queue` shows the line and why each job waits.
-- **Fix**: none; `--detach` lets you go on working.
+- **Fix**: none; run `mulebox check` in the background and go on working.
 - **Who**: nobody.
 
 ### A running job shows no progress: no bar on its card, no `progress` in `mulebox status <job-id> --json`'s `activity`

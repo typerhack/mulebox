@@ -79,8 +79,8 @@ Use `mulebox gate on` to restore smart mode.
   `mulebox wait <id>` gives the output and exit code, `status <id>` where it stands, `logs <id>` its
   log. A job runs to its end even when its agent went away, and the agent's next command tells it the
   result, once.
-- **Three ways to wait**: follow the job, be pinged when it ends (`mulebox events --job <id>`), or
-  check back later.
+- **One request a run.** An agent sends `mulebox check` in the background and reads its last lines:
+  the result, the failures and what to do next. Nothing to poll.
 - **When it starts, and what would make it sooner.** A waiting job says where it stands, what runs
   ahead of it and why it waits: its branch is busy, no machine has what it needs, a machine is
   paused. `status` and `queue` add when it should start and end, from what is left of the running
@@ -132,8 +132,9 @@ Use `mulebox gate on` to restore smart mode.
   versions, the project's compose files and whether the node reaches the images' registries; it runs
   nothing.
 - **Written for agents.** `mulebox contract` tells an agent how this project works through mulebox.
-  The Claude Code skill teaches it the rest; `mulebox setup` installs it, and an agent whose skill is
-  out of date is told so and updates it.
+  `mulebox guide <topic>` has the rest, read only when it comes up. A session that read older rules
+  is told so by its next command, and `mulebox contract --new` prints what changed. The Claude Code
+  skill is for setting a project up; `mulebox setup` installs it, and it is kept up to date.
 - **A result on the pull request.** With `github_status: true` in `.mulebox.yml`, `check` on an
   exact pushed commit posts its result as the commit status `mulebox/<job>`, through the dev
   machine's own `gh`, so it can be a required check. Nothing on GitHub reaches in to the node.

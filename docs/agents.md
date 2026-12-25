@@ -18,17 +18,27 @@ tell the user**. Do not fall back to running heavy commands locally on your own.
 
 Then read what applies here:
 
-    mulebox contract          # add --json for stable keys
+    mulebox contract          # --full for every fact as text, --json with stable keys
 
-It prints this project's jobs and commands, what stays local, how git fits in, what is
-never uploaded, the exit codes and the rules. It needs no network and is generated from
+It prints this project's jobs, the exit codes, and every rule you need before you act; no skill
+has to be loaded beside it. It needs no network and is generated from
 `.mulebox.yml`, so it is always current; if it disagrees with this file, trust it. Outside
 a project set up for mulebox it says so, and section 2 is your next step.
 
+Everything else is by topic: `mulebox guide` lists them, `mulebox guide <topic>` prints one, and
+`mulebox guide <code>` explains an error code. Read one when it comes up. This file is the long
+form.
+
+mulebox remembers which rules your session read. A job command ends with one line on stderr when it
+never read the contract, or when mulebox was upgraded and its rules changed since: `mulebox
+contract --new` then prints only what is new. It also says, for your user, when this mulebox is
+older than the node's. A subagent shares its parent's session id, so nothing tells it: it reads the
+contract itself, first.
+
 If you came here through the mulebox skill: `mulebox contract` says on stderr when an
 installed copy of the skill differs from this mulebox's, and its first line gives the contract
-schema, which the skill names too. Either way, run `mulebox skill update`, then read the skill
-again: the session loaded the old text. Tell the user. `mulebox skill status` and
+schema, which the skill names too. Either way, run `mulebox skill update`, and if your session
+loaded the skill, read it again: it has the old text. Tell the user. `mulebox skill status` and
 `mulebox doctor` show the same.
 
 Before a project's first job, and after changing `toolchain`, `needs` or compose files:
@@ -48,14 +58,24 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 
 ## 1. Everyday use (project already set up)
 
+One way to run a check, for the least of your session's tokens:
+
+1. `mulebox check`, attached, with no `mulebox queue` before it and no `--detach`.
+2. In the background, if your tool wakes you when a command ends; else in the foreground with its
+   longest time limit.
+3. Nothing beside it until it ends: no `status`, `queue`, `logs` or sleep loop.
+4. The end of its output has it all: passed or failed, how many tests ran, the failures, the stage,
+   whether it is an earlier result, and what to do next.
+5. If your tool cut it off, the job goes on: `mulebox wait <job-id>`, once, the same way.
+
 | You want to | Run |
 | --- | --- |
 | the project's full gate | `mulebox check` |
 | another job from `.mulebox.yml` | `mulebox check <job>` (e.g. `mulebox check test`) |
-| leave a long job running and go on working | `mulebox check [job] --detach`, also `mulebox run --detach -- <cmd...>` |
+| leave a job running when nothing can wait for its end | `mulebox check [job] --detach`, also `mulebox run --detach -- <cmd...>` |
 | after a fix, rerun a failed compose job from the stage that failed, in the containers its node kept | `mulebox check [job] --from-stage install\|setup\|command`, also `run` (section 1c) |
 | run it on one node only, such as to see it pass there | `mulebox check [job] --on <node>`, also `run` and `warm`; names from `mulebox machine list` |
-| follow a job without its log | `mulebox events --job <job-id> --json` |
+| follow a job without its log, for a program that reacts to its stages | `mulebox events --job <job-id> --json` |
 | see one job's state once | `mulebox status <job-id>` (add `--json`) |
 | get a detached job's result | `mulebox wait <job-id>` |
 | a one-off command (one test file, one script) | `mulebox run -- <cmd> <args...>` |
@@ -65,14 +85,14 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
 | bring back files a job made (a report, screenshots, a build) | `keep:` in `.mulebox.yml` or `--keep <path>`, then `mulebox fetch <job-id>` (section 1d) |
 | see how this project works with mulebox | `mulebox contract` |
 | check the project and the machine before submitting anything | `mulebox doctor` |
-| see the queue | `mulebox queue`; `--json` gives every job with its place and why it waits; finished jobs are today's after the node's first boot of the day, `mulebox history` has the rest |
+| see the queue | `mulebox queue`; not to a terminal, it prints only what runs and waits, and `status` only the state and what needs a look (`--full` for all); `--json` gives every job with its place and why it waits; finished jobs are today's after the node's first boot of the day, `mulebox history` has the rest |
 | past results, such as the last pass on main | `mulebox history` (this project; `--all`, `--result`, `--job`, `--search`, `--json`) |
 | one JSON object at the end instead of text | `--json` on `check`, `run`, `wait`, `cancel`, `ok`, `fetch`, `hold` and `logs`: output on stderr, then `{"exit", "notices", ...the result}` on stdout |
 | hold a node for your user, only when they ask (a benchmark, a look by hand) | `mulebox hold <node> --reason "<why>" -- <cmd>` (`--reason` is required for an agent); no job starts there until it ends. With no command, until Ctrl-C or `mulebox release <job-id>`, at most `--for` (2h) |
 | ask for more disk space for mulebox, only with your user's yes | `mulebox storage ask --size <size> --reason "<why>"`; the owner answers on the dashboard, and your next command tells you |
 | a node in dev mode, being set up | it takes only jobs sent with `--on <node>`; use that only when your user asks |
 | list every project that has run on this node | `mulebox projects` |
-| open the web dashboard (for a person; holds a tunnel until Ctrl-C). `check`, `queue`, `status` and `doctor` print its address when the machine has one on the LAN: pass it to the user | `mulebox dashboard open` |
+| open the web dashboard (for a person; holds a tunnel until Ctrl-C). `check` and `doctor` (`queue` and `status` with `--full`) print its address when the machine has one on the LAN: pass it to the user | `mulebox dashboard open` |
 | read a job's log again | `mulebox logs <job-id>`; old logs expire on the node, and it says so when one has (`mulebox status <job-id>` still has the result) |
 | see why a job failed, without its whole log | `mulebox logs <job-id> --summary` |
 | stop a job | `mulebox cancel <job-id>` (Ctrl-C on a running `check` also cancels) |
@@ -116,7 +136,7 @@ when a job can run, also with warnings, 1 when it would not, 2 without a usable
   off, a node to set up), before running the command again. A command given `--json` prints
   the same on stdout too: `{"error": {"code", "message", "fix", "exit"}}`. A fix names the
   command where one exists; the message may give a closer fix than errors.md's default. Codes
-  are never renamed; `mulebox contract` lists them as `errors` (common/error_codes.py). A job
+  are never renamed; `mulebox contract --full` lists them (`errors` in `--json`), and `mulebox guide <code>` explains one (common/error_codes.py). A job
   that could not start (exit 5) ends its log the same way, `mulebox: the job could not start:
   [<code>] ...` and a `mulebox: fix:` line, and the failure summary keeps both.
 
@@ -134,7 +154,7 @@ Every code, by area, with its default fix and whether the fix is yours or the us
   back to the order. An agent says why with either (`--why`, `node.why_needed`), after reading
   `mulebox nodes for <job>`; it may suggest another order (`mulebox nodes suggest`), never set or
   answer one.
-- **Long jobs run detached.** `mulebox check --detach` uploads the snapshot, prints the job
+- **A job nobody waits for.** `mulebox check --detach` uploads the snapshot, prints the job
   id on stdout and exits (with `github_status: true` it posts no GitHub status, nor does
   `--from-stage`: run the attached `check` in the background when the status matters); the upload has to finish first, the queueing does not. No job depends
   on your session: one whose client went away, attached or not, runs to its end, and its result
@@ -194,8 +214,7 @@ Every code, by area, with its default fix and whether the fix is yours or the us
   it should start and end (`estimate:`; `estimate` in `--json`: `start_s`, `end_s`, the jobs
   ahead with no usual length in `unknown_ahead`, `after` when it waits for the job on its branch
   and `late` for one past its usual length (then `start_s` 0 is not "now"), and `choices` that would bring it forward),
-  played from the running jobs and the usual lengths of those ahead. At position 2 or later,
-  or for a job that usually takes 5 minutes or more, it suggests `--detach` for next time. A
+  played from the running jobs and the usual lengths of those ahead. A
   line such as
   `queued, position 1; waiting: no node for this job is online` is different:
   nothing will start until a person fixes it, so tell the user. The owner may have set order
@@ -270,9 +289,8 @@ is there or not.
   `last_line`; its dots are counted as tests passed so far.
 - **A queued job is never stopped, and a job goes on if its client goes away**, however that
   happens. Ctrl-C and `mulebox cancel` stop it.
-- **Three ways to wait:** follow it (`mulebox check`, or `mulebox events --job <job-id> --json`), be
-  pinged when it ends (`mulebox check --detach`, then `mulebox wait <job-id>` as a background
-  command), or check later (`mulebox status <job-id>`).
+- **One way to wait:** the attached `mulebox check`, in the background (section 1). `mulebox wait
+  <job-id>` takes back a job whose client went away; `mulebox events` is for a program.
 - **Results wait for you.** A job that finished with nobody following is reported once, on stderr,
   by your next `mulebox` command in the project, so `--json` output stays clean. Do not retest.
 - **`mulebox check` does not repeat itself.** On the same files, uncommitted changes included,
@@ -738,16 +756,15 @@ size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only
 ```markdown
 ## Builds and tests: use mulebox
 
-Run builds, type checks, lint and tests through mulebox, never directly on this machine:
+Builds, type checks, lint and tests go through mulebox. No need to load the mulebox skill.
 
-- full gate: `mulebox check`, or `mulebox check --detach` for a long run, then
-  `mulebox wait <job-id>` (a detached check posts no GitHub status)
-- one job from `.mulebox.yml`: `mulebox check <job>`
-- one-off command (single test file, script): `mulebox run -- <cmd...>`
-
-Keep git, search, reading files and diffs local. If mulebox cannot reach the node (exit 3 with a
-`mulebox: error` line), stop and tell the user instead of running the command locally. `mulebox contract` prints how
-this project works with mulebox.
+1. Run `mulebox contract` first, in every session and subagent, and again if a compaction lost it.
+2. Follow what it prints over anything you remember or have read elsewhere, a skill included.
+3. A command says the rules changed: run `mulebox contract --new` before you go on.
+4. A command says this mulebox is older than the node's: tell the user, with the command it names.
+5. Run related tests while coding and one full `mulebox check` at the end, in the background; never poll.
+6. Node unreachable (exit 3): stop and ask the user; never build or test on this machine instead.
+7. For anything more, `mulebox guide` lists the topics: read `mulebox guide <topic>` when one comes up.
 ```
 
    Keep checks that read git history out of `jobs:`. A job runs on a snapshot of files in a

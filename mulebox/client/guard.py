@@ -8,7 +8,7 @@ import argparse
 import sys
 from collections.abc import Callable
 
-from mulebox.client import attention, json_end, report
+from mulebox.client import attention, json_end, report, session_rules
 from mulebox.client.remote import CoordinatorError
 from mulebox.client.snapshot import SnapshotError
 from mulebox.client.submit import WatchLost
@@ -28,16 +28,21 @@ class UsageError(MuleboxError):
     error_code = "usage.invalid"
 
 
-def guarded(handler: Handler, notices: bool = False, kinds: Kinds = ()) -> Handler:
+def guarded(handler: Handler, notices: bool = False, kinds: Kinds = (),
+            job: bool = False) -> Handler:
     """Turn expected errors into their code, message and fix on stderr (and on stdout as JSON
     for a command given --json) with the contract's exit code (common/error_report.py).
     `notices`: a command that reached the machine also tells this project's questions and
-    results. `kinds`: a command's own errors, as in _KINDS, looked at first."""
+    results. `kinds`: a command's own errors, as in _KINDS, looked at first. `job`: a command
+    about jobs, which also tells an agent's session of rules it has not read (session_rules.py),
+    last, as an agent reads the end of a job's output."""
 
     def plain(args: argparse.Namespace) -> int:
         code = handler(args)
         if notices:
             attention.tell_here(sys.stderr)
+        if job:
+            session_rules.tell(sys.stderr)
         return code
 
     def run(args: argparse.Namespace) -> int:

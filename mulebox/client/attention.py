@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, TextIO
 
-from mulebox.client import json_end, report, stuck_lines
+from mulebox.client import json_end, report, session_rules, stuck_lines, test_lines
 from mulebox.client.remote import Remote, request
 from mulebox.client.report import format_duration
 from mulebox.common import units
@@ -25,7 +25,7 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.network_errors import LOST
 from mulebox.common.protocol import MessageType
 from mulebox.common import boost_use, disk, status
-from mulebox.common.status import FETCHING, number
+from mulebox.common.status import ENDED_BADLY, FETCHING, number
 
 WARNING = "warning: "
 QUEUE_NOTHING_FINISHED = 0
@@ -58,8 +58,9 @@ def result_words(job: dict[str, Any]) -> str:
 def away_line(job: dict[str, Any]) -> str:
     """A result nobody received: the agent need not run the job again."""
     job_id = job.get("job_id")
+    why = f"; why: mulebox logs {job_id} --summary" if job.get("outcome") in ENDED_BADLY else ""
     return (f"job {job_id}{_name(job)} finished while you were away: {result_words(job)}. "
-            f"No need to retest; its log: mulebox logs {job_id}")
+            f"No need to retest{why}")
 
 
 def already_line(job: dict[str, Any]) -> str:
@@ -68,8 +69,8 @@ def already_line(job: dict[str, Any]) -> str:
     if job.get("state") != "finished":
         return f"this exact job is already {job.get('state')} as {job_id}: following that one"
     return (f"already tested: job {job_id}{_name(job)} ran on exactly these files: "
-            f"{result_words(job)}. Not run again; to force a run: --again. "
-            f"Its log: mulebox logs {job_id}")
+            f"{result_words(job)}{test_lines.sentence(job)}. This is that earlier result, not a "
+            "new run; to force one: --again")
 
 
 def activity_text(activity: dict[str, Any]) -> str:
@@ -186,6 +187,7 @@ def status_lines(body: dict[str, Any]) -> list[str]:
 
 def tell(body: dict[str, Any], err: TextIO) -> None:
     """Questions waiting for an answer and results from while away, from a reply's body."""
+    session_rules.saw_node(body.get("node_version"))
     for kind, item, text in notices(body):
         json_end.noticed({"kind": kind, "text": text, "data": item})
         report.status(err, text)
@@ -212,8 +214,7 @@ def same_line(others: list[dict[str, Any]]) -> str:
     names = ", ".join(f"{other.get('branch')} ({format_duration(number(other.get('waited_s')))})"
                       for other in others)
     return (f"note: waiting with the same job: {names}. If you hold those branches too and all are "
-            "ready, one train checks them together (the skill, Several ready branches); else "
-            "nothing to do")
+            "ready, one train checks them together (`mulebox guide trains`); else nothing to do")
 
 
 def _total(value: Any) -> int | None:

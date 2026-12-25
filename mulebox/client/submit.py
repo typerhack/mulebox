@@ -31,7 +31,8 @@ from mulebox.client import (attention, fetch, full_runs, json_end, node_where, r
                             summary, take_back)
 from mulebox.client.job_body import WARM_ARGV, WARM_JOB_NAME, job_request, submit_body
 from mulebox.client.remote import CoordinatorError, StreamEnded, request
-from mulebox.client.snapshot import current_fingerprint, make_snapshot
+from mulebox.client.snapshot import make_snapshot
+from mulebox.client.submit_said import left_out, left_running, stale_check, why_it_failed
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import JobOptions, for_job
 from mulebox.common import retire_feature, units
@@ -46,8 +47,6 @@ CANCEL_POLL_S = 1.0
 WATCH_RETRIES = 24  # with the delay: keep trying for 4 min, inside the 300 s client lease
 PATIENT_RETRIES = 180  # 30 min; without the lease nothing is lost by waiting longer
 WATCH_RETRY_DELAY_S = 10.0
-DETACH_HINT = ("this may take a while; next time add --detach and follow the job with "
-               "mulebox events")
 
 
 class WatchLost(MuleboxError):
@@ -109,7 +108,6 @@ def run_job(
         report.status(io.err, "cancelled before the job was submitted")
         return report.EXIT_CANCELLED
     watcher = Watcher(remote, io)
-    watcher.suggest_detach = not detach
     try:
         for path in snap.skipped_links:
             report.status(io.err, f"skipped symlink pointing outside the project: {path}")
@@ -143,6 +141,7 @@ def run_job(
                     io.out.write(f"{watcher.job_id}\n")
                     io.out.flush()
                     return 0
+                why_it_failed(remote, watcher.job_id, already, io)
                 return report.exit_code_for(already)
         if detach and reply.body.get("detached") is not True:
             send_job.too_old(remote, watcher.job_id, "--detach")
@@ -150,7 +149,7 @@ def run_job(
         snap.discard()
         if detach:
             json_end.record(job_id=watcher.job_id, detached=True)
-            _left_running(watcher.job_id, io)
+            left_running(watcher.job_id, io)
             return 0
         result = watcher.follow()
     except KeyboardInterrupt:
@@ -177,43 +176,10 @@ def _changed(project: ProjectConfig, job: str, root: Path) -> list[str] | None:
     return paths if len(json.dumps(paths)) <= MAX_CHANGED_BYTES else None
 
 
-def left_out(names: Sequence[str]) -> str:
-    """The notice for `env:` entries a job goes without. Only a job with containers or ports of
-    its own gets it: one with neither has nothing such an entry could point to (issue #9)."""
-    what = f"env: {names[0]} is" if len(names) == 1 else f"env: {', '.join(names)} are"
-    return (f"note: {what} not set for this job, as it does not run the service or `ports:` "
-            "entry that gives that port; only a command that needs that address would notice")
-
-
-def _left_running(job_id: str, io: Streams) -> None:
-    io.out.write(f"{job_id}\n")
-    io.out.flush()
-    report.status(io.err, f"job {job_id} runs on without this client, and finishes even if "
-                  f"you go away. Be pinged when it ends: mulebox wait {job_id}, in the background. "
-                  f"Follow it: mulebox events --job {job_id} --json. Or check later: mulebox "
-                  f"status {job_id}; the next mulebox command here tells you its result too")
-
-
-def stale_check(root: Path, project: ProjectConfig, fingerprint: str, io: Streams) -> None:
-    """Warn when the project's files are no longer the ones the job ran on."""
-    try:
-        changed = current_fingerprint(root, project.exclude, project.ignore_changes) != fingerprint
-    except Exception:  # the result stands; only the staleness is unknown
-        changed = False
-    if changed:
-        json_end.record(stale=True)
-        report.status(
-            io.err,
-            "warning: files changed since the snapshot was taken; this result is stale "
-            "(it is for the files as they were at submission). Run the job again.",
-        )
-
-
 class Watcher:
     """Follows one job's watch stream: log to stdout, state changes to stderr."""
 
     watch_options: dict[str, Any] = {}
-    suggest_detach = False
 
     def __init__(self, remote: RemoteLike, io: Streams) -> None:
         self.remote, self.io = remote, io
@@ -221,7 +187,6 @@ class Watcher:
         self.offset = 0
         self.tail = summary.LogTail()
         self.connected = False  # a message has arrived on some stream
-        self._suggested = False
         self._last_line: str | None = None
         self._notices: set[Any] = set()  # a reconnect sends the latest again
 
@@ -271,10 +236,9 @@ class Watcher:
             if line is not None and line != self._last_line:
                 self._last_line = line
                 report.status(self.io.err, line)
-            if self.suggest_detach and not self._suggested and report.long_wait(body):
-                self._suggested = True
-                report.status(self.io.err, DETACH_HINT)
             found = attention.notice(self.job_id, body)
+            if found is not None and found[0][0] == "progress" and not self.io.out.isatty():
+                found = None  # for a person who watches; `events` has it for a program
             if found is not None and found[0] not in self._notices:
                 self._notices.add(found[0])
                 report.status(self.io.err, found[1])

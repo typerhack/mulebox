@@ -22,3 +22,11 @@ def test_every_folder_of_the_dashboard_build_goes_into_the_wheel():
     for name in folders:  # a folder inside one of them would need its own line
         source = public / name
         assert not source.is_dir() or not any(path.is_dir() for path in source.iterdir()), name
+
+
+def test_the_skill_and_every_guide_topic_go_into_the_wheel():
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    listed = config["tool"]["setuptools"]["package-data"]["mulebox.client"]
+    client = ROOT / "mulebox" / "client"
+    sent = {path for pattern in listed for path in client.glob(pattern)}
+    assert {path for path in (client / "skill").rglob("*") if path.is_file()} <= sent

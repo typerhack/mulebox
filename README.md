@@ -22,8 +22,8 @@ the output and exit code. No commit or push needed.
   the Xcode builds and simulator tests.
 - **Agents work in parallel without piling up.** Every job waits for a free slot. Two agents
   checking the same files share one run.
-- **Nobody has to wait.** Start a job with `mulebox check --detach` and collect it later with
-  `mulebox wait <id>`. It keeps running even if the agent's session ends.
+- **Nobody has to wait.** Run `mulebox check` in the background and go on working: its last lines say
+  what happened. If its session goes away the job goes on, and `mulebox wait <id>` collects it.
 - **Small jobs do not wait for big ones.** mulebox learns which jobs hardly use the node and runs
   them [beside the full slots](docs/features.md#light-jobs), with nothing to set up.
 - **CI does not repeat your work.** With [smart CI](docs/features.md#smart-ci) set up, GitHub

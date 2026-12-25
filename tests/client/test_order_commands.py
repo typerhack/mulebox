@@ -42,6 +42,8 @@ def test_project_priority_and_the_reason_in_queue_and_status(local, in_project, 
     assert cli.main(["status", job_id]) == 0
     assert "place: project example-app +1; then by arrival" in capsys.readouterr().out
     assert cli.main(["queue"]) == 0
+    assert "place:" not in capsys.readouterr().out  # `status` has it; a pipe gets what matters
+    assert cli.main(["queue", "--full"]) == 0
     assert "  place: project example-app +1; then by arrival" in capsys.readouterr().out
 
 

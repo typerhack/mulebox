@@ -36,9 +36,9 @@ Note the wall-clock time of each step.
 6. **Break it.** Add a real failure, such as a failing test or a type error, and run the check. Is
    the failure summary enough to fix it without reading the full log? Note the exit code. Undo the
    change, and check that the result comes back as "already tested".
-7. **Do other work meanwhile.** Run `mulebox check --detach`, keep working, and collect the result
-   with `mulebox wait <job-id>`. Try `mulebox events --job <job-id> --json` once. Which way of waiting
-   suited you?
+7. **Do other work meanwhile.** Run `mulebox check` as a background command, keep working, and read
+   the end of its output when it is done. Did its last lines alone say what happened and what to do
+   next? If your tool cannot wait in the background, say what you did instead.
 8. **Two branches.** With a second branch in another worktree, start a check on both. They should run
    at the same time. Two checks on one branch should wait in line and say why.
 9. **Ahead of time.** After a lockfile change, run `mulebox warm`, then `mulebox check`.

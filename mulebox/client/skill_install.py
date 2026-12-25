@@ -5,7 +5,7 @@ The skill ships inside the package, so a skill and the mulebox that wrote it hav
 current one. A schema number only moves when the contract does, so the text is compared too:
 `mulebox contract`, the first thing every copy of the skill tells an agent to run, says on
 stderr when a copy differs from this mulebox's (`stale_notice`), and the agent then runs
-`mulebox skill update` and reads the skill again. An old copy written before this rule still
+`mulebox skill update`, and reads the skill again if it uses it. An old copy written before this rule still
 says to run the contract first, so it is reached too.
 
 Several Claude config folders can exist on one machine: `~/.claude`, `~/.claude-work`, and
@@ -130,8 +130,8 @@ def stale_notice(copies: Iterable[Copy]) -> str | None:
     if not old:
         return None
     where = ", ".join(str(copy.path) for copy in old)
-    return (f"the mulebox skill is out of date ({where}). Run `mulebox skill update`, then read "
-            "that SKILL.md again: this session loaded the old text.")
+    return (f"the mulebox skill is out of date ({where}). Run `mulebox skill update`. Only if "
+            "this session loaded the skill: read that SKILL.md again, as it has the old text.")
 
 
 def stale_here() -> str | None:

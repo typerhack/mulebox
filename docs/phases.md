@@ -700,6 +700,15 @@ Astra and Sol. Design: design.md, One full gate per change set.
       branch's last full run, a failed full check names the related job, the skill says fix, related, then
       full once. Open: one project's own rules never name `mulebox check related` (its owner's to add). Done
       when: a week after the fix shows the related runs up and the full checks down.
+- [~] M34.11 What mulebox costs an agent, under 5% of a session (the owner, 2026-12-25: Claude Code's usage
+      page showed 21% for the skill). Measured over 24 h of a real account: about 7% was mulebox's (the skill's
+      text up to 3.75%, requests that only asked it something 1.9%, its commands' output 1.45%); the page charges a
+      skill with every request of the turn it was loaded in, and two projects' rules had every session load it, so that
+      agents hear of new features. Built 2026-12-25 (1.192.0), with tests (design.md, What mulebox costs an
+      agent): a skill of 7 KB, `mulebox guide`, a contract that is enough without the skill, and each session told by the CLI
+      what changed; Astra's four findings fixed. Open: the owner told when their projects can stop loading the skill, with
+      the lines for them. Done when: a real session is told of changed rules after an upgrade, and a day of that account
+      measures under 5%.
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

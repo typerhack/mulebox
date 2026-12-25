@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.192.0 - 2026-12-25 - minor
+- What mulebox costs an agent goes down: the skill is 7 KB in place of 44, `mulebox contract` 7 KB in place of 33, and the rest is read by topic with `mulebox guide <topic>` when it comes up (M34.11)
+- A project whose rules say to run `mulebox contract` needs no skill loaded; the lines for its AGENTS.md are in docs/agents.md
+- An agent's session is told by its job commands when it never read the rules, when they changed since (`mulebox contract --new`), and when this mulebox is older than the node's
+- One way to run a check: attached, in the background, asked nothing until it ends; the last lines say all of it
+- `queue` and `status` on a pipe leave out finished jobs, stages and the dashboard's address (`--full` has them); `--json` is as before
+- Contract 62
+
 ## 1.191.0 - 2026-12-25 - minor
 - The icon works on a node's own desktop: `mulebox tray install` there, with no client.toml and no ssh to itself (M31.7)
 - On another node it reads the queue with that node's key and pauses nothing; `mulebox setup` brings a node's icon along

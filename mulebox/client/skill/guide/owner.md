@@ -1,0 +1,32 @@
+# The dashboard's password, 2FA and the icon
+
+## The dashboard's password
+
+- It is the user's: never ask for it, choose it or type it.
+- They want one, or the page is open to a network they do not trust: `mulebox dashboard password
+  --ask "<why>"` puts the ask on the dashboard and prints a link to the form, where they type it
+  with their code. Ask once.
+- `mulebox dashboard password --asked`: what came of it.
+
+## Two-factor codes
+
+- They need no relay. When something needs a code and 2FA is off (`mulebox 2fa status --json`, or
+  `remote.two_factor_unset`), tell the user what wants it and offer both ways, which they run at
+  their own terminal:
+  - `mulebox 2fa setup` shows the QR code there;
+  - `mulebox 2fa setup --on-page` ends in the dashboard's Settings, 2FA.
+- Run by you, it changes nothing and gives the one sudo line for them.
+- Never ask for the QR code, its secret or the one-time key.
+
+## The icon in the desktop's bar
+
+- `mulebox tray install` shows the queue's state in the menu bar or tray of the machine it runs on.
+  It needs no password and no sudo: run it yourself when the user asks for the icon.
+- Offer it once, in a sentence, when you set mulebox up on their dev machine.
+- Then run `mulebox tray status` and tell them what it says: on a GNOME with no tray it names the
+  extension only they can turn on.
+- `mulebox tray hide`, or "Hide the icon" in its menu, takes it away; `show` brings it back;
+  `uninstall` removes it.
+- `mulebox tray notify on` (Linux): notifications of failed jobs, only if they want them.
+- A Linux node with a desktop gets the icon from `mulebox setup` by itself: tell the user so, with
+  how to take it away, as setup prints it.

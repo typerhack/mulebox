@@ -35,7 +35,7 @@ _THEIRS = re.compile(r"(for the owner|for your user|ask your user|the user|a per
 HEAD = """# Error codes
 
 Generated from `mulebox/common/error_codes.py` by `python -m mulebox.common.error_docs`: do not
-edit by hand. `mulebox contract` lists the same codes with no network.
+edit by hand. `mulebox guide <code>` explains one with no network, `mulebox contract --full` lists all.
 
 mulebox prints an error as `mulebox: error [<code>]: <what happened>`, then `mulebox: fix:
 <what to do>`; with `--json`, `{"error": {"code", "message", "fix", "exit"}}`. The fix it prints

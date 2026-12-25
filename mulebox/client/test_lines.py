@@ -5,6 +5,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from mulebox.common.protocol import Outcome
+from mulebox.common.related_jobs import SCOPE
+
 EXIT_TESTS = 8  # a pass that did not prove its tests ran (coordinator/test_proof.py)
 FAILING = ("zero", "fewer", "missing")
 
@@ -33,6 +36,14 @@ def _before(tests: dict[str, Any]) -> str:
     where = f" on {compared['branch']}" if compared.get("branch") else ""
     ran = compared.get("ran")
     return f"the last pass{where} ran {_plural(ran)} ({_counts(compared.get('runners') or {})})"
+
+
+def related(result: dict[str, Any]) -> str:
+    """The end of a passed related run's line: it is no pass of the full job (related_run.py)."""
+    if result.get("scope") != SCOPE or result.get("outcome") != Outcome.PASSED \
+            or _tests(result).get("verdict") == "unreached":  # which says it itself
+        return ""
+    return "; a related run, never a pass of the full job"
 
 
 def sentence(result: dict[str, Any]) -> str:

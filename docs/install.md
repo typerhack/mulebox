@@ -1520,8 +1520,13 @@ job without a boost, a GitHub run's included; a node boosts as many running jobs
 ## Skill for coding agents
 
 The package ships a skill that teaches a coding agent to work through mulebox in any project.
-It is short on purpose: it sends the agent to `mulebox contract`. You can read it in
+It is short on purpose: `mulebox contract` has the project's jobs, and `mulebox guide <topic>`
+everything else. You can read it in
 [mulebox/client/skill/SKILL.md](../mulebox/client/skill/SKILL.md).
+
+A project whose AGENTS.md or CLAUDE.md has [the mulebox rule](agents.md#agent-rule) needs no skill
+loaded: `mulebox contract` prints the same rules, and a running session is told when they change
+(`mulebox contract --new`). So a rule that says to load the skill in every session can go.
 
 For Claude Code, `mulebox setup` installs it for all your projects: into every Claude config
 folder on the dev machine that has no copy yet, and it updates the copies that are out of date.
@@ -1557,8 +1562,8 @@ same version on the node and, at its end, updates the out-of-date skill copies o
 dev machine. A copy
 that is still old, after an upgrade without `setup`, is caught by the session: the skill tells
 the agent to run `mulebox contract` first, which says on stderr when an installed copy differs
-from this mulebox's; the agent then runs `mulebox skill update`, reads the skill again and tells
-you. `mulebox doctor` reports it too. Copies from before 0.82.0 lack that last step, but still
+from this mulebox's; the agent then runs `mulebox skill update`, reads the skill again if it uses
+it, and tells you. `mulebox doctor` reports it too. Copies from before 0.82.0 lack that last step, but still
 run the contract first, so the agent sees the notice.
 
 The dashboard shows the same, for every dev machine that sent a job in the last two weeks: its

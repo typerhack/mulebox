@@ -18,7 +18,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     parser.add_argument("-o", "--output", type=Path, metavar="DIR",
                         help="put them in DIR/<job>/ rather than .mulebox/files/<job>/ in the project")
     json_end.add(parser)
-    parser.set_defaults(func=guarded(_fetch, notices=True))
+    parser.set_defaults(func=guarded(_fetch, notices=True, job=True))
 
 
 def _fetch(args: argparse.Namespace) -> int:

@@ -27,19 +27,20 @@ TIME_LIMITS = (
     "it needs no network",
 )
 WAYS_TO_WAIT = (
-    "follow: mulebox check, attached, or mulebox events --job <job-id> --json",
-    "be pinged when it ends: mulebox check --detach, then mulebox wait <job-id> as a background "
-    "command",
-    "check later: mulebox check --detach, then mulebox status <job-id>; your next mulebox "
-    "command in the project also tells you the result",
+    "one way: mulebox check, attached, as a background command where your tool wakes you when it "
+    "ends, else in the foreground; no status, queue, logs or sleep loop meanwhile, and its last "
+    "lines have the result",
+    "cut off by your tool: the job goes on; mulebox wait <job-id>, once, the same way, gives its "
+    "output and exit code",
+    "only for a program that reacts to a stage or a check-in: mulebox events --job <job-id> --json",
 )
 RULES = (
     "if mulebox is unreachable, stop and tell the user; never run heavy commands locally",
     "an error says its code and a fix line: do the fix, or tell the user when it is theirs, "
     "before running the command again",
     "if mulebox contract says the mulebox skill is out of date, or this contract's schema is "
-    "higher than the one your skill says it was written for, run mulebox skill update and read "
-    "the skill again",
+    "higher than the one your skill says it was written for, run mulebox skill update, and read "
+    "the skill again if you use it",
     "a detached job keeps running without you: cancel it with mulebox cancel if you no longer "
     "want it",
     "a check-in is a question to you: look at the activity, then answer with mulebox ok or "
@@ -90,8 +91,7 @@ RULES = (
     "a database a job shares with anything else must have ${MULEBOX_JOB_SLUG} in its name, and "
     "never use an existing database; a database in a compose service of the job itself is that "
     "job's alone, so its name is free",
-    "waiting in the queue is normal; do not cancel and resubmit to speed it up; if the wait "
-    "may be long, run the job detached",
+    "waiting in the queue is normal; do not cancel and resubmit to speed it up",
     "do not cancel other people's jobs",
     "steer only your own jobs (cancel, pause, resume, down, last, normal); another's job, a "
     "GitHub run included, is your user's (job.not_yours)",

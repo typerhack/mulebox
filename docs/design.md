@@ -710,8 +710,44 @@ machine is down. Text by default; `--json` has stable keys and a `schema` number
 when a key is removed or changes meaning, and when the skill has to teach something new.
 Exit 0 outside a project; a broken `.mulebox.yml` exits 2 rather than hiding the mistake.
 
-The skill ships in the package and says which schema it was written for, so an agent can
-tell the user that its copy is behind; `mulebox skill update` is for that person to run.
+The skill ships in the package and says which schema it was written for, so an agent finds out
+that its copy is behind and runs `mulebox skill update`.
+
+## What mulebox costs an agent (the owner's ask, 2026-12-25)
+
+Why. An agent's session sends everything it has read again with each request. Measured on a real
+account over 24 hours (39 million weighted tokens, 243,000 tokens of context on average), mulebox was
+about 7% of it: the skill's text 3.75% (44 KB, about 11,500 tokens, given back after every
+compaction), requests that only asked mulebox something 1.9% (mostly `status` while a `wait` ran,
+and sleep loops), and what 235 commands printed 1.45% (a `queue` or a `status` about 1,000 tokens
+each, a `contract` about 2,000). A run took three requests, `check --detach`, `wait`, `status`, where
+one does. The owner's limit: under 5% for all of it.
+
+- **Rules before acting, once.** SKILL.md (8 KB at most, a test holds it) has the steps, the
+  prohibitions, the one way to run and what a result means. `mulebox contract` prints those same
+  sections, read from that file, after the project's facts. So a project whose own rules say to run
+  the contract needs no skill loaded; Claude Code counts every request of a turn to a loaded skill.
+- **The rest when it comes up.** `mulebox guide <topic>`, one file a topic (6 KB at most) in
+  `mulebox/client/skill/guide/`, printed with no network; `mulebox guide <code>` explains an error
+  code. `mulebox contract --full` and `--json` keep every fact.
+- **One way to run**: `mulebox check`, attached, in the background. Its last lines answer alone:
+  the result, the tests, the failures, the stage, an earlier result given back (with why it
+  failed), and what next. No line suggests a second request.
+- **Less when nobody watches.** `queue` and `status` not on a terminal leave out finished jobs, stage
+  rows, usage and the dashboard's address (`--full` has them), and `check` its progress lines.
+- **A session hears what is new by itself** (client/session_rules.py). Agents loaded the skill in
+  every session because running ones kept old habits after an upgrade. The dev machine now keeps,
+  per agent session (client/actor.py), the contract schema it last read, in
+  `~/.mulebox/sessions.json` (30 days). A job command ends with one line on stderr when the session
+  never read the contract, once, or read an older schema, again after 30 minutes if it still did
+  not. `mulebox contract --new` prints a line per schema since (client/contract_news.py; a test
+  fails when the schema rises without one). The line comes last, as an agent reads the end of a
+  job's output, and never on stdout. A person has no session and hears nothing.
+- **An older mulebox than the node's** is said the same way, for the user, with the upgrade command:
+  the node says its version (`node_version`) with a submit's reply and a project's news.
+- **A subagent** has its parent's session id, and `CLAUDE_CODE_CHILD_SESSION` is 1 in every command
+  Claude Code runs, so the two cannot be told apart. The project's rule tells it to read the
+  contract itself.
 
 ## Agent feedback
 

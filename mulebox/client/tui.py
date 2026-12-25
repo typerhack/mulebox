@@ -32,12 +32,13 @@ def _never() -> bool:
     return False
 
 
-def show_once(fetch: Fetch, out: TextIO, now: float | None = None, fresh: Fresh = _never) -> None:
-    """Plain table, printed once (non-TTY or `mulebox queue`)."""
+def show_once(fetch: Fetch, out: TextIO, now: float | None = None, fresh: Fresh = _never,
+              brief: bool = False) -> None:
+    """Plain table, printed once (non-TTY or `mulebox queue`). `brief`: queue_view.render_table."""
     width = shutil.get_terminal_size((200, 24)).columns if out.isatty() else 10_000
     jobs = fetch()
     lines = render_table(jobs, time.time() if now is None else now, width, full_ids=True,
-                         fresh=fresh())
+                         fresh=fresh(), brief=brief)
     out.write("\n".join(lines) + "\n")
     out.flush()
 

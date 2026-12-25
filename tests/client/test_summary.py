@@ -158,6 +158,25 @@ def test_render_knows_a_job_that_never_started():
     line = f"{NOT_STARTED_NOTE} toolchain node 22.22.3 is not installed"
     text = summary.render(JOB, {"outcome": "failed"}, [line])
     assert "failed stage: start" in text and "outcome: failed, exit code 5" in text
+    assert "not a failed check, no project code ran" in text[3]
+
+
+def test_an_interrupted_job_says_to_run_it_again_and_a_failed_command_does_not():
+    assert "Run it again once" in summary.render(JOB, {"outcome": "interrupted"}, [])[2]
+    own = summary.render(JOB, {"outcome": "failed", "exit_code": 5}, [])  # the command's own 5
+    assert not any("not a failed check" in line for line in own)
+
+
+def _lines(text):
+    tail = summary.LogTail()
+    tail.feed(text)
+    return summary.relevant_lines(tail)
+
+
+def test_a_runners_dots_are_progress_unless_one_failed():
+    dots = "." * 60
+    kept = _lines(f"{dots}S... 1891 / 6100 ( 31%)\n{dots} [ 45%]\n{dots}F.. [ 46%]\nreal line\n")
+    assert kept == [f"{dots}F.. [ 46%]", "real line"]
 
 
 def test_the_exit_code_shown_is_what_the_command_returns():

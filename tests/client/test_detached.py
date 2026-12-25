@@ -89,7 +89,7 @@ def test_detach_prints_only_the_job_id_and_returns(local, in_project, capsys):
     job_id, captured = detach(capsys)
     assert re.fullmatch(JOB_RE, job_id) and captured.out == job_id + "\n"
     assert f"mulebox wait {job_id}" in captured.err
-    assert f"mulebox events --job {job_id}" in captured.err
+    assert "mulebox status" not in captured.err and "mulebox events" not in captured.err
     job = local.store.get_job(job_id)
     assert job["state"] == "queued" and job["detached"] is True
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from mulebox.cli import build_parser, main
-from mulebox.client import contract
+from mulebox.client import contract, contract_text, guide
 from mulebox.client.excludes import BUILTIN_EXCLUDES
 from mulebox.common.config import ProjectConfig
 from mulebox.common.config_jobs import JobOptions
@@ -30,7 +30,7 @@ def run(capsys, *argv):
 
 
 def test_the_text_prints_the_schema_an_agent_compares_with_its_skill():
-    assert f"schema {contract.SCHEMA}" in contract.render(contract.build(None, "1")).splitlines()[0]
+    assert f"schema {contract.SCHEMA}" in contract_text.render(contract.build(None, "1")).splitlines()[0]
 
 
 def test_project_facts_come_from_the_config():
@@ -51,19 +51,21 @@ def test_services_is_gone_and_compose_shows_what_it_implies():
 
 def test_compose_rules_show_only_for_a_compose_project():
     plain = contract.build(CONFIG, "1")
-    assert plain["compose"] == [] and "Containers:" not in contract.render(plain)
+    assert plain["compose"] == [] and "Containers:" not in contract_text.render(plain)
     config = ProjectConfig(project="example-app", jobs={"check": "x"},
                            compose=("docker-compose.yml",))
     terms = contract.build(config, "1")
-    text = contract.render(terms)
-    assert "Containers:" in text and "exec -T" in text and "MULEBOX_PORT_" in text
+    text = contract_text.render(terms)
+    assert "Containers:" not in text and "never run docker compose up or down" in text
     assert "Compose files: docker-compose.yml" in text and "with: docker" in text
+    full = contract_text.render_full(terms)
+    assert "Containers:" in full and "exec -T" in full and "MULEBOX_PORT_" in full
 
 
 def test_project_env_is_never_shown():
     terms = contract.build(CONFIG, "1.2.3")
     assert "must-not-appear" not in json.dumps(terms)
-    assert "must-not-appear" not in contract.render(terms)
+    assert "must-not-appear" not in contract_text.render(terms)
 
 
 def test_never_uploaded_is_the_real_list_plus_the_project_excludes():
@@ -109,7 +111,7 @@ def test_cli_text_lists_the_jobs(tmp_path, monkeypatch, capsys):
 def test_cli_outside_a_project_says_so_and_still_gives_the_rules(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     code, out = run(capsys)
-    assert code == 0 and "not set up for mulebox" in out.out and "Rules:" in out.out
+    assert code == 0 and "not set up for mulebox" in out.out and "## Never" in out.out
     code, out = run(capsys, "--json")
     assert code == 0 and json.loads(out.out)["project"] is None
 
@@ -150,21 +152,42 @@ def test_job_settings_are_in_the_contract(tmp_path):
         "lint": {"setup": None, "install": None, "compose": False, "ports": ["MULEBOX_PORT_VITE"],
                  "tests": "auto", "size": None, "keep": [], "shards": [], "narrows": None}}
     assert ("mulebox check lint: pnpm lint (setup: none, no containers, port $MULEBOX_PORT_VITE)"
-            in contract.render(terms))
+            in contract_text.render(terms))
 
 
 def test_a_jobs_tests_size_and_kept_files_are_in_its_line():
     project = replace(CONFIG, job_options={"e2e": JobOptions(
         tests="required", size={"cores": 4.0, "memory": 6e9}, keep=("report/",))},
         jobs={**CONFIG.jobs, "e2e": "pnpm e2e"}, isolation="container")
-    text = contract.render(contract.build(project, "1"))
-    assert "mulebox check e2e: pnpm e2e (setup: " in text
-    assert ", tests: required, 4 cores, 6 GB, keeps report/)" in text
-    assert "Isolation: container" in text and "Ways to wait:" in text
+    text = contract_text.render(contract.build(project, "1"))
+    assert "mulebox check e2e: pnpm e2e (tests: required, 4 cores, 6 GB, " \
+        "keeps report/)" in text
+    assert "Isolation: container" in text and "Ways to wait:" not in text
 
 
 def test_a_job_that_narrows_another_says_it_is_never_a_pass():
     project = replace(CONFIG, job_options={"related": JobOptions(narrows="check")},
                       jobs={**CONFIG.jobs, "related": "pytest {files}"})
-    text = contract.render(contract.build(project, "1"))
+    text = contract_text.render(contract.build(project, "1"))
     assert "only the tests a change touches, never a pass of check" in text
+
+
+def test_every_exit_code_is_named_in_the_text():
+    assert set(contract_text.EXIT_WORDS) == {code for code, _, _ in contract.EXIT_CODES}
+
+
+def test_the_text_is_short_and_has_every_rule_without_the_skill():
+    """What a session carries (design.md, What mulebox costs an agent): a sample project's whole text."""
+    text = contract_text.render(contract.build(CONFIG, "1.2.3"))
+    assert len(text.encode()) <= 7500
+    assert guide.rules() in text and "Never uploaded, beside secret files: reports/" in text
+    assert "node.unreachable" not in text and "skill update" not in text
+    assert "node.unreachable" in contract_text.render_full(contract.build(CONFIG, "1.2.3"))
+
+
+def test_the_projects_part_alone_is_for_an_agent_with_the_skill(tmp_path, monkeypatch, capsys):
+    (tmp_path / ".mulebox.yml").write_text(YML)
+    monkeypatch.chdir(tmp_path)
+    code, out = run(capsys, "--project")
+    assert code == 0 and "- mulebox check: pnpm check" in out.out and "Exit codes" in out.out
+    assert "## " not in out.out and len(out.out) < 1500

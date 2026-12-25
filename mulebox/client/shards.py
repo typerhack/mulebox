@@ -129,8 +129,8 @@ def _left_running(group: str, sent: list[Shard], io: Streams, kept: bool = True)
     io.out.write(f"{group}\n")
     io.out.flush()
     json_end.record(group=group, detached=True, jobs={s.name: s.job_id for s in sent})
-    report.status(io.err, f"group {group} runs on without this client. Be pinged when it ends: "
-                  f"mulebox wait {group}, in the background. Or check later: mulebox status {group}")
+    report.status(io.err, f"group {group} runs on without this client. Its output and result, "
+                  f"once it ends: mulebox wait {group}, in the background")
     return 0
 
 

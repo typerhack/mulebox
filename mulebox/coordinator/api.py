@@ -176,7 +176,8 @@ def _news(conn: Any, project: str, now: float) -> dict[str, Any]:
                           if (found := attendance.fields(job, now, limits))],
             "finished_away": [result_body(job) for job in finished],
             "low_disks": workers.low_disks(conn, now), "heavy_nodes": storage.heavy(conn, now),
-            "space_answers": setting_asks.news(conn, project, now)}
+            "space_answers": setting_asks.news(conn, project, now),
+            "node_version": get_version()}  # an agent is told when its own mulebox is older
 
 
 def job_ok(req: Request) -> Message:
