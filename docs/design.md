@@ -6055,8 +6055,12 @@ number: there the logo's own state is what matters. The desktop draws it as text
 that know it, the status item's title on macOS. Plasma draws no such label; there it is in the tooltip
 and the menu. It is never squeezed into the 16 px logo.
 
-**No progress in the icon** (the owner, 2026-12-25). An icon that fills up and a ring round it were drawn and
-turned down, as one fill cannot say how several jobs do.
+**No progress of jobs in the icon** (the owner, 2026-12-25). An icon that fills up and a ring round it were drawn and
+turned down, as one fill cannot say how several jobs do. **An upgrade is the exception** (the owner, the same
+day): it runs alone on its node, so one amount says it all. While one runs the logo has an arrow up in the dot's place
+and fills from below, faint above, in eighths of its usual time and never whole. `upgrade` in the object, with `--menu`,
+is how many eighths, null for none; the state stays `running`, so needs you and unreachable win and an older tray
+shows a running icon. The tooltip says "Upgrading build-1 to 1.194.0", its row "upgrade of build-1 to 1.194.0, about 1m left".
 
 **A small picture at a row's end** says how that row's job does (client/bar/pictures.py), beside words that say the
 same. The owner first turned these down and, after seeing the plain menu on the node the same day, asked for option B
@@ -6064,7 +6068,8 @@ as drawn, the same on every desktop. An open ring is an estimate from the usual 
 filled pie is a count the job reported, full only from a runner's own total; a dashed ring is neither. A clock is
 for what waits, a check, a cross or a slash (cancelled, lost) for a result. A node that does not answer has none:
 a picture would claim to know.
-`tools/tray_icons.py` draws them for Linux (assets/tray/rows) and macOS (client/tray_mac/icons.js), and a test holds the
+What a row does has a grey one too, one drawing for one thing (open, cancel, pause, resume, hide), as the owner
+asked on 2026-12-25; GNOME draws its own arrow, and no picture, on a row with a submenu. `tools/tray_icons.py` draws them for Linux (assets/tray/rows) and macOS (client/tray_mac/icons.js), and a test holds the
 lists together. While a menu is open a picture changes in place, like the words.
 
 **How fresh.** At home a node that announces `queue-watch` streams: the CLI holds one connection, and a

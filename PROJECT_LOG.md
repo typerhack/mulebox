@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.195.0 - 2026-12-25 - minor
+- While a node is being upgraded the desktop's icon shows it: the logo with an arrow up, filling from below as the upgrade goes on, on Linux and macOS; its row and tooltip name the node and the version (M31.8)
+- Every row that can be clicked has its picture: open the dashboard, cancel, pause, resume, hide
+
 ## 1.194.0 - 2026-12-25 - minor
 - The icon's menu has its pictures, the same on Linux and macOS: an open ring for a job's estimate, a filled pie for its own count of tests, a clock for what waits, a green check and a red cross for results; one moves on in place while the menu is open (M31.8)
 - On GNOME the menu's rows no longer end up in the wrong order after a job starts or ends

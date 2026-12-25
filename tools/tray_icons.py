@@ -1,5 +1,5 @@
 """Draws the desktop's bar (docs/design.md, mulebox in the desktop's bar): the four states of each
-logo, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
+logo and its eight steps of an upgrade, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
 at the end of a menu's rows, for both. Run by hand when a drawing changes:
 
     uv run --with fonttools --with skia-pathops tools/tray_icons.py \
@@ -39,7 +39,9 @@ FAINT = 0.5  # at 16 px still 3:1 against a light bar; 0.4 is not
 
 SLASH = "M4 3 L29 30"
 DOT = (26, 6.5, 5.5)
-LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-x", "clock", "pause")
+ARROW = "M25 0.5 L31.5 8 L27.5 8 L27.5 14 L22.5 14 L22.5 8 L18.5 8 Z"  # an upgrade, where the dot is
+LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-stop", "circle-x", "clock",
+          "ellipsis", "eye-off", "layout-dashboard", "pause", "play", "rotate-cw", "terminal")
 PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
 
 
@@ -128,6 +130,22 @@ def states(logo) -> dict:
         "needs-you": [(1, joined(logo, cut=circle(x, y, r + 3))), (1, circle(x, y, r))],
         "unreachable": [(FAINT, joined(logo, cut=stroked(slash, 8))), (1, stroked(slash, 3))],
     }
+
+
+def upgrades(logo) -> dict:
+    """{state: [(opacity, shape)]}: the logo fills from below in eighths of its own height, never whole,
+    with an arrow up. Only an upgrade fills it: it runs alone on its node, so one amount says it all."""
+    arrow = path_of(ARROW)
+    logo = joined(logo, cut=joined(arrow, stroked(arrow, 5)))
+    left, top, right, bottom = logo.bounds
+    out = {}
+    for part in range(PARTS):
+        level = bottom - (bottom - top) * part / PARTS
+        done = path_of(f"M{left - 1} {level} L{right + 1} {level} L{right + 1} {bottom + 1} L{left - 1} {bottom + 1} Z")
+        from pathops import PathOp, op
+        layers = [(FAINT, joined(logo, cut=done)), (1, op(logo, done, PathOp.INTERSECTION)), (1, arrow)]
+        out[f"upgrade-{part}"] = layers if part else [(FAINT, logo), (1, arrow)]
+    return out
 
 
 def lucide(package: Path, name: str):
@@ -223,7 +241,7 @@ def main() -> None:
     drawings = favicons(LOGOS.read_text(encoding="utf-8"))
     hashes = {key: hash_of(drawing) for key, drawing in drawings.items()}
     drawn = {key: {state: [(opacity, d_of(flat(path))) for opacity, path in layers]
-                   for state, layers in states(shape(drawing)).items()}
+                   for state, layers in {**states(shape(drawing)), **upgrades(shape(drawing))}.items()}
              for key, drawing in drawings.items()}
     for key, of in drawn.items():
         for state, layers in of.items():
@@ -239,7 +257,7 @@ def main() -> None:
         (OUT / "rows" / f"{name}.svg").write_text(svg(paths, 24, note))
         lines.append(f"  {json.dumps(name)}: {json.dumps(paths)},\n")
     MAC_ROWS.write_text(ROWS_JS + f"const PICTURES = {{\n{''.join(lines)}}};\n")
-    print(f"{4 * len(drawn)} drawings of {len(drawn)} logos and {len(rows)} row pictures in {OUT}")
+    print(f"{sum(map(len, drawn.values()))} drawings of {len(drawn)} logos and {len(rows)} row pictures in {OUT}")
 
 
 if __name__ == "__main__":

@@ -64,6 +64,13 @@ def test_fresh_facts_are_drawn_as_the_feed_gave_them():
     assert v["rows"][3]["enabled"] and v["rows"][3]["rows"][0]["run"] == ["machine", "drain", "build-1"]
 
 
+@pytest.mark.parametrize(("state", "upgrade", "icon"), [
+    ("running", 3, "upgrade_3"), ("running", 90, "upgrade_7"), ("running", None, "running"),
+    ("running", "3", "running"), ("needs_you", 3, "needs_you")])
+def test_an_upgrade_is_the_icons_while_it_runs(state, upgrade, icon):
+    assert shown(said={**SAID, "state": state, "upgrade": upgrade})["icon"] == icon
+
+
 def test_a_feed_that_just_ended_keeps_the_icon_and_then_gives_up():
     assert shown(now=NOW + 40, ended=NOW)["state"] == "running"
     v = shown(now=NOW + 61, ended=NOW)
@@ -209,11 +216,11 @@ def test_a_native_menu_is_changed_in_place():
       const kept = menu.itemAtIndex(1), one = seen();
       fillMenu(menu, {json.dumps(after)}.map(tidy), $());
       return [one, seen(), Boolean(kept.isEqual(menu.itemAtIndex(1))),
-              LETTERS.flatMap((l) => STATES.map((s) => Boolean(logoImage(l, s).isTemplate) && Number(logoImage(l, s).representations.count)))];
+              LETTERS.flatMap((l) => Object.keys(LOGOS[l]).map((s) => Boolean(logoImage(l, s).isTemplate) && Number(logoImage(l, s).representations.count)))];
     }})()""")
     assert rows[0] == [["1 running", False, False, False, False],
-                       ["example-app check", True, False, False, False],
+                       ["example-app check", True, False, True, False],
                        ["", False, False, False, True],
-                       ["Pause a node", True, True, True, False], ["Refresh", True, False, False, False]]
+                       ["Pause a node", True, True, True, False], ["Refresh", True, False, True, False]]
     assert [r[0] for r in rows[1]] == ["1 running", "example-app check, 2m", "Pause a node", "Refresh"]
-    assert rows[2] is True and rows[3] == [3] * 20
+    assert rows[2] is True and rows[3] == [3] * 60

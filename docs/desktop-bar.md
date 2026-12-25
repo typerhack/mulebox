@@ -66,6 +66,7 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 | solid | running |
 | with a dot | needs you |
 | faint, struck through | unreachable |
+| with an arrow up, filling from below | a node is being upgraded; the fill is how far, from how long it usually takes |
 
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
 ([below](#the-number-beside-the-icon)); the tooltip says it either way.

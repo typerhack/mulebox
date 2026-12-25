@@ -202,3 +202,11 @@ def test_the_logo_of_this_mulebox_reaches_the_json_as_the_node_gives_it(logo, sa
 def test_whether_to_show_the_number_reaches_the_json(given, said):
     found = facts_of({"jobs": []}, {"show_count": given}, target="build-1", via="lan", at=1.0, lacks=[])
     assert status.build(found, set(), status.Tries(1.0), "build-1")["show_count"] is said
+
+
+@pytest.mark.parametrize(("kind", "job", "is_one"), [
+    ("upgrade", "upgrade", True), ("upgrade", "restart", False), ("job", "upgrade", False)])
+def test_a_restart_or_a_job_of_that_name_is_no_upgrade(kind, job, is_one):
+    row = {"job_id": "j-1", "state": "running", "kind": kind, "job": job}
+    found = facts_of({"jobs": [row]}, {}, target="build-1", via="lan", at=1.0, lacks=[])
+    assert found.running[0]["upgrade"] is is_one

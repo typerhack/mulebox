@@ -1,4 +1,4 @@
-//! The icons: the four states of each of the five logos, and the few pictures beside the menu's rows,
+//! The icons: the four states of each of the five logos and the steps of an upgrade, and the few pictures beside the menu's rows,
 //! from assets/tray/ (`tools/tray_icons.py`).
 //!
 //! A logo goes to the desktop by name, `mulebox-<logo>-<state>-symbolic`, from a folder this program
@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::feed::{Logo, State};
+use crate::feed::{Logo, State, UPGRADE_STEPS};
 use crate::{png, raster};
 
 /// `GREY` of `tools/tray_icons.py`.
@@ -34,9 +34,16 @@ static ROWS: &[(&str, &str)] = &rows![
     "circle-check",
     "circle-dashed",
     "circle-slash",
+    "circle-stop",
     "circle-x",
     "clock",
+    "ellipsis",
+    "eye-off",
+    "layout-dashboard",
     "pause",
+    "play",
+    "rotate-cw",
+    "terminal",
     "ring-0",
     "ring-1",
     "ring-2",
@@ -66,6 +73,14 @@ macro_rules! drawings {
             drawings!(@ $logo, "running"),
             drawings!(@ $logo, "needs-you"),
             drawings!(@ $logo, "unreachable"),
+            drawings!(@ $logo, "upgrade-0"),
+            drawings!(@ $logo, "upgrade-1"),
+            drawings!(@ $logo, "upgrade-2"),
+            drawings!(@ $logo, "upgrade-3"),
+            drawings!(@ $logo, "upgrade-4"),
+            drawings!(@ $logo, "upgrade-5"),
+            drawings!(@ $logo, "upgrade-6"),
+            drawings!(@ $logo, "upgrade-7"),
         ]),*]
     };
     (@ $logo:literal, $state:literal) => {
@@ -78,11 +93,18 @@ macro_rules! drawings {
     };
 }
 
-/// In the order of `Logo::ALL`, each in the order of `State::ALL`.
-static DRAWINGS: [[Drawing; 4]; 5] = drawings!["a", "b", "c", "d", "e"];
+/// In the order of `Logo::ALL`, each in the order of `State::ALL`, then an upgrade's steps.
+static DRAWINGS: [[Drawing; 12]; 5] = drawings!["a", "b", "c", "d", "e"];
 
 fn drawing(logo: Logo, state: State) -> Drawing {
-    DRAWINGS[logo as usize][state as usize]
+    let at = match state {
+        State::Idle => 0,
+        State::Running => 1,
+        State::NeedsYou => 2,
+        State::Unreachable => 3,
+        State::Upgrading(part) => State::ALL.len() + usize::from(part.min(UPGRADE_STEPS - 1)),
+    };
+    DRAWINGS[logo as usize][at]
 }
 
 /// The icon's name, as the desktop looks it up.
@@ -160,7 +182,26 @@ pub fn write(folder: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{DRAWINGS, GREY, ROWS, SIZES, name, pixmaps, row};
-    use crate::feed::{Logo, State};
+    use crate::feed::{Logo, State, UPGRADE_STEPS};
+
+    fn states() -> impl Iterator<Item = State> {
+        let steps = (0..UPGRADE_STEPS).map(State::Upgrading);
+        State::ALL.into_iter().chain(steps)
+    }
+
+    #[test]
+    fn an_upgrade_fills_the_logo_step_by_step() {
+        for logo in Logo::ALL {
+            let ink = |part| {
+                let (_, _, argb) = &pixmaps(logo, State::Upgrading(part))[4];
+                argb.iter().step_by(4).map(|a| u32::from(*a)).sum::<u32>()
+            };
+            assert!((1..UPGRADE_STEPS).all(|part| ink(part) > ink(part - 1)));
+            assert_eq!(ink(200), ink(UPGRADE_STEPS - 1));
+        }
+        let name = name(Logo::E, State::Upgrading(3));
+        assert_eq!(name, "mulebox-e-upgrade-3-symbolic");
+    }
 
     #[test]
     fn every_drawing_is_read_and_no_two_are_alike() {
@@ -170,9 +211,9 @@ mod tests {
         assert_eq!(row("no-such-icon"), None);
         let all = Logo::ALL
             .iter()
-            .flat_map(|l| State::ALL.iter().map(|s| pixmaps(*l, *s)));
+            .flat_map(|l| states().map(|s| pixmaps(*l, s)));
         let drawn: Vec<_> = all.collect();
-        assert_eq!(drawn.len(), 20);
+        assert_eq!(drawn.len(), 60);
         for (i, one) in drawn.iter().enumerate() {
             assert_eq!(one.len(), SIZES.len());
             for (w, h, argb) in one {

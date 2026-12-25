@@ -91,7 +91,7 @@ function run(argv) {
     if (now === shown) return;
     shown = now;
     const button = item.button;
-    button.setImage(logoImage(v.logo, v.state));
+    button.setImage(logoImage(v.logo, v.icon));
     button.setTitle(v.label);   // how many jobs run, when more than one does
     button.setImagePosition(v.label ? $.NSImageLeading : $.NSImageOnly);
     button.setAppearsDisabled(v.dim);

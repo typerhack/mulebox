@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any, TextIO
 
 from mulebox.client import route
-from mulebox.client.bar import menu, notices, status, waybar, words
+from mulebox.client.bar import menu, notices, pictures, status, waybar, words
 from mulebox.client.bar.ask import Asker, Facts
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.status import Tries
@@ -138,10 +138,11 @@ class Bar:
             answer = answer if 0 <= now - answer.get("at", 0) < ANSWER_S else {}
             streamed = self.facts is not None and self.facts.watch and self.facts.via == "lan"
             found["title"], found["label"] = words.title(found, now), words.label(found)
+            found["upgrade"] = pictures.upgrade(found, now)
             found["menu"] = menu.rows_of(found, tries, now, read=read, answer=answer.get("text"))
             found["seen_run"] = menu.opening_run(found, read, streamed=streamed)
             found["notices"] = self._notices(found, pending, answer)
-            return found, (key, json.dumps([found["notices"], answer, [n["job_id"] for n in read]]))
+            return found, (key, json.dumps([found["notices"], answer, found["upgrade"], [n["job_id"] for n in read]]))
         return found, (key,)
 
     def _just_read(self, found: dict[str, Any], now: float) -> list[dict[str, Any]]:

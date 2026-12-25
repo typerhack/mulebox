@@ -15,6 +15,8 @@ LONG, SHORT = 80, 44  # of a running job's name, alone and with a mark behind it
 
 
 def plain_name(job: dict[str, Any]) -> str:
+    if job.get("upgrade"):
+        return " to ".join(filter(None, (f"upgrade of {job.get('node') or 'a node'}", job.get("branch"))))
     return " on ".join(filter(None, (job.get("job") or "a job", job.get("branch"))))
 
 
@@ -74,8 +76,19 @@ def state_text(said: dict[str, Any]) -> str:
         parts = [_many(kinds.count(kind), word) for kind, word in
                  (("failed", "failure"), ("ask", "ask"), ("paused", "pause")) if kind in kinds]
         return "Needs you: " + ", ".join(parts)
+    if job := upgrading(said):
+        waiting = f", {counts['waiting']} waiting" if counts["waiting"] else ""
+        return f"Upgrading {job['node'] or 'a node'} to {job['branch'] or 'a new version'}{waiting}"
     parts = [f"{counts[key]} {key}" for key in ("running", "waiting") if counts[key]]
     return ", ".join(parts) or "Idle"
+
+
+def upgrading(said: dict[str, Any]) -> dict[str, Any] | None:
+    """The upgrade that the icon shows, unless something matters more: one runs alone on its node, so
+    one amount can say how far it is."""
+    if said["state"] != "running":
+        return None
+    return next((job for job in said["running"] if job.get("upgrade")), None)
 
 
 def label(said: dict[str, Any]) -> str:

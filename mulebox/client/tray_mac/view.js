@@ -30,7 +30,7 @@ function parse(line) {
 }
 
 const fact = (text) => ({ kind: "row", icon: null, text, enabled: false, run: null, tray: null, rows: [], gone: null });
-const act = (text, tray) => ({ ...fact(text), enabled: true, tray });
+const act = (text, tray, icon) => ({ ...fact(text), enabled: true, tray, icon });
 const line = () => ({ ...fact(""), kind: "separator" });
 
 // A row as the menu draws it: every key there, and one it does not know is a plain greyed row.
@@ -98,9 +98,9 @@ function hideFirst(until, remove, write) {
 }
 
 const hasTray = (rows) => rows.some((r) => r.tray || hasTray(r.rows));
-const OWN = () => [line(), act("Try again", "refresh"),
-  { ...act("More", null), rows: [act("Hide the icon until I log in again", "hide-until-login"),
-    act("Hide the icon for good", "hide"), fact("Bring it back: mulebox tray show")] }];
+const OWN = () => [line(), act("Try again", "refresh", "rotate-cw"),
+  { ...act("More", null, "ellipsis"), rows: [act("Hide the icon until I log in again", "hide-until-login", "eye-off"),
+    act("Hide the icon for good", "hide", "eye-off"), { ...fact("Bring it back: mulebox tray show"), icon: "terminal" }] }];
 
 /* `m`: `said` the last object read or null, `heard` when, `ended` when the feed last ended or the
    Mac woke with nothing heard since (null while it is heard), `woke` whether it was the latter,
@@ -128,6 +128,8 @@ function view(m, now) {
     }
   }
   if (m.failed) out.rows = [fact(`Did not work: ${m.failed}`), line(), ...out.rows];
+  const part = m.said && m.said.upgrade;   // eighths of an upgrade, which the logo fills up with
+  out.icon = out.state === "running" && Number.isInteger(part) && part >= 0 ? `upgrade_${Math.min(part, 7)}` : out.state;
   out.logo = m.said && LETTERS.includes(m.said.logo) ? m.said.logo : LETTERS[4];
   return out;
 }

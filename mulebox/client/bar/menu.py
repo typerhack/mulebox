@@ -37,7 +37,7 @@ def _page(job_id: Any, home: bool) -> list[str] | None:
 
 def _capped(rows: list[Row], total: int, most: int, home: bool) -> list[Row]:
     left = total - most
-    more = [row(None, f"and {left} more", OPEN if home else None, enabled=home)] if left > 0 else []
+    more = [row(pictures.MORE, f"and {left} more", OPEN if home else None, enabled=home)] if left > 0 else []
     return rows[:most] + more
 
 
@@ -113,19 +113,19 @@ def _cancel(said: dict[str, Any], now: float) -> list[Row]:
     may = [(job, name) for job, name in _named(said, now) if argument(job["job_id"])
            and (home or job["mine"] if job.get("may_cancel") is None else job["may_cancel"])]
     if not may:
-        return [fact(None, "Cancel a job: none of these can be cancelled from here")]
-    rows = [row(None, f"Cancel {name}", ["cancel", job["job_id"], "--bar"], gone=clean(f"{name} ended", ROW))
+        return [fact(pictures.STOP, "Cancel a job: none of these can be cancelled from here")]
+    rows = [row(pictures.STOP, f"Cancel {name}", ["cancel", job["job_id"], "--bar"], gone=clean(f"{name} ended", ROW))
             for job, name in may]
-    return [row(None, "Cancel a job", rows=_capped(rows, len(may), JOBS, home))]
+    return [row(pictures.STOP, "Cancel a job", rows=_capped(rows, len(may), JOBS, home))]
 
 
 def _pauses(said: dict[str, Any]) -> list[Row]:
     """What can be resumed, then what can be paused."""
     if said["route"]["via"] == "relay":
-        return [fact(None, "Pause or resume: only at home")]
+        return [fact(pictures.HOLD, "Pause or resume: only at home")]
     if said["route"]["here"] == "worker":
-        return [fact(None, "Pause or resume: from a dev machine")]
-    resume = [row(None, f"Resume {need['project']}", ["project", "resume", word])
+        return [fact(pictures.HOLD, "Pause or resume: from a dev machine")]
+    resume = [row(pictures.GO, f"Resume {need['project']}", ["project", "resume", word])
               for need in said["needs_you"]
               if need["kind"] == "paused" and not need.get("node") and need.get("project")
               and (word := argument(need.get("id")))]
@@ -133,17 +133,17 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
     for node in said["nodes"]:
         if word := argument(node.get("id")):
             if node["paused"]:
-                resume.append(row(None, f"Resume {node['name']}", ["machine", "resume", word]))
+                resume.append(row(pictures.GO, f"Resume {node['name']}", ["machine", "resume", word]))
             else:
-                pause.append(row(None, f"Pause {node['name']}", ["machine", "drain", word, *WHY]))
+                pause.append(row(pictures.HOLD, f"Pause {node['name']}", ["machine", "drain", word, *WHY]))
     return resume + pause
 
 
 def _more(rows: list[Row]) -> Row:
-    return row(None, "More", rows=[
-        *rows, row(None, "Hide the icon until I log in again", tray="hide-until-login"),
-        row(None, "Hide the icon for good", tray="hide"),
-        fact(None, "Bring it back: mulebox tray show")])
+    return row(pictures.MORE, "More", rows=[
+        *rows, row(pictures.HIDE, "Hide the icon until I log in again", tray="hide-until-login"),
+        row(pictures.HIDE, "Hide the icon for good", tray="hide"),
+        fact(pictures.TYPED, "Bring it back: mulebox tray show")])
 
 
 def drawn(said: dict[str, Any], read: list[dict[str, Any]]) -> list[str]:
@@ -169,7 +169,7 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *,
     them. `answer`: how the last cancel asked from here went (cancel.py)."""
     first = [fact(None, answer), SEPARATOR] if answer else []
     if said["state"] == UNREACHABLE:
-        return [*first, *_as_it_was(said, tries, now), row(None, "Try again", tray="refresh"), _more([])]
+        return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
     home = said["route"]["via"] != "relay"
-    board = row(None, "Open the dashboard", OPEN) if home else fact(None, "Open the dashboard: only at home")
+    board = row(pictures.BOARD, "Open the dashboard", OPEN) if home else fact(pictures.BOARD, "Open the dashboard: only at home")
     return [*first, *_facts(said, now, read or []), board, *_cancel(said, now), _more(_pauses(said))]

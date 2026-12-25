@@ -21,8 +21,9 @@ fn line() -> Row {
     }
 }
 
-fn own(text: &str, tray: &str) -> Row {
+fn own(icon: &str, text: &str, tray: &str) -> Row {
     Row {
+        icon: Some(icon.into()),
         enabled: true,
         tray: Some(tray.into()),
         ..row(text)
@@ -58,15 +59,20 @@ pub fn said(last: Option<&Said>) -> Said {
     }
     if !has_own(&menu) {
         let more = Row {
+            icon: Some("ellipsis".into()),
             enabled: true,
             rows: vec![
-                own("Hide the icon until I log in again", "hide-until-login"),
-                own("Hide the icon for good", "hide"),
+                own(
+                    "eye-off",
+                    "Hide the icon until I log in again",
+                    "hide-until-login",
+                ),
+                own("eye-off", "Hide the icon for good", "hide"),
                 row("Bring it back: mulebox tray show"),
             ],
             ..row("More")
         };
-        menu.extend([own("Try again", "refresh"), more]);
+        menu.extend([own("rotate-cw", "Try again", "refresh"), more]);
     }
     Said {
         state: State::Unreachable,

@@ -24,6 +24,7 @@ of four things by its shape:
 | --- | --- |
 | the logo, faint | idle: nothing is running or waiting |
 | the logo | running: anything is running or waiting |
+| the logo with an arrow up, filling from below | a node is being upgraded |
 | the logo with a dot | needs you: a failure you have not seen, an agent's request, or a pause |
 | the faint logo, struck through | unreachable: the node does not answer |
 

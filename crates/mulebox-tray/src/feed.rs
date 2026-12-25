@@ -4,16 +4,22 @@
 
 use serde::Deserialize;
 
-/// The four icons.
+/// What the icon says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Idle,
     Running,
     NeedsYou,
     Unreachable,
+    /// `Running`, with an upgrade this many eighths done.
+    Upgrading(u8),
 }
 
+/// An upgrade never fills the logo: only its end is the end.
+pub const UPGRADE_STEPS: u8 = 8;
+
 impl State {
+    /// Those that are one drawing each.
     pub const ALL: [Self; 4] = [Self::Idle, Self::Running, Self::NeedsYou, Self::Unreachable];
 
     fn read(word: &str) -> Self {
@@ -139,6 +145,8 @@ impl Said {
             #[serde(default)]
             logo: Option<serde_json::Value>,
             #[serde(default)]
+            upgrade: Option<serde_json::Value>,
+            #[serde(default)]
             title: Option<String>,
             #[serde(default, deserialize_with = "or_default")]
             label: String,
@@ -155,7 +163,16 @@ impl Said {
         }
         let line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
         Ok(Self {
-            state: State::read(&line.state),
+            state: match (
+                State::read(&line.state),
+                line.upgrade.and_then(|v| v.as_u64()),
+            ) {
+                (State::Running, Some(part)) => {
+                    let last = UPGRADE_STEPS - 1;
+                    State::Upgrading(u8::try_from(part).map_or(last, |part| part.min(last)))
+                }
+                (state, _) => state,
+            },
             logo: Logo::read(line.logo.as_ref()),
             title: line.title.filter(|title| !title.is_empty()),
             label: line.label,
@@ -196,6 +213,20 @@ mod tests {
         let run = said.menu[1].run.as_deref().expect("arguments");
         assert_eq!(run, ["dashboard", "open", "--job", "j-7f3a"]);
         assert_eq!(said.menu[2].tray.as_deref(), Some("refresh"));
+    }
+
+    #[test]
+    fn an_upgrade_is_the_icons_only_while_it_runs() {
+        let state = |line: &str| Said::read(line).unwrap().state;
+        let is = |line: &str, state_: State| assert_eq!(state(line), state_, "{line}");
+        is(r#"{"state": "running", "upgrade": 3}"#, State::Upgrading(3));
+        is(
+            r#"{"state": "running", "upgrade": 900}"#,
+            State::Upgrading(7),
+        );
+        is(r#"{"state": "running", "upgrade": null}"#, State::Running);
+        is(r#"{"state": "running", "upgrade": "3"}"#, State::Running);
+        is(r#"{"state": "needs_you", "upgrade": 3}"#, State::NeedsYou);
     }
 
     #[test]

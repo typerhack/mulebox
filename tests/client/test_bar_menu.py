@@ -130,10 +130,20 @@ def test_the_number_beside_the_icon_is_the_jobs_running_and_gives_way(running, s
 
 def test_a_row_has_a_picture_where_it_says_how_something_is():
     def icons(*of):
-        return [r["icon"] for r in rows(*of) if r["icon"]]
+        until = [r["text"] for r in rows(*of)].index("Open the dashboard" if of[0] is not BUSY or len(of) == 1
+                                                     else "Try again")
+        return [r["icon"] for r in rows(*of)[:until] if r["icon"]]
     assert icons(NEEDS)[:3] == ["circle-x", "bot", "pause"]
     assert icons(BUSY) == ["ring-3", "pie-3", "clock"] and icons(IDLE) == ["circle-check"]
     assert not icons(BUSY, LOST)  # a picture would claim to know
+
+
+@pytest.mark.parametrize("of", [(BUSY,), (NEEDS,), (IDLE,), (AWAY,), (BUSY, LOST)])
+def test_all_that_can_be_clicked_has_a_picture(of):
+    def every(found):
+        return [r for row in found for r in (row, *every(row["rows"]))]
+    clicks = [r for r in every(rows(*of)) if r["run"] or r.get("tray") or r["rows"]]
+    assert clicks and all(r["icon"] in pictures.ALL for r in clicks)
 
 
 @pytest.mark.parametrize(("changed", "picture"), [
@@ -367,3 +377,27 @@ def test_only_waybar_is_escaped():
     assert "x&amp;y on main" in way(facts(finished=odd))["tooltip"]
     quiet = facts(finished=odd, running=[], waiting=0)
     assert "x&y on main passed, 1m ago" in shown(quiet)
+
+
+UPGRADE = {**CHECK, "job_id": "j-20", "project": "mulebox", "job": "upgrade", "branch": "1.194.0",
+           "started_at": NOW - 40, "usual_s": 80, "upgrade": True, "may_cancel": False}
+
+
+def test_an_upgrade_says_so_in_words_and_fills_the_icon():
+    said = said_of(facts(running=[UPGRADE], waiting=2), FRESH, SEEN)
+    assert words.title(said, NOW) == "Upgrading build-1 to 1.194.0, 2 waiting"
+    assert pictures.upgrade(said, NOW) == 4 and pictures.upgrade(said, NOW + 600) == 7
+    assert pictures.upgrade({**said, "old": True}, NOW + 600) == 4  # not known since
+    assert shown(facts(running=[UPGRADE]))[0] == "upgrade of build-1 to 1.194.0, under a minute left"
+
+
+@pytest.mark.parametrize(("found", "tries", "seen"), [
+    (BUSY, FRESH, SEEN), (IDLE, FRESH, SEEN), (facts(running=[UPGRADE]), LOST, SEEN),
+    (facts(running=[UPGRADE]), FRESH, set())])  # a failure not seen matters more
+def test_the_icon_fills_for_nothing_else(found, tries, seen):
+    assert pictures.upgrade(said_of(found, tries, seen), NOW) is None
+
+
+def test_an_upgrade_with_no_usual_time_has_only_its_arrow():
+    said = said_of(facts(running=[{**UPGRADE, "usual_s": None}]), FRESH, SEEN)
+    assert pictures.upgrade(said, NOW) == 0

@@ -7,15 +7,19 @@ from __future__ import annotations
 
 from typing import Any
 
+from mulebox.client.bar import words
 from mulebox.common.status import number
 
 PARTS = 8
 UNKNOWN, WAITING, PASSED, FAILED, STOPPED = (
     "circle-dashed", "clock", "circle-check", "circle-x", "circle-slash")
 NEEDS = {"failed": FAILED, "ask": "bot", "paused": "pause"}
+# What a row does, always the same drawing for one thing; grey, as colour is for how something is.
+BOARD, STOP, MORE, HOLD, GO, HIDE, TYPED, AGAIN = (
+    "layout-dashboard", "circle-stop", "ellipsis", "pause", "play", "eye-off", "terminal", "rotate-cw")
 RINGS = [f"ring-{part}" for part in range(PARTS)]
 PIES = [f"pie-{part}" for part in range(PARTS + 1)]
-ALL = [*NEEDS.values(), PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
+ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
 
 
 def _part(done: float, whole: float, most: int) -> int:
@@ -32,6 +36,15 @@ def running(job: dict[str, Any], now: float) -> str:
     if job["started_at"] is None or not usual or usual < 0:
         return UNKNOWN
     return RINGS[_part(now - job["started_at"], usual, PARTS - 1)]
+
+
+def upgrade(said: dict[str, Any], now: float) -> int | None:
+    """How many eighths of the icon's logo an upgrade fills; None while there is none."""
+    job = words.upgrading(said)
+    if job is None:
+        return None
+    ran = 0.0 if job["started_at"] is None else (said["at"] if said["old"] else now) - job["started_at"]
+    return _part(ran, number(job["usual_s"]) or 0, PARTS - 1)
 
 
 def result(job: dict[str, Any]) -> str:

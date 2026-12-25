@@ -35,7 +35,7 @@ REST_S = 30.0
 AWAY_S = 60.0
 PASSWORD_ASK_S = 7 * 86400.0  # coordinator/password_ask.py SHOWN_S
 MAX_ROWS = 50
-HOLD, JOB, RUNNER = "hold", "job", "runner"
+HOLD, JOB, RUNNER, UPGRADE = "hold", "job", "runner", "upgrade"
 
 
 @dataclass
@@ -84,7 +84,7 @@ def _running(job: dict[str, Any]) -> dict[str, Any]:
             "job": clean(job.get("job")), "branch": clean(job.get("branch")) or None,
             "node": clean(job.get("worker")) or None, "started_at": _time(job.get("started_at")),
             "usual_s": number(job.get("usual_s")), "mine": job.get("mine") is True,
-            "count": counted(job.get("count")),
+            "count": counted(job.get("count")), "upgrade": job.get("kind") == UPGRADE and job.get("job") == UPGRADE,
             "may_cancel": False if not ours else job["may_cancel"] if isinstance(job.get("may_cancel"), bool)
             else None}
 
