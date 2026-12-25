@@ -1,7 +1,7 @@
 # mulebox in a Linux desktop's bar
 
 An icon in your desktop's tray that shows the queue's state without the dashboard, on the dev
-machine. It is off until you ask for it, opens no port, and changes nothing on the node.
+machine or [on a node with a desktop](#on-a-nodes-own-desktop). It is off until you ask for it, opens no port, and changes nothing on the node.
 
 ```bash
 mulebox tray install              # put it in the bar; it starts at login
@@ -34,6 +34,23 @@ and none for what waited before you turned them on or what you already saw in th
 the job's page and marks it seen. More than three at once are said as one. Away from home a click opens
 nothing, as the dashboard is only served at home. The icon has to be in the bar: with no tray, or with
 the icon hidden, nothing is asked and nothing is told. On a Mac there are none yet.
+
+## On a node's own desktop
+
+`mulebox setup` puts the icon in a node's bar by itself when somebody is logged in to a desktop there, and
+says so. Take it away with "Hide the icon" in its menu, or `mulebox tray uninstall` on the node: setup then
+leaves it out for good (`~/.config/mulebox/no-tray`), until `mulebox tray install` there. It needs no ssh and no
+client.toml.
+
+- On the machine that keeps the queue it asks the queue directly, and does everything it does on a dev
+  machine: open the dashboard, pause and resume.
+- On another node it asks that machine with the node's own key. It shows the queue; pausing stays with a
+  dev machine, as a node's key may not.
+- A node in another place, reached through the relay, cannot have it: it may read only its own jobs.
+- "Needs you" and notifications count failures of jobs sent from the machine the icon is on. A node
+  sends none, so there you see agents' questions and pauses, and other machines' jobs only as running.
+
+`mulebox setup` from your dev machine brings the node's icon along with an upgrade.
 
 ## What each desktop needs
 

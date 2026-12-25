@@ -88,7 +88,7 @@ Before a project's first job, or after changing its toolchain, `needs` or compos
 `mulebox doctor`.
 It uploads nothing, and finds what a job would fail on.
 
-This skill was written for contract schema 60. Keep it current, in every session, before
+This skill was written for contract schema 61. Keep it current, in every session, before
 anything else: if `mulebox contract` says on stderr that the mulebox skill is out of date, or
 its first line gives a schema higher than that, run `mulebox skill update`, then read the
 SKILL.md it names again, as this session loaded the old text. Tell the user it was updated.
@@ -227,6 +227,17 @@ full slots); docs/agents.md, CI asks the node, has the jobs to propose.
   `created_at`), and each also has its row in the line, steered like any GitHub run (the user's).
   Such a run never says `github: GitHub's time limit counts this wait`, as the limit does not
   count. GitHub cancels a run queued for 24 hours: from 20 hours the row says when; tell the user.
+
+## The icon in the desktop's bar
+
+`mulebox tray install` puts the queue's state in the bar of the machine it runs on: a Mac's menu bar, or a
+Linux desktop's tray. It needs no password and no sudo, so run it yourself when your user asks for the
+icon, and offer it once, in a sentence, when you set mulebox up on their dev machine. Then run `mulebox
+tray status` and tell them what it says: on a GNOME with no tray it names the extension only they
+can turn on. `mulebox tray hide` or "Hide the icon" in its menu takes it away, `show` brings it back,
+`uninstall` removes it; on Linux `mulebox tray notify on` adds notifications of failed jobs, only if they
+want them. A Linux node with a desktop gets the icon from `mulebox setup` by itself: tell your user so,
+with how to take it away, as setup prints it.
 
 ## Long jobs
 

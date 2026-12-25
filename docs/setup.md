@@ -65,6 +65,10 @@ If `init` finds nothing it can run, it says why: name the command yourself with
 ([agents.md](agents.md), section 2, has the format). A job runs on Linux unless it says
 otherwise: with only Mac nodes, add `os: macos` (or `os: any`) to `.mulebox.yml`.
 
+A Linux node with a desktop gets [mulebox's icon](desktop-bar-linux.md#on-a-nodes-own-desktop) in its
+bar by itself; setup says how to take it away. On your dev machine it is yours to ask for:
+`mulebox tray install`, or ask your agent to install it.
+
 To upgrade later: `uv tool upgrade mulebox` (or `pipx upgrade mulebox`), then
 `mulebox setup <node>`. From a clone, and the details: [install.md](install.md#2-install-on-the-dev-machine). The whole
 path from nothing to a passing project, in order: [getting-started.md](getting-started.md).

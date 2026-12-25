@@ -13,7 +13,7 @@ the release's own page, under "Which file is for your machine".
 | `mulebox-gateway-upgrade` | the node | installed once by the line `mulebox setup` prints |
 | `mulebox-relay` | your VPS | given to `mulebox relay install --binary <path>` |
 | `mulebox-slices` | a Linux node | installed once by the line `mulebox setup <node> --slices` prints |
-| `mulebox-tray` | a Linux dev machine | `~/.mulebox/bin/mulebox-tray`, by `mulebox tray install` |
+| `mulebox-tray` | a Linux dev machine, or a node with a desktop | `~/.mulebox/bin/mulebox-tray`, by `mulebox tray install` |
 
 ## Build
 

@@ -9,6 +9,8 @@ from pathlib import Path
 
 from mulebox.common import command
 
+# In a node's home: its owner removed the icon, so `mulebox setup` does not put it there again.
+NOT_WANTED = ".config/mulebox/no-tray"
 GNOME_EXTENSION = "AppIndicator and KStatusNotifierItem Support"
 VARIABLE = "XDG_CURRENT_DESKTOP"
 

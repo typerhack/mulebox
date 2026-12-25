@@ -55,8 +55,8 @@ def test_a_failure_is_one_notice_that_opens_its_page_and_is_told_once(bar, monke
     assert one["run"] == ["dashboard", "open", "--job", "j-1"]
     assert one["seen_run"] == ["status", "--bar", "--seen", "j-1"]
     before = bar.said()[1]
-    config = type("Config", (), {"coordinator": "build-1"})()
-    monkeypatch.setattr(commands, "load_client_config", lambda: config)
+    config = type("Config", (), {"coordinator": "build-1", "here": None})()
+    monkeypatch.setattr(commands.node_here, "client_config", lambda: config)
     assert cli.main(one["told_run"]) == 0 and capsys.readouterr().out == ""
     assert told(bar, finished=[failed(1)]) == []
     assert bar.said()[1] != before  # so the feed prints again
@@ -93,8 +93,8 @@ def test_old_facts_tell_nothing_and_away_a_click_opens_nothing(bar):
 
 def test_what_waits_when_they_are_turned_on_is_not_news(bar, home, monkeypatch):
     bar.heard(facts(finished=[failed(1)], needs=[ASK]))
-    config = type("Config", (), {"coordinator": "build-1"})()
-    monkeypatch.setattr(tray_linux, "load_client_config", lambda: config)
+    config = type("Config", (), {"coordinator": "build-1", "here": None})()
+    monkeypatch.setattr(tray_linux.node_here, "client_config", lambda: config)
     icon = tray_linux.Tray(home=home, mulebox=["mulebox"])
     with pytest.raises(ServiceError) as refused:
         icon.notify(True)

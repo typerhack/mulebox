@@ -94,6 +94,12 @@ class Remote:
         self.heartbeat_s = heartbeat_s
         self.call_timeout_s = CALL_TIMEOUT_S
         self.project_code: str | None = None  # `--code`: adds the project from away (M27.14)
+        self.here = config.here
+        if self.here:  # on a node's own desktop (node_here.py)
+            # never on a connection the owner's own login holds open: that has the owner's rights
+            self.options = [*ssh_mux.OWN_CONNECTION, *ssh.key_options(config.node_key)]
+            self.route = route.HERE if self.here == "coordinator" else route.SSH
+            return
         self.options = ([] if owner else
                         device_ssh.options(config.device_key, config.coordinator))
         self.route = route.SSH if owner else route.choose(config.coordinator)
@@ -115,7 +121,7 @@ class Remote:
 
     def _call(self, msg: Message) -> Message:
         if msg.type != MessageType.SUBMIT:  # a submit says it in its own fields
-            msg = replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})
+            msg = self._signed(msg)
         elif self.project_code and self.route.relay:  # for the gateway, which takes it off
             msg = replace(msg, body={**msg.body, "project_code": self.project_code.strip()})
         argv = [self.program, "rpc"]
@@ -130,6 +136,12 @@ class Remote:
             command=self.route.command(argv),
         )
         return self._reply(argv, msg, result)
+
+    def _signed(self, msg: Message) -> Message:
+        """With what this dev machine says of itself; a node is none, and is not to be listed so."""
+        if self.here:
+            return msg
+        return replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})
 
     def version(self) -> str:
         """`mulebox version` on the machine: the one question every mulebox can answer."""
@@ -224,7 +236,7 @@ class Remote:
         stream = sshio.Duplex(self.target, argv, connect_timeout_s=self.connect_timeout_s,
                               options=[*ssh_mux.OWN_CONNECTION, *self.options],
                               command=self.route.command(argv))
-        stream.write(encode(replace(msg, body={**msg.body, dev_machine.FIELD: dev_machine.said()})))
+        stream.write(encode(self._signed(msg)))
         return stream
 
     def watch(self, job_id: str, offset: int = 0, lease: bool = True,

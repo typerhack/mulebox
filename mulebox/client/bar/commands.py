@@ -9,6 +9,7 @@ import json
 import sys
 import time
 
+from mulebox.client import node_here
 from mulebox.client.bar import status
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.follow import Bar, Follower
@@ -16,7 +17,6 @@ from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
 from mulebox.client.guard import UsageError
 from mulebox.common import interrupts
-from mulebox.common.config import load_client_config
 
 OPTIONS = ("follow", "waybar", "menu", "seen", "told")
 FRESH_S = 90.0  # facts older than the time three tries take under --follow
@@ -54,7 +54,7 @@ def check(args: argparse.Namespace) -> None:
 
 def run(args: argparse.Namespace) -> int:
     check(args)
-    config = load_client_config()
+    config = node_here.client_config()
     keep = Keep(config.coordinator)
     if args.seen:
         keep.mark_ids([job_id for job_id in args.seen.split(",") if argument(job_id)])
@@ -63,7 +63,8 @@ def run(args: argparse.Namespace) -> int:
     if args.told:
         keep.mark_told([one for one in args.told.split(",") if argument(one)])
         return 0
-    bar = Bar(Asker(config), keep, with_menu=args.menu, for_waybar=args.waybar)
+    bar = Bar(Asker(config), keep, with_menu=args.menu, for_waybar=args.waybar,
+              here=config.here)
     fresh = bar.facts is not None and not bar.missed and time.time() - bar.facts.at < FRESH_S
     if args.seen and fresh and not args.follow:  # a menu that opens: nothing to ask the node for
         print(json.dumps(bar.said()[0], ensure_ascii=False))

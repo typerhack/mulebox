@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.191.0 - 2026-12-25 - minor
+- The icon works on a node's own desktop: `mulebox tray install` there, with no client.toml and no ssh to itself (M31.7)
+- On another node it reads the queue with that node's key and pauses nothing; `mulebox setup` brings a node's icon along
+- `mulebox setup` puts the icon in the bar of a Linux node with a desktop by itself, and says how to take it away; one its owner removed stays away
+- Agents know how to install the icon (contract 61)
+- The docs say which desktop gets what, and the README names the icon
+
 ## 1.190.0 - 2026-12-25 - minor
 - The icon on Linux can notify you when a job of yours fails or an agent asks you something: `mulebox tray notify on`, off by default, once each, and a click opens the job's page (M31.5)
 - Not on a Mac yet: macOS does not let the icon's script send notifications you can click

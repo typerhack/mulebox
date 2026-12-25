@@ -163,6 +163,8 @@ class ClientConfig:
     feedback_repo: str | None = None
     device_key: str | None = None  # mulebox's own key for the node (common/device_config.py)
     device_name: str | None = None
+    here: str | None = None  # on a node: "coordinator" or "worker" (client/node_here.py)
+    node_key: str | None = None  # a worker's own key for its coordinator, there
 
 
 @dataclass(frozen=True)

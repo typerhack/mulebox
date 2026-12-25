@@ -6136,6 +6136,17 @@ the failures nobody saw apart (`~/.mulebox/bar/pending.json`, the newest 20) and
 them however many results follow. One leaves when it is seen, or when the same job of the same
 project and branch ran again after it and passed: then there is nothing left to look at.
 
+**On a node's own desktop (M31.7).** A node has no client.toml. There the icon's commands, and no others,
+take what stands for one from node.toml (client/node_here.py): on the coordinator's machine `mulebox rpc` run
+directly, with no ssh, as the owner's login may do there already; on a worker's its coordinator over the
+worker's own key, which may read the queue and steer nothing, so pausing is greyed, and which may not
+hold `queue_watch`, so it asks. A far worker may not read the queue and is refused. `route.here` is `coordinator`,
+`worker` or null. A node's icon does not send `dev_machine`, so the dashboard does not list it as one.
+On by default there (the owner, 2026-12-25): `mulebox setup` installs it on a Linux node whose systemd
+login names a desktop, says how to take it away, and brings it along on upgrades (client/node_icon.py). One
+its owner uninstalled stays away (`~/.config/mulebox/no-tray`). On a dev machine it is asked for, by the
+owner or their agent.
+
 **Notifications (M31.5)**, Linux only and off until `mulebox tray notify on` (`~/.mulebox/tray/notify.json`,
 which the feed reads itself). With `--menu` the object has `notices`, `[]` while they are off or the
 facts are old: `{"ids": [], "title": "", "text": "", "run": [], "seen_run": [], "told_run": []}`, one for each

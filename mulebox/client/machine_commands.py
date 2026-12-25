@@ -116,7 +116,7 @@ def _list(args: argparse.Namespace) -> int:
 
 def _drain(args: argparse.Namespace) -> int:
     said = actor.fields(args, f"machine {args.name}")
-    remote = connect(owner=True)
+    remote = connect(owner=True, on_node=True)
     running = _act(remote, args.name, "drain", **said)
     _say(f"{args.name} takes no new jobs; `mulebox machine resume {args.name}` undoes it")
     told = None
@@ -134,7 +134,7 @@ def _drain(args: argparse.Namespace) -> int:
 
 
 def _resume(args: argparse.Namespace) -> int:
-    _act(connect(owner=True), args.name, "resume")
+    _act(connect(owner=True, on_node=True), args.name, "resume")
     _say(f"{args.name} takes jobs again")
     return 0
 

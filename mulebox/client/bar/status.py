@@ -26,6 +26,7 @@ class Tries:
     next_s: float | None = None  # until the next try, when it is known
     paired: bool = False  # a relay was tried too
     error: str | None = None  # the last miss's error code (common/error_codes.py)
+    here: str | None = None  # on a node's own desktop: its role (client/node_here.py)
 
 
 def outcome_words(job: dict[str, Any]) -> str:
@@ -100,6 +101,7 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
         "old": old, "error": tries.error if old else None,
         "coordinator": clean(target.rpartition("@")[2]),
         "route": {"via": via, "away_until": known.away_until,
+                  "here": tries.here,
                   "scope": "projects" if known.via == "relay" else "all",
                   "projects": known.projects},
         "counts": {"running": known.running_count or len(known.running), "waiting": known.waiting,

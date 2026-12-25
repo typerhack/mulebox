@@ -15,7 +15,7 @@ import json
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import partial
 from typing import Any
 
@@ -210,7 +210,10 @@ class Asker:
         """Facts from a newer node's reply, a line of its stream included."""
         rest = {**self._away, **body["bar"]}
         lacks = [] if "away_until" in rest else ["away_until"]
-        return facts_of(body, rest, target=self.target, via=self.via, at=self.clock(), lacks=lacks)
+        facts = facts_of(body, rest, target=self.target, via=self.via, at=self.clock(), lacks=lacks)
+        if self.config.here == "worker":  # its key may ask the queue, not hold it open
+            return replace(facts, watch=False)
+        return facts
 
     def _from_older(self, remote: Remote, body: dict[str, Any], now: float) -> Facts:
         lacks = ["watch", "away_until"]

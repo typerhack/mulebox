@@ -391,7 +391,9 @@ or for good.
 It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is
 nothing to build or to allow. macOS may list it as `osascript` in System Settings > General >
 Login Items & Extensions. Its files are in `~/.mulebox/tray/`, its log is
-`~/Library/Logs/mulebox/tray.log`. Run `mulebox tray install` again if you move `mulebox` to
+`~/Library/Logs/mulebox/tray.log`. `mulebox tray autostart off` keeps it from starting at login.
+There are no notifications on a Mac yet, only [on Linux](desktop-bar-linux.md#notifications).
+Run `mulebox tray install` again if you move `mulebox` to
 another folder; `mulebox setup` brings the icon up to date after an upgrade.
 
 Next: [set up a project](getting-started.md#2-decide-where-the-projects-tools-come-from).

@@ -912,12 +912,16 @@ through the relay).
       own mulebox carries out; which of them is the design's first question. Fable's opinion and
       mockups first. Done when: the owner turns the icon on, hides it and brings it back starting from
       Settings, for a Mac and a Linux dev machine.
-- [ ] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
+      The owner, 2026-12-25: a machine with no icon says so in Settings, with the command to run or "ask your
+      agent to install it"; the page shows each machine's icon as on, hidden or not installed.
+- [~] M31.7 The icon on the node's own desktop (the owner, 2026-12-24). A node with a desktop (Ubuntu's
       GNOME, the AppIndicator extension there) cannot show it: `mulebox status --bar` asks a node over
       ssh and the node has no client settings of its own ("client.toml: file not found"). On the
       coordinator's machine it asks the coordinator there directly; on a worker's, its coordinator, with
       only what a worker may read. Done when: on the real node, `mulebox tray install` shows the icon in
       its desktop, it follows a real job, and it is there again after a login.
+      Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Open:
+      the done-when, after a release holds `mulebox-tray` of this version.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

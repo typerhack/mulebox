@@ -50,6 +50,7 @@ class Route:
 
     link: str | None = None
     auto: bool = False  # chosen because the node did not answer at home
+    here: bool = False  # this machine is the coordinator's (node_here.py): no ssh at all
 
     @property
     def relay(self) -> bool:
@@ -58,6 +59,8 @@ class Route:
     def command(self, argv: Sequence[str]) -> list[str] | None:
         """The command that runs `argv` (the node's program, then its words) through the relay,
         or None for ssh, where the caller builds the ssh command as always."""
+        if self.here:
+            return [str(Path.home() / argv[0]), *argv[1:]]  # where ssh would start it
         if self.link is None:
             return None
         op, words = (argv[1], list(argv[2:])) if len(argv) > 1 else ("", [])
@@ -68,7 +71,7 @@ class Route:
         return [self.link, "call", op, *words]
 
 
-SSH = Route()
+SSH, HERE = Route(), Route(here=True)
 
 
 def remote_dir(home: Path | None = None) -> Path:

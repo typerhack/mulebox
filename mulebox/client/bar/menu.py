@@ -111,6 +111,10 @@ def route_text(said: dict[str, Any], now: float) -> tuple[str, str]:
     if route["via"] == "relay":
         until = f" until {clock(route['away_until'], now)}" if route["away_until"] else ""
         return "radio", f"Away, through the relay{until}"
+    if route["here"] == "coordinator":
+        return "server", "This machine keeps the queue"
+    if route["here"]:
+        return "server", f"This machine is a node of {said['coordinator']}"
     return "house", "At home, over SSH"
 
 
@@ -162,6 +166,8 @@ def failed_look(job: dict[str, Any]) -> bool:
 def as_it_was(said: dict[str, Any], tries: Tries, now: float) -> list[Row]:
     """The rows of a node that does not answer: every fact with the time it was true."""
     tried = "Tried at home and through the relay" if tries.paired else "Tried at home, over SSH"
+    if tries.here == "coordinator":
+        tried = "Tried on this machine: mulebox service status"
     out = [fact("unplug", tried), SEPARATOR]
     if said["at"] is None:
         return out
@@ -223,7 +229,9 @@ def _actions(said: dict[str, Any], tries: Tries, now: float) -> list[Row]:
     else:
         first = [row("layout-dashboard", "Open the dashboard", OPEN),
                  row("circle-x", "Open the latest failure", _page(latest["job_id"], True))
-                 if latest else fact("circle-x", "No failure to open"), _pauses(said)]
+                 if latest else fact("circle-x", "No failure to open"),
+                 fact("pause", "Pause or resume: from a dev machine")
+                 if said["route"]["here"] == "worker" else _pauses(said)]
     return [*first, row("rotate-cw", "Try again now" if stale else "Refresh", tray="refresh"),
             fact(None, updated_text(said, tries, now)), SEPARATOR,
             row("eye-off", "Hide the icon", rows=[

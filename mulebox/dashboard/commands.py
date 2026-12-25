@@ -16,11 +16,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from mulebox.client import tunnel
+from mulebox.client import node_here, tunnel
 from mulebox.client.bar import page
 from mulebox.client.commands import guarded
 from mulebox.common.config_project import FILES_DAYS
-from mulebox.common.config import DEFAULT_DASHBOARD_PORT, load_client_config, load_node_config
+from mulebox.common.config import DEFAULT_DASHBOARD_PORT, load_node_config
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger, setup_logging
@@ -63,12 +63,12 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 
 def _open(args: argparse.Namespace) -> int:
-    if args.job or args.latest_failure or args.direct:
-        config = load_client_config()
+    config = node_here.client_config()
+    if args.job or args.latest_failure or args.direct or config.here:
         job_id = page.latest_failure(config) if args.latest_failure else args.job
         return page.open_page(config, job_id, args.port, args.remote_port, sys.stderr,
                               browser=not args.no_browser)
-    return tunnel.open_dashboard(load_client_config(), args.port, args.remote_port,
+    return tunnel.open_dashboard(config, args.port, args.remote_port,
                                  sys.stderr, browser=not args.no_browser)
 
 

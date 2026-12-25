@@ -140,7 +140,8 @@ from mulebox.common.status import STAGES
 #     check that failed names the related job to run after the fix (`after_fix` with --json)
 # 60: a submit's `same_waiting` (notice kind `same_waiting`): branches that wait with the same job; a
 #     train only for branches the agent holds, never another agent's; `mulebox join status` counts them
-SCHEMA = 60
+# 61: the icon in the desktop's bar (`mulebox tray`): an agent installs it when its user asks or says yes
+SCHEMA = 61
 FULL_GATE = "check"
 Contract = dict[str, Any]
 

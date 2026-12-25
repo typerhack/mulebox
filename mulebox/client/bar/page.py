@@ -12,7 +12,7 @@ import webbrowser
 from collections.abc import Callable
 from typing import TextIO
 
-from mulebox.client import report, tunnel
+from mulebox.client import node_here, report, tunnel
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
@@ -63,13 +63,20 @@ def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_
     if remote.route.relay:
         raise RelayRefused("the dashboard opens only at home: it is never served through the relay",
                            error_code="remote.not_allowed")
-    asked = (request(MessageType.STATUS, job_id=job_id) if job_id
+    asked = (request(MessageType.STATUS, job_id=job_id) if job_id and not config.here
              else request(MessageType.QUEUE, limit=0))
     where = remote.call(asked).body.get("dashboard")
     url = _on_the_lan(where.get("url") if isinstance(where, dict) else None, probe)
+    if config.here == "coordinator":
+        local_port = node_here.dashboard_port(remote_port)
     local = f"http://127.0.0.1:{local_port}"
     if url is None and probe(local):
         url = local
+    if url is None and config.here:
+        raise PageError("no dashboard answers on this machine; `mulebox service status` says more"
+                        if config.here == "coordinator" else
+                        f"{config.coordinator} serves its dashboard only to itself; a node's key "
+                        "opens no tunnel to it")
     if url is None:
         return tunnel.open_dashboard(config, local_port, remote_port, out, browser=browser,
                                      opener=lambda base: opener(_with_route(base, job_id)))

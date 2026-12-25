@@ -54,9 +54,9 @@ class Bar:
     """What is known, and how it is printed."""
 
     def __init__(self, asker: Asker, keep: Keep, *, with_menu: bool = False,
-                 for_waybar: bool = False, clock: Callable[[], float] = time.time) -> None:
+                 for_waybar: bool = False, here: str | None = None, clock: Callable[[], float] = time.time) -> None:
         self.asker, self.keep, self.clock = asker, keep, clock
-        self.with_menu, self.for_waybar = with_menu, for_waybar
+        self.with_menu, self.for_waybar, self.here = with_menu, for_waybar, here
         self.facts, self.missed, tried = keep.last()
         self.tried_at = tried or 0.0
         self.suspect, self.next_s, self.error = False, None, None
@@ -111,7 +111,7 @@ class Bar:
         """The object to print, and what makes it worth printing again at once."""
         now = self.clock()
         tries = Tries(self.tried_at, self.missed, self.suspect, self.next_s,
-                      route.paired_with(self.asker.target), self.error)
+                      route.paired_with(self.asker.target), self.error, self.here)
         pending = self.keep.pending(self.facts)
         found = status.build(self.facts, self.keep.seen(self.facts), tries, self.asker.target,
                              pending)

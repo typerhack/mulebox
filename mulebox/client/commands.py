@@ -22,6 +22,7 @@ from mulebox.client import (
     github_status,
     github_waiting_lines,
     json_end,
+    node_here,
     queue_view,
     related_run,
     node_where,
@@ -147,11 +148,12 @@ def project_here() -> tuple[ProjectConfig, Path]:
     return load_project_config(path), path.parent
 
 
-def connect(owner: bool = False, code: str | None = None) -> Remote:
+def connect(owner: bool = False, code: str | None = None, on_node: bool = False) -> Remote:
     """The coordinator; `owner` for the owner's requests, over the user's own ssh login even
     where this dev machine has a device key (client/remote.py). `code`: the one a submit from
-    away carries to add its project (`--code`)."""
-    remote = Remote(load_client_config(), owner=owner)
+    away carries to add its project (`--code`). `on_node`: also from a node's own desktop, whose
+    icon runs the command (node_here.py)."""
+    remote = Remote(node_here.steering_config() if on_node else load_client_config(), owner=owner)
     remote.project_code = code_arg.read(code)
     return remote
 

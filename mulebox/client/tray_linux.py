@@ -25,11 +25,10 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from mulebox.client import setup_rust, tray_desktop
+from mulebox.client import node_here, setup_rust, tray_desktop
 from mulebox.client.bar import notices
 from mulebox.client.bar.keep import Keep
 from mulebox.common import command, private_file, rust_release
-from mulebox.common.config import load_client_config
 from mulebox.common.errors import MuleboxError
 from mulebox.services.base import ServiceError
 from mulebox.version import get_version
@@ -48,7 +47,9 @@ def _say(line: str) -> None:
 
 def mulebox_command() -> list[str]:
     """The `mulebox` the icon asks, by its whole path, as a service's PATH is short: the one
-    running now, links kept, as an upgrade moves what they point to."""
+    running now, links kept, as an upgrade moves what they point to. On a node its services' own."""
+    if node_here.is_node():
+        return [node_here.program()]
     for found in (sys.argv[0], shutil.which("mulebox")):
         if found and Path(found).name == "mulebox" and os.access(found, os.X_OK):
             return [os.path.abspath(found)]
@@ -165,6 +166,9 @@ class Tray:
 
     def install(self) -> State:
         self.need_systemd()
+        if node_here.is_node():
+            node_here.client_config()  # a node that may not read the queue is told so first
+        (self.home / tray_desktop.NOT_WANTED).unlink(missing_ok=True)
         self.put_program()
         self.write_unit()
         self.say("installed as a user service (systemd)")
@@ -202,7 +206,7 @@ class Tray:
         """The feed reads the switch itself, so nothing starts again."""
         self.need_installed()
         if on and not notices.wanted(self.home):
-            notices.mark_now(Keep(load_client_config().coordinator))
+            notices.mark_now(Keep(node_here.client_config().coordinator))
         notices.switch(on, self.home)
         return self.status()
 
@@ -218,6 +222,9 @@ class Tray:
         if self.folder.is_dir() and not self.folder.is_symlink():
             files.append(self.folder)
             shutil.rmtree(self.folder)
+        refused = self.home / tray_desktop.NOT_WANTED
+        if refused.with_name("node.toml").exists():  # `mulebox setup` would put it back (node_icon.py)
+            private_file.write(refused, "")
         return {**self.status(), "removed": [str(path) for path in files]}
 
     def status(self) -> State:

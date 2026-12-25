@@ -1,5 +1,19 @@
 # mulebox in your desktop's bar
 
+See what the queue does without opening the dashboard. Nothing shows until you ask for it.
+
+| Your desktop | What you get | How |
+| --- | --- | --- |
+| macOS | an icon with a menu | `mulebox tray install`: [the Mac's menu bar](install.md#mulebox-in-the-macos-menu-bar) |
+| GNOME, KDE, Xfce, Cinnamon | an icon with a menu, and notifications if you want them | `mulebox tray install`: [a Linux desktop](desktop-bar-linux.md) |
+| Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
+| your own script or status line | JSON | `mulebox status --bar`, below |
+
+All of them show the same facts, from one command. Your coding agent can install the icon too: ask it to
+"install the mulebox icon".
+
+## The command
+
 `mulebox status --bar` prints the whole queue's state in one JSON object, over the route mulebox
 already has (SSH at home, the relay away). It opens no port and keeps no secret of its own.
 
@@ -10,6 +24,7 @@ mulebox status --bar --menu               # with the rows of a menu, for a tray
 mulebox status --bar --waybar --follow    # Waybar's own JSON
 mulebox status --bar --seen               # the failures last heard have been seen
 mulebox status --bar --seen <id>,<id>     # only these
+mulebox status --bar --told <id>,<id>     # a tray showed the notifications of these
 ```
 
 `state` is one of four, the first that holds:

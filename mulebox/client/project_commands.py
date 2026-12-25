@@ -138,7 +138,7 @@ def _pause(args: argparse.Namespace) -> int:
         body["minutes"] = args.minutes
     if args.action == "pause":
         body.update(actor.fields(args, "project " + ", ".join(args.projects)))
-    reply = connect().call(request(MessageType.PROJECT_PAUSE, **body)).body
+    reply = connect(on_node=True).call(request(MessageType.PROJECT_PAUSE, **body)).body
     paused, notes = reply["paused"], reply.get("notes") or {}
     if getattr(args, "json", False):
         print(json.dumps([{"project": p, "until": until, **(notes.get(p) or {})}

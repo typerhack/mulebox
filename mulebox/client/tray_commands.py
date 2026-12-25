@@ -60,6 +60,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     tell = add("notify", "a notification when a job of yours fails or an agent asks you something",
                lambda args: tray.notify(args.switch == "on"), lambda s: [_notify(s)])
     tell.add_argument("switch", choices=("on", "off"))
+    add("refresh", "bring an installed icon to this mulebox; `mulebox setup` runs it",
+        lambda _: {"refreshed": tray.refresh()},
+        lambda s: ["the icon is this mulebox's now" if s["refreshed"] else "nothing to bring along"])
     add("status", "whether the icon is in the bar", lambda _: tray.part().status(), status_lines)
     add("uninstall", "take the icon away with every file of it",
         lambda _: tray.part().uninstall(), _removed)
