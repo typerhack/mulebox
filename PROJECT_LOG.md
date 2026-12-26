@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.203.1 - 2026-12-26 - patch
+- Fixed: a click in the icon's menu, or `mulebox dashboard open`, opened nothing ("Did not work"), or from 1.202.0 the page for away
+  from home, when the node was slow to answer at home. The relay is asked first now, and when it refuses, home is tried again
+
 ## 1.203.0 - 2026-12-26 - minor
 - `data:` in `.mulebox.yml`: what a scan or a test needs from the internet, such as a scanner's list of vulnerabilities, is fetched
   by the node between jobs, in no slot. Jobs and GitHub runs there read the copy with `mulebox data path <name>`; a fetch that

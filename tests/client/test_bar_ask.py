@@ -12,6 +12,7 @@ from mulebox.client.bar import page, status
 from mulebox.client.bar.ask import Asker, facts_of
 from mulebox.client.bar.keep import Keep
 from mulebox.client.remote import CoordinatorError
+from mulebox.common import ssh
 from mulebox.coordinator import api
 from mulebox.dashboard.away import running
 
@@ -180,6 +181,27 @@ def test_a_click_needs_a_real_id_and_away_this_machine_serves_the_page(opened, c
     monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
     code, url = opened("j-7")
     assert code == 0 and url.startswith("http://127.0.0.1:8097/open?pass=") and url.endswith("&job=j-7")
+
+
+@pytest.mark.parametrize(("relay", "home_answers", "where"), [
+    ("off", True, "http://127.0.0.1:8090/#/job/j-7"),      # at home, and the node was slow to answer
+    ("off", False, "http://127.0.0.1:8097/open?pass="),   # away, and away mode is off: the page says so
+    ("on", True, "http://127.0.0.1:8097/open?pass=")])
+def test_a_click_goes_home_when_the_relay_was_only_chosen_for_a_slow_node(
+        opened, monkeypatch, relay, home_answers, where):
+    over_ssh = ssh.run_remote
+
+    def run_remote(target, argv, *, command=None, **more):
+        if command and relay == "off":
+            raise ssh.SSHUnavailable("through the relay: off", error_code="remote.away_off")
+        return over_ssh(target, argv, command=None, **more)
+
+    monkeypatch.setattr(ssh, "run_remote", run_remote)
+    monkeypatch.setattr(route, "choose", lambda target: route.Route("mulebox-link", auto=True))
+    monkeypatch.setattr(route, "_probe", lambda target, timeout_s: home_answers)
+    monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
+    code, url = opened("j-7", up=["http://127.0.0.1:8090"])
+    assert code == 0 and url.startswith(where)
 
 
 def test_the_latest_failure_is_the_newest_unseen_and_then_seen(client_config):

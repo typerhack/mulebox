@@ -999,6 +999,23 @@ before: with a 1920 point display beside a built-in one, 260 points off, every t
 
 **Fix** Upgrade mulebox on the Mac. From 1.200.2 the icon places the menu itself, under the icon that was clicked.
 
+## A click in the icon's menu opens nothing, and the menu says "Did not work"
+
+**What you see** At home, a click on a job or on "Open the dashboard" opens no page, and the menu's top line says
+`Did not work: <the row>`. With 1.202.0 or 1.203.0 a page opens instead, and says "No answer".
+
+**Why** On a dev machine paired for remote access, the node did not answer within 2 seconds, so the click took this
+machine to be away from home. Most requests try home again when the relay refuses; the click did not. Before 1.202.0 it
+ended with `remote.not_allowed`; then it opened the page for away from home, which never tries home.
+
+**Confirm** On a Mac `~/Library/Logs/mulebox/tray.log` says `does not answer at home; going through the relay`,
+while `mulebox away status` says that away mode is off.
+
+**Fix** Upgrade mulebox on that machine to 1.203.1 or later (`uv tool upgrade mulebox`, then `mulebox tray on`).
+Until then click again: it works when the node answers in time. With the fix, "No answer" at home means that the node
+did not answer a second try either.
+**Who** You.
+
 ## The Mac menu shows an empty strip where its three buttons were
 
 **Why** From 1.196.0 to 1.197.0, when the rows above the buttons became fewer while the menu was closed (a failure

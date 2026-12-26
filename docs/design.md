@@ -5642,6 +5642,8 @@ machine installs already holds the page and its server. `dashboard open` starts 
 route is the relay, and gives it the node's facts over the route every command takes: end to end with the device's
 certificate, so the relay sees ciphertext as today. So no address of the dashboard's is on the internet, whatever web
 server stands on the VPS. A VPN on which the node's ssh answers counts as home, and opens the node's own dashboard.
+A node at home that is slow to answer once is not away: the relay is asked first, and when it refuses with nothing
+sent and the node answers after all, its own dashboard opens.
 
 - **`board`, a stream, not questions** (the owner, 2026-12-26: "always use websocket"). Its `live` action is held
   through the relay's WebSocket while a page is open, one for all pages of a machine (away/feed.py): the queue and the machines

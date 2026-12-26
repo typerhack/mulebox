@@ -6,10 +6,13 @@ So where the node serves its dashboard on the LAN (`mode = "lan"`), the browser 
 and the command ends; where a tunnel from an earlier click still answers on the local port, that one
 is used. Only else is a tunnel opened, and kept, as `dashboard open` does.
 
-Away from home this machine serves the page itself (dashboard/away/running.py)."""
+Away from home this machine serves the page itself (dashboard/away/running.py). That server keeps to the
+relay, so before it is opened the relay must have proved right: a node at home that was only slow to answer
+is found again here, by Remote.call."""
 
 from __future__ import annotations
 
+import contextlib
 import webbrowser
 from collections.abc import Callable
 from typing import TextIO
@@ -23,6 +26,8 @@ from mulebox.common import dashboard_address
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
+
+RELAY_ASK_S = 20.0  # a click waits no longer for the relay to answer
 
 
 class PageError(MuleboxError):
@@ -55,13 +60,23 @@ def _on_the_lan(url: object, probe: Callable[[str], bool]) -> str | None:
     return url if url.startswith("https://") or probe(url) else None
 
 
+def _away(remote: Remote) -> bool:
+    """Whether the relay is the way, asked of it when it was only chosen because the node was slow."""
+    if remote.route.relay and remote.route.auto:
+        remote.call_timeout_s, usual = RELAY_ASK_S, remote.call_timeout_s
+        with contextlib.suppress(MuleboxError):  # neither way answers: the page says why
+            remote.call(request(MessageType.QUEUE, limit=0))
+        remote.call_timeout_s = usual
+    return remote.route.relay
+
+
 def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_port: int,
               out: TextIO, *, browser: bool = True, probe: Callable[[str], bool] = tunnel.healthy,
               opener: Callable[[str], object] = webbrowser.open) -> int:
     if job_id is not None and argument(job_id) is None:
         raise PageError(f"{job_id!r} is not a job id")
     remote = Remote(config)
-    if remote.route.relay:
+    if _away(remote):
         from mulebox.dashboard.away import running
         return running.open_page(config, job_id, out, browser=browser, opener=opener)
     asked = (request(MessageType.STATUS, job_id=job_id) if job_id and not config.here
