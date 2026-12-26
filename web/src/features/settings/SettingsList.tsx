@@ -5,10 +5,11 @@
 // clock while a saved change waits for its node. On a phone it is the window's first screen.
 
 import { Archive, ChevronDown, ChevronRight, Clock, Feather, Folder, GitBranch, Hand, HardDrive, Layers, ListOrdered, LockKeyhole, Monitor, Bot,
-         PanelTop, Server, ShieldCheck, Stamp, Workflow, type LucideIcon } from "lucide-react";
+         PanelTop, Server, RefreshCw, ShieldCheck, Stamp, Workflow, type LucideIcon } from "lucide-react";
 
 import { AGENTS_LABEL } from "../../lib/asksText";
 import { barIconWords } from "../../lib/barIcon";
+import { freshWords } from "../../lib/freshData";
 import { lightWords } from "../../lib/light";
 import { NODE_PART, summary } from "../../lib/mirrors";
 import { KEYS_OF, CATS, CAT_NAMES, ORDER_PARTS, hasParts, type Cat, type OrderPart, type Place } from "../../lib/settingsCats";
@@ -24,8 +25,10 @@ import type { Machine } from "../../lib/types";
 import { useAgentsPick } from "../../state/agentsEdit";
 import { asksStore } from "../../state/asks";
 import { useBarIcon } from "../../state/barIcon";
+import { offNow, useFresh } from "../../state/freshEdits";
 import { useGate } from "../../state/gateEdits";
 import { lightNow, useLight } from "../../state/lightEdits";
+import { useMachines } from "../../state/live";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
 import { useNodeEdits, type NodeEdit } from "../../state/nodeEdits";
 import { orderStore } from "../../state/order";
@@ -36,7 +39,7 @@ import { retireDraftStore, useRetired } from "../../state/retired";
 import { cx } from "../../ui/cx";
 import { MirrorParts } from "../mirrors/MirrorParts";
 
-const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, light: Feather, mirrors: Layers, agents: Bot, password: LockKeyhole, twofactor: ShieldCheck, icon: PanelTop, logo: Stamp, look: Monitor };
+const ICONS: Record<Cat, LucideIcon> = { order: ListOrdered, nodes: Server, storage: HardDrive, retiring: Archive, ci: Workflow, light: Feather, data: RefreshCw, mirrors: Layers, agents: Bot, password: LockKeyhole, twofactor: ShieldCheck, icon: PanelTop, logo: Stamp, look: Monitor };
 const PART_ICONS: Record<OrderPart, LucideIcon> = { order: ListOrdered, rules: Hand, projects: Folder, branches: GitBranch, github: Workflow };
 const word = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -85,6 +88,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
   const picked = useAgentsPick(), asked = useStore(asksStore).body?.agents;
   const agents = picked ?? asked;
   const retired = useRetired().body?.auto ?? null, retireDraft = useStore(retireDraftStore);
+  const fresh = useFresh(), panel = useMachines();
   const light = useLight(), mirrors = useMirrors(), placement = usePlacement();
   const password = usePassword().body, twoFactor = useTwoFactor().body, barIcon = useBarIcon().body, logo = useLogo();
   const many = machines.length > 1;
@@ -97,6 +101,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
     retiring: retiringWords(retired, retireDraft.draft),
     ci: ciWords(gate.body, gate.draft),
     light: lightWords(light.body, lightNow(light).off, lightNow(light).slots),
+    data: freshWords(panel?.machines ?? null, offNow(fresh, panel?.data_off), Date.now() / 1000, panel?.data_off),
     mirrors: summary(mirrors.body, mirrors.body ? listOf(mirrors, NODE_PART) : null, listedProjects(mirrors).filter((p) => listOf(mirrors, p).length).length),
     agents: agents ? AGENTS_LABEL[agents] : "Reading",
     password: passwordWords(password),
@@ -105,7 +110,7 @@ export function SettingsList({ base, open, current, machines, unsaved, phone, on
     logo: logoOf(logo).name,
     look: `${word(look.mode)}, ${word(look.meters)} meters`,
   };
-  const dotOf = (cat: Cat) => cat === "ci" || cat === "light" || cat === "agents" || cat === "retiring" ? unsaved.has(cat) : [...unsaved].some((place) => place.startsWith(`${cat}:`));
+  const dotOf = (cat: Cat) => cat === "ci" || cat === "light" || cat === "data" || cat === "agents" || cat === "retiring" ? unsaved.has(cat) : [...unsaved].some((place) => place.startsWith(`${cat}:`));
   return (
     <nav aria-label="Settings, by category" className="set-rail">
       <div className="set-rail-in">

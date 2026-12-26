@@ -9,6 +9,14 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.0 - 2026-12-26 - minor
+- Settings has a Fresh data category: what projects keep fresh on each node, by project, with each copy's age against the oldest
+  the project allows, its last failure and when the node fetches next; Fetch now, and a switch that stops an entry on every node. The
+  settings history keeps each switch, and retiring a project takes its switches away (M16.23)
+- A run that fetches says every 30 s that it goes on, so it no longer looks stuck; the examples give Trivy `--timeout 1h`, as it
+  gives up after 5 minutes by itself on a slow line
+- Roadmap: docs, website and pictures before the next release (M27.23); the icon shows a lost connection (M31.12)
+
 ## 1.203.1 - 2026-12-26 - patch
 - Fixed: a click in the icon's menu, or `mulebox dashboard open`, opened nothing ("Did not work"), or from 1.202.0 the page for away
   from home, when the node was slow to answer at home. The relay is asked first now, and when it refuses, home is tried again

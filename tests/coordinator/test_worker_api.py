@@ -14,7 +14,7 @@ def test_claim_ok_body(store, staging):
                                "fingerprint",
                                "base_commit", "timeout_min", "setup", "install", "toolchain", "needs", "env",
                                "env_order", "limits", "take", "keep_files", "storage_keeps",
-                               "storage_gone", "ahead"}
+                               "storage_gone", "ahead", "data_off"}
     assert reply.body["setup"] == "pnpm install" and reply.body["argv"] == ["pnpm", "check"]
 
 

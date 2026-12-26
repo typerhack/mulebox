@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: data a project keeps fresh, in Settings (M16.23)</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* Every value comes from ../tokens.css; the sizes below are made of its tokens. */
+:root {
+  --line: calc(var(--space-1) / 4);                       /* 1px */
+  --hair: calc(var(--space-1) / 2);                       /* 2px */
+  --icon-s: calc(var(--icon) - var(--hair));              /* 14px */
+  --ctl-s: calc(var(--space-1) * 7);                      /* 28px */
+  --ctl: calc(var(--space-1) * 8);                        /* 32px */
+  --ctl-touch: calc(var(--space-1) * 11);                 /* 44px */
+  --rail: calc(var(--space-7) * 6);                       /* 240px, the Settings window's list */
+  --phone: calc(var(--pop-width) + var(--space-2) + var(--hair));  /* 390px */
+  --win-h: calc(var(--pop-height) + var(--space-7));      /* 680px */
+  --bar: calc(var(--space-7) * 3);                        /* 120px, an age bar */
+  --bar-h: calc(var(--space-1) + var(--hair));            /* 6px */
+  --col-node: calc(var(--space-8) + var(--space-3));      /* 68px, a node's name */
+  --col-age: calc(var(--space-8) + var(--space-6));       /* 80px, an age */
+  --col-name: calc(var(--space-7) * 4 + var(--space-5));  /* 180px, the first column of C */
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--surface-0); color: var(--text-1); font: 400 var(--text-base)/1.45 var(--font-ui); -webkit-font-smoothing: antialiased; }
+ul, ol { list-style: none; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: var(--hair); }
+svg.i { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.s { width: var(--icon-s); height: var(--icon-s); }
+.t2 { color: var(--text-2); } .sm { font-size: var(--text-sm); } .grow { flex: 1; min-width: 0; }
+.mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The page around the mockups. */
+.doc { max-width: calc(var(--window-wide) + var(--pop-width) + var(--space-8)); margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-8); display: grid; gap: var(--space-7); }
+.doc-top { display: flex; gap: var(--space-5); align-items: flex-start; }
+.doc h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
+.doc-lead { max-width: 76ch; margin-top: var(--space-2); color: var(--text-2); }
+.part { display: grid; gap: var(--space-4); min-width: 0; }
+.part > h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.part > p { max-width: 76ch; color: var(--text-2); }
+.pick { display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2); border-radius: var(--radius-full);
+  background: var(--accent); color: var(--accent-ink); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.phones { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+figure { display: grid; gap: var(--space-2); min-width: 0; align-content: start; }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--text-2); max-width: 90ch; }
+figcaption b { color: var(--text-1); font-weight: 600; }
+.verdict { padding: var(--space-4); border: var(--line) solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-1); display: grid; gap: var(--space-3); max-width: 90ch; }
+.verdict h2 { font-size: var(--text-lg); font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.verdict p, .verdict li { color: var(--text-2); } .verdict b { color: var(--text-1); font-weight: 600; }
+.verdict ul { display: grid; gap: var(--space-2); }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Controls of the design system. */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-3); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); font-weight: 500; white-space: nowrap; flex: none; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ghost { border-color: transparent; background: none; }
+.btn.small { height: var(--ctl-s); padding: 0 var(--space-2); font-size: var(--text-sm); gap: var(--space-1); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.ib { display: inline-grid; place-items: center; width: var(--ctl-s); height: var(--ctl-s); border-radius: var(--radius-m); color: var(--text-2); flex: none; }
+.ib:hover { background: var(--surface-3); color: var(--text-1); }
+.ib[disabled] { opacity: 0.4; cursor: default; }
+.field { display: flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2); border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-m); background: var(--surface-1); color: var(--text-3); font-size: var(--text-sm); min-width: 0; flex: 0 1 calc(var(--rail) + var(--space-8) * 2); }
+.field > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sw { position: relative; width: var(--ctl); height: calc(var(--space-4) + var(--hair)); border-radius: var(--radius-full); background: var(--surface-3); box-shadow: inset 0 0 0 var(--line) var(--border-strong); flex: none; }
+.sw::after { content: ""; position: absolute; top: var(--hair); left: var(--hair); width: calc(var(--space-3) + var(--hair)); height: calc(var(--space-3) + var(--hair)); border-radius: var(--radius-full); background: var(--text-2); }
+.sw[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+.sw[aria-checked="true"]::after { left: auto; right: var(--hair); background: var(--accent-ink); }
+
+/* The Settings window: a head, the categories, one pane, a foot (M33.11). */
+.win { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: var(--win-h); max-width: var(--window-wide); border: var(--line) solid var(--border);
+  border-radius: var(--radius-l); background: var(--surface-1); box-shadow: var(--shadow-2); overflow: hidden; min-width: 0; }
+.win-h { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-bottom: var(--line) solid var(--border); }
+.win-h h3 { font-size: var(--text-lg); font-weight: 600; }
+.win-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3); border-top: var(--line) solid var(--border); background: var(--surface-2); }
+.win-b { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 0; }
+.rail { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3) var(--space-2); border-right: var(--line) solid var(--border); background: var(--surface-2); }
+.cat { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-2); align-items: center; width: 100%; padding: var(--space-2); border-radius: var(--radius-m); }
+.cat:hover { background: var(--surface-3); }
+.cat > svg { grid-row: span 2; align-self: start; margin-top: var(--hair); color: var(--text-2); }
+.cat > b { font-weight: 500; }
+.cat > small { grid-column: 2; font-size: var(--text-sm); color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cat[aria-current="true"] { background: var(--surface-1); box-shadow: 0 0 0 var(--line) var(--border-strong); }
+.cat[aria-current="true"] > b { font-weight: 600; } .cat[aria-current="true"] > svg { color: var(--text-1); }
+.pane { padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+.pane.boxed { border: var(--line) solid var(--border); border-radius: var(--radius-l); background: var(--surface-1); }
+.pane > header { display: grid; gap: var(--space-1); }
+.pane > header h4 { font-size: var(--text-base); font-weight: 600; }
+.pane > header p, .hint { font-size: var(--text-sm); color: var(--text-2); max-width: 68ch; }
+.sec { display: grid; gap: var(--space-2); min-width: 0; }
+.sub-h { font-size: var(--text-sm); font-weight: 600; color: var(--text-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.sub-h small { font-weight: 400; font-size: var(--text-sm); }
+.sub-h b { color: var(--text-1); font-weight: 600; font-size: var(--text-base); }
+
+/* A state: an icon in its colour, and words. */
+.st-fresh { --st: var(--status-passed); } .st-fetching { --st: var(--status-running); } .st-failed { --st: var(--status-warning); }
+.st-old { --st: var(--status-danger); } .st-waiting, .st-none, .st-off { --st: var(--status-queued); } .st-offline { --st: var(--status-cancelled); }
+.st-ic { color: var(--st); display: inline-grid; }
+.st-fetching .st-ic svg { animation: turn calc(var(--dur-base) * 6) linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .st-fetching .st-ic svg { animation: none; } }
+
+/* The age bar: from just fetched, left, to the oldest the project allows, right; the mark is when the node fetches again. */
+.bar { position: relative; display: block; width: var(--bar); max-width: 100%; height: var(--bar-h); border-radius: var(--radius-full); background: var(--meter-track); }
+.bar > i { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-full); background: var(--meter-fill); min-width: var(--bar-h); }
+.bar > u { position: absolute; top: calc(var(--hair) * -1); bottom: calc(var(--hair) * -1); width: var(--hair); margin-left: calc(var(--line) * -1); border-radius: var(--radius-full); background: var(--text-1); box-shadow: 0 0 0 var(--line) var(--surface-1); }
+.st-failed .bar > i { background: var(--status-warning); } .st-old .bar > i { background: var(--status-danger); }
+.st-off .bar > i, .st-offline .bar > i { background: var(--text-3); }
+.bar.none { background: none; box-shadow: inset 0 0 0 var(--line) var(--border-strong); } .bar.none > i { display: none; }
+.key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.key > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.key .bar { width: var(--space-8); }
+
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); font-size: var(--text-sm); }
+.sum > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.sum .t2 { margin-left: auto; }
+.code { display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); font: 400 var(--text-sm)/1.5 var(--font-mono); color: var(--text-1); overflow-wrap: anywhere; white-space: pre-wrap; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+.locked > svg { margin-top: var(--hair); }
+.facts dt { color: var(--text-2); } .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.locked { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+
+/* A: by project. One box per entry; under its head one line per node. */
+.ent { border: var(--line) solid var(--border); border-radius: var(--radius-m); min-width: 0; }
+.ent-h { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--ctl) + var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); }
+.ent-h > .ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); flex: 1; min-width: 0; }
+.ent-h .ttl > b { font: 600 var(--text-base) var(--font-mono); }
+.ent-h .ttl > small { font-size: var(--text-sm); color: var(--text-2); }
+.ent-h .offw { font-size: var(--text-sm); color: var(--text-2); white-space: nowrap; }
+.cp { display: grid; grid-template-columns: var(--icon) var(--col-node) var(--bar) var(--col-age) minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-top: var(--line) solid var(--border); }
+.cp > .node { font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cp > .age { font-size: var(--text-sm); }
+.cp > .say { font-size: var(--text-sm); color: var(--text-2); min-width: 0; }
+.cp > .say b { color: var(--text-1); font-weight: 500; }
+.cp > .say .why { display: block; color: var(--text-1); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.ent-more { display: grid; gap: var(--space-2); padding: var(--space-3); border-top: var(--line) solid var(--border); background: var(--surface-2); border-radius: 0 0 var(--radius-m) var(--radius-m); }
+.ent-more .code { background: var(--surface-1); }
+.ent.is-off .cp > .node, .ent.is-off .ttl > b { color: var(--text-2); }
+
+/* B: by what to do. One line per copy, sorted by state. */
+.todo { border: var(--line) solid var(--border); border-radius: var(--radius-m); }
+.todo > li { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: start; padding: var(--space-3); }
+.todo > li + li { border-top: var(--line) solid var(--border); }
+.todo .st-ic { margin-top: var(--hair); }
+.todo .txt { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); color: var(--text-2); }
+.todo .txt > b { font-size: var(--text-base); font-weight: 600; color: var(--text-1); }
+.todo .txt .why { color: var(--text-1); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.todo .acts { display: flex; align-items: center; gap: var(--space-2); }
+.calm > li { display: grid; grid-template-columns: var(--icon) minmax(0, 1fr) var(--col-node) var(--col-age) var(--col-node) auto; align-items: center; gap: var(--space-3); min-height: calc(var(--ctl) + var(--space-1)); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.calm .what { min-width: 0; } .calm .what > b { font: 500 var(--text-sm) var(--font-mono); } .calm .what > span { color: var(--text-2); }
+.calm .size { text-align: right; color: var(--text-2); }
+
+/* C: data down, nodes across. */
+.mx { display: grid; grid-template-columns: var(--col-name) repeat(var(--n), minmax(0, 1fr)); border: var(--line) solid var(--border); border-radius: var(--radius-m); min-width: 0; }
+.mx > * { padding: var(--space-2) var(--space-3); border-top: var(--line) solid var(--border); min-width: 0; }
+.mx > .hd { border-top: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: var(--space-1); background: var(--surface-2); }
+.mx > .hd:first-child { border-radius: var(--radius-m) 0 0 0; } .mx > .hd.last { border-radius: 0 var(--radius-m) 0 0; }
+.mx > .proj { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); font-weight: 600; padding-block: var(--space-1); background: var(--surface-2); font-size: var(--text-sm); }
+.mx > .name { display: grid; gap: var(--space-1); align-content: start; }
+.mx > .name > b { font: 600 var(--text-base) var(--font-mono); display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; }
+.mx > .name > small { font-size: var(--text-xs); color: var(--text-2); }
+.cell { display: grid; gap: var(--space-1); align-content: start; width: 100%; font-size: var(--text-sm); }
+button.cell:hover { background: var(--surface-2); }
+.cell > .top { display: flex; align-items: center; gap: var(--space-2); }
+.cell > small { font-size: var(--text-xs); color: var(--text-2); }
+.cell[aria-expanded="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 var(--line) var(--border-strong); }
+.cell.absent { color: var(--text-3); font-size: var(--text-xs); align-content: center; }
+.mx > .open { grid-column: 1 / -1; display: grid; gap: var(--space-2); background: var(--surface-2); font-size: var(--text-sm); color: var(--text-2); }
+.mx > .open b { color: var(--text-1); font-weight: 600; }
+.mx > .open .why { color: var(--text-1); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.mx > .open .code { background: var(--surface-1); }
+.mx > .open .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.seg { display: flex; border: var(--line) solid var(--border-strong); border-radius: var(--radius-m); overflow: hidden; }
+.seg > button { flex: 1; min-height: var(--ctl-touch); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); font-weight: 500; color: var(--text-2); }
+.seg > button + button { box-shadow: calc(var(--line) * -1) 0 0 var(--border-strong); }
+.seg > button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-1); font-weight: 600; }
+
+/* Nothing kept fresh yet. */
+.empty { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--line) dashed var(--border-strong); border-radius: var(--radius-m); max-width: 68ch; }
+.empty h5 { font-size: var(--text-base); font-weight: 600; }
+.empty p { font-size: var(--text-sm); color: var(--text-2); }
+.empty .ask { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border: var(--line) solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.empty .ask > span { flex: 1; min-width: 0; color: var(--text-1); }
+
+/* The phone: the category over the list, with a way back. */
+.phone { width: var(--phone); max-width: 100%; }
+.phone .win { min-height: 0; }
+.phone .win-b { grid-template-columns: minmax(0, 1fr); }
+.phone .pane { padding: var(--space-3); }
+.phone .back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--ctl-touch); font-weight: 500; }
+.phone .ib { width: var(--ctl-touch); height: var(--ctl-touch); }
+.phone .btn { height: var(--ctl-touch); }
+.phone .sum .t2 { margin-left: 0; }
+.phone .ent-h { padding-right: 0; }
+.phone .cp { grid-template-columns: var(--icon) minmax(0, 1fr) auto auto; padding: var(--space-1) 0 var(--space-3) var(--space-3); }
+.phone .cp > .bar { grid-column: 2 / -1; grid-row: 2; width: auto; margin-right: var(--space-3); }
+.phone .cp > .age { grid-column: 3; grid-row: 1; }
+.phone .cp > .ib { grid-column: 4; grid-row: 1; }
+.phone .cp > .say { grid-column: 2 / -1; margin-right: var(--space-3); }
+.phone .todo > li { grid-template-columns: var(--icon) minmax(0, 1fr); }
+.phone .todo .acts { grid-column: 2; }
+.phone .calm > li { grid-template-columns: var(--icon) minmax(0, 1fr) auto auto; gap: var(--space-2); padding-right: 0; }
+.phone .calm .what > span { display: block; }
+.phone .calm .nd, .phone .calm .size { display: none; }
+.phone .mx { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (prefers-reduced-motion: no-preference) { .btn, .ib, .cat, .cell { transition: background var(--dur-fast) var(--ease); } }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div class="grow">
+      <h1>Data a project keeps fresh, in Settings</h1>
+      <p class="doc-lead">M16.23 (2026-12-26). Some scans and tests need data from the internet that changes by itself: a scanner's list of vulnerabilities, virus signatures, a model. A project names it in its <span class="mono">.mulebox.yml</span>, each node fetches it between jobs, and jobs and GitHub runs read the node's copy. Three layouts for a new "Fresh data" category of the Settings window. The owner sees each entry with its age, last result and size, fetches it now or switches it off; the command, how often and the oldest allowed belong to the project and are only shown. Example data: three projects, five entries, three nodes, the time 14:20. The windows work a little: open an entry in A, press a cell in C.</p>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+
+  <section class="part">
+    <h2>The age bar, used in A and C</h2>
+    <p>One drawing says how old a copy is against what its project asked for. The bar runs from just fetched to the oldest the project allows; the mark is when the node fetches again. A copy left of the mark is fresh, right of it is due, and a full bar is too old to hand out. It can go with any of the three layouts, or be left out: B is drawn with words alone.</p>
+    <div class="pane boxed" id="legend"></div>
+  </section>
+
+  <section class="part">
+    <h2>A, by project <span class="pick">Fable's pick</span></h2>
+    <p>The page reads like the projects' own files: a project, its entries, and under each entry one line per node that has a copy. A line of counts on top says how many need a look. What the project set, the command and the last fetch stand behind the arrow.</p>
+    <figure><div data-fig="A" data-frame="win"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>B, by what needs you</h2>
+    <p>One line per copy, sorted by its state, the worst first: what needs a look with its reason and what runs do meanwhile, then what the nodes are working on, then everything that is fine as short lines. Projects and entries are not grouped; a project's entry can stand in two places.</p>
+    <figure><div data-fig="B" data-frame="win"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>C, data down, nodes across</h2>
+    <p>A table: one row per entry, one column per node, a cell per copy with its bar. A press on a cell opens what is behind it under its row. Made for comparing nodes.</p>
+    <figure><div data-fig="C" data-frame="win"></div></figure>
+  </section>
+
+  <section class="part">
+    <h2>With one node</h2>
+    <p>Most owners have one node. The same data with build-1 alone.</p>
+    <div class="grid2">
+      <figure><figcaption><b>A, one node</b><span class="pick">Fable's pick</span><span>The node's name stays on the line, so a second node changes nothing.</span></figcaption><div data-fig="A" data-frame="pane" data-nodes="build-1"></div></figure>
+      <figure><figcaption><b>B, one node</b></figcaption><div data-fig="B" data-frame="pane" data-nodes="build-1"></div></figure>
+      <figure><figcaption><b>C, one node</b><span>A table with one column: a list with a wide first column.</span></figcaption><div data-fig="C" data-frame="pane" data-nodes="build-1"></div></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>Nothing kept fresh yet</h2>
+    <p>The same in all three: what this is, in the words of the problem it solves, and one sentence to give an agent. Nothing is set up from this page, as the entry belongs in the project's file.</p>
+    <div class="grid2">
+      <figure><figcaption><b>Desktop</b></figcaption><div data-fig="E" data-frame="pane"></div></figure>
+      <figure class="phone"><figcaption><b>Phone</b></figcaption><div data-fig="E" data-frame="phone"></div></figure>
+    </div>
+  </section>
+
+  <section class="part">
+    <h2>On a phone</h2>
+    <p>At 390 px the category opens over the list of categories, with a way back, as the Settings window does today. Buttons are 44 px.</p>
+    <div class="phones">
+      <figure class="phone"><figcaption><b>A</b><span class="pick">Fable's pick</span><span>Each node's line folds: name and age, the bar, then the sentence.</span></figcaption><div data-fig="A" data-frame="phone"></div></figure>
+      <figure class="phone"><figcaption><b>B</b><span>The buttons go under their sentence.</span></figcaption><div data-fig="B" data-frame="phone"></div></figure>
+      <figure class="phone"><figcaption><b>C</b><span>One node at a time, picked on top; the comparison is gone.</span></figcaption><div data-fig="C" data-frame="phone"></div></figure>
+    </div>
+  </section>
+
+  <section class="verdict">
+    <h2>Fable's pick: A, with the age bar <span class="pick">Fable's pick</span></h2>
+    <p><b>Why.</b> An entry belongs to a project, is written in that project's file and goes when the project is retired, so a page laid out by project is the one whose shape the owner already knows, and it reads the same with one node or three, on a desktop or a phone.</p>
+    <ul>
+      <li><b>B's strength, and cost.</b> With something wrong, the answer is the first line. The cost: lines move between sections as states change, a project's entry is split over the page, and the switch (which is per entry) has no natural place on a line that is one copy.</li>
+      <li><b>C's strength, and cost.</b> Nodes compare at a glance. The cost: a failure's reason does not fit a cell, so it is always one press away; with one node it is a list with a wasted column; on a phone the table is gone.</li>
+      <li><b>What A takes from B.</b> The line of counts on top ("1 too old, 1 failed") and the full sentence beside each copy that is not fresh: what happened, which copy runs use, when it tries again.</li>
+      <li><b>The age bar</b> can be mixed with any layout. Picked: with it, as "2h 10m" alone does not say whether that is good for this entry; the bar does, and the words beside it stay.</li>
+      <li><b>For the owner to decide, whichever is picked.</b> Whether the switch is per entry for every node (as drawn) or per node; whether it waits for the window's Save like other settings (as drawn) while Fetch now acts at once; and whether the category shows in the list when nothing is kept fresh (drawn: yes, as that is where the explanation is).</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const P = {
+  "dots": "<circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/>",
+  "x": "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
+  "search": "<path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/>",
+  "lock": "<rect width='18' height='11' x='3' y='11' rx='2' ry='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
+  "right": "<path d='m9 18 6-6-6-6'/>", "left": "<path d='m15 18-6-6 6-6'/>", "down": "<path d='m6 9 6 6 6-6'/>",
+  "layers": "<path d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z'/><path d='M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12'/><path d='M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17'/>",
+  "alert": "<path d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/><path d='M12 9v4'/><path d='M12 17h.01'/>",
+  "order": "<path d='M11 5h10'/><path d='M11 12h10'/><path d='M11 19h10'/><path d='M4 4h1v5'/><path d='M4 9h2'/><path d='M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02'/>",
+  "server": "<rect width='20' height='8' x='2' y='2' rx='2' ry='2'/><rect width='20' height='8' x='2' y='14' rx='2' ry='2'/><line x1='6' x2='6.01' y1='6' y2='6'/><line x1='6' x2='6.01' y1='18' y2='18'/>",
+  "drive": "<path d='M10 16h.01'/><path d='M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/><path d='M21.946 12.013H2.054'/><path d='M6 16h.01'/>",
+  "folder": "<path d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/>",
+  "feather": "<path d='M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z'/><path d='M16 8 2 22'/><path d='M17.5 15H9'/>",
+  "workflow": "<rect width='8' height='8' x='3' y='3' rx='2'/><path d='M7 11v4a2 2 0 0 0 2 2h4'/><rect width='8' height='8' x='13' y='13' rx='2'/>",
+  "refresh": "<path d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/><path d='M8 16H3v5'/>",
+  "download": "<path d='M12 15V3'/><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><path d='m7 10 5 5 5-5'/>",
+  "copy": "<rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
+  "fresh": "<circle cx='12' cy='12' r='10'/><path d='m9 12 2 2 4-4'/>",
+  "fetching": "<path d='M21 12a9 9 0 1 1-6.219-8.56'/>",
+  "waiting": "<circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/>",
+  "old": "<circle cx='12' cy='12' r='10'/><line x1='12' x2='12' y1='8' y2='12'/><line x1='12' x2='12.01' y1='16' y2='16'/>",
+  "none": "<circle cx='12' cy='12' r='10' stroke-dasharray='3 4'/>",
+  "off": "<circle cx='12' cy='12' r='10'/><line x1='10' x2='10' y1='15' y2='9'/><line x1='14' x2='14' y1='15' y2='9'/>",
+  "offline": "<path d='M12 20h.01'/><path d='M8.5 16.429a5 5 0 0 1 7 0'/><path d='M5 12.859a10 10 0 0 1 5.17-2.69'/><path d='M19 12.859a10 10 0 0 0-2.007-1.523'/><path d='M2 8.82a15 15 0 0 1 4.177-2.643'/><path d='M22 8.82a15 15 0 0 0-11.288-3.764'/><path d='m2 2 20 20'/>",
+  "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+  "moon": "<path d='M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'/>",
+};
+P.failed = P.alert;
+const ic = (name, small) => `<svg class="i${small ? " s" : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[name]}</svg>`;
+
+/* What a node would report, per entry and per copy. Hours for the bar; every sentence as the page says it.
+   state: fresh, fetching, waiting, failed, old, none, off, offline. */
+const DATA = [
+  { project: "example-app", key: "trivy", what: "a scanner's list of vulnerabilities", every: "6h", max: "3d", everyH: 6, maxH: 72,
+    fetch: 'trivy image --download-db-only --cache-dir "$MULEBOX_DATA_DIR"', asked: "12 min ago, by a GitHub run on build-1",
+    copies: [
+      { node: "build-1", state: "fresh", ageH: 2.2, age: "2h 10m", size: "612 MB", word: "Fresh", say: "Fetches again in about 3h 50m.", last: "Today 12:10, in 3m 40s" },
+      { node: "build-2", state: "fetching", ageH: 6.1, age: "6h 05m", size: "611 MB", word: "Fetching now", say: "<b>Fetching now</b>, for 2 min. Runs read the copy from 08:15 until it is done.", last: "Today 08:15, in 4m 02s" },
+    ] },
+  { project: "example-app", key: "clamav", what: "virus signatures", every: "1d", max: "4d", everyH: 24, maxH: 96,
+    fetch: 'docker run --rm -v "$MULEBOX_DATA_DIR:/data" clamav/clamav:1.4 freshclam --datadir=/data', asked: "Today 11:02, by a job on build-1",
+    copies: [
+      { node: "build-1", state: "failed", ageH: 31.2, age: "1d 7h", size: "238 MB", word: "Failed, tries 14:40",
+        say: "<b>The last fetch failed</b> at 13:40, the third in a row. Runs still read the copy from yesterday 07:05. Tries again at 14:40.",
+        why: "curl: (28) Operation timed out after 300 s", last: "Yesterday 07:05, in 1m 12s" },
+      { node: "build-2", state: "waiting", ageH: 24.3, age: "1d 0h", size: "238 MB", word: "Due, waits its turn", say: "<b>Due.</b> A node fetches one at a time: this is next, after trivy.", last: "Yesterday 14:02, in 1m 30s" },
+    ] },
+  { project: "example-api", key: "trivy", what: "a scanner's list of vulnerabilities", every: "6h", max: "1d", everyH: 6, maxH: 24,
+    fetch: 'trivy image --download-db-only --cache-dir "$MULEBOX_DATA_DIR"', asked: "Today 13:55, by a GitHub run on build-1",
+    copies: [
+      { node: "build-1", state: "old", ageH: 33, age: "1d 9h", size: "612 MB", word: "Too old",
+        say: "<b>Too old:</b> the project allows 1 day. Runs do not get this copy. Each fetches the list itself, and fails if it cannot. The node tries again at 15:05.",
+        why: "FATAL: failed to download vulnerability DB: connection reset by peer", last: "Yesterday 05:10, in 3m 51s" },
+      { node: "build-3", state: "offline", ageH: 3.1, age: "3h 05m", size: "612 MB", word: "Offline", say: "<b>build-3 is offline.</b> As last heard, yesterday 22:14: fresh then.", last: "Yesterday 19:09, in 5m 20s" },
+    ] },
+  { project: "example-api", key: "sentence-model", what: "a model", every: "7d", max: "14d", everyH: 168, maxH: 336, off: "22 Dec",
+    fetch: 'curl -fsSL https://models.example.com/sentence-v3.tar.gz | tar -xz -C "$MULEBOX_DATA_DIR"', asked: "Yesterday 16:30, by a job on build-1",
+    copies: [
+      { node: "build-1", state: "off", ageH: 216, age: "9d 2h", size: "1.3 GB", word: "Off",
+        say: "<b>Switched off</b> by the owner, 22 Dec. Runs read this copy for 5 more days, until it is 14 days old; after that each run downloads the model itself.", last: "17 Dec 12:20, in 11m 08s" },
+    ] },
+  { project: "example-web", key: "geoip", what: "a data set", every: "1d", max: "4d", everyH: 24, maxH: 96,
+    fetch: 'curl -fsS https://data.example.com/geoip.mmdb -o "$MULEBOX_DATA_DIR/geoip.mmdb"', asked: "Today 13:10, by a job on build-1",
+    copies: [
+      { node: "build-1", state: "none", ageH: null, age: "No copy", size: "", word: "No copy yet",
+        say: "<b>No copy yet.</b> Its command changed yesterday, so the copy the old command fetched is not used. The node fetches it when it is next quiet; a run that asks first fetches it itself.", last: "Never" },
+    ] },
+];
+const NODES = ["build-1", "build-2", "build-3"];
+const CATS = [["order", "Order", "Fair turns"], ["server", "Nodes", "3 nodes"], ["drive", "Storage", "3 nodes"], ["workflow", "GitHub CI", "Smart"],
+  ["feather", "Light jobs", "On, by itself"], ["layers", "Docker mirrors", "Docker Hub and 1 mirror"], ["refresh", "Fresh data", "5 kept fresh, 2 need a look"]];
+
+const view = (nodes) => DATA.map((e) => ({ ...e, copies: e.copies.filter((c) => !nodes || nodes.includes(c.node)) })).filter((e) => e.copies.length);
+const projects = (d) => [...new Set(d.map((e) => e.project))];
+const bar = (e, c) => c.ageH === null ? `<span class="bar none" role="img" aria-label="no copy"></span>`
+  : `<span class="bar" role="img" aria-label="${c.age} old; fetched again every ${e.every}, never used older than ${e.max}"><i style="width:${Math.min(100, Math.round(c.ageH / e.maxH * 100))}%"></i><u style="left:${Math.round(e.everyH / e.maxH * 100)}%"></u></span>`;
+const stic = (c) => `<span class="st-ic" role="img" aria-label="${c.word}">${ic(c.state)}</span>`;
+const canFetch = (c) => !["fetching", "offline"].includes(c.state);
+const fetchBtn = (c, label) => label
+  ? `<button type="button" class="btn small" ${canFetch(c) ? "" : "disabled"}>${ic("download", true)}Fetch now</button>`
+  : `<button type="button" class="ib" aria-label="Fetch now on ${c.node}" title="Fetch now" ${canFetch(c) ? "" : "disabled"}>${ic("download")}</button>`;
+const sw = (e) => `<button type="button" class="sw" role="switch" aria-checked="${!e.off}" aria-label="Keep ${e.key} of ${e.project} fresh"></button>`;
+const why = (c) => (c.why ? `<span class="why">${c.why}</span>` : "");
+const total = (d) => { const mb = d.flatMap((e) => e.copies).reduce((s, c) => s + (c.size.endsWith("GB") ? parseFloat(c.size) * 1024 : parseFloat(c.size) || 0), 0); return (mb / 1024).toFixed(1) + " GB"; };
+const count = (d, ...states) => d.flatMap((e) => e.copies).filter((c) => states.includes(c.state)).length;
+
+function sum(d) {
+  const say = [["old", "old", "too old"], ["failed", "failed", "failed, old copy in use"], ["none", "none", "no copy yet"], ["fetching", "fetching", "fetching"], ["waiting", "waiting", "due"], ["fresh", "fresh", "fresh"], ["off", "off", "off"], ["offline", "offline", "on an offline node"]]
+    .map(([state, icon, text]) => [count(d, state), state, icon, text]).filter(([n]) => n);
+  return `<div class="sum">${say.map(([n, state, icon, text]) => `<span class="st-${state}"><span class="st-ic">${ic(icon, true)}</span>${n} ${text}</span>`).join("")}<span class="t2">${total(d)} on ${new Set(d.flatMap((e) => e.copies.map((c) => c.node))).size > 1 ? "the nodes" : "build-1"}</span></div>`;
+}
+const head = (extra) => `<header><h4>Data kept fresh</h4><p>What scans and tests need from the internet and what changes by itself. Each node fetches it between jobs, so no job or GitHub run waits for the download. ${extra || ""}</p></header>`;
+const theirs = `<p class="locked">${ic("lock", true)}<span>The command, how often and the oldest allowed are set by each project, in its <span class="mono">.mulebox.yml</span>. Retiring a project removes its data.</span></p>`;
+const details = (e) => `<dl class="facts"><dt>What it is</dt><dd>${e.what[0].toUpperCase() + e.what.slice(1)}</dd><dt>Fetched again</dt><dd>Every ${e.every}</dd><dt>Oldest allowed</dt><dd>${e.max}. An older copy is not given to a run.</dd><dt>A run last asked</dt><dd>${e.asked}</dd>
+  ${e.copies.map((c) => `<dt>${c.node}</dt><dd>Last good fetch: ${c.last}${c.size ? `. ${c.size}` : ""}</dd>`).join("")}</dl>
+  <code class="code">${e.fetch}</code><p class="locked">${ic("lock", true)}<span>Set in ${e.project}'s <span class="mono">.mulebox.yml</span>. Change it there.</span></p>`;
+
+/* A: by project. */
+function paneA(d, ui) {
+  return head("The bar runs to the oldest its project allows; the mark is when the node fetches again.") + sum(d) + projects(d).map((p) => {
+    const mine = d.filter((e) => e.project === p);
+    return `<section class="sec"><h5 class="sub-h">${ic("folder", true)}<b>${p}</b><small>${mine.length} ${mine.length === 1 ? "entry" : "entries"}</small></h5>${mine.map((e) => {
+      const id = e.project + "/" + e.key, open = ui.open === id;
+      return `<div class="ent${e.off ? " is-off" : ""}"><div class="ent-h"><button type="button" class="ib" data-open="${id}" aria-expanded="${open}" aria-label="What ${e.project} set for ${e.key}">${ic(open ? "down" : "right")}</button>
+        <span class="ttl"><b>${e.key}</b><small>${e.what}, every ${e.every}, at most ${e.max} old</small></span>${e.off ? `<span class="offw">Off</span>` : ""}${sw(e)}<button type="button" class="ib" aria-label="More for ${e.key}">${ic("dots")}</button></div>
+        ${e.copies.map((c) => `<div class="cp st-${c.state}">${stic(c)}<span class="node">${c.node}</span>${bar(e, c)}<span class="age num">${c.age}</span><span class="say">${c.say}${why(c)}</span>${fetchBtn(c)}</div>`).join("")}
+        ${open ? `<div class="ent-more">${details(e)}</div>` : ""}</div>`;
+    }).join("")}</section>`;
+  }).join("") + theirs;
+}
+
+/* B: by what needs you. */
+function paneB(d) {
+  const all = d.flatMap((e) => e.copies.map((c) => ({ e, c })));
+  const pickd = (...s) => all.filter(({ c }) => s.includes(c.state)).sort((x, y) => s.indexOf(x.c.state) - s.indexOf(y.c.state));
+  const title = ({ e, c }) => `${e.key} for ${e.project}, on ${c.node}`;
+  const big = (rows) => `<ul class="todo">${rows.map((r) => `<li class="st-${r.c.state}">${stic(r.c)}<span class="txt"><b>${title(r)}</b><span>${r.c.say} ${r.c.ageH === null ? "" : `The copy is ${r.c.age} old.`}</span>${why(r.c)}</span>
+    <span class="acts">${fetchBtn(r.c, true)}<button type="button" class="ib" aria-label="More">${ic("dots")}</button></span></li>`).join("")}</ul>`;
+  const calm = (rows) => `<ul class="todo calm">${rows.map((r) => `<li class="st-${r.c.state}">${stic(r.c)}<span class="what"><b>${r.e.key}</b> <span>for ${r.e.project}${r.c.state === "fresh" ? "" : ", " + r.c.word.toLowerCase()}</span></span>
+    <span class="nd">${r.c.node}</span><span class="num">${r.c.age}</span><span class="size num">${r.c.size}</span>${r.c.state === "off" ? sw(r.e) : fetchBtn(r.c)}</li>`).join("")}</ul>`;
+  const sec = (name, note, rows, body) => (rows.length ? `<section class="sec"><h5 class="sub-h"><b>${name}</b><small>${rows.length} ${rows.length === 1 ? "copy" : "copies"}. ${note}</small></h5>${body(rows)}</section>` : "");
+  return head() + sec("Needs a look", "Runs are slower or refused until this is fetched.", pickd("old", "failed", "none"), big)
+    + sec("Working on it", "A node fetches one at a time.", pickd("fetching", "waiting"), big)
+    + sec("Fine", "Fetched on time.", pickd("fresh"), calm)
+    + sec("Switched off", "Runs fetch it themselves once the copy is too old.", pickd("off"), calm)
+    + sec("On a node that is offline", "As last heard.", pickd("offline"), calm) + theirs;
+}
+
+/* C: data down, nodes across. */
+function paneC(d, ui, phone) {
+  const used = NODES.filter((n) => d.some((e) => e.copies.some((c) => c.node === n)));
+  const cols = phone ? [ui.node || used[0]] : used;
+  const off = (n) => DATA.some((e) => e.copies.some((c) => c.node === n && c.state === "offline"));
+  let html = phone && used.length > 1 ? `<div class="seg" role="group" aria-label="Node">${used.map((n) => `<button type="button" data-node="${n}" aria-pressed="${n === cols[0]}">${off(n) ? ic("offline", true) : ""}${n}</button>`).join("")}</div>` : "";
+  html += `<div class="mx" style="--n:${cols.length}"><span class="hd">Data</span>${cols.map((n, i) => `<span class="hd${i === cols.length - 1 ? " last" : ""}">${ic(off(n) ? "offline" : "server", true)}${n}${off(n) ? ", offline" : ""}</span>`).join("")}`;
+  for (const p of projects(d)) {
+    html += `<span class="proj">${ic("folder", true)}${p}</span>`;
+    for (const e of d.filter((x) => x.project === p)) {
+      html += `<span class="name"><b>${e.key}${sw(e)}</b><small>Every ${e.every}, at most ${e.max} old</small></span>`;
+      let opened = null;
+      for (const n of cols) {
+        const c = e.copies.find((x) => x.node === n), id = `${p}/${e.key}/${n}`;
+        if (!c) { html += `<span class="cell absent">No run here has asked for it</span>`; continue; }
+        if (ui.cell === id) opened = c;
+        html += `<button type="button" class="cell st-${c.state}" data-cell="${id}" aria-expanded="${ui.cell === id}"><span class="top">${stic(c)}<span class="num">${c.age}</span></span>${bar(e, c)}<small>${c.word}</small></button>`;
+      }
+      if (opened) html += `<div class="open st-${opened.state}"><span>${opened.say}</span>${why(opened)}<span>Last good fetch: ${opened.last}${opened.size ? `. ${opened.size}` : ""}. A run last asked ${e.asked[0].toLowerCase() + e.asked.slice(1)}.</span>
+        <code class="code">${e.fetch}</code><span class="acts">${fetchBtn(opened, true)}<span class="locked">${ic("lock", true)}<span>Set in ${p}'s <span class="mono">.mulebox.yml</span></span></span></span></div>`;
+    }
+  }
+  return head("The bar runs to the oldest its project allows; the mark is when the node fetches again. Press a cell for what is behind it.") + sum(d) + html + `</div>` + theirs;
+}
+
+const paneE = () => `<header><h4>Data kept fresh</h4></header><div class="empty"><h5>Nothing is kept fresh yet</h5>
+  <p>Some scans and tests need data from the internet that changes by itself: a security scanner's list of vulnerabilities, virus signatures, a model. Without this, a run downloads it again whenever its copy is old, waits for the download, and fails when the download does.</p>
+  <p>A project can name such data in its <span class="mono">.mulebox.yml</span>. The node then fetches it between jobs, and every job and GitHub run reads the node's copy. It shows here with its age, its last result and its size.</p>
+  <p>To set it up, say this to the agent that works on the project:</p>
+  <div class="ask"><span>Keep the data our scans download fresh with mulebox. Read <span class="mono">mulebox guide data</span> first.</span><button type="button" class="btn small">${ic("copy", true)}Copy</button></div>
+  <code class="code">data:
+  trivy:
+    fetch: trivy image --download-db-only --cache-dir "$MULEBOX_DATA_DIR"
+    every: 6h
+    max_age: 3d</code><p>What it will write, as an example. Nothing is set up from this page.</p></div>`;
+
+const rail = (empty) => `<nav class="rail" aria-label="Settings">${CATS.map(([icon, label, state]) => `<button type="button" class="cat" aria-current="${icon === "refresh"}">${ic(icon)}<b>${label}</b><small>${icon === "refresh" && empty ? "Nothing kept fresh" : state}</small></button>`).join("")}</nav>`;
+const foot = `<footer class="win-f"><span class="sm t2 grow">Nothing to save. Fetch now acts at once; the switch waits for Save.</span><button type="button" class="btn ghost" disabled>Reset</button><button type="button" class="btn primary" disabled>Save</button></footer>`;
+const figs = [...document.querySelectorAll("[data-fig]")].map((el) => ({ el, opt: el.dataset.fig, frame: el.dataset.frame, nodes: el.dataset.nodes ? [el.dataset.nodes] : null,
+  ui: { open: el.dataset.frame === "win" ? "example-app/clamav" : null, cell: el.dataset.frame === "pane" ? null : el.dataset.frame === "phone" ? "example-api/trivy/build-1" : "example-app/clamav/build-1", node: "build-1" } }));
+function draw(fig) {
+  const d = view(fig.nodes), phone = fig.frame === "phone";
+  const pane = fig.opt === "A" ? paneA(d, fig.ui) : fig.opt === "B" ? paneB(d) : fig.opt === "C" ? paneC(d, fig.ui, phone) : paneE();
+  if (fig.frame === "pane") fig.el.innerHTML = `<div class="pane boxed">${pane}</div>`;
+  else if (fig.frame === "win") fig.el.innerHTML = `<div class="win"><header class="win-h"><h3>Settings</h3><span class="grow"></span><span class="field">${ic("search", true)}<span>Find a setting, project, branch or workflow</span></span>
+    <button type="button" class="ib" aria-label="Close">${ic("x")}</button></header><div class="win-b">${rail(fig.opt === "E")}<div class="pane">${pane}</div></div>${foot}</div>`;
+  else fig.el.innerHTML = `<div class="win"><header class="win-h"><button type="button" class="back">${ic("left")}Settings</button><span class="grow"></span><button type="button" class="ib" aria-label="Close">${ic("x")}</button></header>
+    <div class="win-b"><div class="pane">${pane}</div></div>${fig.opt === "E" ? "" : foot}</div>`;
+}
+figs.forEach((fig) => {
+  draw(fig);
+  fig.el.addEventListener("click", (event) => {
+    const hit = event.target.closest("[data-open],[data-cell],[data-node],.sw");
+    if (!hit) return;
+    if (hit.dataset.open) fig.ui.open = fig.ui.open === hit.dataset.open ? null : hit.dataset.open;
+    else if (hit.dataset.cell) fig.ui.cell = fig.ui.cell === hit.dataset.cell ? null : hit.dataset.cell;
+    else if (hit.dataset.node) { fig.ui.node = hit.dataset.node; fig.ui.cell = null; }
+    else { hit.setAttribute("aria-checked", hit.getAttribute("aria-checked") !== "true"); return; }
+    draw(fig);
+  });
+});
+
+const E = DATA[0];
+document.getElementById("legend").innerHTML = `<div class="key">${[["fresh", { ageH: 2.2, age: "2h 10m" }, "Fresh: left of the mark"], ["waiting", { ageH: 7, age: "7h" }, "Due: past the mark, still good"], ["failed", { ageH: 40, age: "1d 16h" }, "A fetch failed, the copy still good"], ["old", { ageH: 80, age: "3d 8h" }, "Too old: the bar is full"], ["none", { ageH: null, age: "" }, "No copy yet"]]
+  .map(([state, c, text]) => `<span class="st-${state}">${bar(E, c)}${text}</span>`).join("")}</div><p class="hint">Drawn for an entry fetched every 6h and allowed 3d: the mark stands at 6h of 72h.</p>`;
+
+const theme = document.getElementById("theme");
+function setTheme(to) { document.documentElement.dataset.theme = to; theme.innerHTML = to === "dark" ? ic("sun") + "Light" : ic("moon") + "Dark"; }
+theme.addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+setTheme(new URLSearchParams(location.search).get("theme") === "light" ? "light" : "dark");
+</script>
+</body>
+</html>

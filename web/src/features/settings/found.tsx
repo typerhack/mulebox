@@ -20,6 +20,7 @@ import { COUNT_NAME, COUNT_SAYS } from "../../lib/barIcon";
 import { DEFAULT, editGate, storedChoice, useGate, type Choice } from "../../state/gateEdits";
 import { useLight } from "../../state/lightEdits";
 import { listOf, listedProjects, useMirrors } from "../../state/mirrorEdits";
+import { keyOf as dataKey, projectName, span } from "../../lib/freshData";
 import { keyOf } from "../../lib/light";
 import { NODE_PART } from "../../lib/mirrors";
 import { WHERE_NAME, WHERE_PART, systemName } from "../../lib/placement";
@@ -131,6 +132,15 @@ function useLightFound(): FoundItem[] {
     words: words("light job", job.project, job.job, job.workflow ?? undefined), at: { cat: "light" as const, part: keyOf(job) }, control: null }))];
 }
 
+function freshFound(machines: Machine[]): FoundItem[] {
+  const all = { key: "data", cat: "data" as const, name: "Fresh data", says: "What nodes fetch between jobs, so no run waits for it.",
+    words: words("fresh data download scanner vulnerabilities list signatures model fetch now cache"), at: { cat: "data" as const }, control: null };
+  const rows = new Map(machines.flatMap((machine) => machine.fresh_data ?? []).map((row) => [dataKey(row.project, row.name), row]));
+  return [all, ...[...rows].map(([key, row]) => ({
+    key: `data-${key}`, cat: "data" as const, name: `${projectName(row.project)} / ${row.name}`, says: `Fetched every ${span(row.every_s)}, at most ${span(row.max_age_s)} old.`,
+    words: words("fresh data", row.project, row.name, row.fetch), at: { cat: "data" as const, part: key }, control: null }))];
+}
+
 function useOwnFound(): FoundItem[] {
   const { body } = useAsksBody(), { body: barIcon, busy: switching } = useBarIcon();
   const picked = useAgentsPick();
@@ -168,8 +178,8 @@ function useOwnFound(): FoundItem[] {
 // Everything findable, in the window's order of categories.
 export function useFound(machines: Machine[]): FoundItem[] {
   const can = Boolean(useStore(tokenStore));
-  const order = useOrderFound(can), nodes = useNodesFound(machines), where = useWhereFound(machines.length), ci = useCiFound(can), light = useLightFound(), mirrors = useMirrorsFound(), own = useOwnFound();
-  return [...order, ...where, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...light, ...mirrors, ...own];
+  const order = useOrderFound(can), nodes = useNodesFound(machines), where = useWhereFound(machines.length), ci = useCiFound(can), light = useLightFound(), fresh = freshFound(machines), mirrors = useMirrorsFound(), own = useOwnFound();
+  return [...order, ...where, ...nodes.filter((item) => item.cat === "nodes"), ...nodes.filter((item) => item.cat === "storage"), ...ci, ...light, ...fresh, ...mirrors, ...own];
 }
 
 // What `typed` finds: every word of it in the item's words.

@@ -17,6 +17,7 @@ import { orderNote } from "../../lib/settingsWords";
 import { useStore } from "../../lib/store";
 import { appliedStore, forgetApplied } from "../../state/applied";
 import { agentsPickStore } from "../../state/agentsEdit";
+import { freshStore } from "../../state/freshEdits";
 import { gateStore } from "../../state/gateEdits";
 import { lightStore } from "../../state/lightEdits";
 import { mirrorsStore } from "../../state/mirrorEdits";
@@ -36,9 +37,9 @@ function failedName(key: string): string {
 }
 
 // Every edit held, as one string: a Reset asked for is taken back once any of them changes.
-const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, lightStore.get().draft, mirrorsStore.get().draft, placementStore.get().orders, placementStore.get().picks, agentsPickStore.get(),
+const editsNow = () => JSON.stringify([orderStore.get().draft, gateStore.get().draft, lightStore.get().draft, freshStore.get().draft, mirrorsStore.get().draft, placementStore.get().orders, placementStore.get().picks, agentsPickStore.get(),
   Object.entries(nodeEditsStore.get()).map(([name, edit]) => [name, edit.draft])]);
-const EDIT_STORES = [orderStore, gateStore, lightStore, mirrorsStore, placementStore, agentsPickStore, nodeEditsStore] as const;
+const EDIT_STORES = [orderStore, gateStore, lightStore, freshStore, mirrorsStore, placementStore, agentsPickStore, nodeEditsStore] as const;
 
 // What the foot says where changes apply by themselves, before one was made.
 const AT_ONCE_SAYS: Partial<Record<Cat, string>> = {
@@ -114,6 +115,7 @@ export function SettingsFoot({ at, unsaved, asking, onKeep, onClose }: Props) {
           : problems.length ? null
           : AT_ONCE.includes(cat) ? AT_ONCE_SAYS[cat]
           : cat === "order" && order.body ? orderNote(order.body)
+          : cat === "data" ? "A switch waits for Save. Fetch now acts at once."
           : "A change applies once you save it."}
       </p>
       {/* The buttons keep together: on a phone Save never goes to a line of its own. */}

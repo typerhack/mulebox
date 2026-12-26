@@ -275,8 +275,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       is the project's; a project with no job for some weeks stops too, and starts again with its next job. Design note first. Done when: on the real
       node a project's scanner list is fetched on time with no job running, a CI run scans with it and downloads nothing, a fetch cut
       off leaves the old copy in use, and retiring a scratch project stops its fetches and removes its files.
-      Built 2026-12-26 (1.203.0), with tests, all but the Settings view (design.md, Data a project keeps fresh). Open: the done-when, the
-      Settings view (mockups first), isolated runners.
+      Built 2026-12-26 (1.203.0), with tests (design.md, Data a project keeps fresh), and the Settings view (1.204.0; picked the same
+      day: A of design-system/m16/data-fresh.html), seen against the dev server. Open: the done-when, isolated runners, and the
+      progress of a fetch (the owner, the same day): how much has come, and of how much when the tool says so.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 
@@ -586,7 +587,8 @@ from the skill alone.
       live queue, and at home it opens as today.
       Built 2026-12-26 (1.202.0), with tests, one of them through the real relay, gateway and link. Open: the done-when, after a signed release on
       the node and the relay (from 1.202.0 the relay takes 16 connections of a device); `--web-server other` on a real VPS.
-- [ ] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22: every explanation checked against
+- [ ] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22 and M16.23's Settings
+      view, and before the next release (the owner, the same day: no release until it is done): every explanation checked against
       what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from
       away), every picture retaken. Done when: each page was read against the code and each picture is of the released version.
 - [ ] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
@@ -1004,6 +1006,11 @@ through the relay).
       Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
       facts, not yet on GNOME. Open: the owner's look.
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
+- [ ] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26). The icon has a look
+      for "unreachable" (M31.1), yet the owner does not see from it that the connection is gone. First find when it shows and when it does not (a node
+      slow to answer, asleep, away from home with away mode off). Then the icon itself says it soon after, apart from idle and from a failure, the
+      menu says since when and why, and both clear by themselves when it is back. Done when: on the owner's Mac and on a Linux
+      desktop, cutting the connection shows in the icon within a minute, and its return clears it.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

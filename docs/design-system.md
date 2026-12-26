@@ -346,6 +346,16 @@ Drawn in the specimen, in both themes:
   in the menu first. Nothing set: a dashed box, `layers`, "Every node pulls from Docker Hub alone."
   Under the list the changes, each with its maker's icon. Every edit waits for Save
   (`web/src/features/mirrors/`, `web/src/styles/mirrors.css`).
+- The Fresh data category of the Settings window (the owner's pick, 2026-12-26, option A of
+  [design-system/m16/data-fresh.html](design-system/m16/data-fresh.html); M16.23), `refresh-cw`: a line of counts by state on
+  `--surface-2`, the worst first, then per project (`folder`) a box per entry: its name in mono, how often and how old at most,
+  the switch for every node; under it a line per node with the state's icon (`circle-alert` too old, `triangle-alert` failed,
+  `circle-dashed` no copy, `loader-circle` fetching, `clock` due, `circle-check` fresh, `circle-pause` off, `wifi-off` offline), the
+  age bar, the age, a sentence that begins with the fact in bold, and Fetch now (`download`). The age bar is a meter
+  (`--meter-track`) from just fetched to the oldest its project allows, with a mark where the node fetches again; its fill is
+  `--status-warning` after a failure, `--status-danger` when too old. An arrow opens the project's command and times, only read
+  here. The switch waits for Save, Fetch now acts at once. Nothing kept: a dashed box with the sentence to give an agent
+  (`web/src/features/fresh/`, `web/src/styles/fresh.css`).
 - Where jobs go, the first part of Nodes in the Settings window (the owner's pick, 2026-12-22, option A
   of [design-system/m27/placement.html](design-system/m27/placement.html); M27.11): a list per system
   (`terminal` Linux, `apple` macOS) in the Docker mirrors list's shape, each row a node: its name in
@@ -611,7 +621,7 @@ Drawn in the specimen, in both themes:
   Jobs box's Order and GitHub CI buttons, a machine row's node settings button (`settings-2`, on
   that node), the Storage page's cleanup line (Storage of that node). The focus goes back to the
   button that opened it. Down its left (`--spacing-col-m`, `--surface-2`) the categories, each its
-  icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Docker mirrors, Agents,
+  icon, its name and its state in words: Order, Nodes, Storage, GitHub CI, Fresh data, Docker mirrors, Agents,
   Password, 2FA, Bar icon, Logo, This browser.
   The open category unfolds its parts under it, set in a little: Order's five, and with more
   than one node a line per node under Nodes and under Storage ("2 slots", "20 GB, cleans

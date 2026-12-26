@@ -7,7 +7,8 @@ settings window or with `mulebox machine config` (`how` "owner"), an agent's req
 asking under the Agents option "allow" ("allowed"), an undo ("undo"), and a change of the Agents
 option itself (`node` NULL, `setting` "agents"), so a later change with no confirmer is explained.
 The dashboard's password set, changed or removed is kept as "on" or nothing (`how` "password"), and a logo
-picked for everyone as its letter (`how` "logo"); the icons' number of jobs as on or off ("show_count").
+picked for everyone as its letter (`how` "logo"); the icons' number of jobs as on or off ("show_count"),
+and data a project keeps fresh switched off or on ("data", `setting` as project/name).
 `in_force_at` is set when the node reports the new value (node_settings.settle).
 """
 
@@ -19,7 +20,7 @@ import uuid
 from typing import Any
 
 HOWS = ("owner", "approved", "approved_other", "declined", "allowed", "undo", "agents", "away", "placement",
-        "password", "logo", "show_count")
+        "password", "logo", "show_count", "data")
 KEEP = 2000
 MAX_ROWS = 500
 
@@ -75,7 +76,7 @@ def get(conn: sqlite3.Connection, change_id: str) -> dict[str, Any] | None:
 
 def undoable(conn: sqlite3.Connection, change: dict[str, Any]) -> bool:
     if change["how"] in ("declined", "undo", "agents", "away", "placement",
-                         "password", "logo", "show_count") or change["old"] == change["new"]:
+                         "password", "logo", "show_count", "data") or change["old"] == change["new"]:
         return False
     if conn.execute("SELECT 1 FROM setting_changes WHERE undo_of = ?", (change["id"],)).fetchone():
         return False

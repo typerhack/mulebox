@@ -164,6 +164,8 @@ class MessageType(StrEnum):
     MIRRORS_OK = "mirrors_ok"
     LIGHT = "light"
     LIGHT_OK = "light_ok"
+    DATA = "data"
+    DATA_OK = "data_ok"
     PLACEMENT = "placement"
     PLACEMENT_OK = "placement_ok"
     NODE_PICK = "node_pick"
@@ -197,6 +199,8 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     MessageType.MIRRORS_OK: frozenset({"node"}),
     MessageType.LIGHT: frozenset(),
     MessageType.LIGHT_OK: frozenset({"nodes", "jobs"}),
+    MessageType.DATA: frozenset({"action", "project", "name"}),
+    MessageType.DATA_OK: frozenset({"off"}),
     # client -> coordinator: read or change the order of nodes (coordinator/placement_api.py).
     MessageType.PLACEMENT: frozenset(),
     MessageType.PLACEMENT_OK: frozenset({"systems"}),

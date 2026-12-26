@@ -14,7 +14,7 @@ from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
 from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
-                                 holds, internet, progress,
+                                 fresh_data, holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
                                  files, fresh_day, gate_mode, gh_queue, image_sources, gh_waiting, git_files, light_api, light_words, passed, picks, placement_api, project_orders, project_pause, projects, queue, rerun, retire_api, retired, reuse,
@@ -358,6 +358,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.JOIN: same_work.handle,
     MessageType.MIRRORS: image_sources.handle,
     MessageType.LIGHT: light_api.handle,
+    MessageType.DATA: fresh_data.handle,
     MessageType.PLACEMENT: placement_api.handle,
     MessageType.NODE_PICK: node_pick.handle,
     MessageType.RETIRE: retire_api.handle,

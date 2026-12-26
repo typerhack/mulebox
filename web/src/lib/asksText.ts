@@ -155,6 +155,11 @@ const countEntry = (change: Change): Entry => ({
   title: `The number of running jobs beside the bar icon: turned ${(change.new as unknown) === true ? "on" : "off"}.`,
   how: "For every machine's icon.", confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null });
 
+// Data a project keeps fresh, switched for every node: `setting` is "project/name" (M16.23).
+const dataEntry = (change: Change): Entry => ({
+  title: `Fresh data, ${change.setting.replace("__", "/")}: turned ${(change.new as unknown) === true ? "on" : "off"}.`,
+  how: "For every node.", confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null });
+
 // Which nodes an agent may pick for a job (`mulebox nodes agents`).
 function agentNodesEntry(change: Change): Entry {
   const { level, never } = change.new as unknown as { level: "allow" | "ask" | "never"; never: string[] };
@@ -168,6 +173,7 @@ const later = (s: number) => (s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5
 const via = (by: string) => (by.startsWith("the dashboard") ? `on ${by}` : `with ${by}`);
 export interface Entry { title: string; how: string; confirm: string; note: string | null; inForce: string | null }
 export function entry(change: Change): Entry {
+  if (change.how === "data") return dataEntry(change);
   if (change.setting === "away") return awayEntry(change);
   if (change.setting === "far_nodes") return farNodesEntry(change);
   if (change.setting === "node_order") return nodeOrderEntry(change);
@@ -182,7 +188,7 @@ export function entry(change: Change): Entry {
     : `${what}: ${valueText(change.setting, change.old)} to ${valueText(change.setting, change.new)}.`;
   const by = change.by ?? "";
   const how = {
-    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", password: "Nobody asked.", logo: "Nobody asked.", show_count: "Nobody asked.", undo: "An earlier change undone.",
+    owner: "Nobody asked.", agents: "Nobody asked.", away: "Nobody asked.", placement: "Nobody asked.", password: "Nobody asked.", logo: "Nobody asked.", show_count: "Nobody asked.", data: "Nobody asked.", undo: "An earlier change undone.",
     approved: `${asked}approved as asked.`, approved_other: `${asked}approved at another value.`,
     declined: `${asked}declined.`, allowed: `${asked}applied without asking, as you allowed.`,
   }[change.how] ?? "";

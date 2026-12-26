@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from mulebox import cli
+from mulebox.common import fresh_data
 from mulebox.common.config import ConfigError, load_project_config
 from mulebox.common.data_config import DataSource
 from mulebox.common.errors import MuleboxError
@@ -100,6 +101,14 @@ def test_a_fetch_that_takes_too_long_is_stopped_with_what_it_started(paths):
             return
         time.sleep(0.1)
     pytest.fail("the command's own child still runs")
+
+
+def test_a_long_fetch_says_that_it_goes_on(paths, monkeypatch):
+    monkeypatch.setattr(data_fetch, "BEAT_S", 0.2)
+    entry, heard = data_store.register(paths, "example-app", source(f"sleep 0.7; {GOOD}")), []
+    copy = data_fetch.fetch(paths, entry, data_store.remover(paths, "example-app", "w"), 20.0, os.environ, beat=heard.append)
+    assert copy == entry.newest()
+    assert len(heard) >= 2 and heard == sorted(heard)
 
 
 def test_a_copy_made_while_this_one_waited_is_used(paths):
@@ -277,6 +286,7 @@ class Node(KeepingFresh):
         self.active, self.finishing, self.able, self.rest = {}, [], True, False
         self.machine = SimpleNamespace(job_env={}, search_path=None, job_path=())
         self.started, self.stopped, self.code = [], [], None
+        self._data_heard({"data_off": []})
         self.executor = SimpleNamespace(start=lambda spec: self.started.append(spec) or spec,
                                         poll=lambda _: self.code, stop=self.stopped.append)
 
@@ -335,6 +345,46 @@ def test_what_no_run_uses_is_removed_and_not_fetched(keeper, paths):
     entry = data_store.register(paths, "example-app", source(), time.time() - 20 * 86400)
     keeper._data_tick(time.time(), False)
     assert keeper._data["beside"].wait(5) and not entry.folder.exists() and keeper.started == []
+
+
+def test_nothing_starts_before_the_coordinator_said_what_is_off(node, paths):
+    data_store.register(paths, "example-app", source())
+    keeper = Node(node, paths)
+    keeper._data["off"] = None
+    keeper._data_tick(time.time(), False)
+    assert keeper.started == []
+    keeper._data_heard({})  # a coordinator before 1.204
+    keeper._data_tick(time.time() + 61, False)
+    assert len(keeper.started) == 1
+
+
+def test_switched_off_is_not_fetched_until_asked_for_now(keeper, paths):
+    entry = data_store.register(paths, "example-app", source())
+    off = {"data_off": [["example-app", "scan"]]}
+    keeper._data_heard(off)
+    keeper.active = {"a": 1}
+    keeper._data_tick(time.time(), False)
+    assert keeper.started == []
+    keeper._data_heard({**off, "data_fetch": [["example-app", "scan"], ["example-app", "gone"], "x"]})
+    assert keeper._data_fields(time.time())["fresh_data"][0]["asked"] is True
+    now = time.time() + 1
+    keeper._data_tick(now, False)
+    assert "--if-due" not in keeper.started[0].argv
+    [said] = keeper._data_fields(now)["fresh_data"]
+    assert said["fetching_since"] == now and not said["asked"]
+    keeper.code = 0
+    fetch(paths, entry)
+    keeper._data_tick(now + 6, False)
+    [said] = fresh_data.checked(keeper._data_fields(now + 6)["fresh_data"])
+    assert said["fetching_since"] is None and said["size"] > 0 and said["copy_at"] == entry.newest().at
+    assert said["fetch"] == GOOD and said["failed"] is None
+
+
+def test_only_the_command_asked_with_last_is_told(keeper, paths):
+    now = time.time()
+    data_store.register(paths, "example-app", source("old"), now - 60)
+    data_store.register(paths, "example-app", source("new"), now)
+    assert [one["fetch"] for one in keeper._data_fields(now)["fresh_data"]] == ["new"]
 
 
 def test_the_units_command_is_the_real_one(keeper, node, paths, monkeypatch, capsys):

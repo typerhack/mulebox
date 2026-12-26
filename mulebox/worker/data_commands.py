@@ -91,7 +91,8 @@ def _path(args: argparse.Namespace) -> int:
             f"the copy is {units.duration(now - copy.at)} old, over {units.duration(source.max_age_s)}")
         _say(f"{source.name}: {why}; fetching it in this run. After it the node keeps it fresh")
         copy = data_fetch.fetch(paths, entry, data_store.remover(paths, project.project, node.name),
-                                IN_A_RUN_S, os.environ, _young)
+                                IN_A_RUN_S, os.environ, _young,
+                                lambda s: _say(f"{source.name}: still fetching, {units.duration(s)}"))
     failed = entry.failures()
     _say(f"{source.name}: {units.duration(max(0.0, time.time() - copy.at))} old"
          + (f"; the node's last fetch failed, it tries again: {failed['why']}" if failed else ""))
@@ -106,7 +107,8 @@ def _list(args: argparse.Namespace) -> int:
         print(json.dumps({"data": found}, indent=2))
         return 0
     for one in found:
-        age = "no copy yet" if one["age_s"] is None else f"{units.duration(one['age_s'])} old"
+        age = ("no copy yet" if one["copy_at"] is None
+               else f"{units.duration(max(0.0, time.time() - one['copy_at']))} old")
         print("\t".join((one["project"], one["key"], age, f"every {units.duration(one['every_s'])}",
                          f"failed {one['failed']['tries']} times: {one['failed']['why']}" if one["failed"] else "ok")))
     if not found:

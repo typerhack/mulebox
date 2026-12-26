@@ -1,6 +1,7 @@
 // The shapes the dashboard's API sends (docs/interfaces-m2.md). Every field a server may
 // leave out is optional: an older server, or a worker that has not reported, is not an error.
 
+import type { FreshRow } from "./freshData";
 import type { PasswordAsk } from "./password";
 import type { Health } from "./health";
 import type { Internet } from "./internet";
@@ -317,6 +318,7 @@ export interface Machine {
   disk_free?: number | null;      // its fullest disk, as it last said
   disk_total?: number | null;
   internet?: Internet | null;     // whether it reaches the internet; null while offline or before 1.150
+  fresh_data?: FreshRow[] | null; // what projects keep fresh there, as last heard; null before 1.204 (M16.23)
 }
 
 export interface Notice {
@@ -338,6 +340,7 @@ export interface MachinesPanel {
   password_ask?: PasswordAsk | null;  // an agent asks for a dashboard password (M35.1)
   order_asks?: OrderAsk[];  // agents' suggested orders of nodes that wait for the owner (M27.11)
   logo?: { logo: string; at: number } | null;  // the logo picked for every browser; null until the first pick (M31.6)
+  data_off?: [string, string][];  // project and name no node fetches, the owner's switch (M16.23)
   route?: RemoteRoute | null;  // how the node is reached from away; `off` while away mode is off, null with no gateway (M27.10)
 }
 

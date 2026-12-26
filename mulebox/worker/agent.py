@@ -183,7 +183,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                       **self._with_place(self._claim_body(fields, self._free_slots(), now)),
                       restarted=self.fresh, ahead=self._ahead_able() or bool(self._ahead_state()["going"]),
                       settings=self._settings(), **self._storage_fields(),
-                      **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now))
+                      **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now),
+                      **self._data_fields(now))
         try:
             reply = self._call(msg, now)
         except LinkError:
@@ -194,6 +195,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
             self.fresh = False  # the coordinator has released our old jobs
             self._placed(reply.body)
             self._ahead_heard(reply.body)
+            self._data_heard(reply.body)
         if reply.type is MessageType.CLAIM_OK:
             self._start(reply.body, now)
 
@@ -302,7 +304,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                       attempt_id=job.attempt_id, load=self.host.sample(), settings=self._settings(),
                       **self._storage_fields(), **self._heartbeat_health(now),
                       **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now),
-                      activity=activity.report(
+                      **self._data_fields(now), activity=activity.report(
                           self.meter, job.meter, job.started_at, job.last_output,
                           job.steps.stage, job.steps.last_line, now, *job.tailer.readings()))
         try:
@@ -318,6 +320,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         if reply.type is not MessageType.ERROR:
             self.internet.follow(reply.body)
             self._place_heard(reply.body)
+            self._data_heard(reply.body)
         if reply.body.get("cancel"):
             LOG.info("cancel requested for %s", job.job_id)
             self._end(job, Outcome.CANCELLED, None, now)

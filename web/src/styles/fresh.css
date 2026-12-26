@@ -1,0 +1,66 @@
+/* Fresh data in the Settings window (features/fresh/; docs/design-system/m16/data-fresh.html,
+   option A, the owner's pick): a box per entry, a line per node in it, and the age bar, which runs to
+   the oldest its project allows with a mark where the node fetches again. */
+@layer components {
+  .fresh-sum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-m); background: var(--surface-2); font-size: var(--text-sm); }
+  .fresh-sum > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .fresh-sum > .fresh-total { margin-left: auto; color: var(--text-2); }
+
+  .fresh-box { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-m); }
+  .fresh-box > header { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--spacing-ctl) + var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); }
+  .fresh-open { display: inline-grid; flex: none; place-items: center; width: var(--spacing-ctl-s); height: var(--spacing-ctl-s); border-radius: var(--radius-m);
+    color: var(--text-2); transition: background var(--dur-fast) var(--ease); }
+  .fresh-open:hover { background: var(--surface-3); color: var(--text-1); }
+  .fresh-title { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+  .fresh-title > h5 { font: var(--font-weight-semibold) var(--text-base) var(--font-mono); overflow-wrap: anywhere; }
+  .fresh-title > span { font-size: var(--text-sm); color: var(--text-2); }
+  .fresh-box[data-off] :is(h5, .fresh-node) { color: var(--text-2); }
+
+  .fresh-copy { display: grid; grid-template-columns: var(--icon) calc(var(--space-8) + var(--space-3)) calc(var(--space-7) * 3) calc(var(--space-8) + var(--space-3)) minmax(0, 1fr) auto;
+    align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-top: 1px solid var(--border); }
+  .fresh-node { overflow: hidden; font-weight: var(--font-weight-medium); white-space: nowrap; text-overflow: ellipsis; }
+  .fresh-age { font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fresh-say { min-width: 0; font-size: var(--text-sm); color: var(--text-2); overflow-wrap: anywhere; }
+  .fresh-say > b { color: var(--text-1); font-weight: var(--font-weight-medium); }
+  .fresh-say > code { display: block; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-1); }
+
+  .fresh-bar { position: relative; display: block; height: var(--spacing-meter); border-radius: var(--radius-full); background: var(--meter-track); }
+  .fresh-bar > i { position: absolute; inset: 0 auto 0 0; min-width: var(--spacing-meter); border-radius: var(--radius-full); background: var(--meter-fill); }
+  .fresh-bar > u { position: absolute; top: calc(var(--spacing-hair) * -1); bottom: calc(var(--spacing-hair) * -1); width: var(--spacing-hair); margin-left: calc(var(--spacing-px) * -1);
+    border-radius: var(--radius-full); background: var(--text-1); box-shadow: 0 0 0 var(--spacing-px) var(--surface-1); }
+  .fresh-bar[data-state="failed"] > i { background: var(--status-warning); }
+  .fresh-bar[data-state="old"] > i { background: var(--status-danger); }
+  .fresh-bar:is([data-state="off"], [data-state="offline"]) > i { background: var(--text-3); }
+  .fresh-bar.none { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+  .fresh-more { display: grid; gap: var(--space-2); padding: var(--space-3); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-m) var(--radius-m);
+    background: var(--surface-2); font-size: var(--text-sm); }
+  .fresh-more > dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); }
+  .fresh-more dt { color: var(--text-2); }
+  .fresh-more dd { min-width: 0; overflow-wrap: anywhere; }
+  .fresh-code { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1);
+    font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .fresh-empty { display: grid; gap: var(--space-3); max-width: 68ch; padding: var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-m); }
+  .fresh-empty > p { font-size: var(--text-sm); color: var(--text-2); }
+  .fresh-empty p > code { font-family: var(--font-mono); }
+  .fresh-tell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); font-size: var(--text-sm); }
+  .fresh-tell > q { flex: 1 1 var(--spacing-col-m); min-width: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fresh-turn { animation: fresh-turn calc(var(--dur-base) * 6) linear infinite; }
+  }
+
+  @variant touch { .fresh-open { width: var(--spacing-ctl-touch); height: var(--spacing-ctl-touch); } }
+  /* A phone: node and age, the bar under them, then the sentence, each across the line. */
+  @variant max-md {
+    .fresh-sum > .fresh-total { margin-left: 0; }
+    .fresh-copy { grid-template-columns: var(--icon) minmax(0, 1fr) auto auto; }
+    .fresh-copy > .fresh-bar { grid-row: 2; grid-column: 2 / -1; }
+    .fresh-copy > .fresh-age { grid-row: 1; grid-column: 3; }
+    .fresh-copy > button { grid-row: 1; grid-column: 4; }
+    .fresh-copy > .fresh-say { grid-column: 2 / -1; }
+  }
+}
+@keyframes fresh-turn { to { transform: rotate(360deg); } }

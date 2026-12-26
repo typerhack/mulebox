@@ -8,6 +8,7 @@
                                           /copies/<ms>/   whole copies, newest last; the older ones for their readers
                                           /incoming-<id>/ a fetch in progress
                                           /last.log       what the last fetch printed
+                                          /last.json      the newest copy's size and how long it took
 
 `<key>` is the name and a hash of the command: a changed command starts with no copy, and two branches
 with different ones do not take each other's.
@@ -23,7 +24,6 @@ import fcntl
 import hashlib
 import json
 import os
-import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -186,12 +186,25 @@ def remover(paths: NodePaths, project: str, worker: str,
     return lambda path: project_disk.remove_path(path, paths, give_back)
 
 
-def said(entry: Entry, now: float | None = None) -> dict[str, Any]:
-    """For `mulebox data list`."""
-    now = time.time() if now is None else now
-    copy, failed = entry.newest(), entry.failures()
+def newest_of(found: list[Entry]) -> list[Entry]:
+    """One per project and name: the command a run asked with last."""
+    last: dict[tuple[str, str], Entry] = {}
+    for one in sorted(found, key=Entry.used_at):
+        last[one.project, one.source.name] = one
+    return sorted(last.values(), key=lambda one: (one.project, one.source.name))
+
+
+def said(entry: Entry) -> dict[str, Any]:
+    """For `mulebox data list` and the coordinator (common/fresh_data.py), times as clock times."""
+    copy, failed, facts = entry.newest(), entry.failures(), {}
+    try:
+        facts = json.loads((entry.folder / "last.json").read_text(encoding="utf-8"))
+        facts = facts if copy and facts["stamp"] == int(copy.path.name) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     return {"project": entry.project, "name": entry.source.name, "key": entry.folder.name,
-            "every_s": entry.source.every_s, "max_age_s": entry.source.max_age_s,
-            "age_s": now - copy.at if copy else None,
-            "path": str(copy.path) if copy else None, "due_in_s": max(0.0, entry.due_at() - now),
+            "fetch": entry.source.fetch, "every_s": entry.source.every_s,
+            "max_age_s": entry.source.max_age_s, "copy_at": copy.at if copy else None,
+            "path": str(copy.path) if copy else None, "size": facts.get("size"),
+            "took_s": facts.get("took_s"), "due_at": entry.due_at(), "used_at": entry.used_at(),
             "failed": failed or None}

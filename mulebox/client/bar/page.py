@@ -12,17 +12,17 @@ is found again here, by Remote.call."""
 
 from __future__ import annotations
 
-import contextlib
 import webbrowser
 from collections.abc import Callable
 from typing import TextIO
 
-from mulebox.client import node_here, report, tunnel
+from mulebox.client import node_here, report, route, tunnel
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
 from mulebox.client.remote import Remote, request
 from mulebox.common import dashboard_address
+from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
@@ -64,9 +64,15 @@ def _away(remote: Remote) -> bool:
     """Whether the relay is the way, asked of it when it was only chosen because the node was slow."""
     if remote.route.relay and remote.route.auto:
         remote.call_timeout_s, usual = RELAY_ASK_S, remote.call_timeout_s
-        with contextlib.suppress(MuleboxError):  # neither way answers: the page says why
+        try:
             remote.call(request(MessageType.QUEUE, limit=0))
-        remote.call_timeout_s = usual
+        except ssh.RemoteTimeout:  # only read, so asking again at home repeats nothing
+            if route.at_home_after_all(remote.target):
+                remote.route = route.SSH
+        except MuleboxError:
+            pass  # neither way answers: the page says why
+        finally:
+            remote.call_timeout_s = usual
     return remote.route.relay
 
 

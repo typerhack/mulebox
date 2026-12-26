@@ -10,15 +10,15 @@ import { WHERE_NAME, WHERE_PART } from "./placement";
 import { NEW_PART, NODE_PART } from "./mirrors";
 import type { Category as OrderPart } from "./orderCategories";
 
-export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "mirrors" | "agents" | "password" | "twofactor" | "icon" | "logo" | "look";
+export type Cat = "order" | "nodes" | "storage" | "retiring" | "ci" | "light" | "data" | "mirrors" | "agents" | "password" | "twofactor" | "icon" | "logo" | "look";
 export interface Place { cat: Cat; part?: string }
 export type { OrderPart };
 
-export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "mirrors", "agents", "password", "twofactor", "icon", "logo", "look"];
+export const CATS: Cat[] = ["order", "nodes", "storage", "retiring", "ci", "light", "data", "mirrors", "agents", "password", "twofactor", "icon", "logo", "look"];
 // Nothing in these waits for Save: each change is sent, or kept, as it is made.
 export const AT_ONCE: readonly Cat[] = ["password", "twofactor", "icon", "logo", "look"];
 export const CAT_NAMES: Record<Cat, string> = {
-  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", mirrors: "Docker mirrors", agents: "Agents", password: "Password", twofactor: "2FA", icon: "Bar icon", logo: "Logo", look: "This browser",
+  order: "Order", nodes: "Nodes", storage: "Storage", retiring: "Retiring", ci: "GitHub CI", light: "Light jobs", data: "Fresh data", mirrors: "Docker mirrors", agents: "Agents", password: "Password", twofactor: "2FA", icon: "Bar icon", logo: "Logo", look: "This browser",
 };
 export const ORDER_PARTS: OrderPart[] = ["order", "rules", "projects", "branches", "github"];
 
@@ -32,6 +32,7 @@ export const SAYS: Record<Exclude<Cat, "order" | "password" | "icon">, (node: st
   retiring: () => "A project with no finished job on any node for this long retires by itself: it leaves the everyday views and gives its space back, its history stays. Saved on the coordinator.",
   ci: () => "Smart: a project's CI asks the node whether exactly these files already passed the full job, and skips what did. Standard: every CI job runs. For every node.",
   light: () => "A light job hardly uses the node, so it runs beside its slots and takes none. mulebox finds them by itself: a job whose last 5 passed runs each averaged under one core. Switch one off to make it always take a slot. Saved on the coordinator: counts from the next job.",
+  data: () => "What scans and tests need from the internet and what changes by itself. Each node fetches it between jobs, so no job or GitHub run waits for the download. The bar runs to the oldest its project allows; the mark is when the node fetches again.",
   mirrors: (part) => (part === NODE_PART
     ? "Every job's Docker Hub images are tried from these, from the top. Mirrors serve Docker Hub images only: an image of another registry, such as ghcr.io/example/app, comes from where its name says. Saved on the coordinator."
     : part === NEW_PART ? "A project's own list goes before every node's for that project's jobs. Saved on the coordinator."
@@ -57,7 +58,7 @@ export function placeOf(at: Place, nodes: string[]): Required<Place> | Place {
   if (at.cat === "mirrors") return { cat: "mirrors", part: at.part || NODE_PART };
   if (at.cat === "nodes" && nodes.length > 1 && (!at.part || at.part === WHERE_PART)) return { cat: "nodes", part: WHERE_PART };
   if (NODE_CATS.includes(at.cat)) return { cat: at.cat, part: at.part && nodes.includes(at.part) ? at.part : nodes[0] };
-  return at.cat === "light" && at.part ? at : { cat: at.cat };  // light: the job it was opened at
+  return (at.cat === "light" || at.cat === "data") && at.part ? at : { cat: at.cat };  // the job, or the data, it was opened at
 }
 
 export const samePlace = (a: Place, b: Place) => a.cat === b.cat && (a.part ?? "") === (b.part ?? "");

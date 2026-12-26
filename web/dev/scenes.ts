@@ -18,6 +18,7 @@
 //          the reason for its place, one moved by hand.
 //   quick: Quick jobs first on (dev/quick.ts): build-1 full with a job in its quick place, two
 //          rows in the quick lane, a long one passed once, and two that say why they are not quick.
+//   fresh: data projects keep fresh in every state, in Settings (M16.23, dev/fresh.ts), the queue as ever
 //   light: two jobs in build-1's slots, a quick and a light job beside them, and waiting rows
 //          named light (M16.18, dev/light.ts, which also has the Settings' Light jobs).
 //   starts: when each waiting job starts, as in the start mockup's option A (dev/starts.ts).

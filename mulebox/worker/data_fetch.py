@@ -23,7 +23,9 @@ from typing import IO
 from mulebox.common import private_file
 from mulebox.common.errors import MuleboxError
 from mulebox.common.ids import new_id
+from mulebox.common.redact import Redactor, secret_values
 from mulebox.common.safepath import ensure_dir
+from mulebox.common.tree_size import size_of
 from mulebox.worker.data_store import Copy, Entry
 from mulebox.worker.executor import group_alive, signal_group
 from mulebox.worker.paths import NodePaths
@@ -31,6 +33,7 @@ from mulebox.worker.paths import NodePaths
 VARIABLE = "MULEBOX_DATA_DIR"
 STOP_S = 5.0  # under the executor's own grace, which ends this program
 WHY_CHARS = 300
+BEAT_S = 30.0
 
 
 class FetchFailed(MuleboxError):
@@ -38,21 +41,23 @@ class FetchFailed(MuleboxError):
 
 
 def fetch(paths: NodePaths, entry: Entry, remove: Callable[[Path], None], limit_s: float,
-          env: Mapping[str, str], enough: Callable[[Entry], bool] = lambda _: False) -> Copy | None:
+          env: Mapping[str, str], enough: Callable[[Entry], bool] = lambda _: False,
+          beat: Callable[[float], None] = lambda _: None) -> Copy | None:
     """The newest copy, a new one unless `enough` says, once no other fetch runs, that what is
-    there will do (None: with no copy yet, for a try that is to wait)."""
+    there will do (None: with no copy yet, for a try that is to wait). `beat` hears every BEAT_S how long
+    it has been, so a run that waits for a quiet download does not look stuck."""
     end = time.monotonic() + limit_s
     with (entry.folder / "lock").open("a") as lock:
-        _hold(lock.fileno(), end)
+        _hold(lock.fileno(), end, beat)
         if enough(entry):
             return entry.newest()
         try:
-            copy = _run(paths, entry, remove, end, env, lock)
+            copy = _run(paths, entry, remove, end, env, lock, beat)
         except (MuleboxError, OSError) as exc:
             if _still(entry, lock):
                 tries = int(entry.failures().get("tries", 0)) + 1
                 private_file.write(entry.folder / "failed.json", json.dumps(
-                    {"tries": tries, "at": time.time(), "why": str(exc)[:WHY_CHARS]}) + "\n")
+                    {"tries": tries, "at": time.time(), "why": Redactor(secret_values(env)).redact(str(exc))[:WHY_CHARS]}) + "\n")
             raise exc if isinstance(exc, MuleboxError) else FetchFailed(str(exc)) from exc
         (entry.folder / "failed.json").unlink(missing_ok=True)
         for old in entry.outdated(time.time()):
@@ -60,7 +65,8 @@ def fetch(paths: NodePaths, entry: Entry, remove: Callable[[Path], None], limit_
         return copy
 
 
-def _hold(fd: int, end: float) -> None:
+def _hold(fd: int, end: float, beat: Callable[[float], None]) -> None:
+    began = said = time.monotonic()
     while True:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -69,6 +75,9 @@ def _hold(fd: int, end: float) -> None:
             if time.monotonic() >= end:
                 raise FetchFailed("another fetch of it is still going") from None
             time.sleep(0.5)
+            if time.monotonic() - said >= BEAT_S:
+                said = time.monotonic()
+                beat(said - began)
 
 
 def _still(entry: Entry, lock: IO[str]) -> bool:
@@ -80,21 +89,21 @@ def _still(entry: Entry, lock: IO[str]) -> bool:
 
 
 def _run(paths: NodePaths, entry: Entry, remove: Callable[[Path], None], end: float,
-         env: Mapping[str, str], lock: IO[str]) -> Copy:
+         env: Mapping[str, str], lock: IO[str], beat: Callable[[float], None]) -> Copy:
     if not _still(entry, lock):
         raise FetchFailed("it was removed from this node meanwhile")
     for left in entry.folder.glob("incoming-*"):
         remove(left)
     incoming = ensure_dir(entry.folder / f"incoming-{new_id('job')}", paths.roots)
     incoming.chmod(0o755)  # a container's user reads it
-    log = entry.folder / "last.log"
+    log, began = entry.folder / "last.log", time.time()
     try:
         with log.open("wb") as out:
             proc = subprocess.Popen(["bash", "-e", "-o", "pipefail", "-c", entry.source.fetch],
                                     cwd=incoming, env={**env, VARIABLE: str(incoming)},
                                     stdin=subprocess.DEVNULL, stdout=out,
                                     stderr=subprocess.STDOUT, start_new_session=True)
-            code = _wait(proc, end)
+            code = _wait(proc, end, beat)
         if code != 0:
             raise FetchFailed(("it took too long and was stopped" if code is None else
                                f"it failed (exit {code})") + _last(log))
@@ -105,6 +114,8 @@ def _run(paths: NodePaths, entry: Entry, remove: Callable[[Path], None], end: fl
             raise FetchFailed("it was removed from this node meanwhile")
         copies, newest = ensure_dir(entry.folder / "copies", paths.roots), entry.newest()
         stamp = max(int(time.time() * 1000), int(newest.at * 1000) + 1 if newest else 0)
+        private_file.write(entry.folder / "last.json", json.dumps(
+            {"stamp": stamp, "size": size_of(incoming), "took_s": round(time.time() - began, 1)}) + "\n")
         os.rename(incoming, copies / str(stamp))
         _flush(copies)
         return Copy(copies / str(stamp), stamp / 1000)
@@ -145,11 +156,19 @@ def _flush(path: Path) -> None:
         os.close(fd)
 
 
-def _wait(proc: subprocess.Popen, end: float) -> int | None:
+def _wait(proc: subprocess.Popen, end: float, beat: Callable[[float], None]) -> int | None:
     """Its exit code; None when it was stopped at `end`. Told to end first, so a `docker run` in it
     stops its container; a stopped worker or run does the same."""
+    began = time.monotonic()
     try:
-        return proc.wait(max(0.0, end - time.monotonic()))
+        while True:
+            left = max(0.0, end - time.monotonic())
+            try:
+                return proc.wait(min(left, BEAT_S))
+            except subprocess.TimeoutExpired:
+                if left <= BEAT_S:
+                    raise
+                beat(time.monotonic() - began)
     except BaseException as exc:
         for sig in (SIGTERM, SIGKILL):
             signal_group(proc.pid, sig)

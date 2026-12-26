@@ -6116,8 +6116,19 @@ runs there already do. Isolated jobs and runners, those sent from away among the
 node's `mulebox` nor this folder, only the caches of single tools inside it. A node where every job is isolated
 fetches nothing. The command gets the node's `job_env` and no secret of a run.
 
-**Not built.** Isolated runners reading a copy, and the list in Settings with its age, result and size, a fetch now
-and a switch, which needs the worker to report it and the owner's pick of a mockup.
+**What the owner sees and does.** A node says what it keeps with every claim and heartbeat (`fresh_data`,
+common/fresh_data.py), and the coordinator keeps the last word on the worker's row, so a node that is away shows as last
+heard; the dashboard gets it with the machines it hears of anyway. Two things are the owner's (the `data` request,
+coordinator/fresh_data.py). Fetch now goes to one node, once, beside its jobs, and is dropped if the node does not take it in 2
+minutes. The switch turns a project's name off on every node: no node fetches it by itself, the copy serves until it is
+too old, and then a run that asks fetches it itself. It comes with every reply, a worker starts no fetch before it has heard it, a change is
+kept in the settings history, and retiring the project takes it away. The command and its times stay the project's. Both are in Settings, Fresh data
+(web/src/features/fresh/): by project, each entry with a line per node.
+
+A run that fetches says every 30 s that it goes on, as a quiet download otherwise reads as a stuck job (seen 2026-12-26,
+Trivy, which also gives up after 5 minutes by itself: the guide's examples give it `--timeout 1h`).
+
+**Not built.** Isolated runners reading a copy.
 
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
 

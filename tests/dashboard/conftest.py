@@ -168,13 +168,15 @@ class FakeCanceller:
         if msg.type is MessageType.LIGHT:
             return self._answer((msg.type.value, msg.body), MessageType.LIGHT_OK,
                                 {"nodes": [], "jobs": []})
+        if msg.type is MessageType.DATA:
+            return self._answer((msg.type.value, msg.body), MessageType.DATA_OK, {"off": []})
         if msg.type is MessageType.NODE_PICK:
             return self._answer((msg.type.value, msg.body), MessageType.NODE_PICK_OK,
                                 {"job_id": msg.body["job_id"], "pick": {"state": "in_force"}})
         if msg.type is MessageType.PLACEMENT:
             return self._answer((msg.type.value, msg.body), MessageType.PLACEMENT_OK, {"systems": {}})
         kind = {MessageType.STORAGE_KEEP: MessageType.STORAGE_KEEP_OK,
-                MessageType.PROJECT_ORDER: MessageType.PROJECT_ORDER_OK}[msg.type]
+            MessageType.PROJECT_ORDER: MessageType.PROJECT_ORDER_OK}[msg.type]
         return self._answer((msg.type.value, msg.body), kind,
                             {"keeps": []} if kind is MessageType.STORAGE_KEEP_OK
                             else {"group": "grp-1", "nodes": ["build-1"], "done": False})

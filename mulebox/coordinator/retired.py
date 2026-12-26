@@ -81,6 +81,7 @@ def take(conn: sqlite3.Connection, project: str, *, why: str | None, by: Any, or
     """Add the retirement; its id, the generation. `files`, `files_bytes` and
     `snapshot_bytes` are what the coordinator really removed; `left` what it could not."""
     said = json.dumps(by, sort_keys=True) if isinstance(by, dict) and by else None
+    conn.execute("DELETE FROM data_off WHERE project = ?", (project,))  # its data goes (fresh_data.py)
     cursor = conn.execute(
         "INSERT INTO retirements (project, why, by, origin, at, files, files_bytes, "
         "snapshot_bytes, left_here) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",

@@ -65,6 +65,7 @@ LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE, MessageType.BOARD
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.JOIN, MessageType.RETIRE, MessageType.MIRRORS, MessageType.LIGHT,
+    MessageType.DATA,
     MessageType.PLACEMENT, MessageType.NODE_PICK,
 })
 # A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).

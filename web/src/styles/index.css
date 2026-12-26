@@ -17,6 +17,7 @@
 @import "./mirrors.css";
 @import "./placement.css";
 @import "./light.css";
+@import "./fresh.css";
 @import "./machines.css";
 @import "./retired.css";
 @import "./ended.css";

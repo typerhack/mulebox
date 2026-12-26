@@ -8,7 +8,7 @@ every job and GitHub run reads the copy on the node. Packages of a lockfile belo
 
     data:
       trivy:
-        fetch: trivy image --download-db-only --cache-dir "$MULEBOX_DATA_DIR"
+        fetch: trivy image --download-db-only --timeout 1h --cache-dir "$MULEBOX_DATA_DIR"
         every: 6h        # fetched again once this old
         max_age: 3d      # never handed out older; 4 times `every` without it
 
@@ -16,6 +16,8 @@ every job and GitHub run reads the copy on the node. Packages of a lockfile belo
   starts. It fetches everything each time: the folder has nothing of the last copy.
 - It runs with no checkout, no toolchain of the project and no secret of a CI run, so it names no file of the
   project. Its tools must be on the node, or come in an image (below).
+- Give the tool's own time limit room for a slow line: Trivy stops after 5 minutes without `--timeout`.
+  mulebox stops a fetch after 2 hours, one inside a run after 30 minutes.
 - It must fail when the download fails. mulebox then keeps the copy it has and tries again later.
 - `every` is an hour at least; each copy stays 4 hours after a newer one came, for the runs still reading it.
 - Pick `max_age` with the user: older than that, a scan is refused instead of passing on old data.
@@ -23,7 +25,7 @@ every job and GitHub run reads the copy on the node. Packages of a lockfile belo
 
 With the tool in an image, pinned as the project pins it:
 
-    fetch: docker run --rm -v "$MULEBOX_DATA_DIR:/data" aquasec/trivy:0.58.1 image --download-db-only --cache-dir /data
+    fetch: docker run --rm -v "$MULEBOX_DATA_DIR:/data" aquasec/trivy:0.58.1 image --download-db-only --timeout 1h --cache-dir /data
 
 ## Read it
 

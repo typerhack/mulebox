@@ -185,6 +185,7 @@ def test_a_click_needs_a_real_id_and_away_this_machine_serves_the_page(opened, c
 
 @pytest.mark.parametrize(("relay", "home_answers", "where"), [
     ("off", True, "http://127.0.0.1:8090/#/job/j-7"),      # at home, and the node was slow to answer
+    ("hangs", True, "http://127.0.0.1:8090/#/job/j-7"),
     ("off", False, "http://127.0.0.1:8097/open?pass="),   # away, and away mode is off: the page says so
     ("on", True, "http://127.0.0.1:8097/open?pass=")])
 def test_a_click_goes_home_when_the_relay_was_only_chosen_for_a_slow_node(
@@ -194,6 +195,8 @@ def test_a_click_goes_home_when_the_relay_was_only_chosen_for_a_slow_node(
     def run_remote(target, argv, *, command=None, **more):
         if command and relay == "off":
             raise ssh.SSHUnavailable("through the relay: off", error_code="remote.away_off")
+        if command and relay == "hangs":
+            raise ssh.RemoteTimeout("20 s")
         return over_ssh(target, argv, command=None, **more)
 
     monkeypatch.setattr(ssh, "run_remote", run_remote)

@@ -14,6 +14,7 @@ import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { remoteAudit } from "./remoteAudit.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
+import { dataOff, freshChange, freshOf } from "./fresh.ts";
 import { lightBody, lightChange } from "./light.ts";
 import { mirrorsBody, mirrorsChange } from "./mirrors.ts";
 import { twoFactorBody, twoFactorPost } from "./twoFactor.ts";
@@ -61,13 +62,13 @@ const sse = (res: ServerResponse) => res.writeHead(200, { "Content-Type": "text/
 
 const snapshot = () => ({ now: now(), ...queue });
 function panel() {
-  const rows = machines.map(withSettings).map((m) => ({ ...m, internet: internetFor(m.name, m.state === "offline") })), live = rows.filter((m) => m.state !== "offline");
+  const rows = machines.map(withSettings).map((m) => ({ ...m, internet: internetFor(m.name, m.state === "offline"), fresh_data: freshOf(m.name) })), live = rows.filter((m) => m.state !== "offline");
   return { machines: rows, total: rows.length, online: live.length, free_slots: live.reduce((sum, m) => sum + m.free_slots, 0),
            notices: CLEAN ? [] : [{ kind: "client", level: "warning", name: "laptop.local",
                        text: `Dev machine laptop.local runs mulebox 0.0.1, the node ${VERSION}.`, fix: "Upgrade mulebox on it: `pipx upgrade mulebox` (or `uv tool upgrade mulebox` if uv installed it)." },
                      ...machines.filter((m) => m.version !== VERSION).map((m) => ({ kind: "worker", level: "danger", name: m.name,
                        text: `Worker ${m.name} runs mulebox ${m.version}, the coordinator ${VERSION}.`, fix: `Run \`mulebox setup ${m.name}\`.` }))],
-           ...asksLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), route: remoteRoute() };
+           ...asksLive(), order_asks: orderAsks(machines.map((m) => m.name)), password_ask: passwordAsk(), logo: logoPicked(), data_off: dataOff(), route: remoteRoute() };
 }
 const publish = () => viewers.forEach((res) => { send(res, "queue", snapshot()); send(res, "machines", panel()); });
 if (process.env.MULEBOX_MOCK_SCENE === "looks") setInterval(() => { looksTick(queue.running); publish(); }, 2000);
@@ -185,6 +186,10 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   }
   if (path === "/api/light") {
     const answer = post ? lightChange(await body(req)) : lightBody();
+    return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
+  }
+  if (path === "/api/fresh-data" && post) {
+    const answer = freshChange(await body(req) as Record<string, string>, publish);
     return Array.isArray(answer) ? text(res, answer[1], answer[0]) : json(res, answer);
   }
   if (path === "/api/mirrors") {

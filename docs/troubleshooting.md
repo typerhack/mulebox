@@ -181,6 +181,9 @@ node had failed before that too: on it, `mulebox data list` shows how often and 
 whole output. A slow or broken line heals by itself, as the node tries again; a wrong `fetch:` is the agent's to correct
 (`mulebox guide data`). Raise `max_age` only if the user accepts older data.
 
+When it ends with `context deadline exceeded` after 5 minutes, the scanner gave up by itself, not mulebox: Trivy needs
+`--timeout 1h` in `fetch:` on a slow line.
+
 ### `usage: not measured (its node was older than this mulebox)` on an up-to-date node
 - **Why**: before 1.150.7 every run with no usage was said to come from an older node; a run that
   ends before the node's first reading (every 10 s; a short isolated job, whose container is

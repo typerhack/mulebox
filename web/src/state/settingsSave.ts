@@ -12,8 +12,10 @@ import { changes } from "../lib/nodeSettings";
 import { createStore, until, useStore } from "../lib/store";
 import { agentsChange, agentsPickStore, discardAgents, saveAgentsPick } from "./agentsEdit";
 import { asksStore } from "./asks";
+import { discardFresh, freshChanges, freshStore, saveFresh } from "./freshEdits";
 import { discardGate, gateChanges, gateStore, saveGate } from "./gateEdits";
 import { discardLight, lightChanged, lightStore, saveLight } from "./lightEdits";
+import { machinesStore } from "./live";
 import { discardMirrors, mirrorChanges, mirrorsStore, saveMirrors } from "./mirrorEdits";
 import { discardNodes, nodeEditsStore, saveNode } from "./nodeEdits";
 import { discardRules, orderStore, saveRules } from "./order";
@@ -33,7 +35,7 @@ export function forgetSave(): void {
   saveStore.set(EMPTY_SAVE);
 }
 
-// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "nodes:*where", "storage:<node>", "mirrors:<list>", "ci", "light", "agents", "retiring".
+// Every place holding an unsaved edit: "order:<part>", "nodes:<node>", "nodes:*where", "storage:<node>", "mirrors:<list>", "ci", "light", "data", "agents", "retiring".
 export function unsavedPlaces(): Set<string> {
   const found = new Set<string>();
   const { body, draft } = orderStore.get();
@@ -47,6 +49,7 @@ export function unsavedPlaces(): Set<string> {
   }
   if (Object.keys(gateChanges()).length) found.add("ci");
   if (lightChanged()) found.add("light");
+  if (freshChanges().length) found.add("data");
   mirrorChanges().forEach((part) => found.add(`mirrors:${part}`));
   if (placementChanges().length) found.add(`nodes:${WHERE_PART}`);
   if (agentsChange()) found.add("agents");
@@ -56,7 +59,7 @@ export function unsavedPlaces(): Set<string> {
 
 // The same, read again whenever any of the stores it reads changes.
 export function useUnsaved(): Set<string> {
-  useStore(orderStore); useStore(nodeEditsStore); useStore(gateStore); useStore(lightStore); useStore(mirrorsStore); useStore(placementStore); useStore(agentsPickStore); useStore(asksStore);
+  useStore(orderStore); useStore(nodeEditsStore); useStore(gateStore); useStore(lightStore); useStore(freshStore); useStore(machinesStore); useStore(mirrorsStore); useStore(placementStore); useStore(agentsPickStore); useStore(asksStore);
   useStore(retireDraftStore); useStore(retiredStore);
   return unsavedPlaces();
 }
@@ -91,6 +94,7 @@ export async function saveAll(): Promise<void> {
   for (const name of nodes) jobs.push([`node:${name}`, name, () => saveNode(name)]);
   if (places.has("ci")) jobs.push(["ci", "GitHub CI", saveGate]);
   if (places.has("light")) jobs.push(["light", "Light jobs", saveLight]);
+  if (places.has("data")) jobs.push(["data", "Fresh data", saveFresh]);
   if ([...places].some((p) => p.startsWith("mirrors:"))) jobs.push(["mirrors", "Docker mirrors", saveMirrors]);
   if (places.has(where)) jobs.push(["where", "Where jobs go", () => savePlacement()]);
   if (places.has("agents")) jobs.push(["agents", "Agents", saveAgentsPick]);
@@ -128,6 +132,7 @@ export function discardAll(): void {
   discardNodes();
   discardGate();
   discardLight();
+  discardFresh();
   discardMirrors();
   discardPlacement();
   discardAgents();

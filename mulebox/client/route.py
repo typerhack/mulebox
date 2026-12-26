@@ -117,7 +117,11 @@ def _say_once(target: str) -> None:
 def retry_at_home(chosen: Route, target: str, error_code: str | None) -> bool:
     """Whether a request the relay failed should go over ssh after all: the relay was chosen
     by itself, it failed before anything was sent, and the node now answers at home."""
-    if not (chosen.auto and error_code in NOTHING_SENT and _probe(target, RETRY_S)):
+    return chosen.auto and error_code in NOTHING_SENT and at_home_after_all(target)
+
+
+def at_home_after_all(target: str) -> bool:
+    if not _probe(target, RETRY_S):
         return False
     print(f"mulebox: {target} answers at home after all; going over ssh", file=sys.stderr)
     return True

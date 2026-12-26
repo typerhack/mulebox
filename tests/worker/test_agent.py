@@ -104,6 +104,7 @@ def test_passed_job(agent, fake_link, paths):
                                                            "fresh-v1", "project-retire", "upgrade-release-v1", *TOOLCHAINS, *systems.offered()],
                      "free_slots": 1,
                      "toolchains": {}, "version": get_version(),
+                     "fresh_data": [],  # nothing kept fresh here (agent_data.py)
                      "ahead": True,  # it downloads for jobs in line (agent_ahead.py)
                      "restarted": True,  # the first claim after a start
                      "kept": [],  # failed jobs kept for a rerun (agent_kept.py)

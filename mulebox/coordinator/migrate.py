@@ -120,11 +120,13 @@ itself (design.md, Upgrades on trial): run_limits.py, job_marks.py and steer_log
 - 54 -> 55: `clients.icon` and `workers.icon` (JSON), where a machine's icon in its desktop's bar
   stands (coordinator/bar_icons.py, M31.6); NULL until it says, and an older mulebox ignores them.
 - 55 -> 56: `jobs.download`, the project's step run while a job waits in line (M16.22); NULL for none.
+- 56 -> 57: `workers.fresh_data` and `workers.data_asked` (JSON) and `data_off`, data projects keep fresh
+  on the nodes (M16.23; coordinator/fresh_data_tables.py); an older mulebox ignores them.
 """
 
 import sqlite3
 
-from mulebox.coordinator import ci_steps, clients, gate_answers, image_source_tables, retired, same_work_tables
+from mulebox.coordinator import ci_steps, clients, fresh_data_tables, gate_answers, image_source_tables, retired, same_work_tables
 
 from mulebox.common.errors import MuleboxError
 
@@ -219,6 +221,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     53: same_work_tables.TABLES,
     54: ("ALTER TABLE clients ADD COLUMN icon TEXT", "ALTER TABLE workers ADD COLUMN icon TEXT"),
     55: ("ALTER TABLE jobs ADD COLUMN download TEXT",),
+    56: fresh_data_tables.STEPS,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

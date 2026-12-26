@@ -12,7 +12,7 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ahead, bar_icons, ci_steps, far_nodes, files, health, image_sources, internet,
+from mulebox.coordinator import (ahead, bar_icons, ci_steps, far_nodes, files, fresh_data, health, image_sources, internet,
                                  leases, light_place,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
@@ -67,6 +67,7 @@ def claim(req: Request) -> Message:
         held.save(conn, worker, req.body, req.now)
         internet.save(conn, worker, req.body)
         bar_icons.save(conn, worker, req.body, allowed is None)
+        fresh_data.save(conn, worker, req.body, allowed is None)
         waiting = {**node_settings.settle(conn, worker, settings, req.now),
                    **health.hand_out(conn, worker, req.now),
                    **internet.reply_fields(conn, worker, req.now),
@@ -74,6 +75,7 @@ def claim(req: Request) -> Message:
                    **({} if allowed is not None else upgrade_release.hand_out(conn, worker, req.now)),
                    **storage.reply_fields(conn, req.now, allowed),
                    **(ahead.offered(conn, worker, req.now) if allowed is None else {}),
+                   **(fresh_data.reply_fields(conn, worker, req.now) if allowed is None else {}),
                    **({"quick_place": True} if line_rules.read(conn).place() else {}),  # announced
                    **({"light_place": True} if allowed is None and light_place.on(conn, worker) else {})}
         pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}
@@ -128,6 +130,7 @@ def heartbeat(req: Request) -> Message:
         health.save(conn, job["worker"], req.body)
         internet.save(conn, job["worker"], req.body, from_worker=job["kind"] != RUNNER_KIND)
         bar_icons.save(conn, job["worker"], req.body, allowed is None and job["kind"] != RUNNER_KIND)
+        fresh_data.save(conn, job["worker"], req.body, allowed is None and job["kind"] != RUNNER_KIND)
         settings = node_settings.reported(req.body)
         # A runner slot's heartbeat comes from the runner supervisor, which reads no orders:
         # one handed out there would be marked taken and never run (runners/supervise.py).
@@ -140,7 +143,8 @@ def heartbeat(req: Request) -> Message:
                             **health.hand_out(conn, job["worker"], req.now),
                             **internet.reply_fields(conn, job["worker"], req.now),
                             **({} if allowed is not None else
-                               upgrade_release.hand_out(conn, job["worker"], req.now))}),
+                               {**upgrade_release.hand_out(conn, job["worker"], req.now),
+                                **fresh_data.reply_fields(conn, job["worker"], req.now)})}),
                    **storage.reply_fields(conn, req.now, allowed)}
         _activity(conn, req, job)
     return _status(req, job, **waiting)
