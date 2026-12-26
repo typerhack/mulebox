@@ -21,6 +21,7 @@ from mulebox.common.protocol import JobState, Outcome
 from mulebox.coordinator import (boosts, gate_job, groups, holds, light_place, line, project_pause, queue, quick_place,
                                  retire_cleanup, sizes, upgrades,
                                  workers)
+from mulebox.coordinator import ahead as downloads
 from mulebox.coordinator import store as st
 from mulebox.coordinator.errors import BadRequest
 from mulebox.coordinator.leases import WORKER_LEASE_S
@@ -84,9 +85,11 @@ def ahead(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     order = order or line.read(conn, now)
     budget = sizes.budget_of(known or {})  # a job too big for this node ever is another's
     busy = groups.folders(queue.active_jobs(conn))
+    getting = downloads.read(conn)  # a job still downloading is passed over too (ahead.py)
     return sum(1 for row in order.rows
                if order.before(row, job) and line.runnable_on(row, worker, have, on_hold)
                and groups.held_by(row, busy) is None
+               and not downloads.passed_over(getting, worker, row, now)
                and (budget is None or budget.holds(row.get("size") or None)))
 
 

@@ -64,8 +64,8 @@ _CLEAN = ("PATH", "HOME", "LANG", "XDG_RUNTIME_DIR", "DOCKER_HOST", "DOCKER_CONF
           "DOCKER_CONTEXT")
 
 
-def _config(docker: Docker, env: Mapping[str, str], src: Path,
-            strict: bool = False) -> dict[str, Any]:
+def config(docker: Docker, env: Mapping[str, str], src: Path,
+           strict: bool = False) -> dict[str, Any]:
     base = ({name: os.environ[name] for name in _CLEAN if name in os.environ} if strict
             else dict(os.environ))
     text = docker.run("compose", "config", "--format", "json", env={**base, **env},
@@ -138,12 +138,12 @@ def prepare(docker: Docker, pool: PortPool, job_id: str, worker: str, files: str
              "UID": str(os.getuid()), "GID": str(os.getgid())}
     unknown = dict.fromkeys(port_references(project_env), "0")
     try:
-        first = _config(docker, build_env({**fixed, **unknown}), src, strict)
+        first = config(docker, build_env({**fixed, **unknown}), src, strict)
         ports = compose_file.published_ports(first)
         assigned = pool.take(job_id, {port.variable: port.protocol for port in ports})
         port_env = {name: str(port) for name, port in assigned.items()}
         env = build_env({**fixed, **port_env})
-        final = _config(docker, env, src, strict)
+        final = config(docker, env, src, strict)
         machine_env = {name: env[name] for name in machine_names}
         labels = {compose.LABEL_JOB: job_id, compose.LABEL_WORKER: worker}
         checkout = Path(os.path.realpath(src))

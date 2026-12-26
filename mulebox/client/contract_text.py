@@ -29,6 +29,8 @@ def _setting_text(project: dict[str, Any], name: str) -> str:
     own = settings["setup"] != project["setup"]  # the project's own is said once, above the jobs
     setup = f", setup: {settings['setup'] or 'none'}" if own else ""
     containers = "" if settings["compose"] or not project["compose"] else ", no containers"
+    if settings.get("download") != project.get("download"):
+        setup += f", download: {settings['download'] or 'none'}"
     ports = "".join(f", port ${variable}" for variable in settings["ports"])
     tests = "" if settings["tests"] == "auto" else f", tests: {settings['tests']}"
     asked = settings["size"] or {}
@@ -47,11 +49,17 @@ def _project_text(project: dict[str, Any] | None) -> list[str]:
         return ["No .mulebox.yml here: this project is not set up for mulebox yet.",
                 "Setup steps: section 2 of https://github.com/typerhack/mulebox/blob/main/docs/agents.md."]
     lines = [f"Project: {project['name']} (check-in every {project['timeout_min']} min)"]
+    if project.get("download"):
+        lines.append(f"Download, while a job waits in line: {project['download']}")
     if project["install"]:
         lines.append(f"Install, only when what it depends on changed: {project['install']}")
     if project["setup"]:
         lines.append(f"Setup before a job, skipped while nothing it depends on changed: "
                      f"{project['setup']}")
+    if not project.get("download"):
+        lines.append("No `download:` step. If a job downloads packages, browsers or data in its own "
+                     "command, name that command there, so it is done while the job waits in line: "
+                     "`mulebox guide downloads`")
     lines += ["", "Jobs:"]
     for name, command in project["jobs"].items():
         run = "mulebox check" if name == FULL_GATE else f"mulebox check {name}"

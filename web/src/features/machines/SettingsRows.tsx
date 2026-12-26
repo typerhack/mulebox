@@ -3,7 +3,7 @@
 // edit reads "unsaved" until Save and a saved change "pending" until the node took it. Beside
 // them, what the node itself reports, locked.
 
-import { Clock, FlaskConical, Zap, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
+import { Clock, Download, FlaskConical, Zap, Lock, PenLine, RotateCcw, SquareStack } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { ago, plural } from "../../lib/format";
@@ -127,6 +127,9 @@ export function SettingsRows({ machine, view, draft, locked, busy, onEdit, onDro
           <Boosts view={view} draft={draft} slots={mine} off={locked || busy} busy={busy}
             onEdit={onEdit} drop={drop("boosts")} />
         )}
+        {typeof view.current?.downloads === "number" && (  /* a node older than 1.199 has none */
+          <Downloads view={view} draft={draft} off={locked || busy} busy={busy} onEdit={onEdit} drop={drop("downloads")} />
+        )}
         {typeof view.current?.slices === "boolean" && (  /* a node older than 1.141 has none */
           <Slices view={view} draft={draft} off={locked || busy} busy={busy} onEdit={onEdit} drop={drop} />
         )}
@@ -181,6 +184,28 @@ function Boosts({ view, draft, slots, off, busy, onEdit, drop }: {
       </Row>
       <RunsWith now={boosts.now} yours={boosts.yours} mark={boosts.mark} online={view.online}
         same={boosts.now === 1} drop={drop} busy={busy} />
+    </Panel>
+  );
+}
+
+// How many waiting jobs download at once (docs/design.md, Downloads while a job waits in line).
+// One that is done and waits for a slot does not count, so the next starts at once.
+function Downloads({ view, draft, off, busy, onEdit, drop }: {
+  view: NodeSettings; draft: Draft; off: boolean; busy: boolean; onEdit: (change: Draft) => void; drop?: () => void;
+}) {
+  const downloads = rowOf(view, draft, "downloads");
+  return (
+    <Panel subgrid title="Downloads at once" label="Downloads at once" icon={<Download aria-hidden className="size-icon" />} bodyClassName={ROWS}>
+      {meaning("Waiting jobs that download before they get a slot")}
+      <Row label="Suggested" note="more share the same connection">
+        <span className="num font-medium">2</span>
+      </Row>
+      <Row label="Yours" note="a job that is done waits for its slot, and the next one downloads">
+        <Stepper value={downloads.yours ?? 2} min={1} max={view.choices?.downloads?.max ?? 64} label="Downloads at once" unit="download" disabled={off}
+          onChange={(next) => onEdit({ downloads: next })} />
+      </Row>
+      <RunsWith now={downloads.now} yours={downloads.yours} mark={downloads.mark} online={view.online}
+        same={downloads.now === 2} drop={drop} busy={busy} />
     </Panel>
   );
 }

@@ -110,6 +110,10 @@ def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -
     if reason is None and job.get("reuses"):
         return (f"a rerun: it waits for {job['pinned_worker']}, which keeps the containers of "
                 f"{job['reuses']}")
+    if reason is None:
+        from mulebox.coordinator import ahead  # ahead -> line
+
+        reason = ahead.reason(conn, job)
     if reason is None and job["pinned_worker"]:
         return f"sent with --on {job['pinned_worker']}: it waits for that node alone"
     return reason

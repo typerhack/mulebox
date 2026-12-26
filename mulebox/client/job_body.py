@@ -77,6 +77,7 @@ def submit_body(project: ProjectConfig, job: str, argv: list[str], snap: Snapsho
         "client_icon": me["icon"],
         "setup": project.setup,
         "install": project.install,
+        **({"download": project.download} if project.download else {}),  # while it waits in line
         "toolchain": dict(project.toolchain),
         "env": job_env(project),
         "env_order": list(project.env),  # JSON objects are sorted on the wire

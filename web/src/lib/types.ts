@@ -46,6 +46,15 @@ export interface Download {
   stalled?: boolean | null;
 }
 
+// A waiting job's download before its slot (coordinator/ahead.py).
+export interface Ahead {
+  state: "downloading" | "waiting" | "ready" | "failed" | string;
+  text: string;
+  worker?: string | null;
+  since?: number | null;
+  download?: Download | null;
+}
+
 // When a waiting row starts (dashboard/estimates.py, M16.13): times, never seconds from now, so
 // the page counts down. No `start_at`: not known, `unknown_ahead` naming who ahead has no usual
 // length, or `none` saying why (paused). `limit_min` and `sent_at` come with `likely_cancelled`.
@@ -228,6 +237,7 @@ export interface Job {
   order?: Order | null;
   place?: "quick" | "light" | null;  // running in its node's quick or light place, beside the slots (M16.11, M16.18)
   light?: { light: boolean; code: string; text: string; after?: string[] } | null;  // a light job: when it starts, or why it left the place (M16.18)
+  ahead?: Ahead | null;           // its download while it waits (M16.22)
   moved?: "front" | "before" | "after" | null;
 }
 

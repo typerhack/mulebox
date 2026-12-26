@@ -147,7 +147,7 @@ def test_a_lan_device_may_not_do_the_owners_or_a_workers_part(store, type_, body
 
 
 DENIED = {  # the owner's, a worker's, or not a request
-    MessageType.DRAIN, MessageType.UPGRADE, MessageType.CLAIM, MessageType.JOB_UPDATE,
+    MessageType.DRAIN, MessageType.UPGRADE, MessageType.CLAIM, MessageType.AHEAD, MessageType.JOB_UPDATE,
     MessageType.LOG_CHUNK, MessageType.STEPS, MessageType.RESULT, MessageType.RESERVE,
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.ORDER_DONE, MessageType.UPLOAD_DONE, MessageType.ERROR, MessageType.CLAIM_NONE,

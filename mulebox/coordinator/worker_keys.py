@@ -30,7 +30,7 @@ from mulebox.coordinator import authorized_keys as keys
 
 MARKER = "mulebox-worker:"
 WORKER_MESSAGES = frozenset({
-    MessageType.CLAIM, MessageType.JOB_UPDATE, MessageType.LOG_CHUNK, MessageType.STEPS,
+    MessageType.CLAIM, MessageType.AHEAD, MessageType.JOB_UPDATE, MessageType.LOG_CHUNK, MessageType.STEPS,
     MessageType.RESULT, MessageType.HEARTBEAT, MessageType.QUEUE, MessageType.RESERVE,
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.UPGRADE, MessageType.ORDER_DONE,

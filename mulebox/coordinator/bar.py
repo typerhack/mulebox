@@ -4,7 +4,7 @@ bar): `queue` with `bar: true`, and each line of the `queue_watch` stream (queue
 The reply's `jobs` are every unfinished job and the last finished ones of the asking dev machine.
 Each says `mine`, whether that dev machine sent it, and a running one `usual_s`, `count`, its tests
 done of how many where they are counted (progress.py), and `may_cancel`, whether the asking machine
-may cancel it (steer_rules.py). For a dev
+may cancel it (steer_rules.py). A waiting one says `ahead`, how its download goes (ahead.py). For a dev
 machine's key `mine` comes from the key (job_marks.py): the job's sender is the caller's key, or
 another key with the caller's name on its line (the same dev machine at home and away, whose two keys
 differ). Over the owner's own login no key says which machine asks, so the request's `client` is
@@ -26,7 +26,7 @@ from typing import Any
 
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import JobState
-from mulebox.coordinator import (gateway_admin, job_marks, line, logo, password_ask, pause_notes,
+from mulebox.coordinator import (ahead, gateway_admin, job_marks, line, logo, password_ask, pause_notes,
                                  progress, project_pause, queue, setting_asks, shown, start_estimate,
                                  steer_rules, usual, workers)
 from mulebox.coordinator import store as st
@@ -114,10 +114,12 @@ def body(conn: sqlite3.Connection, now: float, *, caller: Principal, client: str
     active = [job for job, _ in listed if job["state"] in st.ACTIVE_STATES]
     lengths = usual.lengths(conn, active)
     senders = _senders(conn, [job["job_id"] for job, _ in listed])
+    fetching = ahead.brief(conn, [job for job, _ in listed])
     rows = [{**job_dict(job, place), **start_estimate.field_of(guesses, job),
              **({"usual_s": lengths[job["job_id"]], "count": progress.counted(conn, job),
                  "may_cancel": steer_rules.may_cancel(conn, caller, job)}
                 if job["job_id"] in lengths else {}),
+             **({"ahead": fetching[job["job_id"]]} if job["job_id"] in fetching else {}),
              "mine": is_mine(caller, client, job, senders[job["job_id"]])} for job, place in listed]
     rows += [{**job_dict(job), "mine": True} for job in _my_finished(conn, caller, client)]
     paused = project_pause.paused(conn, now)
@@ -141,7 +143,11 @@ def changes(conn: sqlite3.Connection, now: float) -> tuple:
                          "LIMIT 1", (JobState.FINISHED.value,)).fetchone()
     nodes = conn.execute("SELECT worker, slots, draining, last_seen FROM workers "
                          "ORDER BY worker").fetchall()
-    return (tuple(tuple(row) for row in jobs), ended and ended["job_id"],
+    waiting = st.select_jobs(conn, "state = 'queued'", (), "seq") if any(
+        row["state"] == "queued" for row in jobs) else []
+    fetching = tuple(sorted((job_id, one["state"], (one["percent"] or 0) // 10)
+                            for job_id, one in ahead.brief(conn, waiting).items()))
+    return (tuple(tuple(row) for row in jobs), fetching, ended and ended["job_id"],
             tuple((n["worker"], n["slots"], n["draining"], workers.is_online(dict(n), now))
                   for n in nodes),
             tuple(sorted(project_pause.paused(conn, now))),

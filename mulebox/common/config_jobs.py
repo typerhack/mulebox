@@ -6,6 +6,7 @@
         run: pnpm lint
         setup: false       # or another command; default: the top-level `setup`
         install: false     # the same for the top-level `install`
+        download: false    # the same for the top-level `download`
         compose: false     # no containers for this job; default: the top-level `compose`
       e2e:
         run: pnpm e2e
@@ -45,6 +46,7 @@ _IN_A_CONTAINER = re.compile(r"\bdocker(?:-compose\b|\s+(?:compose|exec|run)\b)"
 class JobOptions:
     setup: str | None = None  # None: the top-level setup; NO_SETUP: none
     install: str | None = None  # the same
+    download: str | None = None  # the same
     compose: bool = True
     ports: tuple[str, ...] = ()
     stuck_after_min: int | None = None  # None: the top-level one
@@ -153,6 +155,7 @@ def read_jobs(reader: Reader) -> tuple[dict[str, str], dict[str, JobOptions]]:
         if groups and narrows:
             entry.fail("narrows", "cannot be set beside shards")
         options[name] = JobOptions(setup=_line(entry, "setup"), install=_line(entry, "install"),
+                                   download=_line(entry, "download"),
                                    compose=entry.boolean("compose", True), ports=_ports(entry),
                                    stuck_after_min=stuck_after(entry), tests=tests_mode(entry),
                                    size=size_of(entry), keep=keep_files.from_config(entry),
@@ -166,7 +169,7 @@ def read_jobs(reader: Reader) -> tuple[dict[str, str], dict[str, JobOptions]]:
 
 
 # `mulebox run --bare`: the command alone, with no containers, install or setup (issue #5).
-BARE = JobOptions(setup=NO_SETUP, install=NO_SETUP, compose=False)
+BARE = JobOptions(setup=NO_SETUP, install=NO_SETUP, download=NO_SETUP, compose=False)
 
 
 def for_job(project: Any, name: str | None,
@@ -178,6 +181,7 @@ def for_job(project: Any, name: str | None,
     options = options or project.job_options.get(name, JobOptions())
     setup = project.setup if options.setup is None else options.setup or None
     install = project.install if options.install is None else options.install or None
+    download = project.download if options.download is None else options.download or None
     files = project.compose if options.compose else ()
     if options.install is None and not files and install and _IN_A_CONTAINER.search(install):
         install = None
@@ -195,6 +199,7 @@ def for_job(project: Any, name: str | None,
     tests = project.tests if options.tests is None else options.tests
     size = project.size if options.size is None else options.size
     keep = project.keep if options.keep is None else options.keep
-    return dataclasses.replace(project, setup=setup, install=install, compose=files, env=env,
+    return dataclasses.replace(project, setup=setup, install=install, download=download,
+                               compose=files, env=env,
                                host_ports=options.ports, stuck_after_min=stuck, tests=tests,
                                size=size, keep=keep), dropped

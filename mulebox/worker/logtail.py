@@ -29,6 +29,7 @@ from mulebox.common.download_watch import DownloadWatch
 from mulebox.common.progress_lines import ProgressLines
 from mulebox.common.redact import StreamRedactor
 from mulebox.common.protocol import Message, MessageType
+from mulebox.worker.fetch_note import FetchNote
 from mulebox.worker.pullnoise import PullNoise
 from mulebox.worker.steps import StepTracker
 
@@ -68,6 +69,7 @@ class LogTailer:
         self.steps = steps or StepTracker()
         self._noise = PullNoise()
         self.download = DownloadWatch() if watch_downloads else None
+        self._fetched = FetchNote()
         self.progress = ProgressLines()  # how far its tests are (common/progress_lines.py)
         self._clock = clock
         self._partial = ""  # redacted text of a line not finished yet
@@ -129,14 +131,16 @@ class LogTailer:
         fresh = self._noise.take_new_bytes()
         self.steps.add_bytes(fresh)
         at = self._clock()
+        said = ""
         if self.download is not None:
             self.download.step(self.steps.stage)
             self.download.line(line, at)
+            said = self._fetched.after(self.download)
             if fresh:
                 self.download.image_bytes(self._noise.total, self._noise.size, at)
             if not self._noise.downloading:
                 self.download.image_done()
-        return "".join(self.steps.line(piece, at, hidden) for piece in pieces)
+        return "".join(self.steps.line(piece, at, hidden) for piece in pieces) + said
 
     def _queue_text(self, text: str) -> None:
         if not text or self.dropped:

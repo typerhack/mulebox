@@ -62,6 +62,7 @@ SAMPLE_VALUES = {
     "current": {"slots": 2, "priority": "normal"}, "pending": None, "suggested": None,
     "tree": "0" * 64, "passed": False, "why": "no full pass of exactly these files",
     "mode": "smart", "from": "default", "node": ["docker.io"],
+    "stop": [],
     "features": ["github-queue"], "systems": {},
 }
 
@@ -105,7 +106,7 @@ def test_enum_values_match_contract():
         "queue_rules", "queue_rules_ok",
         "submit", "submit_ok", "upload_done", "status", "status_ok", "upload_plan_ok", "cancel",
         "heartbeat",
-        "claim", "claim_ok", "claim_none", "job_update", "log_chunk", "result", "steps", "error",
+        "claim", "claim_ok", "claim_none", "ahead", "ahead_ok", "job_update", "log_chunk", "result", "steps", "error",
         "queue", "queue_ok", "projects", "projects_ok", "machines", "machines_ok", "logs", "watch",
         "queue_watch", "reach", "reach_ok", "reserve", "acquire", "release", "runner_jobs", "drain", "drain_ok",
         "machine", "machine_ok", "taken", "take", "take_ok",

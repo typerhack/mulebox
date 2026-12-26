@@ -9,6 +9,17 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.200.0 - 2026-12-26 - minor
+- A job downloads while it waits in line and takes a slot when it is ready, so slots are for work (M16.22): two at a
+  time, or as many as the node's new `downloads` setting says (Settings, `mulebox machine config --downloads`). A job
+  with nothing to download passes those that still do. The line, `status` and `queue` say it, with how far it is
+- Images of compose files and their builds are fetched so by themselves; a project names any other download in one
+  line, `download:`. The bar icon says it too. The contract tells agents to add it, and a job that downloads 2 minutes in its slot says so
+- What apt downloads, how much of how much, is on a job's card and in `status`, also from a build in its log.
+  Before, a job that installed packages for 50 minutes showed no download
+- After apt downloads of 2 minutes a job's log says what they took and names `mulebox guide downloads`, a new topic:
+  how a project keeps them for the next run
+
 ## 1.199.0 - 2026-12-26 - minor
 - The bar icon's menu says "Idle" when nothing runs or waits, and has a History with the last five results, passed and
   failed, on Mac and Linux (M31.10)

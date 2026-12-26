@@ -81,6 +81,15 @@ def _capability_env(machine: Machine, needs: Sequence[str]) -> dict[str, str]:
     return {"PLAYWRIGHT_BROWSERS_PATH": str(browsers), **PLAYWRIGHT_SETTINGS}
 
 
+def tool_env(machine: Machine, claim: dict[str, Any], cached: caches.JobCaches,
+             scratch: Path | None) -> dict[str, str]:
+    """What the job's capabilities, caches and toolchains set, for it and its download ahead."""
+    chain = claim.get("toolchain") or {}
+    return {**_capability_env(machine, claim.get("needs") or ()), **cached.env,
+            **xcode.env_for(chain), **xcode.derived_data_env(scratch),
+            **toolchain_go.env_for(chain), **toolchain_uv.env_for(machine.paths, chain)}
+
+
 def _pnpm_settled(claim: dict[str, Any]) -> dict[str, str]:
     """pnpm can check a project's packages before each `pnpm run` and start a long, silent install.
     Once this job's `install` or `setup` has settled them there is nothing left to check."""
@@ -91,7 +100,7 @@ def _pnpm_settled(claim: dict[str, Any]) -> dict[str, str]:
     return dict.fromkeys(PNPM_NO_CHECK, "false")
 
 
-def _check_names(values: Mapping[str, str], for_compose: bool) -> None:
+def check_names(values: Mapping[str, str], for_compose: bool) -> None:
     for name in values:
         problem = env_rules.problem(name, for_compose)
         if problem:
@@ -142,15 +151,12 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     names = values.pop(config_jobs.HOST_PORTS_KEY, None)
     image = values.pop(isolation.IMAGE_KEY, None)
     values.pop(fresh_paths.KEY, None)  # used before the job's files went in (agent_skip.py)
-    _check_names(values, files is not None)
+    check_names(values, files is not None)
     needs = claim.get("needs") or ()
     cached = caches.for_job(machine.paths, claim["project"], needs)
     own = _host_ports(machine, job_id, names)
     settled = _pnpm_settled(claim)
-    base = {**_capability_env(machine, needs), **cached.env, **own, **settled,
-            **xcode.env_for(claim.get("toolchain") or {}), **xcode.derived_data_env(scratch),
-            **toolchain_go.env_for(claim.get("toolchain") or {}),
-            **toolchain_uv.env_for(machine.paths, claim.get("toolchain") or {})}
+    base = {**tool_env(machine, claim, cached, scratch), **own, **settled}
 
     def environment(extra: dict[str, str]) -> dict[str, str]:
         return jobspec.build_env(job_id, bins, base_path(machine), project_env=values,
@@ -185,7 +191,8 @@ def build(machine: Machine, job_id: str, claim: dict[str, Any], src: Path, log_p
     inner = isolated.inner_lines(access) if isolate else (*_simulator(job_id, claim), *first)
     spec = RunSpec(name=unit_name(job_id),
                    argv=jobspec.build_argv(claim.get("setup"), claim["argv"], inner,
-                                           marker, claim.get("install")),
+                                           marker, claim.get("install"),
+                                           None if claim.get("downloaded") else claim.get("download")),
                    cwd=src, env=environment(extra), log_path=log_path,
                    timeout_s=_runtime_limit(claim), slot=slot)
     if isolate:

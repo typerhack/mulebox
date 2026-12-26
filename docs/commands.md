@@ -77,7 +77,7 @@ command prints. The ones you and your agents use:
 | --- | --- |
 | `mulebox setup <node>` | install or upgrade mulebox on a node from the dev machine; `--when-idle` waits for running jobs, `--queued` waits its turn in line (`--behind` behind the jobs waiting), `--now` stops them, `--worker-of <coordinator>` adds a worker, `--dev` in dev mode |
 | `mulebox machine list`, `drain` (or `pause`), `resume`, `remove`, `check` | every node, online or not, resting with the fix, and one that does not reach the internet; stop one taking jobs, bring it back, forget it; run its health checks and internet check now |
-| `mulebox machine config <node>` | a node's slots, dev mode, boosts at once, room kept for its owner and disk settings, applied from its next job |
+| `mulebox machine config <node>` | a node's slots, dev mode, boosts at once, downloads at once (`--downloads`), room kept for its owner and disk settings, applied from its next job |
 | `mulebox machine slices on`, `off`, `status` | [job slices](install.md#job-slices-linux-opt-in) on a Linux node, once `setup --slices` installed them |
 | `mulebox toolchain install`, `list` | on a node: put a toolchain there ahead of the first job that pins it, and see which it has |
 | `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |

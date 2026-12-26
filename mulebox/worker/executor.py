@@ -44,6 +44,7 @@ class RunSpec:
     env: dict[str, str]  # added to (systemd: set in) the job environment
     log_path: Path
     timeout_s: float | None = None  # None: the coordinator decides when the job ends
+    cores: float | None = None  # a cap on its CPU (systemd only), for a download ahead
     slot: str | None = None  # the job's slot under mulebox.slice (slice_exec.py), or None
 
 

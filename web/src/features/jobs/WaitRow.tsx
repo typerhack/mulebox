@@ -19,6 +19,7 @@ import { cx } from "../../ui/cx";
 import { Status } from "../../ui/Status";
 import { WhereLine } from "../placement/WhereLine";
 import { Branch, Elapsed, JobName, Marks, QuestionMark, Source } from "./JobBits";
+import { AheadLine } from "./AheadLine";
 import { DragHandle, useDrag } from "./DragOrder";
 import { HoldRow } from "./HoldBits";
 import { JobMenu, MoveButtons } from "./JobMenu";
@@ -117,6 +118,7 @@ export function WaitRow({ job, total, machineCount }: { job: Job; total: number;
         <WhereLine job={job} className="basis-full" />
         <SendLine job={job} />
         <StartReasons job={job} />
+        <AheadLine job={job} />
         <LightLine job={job} />
         {!job.light?.light && <Place job={job} />}
         <QuestionMark job={job} />

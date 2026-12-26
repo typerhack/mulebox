@@ -24,6 +24,7 @@
 //   looks: a running job in each verdict of "A job that looks stuck" (dev/looks.ts).
 //   ends: jobs end every 4 s, passed, failed, cancelled and two at once, each replaced by a new
 //          one (M33.15, dev/ends.ts).
+//   ahead: waiting jobs that download before they get a slot (M16.22, dev/ahead.ts).
 //   quiet: the five cases of a quiet job that is working (M33.13, dev/quiet.ts).
 //   relay: transfers through the relay in every state of the M27.21 mockups, the route on a
 //          job's page, a finished job's fetch (dev/relay.ts).
@@ -56,6 +57,7 @@ import { job, type MockJob } from "./fixtures.ts";
 import { holdsScene } from "./holds.ts";
 import { kindsScene } from "./kinds.ts";
 import { skippedScene } from "./skipped.ts";
+import { aheadScene } from "./ahead.ts";
 import { lightScene } from "./light.ts";
 import { looksScene } from "./looks.ts";
 import { orderScene } from "./order.ts";
@@ -171,7 +173,7 @@ export const SETTINGS_SCENE: Record<string, More> = {
 
 export function makeScene(name: string | undefined) {
   const made = name === "split" || name === "settings" ? split() : name === "wide" ? wide() : name === "where" ? whereScene()
-    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "light" ? lightScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
+    : name === "downloads" ? downloads() : name === "order" ? orderScene() : name === "quick" ? quickScene() : name === "light" ? lightScene() : name === "ahead" ? aheadScene() : name === "looks" ? looksScene() : name === "starts" ? startsScene()
     : name === "quiet" ? quietScene() : name === "relay" ? relayScene() : name === "ends" ? endsScene() : name === "kinds" ? kindsScene() : name === "skipped" ? skippedScene()
     : name === "tests" ? testsScene() : name === "resting" ? restingScene() : name === "holds" ? holdsScene()
     : name === "pauses" ? pausesScene() : name === "pause" ? pauseScene()

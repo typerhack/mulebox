@@ -20,6 +20,11 @@ output or the tool's own source:
   without a terminal `|■■■■■■■■      |  10% of 164.7 MiB` every tenth, and
   `Chromium 131.0 (playwright build v1148) downloaded to /path` at the end.
 
+- apt, as it prints without a terminal, in a container or a `docker build` (whose plain output leads
+  each line with `#12 34.5 `): `Need to get 76.8 MB of archives.` (`Download size:` in apt 3), then
+  `Get:65 http://... [577 kB]` as each file starts, so a file is counted when the next one begins,
+  and `Fetched 76.8 MB in 51min 19s (24.9 kB/s)` at the end. `apt-get update` has no total.
+
 Image layers are counted by worker/pullnoise.py, which feeds its totals in directly. Not
 understood: git's `Receiving objects`, curl and wget meters (they redraw a line, which a log
 without a terminal does not show), and Gradle or Maven, which print no sizes.
@@ -53,7 +58,14 @@ _FILE_END = re.compile(r"^\s*(?:Downloaded (\S+)\s*$|Installing collected packag
 _BROWSER = re.compile(r"^Downloading (.+?) from https://\S+\s*$")
 _BROWSER_STEP = re.compile(rf"^\|[■\s]*\|\s*(\d{{1,3}})% of ({NUM}) MiB\s*$")
 _BROWSER_END = re.compile(r"^(.+?) downloaded to /\S*\s*$")
-_FIRST = frozenset("RCDAF#ESI|")  # the first character of every shape but the browser's end
+APT = "apt packages"
+_BUILD_STEP = re.compile(r"^#\d{1,6} \d{1,9}\.\d{1,6} ")
+_APT_SIZE = r"([\d,]{1,12}(?:\.\d{1,6})?)\s*([kMGT]?B)"
+_APT_NEED = re.compile(rf"^(?:Need to get|Download size:) {_APT_SIZE}(?:\s*/\s*{_APT_SIZE})?(?: of archives\.)?\s*$")
+_APT_GET = re.compile(rf"^Get:\d{{1,9}} \S+ .*\[{_APT_SIZE}\]\s*$")
+_APT_END = re.compile(rf"^Fetched {_APT_SIZE} in (?:(\d{{1,4}})d )?(?:(\d{{1,4}})h )?(?:(\d{{1,4}})min )?"
+                      r"(\d{1,5})s ")
+_FIRST = frozenset("RCDAF#ESI|GN")  # the first character of every shape but the browser's end
 
 
 @dataclass(frozen=True)
@@ -63,6 +75,8 @@ class Seen:
     name: str | None = None
     done: int | None = None
     total: int | None = None
+    seconds: int | None = None  # how long it took, where the end line says
+    next: int | None = None  # the size of the file that starts now, where only that is printed
 
 
 def size_bytes(number: str, unit: str) -> int:
@@ -96,7 +110,7 @@ def cache_name(key: str) -> str:
 
 def parse(line: str) -> Seen | None:
     """Never raises: a line that only looks like one of the shapes is nothing."""
-    text = line.strip()
+    text = _BUILD_STEP.sub("", line.strip(), count=1).strip()
     if not text or len(text) > MAX_LINE:
         return None
     try:
@@ -111,7 +125,7 @@ def _parse(text: str) -> Seen | None:
         return Seen(END, BROWSER, found[1][:MAX_NAME]) if found else None
     if text[0] not in _FIRST:
         return None
-    return _cache(text) or _tool(text) or _package(text) or _browser(text)
+    return _cache(text) or _tool(text) or _apt(text) or _package(text) or _browser(text)
 
 
 def _cache(text: str) -> Seen | None:
@@ -143,6 +157,21 @@ def _package(text: str) -> Seen | None:
         return Seen(START, PACKAGE, short(found[1]), None, size_bytes(found[2], found[3]))
     if found := _FILE_END.match(text):
         return Seen(END, PACKAGE, short(found[1]) if found[1] else None)
+    return None
+
+
+def _apt(text: str) -> Seen | None:
+    def size(found: re.Match[str]) -> int:
+        return size_bytes(found[1].replace(",", ""), found[2])
+
+    if found := _APT_GET.match(text):
+        return Seen(PROGRESS, PACKAGE, APT, next=size(found))
+    if found := _APT_NEED.match(text):  # of `0 B/76.8 MB` only the first is still to come
+        return Seen(START, PACKAGE, APT, 0, size(found)) if size(found) else None
+    if found := _APT_END.match(text):
+        days, hours, minutes, seconds = (int(part or 0) for part in found.groups()[2:])
+        return Seen(END, PACKAGE, APT, size(found),
+                    seconds=((days * 24 + hours) * 60 + minutes) * 60 + seconds)
     return None
 
 

@@ -19,7 +19,7 @@ is measured, its network traffic. `reading` gives one dict, or None when nothing
   slow line is never called stalled. Playwright prints only every tenth, so its figures alone
   call a stall only past twice the longest gap seen between its lines, and nothing before the
   first gap. Null when nothing is known, as for pip, which names a file and its size and nothing
-  after.
+  after, and for apt, which prints nothing while a file comes, however long that takes.
 
 A download belongs to its step: a new step forgets it. One that reached its total, or whose
 named end line came (an end names its download where the tool prints one), has ended, and image
@@ -55,6 +55,7 @@ class _Item:
         self.seen_at = self.started_at = at
         self.moved_at: float | None = None
         self.coarse = what in COARSE
+        self.coming: int | None = None  # the size of the file on its way, counted once the next starts
         self.longest_gap: float | None = None  # between printed advances
         self.points: deque[tuple[float, int]] = deque(maxlen=MAX_POINTS)
 
@@ -72,6 +73,12 @@ class _Item:
         self.points.append((at, self.done))
         while len(self.points) > 2 and self.points[1][0] <= at - RATE_WINDOW_S:  # one stays before
             self.points.popleft()
+
+    def file_starts(self, size: int, at: float) -> None:
+        done = (self.done or 0) + (self.coming or 0)
+        # The files' printed sizes are rounded, so they may add up to the total before the end.
+        self.progress(done if self.total is None else min(done, self.total - 1), None, at)
+        self.coming = size
 
     @property
     def finished(self) -> bool:
@@ -99,6 +106,7 @@ class DownloadWatch:
         self.live = live
         self._item: _Item | None = None
         self._step: str | None = None
+        self.ended: tuple[str | None, int | None, float] | None = None  # the last: name, bytes, seconds
         self._traffic_since: float | None = None  # first reading of the job's own traffic
         self._traffic_moved_at: float | None = None
 
@@ -116,6 +124,8 @@ class DownloadWatch:
         same = item is not None and item.what == seen.what
         if seen.kind == dl.END:
             if same and item.named(seen.name):
+                self.ended = (item.name, seen.done or item.total,
+                              at - item.started_at if seen.seconds is None else float(seen.seconds))
                 self._item = None
             return
         if seen.kind == dl.START or item is None or not same or \
@@ -123,8 +133,12 @@ class DownloadWatch:
             item = self._item = _Item(seen.what, seen.name, at)
         elif seen.name and not item.name:
             item.name = seen.name
-        item.progress(seen.done, seen.total, at)
+        if seen.next is not None:
+            item.file_starts(seen.next, at)
+        else:
+            item.progress(seen.done, seen.total, at)
         if item.finished:
+            self.ended = (item.name, item.done, at - item.started_at)
             self._item = None
 
     def image_bytes(self, done: int, total: int | None, at: float) -> None:
@@ -159,6 +173,8 @@ class DownloadWatch:
         figures = self._figures_quiet(item, now)
         if own is not None:
             return (own if figures is None else min(own, figures)), STALL_S
+        if item.coming is not None:
+            return None, STALL_S  # a big file prints nothing until the next one starts
         if item.coarse:
             if item.longest_gap is None:
                 return None, STALL_S  # one printed step says nothing about the next

@@ -28,6 +28,7 @@ from mulebox.worker import activity, advert, background, job_meter, live_config,
 from mulebox.worker import kept as kept_jobs
 from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, upgrade_left, xcode
 from mulebox.worker import desktop_icon, internet
+from mulebox.worker.agent_ahead import DownloadingAhead
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -56,7 +57,7 @@ SHUTDOWN_WAIT_S = 60.0  # for cleanups in progress; systemd allows the stop 90 s
 
 
 class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing,
-            Slotting):
+            Slotting, DownloadingAhead):
     def __init__(self, node: NodeConfig, link: CoordinatorLink, executor: Executor,
                  paths: NodePaths, clock: Callable[[], float] = time.time,
                  supervisor: Any = None, docker: Docker | None = None,
@@ -139,6 +140,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         for job in list(self.finishing):
             self._deliver(job, now)
         self._kept_tick(now)
+        self._ahead_tick(now)  # downloads for jobs in line (agent_ahead.py)
         self.upgrades_left.tick(now)
         if self.supervisor is not None and self._online(now):
             try:
@@ -176,7 +178,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                                self._slices_report())
         msg = request(MessageType.CLAIM,
                       **self._with_place(self._claim_body(fields, self._free_slots(), now)),
-                      restarted=self.fresh,
+                      restarted=self.fresh, ahead=self._ahead_able() or bool(self._ahead_state()["going"]),
                       settings=self._settings(), **self._storage_fields(),
                       **self._kept_fields(now), **self.internet.fields(), **self.icon.fields(now))
         try:
@@ -188,6 +190,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
             self.internet.follow(reply.body)
             self.fresh = False  # the coordinator has released our old jobs
             self._placed(reply.body)
+            self._ahead_heard(reply.body)
         if reply.type is MessageType.CLAIM_OK:
             self._start(reply.body, now)
 
@@ -327,6 +330,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         for job in list(self.active.values()):
             self._end(job, Outcome.INTERRUPTED, None, now)
         deadline = time.monotonic() + SHUTDOWN_WAIT_S
+        for task in self._ahead_shutdown():
+            task.wait(max(0.0, deadline - time.monotonic()))
         for job in list(self.finishing):
             if job.cleanup is not None:
                 job.cleanup.wait(max(0.0, deadline - time.monotonic()))

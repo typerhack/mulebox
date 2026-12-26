@@ -57,7 +57,7 @@ it needs no sign-in, and its controls are not gated.
 - **Download meters** on a job's or a CI run's card: bytes, total and speed, and a warning when no
   bytes arrive for a while.
 - **Pages**: Machines (every node with its state, load, network, slots, version and last contact,
-  and a button per node opening its settings: slots, dev mode, boosts at once, room kept for you and the
+  and a button per node opening its settings: slots, dev mode, boosts at once, downloads at once, room kept for you and the
   least free space; its disk rules are in Settings, Storage), Storage, History (a table of finished jobs with a Kind column: Full gate, Related, Ordinary, CI
   run with what the node answered a smart CI run and the time a skip saved, Upgrade; a period, Today to Last 30 days or two
   dates, with its count; search and filters you can share as a link), Statistics

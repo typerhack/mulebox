@@ -39,6 +39,8 @@ def register(actions: argparse._SubParsersAction) -> None:
     config.add_argument("--priority", help=argparse.SUPPRESS)  # until 1.175: now the order of nodes
     config.add_argument("--boosts", type=int, metavar="N",
                         help="how many boosted jobs may run at once, 1 to the node's slots")
+    config.add_argument("--downloads", type=int, metavar="N",
+                        help="how many waiting jobs may download at once (2 by default)")
     config.add_argument("--slices", choices=("on", "off"),
                         help="each job in a slice of its own, where mulebox-slices is installed "
                              "(`mulebox setup <host> --slices`)")
@@ -94,6 +96,8 @@ def lines(view: dict[str, Any]) -> list[str]:
                                     if current.get("dev") else "off"))
         if "boosts" in current:
             out.append(f"boosts:    {current['boosts']} at once")
+        if "downloads" in current:
+            out.append(f"downloads: {current['downloads']} at once, of jobs that wait in line")
         if "slices" in current:
             out.append("slices:    " + (f"on, jobs weigh {current.get('slice_weight', 50)} "
                                         "against the owner's session" if current["slices"]
@@ -158,7 +162,7 @@ def _config(args: argparse.Namespace) -> int:
     remote = connect()
     body: dict[str, Any] = {key: value for key, value in
                             (("slots", args.slots), ("dev", None if args.dev is None else args.dev == "on"),
-                             ("boosts", args.boosts), ("slices", _flag(args.slices)),
+                             ("boosts", args.boosts), ("downloads", args.downloads), ("slices", _flag(args.slices)),
                              ("slice_weight", args.slice_weight),
                              ("keep_cores", _whole(args.keep_cores)),
                              ("keep_memory", args.keep_memory),

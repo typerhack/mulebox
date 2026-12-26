@@ -162,3 +162,19 @@ def test_an_image_download_ends_at_its_total_or_when_the_layers_end():
     watch.image_bytes(50, None, T0 + 80)
     watch.image_done()  # every layer downloaded, extraction follows
     assert watch.reading(T0 + 200) is None
+
+
+def test_apt_counts_a_file_once_the_next_one_starts_and_never_calls_a_stall():
+    watch = DownloadWatch()
+    watch.step("command")
+    watch.line("Need to get 3000 kB of archives.", 0.0)
+    watch.line("Get:1 http://deb.example/debian main amd64 a amd64 1 [1000 kB]", 1.0)
+    first = watch.reading(5.0, 2.0)
+    assert (first["name"], first["done_bytes"], first["total_bytes"]) == ("apt packages", 0, 3_000_000)
+    watch.line("Get:2 http://deb.example/debian main amd64 b amd64 1 [2000 kB]", 40.0)
+    late = watch.reading(900.0, 2.0)
+    assert late["done_bytes"] == 1_000_000 and late["stalled"] is None  # one big, slow file
+    watch.line("Get:3 http://deb.example/debian main amd64 c amd64 1 [1 kB]", 901.0)
+    assert watch.reading(902.0)["done_bytes"] == 2_999_999  # rounded sizes never end it early
+    watch.line("Fetched 3000 kB in 15min 2s (3 kB/s)", 902.0)
+    assert watch.reading(903.0) is None and watch.ended == ("apt packages", 3_000_000, 902.0)  # by its own word

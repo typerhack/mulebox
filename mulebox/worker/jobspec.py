@@ -5,6 +5,7 @@ The job runs as one bash script:
     set -e
     mulebox_step() ...
     mulebox_step install
+    <download line, if any and it did not pass while the job waited (agent_ahead.py)>
     <install line from .mulebox.yml, if any and not current (install_step.py)>
     mulebox_step setup
     <setup line from .mulebox.yml, if any>
@@ -38,16 +39,21 @@ class JobSpecError(MuleboxError):
 
 
 def build_script(setup: str | None, argv: Sequence[str], first: Sequence[str] = (),
-                 marker: str | None = None, install: str | None = None) -> str:
-    """`marker` turns on the stage marks; without one the script is the plain lines."""
+                 marker: str | None = None, install: str | None = None,
+                 download: str | None = None) -> str:
+    """`download`: the project's `download:` step, when it did not pass while the job waited; its
+    failure ends nothing, as what follows fetches what it still lacks itself. `marker` turns on the stage marks; without one the script is the plain lines."""
     if isinstance(argv, str) or not argv or not all(isinstance(a, str) for a in argv):
         raise JobSpecError("job argv must be a non-empty list of strings")
-    if any("\0" in a for a in argv) or "\0" in f"{setup}{install}":
+    if any("\0" in a for a in argv) or "\0" in f"{setup}{install}{download}":
         raise JobSpecError("job command must not contain NUL characters")
     def mark(stage: str) -> list[str]:
         return [f"{steps.SHELL_NAME} {stage}"] if marker else []
 
     lines = ["set -e", *([steps.shell_function(marker)] if marker else []), *first]
+    if download and download.strip():
+        lines += [*mark(INSTALL), f"bash -e -c {shlex.quote(download)} || "
+                  'echo "mulebox: the download step failed (exit $?); the job goes on without it"']
     if install and install.strip():
         lines += [*mark(INSTALL), *install_step.script_lines(install)]
     if setup and setup.strip():
@@ -58,8 +64,9 @@ def build_script(setup: str | None, argv: Sequence[str], first: Sequence[str] = 
 
 
 def build_argv(setup: str | None, argv: Sequence[str], first: Sequence[str] = (),
-               marker: str | None = None, install: str | None = None) -> tuple[str, ...]:
-    return ("bash", "-c", build_script(setup, argv, first, marker, install))
+               marker: str | None = None, install: str | None = None,
+               download: str | None = None) -> tuple[str, ...]:
+    return ("bash", "-c", build_script(setup, argv, first, marker, install, download))
 
 
 _REF = env_rules.REFERENCE

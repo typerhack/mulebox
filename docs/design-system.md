@@ -120,6 +120,10 @@ machine names were the others, the strip rejected):
   slots"). A light job that waits says in one line led
   by the `feather` when it starts, and one that turned heavy why it holds a slot, what matters in
   bold; a job that is not light says nothing (`Shelf.tsx`, `LightLine.tsx`).
+- A waiting job's download is one line under its name (M16.22, `AheadLine.tsx`): `download` "Downloading images,
+  moves to a slot when ready", then a small flat meter when the total is known and how much, how fast;
+  `package-check` "Downloaded, ready for a slot"; `download` "Waits for its turn to download"; a warning triangle when it
+  failed twice. Its start reads "when ready" until the download is done.
 - The Light jobs category of the Settings window, `feather` (changed by the owner, 2026-12-24:
   mulebox finds the jobs, nobody names them): each node's switch on top, then "Beside the slots", on
   unless a person switched one to always take a slot, each with how long it stayed out of or held

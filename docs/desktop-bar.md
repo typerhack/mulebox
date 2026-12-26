@@ -85,7 +85,7 @@ wait, and what you can do.
   A clock is for what waits, a green check for a pass, a red cross for a failure.
 - A job is named without its project, unless two would read the same. Click it for its page.
 - "3 waiting" opens the list of the waiting jobs in their order, each with when it should start (nothing there: not
-  known). On a Mac point at the row; on GNOME click it. A click on a job opens its page.
+  known). One that downloads while it waits says "downloading, 45%", then "ready". On a Mac point at the row; on GNOME click it. A click on a job opens its page.
 - When nothing runs or waits the menu says "Idle". Open "History" at any time while connected to see
   up to five recent passes and failures from this machine, newest first. Each says how long ago it
   ended. At home, click a result to open its page.

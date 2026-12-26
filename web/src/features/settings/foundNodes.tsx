@@ -33,6 +33,8 @@ export const NODE_FOUND: Found[] = [
     control: (ctx) => <Segmented small label="Dev mode" disabled={ctx.off} choices={DEV_MODES} value={yours(ctx, "dev") ? "on" : "off"} onChange={(next) => ctx.edit({ dev: next === "on" })} /> },
   { key: "boosts", cat: "nodes", name: "Boosts at once", says: () => "Boosted jobs that run side by side.",
     control: (ctx) => step(ctx, "boosts", "Boosts at once", yours(ctx, "boosts") ?? 1, 1, yours(ctx, "slots") ?? ctx.machine.slots, "boost") },
+  { key: "downloads", cat: "nodes", name: "Downloads at once", says: () => "Waiting jobs that download at the same time, before they get a slot.",
+    control: (ctx) => step(ctx, "downloads", "Downloads at once", yours(ctx, "downloads") ?? 2, 1, ctx.view.choices?.downloads?.max ?? 64, "download") },
   { key: "keep_cores", cat: "nodes", name: "Cores kept for you", says: () => "Room for you: whole cores jobs with a size leave free.",
     control: (ctx) => step(ctx, "keep_cores", "Cores kept for you", yours(ctx, "keep_cores") ?? 0, 0, ctx.view.choices?.keep_cores?.max ?? ctx.machine.cores ?? 1024, "core") },
   { key: "keep_memory", cat: "nodes", name: "Memory kept for you", says: () => "Room for you: whole GB of memory jobs with a size leave free.",

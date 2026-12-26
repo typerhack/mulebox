@@ -33,6 +33,7 @@ Every list denies what it does not name. design.md, A key of mulebox's own, has 
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -339,6 +340,15 @@ def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool 
         if snapshot and job["project"] not in (principal.projects or ()):  # taken off since
             raise refused(principal, f"have the files of project {job['project']!r}",
                           "remote.project_not_allowed")
+    elif snapshot and principal.role == WORKER_ROLE and _downloads(store, principal, job_id):
+        return  # it downloads for the job while it waits (ahead.py)
     elif principal.role != WORKER_ROLE or holder(dict(job)) != principal.name:
         raise refused(principal, f"act on job {job_id}, which it does not hold")
 
+
+def _downloads(store: Store, principal: Principal, job_id: str) -> bool:
+    from mulebox.coordinator import ahead  # ahead -> line -> context -> principal
+
+    job = store.get_job(job_id)
+    with store.read() as conn:
+        return job is not None and ahead.fetching(conn, principal.name or "", job, time.time())

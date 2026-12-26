@@ -12,7 +12,7 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (bar_icons, ci_steps, far_nodes, files, health, image_sources, internet,
+from mulebox.coordinator import (ahead, bar_icons, ci_steps, far_nodes, files, health, image_sources, internet,
                                  leases, light_place,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
@@ -46,6 +46,7 @@ def claim(req: Request) -> Message:
         recovery.release_worker(req.store, worker, req.now)
         with req.store.write() as conn:  # the orders it held died with it
             retire_cleanup.restarted(conn, worker, req.now)
+            ahead.restarted(conn, worker)
     settings = node_settings.reported(req.body)
     job = queue.claim(req.store, worker, capabilities, free_slots, req.cluster_slots,
                       now=req.now, toolchains=v.versions_by_name(req.body, "toolchains"),
@@ -56,7 +57,8 @@ def claim(req: Request) -> Message:
                       slots=slots, health=req.body,
                       place=req.body.get("quick_place") is True,
                       light=req.body.get("light_place") is True,
-                      projects=allowed)
+                      projects=allowed,
+                      downloads=allowed is None and req.body.get("ahead") is True)
     with req.store.write() as conn:  # after the claim, which records a new worker
         if allowed is not None and job is not None:
             far_nodes.claimed(conn, job["job_id"])
@@ -71,6 +73,7 @@ def claim(req: Request) -> Message:
                    **project_orders.hand_out(conn, worker, req.now),
                    **({} if allowed is not None else upgrade_release.hand_out(conn, worker, req.now)),
                    **storage.reply_fields(conn, req.now, allowed),
+                   **(ahead.offered(conn, worker, req.now) if allowed is None else {}),
                    **({"quick_place": True} if line_rules.read(conn).place() else {}),  # announced
                    **({"light_place": True} if allowed is None and light_place.on(conn, worker) else {})}
         pulls = image_sources.claim_fields(conn, job["project"]) if job is not None else {}

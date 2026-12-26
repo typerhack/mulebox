@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (asks_api, attendance, bar, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
+from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
@@ -86,6 +86,7 @@ def submit(req: Request) -> Message:
         "branch": v.text(body, "branch", None),
         "setup": v.text(body, "setup", None),
         "install": v.text(body, "install", None),
+        "download": v.text(body, "download", None),
         "toolchain": v.string_map(body, "toolchain"),
         "env": v.string_map(body, "env"),
         "env_order": v.strings(body, "env_order"),
@@ -202,7 +203,7 @@ def status(req: Request) -> Message:
         typical = usual.for_job(conn, job)
         failed = steps.failed_stage(conn, job)
         limits = attendance.read_limits(conn)
-        ahead = running_ahead(conn, job)
+        machines_busy = running_ahead(conn, job)
         kept = rerun.status_fields(conn, job, req.now)
         moved = progress.for_job(conn, job, rows, req.now, typical)
         steered = steer_log.of(conn, job["job_id"])
@@ -212,13 +213,15 @@ def status(req: Request) -> Message:
                  if place is not None else {})
         said_internet = internet.status_field(conn, job, req.now)
         light = light_words.field_of(conn, job)
+        fetching = ahead.for_rows(conn, [job]).get(job["job_id"])
         moving = transfers.status_field(conn, job["job_id"], req.now)
     return req.reply(MessageType.STATUS_OK, {
         **start_estimate.field_of(found, job),
         **status_body(job, place, reason, steps=rows, usual=typical,
-                      **usual.estimate(job, typical), **ahead, **failed, **why),
+                      **usual.estimate(job, typical), **machines_busy, **failed, **why),
         **status_facts(job), **attendance.status_fields(job, rows, req.now, limits, moved, typical), **kept,
         **({"steered": steered} if steered else {}), **said_internet, **moving, **picked, **light,
+        **({"ahead": fetching} if fetching else {}),
         "dashboard": req.dashboard})
 
 
@@ -277,13 +280,15 @@ def queue_list(req: Request) -> Message:
         through = transfers.sent_through(conn, [job["job_id"] for job, _ in listed])
         picked = picks.of(conn, [job["job_id"] for job, _ in listed])
         light = light_words.for_rows(conn, [job for job, _ in listed])
+        fetching = ahead.for_rows(conn, [job for job, _ in listed])
         rows = [{**job_dict(run_limits.attach(conn, job), pos,
                             waiting_for(conn, job, req.now, order)),
                  **running_ahead(conn, job), **attendance.fields(job, req.now, limits),
                  **order.explain(job), **start_estimate.field_of(found, job),
                  **transfers.fields(job["job_id"], moving, through),
                  **picks.field(picked, job["job_id"]),
-                 **({"light": light[job["job_id"]]} if job["job_id"] in light else {})}
+                 **({"light": light[job["job_id"]]} if job["job_id"] in light else {}),
+                 **({"ahead": fetching[job["job_id"]]} if job["job_id"] in fetching else {})}
                 for job, pos in listed]
         github_waiting = gh_waiting.listing(conn, req.now)
     news: dict[str, Any] = {}
@@ -385,6 +390,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.TAKE: taken.take,
     MessageType.TAKEN: taken.taken,
     MessageType.CLAIM: worker_api.claim,
+    MessageType.AHEAD: ahead_api.ahead,
     MessageType.JOB_UPDATE: worker_api.job_update,
     MessageType.LOG_CHUNK: worker_api.log_chunk,
     MessageType.STEPS: worker_api.report_steps,

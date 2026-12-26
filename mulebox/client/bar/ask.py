@@ -90,13 +90,22 @@ def _running(job: dict[str, Any]) -> dict[str, Any]:
             else None}
 
 
+def _ahead(job: dict[str, Any]) -> dict[str, Any] | None:
+    """How a waiting job's download goes (M16.22); None from an older node, or with nothing to say."""
+    found = job.get("ahead")
+    if not isinstance(found, dict) or found.get("state") not in ("downloading", "waiting", "ready", "failed"):
+        return None
+    percent = number(found.get("percent"))
+    return {"state": found["state"], "percent": int(percent) if percent is not None and 0 <= percent <= 100 else None}
+
+
 def _queued(job: dict[str, Any]) -> dict[str, Any]:
     """A waiting job; `start_s`, from the facts' time, null where the node cannot tell."""
     guess = job.get("estimate")
     return {"job_id": argument(job.get("job_id")) or "", "project": clean(job.get("project")),
             "job": clean(job.get("job")), "branch": clean(job.get("branch")) or None, "mine": job.get("mine") is True,
             "node": clean(job.get("worker")) or None, "upgrade": job.get("kind") == UPGRADE and job.get("job") == UPGRADE,
-            "start_s": number(guess.get("start_s")) if isinstance(guess, dict) else None}
+            "start_s": number(guess.get("start_s")) if isinstance(guess, dict) else None, "ahead": _ahead(job)}
 
 
 def _finished(job: dict[str, Any]) -> dict[str, Any]:

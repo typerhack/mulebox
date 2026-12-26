@@ -28,14 +28,14 @@ from mulebox.worker import node_file
 
 LOG = get_logger("worker.live_config")
 CHECK_EVERY_S = 2.0
-LIVE = ("slots", "priority", "dev", "boosts", "slices", "slice_weight", "keep_cores", "keep_memory", "capabilities", "isolation",
+LIVE = ("slots", "priority", "dev", "boosts", "downloads", "slices", "slice_weight", "keep_cores", "keep_memory", "capabilities", "isolation",
         "storage", "job_path")
 
 
 def report(node: NodeConfig, error: str | None = None) -> dict[str, Any]:
     """The `settings` field of a claim or heartbeat."""
     return {"slots": node.slots, "priority": node.priority, "dev": node.dev, "boosts": node.boosts,
-            "slices": node.slices, "slice_weight": node.slice_weight,
+            "downloads": node.downloads, "slices": node.slices, "slice_weight": node.slice_weight,
             "keep_cores": node.keep_cores, "keep_memory": node.keep_memory,
             **node.storage.report(), **({"error": error} if error else {})}
 

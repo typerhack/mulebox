@@ -47,6 +47,23 @@ def test_a_tool_into_the_runners_tool_cache_has_a_name_and_no_bytes():
         assert parse(end) == Seen(dl.END, dl.TOOL)
 
 
+def test_apt_without_a_terminal_in_a_container_and_in_a_build():
+    need = Seen(dl.START, dl.PACKAGE, dl.APT, 0, 76_800_000)
+    assert parse("Need to get 76.8 MB of archives.") == need
+    assert parse("  Download size: 1,234 kB / 5,678 kB").total == 1_234_000  # apt 3
+    assert parse("Need to get 0 B/76.8 MB of archives.") is None  # all of it is here already
+    line = ("Get:65 http://deb.debian.org/debian bookworm/main amd64 xfonts-encodings all "
+            "1:1.0.4-2.2 [577 kB]")
+    assert parse(line) == Seen(dl.PROGRESS, dl.PACKAGE, dl.APT, next=577_000)
+    assert parse("#12 34.56 " + line) == parse(line)
+    assert parse("Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages "
+                 "[6924 B]").next == 6924
+    for took, seconds in (("51min 19s", 3079), ("1h 2min 3s", 3723), ("4s", 4)):
+        assert parse(f"Fetched 76.8 MB in {took} (24.9 kB/s)") == Seen(
+            dl.END, dl.PACKAGE, dl.APT, 76_800_000, seconds=seconds)
+    assert parse("Fetched 1 B in " + "1111111 " * 200) is None  # and at once
+
+
 def test_package_managers():
     assert parse("Downloading next@16.4.3: 48.31 kB/43.60 MB") == Seen(
         dl.PROGRESS, dl.PACKAGE, "next@16.4.3", 48310, 43_600_000)

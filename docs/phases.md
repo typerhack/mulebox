@@ -251,6 +251,16 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       Checked 2026-12-24: still none; one project's CI check now counts as light, so its next run
       should go there. All its measured runs were ones where smart CI skipped the tests: a run in full
       would start light and have to be moved to a slot.
+- [~] M16.22 Downloads while a job waits in line (the owner, 2026-12-26: two jobs downloading over a slow line held
+      both slots for 50 minutes, nine waiting). Design: design.md, Downloads while a job waits in line. Two at a time by
+      default, a setting; a ready job, or one with nothing to download, passes those still downloading. Images by
+      themselves, and a project's own `download:` step; the contract tells agents to name it. A first design (a quiet
+      job gives up its slot) was built and rejected by the owner the same day, never merged. Kept from it: apt's
+      downloads on the card and `mulebox guide downloads`. Done when: on the real node with both slots busy and four
+      jobs in line, two download at a time, a job with nothing to download starts past them, and a ready job starts
+      without downloading again in its slot.
+      Built 2026-12-26 (1.200.0), with tests; Astra's review fixed; seen in the browser against the dev server. Open:
+      the done-when.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 

@@ -21,7 +21,7 @@ description: Run a project's builds, type checks, lint and tests on a node throu
 ## This page
 
 - With it loaded, `mulebox contract --project` is enough for step 1: it leaves out the rules below.
-- This skill was written for contract schema 62. If the contract says the skill is out of date, or
+- This skill was written for contract schema 63. If the contract says the skill is out of date, or
   gives a higher schema: run `mulebox skill update`, read the SKILL.md it names again, and tell the
   user.
 - This mulebox does not know `--project` or `guide`: it is older than this skill. Use `mulebox
@@ -107,6 +107,7 @@ Ask first, naming what would change. Silence, or a yes to something else, is no 
 - `ci`: GitHub runs, smart CI, a run cancelled for its time limit.
 - `setup`: writing or changing `.mulebox.yml`.
 - `containers`: compose files, package caches, Docker images and mirrors.
+- `downloads`: a job downloads the same packages in every run, or the log says what apt took.
 - `apple`: Xcode, simulators, Swift packages.
 - `away`: "going through the relay", or a `remote.` or `relay.` error.
 - `remote-setup`: the user wants remote access, a relay, or the node upgraded from away.

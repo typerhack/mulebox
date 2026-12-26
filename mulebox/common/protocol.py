@@ -92,6 +92,8 @@ class MessageType(StrEnum):
     CLAIM = "claim"
     CLAIM_OK = "claim_ok"
     CLAIM_NONE = "claim_none"
+    AHEAD = "ahead"
+    AHEAD_OK = "ahead_ok"
     JOB_UPDATE = "job_update"
     LOG_CHUNK = "log_chunk"
     RESULT = "result"
@@ -220,6 +222,10 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
         {"job_id", "attempt_id", "project", "argv", "fingerprint", "base_commit", "timeout_min"}
     ),
     MessageType.CLAIM_NONE: frozenset(),
+    # worker -> coordinator: how its downloads for waiting jobs go (`going`, `done`), and which jobs
+    # it downloads for next (coordinator/ahead_api.py); only after a claim's reply said `ahead`.
+    MessageType.AHEAD: frozenset({"worker"}),
+    MessageType.AHEAD_OK: frozenset({"jobs", "stop"}),
     # worker -> coordinator: what a project order (coordinator/project_orders.py) printed.
     MessageType.ORDER_DONE: frozenset({"order_id"}),
     # worker -> coordinator: the job moved to a new state.

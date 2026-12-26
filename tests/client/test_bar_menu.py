@@ -419,3 +419,16 @@ def test_the_icon_fills_for_nothing_else(found, tries, seen):
 def test_an_upgrade_with_no_usual_time_has_only_its_arrow():
     said = said_of(facts(running=[{**UPGRADE, "usual_s": None}]), FRESH, SEEN)
     assert pictures.upgrade(said, NOW) == 0
+
+
+def test_a_waiting_job_says_how_its_download_goes():
+    from mulebox.client.bar import words
+
+    said = {"at": NOW, "next_start_s": None, "counts": {"waiting": 3}, "waiting": [
+        {"start_s": None, "ahead": {"state": "downloading", "percent": 45}},
+        {"start_s": None, "ahead": {"state": "waiting", "percent": None}},
+        {"start_s": 300.0, "ahead": {"state": "ready", "percent": None}}]}
+    texts = [words.queued_text(job, said, NOW) for job in said["waiting"]]
+    assert texts == ["downloading, 45%", "waits to download", "ready, starts in about 5m"]
+    assert words.waiting_text(said, NOW) == "3 waiting, 1 downloading"
+    assert words.waiting_parts(said, NOW)["detail"] == "1 downloading"

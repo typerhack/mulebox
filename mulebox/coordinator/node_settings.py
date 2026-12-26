@@ -31,11 +31,11 @@ from mulebox.coordinator.store import ACTIVE_STATES
 
 MAX_ERROR = 500
 _ALWAYS = ("slots", "priority")  # every node that reports settings has these
-_SINCE = {"dev": "1.23", "boosts": "1.117", "slices": "1.141", "slice_weight": "1.141", "keep_cores": "1.38", "keep_memory": "1.38", "auto_clean": "1.26",
+_SINCE = {"dev": "1.23", "boosts": "1.117", "downloads": "1.199", "slices": "1.141", "slice_weight": "1.141", "keep_cores": "1.38", "keep_memory": "1.38", "auto_clean": "1.26",
           "docker_clean": "1.26",
           "max_size": "1.26", "slim_hours": "1.29", "min_free": "1.41",
           "keep_failed_min": "1.46", "keep_files_max": "1.48"}  # the rest: 1.24
-_WHAT = {"dev": "dev mode", "boosts": "boosts at once", "slices": "job slices",
+_WHAT = {"dev": "dev mode", "boosts": "boosts at once", "downloads": "downloads at once", "slices": "job slices",
          "slice_weight": "the jobs' weight", "keep_cores": "room kept for the owner",
          "keep_memory": "room kept for the owner", **{name: "storage settings" for name in storage_policy.FIELDS},
          "auto_clean": "automatic cleanup switch", "docker_clean": "Docker cleanup",
@@ -61,6 +61,8 @@ def reported(body: dict[str, Any]) -> dict[str, Any] | None:
             out["dev"] = ns.check_dev(value["dev"])
         if "boosts" in value:  # nor one older than 1.117 a limit on boosts
             out["boosts"] = ns.check_boosts(value["boosts"])
+        if "downloads" in value:
+            out["downloads"] = ns.check_downloads(value["downloads"])
         if "slices" in value:  # nor one older than 1.141 job slices
             out["slices"] = ns.check_flag("slices", value["slices"])
         if "slice_weight" in value:
@@ -133,6 +135,7 @@ def view(conn: sqlite3.Connection, worker: dict[str, Any], now: float) -> dict[s
         "choices": {"slots": {"min": ns.MIN_SLOTS, "max": ns.MAX_SLOTS},
                     "priority": list(ns.PRIORITIES), "dev": [False, True],
                     "boosts": {"min": ns.MIN_SLOTS, "max": (settings or {}).get("slots")},
+                    "downloads": {"min": ns.MIN_SLOTS, "max": ns.MAX_SLOTS},
                     "slices": [False, True],
                     "slice_weight": {"min": ns.MIN_SLICE_WEIGHT, "max": ns.MAX_SLICE_WEIGHT},
                     "keep_cores": {"min": 0, "max": load.get("cores")},

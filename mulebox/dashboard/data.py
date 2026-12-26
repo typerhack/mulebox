@@ -20,7 +20,7 @@ from mulebox.common.protocol import JobState
 from mulebox.common.redact import Redactor
 from mulebox.common.slices_feature import reach_fields as boost_reach
 from mulebox.common.status import ACTIVE, STOP_TEXT, current_stage, number, shown_state, snapshot
-from mulebox.coordinator import (api, attendance, ci_steps, clients, far_nodes, files, fresh_day,
+from mulebox.coordinator import (ahead, api, attendance, ci_steps, clients, far_nodes, files, fresh_day,
                                  job_places, line, line_rules, logo, node_hold, node_settings, order_asks,
                                  password_ask, progress, queue,
                                  light_place, light_state, light_words, quick_lane, quick_place, setting_asks,
@@ -90,6 +90,7 @@ class DashboardData:
                     if (holder := running_ahead(conn, job).get("branch_busy"))}
             beside = quick_lane.placed(conn)  # the jobs in a quick place (M16.11)
             light = light_words.for_rows(conn, [job for job, _ in rows])  # light jobs (M16.18)
+            fetching = ahead.for_rows(conn, [job for job, _ in rows])  # downloads in line (M16.22)
             in_light = light_state.placed(conn)
             agents = {job["job_id"]: name for job, _ in rows
                       if (name := node_hold.agent(conn, job))}  # holds an agent asked for
@@ -112,6 +113,7 @@ class DashboardData:
                  **({"place": quick_place.PLACE} if job["job_id"] in beside else
                     {"place": light_place.PLACE} if job["job_id"] in in_light else {}),
                  **({"light": light[job["job_id"]]} if job["job_id"] in light else {}),
+                 **({"ahead": fetching[job["job_id"]]} if job["job_id"] in fetching else {}),
                  **({"doing": doing[job["job_id"]]} if job["job_id"] in doing else {}),
                  # An upgrade's steps so far, drawn on its card (M32.3, upgrade-row-mockup A).
                  **({"upgrade_steps": stages[job["job_id"]],

@@ -53,6 +53,14 @@ def boosts(reader: Reader) -> int:
         reader.fail("boosts", str(exc).removeprefix("boosts").strip())
 
 
+def downloads(reader: Reader) -> int:
+    """`downloads`, waiting jobs that download at once (common/node_settings.py)."""
+    try:
+        return node_settings.check_downloads(reader.get("downloads", 2))
+    except ValueError as exc:
+        reader.fail("downloads", str(exc).removeprefix("downloads").strip())
+
+
 def slice_weight(reader: Reader) -> int:
     """`slice_weight`, mulebox.slice's CPU and IO weight (common/node_settings.py)."""
     value = reader.get("slice_weight", node_settings.DEFAULT_SLICE_WEIGHT)

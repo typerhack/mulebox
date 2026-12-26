@@ -150,22 +150,32 @@ def _next_start(said: dict[str, Any], now: float) -> str | None:
 
 
 def queued_text(job: dict[str, Any], said: dict[str, Any], now: float) -> str:
-    """When a waiting job starts; empty where the node cannot tell."""
-    when = _starts(job["start_s"], said, now)
-    return f"starts {when}" if when else ""
+    """How far a waiting job's download is, else when it starts; empty where the node cannot tell."""
+    when, ahead = _starts(job["start_s"], said, now), job.get("ahead") or {}
+    if ahead.get("state") == "downloading":
+        percent = ahead.get("percent")
+        return "downloading" if percent is None else f"downloading, {percent}%"
+    if ahead.get("state") == "waiting":
+        return "waits to download"
+    starts = f"starts {when}" if when else ""
+    return ", ".join(filter(None, ("ready" if ahead.get("state") == "ready" else "", starts)))
+
+
+def _downloading(said: dict[str, Any]) -> str:
+    count = sum((job.get("ahead") or {}).get("state") == "downloading" for job in said.get("waiting") or [])
+    return f"{count} downloading" if count else ""
 
 
 def waiting_text(said: dict[str, Any], now: float) -> str:
     count, when = said["counts"]["waiting"], _next_start(said, now)
-    if when is None:
-        return f"{count} waiting"
-    return f"{count} waiting, {'' if count == 1 else 'the next '}starts {when}"
+    starts = f"{'' if count == 1 else 'the next '}starts {when}" if when is not None else ""
+    return ", ".join(filter(None, (f"{count} waiting", _downloading(said), starts)))
 
 
 def waiting_parts(said: dict[str, Any], now: float) -> dict[str, str]:
     count, when = said["counts"]["waiting"], _next_start(said, now)
     first = "starts" if count == 1 else "next"
-    return {"name": f"{count} waiting", "detail": "", "said": f"{first} {when}" if when else ""}
+    return {"name": f"{count} waiting", "detail": _downloading(said), "said": f"{first} {when}" if when else ""}
 
 
 def failure_text(job: dict[str, Any], name: str, when: str = "") -> str:

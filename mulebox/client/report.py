@@ -133,6 +133,14 @@ def place_lines(body: dict[str, Any]) -> list[str]:
     nothing when arrival alone placed it."""
     reason = body.get("place_reason")
     said = [f"place: {reason}"] if body.get("state") == "queued" and reason else []
+    ahead = body.get("ahead")  # its download while it waits (coordinator/ahead.py)
+    if isinstance(ahead, dict) and body.get("state") == "queued":
+        if isinstance(ahead.get("download"), dict):
+            from mulebox.client import attention  # attention -> report
+
+            said.append(f"download: {attention.download_text(ahead['download'])}")
+        elif ahead.get("state") in ("ready", "failed") and ahead.get("text"):
+            said.append(f"download: {ahead['text']}")
     light = body.get("light")  # a light job (coordinator/light_words.py)
     return said + ([str(light["text"])] if isinstance(light, dict) and light.get("text") else [])
 

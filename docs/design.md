@@ -2230,7 +2230,7 @@ heartbeats that already go (every 3 s for an agent job, 10 s for a CI run): no p
 
 - What is downloading comes from the job's own output, the lines tools print anyway
   (`common/download_lines.py`): GitHub's cache restore (`Received <done> of <total>`), a tool
-  into the runner's tool cache, pnpm, pip and uv, Playwright's browsers, and image layers
+  into the runner's tool cache, pnpm, pip and uv, apt (also in a `docker build` whose plain output is in the log), Playwright's browsers, and image layers
   (pullnoise.py). A CI run's lines are read from the runner's pages with the times it stamped
   on them; they reach the node in blocks of about 4 KB, so on a slow link the figures trail,
   and the reading says how old they are rather than calling a quiet minute a stall.
@@ -2243,13 +2243,22 @@ heartbeats that already go (every 3 s for an agent job, 10 s for a CI run): no p
 - Stalled: no byte for 60 s. Any byte counts, in the job's own traffic where measured or in
   the printed figures, so a slow line is slow, never stalled. Playwright prints every tenth, so
   its lines alone call a stall only past twice the longest gap seen between them, and nothing
-  before the first. pip prints a file's size and nothing after, so its stall is unknown, never
-  guessed. A download ends at its total, at its own end line (a named one ends only its
+  before the first. pip prints a file's size and nothing after, and apt nothing while a file comes, so
+  their stall is unknown, never guessed. A download ends at its total, at its own end line (a named one ends only its
   download), or for images when every layer has its data, before the extraction.
 - A line that only looks like progress, with figures out of reach, is no reading: the parser
   never raises on output.
 - A download belongs to its stage or step. Not read: git's `Receiving objects`, curl and wget
   meters (they redraw one line, which a log without a terminal does not keep), Gradle and Maven.
+
+**What comes back in every run** (2026-12-26). What a job installs with apt in its own container, or
+in a build step it refreshes on purpose, is downloaded again each time. mulebox cannot keep it from
+outside: an apt cache on the node was weighed and left, as a proxy can be put into the containers
+Compose starts but not into a `docker build` a job runs itself, where 57% of the time apt took over
+seven weeks went (6,474 of 11,432 s), and the project that had the rest fixed it in its own script
+the same day. So a job whose apt downloads took 2 minutes says so once in its log
+(worker/fetch_note.py) and names `mulebox guide downloads`: an image with the packages, a cache mount
+in the Dockerfile, or the project's package cache.
 
 ### Progress (M14.21, the user's ask, 2026-12-07)
 
@@ -5961,6 +5970,65 @@ takes the place. `light` (`light`, `code`, `text`) on a light job says that it r
 waits for, or why it counts as a slot after all (coordinator/light_words.py), and a waiting light job's start estimate
 is when the place comes free, as it holds no slot (coordinator/estimate_light.py).
 
+## Downloads while a job waits in line (M16.22, the owner's ask, 2026-12-26)
+
+On 2026-12-26 two jobs held both slots of the real node for 50 minutes while each only downloaded over a slow
+line, with nine jobs waiting. The owner's design: a job downloads while it waits in line and takes a slot
+when it is ready, so a slot is for work.
+
+**The rules (the owner's).**
+- As many jobs work as the node has slots. A download never takes one, and no job leaves its slot to download.
+- Two jobs of a node's line download at a time, the first in line that need it. The owner can change the number
+  (`downloads`, a node setting). It counts only what downloads now: a job that is done is ready, keeps its
+  place, and the next one starts to download, however many are ready.
+- A free slot goes to the first job in line that is ready. A job with nothing to download is ready at once, and
+  passes the ones ahead of it that still download; those keep their place in line.
+- With a slot free and nothing else ready, a job still downloading goes on until it is done, then starts.
+
+**What is downloaded ahead.**
+1. By itself: the images of the job's compose project that the node lacks, and the `FROM` images of its builds, from
+   the job's sources (Docker mirrors). Nothing is built, created or started.
+2. The project's own step: `download:` in `.mulebox.yml`, top level or on a job, one command such as
+   `bash scripts/browser-libraries.sh`. mulebox cannot see a download inside a job's command, and those were the
+   50 minutes. It runs with at most one core, with the job's files in a folder of its own, its package caches
+   and environment, and no services; what it leaves in the caches is what the job finds. It must be safe to run
+   twice. In the slot it runs once more before `install`, only when it did not pass ahead.
+
+Decided against: any project command run early without being named (it may start services or work); starting the
+job's script and freezing it when it begins to work (its containers and connections do not freeze with it);
+a job that leaves its slot while it is quiet (built as 1.199.0 on a branch, never merged: only one of two
+downloading jobs could leave, and more jobs than slots could work at once).
+
+**A compose job may lack nothing.** The node must read its files to know. While the download places are taken it
+looks at two more jobs at a time, first in line first: one with every image is ready at once, one that lacks some
+waits for its turn. A `download:` step cannot be looked at, only run, so such a job always takes a turn.
+
+**When it goes wrong.** A download that fails, prints nothing for 5 minutes while the node receives next to nothing, or
+prints nothing for 30 minutes whatever the node receives, is tried once more; after that the
+job is ready as it is, and the download runs in its slot as before, where its error is the job's own. Cancel
+stops it; a pause or a hold on the project stops it and it starts again later. A worker or coordinator that
+restarts forgets what was downloading and asks again: images already there cost nothing. None starts while the
+node's disk is low.
+
+**Isolated jobs** (sent from away, `isolation:`, or a node where every job is isolated) are ready at once too: nothing of
+theirs runs outside their container, so they download in their slot. On a Mac the one-core cap does not hold, as
+macOS has none. The step's failure in the slot ends nothing: what follows fetches what it lacks itself.
+
+**GitHub runs** are ready at once: GitHub gives a run's steps only when it starts, so nothing can be fetched ahead.
+Kept packages help there (`mulebox guide downloads`).
+
+**Where it is kept.** The job stays `queued`; `meta` holds, per job and node, the state (`checking`, `downloading`,
+`ready`, `failed`), since when and the tries (coordinator/ahead.py), and the step itself is `jobs.download` (schema 56). A claim skips a job that downloads. The worker asks for
+downloads in a message of its own, beside its loop, and only after a claim's reply offered them; an older worker or
+coordinator never does, and its jobs download in their slot as before. The node uses the job's own folder and a unit
+`mulebox-job-<id>-ahead` (worker/agent_ahead.py), gone before the job is ready; a restart finds and stops both. Ready is said of one node; another node with a
+free slot may take the job and download there.
+
+**What is seen.** The line says "downloading, moves to a slot when ready" with how much of how much, or "ready". The
+start of a job that downloads is said as "when ready", as nobody knows when a download ends. The
+contract and `mulebox guide downloads` tell agents to name the step (the owner, 2026-12-26), and a job whose log
+shows a download of 2 minutes or more in its slot says so there, naming `download:`.
+
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
 
 Jobs download a lot (images, packages, browsers); when the node loses the internet they fail in
@@ -6200,7 +6268,7 @@ changes). Schema 1:
                   "branch": "main", "node": "build-1", "started_at": 1798120680,
                   "usual_s": 540, "mine": true}],
      "waiting": [{"job_id": "j-7f3c", "project": "example-app", "job": "test", "branch": "fix-login",
-                  "node": null, "upgrade": false, "start_s": 300, "mine": true}],
+                  "node": null, "upgrade": false, "start_s": 300, "ahead": null, "mine": true}],
      "next_start_s": 300,
      "mine": [{"job_id": "j-7e11", "project": "example-app", "job": "lint",
                "outcome": "passed", "finished_at": 1798120200, "seen": true}],
@@ -6220,6 +6288,8 @@ Where each fact comes from today, and what the coordinator cannot yet answer:
   the last 20 finished, with `project`, `job`, `branch`, `client`, `worker`, the times, `outcome`,
   `paused`, `estimate` for a waiting job). `next_start_s` is the least `estimate` of the waiting,
   and `start_s` in `waiting` (at most 50) each job's own, both counted from `at`, null when not known.
+  `ahead` is how its download goes while it waits (M16.22): `state` (`downloading`, `waiting` for its turn,
+  `ready`, `failed`) and `percent`; null when it has none or the node is older.
 - Nodes: one `machines` request (`online`, `slots`, `draining` with its note, `health`); `busy`
   is counted from the queue's rows by `worker`.
 - `mine` and a failure's `needs_you`: `client` is the name the dev machine gave when it sent the

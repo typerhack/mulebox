@@ -34,6 +34,9 @@ export function StartCell({ job }: { job: Job }) {
   const queue = useQueue();
   const view = preview ? startView(preview, now, queue ? [...queue.running, ...queue.queued] : []) : was;
   const changed = Boolean(preview && was && view && view.figure !== was.figure);
+  if (job.ahead?.state === "downloading" || job.ahead?.state === "waiting") {
+    return <span title="It starts once its download is done and a slot is free" className="wait-fig text-sm text-ink-2"><span className="wait-fold">starts </span>when ready</span>;
+  }
   if (!view) return <span className="wait-fig" />;  // an older node sends none
   if (view.figure === null) {
     return (

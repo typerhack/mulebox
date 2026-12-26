@@ -62,7 +62,7 @@ export const isStuck = (job: Job) =>
 // Why a waiting job is where it is: the coordinator's reason, the job holding its branch (as
 // `mulebox queue` says it, client/report.py), or which machines could take it when not all can.
 export function waitReason(job: Job, machineCount: number | null): string | null {
-  if (job.waiting_for) return job.waiting_for;
+  if (job.waiting_for) return job.waiting_for === job.ahead?.text ? null : job.waiting_for;  // its own line says it (AheadLine.tsx)
   // The start's own line names that job already (lib/estimate.ts, `waits`).
   if (job.branch_busy && job.estimate?.after !== job.branch_busy) return `${shortId({ job_id: job.branch_busy })} is running on this branch`;
   if (job.pick?.only && job.pick.state === "in_force") return null;  // its own line says it (lib/where.ts)

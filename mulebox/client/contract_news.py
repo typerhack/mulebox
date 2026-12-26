@@ -12,6 +12,9 @@ NEWS: dict[int, str] = {
     62: "run `mulebox check` attached, once, in the background, and look at nothing until it ends: "
         "its last lines say what failed and what to do next. Details are in `mulebox guide "
         "<topic>`, error codes in `mulebox guide <code>`; the skill need not be loaded.",
+    63: "a job downloads while it waits in line, and takes a slot when it is ready. Images come by "
+        "themselves; a project whose job downloads anything else names that command as `download:` in "
+        "`.mulebox.yml`, so it starts sooner: `mulebox guide downloads`.",
 }
 OLDEST = min(NEWS)
 

@@ -37,7 +37,7 @@ def test_a_change_waits_goes_back_in_a_claim_and_clears_once_reported(store, sta
     assert view["suggested"]["slots"] == 4 and "16 cores" in view["suggested"]["reason"]
     assert view["choices"] == {"slots": {"min": 1, "max": 64},
                                "priority": ["preferred", "normal", "fallback"],
-                               "dev": [False, True], "boosts": {"min": 1, "max": 2},
+                               "dev": [False, True], "boosts": {"min": 1, "max": 2}, "downloads": {"min": 1, "max": 64},
                                "slices": [False, True],
                                "slice_weight": {"min": 10, "max": 100},
                                "keep_cores": {"min": 0, "max": 16},

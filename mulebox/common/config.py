@@ -121,6 +121,7 @@ class ProjectConfig:
     toolchain: dict[str, str] = field(default_factory=dict)
     setup: str | None = None
     install: str | None = None
+    download: str | None = None  # run while a job waits in line (coordinator/ahead.py)
     compose: tuple[str, ...] = ()
     timeout_min: int = DEFAULT_TIMEOUT_MIN
     stuck_after_min: int | None = None  # raises the node's; per job too (config_jobs.py)
@@ -176,6 +177,7 @@ class NodeConfig:
     priority: str = "normal"  # common/node_settings.py
     dev: bool = False  # takes only jobs sent to it by name (common/node_settings.py)
     boosts: int = 1  # boosted jobs at once (common/node_settings.py, M16.16)
+    downloads: int = 2  # waiting jobs that download at once (common/node_settings.py, M16.22)
     slices: bool = False  # each job in a slice of its own, by mulebox-slices (M16.14)
     slice_weight: int = 50  # mulebox.slice's CPU and IO weight (common/node_settings.py)
     keep_cores: float = 0  # kept for the owner, out of sized jobs' budget (common/job_size.py)
@@ -226,6 +228,7 @@ def load_project_config(path: Path) -> ProjectConfig:
         toolchain=_toolchain(reader),
         setup=reader.text("setup", None),
         install=reader.text("install", None),
+        download=reader.text("download", None),
         compose=files,
         jobs=jobs,
         job_options=options,
@@ -347,6 +350,7 @@ def node_config_from(path: Path, data: Any) -> NodeConfig:
         priority=config_node.priority(reader),
         dev=reader.boolean("dev", False),
         boosts=config_node.boosts(reader),
+        downloads=config_node.downloads(reader),
         slices=reader.boolean("slices", False),
         slice_weight=config_node.slice_weight(reader),
         **config_node.reserve(reader),

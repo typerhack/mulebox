@@ -26,7 +26,7 @@ import logging
 import sqlite3
 from typing import Any
 
-from mulebox.coordinator import (beside, estimate_folder, estimate_light, far_nodes, health, holds,
+from mulebox.coordinator import (ahead, beside, estimate_folder, estimate_light, far_nodes, health, holds,
                                  line, picks, placement, project_pause, run_limits, sizes, usual,
                                  workers)
 from mulebox.coordinator import store as st
@@ -135,7 +135,10 @@ def estimates(conn: sqlite3.Connection, order: line.Line, now: float, cluster_sl
                                 now)
     guesses = by_time(nodes, rows, lengths, now, on_hold, paused, folders, light)
     out = {}
+    getting = ahead.for_rows(conn, rows)
     for row in rows:
+        if (getting.get(row["job_id"]) or {}).get("state") in (ahead.DOWNLOADING, ahead.TURN):
+            continue  # when a download ends is not known, so neither is its start
         guess = guesses.get(row["job_id"])
         if guess is None:  # a hold waiting in line
             continue

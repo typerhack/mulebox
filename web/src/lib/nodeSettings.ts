@@ -16,13 +16,14 @@ export const ROOM_KEYS = ["keep_cores", "keep_memory"] as const;
 // The least free space before the node rests (docs/design.md, A node that rests; 1.41), on the
 // window's Health tab.
 export const HEALTH_KEYS = ["min_free"] as const;
-export const KEYS = ["slots", "dev", "boosts", "slices", "slice_weight", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
+export const KEYS = ["slots", "dev", "boosts", "downloads", "slices", "slice_weight", ...ROOM_KEYS, ...STORAGE_KEYS, ...HEALTH_KEYS] as const;
 export type SettingKey = typeof KEYS[number];
 // `dev` is missing from a node older than 1.23, which has no dev mode; the four disk settings
 // (docs/design.md, Disk use and cleanup on its own) from one older than 1.24, and the last four
 // (common/storage_policy.py) from one older than 1.26, `slim_hours` from one older than 1.29.
 export interface Values {
   slots: number; priority?: string; dev?: boolean; boosts?: number;  // boosts: from 1.117
+  downloads?: number;  // waiting jobs that download at once (M16.22): from 1.199
   slices?: boolean; slice_weight?: number;  // job slices (M16.14): from 1.141
   keep_cores?: number; keep_memory?: string;
   keep_free?: string; unused_days?: number; keep_latest?: boolean; idle_days?: number;
@@ -45,6 +46,7 @@ export interface NodeSettings {
   suggested: { slots: number; reason: string } | null;
   choices?: { slots?: { min: number; max: number }; priority?: string[]; dev?: boolean[];
               boosts?: { min: number; max: number | null };
+              downloads?: { min: number; max: number };
               slices?: boolean[]; slice_weight?: { min: number; max: number };
               keep_cores?: { min: number; max: number | null }; keep_memory?: { max_gb: number | null };
               keep_free?: { max_share: number }; unused_days?: { min: number; max: number };

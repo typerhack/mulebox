@@ -57,6 +57,8 @@ def run_argv(spec: RunSpec) -> list[str]:
             raise ExecutorError(f"path {path} contains whitespace; systemd cannot use it")
     limit = [] if spec.timeout_s is None else [
         f"--property=RuntimeMaxSec={max(1, math.ceil(spec.timeout_s))}"]
+    if spec.cores is not None:
+        limit.append(f"--property=CPUQuota={max(1, round(spec.cores * 100))}%")
     argv = [
         "systemd-run", "--user", f"--unit={unit}", *limit,
         "--property=KillMode=control-group",

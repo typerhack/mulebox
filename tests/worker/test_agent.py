@@ -104,9 +104,10 @@ def test_passed_job(agent, fake_link, paths):
                                                            "fresh-v1", "project-retire", "upgrade-release-v1", *TOOLCHAINS, *systems.offered()],
                      "free_slots": 1,
                      "toolchains": {}, "version": get_version(),
+                     "ahead": True,  # it downloads for jobs in line (agent_ahead.py)
                      "restarted": True,  # the first claim after a start
                      "kept": [],  # failed jobs kept for a rerun (agent_kept.py)
-                     "settings": {"slots": 1, "priority": "normal", "dev": False, "boosts": 1, "slices": False, "slice_weight": 50, "keep_cores": 0, "keep_memory": "0GB",
+                     "settings": {"slots": 1, "priority": "normal", "dev": False, "boosts": 1, "downloads": 2, "slices": False, "slice_weight": 50, "keep_cores": 0, "keep_memory": "0GB",
                                   **storage_policy.DEFAULTS}}
 
 

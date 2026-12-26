@@ -769,7 +769,7 @@ is back; there is no restart, and it counts from the next job. Fewer slots than 
 no job: the machine takes no new one until it is under the new count. `keep_cores` and
 `keep_memory` (0 by default) are kept for whoever uses the machine: jobs that declare a `size:`
 share only what is left (docs/design.md, Job sizes); jobs that declare none count as one slot
-each. Only `slots`, `dev`, `boosts`, `slices`, `slice_weight`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
+each. Only `slots`, `dev`, `boosts`, `downloads` (waiting jobs that download at once, 2; docs/design.md, Downloads while a job waits in line), `slices`, `slice_weight`, `keep_cores`, `keep_memory` and the disk settings (`keep_free`, `unused_days`, `keep_latest`, `idle_days`, `auto_clean`,
 `docker_clean`, `max_size`, `slim_hours`, `min_free`), `keep_failed_min` (how long a failed compose job's containers stay for `mulebox check --from-stage`, 15 minutes, 0 for none) and `keep_files_max` (the most a job may keep for `mulebox fetch`, 200MB) can be changed this way: `capabilities` say what the machine really has, and `[job_env]` and `job_path` reach
 every job's processes, so they stay hand edits on the machine. A machine on a mulebox older than
 this cannot take a change: upgrade it first.

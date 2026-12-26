@@ -13,6 +13,8 @@ settings of common/storage_policy.py (design.md, Node settings). The rules live 
 - `boosts`: how many boosted jobs may run at once, 1 (the default) up to the node's slots
   (M16.16): past it, boosting a running job takes the boost from the oldest other; under it, a
   waiting boosted job starts beside the running ones (coordinator/boosts.py).
+- `downloads`: how many waiting jobs download at once, 1 to 64, 2 by default; one that is done and
+  waits for a slot does not count (M16.22, coordinator/ahead.py).
 - `slices`: each job in a slice of its own (M16.14), where the root service mulebox-slices is
   installed (`mulebox setup <host> --slices`); off by default, and a node without the service
   keeps today's layout whatever it says.
@@ -32,10 +34,10 @@ MIN_SLOTS, MAX_SLOTS = 1, 64
 PRIORITIES = ("preferred", "normal", "fallback")  # best first
 DEFAULT_PRIORITY = "normal"
 RESERVE = ("keep_cores", "keep_memory")  # room kept for the node's owner (common/job_size.py)
-EDITABLE = ("slots", "priority", "dev", "boosts", "slices", "slice_weight", *RESERVE,
+EDITABLE = ("slots", "priority", "dev", "boosts", "downloads", "slices", "slice_weight", *RESERVE,
             *storage_policy.FIELDS)
 # For a report from before a setting.
-DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "boosts": 1, "slices": False,
+DEFAULTS = {"priority": DEFAULT_PRIORITY, "dev": False, "boosts": 1, "downloads": 2, "slices": False,
             "slice_weight": 50, "keep_cores": 0, "keep_memory": "0GB",
             **storage_policy.DEFAULTS}
 MIN_SLICE_WEIGHT, MAX_SLICE_WEIGHT = 10, 100
@@ -73,6 +75,14 @@ def check_boosts(value: Any) -> int:
     return value
 
 
+def check_downloads(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"downloads must be a whole number, got {value!r}")
+    if not MIN_SLOTS <= value <= MAX_SLOTS:
+        raise ValueError(f"downloads must be from {MIN_SLOTS} to {MAX_SLOTS}, got {value}")
+    return value
+
+
 def check_dev(value: Any) -> bool:
     return check_flag("dev", value)
 
@@ -103,6 +113,8 @@ def checked(changes: Any) -> dict[str, Any]:
         if "slots" in out and out["boosts"] > out["slots"]:
             raise ValueError(f"boosts must be at most the node's slots ({out['slots']}), "
                              f"got {out['boosts']}")
+    if "downloads" in changes:
+        out["downloads"] = check_downloads(changes["downloads"])
     if "slices" in changes:
         out["slices"] = check_flag("slices", changes["slices"])
     if "slice_weight" in changes:

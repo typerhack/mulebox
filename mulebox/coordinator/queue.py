@@ -29,7 +29,7 @@ from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState
 from mulebox.coordinator import beside as beside_slots
 from mulebox.coordinator import health as node_health
-from mulebox.coordinator import (boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, project_pause,
+from mulebox.coordinator import (ahead, boosts, far_nodes, groups, holds, job_places, light_place, line, node_choice, project_pause,
                                  quick_place, rerun, retire_cleanup, sizes, upgrades,
                                  workers)
 from mulebox.coordinator import same_work
@@ -54,7 +54,7 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
           load: dict[str, Any] | None = None, commands: dict[str, str] | None = None,
           priority: str | None = None, dev: bool = False, slots: int | None = None,
           health: dict[str, Any] | None = None, place: bool = False, light: bool = False,
-          projects: frozenset[str] | None = None) -> dict[str, Any] | None:
+          projects: frozenset[str] | None = None, downloads: bool = False) -> dict[str, Any] | None:
     """Give `worker` the first queued job in line (line.py) whose needs it meets, or None.
 
     None when the worker has no free slot, when the cluster's slots (workers.cluster_limit, at
@@ -68,7 +68,8 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
     `place`, `light`: the worker can run one job in its quick place (quick_place.py), or in its
     light place (light_place.py, tried before the slots), beside its slots;
     the job it gets there says so (`place`). `projects`: the only ones a far node may run, a job
-    sent to it by name included (far_nodes.py); None for a node at home.
+    sent to it by name included (far_nodes.py); None for a node at home. `downloads`: the worker
+    downloads for jobs that wait, so one whose download is not done is passed over (ahead.py).
     """
     now = time.time() if now is None else now
     capabilities = systems.inferred(capabilities)  # a worker older than 1.23 names none
@@ -107,6 +108,11 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
         budget = sizes.budget_of(workers.get(conn, worker) or {})  # None: count slots only
         on_it = sizes.running(conn, worker) if budget is not None else []
 
+        waiting = ahead.read(conn) if downloads else {}
+
+        def fetched(job: dict[str, Any]) -> bool:
+            return not downloads or not ahead.not_ready(waiting, worker, job)
+
         boosted = boosted_on(conn, worker)  # then only a boosted job, under the limit
 
         def may_take(job: dict[str, Any]) -> bool:
@@ -115,15 +121,19 @@ def claim(store: Store, worker: str, capabilities: list[str] | tuple[str, ...],
                     and job["project"] not in on_hold and not job["paused"]
                     and job["pinned_worker"] in ((worker,) if dev else (None, worker))  # `--on`
                     and node_health.may_take(job, version)  # back in line: a newer worker
+                    and fetched(job)  # its downloads are done, or it has none
                     and groups.may_take(job, version)  # a shard's own folder: a newer worker
                     and node_choice.leave_to(conn, choice, job, now) is None)
 
         def start(job: dict[str, Any]) -> dict[str, Any]:
             job_places.write(conn, job["job_id"], choice.why.get(job["job_id"]))
+            done = waiting.get(job["job_id"], {}).get(worker, {}).get("state") == ahead.READY
+            job = {**job, "downloaded": done}
             same_work.started(conn, job, now)  # here, so no other claim comes between
-            return st.transition(
+            return {**st.transition(
                 conn, job, JobState.STARTING, worker=worker, attempt_id=new_id("att"),
-                worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version)
+                worker_lease_until=now + WORKER_LEASE_S, started_at=now, worker_version=version),
+                    "downloaded": done}
 
         here = quick_place.spot(conn, worker, have, on_hold, dev=dev)
         if full and boosted:
@@ -252,4 +262,6 @@ def claim_body(job: dict[str, Any]) -> dict[str, Any]:
              "keep_files")
     return {**{name: job[name] for name in names}, "limits": LIMITS_BY_COORDINATOR,
             **({"place": job["place"]} if job.get("place") else {}),
+            **({"download": job["download"], "downloaded": bool(job.get("downloaded"))}
+               if job.get("download") else {}),
             **node_health.claim_fields(job), **rerun.claim_fields(job), **groups.claim_fields(job)}

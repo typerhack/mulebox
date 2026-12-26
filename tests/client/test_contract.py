@@ -149,7 +149,7 @@ def test_job_settings_are_in_the_contract(tmp_path):
                       jobs={**CONFIG.jobs, "lint": "pnpm lint"})
     terms = contract.build(project, "1")
     assert terms["project"]["job_settings"] == {
-        "lint": {"setup": None, "install": None, "compose": False, "ports": ["MULEBOX_PORT_VITE"],
+        "lint": {"setup": None, "install": None, "download": None, "compose": False, "ports": ["MULEBOX_PORT_VITE"],
                  "tests": "auto", "size": None, "keep": [], "shards": [], "narrows": None}}
     assert ("mulebox check lint: pnpm lint (setup: none, no containers, port $MULEBOX_PORT_VITE)"
             in contract_text.render(terms))
