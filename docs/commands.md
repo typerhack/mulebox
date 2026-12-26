@@ -80,6 +80,8 @@ command prints. The ones you and your agents use:
 | `mulebox machine config <node>` | a node's slots, dev mode, boosts at once, downloads at once (`--downloads`), room kept for its owner and disk settings, applied from its next job |
 | `mulebox machine slices on`, `off`, `status` | [job slices](install.md#job-slices-linux-opt-in) on a Linux node, once `setup --slices` installed them |
 | `mulebox toolchain install`, `list` | on a node: put a toolchain there ahead of the first job that pins it, and see which it has |
+| `mulebox data path <name>` | in a job or a GitHub run on a node: the folder of the newest copy of what `data:` in `.mulebox.yml` keeps fresh; fetches it first when there is none young enough |
+| `mulebox data list`, `fetch --project <project> <key>` | on a node: what projects keep fresh, with its age and last failure, and fetch one now |
 | `mulebox cache list`, `clear <project>` | on a node: the package caches and their size, and remove a project's |
 | `mulebox service status`, `restart`, `stop`, `install`, `logs` | on a node: mulebox's own services, systemd or launchd |
 | `mulebox tray on`, `off`, `install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |

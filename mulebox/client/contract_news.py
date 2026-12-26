@@ -15,6 +15,9 @@ NEWS: dict[int, str] = {
     63: "a job downloads while it waits in line, and takes a slot when it is ready. Images come by "
         "themselves; a project whose job downloads anything else names that command as `download:` in "
         "`.mulebox.yml`, so it starts sooner: `mulebox guide downloads`.",
+    64: "data a scan or a test downloads again and again (a list of vulnerabilities, a model) is kept fresh "
+        "by the node: name it under `data:` in `.mulebox.yml` and read it with `mulebox data path <name>`, "
+        "in a job or a GitHub run: `mulebox guide data`.",
 }
 OLDEST = min(NEWS)
 

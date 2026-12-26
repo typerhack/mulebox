@@ -106,6 +106,10 @@ class Storing(Clearing):
             state["thread"].start()
         return busy or state["removing"]
 
+    def _removing(self) -> bool:
+        """Whether an order or a sweep removes folders now, asked while the coordinator is away."""
+        return bool(self._order_state()["running"]) or bool(self._store()["removing"])
+
     @staticmethod
     def _replan_due(state: dict[str, Any]) -> bool:
         report = state["report"]

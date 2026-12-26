@@ -264,7 +264,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       began when the first was ready; ready ones held a slot 0.3 s and downloaded nothing again; with a slot free a
       job with nothing to download and one with its image there started past two still downloading, 3 s after they were
       sent. Open: a real project's `download:` step, and the rows on the deployed dashboard.
-- [ ] M16.23 Data a project keeps fresh (the owner, 2026-12-26). A security scanner's list of vulnerabilities was on the node, yet every CI
+- [~] M16.23 Data a project keeps fresh (the owner, 2026-12-26). A security scanner's list of vulnerabilities was on the node, yet every CI
       run downloaded it again once it was a day old, over a slow line, for 10 minutes, and failed when that broke. mulebox handles it, not a timer
       made by hand on the node: a project names such data in `.mulebox.yml`, and its agent writes it there (the skill and `doctor` say when): the
       command that fetches it, how often, and how old it may get. The node fetches it by itself between jobs, never in a slot or in a CI run, one
@@ -275,6 +275,8 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       is the project's; a project with no job for some weeks stops too, and starts again with its next job. Design note first. Done when: on the real
       node a project's scanner list is fetched on time with no job running, a CI run scans with it and downloads nothing, a fetch cut
       off leaves the old copy in use, and retiring a scratch project stops its fetches and removes its files.
+      Built 2026-12-26 (1.203.0), with tests, all but the Settings view (design.md, Data a project keeps fresh). Open: the done-when, the
+      Settings view (mockups first), isolated runners.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 

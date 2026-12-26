@@ -130,6 +130,13 @@ it does not help. An error with no code:
 | --- | --- | --- | --- | --- |
 | `setup.failed` | 1 | setting up or upgrading the node did not finish | fix what the message names and run the same command again | you |
 
+## Data
+
+| Code | Exit | What it means | Fix | Who |
+| --- | --- | --- | --- | --- |
+| `data.fetch` | 1 | what the project keeps fresh could not be fetched, and no copy is young enough | read the message and the end of its output; try `fetch:` of `data:` by hand, then `mulebox guide data` | you |
+| `data.not_here` | 1 | `mulebox data` ran on a machine that is no node | call it from a job or a GitHub run on the node; `mulebox guide data` | you |
+
 ## Feedback
 
 | Code | Exit | What it means | Fix | Who |

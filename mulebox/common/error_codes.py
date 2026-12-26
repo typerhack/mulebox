@@ -135,6 +135,11 @@ _ALL = (
          "`mulebox machine list` names the nodes"),
     Code("setup.failed", FAILED, "setting up or upgrading the node did not finish",
          "fix what the message names and run the same command again"),
+    Code("data.fetch", FAILED, "what the project keeps fresh could not be fetched, and no copy is young enough",
+         "read the message and the end of its output; try `fetch:` of `data:` by hand, then "
+         "`mulebox guide data`"),
+    Code("data.not_here", FAILED, "`mulebox data` ran on a machine that is no node",
+         "call it from a job or a GitHub run on the node; `mulebox guide data`"),
     Code("feedback.failed", USAGE, "the feedback draft or post could not be made",
          "read the message; `mulebox feedback guide` has the steps"),
     # A job that could not start (exit 5): the worker's last word in its log (common/start_note.py).

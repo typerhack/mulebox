@@ -174,6 +174,13 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   ([agents.md, 1a](agents.md#1a-time-limits)).
 - **Who**: nobody.
 
+### A run fails with `error [data.fetch]`
+
+`mulebox data path` found no copy young enough and could not fetch one there. The message ends with the command's last line. The
+node had failed before that too: on it, `mulebox data list` shows how often and why, and `last.log` beside the copies has the
+whole output. A slow or broken line heals by itself, as the node tries again; a wrong `fetch:` is the agent's to correct
+(`mulebox guide data`). Raise `max_age` only if the user accepts older data.
+
 ### `usage: not measured (its node was older than this mulebox)` on an up-to-date node
 - **Why**: before 1.150.7 every run with no usage was said to come from an older node; a run that
   ends before the node's first reading (every 10 s; a short isolated job, whose container is

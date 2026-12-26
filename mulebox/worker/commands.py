@@ -23,7 +23,7 @@ from mulebox.common.config import (DEFAULT_REMOTE_BIN, NodeConfig, load_node_con
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import setup_logging
-from mulebox.worker import offers, project_commands, upgrade_fetch, upgrade_wait
+from mulebox.worker import data_commands, offers, project_commands, upgrade_fetch, upgrade_wait
 from mulebox.worker.docker import Docker
 from mulebox.worker.paths import NodePaths
 
@@ -34,6 +34,7 @@ def register(sub: argparse._SubParsersAction) -> None:
     upgrade_wait.register(sub)
     upgrade_fetch.register(sub)
     offers.register(sub)
+    data_commands.register(sub)
     worker = sub.add_parser("worker", help="run the worker on a node")
     worker_sub = worker.add_subparsers(dest="worker_command", metavar="<action>", required=True)
     serve = worker_sub.add_parser("serve", help="claim and run jobs (recovery first)")

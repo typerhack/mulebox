@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.203.0 - 2026-12-26 - minor
+- `data:` in `.mulebox.yml`: what a scan or a test needs from the internet, such as a scanner's list of vulnerabilities, is fetched
+  by the node between jobs, in no slot. Jobs and GitHub runs there read the copy with `mulebox data path <name>`; a fetch that
+  fails or is cut off leaves the last copy in use, one too old is never handed out, and retiring the project ends it (M16.23)
+- `mulebox data list` and `mulebox data fetch` on a node, `mulebox guide data`, contract schema 64, and `mulebox doctor` names a
+  scanner that downloads its data inside a run
+
 ## 1.202.1 - 2026-12-26 - patch
 - Roadmap: data a project keeps fresh, such as a security scanner's list, fetched by the node between jobs (M16.23)
 

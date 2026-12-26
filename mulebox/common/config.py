@@ -58,7 +58,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from mulebox.common import device_config
+from mulebox.common import data_config, device_config
 from mulebox.common import compose, config_jobs, config_node, config_project, fresh_paths, keep_files
 from mulebox.common import isolation as isolation_rules
 from mulebox.common.config_node import DASHBOARD_MODES, DEFAULT_DASHBOARD_PORT  # noqa: F401
@@ -121,6 +121,7 @@ class ProjectConfig:
     toolchain: dict[str, str] = field(default_factory=dict)
     setup: str | None = None
     install: str | None = None
+    data: tuple[data_config.DataSource, ...] = ()  # kept fresh on the node (M16.23)
     download: str | None = None  # run while a job waits in line (coordinator/ahead.py)
     compose: tuple[str, ...] = ()
     timeout_min: int = DEFAULT_TIMEOUT_MIN
@@ -229,6 +230,7 @@ def load_project_config(path: Path) -> ProjectConfig:
         setup=reader.text("setup", None),
         install=reader.text("install", None),
         download=reader.text("download", None),
+        data=data_config.from_config(reader),
         compose=files,
         jobs=jobs,
         job_options=options,

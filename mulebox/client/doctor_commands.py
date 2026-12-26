@@ -16,6 +16,7 @@ from pathlib import Path
 from mulebox.client import (
     compose_check,
     doctor,
+    doctor_data,
     doctor_sizes,
     doctor_tools,
     gitinfo,
@@ -143,7 +144,8 @@ def _about_workflows(project: ProjectConfig | None) -> list[Finding]:
     """A workflow job on mulebox runners whose time limit the wait for a slot uses (M16.12)."""
     if project is None:
         return []
-    return workflow_check.findings(find_project_config(Path.cwd()).parent)
+    root = find_project_config(Path.cwd()).parent
+    return workflow_check.findings(root) + doctor_data.findings(project, root)
 
 
 def examine() -> tuple[list[Finding], int]:

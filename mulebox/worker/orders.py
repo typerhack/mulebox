@@ -99,7 +99,11 @@ class Ordering:
             busy = ({job.project for job in self.active.values()}
                     | {k.project for k in (kept.jobs.values() if kept is not None else ())})
 
+            fetching = getattr(self, "_data_stop", lambda: None)()  # agent_data.py: it may write there
+
             def work(order=order, order_id=order_id, skip=skip, busy=busy) -> None:
+                if fetching is not None:
+                    fetching.wait(60.0)
                 extra: dict[str, Any] = {}
                 if order.get("action") == RETIRE:  # checked again here (retire.py)
                     code, output, extra = retired(order, self.node, self.paths, busy,

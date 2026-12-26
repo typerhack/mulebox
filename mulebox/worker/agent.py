@@ -29,6 +29,7 @@ from mulebox.worker import kept as kept_jobs
 from mulebox.worker import contact, files_out, simulator, tool_path, toolchains, upgrade_left, xcode
 from mulebox.worker import desktop_icon, internet
 from mulebox.worker.agent_ahead import DownloadingAhead
+from mulebox.worker.agent_data import KeepingFresh
 from mulebox.worker.agent_end import HEARTBEAT_S, Ending
 from mulebox.worker.agent_files import KeepingFiles
 from mulebox.worker.agent_health import Checking
@@ -57,7 +58,7 @@ SHUTDOWN_WAIT_S = 60.0  # for cleanups in progress; systemd allows the stop 90 s
 
 
 class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles, Placing,
-            Slotting, DownloadingAhead):
+            Slotting, DownloadingAhead, KeepingFresh):
     def __init__(self, node: NodeConfig, link: CoordinatorLink, executor: Executor,
                  paths: NodePaths, clock: Callable[[], float] = time.time,
                  supervisor: Any = None, docker: Docker | None = None,
@@ -147,7 +148,9 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                 self.supervisor.tick(now, self._sender(now))
             except LinkError:
                 pass
-        if self._online(now) and not self._housekeeping(now) and (
+        removing = self._housekeeping(now) if self._online(now) else self._removing()
+        self._data_tick(now, removing)  # what projects keep fresh (agent_data.py)
+        if self._online(now) and not removing and (
                 self._free_slots() > 0 or self._place_free()) and self.pace.due(
                 "claim", now, CLAIM_EVERY_S, (len(self.active), len(self.finishing))):
             self._claim(now)
@@ -330,7 +333,8 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
         for job in list(self.active.values()):
             self._end(job, Outcome.INTERRUPTED, None, now)
         deadline = time.monotonic() + SHUTDOWN_WAIT_S
-        for task in self._ahead_shutdown():
+        fetching = self._data_stop()
+        for task in [*self._ahead_shutdown(), *([fetching] if fetching else [])]:
             task.wait(max(0.0, deadline - time.monotonic()))
         for job in list(self.finishing):
             if job.cleanup is not None:

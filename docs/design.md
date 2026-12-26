@@ -6073,6 +6073,50 @@ start of a job that downloads is said as "when ready", as nobody knows when a do
 contract and `mulebox guide downloads` tell agents to name the step (the owner, 2026-12-26), and a job whose log
 shows a download of 2 minutes or more in its slot says so there, naming `download:`.
 
+## Data a project keeps fresh (M16.23, the owner's ask, 2026-12-26)
+
+A security scanner's list of vulnerabilities was on the node, and still a CI run downloaded it each time it was a
+day old, over a slow line, for 10 minutes, and failed when that broke. The scanner fetches when it finds its list
+old, so some run always pays. The owner: mulebox handles it, by the project's own settings, written there by
+its agent; no timer made by hand on a node; and retiring the project retires this too.
+
+**The setting.** `data:` of `.mulebox.yml` (common/data_config.py): per name a `fetch` command that writes into
+`$MULEBOX_DATA_DIR`, `every`, and `max_age`, 4 times `every` by default. A download that must happen before one job
+is `download:`; packages of a lockfile are a package cache; this is for what changes by itself.
+
+**How the node hears of it.** `mulebox data path <name>`, which a job's script or a GitHub run asks in its
+checkout, reads the setting there and registers it, then prints the newest copy's folder. So nothing goes
+through the queue or the coordinator, a CI run and a job work the same, and only what runs really use is fetched. The first run
+has no copy and fetches it there, as does one whose copy is over `max_age`; if that fails it exits 1 rather than hand out
+old data, as a scan passing on an old list is worse than a red one.
+
+**Where it lies.** `<cache>/packages/<project>/data/<name>@<hash of the command>/` (worker/data_store.py): the
+setting, when a run last asked, the last failure and whole copies. The schedule is these files, so whatever removes
+the project's caches ends it: retiring it, `project reset --caches`, `cache clear`. Storage counts it with
+the project's caches. The hash gives a changed command a copy of its own, so a corrected one never serves what
+the wrong one fetched, and two branches with different ones do not undo each other. What no run asked for in
+14 days goes, in 2 days once another command took its name. A retired project whose GitHub runs go on asks again, and
+is then kept fresh again until they stop.
+
+**A fetch** (worker/data_fetch.py) writes into an empty folder, which becomes the newest copy with one rename after the
+command passed, wrote something, and its files are on the disk. A failed one, one cut off and a power cut leave the copy
+before in use. A copy stays 4 hours after a newer one came, so a run still reading it is not disturbed; `every` is an
+hour at least, which bounds how many there are. After a failure the next try is
+10 minutes later, then twice that, at most 2 hours. A lock per entry: a second asker waits and takes the first's copy.
+
+**When** (worker/agent_data.py). One at a time on a node, in a unit of its own with one core, no slot, when no job or
+GitHub run is on it; an hour past its time it runs beside them, as a busy node may never be quiet. At most 2 hours;
+30 minutes inside a run. Not while the node rests or removes folders, and an order that removes a project's files stops
+a running fetch first.
+
+**Safety.** The command comes from the project and runs on the node as its user, as the project's jobs and GitHub
+runs there already do. Isolated jobs and runners, those sent from away among them, cannot name one: they reach neither the
+node's `mulebox` nor this folder, only the caches of single tools inside it. A node where every job is isolated
+fetches nothing. The command gets the node's `job_env` and no secret of a run.
+
+**Not built.** Isolated runners reading a copy, and the list in Settings with its age, result and size, a fetch now
+and a switch, which needs the worker to report it and the owner's pick of a mockup.
+
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
 
 Jobs download a lot (images, packages, browsers); when the node loses the internet they fail in

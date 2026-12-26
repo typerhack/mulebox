@@ -51,6 +51,8 @@ def _project_text(project: dict[str, Any] | None) -> list[str]:
     lines = [f"Project: {project['name']} (check-in every {project['timeout_min']} min)"]
     if project.get("download"):
         lines.append(f"Download, while a job waits in line: {project['download']}")
+    if project.get("data"):
+        lines.append(f"Kept fresh on the node, a script asks `mulebox data path <name>`: {', '.join(project['data'])}")
     if project["install"]:
         lines.append(f"Install, only when what it depends on changed: {project['install']}")
     if project["setup"]:
