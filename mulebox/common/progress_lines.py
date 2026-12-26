@@ -7,7 +7,8 @@ reading into a percentage (common/progress.py), as only it knows the job's histo
 
 - `counter`: a runner's own count of the whole run, `{"runner", "done", "total"}`: pytest's
   `[ 45%]` at the end of a line (done 45 of 100), Playwright's `[120/340]` (its line reporter)
-  or the number on a list reporter's line against its `Running 340 tests`. Cargo counts one test
+  or the number on a list reporter's line against its `Running 340 tests`, or the characters of
+  its dot reporter (CI's default), also with a server's log going on after them. Cargo counts one test
   binary at a time, so its `running N tests` lines are summed as they come, as `announced`.
 - `seen`: per runner, tests whose own line has come (cargo's `test x ... ok`, pytest's `-v`
   `::test PASSED`, Go's `--- PASS:`, XCTest's `Test Case '...' passed`, Playwright's list
@@ -43,6 +44,9 @@ _PYTEST_PCT = re.compile(r"\S.*\s\[\s?(\d{1,3})%\]\s*$|\[gw\d+\] \[\s?(\d{1,3})%
 _PYTEST_TEST = re.compile(r"::\S+ (PASSED|FAILED|SKIPPED|ERROR|XFAIL|XPASS)\b")
 _PW_LINE = re.compile(r"^\s*\[(\d+)/(\d+)\]\s.*\s\u203a\s")  # not ninja's "[3/40] Building"
 _PW_LIST = re.compile(r"^\s*\S{1,2}\s+(\d+)\s+.*\s›\s")  # "  ✓  12 [chromium] › a.spec.ts"
+# Playwright's dot reporter, a character per test that ended: passed, skipped, flaky, failed, timed
+# out; a "×" is a try that runs again. What the test server logs goes on in the same line.
+_PW_DOTS = re.compile(r"^(?:[·°±×]|[FT]+(?=[·°±×]|\[WebServer\]|$))+")
 _CARGO_RUN = re.compile(r"^running (\d+) tests?$")
 _CARGO_TEST = re.compile(r"^test \S.* \.\.\. (ok|FAILED|ignored)\b")
 _XC_TEST = re.compile(r"^Test Case '.+' (passed|failed|skipped)")
@@ -88,6 +92,7 @@ class ProgressLines:
         self.runner: str | None = None
         self.announced = 0
         self._pw_total: int | None = None
+        self._pw_ended = 0  # by the dot reporter's characters
         self._started = False  # a test runner's banner came
 
     def step(self, stage: str | None) -> None:
@@ -116,7 +121,13 @@ class ProgressLines:
         if match := _PW_LINE.match(line):
             self._count("playwright", int(match[1]), int(match[2]))
         elif match := test_counts.PW_START.match(line):
-            self._pw_total = int(match[1])
+            self._pw_total, self._pw_ended = int(match[1]), 0
+        elif self._pw_total and (match := _PW_DOTS.match(line)):
+            self._pw_ended += len(match[0]) - match[0].count("×")
+            self._count("playwright", self._pw_ended, self._pw_total)
+            if passed := match[0].count("·") + match[0].count("±"):
+                self._saw("playwright", passed)
+            return match[0] == line.strip()
         elif self._pw_total and (match := _PW_LIST.match(line)):
             self._count("playwright", int(match[1]), self._pw_total)
             self._saw("playwright")

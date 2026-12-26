@@ -2268,8 +2268,8 @@ output gives, named with its source so an estimate never reads as exact, and non
 nothing tells, rather than a wrong one:
 
 1. `counter`: the test runner's own count of the whole run: pytest's `[ 45%]` at the end of a
-   line (xdist's `[gw1] [ 45%]` too), Playwright's `[120/340]` or the number on its list lines
-   against `Running 340 tests`. Only the runner whose line came last counts, so a gate running
+   line (xdist's `[gw1] [ 45%]` too), Playwright's `[120/340]`, the number on its list lines or the
+   characters of its dot reporter, one a test, against `Running 340 tests`. Only the runner whose line came last counts, so a gate running
    pytest and then cargo is not shown at pytest's 100%.
 2. `tests`: that runner's tests whose own line has come (cargo's `test x ... ok`, pytest `-v`,
    `go test -v`, XCTest, Playwright's list; vitest's line for each test file as it ends, with its

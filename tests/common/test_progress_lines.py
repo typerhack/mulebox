@@ -127,3 +127,23 @@ def test_only_a_line_of_progress_characters_is_progress_only():
                  "OK (12 tests)"):
         assert not progress_only(line, True), line
     assert not progress_only(".....", False)
+
+
+def test_playwrights_dots_count_also_with_the_servers_log_after_them():
+    lines = ProgressLines()
+    lines.step("command")
+    assert not lines.line("·[WebServer] before any run")
+    assert lines.reading() is None
+    lines.line("Running 12 tests using 1 worker")
+    assert not lines.line('···[WebServer] {"level":"warn"}')   # still an output line of its own
+    assert lines.line("·°±")                                   # and this is only progress
+    lines.line("×F[WebServer] {}")                             # one tried again, one failed
+    lines.line("T")
+    for plain in ("Failed to load", "TypeError: x", "FT is a paper", "[WebServer] up"):
+        lines.line(plain)
+    said = lines.reading()
+    assert said["counter"] == {"runner": "playwright", "done": 8, "total": 12}
+    assert said["seen"] == {"playwright": 5}
+    lines.line("Running 3 tests using 1 worker")               # a second run counts from its start
+    lines.line("·")
+    assert lines.reading()["counter"] == {"runner": "playwright", "done": 1, "total": 3}

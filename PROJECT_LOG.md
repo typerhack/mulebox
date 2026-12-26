@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.201.1 - 2026-12-26 - patch
+- A job whose Playwright prints dots, its default in CI, shows how many tests are done of how many, also when the test server's
+  log goes on in the same line. Before, its card showed no progress (M33.18)
+
 ## 1.201.0 - 2026-12-26 - minor
 - Mac: the icon is "mulebox" with its logo in Login Items and in macOS's message, where it was `osascript` (M31.11). The logo is
   drawn in the Mac's own icon style: in colour, or grey for clear and tinted
