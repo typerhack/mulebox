@@ -956,6 +956,12 @@ through the relay).
       that passed, which the owner does not like. In its place idle alone, and a history to open with the last five results,
       passed and failed, each with when it ended and a click to its page; on the Mac, GNOME and the plain menu. Done
       when: the owner sees both on the Mac, idle and with jobs running.
+- [ ] M31.11 The Mac icon under mulebox's own name (the owner, 2026-12-26): after `mulebox tray on` macOS says that
+      `osascript` can run in the background, and Login Items has no mulebox. Checked the same day: it is
+      registered and allowed, but macOS names it after the program its LaunchAgent starts, `/usr/bin/osascript`. To
+      check: whether a small app of mulebox's own, made on the Mac with no Apple Developer ID, gets the name
+      and logo there with no Gatekeeper refusal (it could also be what M31.5 lacks for the Mac's notifications). Done when:
+      on the owner's Mac both the message and Login Items say mulebox, and its switch there turns the icon off.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

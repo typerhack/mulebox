@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.198.2 - 2026-12-26 - patch
+- Roadmap: the Mac's bar icon listed as mulebox, not `osascript`, in macOS's message and Login Items (M31.11)
+
 ## 1.198.1 - 2026-12-25 - patch
 - Roadmap: the Mac menu that sometimes opens far from its icon (M31.9), and an idle menu that says only idle, with
   a short history of the last results (M31.10)
