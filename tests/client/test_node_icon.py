@@ -41,6 +41,13 @@ def test_one_there_comes_along_and_runs_the_new_program(node):
     assert "tray refresh && systemctl --user try-restart" in node[0][-1]
 
 
+def test_one_there_starts_again_with_the_new_mulebox_when_no_new_program_came(node, monkeypatch):
+    node[1].update(found="installed")
+    monkeypatch.setattr(setup_rust, "for_node", lambda *a, **k: [])
+    assert node_icon.bring("build-1", pytest.fail, "9.9.9") == []
+    assert node[0][-1] == "systemctl --user try-restart mulebox-tray.service"
+
+
 def test_what_the_node_is_asked_is_read_by_a_real_shell(tmp_path):
     fake = tmp_path / "bin"
     fake.mkdir()

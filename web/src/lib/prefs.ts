@@ -105,7 +105,7 @@ export function dropOwnLogo() {
 export const useLogo = () => useStore(logoStore);
 export const next = <T,>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length];
 
-// A small remembered choice, such as the Jobs box's tab.
+// A small remembered choice, such as how the CPU cores are drawn.
 export function remembered<T extends string>(key: string, allowed: readonly T[], fallback: T) {
   return {
     read: () => read(key, allowed, fallback),

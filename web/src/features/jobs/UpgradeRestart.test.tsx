@@ -27,7 +27,6 @@ const installing: Job = {
   upgrade_usual: { runs: 3, job_s: 90, stages: { restart: 20 } },
 };
 const show = (snapshot: Partial<QueueSnapshot>) => {
-  localStorage.setItem("mulebox-jobs-tab", JSON.stringify("queue"));
   queueStore.set({ at: performance.now(), snapshot: { now, running: [], queued: [], recent: [], ...snapshot } });
   machinesStore.set({ machines: [machine("build-1")], total: 1, online: 1, free_slots: 0 });
   return render(<TipProvider><JobsBox /></TipProvider>);

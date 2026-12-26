@@ -10,7 +10,6 @@ import { Radio, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { FAILED, clockSeconds, stateOf } from "../../lib/format";
-import { remembered } from "../../lib/prefs";
 import type { Job, QueueSnapshot } from "../../lib/types";
 import { useStore } from "../../lib/store";
 import { marksStore, seenTab, watchEnded } from "../../state/ended";
@@ -31,7 +30,9 @@ const TABS: { id: TabId; label: string; pick: (s: QueueSnapshot) => Job[] }[] = 
   { id: "passed", label: "Passed", pick: (s) => s.recent.filter((j) => stateOf(j) === "passed") },
   { id: "recent", label: "Recent", pick: (s) => s.recent },
 ];
-const saved = remembered<TabId>("mulebox-jobs-tab", TABS.map((tab) => tab.id), "queue");
+// The page opens on the queue (the owner, 2026-12-26: opened on yesterday's Failed tab it was empty, and
+// looked dead with six jobs in line). The tab chosen since is kept while the page is open, for the way back from a job.
+let chosen: TabId = "queue";
 const PANEL_ID = "jobs-panel";
 
 const KEPT = 20; // the most finished jobs the queue sends (dashboard/data.py, QUEUE_FINISHED)
@@ -69,12 +70,12 @@ function Unheard({ at }: { at: number }) {
 
 export function JobsBox() {
   const snapshot = useQueue(), machines = useMachines(), heard = useHeard();
-  const [tab, setTab] = useState<TabId>(saved.read);
+  const [tab, setTab] = useState<TabId>(chosen);
   const open = useRef(tab);
   useEffect(() => watchEnded(() => open.current), []);
   useEffect(() => { open.current = tab; seenTab(tab); }, [tab]);
   const marks = useStore(marksStore);
-  const choose = (id: TabId) => { saved.write(id); setTab(id); };
+  const choose = (id: TabId) => { chosen = id; setTab(id); };
   const current = TABS.find((item) => item.id === tab) ?? TABS[0];
   const asked = snapshot ? TABS[0].pick(snapshot).filter((job) => job.question).length : 0;
   const items: TabItem<TabId>[] = TABS.map((item) => ({

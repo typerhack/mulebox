@@ -107,11 +107,10 @@ describe("the Jobs box", () => {
     expect(list.children).toHaveLength(5);
   });
 
-  it("remembers the tab, and says where a GitHub job failed", () => {
+  it("says where a GitHub job failed", () => {
     showQueue();
     render(<TipProvider><JobsBox /></TipProvider>);
     fireEvent.click(screen.getByRole("tab", { name: /Failed/ }));
-    expect(localStorage.getItem("mulebox-jobs-tab")).toBe("failed");
     expect(screen.getByRole("tabpanel").textContent).toContain("In Build site: Process completed with exit code 1");
     expect(screen.getByRole("tabpanel").textContent).toContain("1 of the last 2 finished jobs.");
   });

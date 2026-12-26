@@ -259,8 +259,11 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       downloads on the card and `mulebox guide downloads`. Done when: on the real node with both slots busy and four
       jobs in line, two download at a time, a job with nothing to download starts past them, and a ready job starts
       without downloading again in its slot.
-      Built 2026-12-26 (1.200.0), with tests; Astra's review fixed; seen in the browser against the dev server. Open:
-      the done-when.
+      Built 2026-12-26 (1.200.0), with tests; Astra's review fixed; seen in the browser against the dev server.
+      Seen 2026-12-26 on the real node with real jobs in both slots: two downloaded, the third waited its turn and
+      began when the first was ready; ready ones held a slot 0.3 s and downloaded nothing again; with a slot free a
+      job with nothing to download and one with its image there started past two still downloading, 3 s after they were
+      sent. Open: a real project's `download:` step, and the rows on the deployed dashboard.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 

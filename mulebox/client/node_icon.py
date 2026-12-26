@@ -23,6 +23,8 @@ def bring(target: str, say: Say, version: str, **ways) -> list[str]:
         return []
     done = setup_rust.for_node(target, say, version, (PROGRAM,), **ways)
     if not done:
+        if found == INSTALLED:  # no program of this version to bring (not released, or there already):
+            setup_rust.on_node(target, f"systemctl --user try-restart {PROGRAM}.service")  # its rows come from mulebox
         return []
     mulebox = f'"$HOME/{BIN}/mulebox"'
     if found == WANTED:

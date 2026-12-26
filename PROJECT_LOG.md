@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.200.1 - 2026-12-26 - patch
+- The dashboard always opens on the queue. It opened on the jobs tab used last in that browser, so on an old
+  Failed tab the page looked empty with jobs running
+- An update of the node restarts the icon on its own desktop also when that version has no released icon program;
+  before, the icon went on with the earlier version's words
+- Roadmap: jobs that download while they wait, seen on the real node (M16.22)
+
 ## 1.200.0 - 2026-12-26 - minor
 - A job downloads while it waits in line and takes a slot when it is ready, so slots are for work (M16.22): two at a
   time, or as many as the node's new `downloads` setting says (Settings, `mulebox machine config --downloads`). A job
