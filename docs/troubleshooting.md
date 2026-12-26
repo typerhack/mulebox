@@ -730,6 +730,20 @@ bug found in real use adds or updates an entry here, in the same commit as its f
   install without `--expect`, as the upgrade steps in docs/relay.md do.
 - **Who**: the owner, on the VPS.
 
+### The dashboard opened away from home says "No answer"
+- **Why**: the page is this machine's own; the node's facts do not come through the relay. Point at the mark in the
+  page's header: it says why. "too old" means that the node's mulebox, or its gateway, is from before 1.202.0; else away mode is off, or this
+  network does not reach the relay.
+- **Confirm**: `mulebox remote status`; the page server's own log is `~/.mulebox/away-page/server.log`.
+- **Fix**: `mulebox away on` at home for the one, `mulebox remote upgrade <version>` for the other. The page goes on by itself
+  once the node answers.
+- **Who**: the owner.
+
+### The dashboard opened away from home says "This page has closed"
+- **Why**: its address is good once, and its server ends 15 minutes after the last page closed or when a newer mulebox replaced it.
+- **Fix**: `mulebox dashboard open` again, or the icon's "Open the dashboard".
+- **Who**: anyone at that dev machine.
+
 ### `[relay.unreachable]` or `[relay.refused]` (exit 3)
 - **Why**: this network does not reach the relay, or the relay is off (away mode ended, or
   `mulebox away off` ran).

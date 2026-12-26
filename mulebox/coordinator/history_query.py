@@ -73,10 +73,14 @@ def span(start: float | None, end: float | None) -> Span:
 
 
 def where(chosen: Mapping[str, str], before: float | None = None,
-          period: Span = (None, None)) -> tuple[str, tuple]:
+          period: Span = (None, None), only: frozenset[str] | None = None) -> tuple[str, tuple]:
     """The where clause and its parameters for finished jobs matching `chosen` (`filters`)
-    in `period` (`span`)."""
+    in `period` (`span`). `only`: jobs of these projects alone, for a device from away, so its
+    pages and counts are of what it may read."""
     sql, params = "state = ?", [JobState.FINISHED.value]
+    if only is not None:
+        sql += f" AND project IN ({', '.join('?' * len(only))})"
+        params.extend(sorted(only))
     if before is not None:
         sql += " AND finished_at < ?"
         params.append(before)

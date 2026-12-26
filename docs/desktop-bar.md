@@ -88,7 +88,7 @@ wait, and what you can do.
   known). One that downloads while it waits says "downloading, 45%", then "ready". On a Mac point at the row; on GNOME click it. A click on a job opens its page.
 - When nothing runs or waits the menu says "Idle". Open "History" at any time while connected to see
   up to five recent passes and failures from this machine, newest first. Each says how long ago it
-  ended. At home, click a result to open its page.
+  ended. Click a result to open its page.
 - Under History are three small buttons: open the dashboard, cancel a job, more. In a plain menu they are rows.
 - "Cancel a job" lists the running jobs; the second click names the one it stops. You can cancel what
   `mulebox cancel` lets you cancel from this machine, no more; a GitHub run is not listed, as only GitHub
@@ -99,7 +99,8 @@ wait, and what you can do.
 - "More" pauses or resumes a node, and has "Turn the icon off", the same as `mulebox tray off`.
 - Opening the menu marks the failures it lists as seen. They stay in it for 5 more minutes.
 
-Away from home (through the relay) the dashboard and pausing are at home only, and you can cancel the jobs you sent.
+Away from home (through the relay) the menu shows your own projects, opens the dashboard ([served by this machine to
+itself](away.md)), and cancels the jobs you sent. Pausing, and answering an agent's ask, are at home only.
 
 ## The number beside the icon
 

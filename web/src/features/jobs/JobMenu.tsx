@@ -6,7 +6,8 @@ import { useState } from "react";
 
 import { controlJob, problemText, tokenStore, type JobAction } from "../../lib/api";
 import { jobName } from "../../lib/format";
-import { jobGroups, steerable } from "../../lib/menu";
+import { away } from "../../lib/away";
+import { cancelGroups, jobGroups, steerable } from "../../lib/menu";
 import { useStore } from "../../lib/store";
 import type { Job } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
@@ -18,10 +19,11 @@ import { Tip } from "../../ui/Tip";
 export function JobMenu({ job, total }: { job: Job; total: number }) {
   const token = useStore(tokenStore);
   const now = useNodeNow();
-  if (!token || !steerable(job)) return null;
+  const own = !token && away() !== null && job.may_cancel === true && !job.cancel_requested;  // sent from this machine
+  if (!own && (!token || !steerable(job))) return null;
   const label = `Actions for ${jobName(job)}`;
   return (
-    <ActionMenu groups={jobGroups(job, total, now)} label={label}>
+    <ActionMenu groups={own ? cancelGroups(job) : jobGroups(job, total, now)} label={label}>
       <IconButton small label={label} tip="Actions" aria-haspopup="menu"><Ellipsis aria-hidden className="size-icon" /></IconButton>
     </ActionMenu>
   );

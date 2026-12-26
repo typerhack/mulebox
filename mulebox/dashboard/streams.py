@@ -29,7 +29,7 @@ BEAT_S = 5.0  # a page takes 20 s of silence for a dead connection (web/src/lib/
 TEXT_CHUNK = 128 * 1024
 
 
-async def _open(request: web.Request) -> web.StreamResponse:
+async def opened(request: web.Request) -> web.StreamResponse:
     response = web.StreamResponse(headers={
         "Content-Type": "text/event-stream", "Cache-Control": "no-store",
         "X-Accel-Buffering": "no",
@@ -45,7 +45,7 @@ async def events(request: web.Request) -> web.StreamResponse:
     sub = bus.subscribe()  # before `since`: nothing is published between the two calls
     replay = bus.since(last_id)
     try:
-        response = await _open(request)
+        response = await opened(request)
         if replay is None:
             data, now = request.app[keys.DATA], request.app[keys.CLOCK]()
             # Always a fresh queue snapshot: the last published one carries the elapsed
@@ -77,7 +77,7 @@ async def events(request: web.Request) -> web.StreamResponse:
     return response
 
 
-def _start_offset(request: web.Request, size: int) -> int:
+def start_offset(request: web.Request, size: int) -> int:
     for raw in (request.headers.get("Last-Event-ID"), request.query.get("offset")):
         start = count(raw)
         if start is not None:
@@ -92,8 +92,8 @@ async def log_stream(request: web.Request) -> web.StreamResponse:
     detail = await asyncio.to_thread(data.job, job_id)
     if detail is None:
         raise web.HTTPNotFound(text="no such job\n")
-    offset = _start_offset(request, detail["log_size"])
-    response = await _open(request)
+    offset = start_offset(request, detail["log_size"])
+    response = await opened(request)
     state: Any = None
     idle = 0.0
     try:

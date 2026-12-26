@@ -5,6 +5,7 @@
 
 import { Archive, CalendarClock, CircleDashed, Download, FileX, Info, Link2, Paperclip, type LucideIcon } from "lucide-react";
 
+import { away } from "../../lib/away";
 import { filesView, untilText, type FilesView, type LeftKind, type LeftOut } from "../../lib/files";
 import { bytes, day, plural } from "../../lib/format";
 import type { JobDetail } from "../../lib/types";
@@ -61,11 +62,11 @@ function Foot({ view, job, now }: { view: FilesView; job: JobDetail; now: number
     <>
       {until && <Line Icon={CalendarClock}>Here until <b className="font-semibold text-ink-1">{until.on}</b>, {until.left}.{stay(view)}</Line>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <LinkButton href={view.href} download title={typeof size === "number" ? `One file of ${bytes(size)}` : undefined}>
+        {!away() && <LinkButton href={view.href} download title={typeof size === "number" ? `One file of ${bytes(size)}` : undefined}>
           <Download aria-hidden className="size-icon-s" />Download all (.tar.gz)
-        </LinkButton>
+        </LinkButton>}
         <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
-          or on the dev machine <code className="min-w-0 text-xs wrap-anywhere text-ink-1">{view.command}</code>
+          {away() ? "On this machine" : "or on the dev machine"} <code className="min-w-0 text-xs wrap-anywhere text-ink-1">{view.command}</code>
           <CopyButton text={view.command} label="Copy the command" />
         </span>
       </div>

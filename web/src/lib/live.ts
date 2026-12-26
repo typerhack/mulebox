@@ -4,6 +4,8 @@
 // the connection is gone, and the stream is opened again. `url` is asked each time, so a
 // reopened stream can resume where it stopped.
 
+import { keyed } from "./away";
+
 const DEAD_AFTER_MS = 20000;
 const CHECK_EVERY_MS = 5000;
 
@@ -23,7 +25,7 @@ export function liveStream(url: () => string, handlers: Handlers, { opened, lost
   const hear = () => { heard = performance.now(); };
   const connect = () => {
     source?.close();
-    const current = new EventSource(url());
+    const current = new EventSource(keyed(url()));
     source = current;
     hear();
     current.onopen = () => { hear(); opened?.(); };

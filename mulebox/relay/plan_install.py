@@ -7,7 +7,7 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, docker, docker_plan, nginx, paths, sudo_rule, unit, webserver
+from mulebox.relay import certs, docker, docker_plan, nginx, other, paths, sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -56,7 +56,8 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
         plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                                undo=("systemctl", "daemon-reload")))
     _sudo_rule(plan, want, system, files, found, path)
-    cert, key, fetch = _certificate(want, found, files)
+    cert, key, fetch = (None, None, False) if want.web == webserver.OTHER else _certificate(
+        want, found, files)
     site = Site(want.name, want.port, cdn_ranges=want.ranges, ipv6=_ipv6(system),
                 acme=want.web == webserver.NGINX and found["certificate"]["mode"] == "certbot")
     if want.web == webserver.NGINX and want.ranges:
@@ -69,8 +70,11 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
                                undo=("certbot", "delete", "--cert-name", want.name,
                                      "--non-interactive"),
                                why="Let's Encrypt's certificate, through port 80"))
-    _site(files, web, site, cert, key)
-    _check(plan, web)
+    if want.web == webserver.OTHER:
+        plan.owner_does = other.rules(site, want.cdn == "cloudflare")
+    else:
+        _site(files, web, site, cert, key)
+        _check(plan, web)
     record = {"comment": f"{paths.HEADER}.", "version": version, "name": want.name,
               "web": want.web, "cdn": want.cdn, "port": want.port, "sslip": want.sslip,
               "certificate": found["certificate"]["mode"], "files": sorted(set(files.ours)),
@@ -122,7 +126,7 @@ def _refusals(plan: Plan, want: Want, system: System, found: dict) -> None:
     if not want.web:
         plan.refuse("relay.web_server", found["web_refused"],
                     "`--web-server nginx` or `--web-server caddy` names the one serving 80 "
-                    "and 443; mulebox installs none")
+                    "and 443, `other` any other server; mulebox installs none")
         return
     if want.web == webserver.CADDY and not found["caddyfile"]:
         plan.refuse("relay.web_server", f"Caddy's configuration is not at {paths.CADDYFILE}",
@@ -131,11 +135,19 @@ def _refusals(plan: Plan, want: Want, system: System, found: dict) -> None:
         plan.refuse("relay.name_taken", f"{owner} already serves {want.name}",
                     "give the relay a name of its own (a new subdomain), or take it out of "
                     "that site")
-    for item in found["listening"]:
+    for item in found["listening"] if want.web != webserver.OTHER else ():
         if item["port"] in ("80", "443") and item["program"] not in ("", want.web):
             plan.refuse("relay.web_server", f"{item['program']} holds port {item['port']}, not "
                         f"{want.web}", "name the web server that serves 80 and 443")
     _dns(plan, want, found)
+    before = (found.get("installed") or {}).get("web") or want.web
+    if before != want.web and webserver.OTHER in (before, want.web):
+        plan.refuse("relay.conflict", f"the relay was installed here with `--web-server {before}`",
+                    "`sudo mulebox relay uninstall` first (the homes stay), then install again")
+    if want.web == webserver.OTHER and want.cert:
+        plan.refuse("usage.invalid", "with `--web-server other` the certificate is that server's own",
+                    "leave out `--cert` and `--key`")
+        return
     problem = found["certificate"].get("problem")
     if problem:
         plan.refuse("relay.certificate", f"the certificate {problem}", certs.CERT_FIX)
@@ -143,7 +155,7 @@ def _refusals(plan: Plan, want: Want, system: System, found: dict) -> None:
 
 def _dns(plan: Plan, want: Want, found: dict) -> None:
     points = found["dns"]["points"]
-    automatic = not want.cert
+    automatic = not want.cert and want.web != webserver.OTHER
     if points == "none":
         message = f"{want.name} has no address in DNS yet"
         if automatic:

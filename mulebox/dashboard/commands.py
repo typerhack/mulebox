@@ -6,7 +6,8 @@ on `lan_address` once its setup is complete (docs/interfaces-m2.md). There is
 deliberately no option to bind any other address. The store is opened read-only; the
 optional cancel button goes through `mulebox rpc` (canceller.py).
 
-`open` reads the client config and tunnels to the coordinator machine (client/tunnel.py).
+`open` reads the client config and tunnels to the coordinator machine (client/tunnel.py). Away from
+home this machine serves the page to itself instead (away/, `serve-away`).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from mulebox.client import node_here, tunnel
+from mulebox.client import node_here, route, tunnel
 from mulebox.client.bar import page
 from mulebox.client.commands import guarded
 from mulebox.common.config_project import FILES_DAYS
@@ -25,6 +26,7 @@ from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger, setup_logging
 from mulebox.dashboard import lan_commands
+from mulebox.dashboard.away import running
 from mulebox.dashboard.remote_route import RouteCache
 
 BIND_HOST = "127.0.0.1"
@@ -44,7 +46,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     serve.add_argument("--log-level", default="INFO")
     serve.set_defaults(func=_serve)
 
-    opener = dash.add_parser("open", help="open an SSH tunnel and the dashboard in a browser")
+    opener = dash.add_parser("open", help="open the dashboard in a browser: at home over an SSH "
+                         "tunnel, away from it through the relay")
     opener.add_argument("--port", type=int, default=DEFAULT_DASHBOARD_PORT,
                         help=f"local port of the tunnel (default {DEFAULT_DASHBOARD_PORT})")
     opener.add_argument("--remote-port", type=int, default=DEFAULT_DASHBOARD_PORT,
@@ -59,12 +62,19 @@ def register(sub: argparse._SubParsersAction) -> None:
                         help="the dashboard's own LAN address where it has one, with no tunnel left "
                         "open (so do --job and --latest-failure)")
     opener.set_defaults(func=guarded(_open))
+    away = dash.add_parser(running.COMMAND)  # started by `open` from away, never by a person
+    away.set_defaults(func=guarded(_serve_away))
     lan_commands.register(dash)
+
+
+def _serve_away(args: argparse.Namespace) -> int:
+    setup_logging("INFO")
+    return running.serve(node_here.client_config())
 
 
 def _open(args: argparse.Namespace) -> int:
     config = node_here.client_config()
-    if args.job or args.latest_failure or args.direct or config.here:
+    if args.job or args.latest_failure or args.direct or config.here or route.choose(config.coordinator).relay:
         job_id = page.latest_failure(config) if args.latest_failure else args.job
         return page.open_page(config, job_id, args.port, args.remote_port, sys.stderr,
                               browser=not args.no_browser)

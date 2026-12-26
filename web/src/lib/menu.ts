@@ -136,9 +136,15 @@ export function jobGroups(job: Job, total: number, now = Date.now() / 1000): Men
            boostIt(job));
   const first = soon.boost ? [[boost, ...soon.items]] : soon.items.length ? [soon.items] : [];
   return [...first, [hold], inLine(job, total), soon.boost ? [lightItem(job), open] : [boost, lightItem(job), open],
-          [item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {})]]
+          [cancelOf(job)]]
     .map((group) => group.filter(Boolean) as MenuItem[]);
 }
+
+const cancelOf = (job: Job) =>
+  item("cancel", X, "Cancel job", "Stops it for whoever waits on it", () => cancelJob(job.job_id), {});
+// All a page away from home may do to a job, and only to one its own machine sent (lib/away.ts).
+export const cancelGroups = (job: Job): MenuGroups =>
+  [[item("open", ScrollText, "Open its page", "Stages and the live log", () => go(jobHref(job)))], [cancelOf(job)]];
 
 // Whether a job has anything to steer: the three dots show only then.
 export function steerable(job: Job): boolean {

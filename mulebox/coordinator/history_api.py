@@ -32,10 +32,11 @@ FEATURES = ("run_kind", "period")  # `run_kind`, and `from` and `to` (M33.14)
 
 
 def page(conn: sqlite3.Connection, chosen: dict[str, str], before: float | None,
-         limit: int = DEFAULT, period: history_query.Span = (None, None)) -> dict[str, Any]:
+         limit: int = DEFAULT, period: history_query.Span = (None, None),
+         only: frozenset[str] | None = None) -> dict[str, Any]:
     """One page of finished jobs in `period`; the first page also has the period's counts and
-    every value each filter can take."""
-    where, params = history_query.where(chosen, before, period)
+    every value each filter can take. `only`: of these projects alone (a device from away)."""
+    where, params = history_query.where(chosen, before, period, only)
     limit = max(1, min(MAX, limit))
     jobs = st.select_jobs(conn, where, params, "finished_at DESC, seq DESC", limit=limit)
     seen = gate_mark.gates(conn)
@@ -46,8 +47,8 @@ def page(conn: sqlite3.Connection, chosen: dict[str, str], before: float | None,
     rows = retired_views.mark(rows, names)
     more = len(rows) == limit
     return {"jobs": rows, "next_before": rows[-1]["finished_at"] if more else None,
-            **({"choices": retired_views.choices(stats.choices(conn), names),
-                **history_counts.counts(conn, chosen, period)} if before is None else {})}
+            **({"choices": retired_views.choices(stats.choices(conn, only), names),
+                **history_counts.counts(conn, chosen, period, only)} if before is None else {})}
 
 
 def history(req: Request) -> Message:
@@ -57,5 +58,6 @@ def history(req: Request) -> Message:
     limit = int(v.number(req.body, "limit", DEFAULT))
     period = history_query.span(v.number(req.body, "from", None), v.number(req.body, "to", None))
     with req.store.read() as conn:
-        found = page(conn, chosen, v.number(req.body, "before", None), limit, period)
+        found = page(conn, chosen, v.number(req.body, "before", None), limit, period,
+                     req.caller.projects)
     return req.reply(MessageType.HISTORY_OK, {**found, "features": list(FEATURES)})

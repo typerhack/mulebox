@@ -42,7 +42,7 @@ def make_plan(system: System, purge: bool = False) -> Plan:
         plan.steps.append(Step("remove", paths.BINARY))
     plan.steps.append(Step("command", argv=("systemctl", "daemon-reload"),
                            undo=("systemctl", "daemon-reload")))
-    if any(s.web for s in plan.steps):
+    if web.check and any(s.web for s in plan.steps):
         plan.steps.append(Step("check", argv=tuple(web.check)))
         plan.steps.append(Step("reload", argv=tuple(web.reload)))
     if in_docker:

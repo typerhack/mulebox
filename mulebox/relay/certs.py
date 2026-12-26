@@ -69,6 +69,8 @@ def state(system: System, name: str, cert_file: str | None, web: str | None) -> 
                    if not covers(found["names"], name) else
                    "has expired" if found["ends"] and found["ends"] < time.time() else "")
         return {"mode": "given", "file": cert_file, **found, "problem": problem}
+    if web == "other":  # the owner's own web server has its own
+        return {"mode": "own", "problem": ""}
     if web == "caddy":
         return {"mode": "caddy", "problem": ""}
     cert, _ = letsencrypt(name)

@@ -21,7 +21,7 @@ pub struct Limits {
     pub uploads: u32,
     /// Bytes one upload may send, as sent (compressed); unpacking keeps the node's own limits.
     pub upload_bytes: u64,
-    /// Live views of jobs at once (`watch`).
+    /// Live views at once (`watch`, `queue_watch`, a live `board`).
     pub watches: u32,
     /// Jobs waiting in line (uploading or queued) at once.
     pub queued_jobs: u32,
@@ -30,7 +30,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            sessions: 8,
+            sessions: 12, // the desktop icon and the dashboard page hold one each
             uploads: 2,
             upload_bytes: 2 * 1024 * 1024 * 1024,
             watches: 8,

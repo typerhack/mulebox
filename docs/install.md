@@ -1266,7 +1266,7 @@ seconds. `keep:` only what you need back.
 
 ## A relay on a VPS
 
-Remote access goes through a relay on a VPS you already have, behind the nginx or Caddy already
+Remote access goes through a relay on a VPS you already have, behind the web server already
 serving its ports 80 and 443. [relay.md](relay.md) is the whole procedure, written so an agent can
 follow it: what to ask the user, `mulebox relay plan` (read-only: every change, with the full text
 of every file), `mulebox relay install` (the owner's yes; all put back if a step fails),
@@ -1425,6 +1425,9 @@ mulebox dashboard open --port 8091     # if local port 8090 is taken
 
 If `[dashboard] port` was changed in `node.toml`, pass the same value as `--remote-port`.
 Nothing but the SSH connection is exposed: the page is reached only through the tunnel.
+
+Away from home, on a paired dev machine, the same command serves the page from that machine itself, on 127.0.0.1, and
+returns at once; `--no-browser` then prints an address that is good once, for a minute. What it shows: [away.md](away.md).
 
 ### Steering jobs and machines
 

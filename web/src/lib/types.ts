@@ -208,6 +208,7 @@ export interface Job {
   boost?: boolean;
   boost_taken_from?: string[];    // a boost's reply only: running jobs there that lost theirs (M16.9)
   cancel_requested?: boolean;
+  may_cancel?: boolean;            // away from home: this machine sent it (coordinator/board_api.py)
   run_url?: string | null;
   ci_result?: CiResult | null;
   question?: Question | null;

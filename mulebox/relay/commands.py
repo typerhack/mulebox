@@ -4,7 +4,7 @@ cloudflare-ips change the VPS and need root, the owner's yes.
 
     mulebox relay plan [OPTIONS] [--print] [--json] [--uninstall [--purge]]
     mulebox relay install [OPTIONS] [--expect DIGEST] [--json]
-        OPTIONS: --name NAME | --ip ADDRESS, --web-server nginx|caddy, --cdn none|cloudflare,
+        OPTIONS: --name NAME | --ip ADDRESS, --web-server nginx|caddy|other, --cdn none|cloudflare,
                  --cert F --key F, --email E, --port P, --binary F, --cloudflare-ips F,
                  --docker [--image REF]   the relay's image in Docker, not a program
     mulebox relay check [NAME] [--vps SSH_NAME] [--here] [--json]
@@ -100,8 +100,9 @@ def _options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--name", help="the relay's own name, such as m.example.com")
     p.add_argument("--ip", help="with no domain: the VPS's public IPv4 address, for a name "
                                 "under sslip.io (found by itself when left out)")
-    p.add_argument("--web-server", choices=webserver.KINDS,
-                   help="the web server serving 80 and 443 (default: the one running)")
+    p.add_argument("--web-server", choices=(*webserver.KINDS, webserver.OTHER),
+                   help="the web server serving 80 and 443 (default: the one running); other: any "
+                   "other one, which you set up yourself from the rules this prints")
     p.add_argument("--cdn", choices=("none", "cloudflare"), default="none",
                    help="cloudflare: the name is proxied by Cloudflare (default none)")
     p.add_argument("--cert", help="a certificate file (PEM), such as a Cloudflare origin "
@@ -177,6 +178,8 @@ def _plan(args: argparse.Namespace) -> int:
     if plan.refusals:
         return _exit(plan.refusals[0]["code"])
     print(plan.text())
+    if plan.owner_does:
+        print(f"\n{plan.owner_does}", end="")
     if plan.steps:
         print(f"\nplan {plan.digest}: `sudo \"$(command -v mulebox)\" relay {plan.action}"
               f"{' --expect ' + plan.digest if plan.action == 'install' else ''} ...` with the "
@@ -187,6 +190,8 @@ def _plan(args: argparse.Namespace) -> int:
 def _install(args: argparse.Namespace) -> int:
     plan = install.install(_opts(args), System(), get_version(), _say, expect=args.expect)
     _out(args, plan.public())
+    if plan.owner_does:
+        _say(plan.owner_does)
     if not plan.steps:
         return 0
     try:

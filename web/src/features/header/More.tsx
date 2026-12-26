@@ -10,6 +10,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Ellipsis, LogOut, Settings, type LucideIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
+import { away } from "../../lib/away";
 import { METER_MODES, THEME_MODES, setMeters, setTheme, useLook } from "../../lib/prefs";
 import { useStore } from "../../lib/store";
 import { healthStore, signOut } from "../../state/live";
@@ -17,7 +18,7 @@ import { Button } from "../../ui/Button";
 import { openSettings, settingsStore } from "../../state/settings";
 import { METER_ICON, THEME_ICON } from "./Switches";
 
-const LABEL = "Settings and more";
+const label = () => (away() ? "Meters, theme and more" : "Settings and more");
 const LINE = "flex min-h-ctl-touch cursor-pointer items-center gap-3 rounded-s px-2 py-1 outline-none lit:bg-surface-3";
 const PART = "inline-flex min-h-ctl-touch cursor-pointer items-center justify-center gap-2 border-line font-medium " +
   "text-ink-2 -outline-offset-2 not-first:border-l lit:text-ink-1 on:bg-surface-3 on:font-semibold on:text-ink-1";
@@ -69,18 +70,22 @@ export function More() {
     <>
       <Dropdown.Root modal={false}>
         <Dropdown.Trigger asChild>
-          <Button ref={button} tone="ghost" title={LABEL} aria-label={LABEL} className="open:bg-surface-3 max-md:size-ctl-touch max-md:px-0">
+          <Button ref={button} tone="ghost" title={label()} aria-label={label()} className="open:bg-surface-3 max-md:size-ctl-touch max-md:px-0">
             <Ellipsis aria-hidden className="size-icon-m" />
           </Button>
         </Dropdown.Trigger>
         <Dropdown.Portal>
           {/* A window takes the focus as it opens and gives it back to the button when it closes. */}
-          <Dropdown.Content align="end" sideOffset={4} collisionPadding={8} aria-label={LABEL}
+          <Dropdown.Content align="end" sideOffset={4} collisionPadding={8} aria-label={label()}
             onCloseAutoFocus={(event) => { if (settingsStore.get().at) event.preventDefault(); }}
             className="z-20 w-menu max-w-full rounded-l border border-line-strong bg-surface-1 p-1 shadow-menu dark:bg-surface-2">
-            <Line icon={<Settings aria-hidden className="size-icon" />} name="Settings"
-              hint="Order, nodes, storage, GitHub CI, agents, logo" onSelect={() => openSettings(null, button.current)} />
-            <Dropdown.Separator className="my-1 border-t border-line" />
+            {!away() && (
+              <>
+                <Line icon={<Settings aria-hidden className="size-icon" />} name="Settings"
+                  hint="Order, nodes, storage, GitHub CI, agents, logo" onSelect={() => openSettings(null, button.current)} />
+                <Dropdown.Separator className="my-1 border-t border-line" />
+              </>
+            )}
             <Choice name="Meters" modes={METER_MODES} icons={METER_ICON} value={meters} onChange={setMeters} />
             <Choice name="Theme" modes={THEME_MODES} icons={THEME_ICON} value={mode} onChange={setTheme} />
             <Dropdown.Separator className="my-1 border-t border-line" />

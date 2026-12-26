@@ -32,14 +32,14 @@ def fact(icon: str | None, text: str, **more: Any) -> Row:
     return row(icon, text, enabled=False, **more)
 
 
-def _page(job_id: Any, home: bool) -> list[str] | None:
+def _page(job_id: Any) -> list[str] | None:
     word = argument(job_id)
-    return ["dashboard", "open", "--job", word] if word and home else None
+    return ["dashboard", "open", "--job", word] if word else None
 
 
-def _capped(rows: list[Row], total: int, most: int, home: bool) -> list[Row]:
+def _capped(rows: list[Row], total: int, most: int, opens: bool = True) -> list[Row]:
     left = total - most
-    more = [row(pictures.MORE, f"and {left} more", OPEN if home else None, enabled=home)] if left > 0 else []
+    more = [row(pictures.MORE, f"and {left} more", OPEN if opens else None, enabled=opens)] if left > 0 else []
     return rows[:most] + more
 
 
@@ -64,7 +64,7 @@ def on_top(said: dict[str, Any], read: list[dict[str, Any]]) -> list[dict[str, A
             *(need for need in said["needs_you"] if need["kind"] != "failed")]
 
 
-def _line(said: dict[str, Any], moment: float, home: bool) -> list[Row]:
+def _line(said: dict[str, Any], moment: float) -> list[Row]:
     """The waiting jobs in the line's order, each with when it starts; a click opens its page. `gone` is
     said of one that left the list while the menu is open: it started, ended or was moved back."""
     jobs = said.get("waiting") or []
@@ -73,16 +73,16 @@ def _line(said: dict[str, Any], moment: float, home: bool) -> list[Row]:
     out = []
     for job, name in zip(jobs, words.names(jobs)):
         when = words.queued_text(job, said, moment)
-        page = _page(job["job_id"], home)
+        page = _page(job["job_id"])
         out.append(row(pictures.WAITING, ", ".join(filter(None, (name, when))), page, enabled=page is not None,
                        **words.parts(job, name), said=when.removeprefix("starts "),
                        gone=clean(f"{name}: no longer in this list", ROW)))
-    return _capped(out, max(said["counts"]["waiting"], len(out)), LINE, home)
+    return _capped(out, max(said["counts"]["waiting"], len(out)), LINE)
 
 
 def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list[Row]:
     """The rows above the actions."""
-    home, counts = said["route"]["via"] != "relay", said["counts"]
+    home, counts = said["route"]["via"] != "relay", said["counts"]  # an ask is answered at home
     moment = said["at"] if said["old"] else now  # an old fact does not go on counting
     out: list[Row] = []
     if said["old"]:
@@ -90,16 +90,16 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
                               "trying again"))
     needs = on_top(said, read)
     if needs:
-        rows = [row(pictures.NEEDS[need["kind"]], text, _page(need.get("job_id"), home)
+        rows = [row(pictures.NEEDS[need["kind"]], text, _page(need.get("job_id"))
                     if need["kind"] == "failed" else OPEN if home else None, **_need_parts(need, text))
                 for need, text in zip(needs, words.need_texts(needs, now))]
-        out += [*_capped(rows, len(needs), NEEDS, home), SEPARATOR]
+        out += [*_capped(rows, len(needs), NEEDS), SEPARATOR]
     if counts["running"]:
         rows = [row(pictures.running(job, moment), f"{name}, {words.running(job, moment)}",
-                    _page(job["job_id"], home), **words.parts(job, name), said=words.running(job, moment)) for job, name in _named(said, now)]
-        out += _capped(rows, counts["running"], JOBS, home)
+                    _page(job["job_id"]), **words.parts(job, name), said=words.running(job, moment)) for job, name in _named(said, now)]
+        out += _capped(rows, counts["running"], JOBS)
     if counts["waiting"]:
-        line = _line(said, moment, home)
+        line = _line(said, moment)
         out.append(row(pictures.WAITING, words.waiting_text(said, moment), rows=line, enabled=bool(line),
                        **words.waiting_parts(said, moment)))
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
@@ -109,14 +109,14 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
     return [*out, SEPARATOR]
 
 
-def _history(said: dict[str, Any], now: float, home: bool) -> Row:
+def _history(said: dict[str, Any], now: float) -> Row:
     # Older GNOME panels draw roles as buttons and have only one other list (waiting).
     # Older Macs distinguish ordinary submenus by picture, so keep clock for waiting.
     jobs = [job for job in said.get("mine", [])
             if job["outcome"] in ("passed", "failed")][:HISTORY]
     results = []
     for job, name in zip(jobs, words.names(jobs)):
-        page = _page(job["job_id"], home)
+        page = _page(job["job_id"])
         ended = words.result_text(job, now)
         name = clean(name, ROW - len(ended) - 1)
         results.append(row(pictures.result(job), f"{name} {ended}", page, enabled=page is not None,
@@ -158,7 +158,7 @@ def _cancel(said: dict[str, Any], now: float) -> list[Row]:
         return [fact(pictures.STOP, "Cancel a job: none of these can be cancelled from here", role="cancel")]
     rows = [row(pictures.STOP, f"Cancel {name}", ["cancel", job["job_id"], "--bar"], gone=clean(f"{name} ended", ROW))
             for job, name in may]
-    return [row(pictures.STOP, "Cancel a job", role="cancel", rows=_capped(rows, len(may), JOBS, home))]
+    return [row(pictures.STOP, "Cancel a job", role="cancel", rows=_capped(rows, len(may), JOBS))]
 
 
 def _pauses(said: dict[str, Any]) -> list[Row]:
@@ -212,7 +212,6 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *,
     first = [fact(None, answer), SEPARATOR] if answer else []
     if said["state"] == UNREACHABLE:
         return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
-    home = said["route"]["via"] != "relay"
-    board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board") if home else fact(pictures.BOARD, "Open the dashboard: only at home", role="board")
-    return [*first, *_facts(said, now, read or []), _history(said, now, home), SEPARATOR,
+    board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board")
+    return [*first, *_facts(said, now, read or []), _history(said, now), SEPARATOR,
             board, *_cancel(said, now), _more(_pauses(said))]

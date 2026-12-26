@@ -337,3 +337,65 @@ def test_a_project_off_the_list_is_refused_before_any_upload_and_the_owner_sets_
     time.sleep(1.5)  # the service reads the table each second; a request reads it fresh anyway
     done = link("rpc", data=encode(request("submit", **submit_body())))
     assert done.returncode == 4 and b"[remote.code_needed]" in done.stderr
+
+
+def test_the_dashboard_of_a_device_away_from_home(home, monkeypatch):
+    """M27.22 whole: `mulebox dashboard open`'s own server, started as a process, shows the page its
+    node's queue through the relay as it changes, follows a log, and cancels this device's job."""
+    import http.client
+    from urllib.parse import urlencode
+
+    from mulebox.client.remote import Remote, request as client_request
+    from mulebox.common.protocol import MessageType
+    from mulebox.dashboard.away import door, running
+
+    monkeypatch.setattr(ssh, "run_remote", REAL_RUN_REMOTE)
+    monkeypatch.setenv("MULEBOX_ROUTE", "relay")
+    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[2]))
+    found = running.ensure("build-1")
+    cookie, key = {}, []
+
+    def send(method, path, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", found["port"], timeout=30)
+        if key and path.startswith("/api/"):
+            path += f"{'&' if '?' in path else '?'}key={key[0]}"
+        conn.request(method, path, headers={**cookie, **(headers or {})})
+        return conn.getresponse()
+
+    def event(stream, kind, what=lambda body: True):
+        name = None
+        while line := stream.readline().decode():
+            if line.startswith("event:"):
+                name = line[6:].strip()
+            elif line.startswith("data:") and name == kind and what(json.loads(line[5:])):
+                return json.loads(line[5:])
+        raise AssertionError(f"the stream ended with no such {kind}")
+
+    try:
+        assert send("GET", "/api/queue").status == 401
+        came = send("GET", "/open?" + urlencode({"pass": door.new_pass(found["secret"])}))
+        assert came.status == 303
+        cookie["Cookie"] = came.headers["Set-Cookie"].split(";")[0]
+        assert send("GET", "/api/queue").status == 401  # the cookie alone
+        key.append(came.headers["Location"].partition("#key=")[2])
+        assert b"data-away" in send("GET", "/").read() or send("GET", "/").status == 503  # not built
+        events = send("GET", "/api/events")
+        assert events.status == 200 and event(events, "queue")["queued"] == []
+        theirs = submit(home["store"], home["staging"], time.time(), project="secret-app")
+        job = Remote(load_client_config()).call(
+            client_request(MessageType.SUBMIT, **submit_body())).body["job_id"]
+        rows = event(events, "queue", lambda body: body["queued"])["queued"]
+        assert [(row["job_id"], row["may_cancel"]) for row in rows] == [(job, True)]
+        hidden = send("GET", f"/api/jobs/{theirs}")
+        said = hidden.read()
+        assert hidden.status == 404 and b"secret" not in said, said
+        log = send("GET", f"/api/jobs/{job}/log?offset=0")
+        assert event(log, "state")["state"] in ("queued", "uploading")
+        done = send("POST", f"/api/jobs/{job}/cancel",
+                    {"X-Mulebox-Token": key[0], "Origin": f"http://127.0.0.1:{found['port']}"})
+        assert done.status == 200, done.read()
+        assert event(log, "end")["outcome"] == "cancelled"
+        assert '"board"' in (home["gw"] / "requests.jsonl").read_text()
+    finally:
+        running._ask(found, "/stop", **{"pass": door.new_pass(found["secret"])})
+    until(lambda: running._read(running.folder()) is None, "the page's server to stop")

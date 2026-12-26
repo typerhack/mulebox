@@ -7,6 +7,7 @@
 import { Clock } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
+import { keyed } from "../../lib/away";
 import { parseCiLog, stepKeys, stepSeconds, type CiStep } from "../../lib/cilog";
 import { duration } from "../../lib/format";
 import { skipWhy } from "../../lib/skipWhy";
@@ -55,7 +56,7 @@ export function CiSteps({ job, now, progress, onState, onEnd }: Props) {
       note={(
         <span className="inline-flex flex-wrap items-center justify-end gap-2 font-normal">
           <StreamState stream={stream} />
-          <LinkButton tone="ghost" href={`/api/jobs/${encodeURIComponent(job.job_id)}/log.txt`}>Full log as text</LinkButton>
+          <LinkButton tone="ghost" href={keyed(`/api/jobs/${encodeURIComponent(job.job_id)}/log.txt`)}>Full log as text</LinkButton>
         </span>
       )}>
       {running && <CiProgress progress={progress} />}

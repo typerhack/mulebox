@@ -2,6 +2,7 @@
 // stores; nothing else asks for the queue, the machines or the host's samples.
 
 import { actionToken, getJson } from "../lib/api";
+import { away, keyed } from "../lib/away";
 import { carry, takeCarried } from "../lib/carry";
 import { followedJobs, follow } from "./followed";
 import { heardLogo } from "./logo";
@@ -20,7 +21,7 @@ export interface QueueState {
 }
 // `heard`: wall time in ms the page last heard from the coordinator, kept while not connected.
 export type Conn = { state: "connecting" | "live" | "lost"; text: string; heard?: number };
-export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number };
+export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number; problem?: string | null };
 
 export const queueStore = createStore<QueueState>({ snapshot: null, at: 0 });
 export const machinesStore = createStore<MachinesPanel | null>(null);
@@ -42,8 +43,11 @@ function takePanel(panel: MachinesPanel) {
 }
 
 async function sessionEnded() {
-  const reply = await fetch("/healthz").catch(() => null);
+  const reply = await fetch(keyed("/healthz")).catch(() => null);
   if (reply?.status === 401) window.location.assign("/login");
+  else if (away()) {  // this machine's own server answers and the node does not: it goes on trying
+    if (reply?.ok) healthStore.set({ ...(await reply.json() as Health), at: Date.now() / 1000 });
+  }
   else connStore.set({ ...connStore.get(), state: "lost", text: "Closed; reload the page" });
 }
 

@@ -13,7 +13,7 @@ from mulebox.common.log import get_logger
 from mulebox.common import take_paths
 from mulebox.common.config_jobs import MAX_STUCK_AFTER_MIN
 from mulebox.common.protocol import JobState, Message, MessageType, ProtocolError
-from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
+from mulebox.coordinator import (ahead, ahead_api, asks_api, attendance, bar, board_api, branch_lists, clients, far_nodes, groups, history_api, pause_notes,
                                  holds, internet, progress,
                                  job_control, job_marks, job_places,
                                  leases, line, line_rules, machine_api, needs, node_hold, node_pick, node_settings,
@@ -366,6 +366,7 @@ _HANDLERS: dict[MessageType, Callable[[Request], Message]] = {
     MessageType.JOB_OK: job_ok,
     MessageType.HEARTBEAT: heartbeat,
     MessageType.QUEUE: queue_list,
+    MessageType.BOARD: board_api.board,
     MessageType.PROJECTS: project_list,
     MessageType.REACH: reach,
     MessageType.MACHINES: machine_list,

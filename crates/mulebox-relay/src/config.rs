@@ -57,7 +57,8 @@ impl Default for Settings {
             state: PathBuf::from("/var/lib/mulebox-relay"),
             status_file: Some(PathBuf::from("/run/mulebox-relay/status.json")),
             max_connections: 512,
-            device_connections: 8,
+            // Above the gateway's 12 sessions a device (its limits.rs), so that limit is the one met.
+            device_connections: 16,
             home_connections: 64,
             device_handshakes_per_minute: 60,
             home_handshakes_per_minute: 240,

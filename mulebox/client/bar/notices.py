@@ -56,7 +56,7 @@ def _notice(ids: list[str], failed: list[str], title: str, text: str,
 
 def of(needs: list[dict[str, Any]], texts: list[str], keep: Keep, *, home: bool) -> list[Notice]:
     """What is to be told of `needs` (status.needs_of), each worded by its `texts`. A click opens
-    the job's page, and that failure is seen; away from home it opens nothing (`home`)."""
+    the job's page, and that failure is seen; an ask is answered only at `home`."""
     told = keep.told()
     new = [(i, need, text) for need, text in zip(needs, texts)
            if (i := id_of(need)) and i not in told]
@@ -66,9 +66,9 @@ def of(needs: list[dict[str, Any]], texts: list[str], keep: Keep, *, home: bool)
         parts = [f"{n} {word}{'' if n == 1 else 's'}"
                  for n, word in ((len(failed), "failure"), (asks, "ask")) if n]
         return [_notice([i for i, _, _ in new], [], f"mulebox needs you: {' and '.join(parts)}",
-                        f"The newest: {new[0][2]}", OPEN if home else None)]
-    return [_notice([i], [i], text, "Click to open its page" if home else "",
-                    ["dashboard", "open", "--job", i] if home else None)
+                        f"The newest: {new[0][2]}", OPEN)]
+    return [_notice([i], [i], text, "Click to open its page",
+                    ["dashboard", "open", "--job", i])
             if need["kind"] == "failed" else
             _notice([i], [], text, "Click to answer it" if home else "Answer it at home",
                     OPEN if home else None) for i, need, text in new]

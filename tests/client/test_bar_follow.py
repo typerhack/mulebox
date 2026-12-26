@@ -155,6 +155,14 @@ def test_a_stream_replaces_the_asking(tmp_path):
         (0, 0), (3, 2), (53, 0)]
 
 
+def test_through_the_relay_it_listens_too_and_asks_only_when_refused(tmp_path):
+    away = facts(**{**IDLE.kept(), "via": "relay"})
+    streams = Streams([(30, away), (60, away)])
+    assert World(lambda now: away, until=80, streams=streams).run(tmp_path).asked == [0]
+    refused = World(lambda now: away, until=65, streams=Streams([(1, None)])).run(tmp_path / "old")
+    assert refused.asked == [0, 6, 36]  # a gateway too old for it: asked, as before
+
+
 def test_a_silent_stream_is_dropped_and_the_node_asked(tmp_path):
     world = World(lambda now: IDLE, until=200, streams=Streams([])).run(tmp_path)
     assert world.asked == [0, 75, 150]

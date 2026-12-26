@@ -10,6 +10,7 @@ import { Radio, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { FAILED, clockSeconds, stateOf } from "../../lib/format";
+import { away } from "../../lib/away";
 import type { Job, QueueSnapshot } from "../../lib/types";
 import { useStore } from "../../lib/store";
 import { marksStore, seenTab, watchEnded } from "../../state/ended";
@@ -93,7 +94,7 @@ export function JobsBox() {
           keep one place: the tab row's end, while the queue is shown. Each opens the one Settings
           window at its own category (features/settings/). */}
       <Tabs items={items} value={tab} onChange={choose} label="Job views" panelId={PANEL_ID} className="mb-3"
-        end={tab === "queue" && snapshot ? <span className="flex flex-wrap gap-2"><GateButton /><OrderButton /></span> : null} />
+        end={tab === "queue" && snapshot && !away() ? <span className="flex flex-wrap gap-2"><GateButton /><OrderButton /></span> : null} />
       {snapshot && <UpgradeEnd snapshot={snapshot} />}
       <div role="tabpanel" id={PANEL_ID} aria-labelledby={`tab-${tab}`} tabIndex={-1} className="focus:outline-none">
         {!snapshot ? <Empty title="Loading the queue" hint="It shows as soon as the dashboard answers. If this stays, a browser extension may be blocking the page's scripts; `mulebox queue` shows the same in a terminal." />

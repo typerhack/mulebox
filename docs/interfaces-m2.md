@@ -353,7 +353,12 @@ card's line, M34.8). A page from a node without them works the kind out from `ki
   opens the browser and holds the tunnel until Ctrl-C (exit 0). A tunnel that closes or a
   dashboard that does not answer exits 3, the "unreachable" code. The tunnel is always its
   own ssh connection, never a shared `ControlMaster` one: ssh would otherwise hand the
-  forward to the master and exit, and Ctrl-C could not close it.
+  forward to the master and exit, and Ctrl-C could not close it. When the route is the relay
+  it starts `mulebox dashboard serve-away` on this machine, or finds it, opens its page and exits 0
+  (dashboard/away/; `~/.mulebox/away-page/`). That server has these routes of this page's: `/healthz` (+ `problem`,
+  why the node does not answer), `/api/session` (`action_token` null), `/api/events`,
+  `/api/queue`, `/api/machines`, `/api/metrics`, `/api/history`, `/api/jobs/<id>`, its `log`, `log.txt` and
+  `cancel`. Every other `/api/` address is a 404. All need the cookie that `/open?pass=...` gives and `key`, which it puts after the `#` of the page's address; without them, 401. A cancel has the key in `X-Mulebox-Token` too.
 
 ## Waiting questions
 

@@ -118,13 +118,13 @@ def test_from_away_only_its_own_projects_are_told(store, staging):
     assert body["bar"]["projects"] == ["example-app"] and "dashboard" not in body
 
 
-@pytest.mark.parametrize("caller", [AWAY, principal.worker("build-2"),
+@pytest.mark.parametrize("caller", [principal.worker("build-2"),
                                     principal.far_worker("build-3", frozenset({"example-app"}))])
-def test_only_the_owner_and_a_key_at_home_may_hold_the_stream(store, caller):
+def test_no_node_may_hold_the_stream(store, caller):
     with pytest.raises(BadRequest, match="may not"):
         principal.check(store, caller, request("queue_watch"))
     principal.check(store, LAPTOP, request("queue_watch"))
-    assert MessageType.QUEUE_WATCH not in principal.DEVICE_MESSAGES
+    principal.check(store, AWAY, request("queue_watch"))
 
 
 def stream(store, steps, max_s=60.0, caller=principal.OWNER):
@@ -198,3 +198,10 @@ def test_a_running_job_says_its_count_and_who_may_cancel_it(store, staging):
         assert steer_rules.may_cancel(conn, principal.OWNER, job)
         for kind in ("upgrade", "runner"):  # a GitHub run in a slot only GitHub stops
             assert not steer_rules.may_cancel(conn, principal.OWNER, {**job, "kind": kind})
+
+
+def test_the_stream_through_the_relay_tells_only_its_own_projects(store, staging):
+    claimed(store, staging, worker="build-1", project="secret-app")
+    seen = send(store, staging, LAPTOP)
+    _, said = stream(store, {}, max_s=3.0, caller=AWAY)
+    assert said and "secret-app" not in json.dumps(said) and seen in json.dumps(said)

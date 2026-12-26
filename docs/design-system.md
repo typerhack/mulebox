@@ -462,6 +462,10 @@ Drawn in the specimen, in both themes:
   under "To know", each with Check now and "What was checked", and with Docker Hub out "Docker
   mirrors", which opens Settings there, as the panel's line about mirrors does; when it is back, a toast and a
   line under "Done lately" with how long it was out (`web/src/features/internet/`).
+- **Away from home** (M27.22) the page is served by the dev machine, and in the route mark's place stands
+  "Through the relay" (`route`, a line-strong box), or "No answer" (`unplug`, warning) with why in its tip; on a
+  phone the icon alone. It leads nowhere. What opens only at home is not drawn, never drawn and greyed: no Settings, no
+  Storage, no control but Cancel on a job this machine sent. An address kept from home says "opens only at home".
 - Retired projects (M33.4; the owner's pick, 2026-12-15, of
   [design-system/m33/retired.html](design-system/m33/retired.html): A, a part of Storage, with a
   page of its own besides). The action is `archive`, an outline icon button in the row's actions

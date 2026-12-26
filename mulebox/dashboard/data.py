@@ -252,12 +252,13 @@ class DashboardData:
 
     def history(self, limit: int = HISTORY_DEFAULT, before: float | None = None,
                 chosen: dict[str, str] | None = None,
-                period: tuple[float | None, float | None] = (None, None)) -> dict[str, Any]:
+                period: tuple[float | None, float | None] = (None, None),
+                only: frozenset[str] | None = None) -> dict[str, Any]:
         """Finished jobs matching `chosen` (history_query.filters) in `period`, newest first;
         page with `before` = the last `finished_at` seen. The first page also has the period's
         counts and every value each filter can take (coordinator/history_api.py `page`)."""
         with self.store.read() as conn:
-            found = history_api.page(conn, chosen or {}, before, limit, period)
+            found = history_api.page(conn, chosen or {}, before, limit, period, only)
             transfers.mark_rows(conn, found.get("jobs") or [])  # the relay mark (M27.21)
         return found
 

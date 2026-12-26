@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink, Server } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { tokenStore } from "../../lib/api";
+import { away } from "../../lib/away";
 import { WAITING, branchOf, clock, isCI, nameParts, repository, safeUrl, stateOf } from "../../lib/format";
 import { quietText } from "../../lib/quiet";
 import { useStore } from "../../lib/store";
@@ -94,6 +95,7 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
             {cancellable(job) && <CancelControl job={job} />}
           </div>
         )}
+        {!token && away() && job.may_cancel && !job.cancel_requested && <CancelControl job={job} />}
         {!token && run && <LinkButton href={run} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden className="size-icon-s" />Open the GitHub run</LinkButton>}
         {line && steers(job) && <p role="status" className="basis-full text-sm text-ink-2">{line}</p>}
         {result && <p role="status" className="basis-full text-sm text-ink-2">{result}</p>}

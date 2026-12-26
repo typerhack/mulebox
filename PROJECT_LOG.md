@@ -9,6 +9,17 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.202.0 - 2026-12-26 - minor
+- The dashboard opens away from home, from the icon and with `mulebox dashboard open`: the dev machine serves the page to itself and
+  the node's facts come through the relay as they change. The queue, live logs, machines and history of this machine's projects, and
+  cancel for the jobs it sent (M27.22)
+- The desktop's icon hears of changes through the relay too, where it asked every 5 s
+- `mulebox relay plan|install --web-server other`: the relay behind Traefik, HAProxy or a panel. It installs the relay alone and prints what
+  that server must pass on
+- A device may hold 12 sessions from away (8 before), and the relay takes 16 connections of a device (8 before)
+- Fixed: `mulebox history` from away counted jobs of projects the device may not read in its totals (counts alone, no names)
+- Roadmap: what still asks again and again is to be pushed (M27.24)
+
 ## 1.201.2 - 2026-12-26 - patch
 - Design note: the dashboard from away, served by the dev machine to itself (M27.22)
 - Roadmap: docs, website and pictures after it (M27.23)

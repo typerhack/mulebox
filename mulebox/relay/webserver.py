@@ -13,6 +13,7 @@ from mulebox.relay.system import System
 
 NGINX, CADDY = "nginx", "caddy"
 KINDS = (NGINX, CADDY)
+OTHER = "other"  # the owner's own to configure (other.py): no site is written
 CADDY_IMPORT = f"import {paths.CADDY_SITE}"
 
 
@@ -25,13 +26,15 @@ class Web:
 
     @property
     def check(self) -> list[str]:
+        if self.kind == OTHER:
+            return []
         if self.kind == NGINX:
             return ["nginx", "-t"]
         return ["caddy", "validate", "--config", paths.CADDYFILE, "--adapter", "caddyfile"]
 
     @property
     def reload(self) -> list[str]:
-        return ["systemctl", "reload", self.kind]
+        return [] if self.kind == OTHER else ["systemctl", "reload", self.kind]
 
     def render(self, site: Site, cert: str | None, key: str | None) -> str:
         return (nginx if self.kind == NGINX else caddy).render(site, cert, key)
@@ -41,6 +44,8 @@ class Web:
 
 
 def layout(system: System, kind: str) -> Web:
+    if kind == OTHER:
+        return Web(OTHER, "")
     if kind == CADDY:
         return Web(CADDY, paths.CADDY_SITE, import_into=paths.CADDYFILE)
     if system.layout.at("/etc/nginx/sites-enabled").is_dir():
@@ -58,6 +63,8 @@ def found(system: System) -> dict[str, dict[str, bool]]:
 
 def choose(servers: dict[str, dict[str, bool]], wanted: str | None) -> tuple[str | None, str]:
     """The web server to use, or None and why not."""
+    if wanted == OTHER:
+        return OTHER, ""
     if wanted:
         if not servers[wanted]["installed"]:
             return None, f"{wanted} is not installed on this VPS"
@@ -68,12 +75,14 @@ def choose(servers: dict[str, dict[str, bool]], wanted: str | None) -> tuple[str
     if running:
         return None, "both nginx and Caddy are running: say which serves 80 and 443"
     return None, ("no web server is running (nginx or Caddy); mulebox installs none: start "
-                  "yours, or name it")
+                  "yours, or name it; `--web-server other` for one of another kind")
 
 
 def name_owners(system: System, web: Web, name: str) -> list[str]:
     """Files of the web server, not the relay's own, that already serve `name`."""
-    owners = []
+    owners: list[str] = []
+    if web.kind == OTHER:
+        return owners
     for path in _config_files(system, web):
         if path in web.files():
             continue

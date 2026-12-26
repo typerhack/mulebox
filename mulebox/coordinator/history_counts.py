@@ -17,8 +17,8 @@ from mulebox.coordinator import history_query, run_kinds
 
 
 def _sums(conn: sqlite3.Connection, cases: list[tuple[str, tuple]], chosen: Mapping[str, str],
-          period: history_query.Span) -> list[int]:
-    where, params = history_query.where(chosen, None, period)
+          period: history_query.Span, only: frozenset[str] | None = None) -> list[int]:
+    where, params = history_query.where(chosen, None, period, only)
     columns = ", ".join(["COUNT(*)"] + [f"COALESCE(SUM(CASE WHEN {sql} THEN 1 ELSE 0 END), 0)"
                                          for sql, _ in cases])
     extra = tuple(value for _, values in cases for value in values)
@@ -26,13 +26,14 @@ def _sums(conn: sqlite3.Connection, cases: list[tuple[str, tuple]], chosen: Mapp
 
 
 def counts(conn: sqlite3.Connection, chosen: Mapping[str, str],
-           period: history_query.Span) -> dict[str, Any]:
-    """{"counts": {total, passed, failed, cancelled, other}, "kinds": {kind: n, ...}}."""
+           period: history_query.Span, only: frozenset[str] | None = None) -> dict[str, Any]:
+    """{"counts": {total, passed, failed, cancelled, other}, "kinds": {kind: n, ...}}, of the
+    projects in `only` when given."""
     results = history_query.RESULTS
     total, *ended = _sums(conn, [history_query.RESULT_SQL[name] for name in results],
-                          {k: v for k, v in chosen.items() if k != "result"}, period)
+                          {k: v for k, v in chosen.items() if k != "result"}, period, only)
     shown = dict(zip(results, ended))
     _, *kinds = _sums(conn, [(run_kinds.clause(kind), ()) for kind in run_kinds.KINDS],
-                      {k: v for k, v in chosen.items() if k != "run_kind"}, period)
+                      {k: v for k, v in chosen.items() if k != "run_kind"}, period, only)
     return {"counts": {"total": total, **shown, "other": total - sum(ended)},
             "kinds": dict(zip(run_kinds.KINDS, kinds))}

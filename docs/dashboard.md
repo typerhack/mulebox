@@ -280,7 +280,8 @@ All pictures come from made-up data (`tools/screenshots.py`).
 ## Open it from your phone, with a password
 
 By default the dashboard opens only through an ssh tunnel from the dev machine
-(`mulebox dashboard open`), so it needs no password. To open it from any device on your network,
+(`mulebox dashboard open`), so it needs no password. Away from home the same command opens it through
+the relay ([away.md](away.md)). To open it from any device on your network,
 turn on `lan` mode on the coordinator node; the page then asks for a password:
 
 <p>

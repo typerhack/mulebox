@@ -20,7 +20,7 @@ def test_history_filters_before_capping_and_keeps_each_page():
     assert results[1]["said"] == "failed, 2m ago"
     assert all(r["enabled"] for r in results)
     assert under(rows(facts(finished=[])), "History") == ["No results yet"]
-    assert all(not r["enabled"] and not r["run"] for r in history(AWAY))
+    assert history(AWAY) and all(r["enabled"] and r["run"] for r in history(AWAY))  # served here (M27.22)
 
 
 def test_history_never_runs_an_option_and_does_not_invent_an_end_time():

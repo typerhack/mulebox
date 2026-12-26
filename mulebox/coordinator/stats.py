@@ -92,9 +92,11 @@ def summary(conn: sqlite3.Connection, start: float, end: float, now: float,
     }
 
 
-def choices(conn: sqlite3.Connection) -> dict[str, list[str]]:
-    """Every value each filter can take, from the job history."""
+def choices(conn: sqlite3.Connection, only: frozenset[str] | None = None) -> dict[str, list[str]]:
+    """Every value each filter can take, from the job history (of the projects in `only`)."""
     where, params = _filters({})
+    if only is not None:
+        where, params = f"{where} AND project IN ({', '.join('?' * len(only))})", [*params, *sorted(only)]
     return {group: [row[0] for row in conn.execute(
         f"SELECT DISTINCT {group} FROM jobs WHERE {where} AND {group} IS NOT NULL "
         f"ORDER BY {group}", params)] for group in GROUPS}

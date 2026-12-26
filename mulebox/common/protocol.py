@@ -102,6 +102,8 @@ class MessageType(StrEnum):
     QUEUE = "queue"
     QUEUE_OK = "queue_ok"
     QUEUE_WATCH = "queue_watch"
+    BOARD = "board"
+    BOARD_OK = "board_ok"
     PROJECTS = "projects"
     PROJECTS_OK = "projects_ok"
     MACHINES = "machines"
@@ -242,6 +244,10 @@ REQUIRED_FIELDS: dict[MessageType, frozenset[str]] = {
     # client -> coordinator: a queue_ok for a desktop's bar, and one more each time it changes
     # (coordinator/queue_watch.py); sent only once a `queue` reply's `features` named queue-watch.
     MessageType.QUEUE_WATCH: frozenset(),
+    # a dev machine away -> coordinator: what its own dashboard page shows, `action` live, log, job or
+    # history (coordinator/board_api.py).
+    MessageType.BOARD: frozenset({"action"}),
+    MessageType.BOARD_OK: frozenset({"action"}),
     MessageType.PROJECTS: frozenset(),
     MessageType.PROJECTS_OK: frozenset({"projects"}),
     # client -> coordinator: what the machines offer, for `mulebox doctor`.

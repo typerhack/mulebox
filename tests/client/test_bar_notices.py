@@ -83,10 +83,11 @@ def test_many_at_once_are_one(bar):
     assert told(bar, finished=[failed(n) for n in range(1, 6)], needs=[ASK]) == []
 
 
-def test_old_facts_tell_nothing_and_away_a_click_opens_nothing(bar):
+def test_old_facts_tell_nothing_and_away_an_ask_opens_nothing(bar):
     notices.switch(True)
-    (one,) = told(bar, finished=[failed(1)], via="relay")
-    assert one["run"] is None and one["seen_run"] is None
+    failure, ask = told(bar, finished=[failed(1)], needs=[ASK], via="relay")
+    assert failure["run"][:3] == ["dashboard", "open", "--job"] and failure["seen_run"]
+    assert ask["run"] is None and ask["text"] == "Answer it at home"
     bar.missed = 1
     assert bar.said()[0]["notices"] == []
 

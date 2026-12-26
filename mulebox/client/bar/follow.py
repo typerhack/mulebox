@@ -1,9 +1,9 @@
 """`mulebox status --bar --follow`: asks or listens, and prints a line when what it says changed
 (M31.2; design.md, mulebox in the desktop's bar, How fresh).
 
-At home against a node that can, it holds the node's `queue_watch` and hears a change within a
-second or two. Otherwise it asks: every BUSY_S while anything runs or waits, every IDLE_S when idle.
-Through the relay it always asks, as a held stream would take one of the few sessions a device has.
+Against a node that can, it holds the node's `queue_watch`, at home and through the relay, and hears a
+change within a second or two. Only a node or gateway too old for that is asked instead: every BUSY_S
+while anything runs or waits, every IDLE_S when idle.
 A missed try is followed by the next after RETRY_S; the third in a row is `unreachable`. With facts
 from before a sleep or an earlier run, the first retries come after SOON_S, so they do not linger.
 
@@ -63,6 +63,7 @@ class Bar:
         self.facts, self.missed, tried = keep.last()
         self.tried_at = tried or 0.0
         self.suspect, self.next_s, self.error = False, None, None
+        self.asks = False  # it asks a node that can stream: its gateway refused, or the stream broke
         self.saved_at, self.stamp = 0.0, keep.stamp()
         self.waited: dict[str, dict[str, Any]] = {}  # the failures not seen when last looked at
         self.read: dict[str, tuple[float, dict[str, Any]]] = {}  # those seen since, until when
@@ -137,7 +138,7 @@ class Bar:
             read = self._just_read(found, now)
             answer = self.keep.answer()
             answer = answer if 0 <= now - answer.get("at", 0) < ANSWER_S else {}
-            streamed = self.facts is not None and self.facts.watch and self.facts.via == "lan"
+            streamed = self.facts is not None and self.facts.watch and not self.asks
             found["title"], found["label"] = words.title(found, now), words.label(found)
             found["upgrade"] = pictures.upgrade(found, now)
             found["menu"] = menu.rows_of(found, tries, now, read=read, answer=answer.get("text"))
@@ -254,7 +255,8 @@ class Follower:
         if not self._answers():
             return 0.0 if self.bar.suspect and not self.bar.missed else self._retry_s()
         facts = self.bar.facts
-        if facts.watch and facts.via == "lan" and self.clock() >= self.no_stream_until:
+        self.bar.asks = self.clock() < self.no_stream_until
+        if facts.watch and self.clock() >= self.no_stream_until:
             self._listen()
             return 0.0 if self.clock() >= self.no_stream_until else BUSY_S
         return BUSY_S if self.bar.busy else IDLE_S

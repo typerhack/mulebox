@@ -52,20 +52,20 @@ DEVICE_MESSAGES = frozenset({
     MessageType.CANCEL, MessageType.JOB_OK, MessageType.TAKE, MessageType.GROUP,
     MessageType.HEARTBEAT, MessageType.QUEUE, MessageType.HISTORY, MessageType.PROJECTS,
     MessageType.MACHINES, MessageType.ASKS, MessageType.UPGRADE,
+    MessageType.QUEUE_WATCH,  # a desktop's icon (queue_watch.py)
+    MessageType.BOARD,  # its own dashboard page (board_api.py)
 })
 # Reads a device from away gets once they are filtered to its projects; until then the LAN's only.
 _LATER_FOR_DEVICES = frozenset({MessageType.STATS, MessageType.USAGE, MessageType.STORAGE})
 # Upgrades are the owner's at home: a lan device key never asks one, though its list starts from
 # the device's (design.md, Upgrading the node from away).
-LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE}) | _LATER_FOR_DEVICES | frozenset({
+# At home the dashboard itself answers, so no key there asks `board`.
+LAN_DEVICE_MESSAGES = (DEVICE_MESSAGES - {MessageType.UPGRADE, MessageType.BOARD}) | _LATER_FOR_DEVICES | frozenset({
     MessageType.REACH, MessageType.JOB_CONTROL, MessageType.HOLD,
     MessageType.QUEUE_RULES, MessageType.PROJECT_PAUSE, MessageType.PROJECT_ORDER,
     MessageType.STORAGE_KEEP, MessageType.MACHINE, MessageType.NODE_SETTINGS, MessageType.PASSED,
     MessageType.GATE, MessageType.JOIN, MessageType.RETIRE, MessageType.MIRRORS, MessageType.LIGHT,
     MessageType.PLACEMENT, MessageType.NODE_PICK,
-    # The bar's stream, at home only: from away it would hold one of a device's few sessions, and
-    # the gateway's own list (allow.rs) has no word for it, so a bar there asks `queue` instead.
-    MessageType.QUEUE_WATCH,
 })
 # A worker's, less the GitHub runners', upgrades, `passed` and the queue (allow.rs, NODE_MESSAGES).
 FAR_WORKER_MESSAGES = frozenset({
@@ -86,6 +86,7 @@ _ACTIONS = {
     (FAR_WORKER_ROLE, MessageType.RETIRE): frozenset({"current"}),
     # a device from away asks a release with a code the gateway checked, and follows its own
     (DEVICE_ROLE, MessageType.UPGRADE): frozenset({"release_check", "release", "follow"}),
+    (DEVICE_ROLE, MessageType.BOARD): frozenset({"live", "log", "job", "history"}),
 }
 # An action a person reads of when it is refused, in words.
 _ACTION_WORDS = {"show_count": "change whether the icons show how many jobs run; that is changed at home"}
@@ -100,6 +101,7 @@ _REFUSED_CODES = {WORKER_ROLE: "worker.key_refused", LAN_DEVICE_ROLE: "device.ke
 _DEVICE_JOB_MESSAGES = frozenset({
     MessageType.STATUS, MessageType.WATCH, MessageType.LOGS, MessageType.CANCEL,
     MessageType.JOB_OK, MessageType.TAKE, MessageType.HEARTBEAT,
+    MessageType.BOARD,  # with `job` and `log`; the others name none
 })
 _WAITING = ("uploading", "queued")
 # A worker's messages about one job: the job (or runner slot) must be its own.
@@ -325,7 +327,7 @@ def check_job(store: Store, principal: Principal, job_id: Any, *, sending: bool 
             raise refused(principal, f"act on job {job_id}, which another dev machine sent")
     elif principal.role == DEVICE_ROLE:
         if job["project"] not in (principal.projects or ()):
-            raise refused(principal, f"act on job {job_id} of project {job['project']!r}",
+            raise refused(principal, f"act on job {job_id}: its project is not on this device's list",
                           "remote.project_not_allowed")
         if (sending or fetching) and job["client"] != principal.name:
             what = "send the files of" if sending else "fetch the files kept by"

@@ -4,6 +4,7 @@
 
 import { useEffect } from "react";
 
+import { away, AWAY_VIEWS } from "./lib/away";
 import { go, useHash, useRoute } from "./lib/router";
 import { startLive } from "./state/live";
 import { startSeen } from "./state/seen";
@@ -12,6 +13,7 @@ import { startRetired } from "./state/retired";
 import { startAsks } from "./state/asks";
 import { openPassword } from "./state/password";
 import { followHidden } from "./state/notices";
+import { OnlyAtHome } from "./features/away/OnlyAtHome";
 import { AskWindowHost } from "./features/asks/AskWindow";
 import { Header } from "./features/header/Header";
 import { HistoryPage } from "./features/history/HistoryPage";
@@ -30,17 +32,20 @@ import { RetireWindowHost } from "./features/retired/RetireWindow";
 import { TopRow } from "./features/top/TopRow";
 import { TipProvider } from "./ui/Tip";
 
+const AT_HOME: Record<string, string> = { storage: "Storage", stats: "Statistics", usage: "Usage", retired: "Retired projects", remote: "Remote access" };
+
 export function App() {
   const route = useRoute();
   useEffect(() => startLive(), []);
   useEffect(() => startSeen(), []);
-  useEffect(() => startStorage(), []);
-  useEffect(() => startRetired(), []);
-  useEffect(() => startAsks(), []);
+  const at = away();  // served by this dev machine, away from home: no storage, retirements or asks there
+  useEffect(() => (at ? undefined : startStorage()), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (at ? undefined : startRetired()), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (at ? undefined : startAsks()), []);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => followHidden(), []);
   const hash = useHash();
   useEffect(() => {  // the link an agent gives its user (`mulebox dashboard password --ask`)
-    if (hash !== "#/settings/password") return;
+    if (hash !== "#/settings/password" || away()) return;
     openPassword();
     go("/");
   }, [hash]);
@@ -49,7 +54,8 @@ export function App() {
       <Header page={route.page} />
       <main className="grid gap-gap px-gutter pt-gap pb-7">
         <TopRow />
-        {route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />
+        {at && !AWAY_VIEWS.has(route.page) ? <OnlyAtHome at={at} name={AT_HOME[route.page] ?? "This page"} />
+          : route.page === "job" ? <JobPage key={route.jobId} jobId={route.jobId} />
           : route.page === "machines" ? <MachinesPage />
           : route.page === "storage" ? <StoragePage />
             : route.page === "history" ? <HistoryPage />

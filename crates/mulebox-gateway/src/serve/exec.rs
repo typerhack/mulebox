@@ -278,7 +278,19 @@ impl Exec {
                 ),
             ));
         }
-        if kind == "watch" {
+        if kind == "board" {
+            let action = parsed["body"]["action"].as_str().unwrap_or_default();
+            if !allow::BOARD_ACTIONS.contains(&action) {
+                return Err(refusal(
+                    "remote.not_allowed",
+                    format!("`board` with action `{action}` is not open from away"),
+                ));
+            }
+        }
+        let streams = matches!(kind.as_str(), "watch" | "queue_watch")
+            || (kind == "board"
+                && matches!(parsed["body"]["action"].as_str(), Some("live" | "log")));
+        if streams {
             let limit = ctx.shared.snapshot.borrow().limits.watches;
             self.hold(ctx, Count::Watch, limit, "live views")?;
         }

@@ -4,6 +4,7 @@
 
 import { ArrowLeft, ChevronRight, Cpu, HardDrive, MemoryStick } from "lucide-react";
 
+import { away } from "../../lib/away";
 import { ago, bytes, percent } from "../../lib/format";
 import { held } from "../../lib/storage";
 import type { Sample } from "../../lib/types";
@@ -154,7 +155,7 @@ export function DiskPanel({ shown, now }: { shown: Shown; now: number }) {
           </div>
         );
       })}
-      {shown.isHost && (
+      {shown.isHost && !away() && (
         <>
           <Fact name={<span title="Disk used by Docker: images, containers, volumes and build cache">Docker</span>}>{orNa(lastWith(samples, "docker_disk"), bytes)}</Fact>
           <Fact name="Containers">{last?.docker === null || last?.docker === undefined ? "n/a" : `${last.docker} running`}</Fact>
@@ -163,7 +164,7 @@ export function DiskPanel({ shown, now }: { shown: Shown; now: number }) {
         </>
       )}
       {!shown.isHost && !offline && !disks.length && <p className="text-sm text-ink-2">No disk data from this machine.</p>}
-      <StorageLink machine={shown.machine?.name ?? null} />
+      {!away() && <StorageLink machine={shown.machine?.name ?? null} />}
     </Panel>
   );
 }

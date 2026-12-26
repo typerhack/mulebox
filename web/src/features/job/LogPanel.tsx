@@ -5,6 +5,7 @@
 import { ArrowDownToLine, Clock, Radio } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
+import { keyed } from "../../lib/away";
 import type { JobDetail } from "../../lib/types";
 import { IconButton, LinkButton } from "../../ui/Button";
 import { cx } from "../../ui/cx";
@@ -79,7 +80,7 @@ export function LogPanel({ jobId, quiet, onState, onEnd }: Props) {
             label={follow ? "Following the newest line" : fresh ? "New output: jump to the newest line" : "Follow the newest line"}>
             <ArrowDownToLine aria-hidden className={cx("size-icon", fresh && !follow && "text-accent")} />
           </IconButton>
-          <LinkButton tone="ghost" href={`/api/jobs/${encodeURIComponent(jobId)}/log.txt`}>Full log as text</LinkButton>
+          <LinkButton tone="ghost" href={keyed(`/api/jobs/${encodeURIComponent(jobId)}/log.txt`)}>Full log as text</LinkButton>
         </span>
       )}>
       <pre ref={pre} id={LOG_ID} tabIndex={0} aria-label="Job log" onScroll={onScroll} className={LOG_BOX} />

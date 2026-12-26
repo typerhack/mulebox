@@ -34,6 +34,20 @@ Its log (`journalctl -u mulebox-relay`) has which home and device connected, fro
 how many bytes and for how long, never a byte of what passed. It is **off** unless switched on:
 installed, it is not started, and it does not start at boot.
 
+## Which setup do you have
+
+| You have | What to do |
+| --- | --- |
+| A VPS with nginx or Caddy | the steps below: mulebox writes the relay's site for it |
+| A VPS with another web server on 443 (Traefik, HAProxy, a hosting panel) | the same steps with `--web-server other`: mulebox installs the relay and prints what your server must pass on ([below](#another-web-server)) |
+| A VPS with nothing on 443 | install Caddy or nginx first; mulebox installs no web server |
+| A VPN to your home (WireGuard, Tailscale) | no relay is needed: when the node's ssh answers over the VPN, every command and the dashboard work as at home |
+| A domain of your own, and no VPS | not covered: the relay needs a machine on the internet |
+| Your own web server at home, wanting the dashboard on your domain | don't: the dashboard steers your node, and a password alone would stand between it and the internet. Use the relay or a VPN |
+
+The dashboard is never on the VPS either. Away from home `mulebox dashboard open` serves it on your own dev
+machine, with the node's facts brought through the relay ([away.md](away.md)).
+
 ## Who does what
 
 | Step | Who | Root |
@@ -53,8 +67,8 @@ shows the plan and the exact command, and the user runs it or says yes.
 ## 1. Ask the user, in one message
 
 1. The VPS's ssh name from the dev machine (`vps-1`), with login by key and no prompt. Linux with
-   systemd, and nginx or Caddy already serving its ports 80 and 443 (mulebox installs no web
-   server).
+   systemd, and a web server already on its ports 80 and 443 (mulebox installs none): nginx or
+   Caddy, or another one, which they then set up themselves ([Another web server](#another-web-server)).
 2. The relay's name: a subdomain that serves nothing else (`m.example.com`), or none, for a name
    made from the VPS's address under sslip.io (`203-0-113-7.sslip.io`).
 3. Whether the name is behind Cloudflare (proxied, the orange cloud), and if so whether they made
@@ -81,7 +95,7 @@ relay's port, another site already serving the name, where the name points in DN
 Cloudflare, elsewhere, nowhere), the certificate, an earlier install. Then every change install
 would make, in order, with the full text of every file, and what stops it:
 
-- `relay.web_server`: both nginx and Caddy run, or neither (name one with `--web-server`).
+- `relay.web_server`: both nginx and Caddy run, or neither (name one with `--web-server`, or `other`).
 - `relay.name_taken`: another site already serves the name.
 - `relay.conflict`: a file mulebox did not write is where it would write.
 - `relay.dns`: no certificate can be fetched, as the name has no record or points elsewhere.
@@ -94,7 +108,7 @@ exactly that. `--print` prints only the web server's site, for an owner who keep
 configuration by hand; `--uninstall` shows what uninstall would take away.
 
 Options, the same for `plan` and `install`: `--name` or `--ip` (for sslip.io, found by itself when
-left out), `--web-server nginx|caddy` (default: the one running), `--cdn none|cloudflare`,
+left out), `--web-server nginx|caddy|other` (default: the one running), `--cdn none|cloudflare`,
 `--cert` and `--key` (PEM files), `--email` (Let's Encrypt's contact, with certbot), `--port` (the
 relay's loopback port, 8478), `--binary` (a relay program you built), `--cloudflare-ips` (the
 ranges from a file).
@@ -253,6 +267,26 @@ to do (DNS, Cloudflare's mode, `relay on`), and that the relay stays off until s
 Next, on the node and the dev machine: [install.md, Remote access, in
 order](install.md#remote-access-in-order), from step 3.
 
+## Another web server
+
+With `--web-server other` on `plan` and `install`, mulebox installs the relay's service and nothing for the web
+server: it reads and changes none of that server's configuration, and fetches no certificate. Both commands print
+the rules for your server, and `mulebox relay plan --print --web-server other --name m.example.com` prints them alone:
+
+1. HTTPS on 443 for the relay's name, with a valid certificate.
+2. Exactly the path `/mulebox/relay` goes to `http://127.0.0.1:8478`, over HTTP/1.1.
+3. The WebSocket upgrade is passed on (`Upgrade`, `Connection: upgrade`, `Host`).
+4. `X-Real-IP` is set to the client's address, replacing any the client sent. Behind Cloudflare it is the address in
+   `CF-Connecting-IP`, only on connections from Cloudflare's ranges.
+5. Every other path answers 404, and so does that one while the relay is off.
+6. No buffering, and a quiet connection stays open for 120 s or more.
+7. No sign-in of its own on that path.
+
+The relay listens on the VPS's loopback alone, so a web server in a container needs the host's network
+(`network_mode: host`). Then `mulebox relay check m.example.com --vps vps-1` finds whether it all works: with the
+relay on, a request through the public name must reach it with the client's address. To go from nginx or
+Caddy to `other`, or back, uninstall first; the homes stay.
+
 ## In Docker (`--docker`)
 
 A VPS that runs Docker can run the relay as the release's image in place of a system user and a
@@ -329,7 +363,7 @@ In `/etc/mulebox-relay/relay.json` (a key left out keeps its default; an unknown
 | --- | --- | --- |
 | `listen` | `127.0.0.1:8478` | a loopback address only (`--port` sets the port) |
 | `max_connections` | 512 | connections at once, all together |
-| `device_connections` / `home_connections` | 8 / 64 | connections at once per device token / per home |
+| `device_connections` / `home_connections` | 16 / 64 | connections at once per device token / per home |
 | `device_handshakes_per_minute` / `home_handshakes_per_minute` | 60 / 240 | new connections per token |
 | `device_bytes_per_second` | 33554432 (32 MB) | bytes per device, both ways together |
 | `failed_per_minute` | 30 | refused requests from one address before the rest are not even looked at |

@@ -105,6 +105,7 @@ def test_enum_values_match_contract():
         "upgrade_ok",
         "queue_rules", "queue_rules_ok",
         "submit", "submit_ok", "upload_done", "status", "status_ok", "upload_plan_ok", "cancel",
+        "board", "board_ok",
         "heartbeat",
         "claim", "claim_ok", "claim_none", "ahead", "ahead_ok", "job_update", "log_chunk", "result", "steps", "error",
         "queue", "queue_ok", "projects", "projects_ok", "machines", "machines_ok", "logs", "watch",

@@ -36,6 +36,10 @@ async def marked(request: web.Request, page: str) -> str:
     except Exception:  # noqa: BLE001 - a page without its logo is still the page
         _log.exception("reading the logo")
         return page
+    return with_logo(page, found)
+
+
+def with_logo(page: str, found: dict[str, Any] | None) -> str:
     if not found or found["logo"] not in logo.LOGOS:
         return page
     said = f' data-node-logo="{found["logo"]}" data-node-logo-at="{float(found["at"])}">'

@@ -1,0 +1,221 @@
+"""The page's routes while away: the same page and the same addresses as the node's own dashboard
+(dashboard/server.py), for what a device may read there, and nothing else. A page asks for no more
+as it knows it is away (`data-away` on its <html>, web/src/lib/away.ts); an address that is not here
+is a 404.
+
+Every request but the way in needs the browser's cookie, and every fact the page's key too (door.py);
+a cancel has the key in a header and this page's origin. The checks of the Host header and the response headers are the dashboard's own.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import html
+import json
+import os
+import signal
+import time
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Any
+
+from aiohttp import web
+
+from mulebox.common.log import get_logger
+from mulebox.dashboard import keys, logo_api, pages, streams
+from mulebox.dashboard.away import door as doors
+from mulebox.dashboard.away import jobs
+from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, SEEN
+from mulebox.dashboard.away.peer import another_users
+from mulebox.dashboard.away.facts import Facts
+from mulebox.dashboard.away.feed import Feed
+from mulebox.dashboard.events import BEAT, encode, frame
+from mulebox.dashboard.server import LOCAL_HOSTS, guard, headers
+from mulebox.version import get_version
+
+_log = get_logger(__name__)
+IDLE_S = 900.0  # with no page open this long, the server ends
+LOOK_S = 15.0
+WAY_IN = frozenset({"/open", "/prove", "/stop", "/closed"})
+CLOSED = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox: open the dashboard again</title></head>
+<body><h1>This page has closed</h1>
+<p>Open the dashboard again from the mulebox icon, or with <code>mulebox dashboard open</code>.</p>
+</body></html>
+"""
+Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
+
+
+@web.middleware
+async def _known(request: web.Request, handler: Handler) -> web.StreamResponse:
+    request.app[SEEN]["at"] = time.monotonic()
+    door = request.app[DOOR]
+    facts = request.path == "/healthz" or request.path.startswith("/api/")
+    if request.path in WAY_IN or (door.knows(request.cookies.get(doors.COOKIE))
+                                  and (not facts or door.opens(request.query.get("key")))):
+        return await handler(request)
+    if facts:
+        return web.Response(status=401, text="open the dashboard again: mulebox dashboard open\n")
+    raise web.HTTPSeeOther("/closed")
+
+
+def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str], str], about: dict[str, Any],
+              app_dir: Path = pages.APP_DIR) -> web.Application:
+    """`about`: `node` and `device`, for the page's words."""
+    app = web.Application(middlewares=[guard, _known])
+    app[keys.ALLOWED_HOSTS] = LOCAL_HOSTS
+    app[FEED], app[FACTS], app[DOOR], app[PROVE] = feed, facts, door, prove
+    app[SEEN] = {"at": time.monotonic()}
+    app.on_response_prepare.append(headers)
+    add = app.router
+    add.add_get("/open", _come_in)
+    add.add_get("/prove", _prove)
+    add.add_post("/stop", _stop)
+    add.add_get("/closed", _closed)
+    add.add_get("/login", _closed)  # where the page goes when its sign-in ended
+    if pages.has_app(app_dir):
+        add.add_get("/", _page(app_dir / "index.html", about))
+        add.add_static(pages.APP_ROUTE, app_dir, follow_symlinks=False)
+    else:
+        add.add_get("/", _not_built)
+    add.add_get("/healthz", _health)
+    add.add_get("/api/session", _session)
+    add.add_get("/api/events", _events)
+    add.add_get("/api/queue", _queue)
+    add.add_get("/api/machines", _machines)
+    add.add_get("/api/metrics", _metrics)
+    jobs.add_routes(add)
+    app.cleanup_ctx.append(_life)
+    return app
+
+
+async def _life(app: web.Application):
+    async def look() -> None:
+        while True:
+            await asyncio.sleep(LOOK_S)
+            if not app[FEED].viewers and time.monotonic() - app[SEEN]["at"] >= IDLE_S:
+                _log.info("no page is open: the server ends")
+                os.kill(os.getpid(), signal.SIGTERM)
+    task = asyncio.create_task(look(), name="idle")
+    yield
+    task.cancel()
+    await app[FEED].stop()
+
+
+# -- the way in -----------------------------------------------------------------------------
+
+
+async def _come_in(request: web.Request) -> web.StreamResponse:
+    door, ends = request.app[DOOR], request.transport
+    if ends is None or another_users(ends.get_extra_info("peername"), ends.get_extra_info("sockname")):
+        raise web.HTTPForbidden(text="this page is another user's\n")
+    if not door.trade(request.query.get("pass", "")):
+        raise web.HTTPSeeOther("/closed")
+    job = request.query.get("job")
+    if job:
+        jobs.checked_id(job)
+    # After the #, which a browser sends to no server; the page takes it out of the address at once.
+    reply = web.HTTPSeeOther(f"/#key={door.token}" + (f"&job={job}" if job else ""))
+    reply.set_cookie(doors.COOKIE, door.cookie, httponly=True, samesite="Strict", path="/")
+    raise reply
+
+
+async def _prove(request: web.Request) -> web.Response:
+    """That this is the server whose secret the asker read, not another program on its port."""
+    return web.Response(text=request.app[PROVE](request.query.get("n", "")[:128]))
+
+
+async def _stop(request: web.Request) -> web.Response:
+    if not request.app[DOOR].trade(request.query.get("pass", "")):
+        raise web.HTTPForbidden(text="no\n")
+    asyncio.get_running_loop().call_later(0.1, os.kill, os.getpid(), signal.SIGTERM)
+    return web.Response(text="stopping\n")
+
+
+async def _closed(request: web.Request) -> web.Response:
+    return web.Response(text=CLOSED, content_type="text/html")
+
+
+async def _not_built(request: web.Request) -> web.Response:
+    return pages.not_built()
+
+
+def _page(path: Path, about: dict[str, Any]) -> Handler:
+    said = html.escape(json.dumps(about), quote=True)
+
+    async def page(request: web.Request) -> web.Response:
+        text = await asyncio.to_thread(path.read_text, encoding="utf-8")
+        text = logo_api.with_logo(text, (request.app[FEED].machines or {}).get("logo"))
+        return web.Response(text=text.replace("<html ", f'<html data-away="{said}" ', 1),
+                            content_type="text/html")
+    return page
+
+
+# -- what the page reads --------------------------------------------------------------------
+
+
+async def _health(request: web.Request) -> web.Response:
+    return web.json_response({"ok": True, "version": get_version(), "lan": False, "sign_in": False,
+                              "problem": request.app[FEED].problem})
+
+
+async def _session(request: web.Request) -> web.Response:
+    """No `action_token`: every control of the owner's is off. A cancel has the page's key."""
+    return web.json_response({"action_token": None, "cancel_token": None})
+
+
+def _here(request: web.Request) -> Feed:
+    feed = request.app[FEED]
+    if not feed.connected.is_set():
+        raise web.HTTPServiceUnavailable(text=f"{feed.problem or 'connecting to the node'}\n")
+    return feed
+
+
+async def _queue(request: web.Request) -> web.Response:
+    return web.json_response(_here(request).queue_now())
+
+
+async def _machines(request: web.Request) -> web.Response:
+    return web.json_response(_here(request).machines)
+
+
+async def _metrics(request: web.Request) -> web.Response:
+    feed = _here(request)
+    body = feed.history.reply(request.query.get("machine") or feed.host() or "", feed.now())
+    if body is None:
+        raise web.HTTPNotFound(text="no such machine\n")
+    return web.json_response(body)
+
+
+async def _events(request: web.Request) -> web.StreamResponse:
+    """The queue, the machines and the readings as the node tells them (feed.py)."""
+    feed = request.app[FEED]
+    try:
+        if not await feed.join():
+            _here(request)
+        sub = feed.bus.subscribe()
+        try:
+            response = await streams.opened(request)
+            await response.write(frame("queue", feed.queue_now(), feed.bus.last_id))
+            await response.write(frame("machines", feed.machines or {}, feed.bus.last_id))
+            graphs = feed.history.reply(feed.host() or "", feed.now()) or {"history": []}
+            await response.write(frame("metrics_history", {"history": graphs["history"]},
+                                       feed.bus.last_id))
+            while True:
+                try:
+                    event = await asyncio.wait_for(sub.queue.get(), streams.BEAT_S)
+                except TimeoutError:
+                    await response.write(BEAT)
+                    continue
+                if event is None:  # the node is out of reach, or the page is too slow
+                    break
+                await response.write(encode(event))
+        except ConnectionError:
+            pass
+        finally:
+            feed.bus.unsubscribe(sub)
+    finally:
+        feed.leave()
+    return response

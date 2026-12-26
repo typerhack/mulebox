@@ -39,7 +39,7 @@ pub const UPLOADS: [&str; 5] = [
 ];
 
 /// The messages a device may send over `rpc`: jobs of its projects, and reads filtered to them.
-pub const MESSAGES: [&str; 15] = [
+pub const MESSAGES: [&str; 17] = [
     "submit",
     "status",
     "watch",
@@ -50,12 +50,17 @@ pub const MESSAGES: [&str; 15] = [
     "group",
     "heartbeat",
     "queue",
+    "queue_watch",
     "history",
     "projects",
     "machines",
     "asks",
+    "board",   // its own dashboard page: only BOARD_ACTIONS
     "upgrade", // `release` with a code and `follow` alone (serve/upgrade.rs, M27.20)
 ];
+
+/// What a device may ask of `board`, each a read of its projects (the coordinator checks it again).
+pub const BOARD_ACTIONS: [&str; 4] = ["live", "log", "job", "history"];
 
 /// The messages a node in another place may send over `rpc`: a worker's about its own jobs, none
 /// of its GitHub runners' or upgrades (coordinator/principal.py, `far-worker`).

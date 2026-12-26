@@ -72,7 +72,8 @@ def _workers(conn: sqlite3.Connection, now: float, caller: Principal) -> list[di
     for row in workers.listing(conn):
         said = {"worker": row["worker"], "online": workers.is_online(row, now),
                 "slots": row["slots"], "draining": bool(row.get("draining")),
-                **({"drain_note": row.get("drain_note")} if row.get("draining") else {})}
+                **({"drain_note": row.get("drain_note")}
+                   if row.get("draining") and caller.role != DEVICE_ROLE else {})}
         if caller.role != DEVICE_ROLE:
             held = queue.active_on(conn, row["worker"])
             said["busy"] = min(held, row["slots"]) if row["slots"] else held

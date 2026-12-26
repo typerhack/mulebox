@@ -1,4 +1,5 @@
 import "./styles/index.css";
+import "./lib/away";  // first: it takes its key out of the address before the route is read
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

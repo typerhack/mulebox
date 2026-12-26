@@ -104,6 +104,13 @@ class EventBus:
     def unsubscribe(self, sub: Subscriber) -> None:
         self._subscribers.discard(sub)
 
+    def end_all(self) -> None:
+        """End every viewer's stream, as what feeds it is gone; each opens another."""
+        for sub in list(self._subscribers):
+            sub.dropped = True
+            self._subscribers.discard(sub)
+            self._end(sub)
+
     @property
     def last_id(self) -> str | None:
         """Id of the newest event, None before the first one."""

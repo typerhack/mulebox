@@ -566,16 +566,21 @@ from the skill alone.
 - [x] M27.18 Signing a release downloads almost nothing (2026-12-09, 1.84.1)
 - [x] M27.19 `relay install` on an installed relay says what fits (2026-12-08, 1.79.4)
 - [x] M27.20 Upgrading the node from away (2026-12-21, 1.161.5)
-- [ ] M27.22 The dashboard from away (the owner's ask, 2026-12-25): away from home the desktop icon's "Open the
-      dashboard" is greyed ("only at home"), and `mulebox dashboard open` cannot open it; both should open the
-      dashboard through the relay. Design note first: the page must not be served from the VPS (below), so
-      perhaps the dev machine's own mulebox serves it to that machine alone and asks the node over the route it has;
-      what a device may see and do there is what M27.14 and principal.py let it. Done when: from a network away from
-      home, a click on the icon opens the dashboard with the live queue, and at home it opens as today.
-      Design note 2026-12-26 (1.201.2): design.md, The dashboard from away: the dev machine serves the page to itself, one new read.
+- [~] M27.22 The dashboard from away (the owner's ask, 2026-12-25): a click on the icon, or `mulebox dashboard open`, opens the
+      dashboard away from home as at home. Design: design.md, The dashboard from away. Decided 2026-12-26 (the owner): a stream, never
+      polling; cancel only the jobs sent from that machine; `--web-server other` for a VPS with neither nginx nor Caddy; no way to
+      the dashboard on a domain of one's own. Done when: from a network away from home, a click on the icon opens the dashboard with the
+      live queue, and at home it opens as today.
+      Built 2026-12-26 (1.202.0), with tests, one of them through the real relay, gateway and link. Open: the done-when, after a signed release on
+      the node and the relay (from 1.202.0 the relay takes 16 connections of a device); `--web-server other` on a real VPS.
 - [ ] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22: every explanation checked against
       what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from
       away), every picture retaken. Done when: each page was read against the code and each picture is of the released version.
+- [ ] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
+      (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
+      minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
+      told by a stream that is open anyway, asking only against an older node. GitHub is asked every 10 s and stays so, as it
+      cannot reach a node at home. Done when: with the dashboard open on each of these pages for a minute the node gets no repeated request.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

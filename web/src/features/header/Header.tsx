@@ -10,6 +10,7 @@
 
 import { ChartColumn, Cpu, HardDrive, History, List, LogOut, Radio, Server, type LucideIcon } from "lucide-react";
 
+import { away, AWAY_VIEWS } from "../../lib/away";
 import type { Route } from "../../lib/router";
 import { useStore } from "../../lib/store";
 import { suggestionCount } from "../../lib/storage";
@@ -27,6 +28,7 @@ import { MeterSwitch, ThemeSwitch } from "./Switches";
 import { SettingsButton } from "../settings/SettingsButton";
 import { NoticesMark } from "../notices/NoticesMark";
 import { routeStore } from "../../state/route";
+import { AwayMark } from "../away/AwayMark";
 import { RouteMark } from "./RouteMark";
 import { InternetMark } from "../internet/InternetMark";
 
@@ -85,7 +87,7 @@ function Views({ current, className }: { current: Route["page"]; className: stri
   const asks = suggestionCount(useStorage().body);  // idle projects that wait for a word, on Storage
   return (
     <nav aria-label="Views" className={className}>
-      {VIEWS.map(([id, href, name, Icon]) => (
+      {VIEWS.filter(([id]) => !away() || AWAY_VIEWS.has(id)).map(([id, href, name, Icon]) => (
         <a key={id} href={href} aria-current={id === current ? "page" : undefined}
           onClick={id === "storage" && asks > 0 ? goToQuestions : undefined}
           className="inline-flex min-h-head items-center gap-2 border-y-2 border-transparent font-medium whitespace-nowrap text-ink-2 no-underline hover:text-ink-1 on:border-b-accent on:font-semibold on:text-ink-1 max-md:min-h-ctl-touch">
@@ -104,7 +106,7 @@ function Views({ current, className }: { current: Route["page"]; className: stri
 
 export function Header({ page }: { page: Route["page"] }) {
   const health = useStore(healthStore), route = useStore(routeStore);
-  const phone = useMedia(PHONE, false);
+  const phone = useMedia(PHONE, false), at = away();
   const current = page === "job" ? "queue" : page === "retired" ? "storage" : page;
   if (phone) {
     return (
@@ -113,7 +115,7 @@ export function Header({ page }: { page: Route["page"] }) {
           <Brand />
           <div className="ml-auto flex items-center gap-2">
             <Live mark />
-            <RouteMark route={route} phone />
+            {at ? <AwayMark at={at} phone /> : <RouteMark route={route} phone />}
             <InternetMark phone />
             <NoticesMark />
             <div className="-mr-3 flex">{/* the last icon ends on the gutter */}
@@ -134,14 +136,14 @@ export function Header({ page }: { page: Route["page"] }) {
         <Views current={current}
           className="ml-4 flex gap-x-5 self-stretch touch:gap-x-2 max-md:order-3 max-md:ml-0 max-md:basis-full max-md:flex-wrap max-md:border-t max-md:border-line" />
         <div className="ml-auto flex items-center gap-2">
-          <RouteMark route={route} />
-          <InternetMark beside={route !== null} />
+          {at ? <AwayMark at={at} /> : <RouteMark route={route} />}
+          <InternetMark beside={route !== null || at !== null} />
           <NoticesMark />
           <QueueActions />
           <Live />
           <MeterSwitch />
           <ThemeSwitch />
-          <SettingsButton />
+          {!at && <SettingsButton />}
           {health.sign_in && (
             <Button tone="ghost" onClick={() => void signOut()}>
               <LogOut aria-hidden className="size-icon-s" /><span className="max-md:sr-only">Sign out</span>

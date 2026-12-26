@@ -101,6 +101,27 @@ async fn what_is_not_open_from_away_never_reaches_the_node() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_dashboard_page_asks_only_what_it_may() {
+    let world = World::start("board", true).await;
+    let mut session = world.session().await;
+    for action in ["live", "log", "job", "history"] {
+        let line = rpc_line("board", &json!({"action": action, "job_id": "job-1"}));
+        let (_, exit) = call(&mut session, "rpc", &[], &line).await;
+        assert_eq!(exit.code, 0, "{action}: {exit:?}");
+    }
+    for body in [
+        json!({"action": "settings"}),
+        json!({}),
+        json!({"action": 1}),
+    ] {
+        let line = rpc_line("board", &body);
+        let (out, exit) = call(&mut session, "rpc", &[], &line).await;
+        assert!(out.is_empty(), "{body} reached the node");
+        assert_eq!(exit.error.as_deref(), Some("remote.not_allowed"));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_device_over_its_limit_is_refused_until_it_gives_one_back() {
     let world = World::start("limit", true).await;
     let store = world.store();

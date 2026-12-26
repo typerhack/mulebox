@@ -4,6 +4,7 @@
 
 import { Clock, Settings2 } from "lucide-react";
 
+import { away } from "../../lib/away";
 import type { Machine } from "../../lib/types";
 import { IconButton } from "../../ui/Button";
 import { Tip } from "../../ui/Tip";
@@ -11,6 +12,7 @@ import { useOpener } from "../settings/useOpener";
 
 export function NodeSettingsButton({ machine }: { machine: Machine }) {
   const { ref, expanded, open } = useOpener({ cat: "nodes", part: machine.name });
+  if (away()) return null;  // settings are changed at home
   return (
     <>
       {machine.settings_pending && (

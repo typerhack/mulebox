@@ -10,7 +10,7 @@ have away mode on or let [nodes in other places](install.md#a-node-in-another-pl
 Once, in this order ([install.md, Remote access, in order](install.md#remote-access-in-order)
 has every step, with who does it):
 
-1. **The relay, on your VPS**, behind the nginx or Caddy already there. `mulebox relay plan`
+1. **The relay, on your VPS**, behind the nginx or Caddy already there, or [another web server](relay.md#which-setup-do-you-have). `mulebox relay plan`
    shows every change first; `mulebox relay install` makes them, and puts all back if a step
    fails; `mulebox relay check m.example.com --vps vps-1` checks it from outside. Then a home
    token for your node, shown once: `sudo "$(command -v mulebox)" relay home add home`. An agent can follow
@@ -30,6 +30,7 @@ Then, each time you leave:
 ```sh
 mulebox away on --for 12h --vps vps-1   # at home, with a 2FA code: the gateway and the relay on
 mulebox check                           # away: as at home, through the relay
+mulebox dashboard open                  # away: the dashboard, served by this machine to itself
 mulebox away off                        # back home, or whenever in doubt; no code
 ```
 
@@ -41,6 +42,12 @@ What holds from away:
   connection, as fast as the node's own upload allows. `fetch` brings only the files of jobs
   that device sent. Steering the line, holds,
   settings and the owner's commands stay at home.
+- **The dashboard, on your own machine.** `mulebox dashboard open`, or "Open the dashboard" in the icon's menu, opens
+  the live dashboard away from home too. Your dev machine serves the page to itself, on an address only it can reach, and the
+  node's facts come through the relay encrypted; the VPS never has the page. It shows the queue, live logs, the machines
+  with their graphs, and the history, all of this machine's projects alone, and cancels the jobs you sent from this machine. Settings,
+  storage, statistics and steering the line stay at home. The relay's mark in the page's header says that you are away, and why
+  when the node does not answer. The page's server ends by itself 15 minutes after the last page closed.
 - **Upgrading the node.** `mulebox remote upgrade <version> --code -` has the node upgrade itself
   to a released version, with one 2FA code: it downloads the release from GitHub, installs it only
   if your signature on the release matches and the version is newer than the one it runs, waits

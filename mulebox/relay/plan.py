@@ -62,6 +62,7 @@ class Plan:
     steps: list[Step] = field(default_factory=list)
     refusals: list[dict[str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    owner_does: str = ""             # what mulebox leaves to the owner (other.py)
 
     def refuse(self, code: str, message: str, fix: str = "") -> None:
         self.refusals.append({"code": code, "message": message, "fix": fix})
@@ -76,6 +77,7 @@ class Plan:
         return {"action": self.action, "found": self.found, "digest": self.digest,
                 "steps": [s.public() for s in self.steps], "refusals": self.refusals,
                 "warnings": self.warnings, "needs_root": bool(self.steps),
+                **({"owner_does": self.owner_does} if self.owner_does else {}),
                 "nothing_to_do": not self.steps and not self.refusals}
 
     def text(self) -> str:

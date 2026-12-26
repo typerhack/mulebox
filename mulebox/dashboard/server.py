@@ -59,17 +59,17 @@ async def guard(request: web.Request, handler: Handler) -> web.StreamResponse:
     return await handler(request)
 
 
-async def _headers(request: web.Request, response: web.StreamResponse) -> None:
+async def headers(request: web.Request, response: web.StreamResponse) -> None:
     """Runs for every response just before its headers go out (streams and errors too)."""
-    headers = response.headers
-    headers["Content-Security-Policy"] = LOGIN_CSP if request.path == "/login" else CSP
-    headers["X-Content-Type-Options"] = "nosniff"
-    headers["Referrer-Policy"] = "no-referrer"
-    headers["X-Frame-Options"] = "DENY"
+    out = response.headers
+    out["Content-Security-Policy"] = LOGIN_CSP if request.path == "/login" else CSP
+    out["X-Content-Type-Options"] = "nosniff"
+    out["Referrer-Policy"] = "no-referrer"
+    out["X-Frame-Options"] = "DENY"
     if request.path.startswith("/api/"):
-        headers.setdefault("Cache-Control", "no-store")
+        out.setdefault("Cache-Control", "no-store")
     else:  # the page's files: asked after every load, or an upgrade would not reach the browser
-        headers.setdefault("Cache-Control", "no-cache")
+        out.setdefault("Cache-Control", "no-cache")
 
 
 def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = time.time,
@@ -102,7 +102,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     remote_api.add_routes(app, editable=canceller is not None)
     password_api.add_routes(app, editable=canceller is not None)
     two_factor_api.add_routes(app, editable=canceller is not None)
-    app.on_response_prepare.append(_headers)
+    app.on_response_prepare.append(headers)
     pages.add_routes(app, app_dir)
     app.router.add_get("/healthz", _health)
     app.router.add_get("/api/session", cancel.session)

@@ -85,7 +85,7 @@ command prints. The ones you and your agents use:
 | `mulebox tray on`, `off`, `install`, `status`, `hide`, `show`, `autostart on\|off`, `uninstall` | mulebox's icon in this dev machine's desktop bar, off until you install it ([Linux](desktop-bar-linux.md), [macOS](install.md)) |
 | `mulebox tray count [on\|off] [--json]` | whether every machine's icon shows how many jobs run when more than one does; one setting on the node, off at first |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
-| `mulebox dashboard open` | the dashboard in your browser, through an ssh tunnel |
+| `mulebox dashboard open` | the dashboard in your browser: at home through an ssh tunnel, away from it through the relay, served by this machine to itself ([away](away.md)) |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
 | `mulebox dashboard password --ask "<why>"`, `--asked` | from a dev machine, for agents: ask the owner to set the password on the dashboard, and what came of it |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |

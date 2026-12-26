@@ -4897,7 +4897,7 @@ home folders, write access to its store and the entry's folder only, no new priv
   fingerprint and projects from the gateway's table, and its queued-jobs limit; then the same
   frames. It runs the handlers `mulebox rpc` runs, unchanged, with the socket as their stdin and
   stdout. The gateway needs no shell and no SSH key on the node.
-- **Counted per device** (`limits.json`, `mulebox remote-gateway limits`): sessions 8, uploads
+- **Counted per device** (`limits.json`, `mulebox remote-gateway limits`): sessions 12, uploads
   at once 2, 2 GiB per upload as sent (the unpacked size has its node-wide cap, M27.2), watch
   streams 8, queued jobs 20, each with a ceiling. Over one, `remote.limit`; given back when the
   stream ends. Staging disk per device is not counted yet.
@@ -5200,7 +5200,7 @@ message, stream and event the gateway can write has plain words there
 | Inner session keys renewed | every hour; full handshake at least daily |
 | Heartbeat | 20 s |
 | Frames / resumable chunks | 256 KB / 4 MB |
-| Per device | 2 uploads at once, 20 queued jobs, 2 GB per upload, 8 watch streams, 8 sessions |
+| Per device | 2 uploads at once, 20 queued jobs, 2 GB per upload, 8 live views, 12 sessions |
 | mulebox-link stops after | 30 minutes unused |
 
 ### Errors
@@ -5632,33 +5632,49 @@ start estimate, the order per system in place of `priority`, and the agent's cho
 nodes`, `--prefer`, `--why`); 5. the pages (Where jobs go as picked, A), the skill and docs; 6. the drill with the stand-in node
 (phases.md, M27.11). Step 6 passed on 2026-12-23.
 
-### The dashboard from away (M27.22, design note 2026-12-26, not built)
+### The dashboard from away (M27.22)
 
-Away from home the icon's "Open the dashboard" and `mulebox dashboard open` should open the dashboard as at home. The
+Away from home the icon's "Open the dashboard" and `mulebox dashboard open` open the dashboard as at home. The
 page is never the VPS's to give: whoever breaks into it could then change what the owner's browser runs.
 
-**Who serves it: the dev machine's own mulebox**, to that machine alone. The package a dev machine installs already
-holds the page and its server. `dashboard open` starts that server on 127.0.0.1 when the route is the relay, and gives it the
-node's facts over the route every command takes: end to end with the device's certificate, so the relay sees ciphertext as today.
+**Who serves it: the dev machine's own mulebox**, to that machine alone (mulebox/dashboard/away/). The package a dev
+machine installs already holds the page and its server. `dashboard open` starts that server on 127.0.0.1 when the
+route is the relay, and gives it the node's facts over the route every command takes: end to end with the device's
+certificate, so the relay sees ciphertext as today. So no address of the dashboard's is on the internet, whatever web
+server stands on the VPS. A VPN on which the node's ssh answers counts as home, and opens the node's own dashboard.
 
-- **One new read, `board`**, answered by the coordinator from the same code as the node's own dashboard
-  (dashboard/data.py): the queue, the machines, a job, its log, the history. So the page is the same one and no reply is built twice.
-  It goes through `shape()` as every reply to a device does. The gateway's list (allow.rs) and the coordinator's
-  (principal.py) both name it, with its kinds, each default-deny. An older node or gateway does not
-  announce it, and the click says to upgrade.
+- **`board`, a stream, not questions** (the owner, 2026-12-26: "always use websocket"). Its `live` action is held
+  through the relay's WebSocket while a page is open, one for all pages of a machine (away/feed.py): the queue and the machines
+  as they change, each node's readings every 5 s (coordinator/board_watch.py). It ends every 5 minutes and the
+  next opens at once, so the device's projects are read anew. `log` streams one job's log. It is not `watch`: that renews the job's
+  lease and counts its result as told, so a page left open would keep a job nobody follows and an agent would never hear of its
+  end. `job` and `history` are asked when a page shows one; an open job's page is asked again only when the stream said that
+  its row changed, or after a minute.
+- **The same code** as the node's own dashboard answers (dashboard/data.py). A reply is made from a list of the fields a
+  device may read (coordinator/board_api.py) and goes through `shape()` too. The gateway's list (allow.rs) and the
+  coordinator's (principal.py) name `board` and its actions, each default-deny, and a test holds them equal. An older node refuses
+  it, and the page says to upgrade.
 - **What is seen**: the device's projects only, as in `mulebox queue` from away. The node's own readings (cores,
-  memory, disk) are shown; the owner's settings, remote access, storage and the password are not sent, and their pages say "only at home".
-- **What can be done**: what principal.py lets a device do and no more. That is cancelling the jobs this device sent. The coordinator decides, not
-  the page: a button left out is not the lock.
-- **How often**: one held session, asked every 3 s while a page is open and a job runs, every 15 s when none does. The question has a
-  mark of what was last seen, and "nothing new" is a few bytes. No page open for 1 minute: no questions; for 15: the server ends.
-- **On the dev machine**: 127.0.0.1 only, the Host check as today, and a key in the address opened, traded at once for a
-  cookie, as another user of the same machine can reach its 127.0.0.1 too. One server a machine; a second click opens a page of the same one.
+  memory, disk) are shown. A whole node's pause is shown without who made it or why. The owner's settings, remote access, storage,
+  statistics and the password are not sent; their pages say that they open at home.
+- **What can be done**: cancelling the jobs this device sent, which each row says (`may_cancel`), and no more. The coordinator
+  decides again when a cancel comes: a button left out is not the lock. The page gets no `action_token`, which every other control needs.
+- **On the dev machine**: 127.0.0.1 only and the Host check as today. Another user of the machine reaches its 127.0.0.1 too, so every
+  request needs a cookie, and the way to it is a pass in the address opened, signed with a secret in a file only this user reads, good
+  once and for a minute (away/door.py), and on Linux taken only from this user's own programs (away/peer.py). A browser sends the cookie to
+  every port of 127.0.0.1, so each fact needs the page's key too, which it keeps in storage that belongs to this port alone. A cancel
+  needs the key in a header and the page's origin. One server a machine: a second click opens
+  a page of the same one, once it proved that it knows the secret, as another program may sit on its port. It ends
+  after 15 minutes with no page open, and one of another version is replaced.
+- **Sessions**: the icon holds one and the pages another, so a device has 12 (it was 8), and the relay takes 16 connections of
+  a device, so the gateway's limit is the one met.
 - **Home again**: the page keeps to the relay until it is closed, or away mode ends, which it says. The next click goes to the node.
 
-**In steps**: 1. `board` in the coordinator and the gateway, with their tests kept equal; 2. the local server and `dashboard
-open`; 3. the page's "away" state and the icon's row; 4. a security review, then the drill from another network. The gateway part needs a signed
-release on the node before any of it works from away.
+**Whose web server** (the owner, 2026-12-26: some have Caddy, some nginx, some a way of their own). mulebox writes
+the relay's site for nginx and Caddy. For any other server `mulebox relay install --web-server other` installs the relay alone and
+prints what that server must pass on (relay/other.py), and `relay check` finds whether it does. The dashboard itself stays
+closed to a domain of the owner's own: a page that steers a node, open on the internet behind a password, is what the
+relay is there to avoid. The relay or a VPN is the way.
 
 ### Left out
 
@@ -5704,8 +5720,8 @@ Ubuntu 24.04 container with systemd, as a fresh node, with the 1.91.0 release's 
 line did every part (exit 0), a second run changed no file, and a changed script or gateway
 was refused with nothing run or installed and no temporary file left.
 4. **2FA secret**: one per owner (one entry in the app), not one per device.
-5. **The dashboard from away**: none in M27. Later perhaps a read-only view through mulebox-link,
-   its page served by the coordinator inside the inner TLS, never by the VPS.
+5. **The dashboard from away**: none at first; since M27.22 served by the dev machine to itself (above),
+   never by the VPS.
 6. **Apple jobs from away**: refused, as a Mac gives no container.
 7. **A coordinator on a Mac**: later; M27 targets a Linux coordinator first.
 
@@ -6169,10 +6185,8 @@ asked on 2026-12-25; GNOME draws its own arrow, and no picture, on a row with a 
 lists together. While a menu is open a picture changes in place, like the words.
 
 **How fresh.** At home a node that announces `queue-watch` streams: the CLI holds one connection, and a
-change arrives within a second or two (coordinator/queue_watch.py). Against an older node, and always
-through the relay, the CLI asks: every 5 s while anything runs or waits, every 30 s when idle. Through
-the relay a held stream would take one of the 8 sessions a device has, and the gateway's own list
-(allow.rs) would need a release to let it pass. After a failed try the next comes in 30 s; when the
+change arrives within a second or two (coordinator/queue_watch.py). Through the relay too, since M27.22.
+Against an older node or gateway the CLI asks: every 5 s while anything runs or waits, every 30 s when idle. After a failed try the next comes in 30 s; when the
 facts are from before a sleep or an earlier run, the first retries come after 5 s, so they do not
 linger. After a sleep, and when `--follow` starts, the facts are said as old at once, before the node is asked
 again. Two bars on one dev machine share what they hear, and neither asks sooner for it.

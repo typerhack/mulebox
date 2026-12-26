@@ -1,7 +1,7 @@
 """Entry points `mulebox rpc`, `rpc-upload` and `rpc-download` (stdin/stdout).
 
 - `rpc`: reads exactly one request line (cap MAX_LINE_BYTES) and writes one reply line;
-  `watch` and `queue_watch` stream instead (watch.py, queue_watch.py).
+  `watch`, `queue_watch` and a live `board` stream instead (watch.py, queue_watch.py, board_watch.py).
 - `rpc-upload <job_id> <sha256>`: tar.gz bytes on stdin, one reply line on stdout.
 - `rpc-upload-resume <job_id> <sha256> <size> <offset>`: as rpc-upload, resuming after a drop.
 - `rpc-upload-plan <job_id>`: a file list on stdin, one reply line saying what to send.
@@ -24,6 +24,8 @@ from mulebox.common.log import get_logger
 from mulebox.common.protocol import Message, MessageType, ProtocolError, decode
 from mulebox.coordinator import api, delta, files, principal, remote_views, resume, uploads
 from mulebox.coordinator.context import error_message, error_reply
+from mulebox.coordinator.board_watch import ACTIONS as BOARD_STREAMS
+from mulebox.coordinator.board_watch import board_watch
 from mulebox.coordinator.errors import BadRequest, CoordinatorError
 from mulebox.coordinator.lineio import note_error, read_line, write_message
 from mulebox.coordinator.principal import FAR_WORKER_ROLE, OWNER, Principal
@@ -59,6 +61,9 @@ def run_rpc(store: Store, staging: Staging, stdin: BinaryIO, stdout: BinaryIO,
                          poll_s=poll_s, cluster_slots=cluster_slots)
         if msg.type is MessageType.QUEUE_WATCH:
             return queue_watch(store, msg, stdin, stdout, caller=caller, dashboard=dashboard,
+                               cluster_slots=cluster_slots, clock=clock, sleep=sleep)
+        if msg.type is MessageType.BOARD and msg.body.get("action") in BOARD_STREAMS:
+            return board_watch(store, staging, msg, stdin, stdout, caller=caller,
                                cluster_slots=cluster_slots, clock=clock, sleep=sleep)
         reply = remote_views.shape(caller, api.handle(store, staging, msg, clock(),
                                                       cluster_slots=cluster_slots,

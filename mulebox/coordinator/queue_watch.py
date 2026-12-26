@@ -31,7 +31,7 @@ AWAY_S = 60.0  # how often the gateway is asked for away mode, which runs a prog
 MAX_S = 600.0
 
 
-def _waiter(stdin: BinaryIO, sleep: Callable[[float], None]) -> Callable[[float], bool]:
+def waiter(stdin: BinaryIO, sleep: Callable[[float], None]) -> Callable[[float], bool]:
     """`wait(seconds)`: True once the reader closed its end. What it sends is not read into anything."""
     try:
         fd = stdin.fileno()
@@ -49,7 +49,7 @@ def queue_watch(store: Store, msg: Message, stdin: BinaryIO, stdout: BinaryIO, *
                 clock: Callable[[], float] = time.time,
                 sleep: Callable[[float], None] = time.sleep, max_s: float = MAX_S) -> int:
     clients.heard(store, msg.body, clock())
-    client, wait = v.text(msg.body, "client", None), _waiter(stdin, sleep)
+    client, wait = v.text(msg.body, "client", None), waiter(stdin, sleep)
     started = clock()
     seen: Any = None
     version, looked, sent, asked = None, 0.0, 0.0, 0.0

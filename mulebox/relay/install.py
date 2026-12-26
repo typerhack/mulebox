@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from mulebox.relay import apply, binary, certs, cloudflare, docker, inspect, names, nginx, \
-    paths, webserver
+    other, paths, webserver
 from mulebox.relay.errors import RelayError
 from mulebox.relay.plan import Plan
 from mulebox.relay.plan_install import Want, build
@@ -86,7 +86,7 @@ def install(opts: Options, system: System, version: str, say: Say, expect: str |
         say("nothing to change: the relay is installed as asked")
         return plan
     web = webserver.layout(system, want.web)
-    if system.run(web.check).code != 0:
+    if web.check and system.run(web.check).code != 0:
         raise RelayError(f"`{' '.join(web.check)}` fails before mulebox changed anything",
                          error_code="relay.web_server",
                          fix=f"for the owner: correct {want.web}'s configuration first")
@@ -103,7 +103,9 @@ def print_config(opts: Options, system: System, version: str,
     kind = opts.web or webserver.choose(webserver.found(system), None)[0]
     if kind is None:
         raise RelayError("no single web server runs here", error_code="relay.web_server",
-                         fix="`--web-server nginx` or `--web-server caddy`")
+                         fix="`--web-server nginx`, `caddy` or `other`")
+    if kind == webserver.OTHER:
+        return other.rules(Site(name, opts.port), opts.cdn == "cloudflare")
     cert, key = certs.given_paths(name) if opts.cert else (
         (None, None) if kind == webserver.CADDY else certs.letsencrypt(name))
     site = Site(name, opts.port, cdn_ranges=ranges, acme=kind == webserver.NGINX and not opts.cert)

@@ -5,6 +5,7 @@
 // The token is the service's own, or the sign-in's with a password, so after the service
 // restarts the old one is refused once: the page then asks for the new one and tries again.
 
+import { awayKey, keyed } from "./away";
 import { createStore } from "./store";
 
 export class ApiError extends Error {
@@ -16,7 +17,7 @@ export class ApiError extends Error {
 }
 
 export async function getJson<T>(url: string): Promise<T> {
-  const reply = await fetch(url, { headers: { Accept: "application/json" } });
+  const reply = await fetch(keyed(url), { headers: { Accept: "application/json" } });
   if (!reply.ok) throw new ApiError(`${reply.status} ${(await reply.text()).trim()}`, reply.status);
   return reply.json() as Promise<T>;
 }
@@ -36,7 +37,7 @@ export function actionToken(fresh = false): Promise<string | null> {
 }
 
 function once(url: string, body: unknown, token: string | null): Promise<Response> {
-  return fetch(url, {
+  return fetch(keyed(url), {
     method: "POST",
     headers: { "X-Mulebox-Token": token ?? "", Accept: "application/json",
                ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -46,8 +47,8 @@ function once(url: string, body: unknown, token: string | null): Promise<Respons
 
 // The reply's JSON; an ApiError with `status` and the server's own words when it is refused.
 export async function post<T = Record<string, unknown>>(url: string, body: unknown = null): Promise<T> {
-  let reply = await once(url, body, await actionToken());
-  if (reply.status === 403) reply = await once(url, body, await actionToken(true));
+  let reply = await once(url, body, await actionToken() ?? awayKey());
+  if (reply.status === 403) reply = await once(url, body, await actionToken(true) ?? awayKey());
   if (!reply.ok) throw new ApiError((await reply.text()).trim(), reply.status);
   return reply.json() as Promise<T>;
 }

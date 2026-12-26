@@ -61,8 +61,8 @@ def test_the_waiting_jobs_are_a_list_with_when_each_starts():
     many = facts(waiting=60, queued=WAITING * 10)
     line = next(r for r in rows(many) if r["text"].startswith("60 waiting"))["rows"]
     assert len(line) == 9 and line[-1]["text"] == "and 52 more"
-    away = rows(facts(via="relay"))  # its pages are at home
-    assert not any(r["run"] or r["enabled"] for r in next(r for r in away if r["rows"] and not r.get("role"))["rows"])
+    away = rows(facts(via="relay"))  # this machine serves the pages itself (dashboard/away)
+    assert all(r["run"] for r in next(r for r in away if r["rows"] and not r.get("role"))["rows"])
     none = next(r for r in rows(facts(waiting=12, queued=[])) if r["text"].startswith("12 waiting"))
     assert not none["rows"] and not none["enabled"]  # facts kept by an earlier version
 
@@ -91,13 +91,13 @@ def test_with_no_answer_the_old_facts_are_grey_and_say_no_progress():
     assert under(found, "More")[0].startswith("Turn")
 
 
-def test_away_nothing_opens_and_only_its_own_jobs_may_be_cancelled():
+def test_away_the_dashboard_opens_and_only_its_own_jobs_may_be_cancelled():
     others = {**TEST, "mine": False, "may_cancel": False}
     found = rows(facts(via="relay", running=[CHECK, others], waiting=0))
-    assert lines(found)[-3:] == ["Open the dashboard: only at home", "Cancel a job >", "More >"]
+    assert lines(found)[-3:] == ["Open the dashboard", "Cancel a job >", "More >"]
     assert under(found, "Cancel a job") == ["Cancel check on main"]
     assert under(found, "More")[0] == "Pause or resume: only at home"
-    assert all(r["run"] is None for r in found)
+    assert next(r for r in found if r.get("role") == "board")["run"] == ["dashboard", "open", "--direct"]
     assert shown(AWAY)[1] == "1 waiting, starts in about 6m >"
 
 

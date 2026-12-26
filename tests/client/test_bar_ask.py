@@ -12,8 +12,8 @@ from mulebox.client.bar import page, status
 from mulebox.client.bar.ask import Asker, facts_of
 from mulebox.client.bar.keep import Keep
 from mulebox.client.remote import CoordinatorError
-from mulebox.common.relay_call import RelayRefused
 from mulebox.coordinator import api
+from mulebox.dashboard.away import running
 
 from .bar_cases import facts, finished
 from .test_bar_follow import ask, home  # noqa: F401 - the fixture is used by name
@@ -173,12 +173,13 @@ def test_a_click_uses_the_tunnel_an_earlier_one_left(opened):
     assert opened("j-7", up=[here]) == (0, f"{here}/#/job/j-7")
 
 
-def test_a_click_needs_a_real_id_and_the_home(opened, client_config, monkeypatch):
+def test_a_click_needs_a_real_id_and_away_this_machine_serves_the_page(opened, client_config, monkeypatch):
     with pytest.raises(page.PageError):
         opened("--x")
     monkeypatch.setattr(route, "choose", lambda target: route.Route("mulebox-link"))
-    with pytest.raises(RelayRefused, match="only at home"):
-        opened("j-7")
+    monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
+    code, url = opened("j-7")
+    assert code == 0 and url.startswith("http://127.0.0.1:8097/open?pass=") and url.endswith("&job=j-7")
 
 
 def test_the_latest_failure_is_the_newest_unseen_and_then_seen(client_config):

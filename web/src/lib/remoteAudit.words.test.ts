@@ -56,7 +56,7 @@ describe("every line the gateway can write has words", () => {
     expect(said).toMatch(/^[A-Z]/);
   });
   it("found the lists and the events", () => {
-    expect(listed("MESSAGES")).toHaveLength(15);
+    expect(listed("MESSAGES")).toHaveLength(17);
     expect(listed("NODE_OPS")).toContain("renew");
     expect(audited).toEqual(expect.arrayContaining(["paired", "nodes_on", "nodes_off", "projects_set", "project_added", "upgrade_asked",
       "code_wrong", "locked_out", "code_while_locked"]));

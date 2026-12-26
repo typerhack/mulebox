@@ -4,7 +4,9 @@
 A click must not leave a tunnel behind each time, as plain `dashboard open` keeps one until Ctrl-C.
 So where the node serves its dashboard on the LAN (`mode = "lan"`), the browser gets that address
 and the command ends; where a tunnel from an earlier click still answers on the local port, that one
-is used. Only else is a tunnel opened, and kept, as `dashboard open` does."""
+is used. Only else is a tunnel opened, and kept, as `dashboard open` does.
+
+Away from home this machine serves the page itself (dashboard/away/running.py)."""
 
 from __future__ import annotations
 
@@ -21,7 +23,6 @@ from mulebox.common import dashboard_address
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
-from mulebox.common.relay_call import RelayRefused
 
 
 class PageError(MuleboxError):
@@ -61,8 +62,8 @@ def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_
         raise PageError(f"{job_id!r} is not a job id")
     remote = Remote(config)
     if remote.route.relay:
-        raise RelayRefused("the dashboard opens only at home: it is never served through the relay",
-                           error_code="remote.not_allowed")
+        from mulebox.dashboard.away import running
+        return running.open_page(config, job_id, out, browser=browser, opener=opener)
     asked = (request(MessageType.STATUS, job_id=job_id) if job_id and not config.here
              else request(MessageType.QUEUE, limit=0))
     where = remote.call(asked).body.get("dashboard")
