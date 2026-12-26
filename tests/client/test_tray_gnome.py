@@ -103,3 +103,39 @@ def test_its_script_can_be_read(name):
     text = (SOURCE / name).read_text()
     done = subprocess.run(["node", "--check", "--input-type=module", "-"], input=text, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+
+
+def test_waiting_and_history_each_open_their_own_list():
+    from .test_tray_mac_view import javascript
+
+    source = (SOURCE / "rows.js").read_text()
+    code = """(() => {
+    const Clutter = {ActorAlign: {}}, Pango = {EllipsizeMode: {}};
+    class Widget {
+        constructor() { this.actor = {}; this.clutter_text = {}; this.children = []; }
+        connect() {}
+        add_child() {}
+        addMenuItem(item) { this.children.push(item); }
+        removeAll() {}
+    }
+    class Separator extends Widget {}
+    const St = {Label: Widget, Icon: Widget, BoxLayout: Widget};
+    const PopupMenu = {PopupBaseMenuItem: Widget, PopupMenuSection: Widget, PopupSeparatorMenuItem: Separator};
+    """ + source[source.index("const LINE"):].replace("export class", "class") + """
+    const panel = Object.create(Rows.prototype);
+    panel._menu = new Widget();
+    panel._hint = {hide() {}};
+    panel._button = () => new Widget();
+    panel._make([{id: 1, role: '', rows: [{id: 2, rows: []}]},
+                 {id: 3, role: 'history', rows: [{id: 4, rows: []}]},
+                 {id: 5, separator: true, rows: []}, {id: 6, role: 'board', rows: []}]);
+    const states = [];
+    for (const id of [1, 3, 3]) {
+        panel._items.get(id).item.activate();
+        states.push([...panel._lists.values()].map(list => list.actor.visible));
+    }
+    return [states, panel._menu.children.map(item => item instanceof Separator)];
+    })()"""
+    states, separators = javascript([], code)
+    assert states == [[True, False], [False, True], [False, False]]
+    assert separators == [False, False, False, False, True, False]

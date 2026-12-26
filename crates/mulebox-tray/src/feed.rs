@@ -73,7 +73,7 @@ pub struct Row {
     pub detail: String,
     #[serde(default, deserialize_with = "or_default")]
     pub said: String,
-    /// The row a panel draws as a button: `board`, `cancel` or `more`.
+    /// A panel button (board, cancel or more) or the history submenu.
     #[serde(default, deserialize_with = "or_default")]
     pub role: String,
     #[serde(default, deserialize_with = "or_default")]
@@ -171,7 +171,13 @@ impl Said {
             #[serde(default, deserialize_with = "or_default")]
             notices: Vec<Notice>,
         }
-        let line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        let mut line: Line = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        // The feed uses a generic submenu picture for older readers.
+        for row in &mut line.menu {
+            if row.role == "history" && row.icon.as_deref() == Some("ellipsis") {
+                row.icon = Some("history".into());
+            }
+        }
         Ok(Self {
             state: match (
                 State::read(&line.state),
@@ -223,6 +229,13 @@ mod tests {
         let run = said.menu[1].run.as_deref().expect("arguments");
         assert_eq!(run, ["dashboard", "open", "--job", "j-7f3a"]);
         assert_eq!(said.menu[2].tray.as_deref(), Some("refresh"));
+    }
+
+    #[test]
+    fn history_gets_its_own_picture() {
+        let said = Said::read(r#"{"state":"idle","menu":[{"role":"history","icon":"ellipsis"}]}"#)
+            .unwrap();
+        assert_eq!(said.menu[0].icon.as_deref(), Some("history"));
     }
 
     #[test]

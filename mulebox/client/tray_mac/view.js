@@ -44,7 +44,7 @@ function tidy(row) {
   const tray = known && TRAY.includes(row.tray) ? row.tray : null;
   const rows = known && Array.isArray(row.rows) ? row.rows.map(tidy) : [];
   return {
-    kind: known ? row.kind : "row", icon: known && row.icon || null,
+    kind: known ? row.kind : "row", icon: known && row.role === "history" ? "history" : (known && row.icon || null),
     text: String(row && row.text || "").replace(/\s+/g, " ").trim(),
     enabled: Boolean(known && row.enabled !== false && (run || tray || rows.length)), run, tray, rows,
     gone: known && typeof row.gone === "string" && row.gone || null,
@@ -149,4 +149,40 @@ function view(m, now) {
   out.icon = out.state === "running" && Number.isInteger(part) && part >= 0 ? `upgrade_${Math.min(part, 7)}` : out.state;
   out.logo = m.said && LETTERS.includes(m.said.logo) ? m.said.logo : LETTERS[4];
   return out;
+}
+
+// Avoid redundant writes and defer button changes during tracking as a precaution.
+// Frequent width changes in the two-display drill did not reproduce the large offset.
+function updateButton(button, before, v, tracking, image, leading, only) {
+  if (tracking) return before;
+  if (!before || before.logo !== v.logo || before.icon !== v.icon) button.setImage(image(v.logo, v.icon));
+  if (!before || before.label !== v.label) {
+    button.setTitle(v.label);
+    if (!before || Boolean(before.label) !== Boolean(v.label)) button.setImagePosition(v.label ? leading : only);
+  }
+  if (!before || before.dim !== v.dim) button.setAppearsDisabled(v.dim);
+  if (!before || before.title !== v.title) {
+    button.setToolTip(`mulebox: ${v.title}`);
+    button.setAccessibilityLabel(`mulebox: ${v.title}`);
+  }
+  return v;
+}
+
+function containsPoint(frame, point) {
+  const x = point.x - frame.origin.x, y = point.y - frame.origin.y;
+  return x >= 0 && x < frame.size.width && y >= 0 && y < frame.size.height;
+}
+
+function iconDown(event, button, left, right) {
+  if (!event || (Number(event.type) !== left && Number(event.type) !== right)) return false;
+  return Number(event.windowNumber) === Number(button.window.windowNumber) &&
+    containsPoint(button.bounds, button.convertPointFromView(event.locationInWindow, null));
+}
+
+// Distances relative to the opening pointer. No absolute locations or display identifiers.
+function placement({x, anchor, sameDisplay}, button, popup, stripWidth, displays) {
+  const left = popup.origin.x - x, right = left + popup.size.width;
+  if (left <= 0 && right >= 0) return null;
+  return [left, right, anchor - x, button.origin.x + button.size.width / 2 - x,
+    button.size.width, stripWidth, displays].map(Math.round).concat(sameDisplay ? "yes" : "no");
 }

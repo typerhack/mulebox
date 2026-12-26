@@ -68,15 +68,16 @@ export class Rows {
     _make(rows) {
         this._hint.hide();
         this._menu.removeAll();
-        this._arrow = null;
+        this._arrows = new Map();
         this._items = new Map();
         this._buttons = new Map();
         this._lists = new Map();
-        const plain = rows.filter(row => !row.role), acts = rows.filter(row => row.role);
-        while (plain.at(-1)?.separator) plain.pop();   // the buttons have a line of their own
+        const button = row => row.role && row.role !== 'history';
+        const plain = rows.filter(row => !button(row)), acts = rows.filter(button);
+        while (plain.at(-1)?.separator && plain.at(-2)?.separator) plain.pop();
         for (const row of plain) {
             this._menu.addMenuItem(this._item(row));
-            if (row.rows.length) this._list(row, LINE);
+            if (row.rows.length) this._list(row, row.role || LINE);
         }
         if (acts.length) this._actions(plain, acts);
         if (!this._lists.has(this._opened)) this._opened = null;
@@ -91,7 +92,7 @@ export class Rows {
     }
 
     _actions(plain, acts) {
-        if (plain.length) this._menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        if (plain.length && !plain.at(-1).separator) this._menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         const line = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: 'mulebox-actions'});
         const box = new St.BoxLayout({x_expand: true, x_align: MIDDLE, style_class: 'mulebox-buttons'});
         for (const row of acts) box.add_child(this._button(row));
@@ -111,8 +112,9 @@ export class Rows {
         parts.detail.clutter_text.ellipsize = Pango.EllipsizeMode.MIDDLE;
         if (row.rows.length) {   // it opens its list, and its menu stays
             parts.arrow = new St.Icon({style_class: 'mulebox-icon mulebox-quiet', icon_name: 'pan-end-symbolic', y_align: MIDDLE});
-            this._arrow = parts.arrow;
-            item.activate = () => this._toggle(this._opened === LINE ? null : LINE);
+            const key = row.role || LINE;
+            this._arrows.set(key, parts.arrow);
+            item.activate = () => this._toggle(this._opened === key ? null : key);
         }
         for (const part of [parts.name, parts.arrow, parts.detail, parts.said, parts.icon]) if (part) item.add_child(part);
         item.connect('activate', () => this._click(row.id, token()));
@@ -140,7 +142,8 @@ export class Rows {
 
     _toggle(role) {
         this._opened = role;
-        if (this._arrow) this._arrow.icon_name = role === LINE ? 'pan-down-symbolic' : 'pan-end-symbolic';
+        for (const [key, arrow] of this._arrows ?? [])
+            arrow.icon_name = role === key ? 'pan-down-symbolic' : 'pan-end-symbolic';
         for (const [name, list] of this._lists ?? []) list.actor.visible = name === role;
         for (const {button, role: name} of this._buttons?.values() ?? []) {
             if (name === role) button.add_style_pseudo_class('checked');

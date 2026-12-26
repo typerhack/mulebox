@@ -39,6 +39,7 @@ static ROWS: &[(&str, &str)] = &rows![
     "clock",
     "ellipsis",
     "eye-off",
+    "history",
     "layout-dashboard",
     "pause",
     "play",

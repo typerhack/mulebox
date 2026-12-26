@@ -174,8 +174,9 @@ def failure_text(job: dict[str, Any], name: str, when: str = "") -> str:
     return f"{name} {outcome_words(job)}{when}{code}"
 
 
-def result_text(job: dict[str, Any], name: str, now: float) -> str:
-    return f"{name} {outcome_words(job)}, {ago(job['finished_at'], now)}"
+def result_text(job: dict[str, Any], now: float) -> str:
+    when = ago(job["finished_at"], now) if job.get("finished_at") is not None else "end time unknown"
+    return f"{outcome_words(job)}, {when}"
 
 
 def need_text(need: dict[str, Any], name: str, now: float) -> str:

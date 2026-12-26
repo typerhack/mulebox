@@ -83,20 +83,15 @@ function run(argv) {
   /* Drawing. */
   let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: the button whose rows are shown
   let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
+  let painted = null, opening = false, sample = null;
   function show() {
     if (!item) return;
     const v = view(m, seconds());
     if (opened) v.rows = held(opened, v.rows, m.said && Array.isArray(m.said.running) ? m.said.running.map((j) => j && j.job_id) : null);
+    painted = updateButton(item.button, painted, v, opening || isOpen, logoImage, $.NSImageLeading, $.NSImageOnly);
     const now = JSON.stringify([v, list, plain]);
     if (now === shown) return;
     shown = now;
-    const button = item.button;
-    button.setImage(logoImage(v.logo, v.icon));
-    button.setTitle(v.label);   // how many jobs run, when more than one does
-    button.setImagePosition(v.label ? $.NSImageLeading : $.NSImageOnly);
-    button.setAppearsDisabled(v.dim);
-    button.setToolTip(`mulebox: ${v.title}`);
-    button.setAccessibilityLabel(`mulebox: ${v.title}`);
     rows = v.rows;
     fillMenu(menu, laid(rows, list, plain), target, ROW_PT, strip);
   }
@@ -118,6 +113,35 @@ function run(argv) {
     if (lookedAt(app.effectiveAppearance)) shown = "";   // the pictures in the other colours
     strip.rest();
     show();
+  }
+
+  function clickSample() {
+    const event = app.currentEvent, button = item.button;
+    if (!event.js || !iconDown(event, button, Number($.NSEventTypeLeftMouseDown),
+        Number($.NSEventTypeRightMouseDown))) return null;
+    // Read the pointer independently of the status window, which can move between displays.
+    const point = $.NSEvent.mouseLocation, frame = button.window.frame, screen = button.window.screen;
+    if (screen.isNil()) return null;
+    return { x: point.x, anchor: frame.origin.x + frame.size.width / 2,
+      sameDisplay: containsPoint(screen.frame, point) };
+  }
+
+  function prepare() {
+    opening = true;
+    try {
+      const click = clickSample();
+      release();
+      sample = plain ? null : click;
+    } finally { opening = false; }
+  }
+
+  // Only the custom strip gives us a public view into the actual menu window.
+  function measure() {
+    if (!sample || !isOpen || strip.view.window.isNil()) return;
+    const gap = placement(sample, item.button.window.frame, strip.view.window.frame,
+      strip.view.frame.size.width, Number($.NSScreen.screens.count));
+    if (gap) console.log("menu offset " + JSON.stringify(gap));
+    sample = null;
   }
 
   function pressed(row) {   // one of the small buttons
@@ -188,11 +212,18 @@ function run(argv) {
       "tick:": { types: id, implementation: tick },
       "woke:": { types: id, implementation: () => { ticked = seconds(); askAgain(true); } },
       "clicked:": { types: id, implementation: (sender) => clicked(JSON.parse(ObjC.unwrap(sender.representedObject))) },
-      "menuNeedsUpdate:": { types: id, implementation: release },   // just before it opens
+      "menuNeedsUpdate:": { types: id, implementation: prepare },   // just before it opens
       "menu:willHighlightItem:": { types: ["void", ["id", "id"]], implementation: (of, one) => lit(of, one) },
-      "menuDidClose:": { types: id, implementation: () => { isOpen = false; later(CLOSED_S, "release:", false); } },
+      "menuDidClose:": { types: id, implementation: () => { isOpen = false; sample = null; later(CLOSED_S, "release:", false); } },
       "release:": { types: id, implementation: release },
-      "menuWillOpen:": { types: id, implementation: () => { isOpen = true; opened = rows; const seen = seenRun(m.said); if (seen) task(seen); } },
+      "measure:": { types: id, implementation: measure },
+      "menuWillOpen:": { types: id, implementation: () => {
+        isOpen = true;
+        opened = rows;
+        if (sample) later(0.1, "measure:", false);
+        const seen = seenRun(m.said);
+        if (seen) task(seen);
+      } },
       "applicationWillTerminate:": { types: id, implementation: stopFeed },
     },
   });

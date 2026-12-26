@@ -17,9 +17,10 @@ NEEDS = {"failed": FAILED, "ask": "bot", "paused": "pause"}
 # What a row does, always the same drawing for one thing; grey, as colour is for how something is.
 BOARD, STOP, MORE, HOLD, GO, HIDE, TYPED, AGAIN = (
     "layout-dashboard", "circle-stop", "ellipsis", "pause", "play", "eye-off", "terminal", "rotate-cw")
+HISTORY = "history"
 RINGS = [f"ring-{part}" for part in range(PARTS)]
 PIES = [f"pie-{part}" for part in range(PARTS + 1)]
-ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
+ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, HISTORY, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
 
 
 def _part(done: float, whole: float, most: int) -> int:

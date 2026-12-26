@@ -6110,7 +6110,14 @@ state, not a list of everything known. In order:
    every row says a time (the owner, 2026-12-25: some said a percentage and others minutes). Then "3 waiting, the next
    starts in about 5m", whose own rows are the waiting jobs in the line's order, at most 8, each with when it starts (the
    owner's ask, the same day), and a node that is offline while something waits. With nothing running or
-   waiting, that, and this machine's last result.
+   waiting the row says "Idle".
+   Separators set History apart from the jobs and the action buttons. Its `history` role selects
+   the Lucide history clock on Mac and Linux. The feed sends `ellipsis` so older Linux readers
+   can still open the list (they disable rows with unfamiliar pictures).
+   "History" opens the newest five passes and failures among the results in `mine`, even during a run.
+   Each says how long ago it ended. This is a normal submenu with `role: "history"` so an older GNOME
+   panel gives it a button separate from its one waiting list. Older Mac icons distinguish it from
+   waiting by its picture. Only failures shown above the jobs count as seen on opening.
 3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, turn the icon off).
 
 A job is named without its project; the project is added only where two rows would read the same. A job's
@@ -6242,7 +6249,7 @@ tests (`{"source": "counter" | "tests", "runner": "playwright", "done": 212, "to
 own total, `tests` with its last pass's), both null from an older node; `id` in `nodes` and in a pause, the whole name where `name` is cut for the
 eye (null when it cannot be a word of a command), which the commands use; `seen_run`, `title` and `label`, with `--menu`. With no facts at all, `counts` are null.
 
-**Versions.** The tray and the CLI are one install and one version, so they always agree; `schema`
+**Versions.** An installed icon may still be running when the CLI changes; `schema`
 is for others who read the JSON (a Waybar script, a status line). A new key is added without a
 new number: a reader ignores keys it does not know and treats a missing or null one as "not
 known", never as zero or false. A key removed or changed in meaning gets schema 2, and `--bar

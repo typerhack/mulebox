@@ -43,7 +43,7 @@ def under(found, name):
 def test_busy():
     assert shown(BUSY) == [
         "check on main, about 5m left", "test on fix-login, 44%, about 2m left",
-        "3 waiting, the next starts in about 5m >", SEP, BOARD, "Cancel a job >", "More >"]
+        "3 waiting, the next starts in about 5m >", SEP, "History >", SEP, BOARD, "Cancel a job >", "More >"]
     found = rows(BUSY)
     assert found[0]["run"] == ["dashboard", "open", "--job", "j-7"]
     assert under(found, "Cancel a job") == ["Cancel check on main", "Cancel test on fix-login"]
@@ -67,9 +67,9 @@ def test_the_waiting_jobs_are_a_list_with_when_each_starts():
     assert not none["rows"] and not none["enabled"]  # facts kept by an earlier version
 
 
-def test_idle_says_the_last_result_and_offers_nothing_to_cancel():
-    assert shown(IDLE) == ["Nothing is running or waiting", "lint on main passed, 12m ago", SEP,
-                           BOARD, "More >"]
+def test_idle_keeps_results_in_history_and_offers_nothing_to_cancel():
+    assert shown(IDLE) == ["Idle", SEP, "History >", SEP, BOARD, "More >"]
+    assert under(rows(IDLE), "History") == ["lint on main passed, 12m ago", "check on main failed, 1h ago"]
 
 
 def test_needs_you_is_on_top():
@@ -152,7 +152,7 @@ def test_a_row_has_a_picture_where_it_says_how_something_is():
                                                      else "Try again")
         return [r["icon"] for r in rows(*of)[:until] if r["icon"]]
     assert icons(NEEDS)[:3] == ["circle-x", "bot", "pause"]
-    assert icons(BUSY) == ["ring-3", "pie-3", "clock"] and icons(IDLE) == ["circle-check"]
+    assert icons(BUSY) == ["ring-3", "pie-3", "clock", "ellipsis"] and icons(IDLE) == ["ellipsis"]
     assert not icons(BUSY, LOST)  # a picture would claim to know
 
 
@@ -394,7 +394,7 @@ def test_only_waybar_is_escaped():
     odd = [finished("j-1", "a<b>", "x&y", "passed", MIN), *MINE[1:]]
     assert "x&amp;y on main" in way(facts(finished=odd))["tooltip"]
     quiet = facts(finished=odd, running=[], waiting=0)
-    assert "x&y on main passed, 1m ago" in shown(quiet)
+    assert "x&y on main passed, 1m ago" in under(rows(quiet), "History")
 
 
 UPGRADE = {**CHECK, "job_id": "j-20", "project": "mulebox", "job": "upgrade", "branch": "1.194.0",

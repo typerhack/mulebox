@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.199.0 - 2026-12-26 - minor
+- The bar icon's menu says "Idle" when nothing runs or waits, and has a History with the last five results, passed and
+  failed, on Mac and Linux (M31.10)
+- Mac: a menu that opens far from its icon writes the distance to the icon's log, as the cause is not known (M31.9)
+
 ## 1.198.2 - 2026-12-26 - patch
 - Roadmap: the Mac's bar icon listed as mulebox, not `osascript`, in macOS's message and Login Items (M31.11)
 

@@ -965,6 +965,33 @@ up out of order, such as "Nothing is running" under a finished job.
 after `systemctl --user restart mulebox-tray.service`.
 **Fix** Upgrade mulebox on that machine; for a node, `mulebox setup <host> --when-idle` from the dev machine.
 
+## The Mac menu opens under other icons
+
+**What you see** Even when idle, the menu sometimes opens under other icons. In the
+reported screenshot its left edge was about 270 points right of the click, away from the screen edge.
+
+**Why** Unknown. One possibility is that AppKit placed the attached menu using the status
+window's earlier position, perhaps on another display. On macOS 27.3 the same window moved
+between two active displays. Its left edge was 903 points from the right on the 1920 by 1080
+main display and 378 on the 1512 by 982 built-in display to its left (663.5 points beside
+the notch on the right). The menu followed the window on both displays in the drill.
+
+With the old icon redrawing every second, all 16 programmatic openings put the menu five
+points left of the window. Changing image, label and width five times a second gave at most
+23 points of displacement with either version. Neither test reproduced the reported gap.
+
+**Confirm** Look for `menu offset` in `~/Library/Logs/mulebox/tray.log`. On mouse-down
+inside the icon, the custom button strip lets the icon check the menu window after 0.1 seconds.
+If it misses the opening pointer horizontally, the line gives the left and right edges and the
+status window centre before and after opening, all in points relative to the pointer. Next
+come the status window width, strip width, display count and whether the pointer and status
+window were on the same display at opening (`yes` or `no`). A centre near zero both times
+with a large positive left edge suggests the menu alone was displaced. Short openings,
+plain menus, keyboard and programmatic openings may leave no sample.
+
+**Fix** No confirmed fix yet. The Mac owner can update the icon for the diagnostic and
+report the offset line if it recurs. Deferring button writes during tracking is a precaution.
+
 ## The Mac menu shows an empty strip where its three buttons were
 
 **Why** From 1.196.0 to 1.197.0, when the rows above the buttons became fewer while the menu was closed (a failure

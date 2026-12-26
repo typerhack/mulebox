@@ -41,7 +41,7 @@ SLASH = "M4 3 L29 30"
 DOT = (26, 6.5, 5.5)
 ARROW = "M25 0.5 L31.5 8 L27.5 8 L27.5 14 L22.5 14 L22.5 8 L18.5 8 Z"  # an upgrade, where the dot is
 LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-stop", "circle-x", "clock",
-          "ellipsis", "eye-off", "layout-dashboard", "pause", "play", "rotate-cw", "terminal")
+          "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "rotate-cw", "terminal")
 PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
 
 

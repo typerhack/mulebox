@@ -1,6 +1,6 @@
 """The object as a menu's rows, for `--menu` (design.md, mulebox in the desktop's bar; option B of
-design-system/m31/tray-2.html): short, how far each running job is in words and as a small picture (pictures.py), and no list of
-anything that is not running or needs nobody. One place decides the rows, so every tray shows the same. A row's `run`
+design-system/m31/tray-2.html): short, how far each running job is in words and as a small picture (pictures.py), and
+recent results under History. One place decides the rows, so every tray shows the same. A row's `run`
 is the words of a mulebox command that exists; a name that cannot be such a word runs nothing.
 A desktop that draws columns (the panel, option of 2026-12-25) finds the same words apart in `name`, `detail`
 and `said`, and the three rows it draws as buttons by their `role`.
@@ -14,7 +14,7 @@ from mulebox.client.bar import pictures, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
 
-NEEDS, JOBS, LINE = 3, 4, 8
+NEEDS, JOBS, LINE, HISTORY = 3, 4, 8, 5
 OPEN = ["dashboard", "open", "--direct"]
 ASK = ["status", "--bar"]  # asks the node, and a feed that runs beside it shows the answer
 WHY = ["--reason", "paused from the desktop's bar"]
@@ -105,14 +105,26 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
         out += [fact(None, f"{node['name']} is offline") for node in said["nodes"]
                 if not node["online"] and not node["paused"]][:NEEDS]  # so it may be why they wait
     if not counts["running"] and not counts["waiting"]:
-        out.append(fact(None, "Nothing is running or waiting"))
-        if said["mine"] and not needs:  # did my last one pass? is what an idle icon is asked
-            job = said["mine"][0]
-            name = words.plain_name(job)
-            ended = words.result_text(job, "", now).strip()
-            out.append(row(pictures.result(job), words.result_text(job, name, now), _page(job["job_id"], home),
-                           **words.parts(job, name), said=ended))
+        out.append(fact(None, "Idle"))
     return [*out, SEPARATOR]
+
+
+def _history(said: dict[str, Any], now: float, home: bool) -> Row:
+    # Older GNOME panels draw roles as buttons and have only one other list (waiting).
+    # Older Macs distinguish ordinary submenus by picture, so keep clock for waiting.
+    jobs = [job for job in said.get("mine", [])
+            if job["outcome"] in ("passed", "failed")][:HISTORY]
+    results = []
+    for job, name in zip(jobs, words.names(jobs)):
+        page = _page(job["job_id"], home)
+        ended = words.result_text(job, now)
+        name = clean(name, ROW - len(ended) - 1)
+        results.append(row(pictures.result(job), f"{name} {ended}", page, enabled=page is not None,
+                           **words.parts(job, name), said=ended))
+    # Older Linux icons disable unfamiliar pictures. Send a generic submenu
+    # picture and let readers that know this role draw its history clock.
+    return row(pictures.MORE, "History", role=pictures.HISTORY,
+               rows=results or [fact(None, "No results yet")])
 
 
 def _as_it_was(said: dict[str, Any], tries: Tries, now: float) -> list[Row]:
@@ -202,4 +214,5 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *,
         return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
     home = said["route"]["via"] != "relay"
     board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board") if home else fact(pictures.BOARD, "Open the dashboard: only at home", role="board")
-    return [*first, *_facts(said, now, read or []), board, *_cancel(said, now), _more(_pauses(said))]
+    return [*first, *_facts(said, now, read or []), _history(said, now, home), SEPARATOR,
+            board, *_cancel(said, now), _more(_pauses(said))]
