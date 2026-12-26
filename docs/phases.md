@@ -966,7 +966,10 @@ through the relay).
       minute, in an idle menu; cause not known. Done when: the cause is found and shown by a test or a drill, and on the
       owner's Mac the menu opens under its icon every time, for a day of use.
       Looked into 2026-12-26 (1.199.0): not reproduced in 16 openings on two displays, cause still not known. The
-      icon now writes the distance to its log when a click opens the menu elsewhere (docs/troubleshooting.md).
+      icon now writes the distance to its log when a click opens the menu elsewhere.
+      Found 2026-12-26 from the owner's picture and fixed (1.200.2): the first click on the display the icon is not on
+      (docs/troubleshooting.md); reproduced, then right in 14 of 14 real clicks between the two displays. Open: the owner's
+      day of use.
 - [~] M31.10 Idle says idle, and a short history (the owner, 2026-12-25): with nothing running the menu shows the last job
       that passed, which the owner does not like. In its place idle alone, and a history to open with the last five results,
       passed and failed, each with when it ended and a click to its page; on the Mac, GNOME and the plain menu. Done

@@ -33,6 +33,7 @@ from mulebox.common import disclaim, icon_state, private_file
 from mulebox.common.icon_state import FOR_GOOD, UNTIL_LOGIN
 from mulebox.services.base import MISSING, RUNNING, STOPPED, ServiceError
 from mulebox.services.launchd import LaunchdServices, logs_dir
+from mulebox.version import get_version
 
 LABEL = "mulebox-tray"
 PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "menu.js", "app.js")
@@ -43,7 +44,9 @@ SETTLE_S = 5.0
 def script() -> str:
     """The menu-bar item's whole program."""
     folder = resources.files("mulebox.client").joinpath("tray_mac")
-    return "\n".join(folder.joinpath(name).read_text(encoding="utf-8") for name in PARTS)
+    # Its version, so an upgrade starts the icon again also when only mulebox's own rows changed.
+    return "\n".join([*(folder.joinpath(name).read_text(encoding="utf-8") for name in PARTS),
+                      f"// mulebox {get_version()}\n"])
 
 
 def program() -> str:

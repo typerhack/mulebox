@@ -168,21 +168,25 @@ function updateButton(button, before, v, tracking, image, leading, only) {
   return v;
 }
 
-function containsPoint(frame, point) {
-  const x = point.x - frame.origin.x, y = point.y - frame.origin.y;
-  return x >= 0 && x < frame.size.width && y >= 0 && y < frame.size.height;
-}
-
-function iconDown(event, button, left, right) {
-  if (!event || (Number(event.type) !== left && Number(event.type) !== right)) return false;
-  return Number(event.windowNumber) === Number(button.window.windowNumber) &&
-    containsPoint(button.bounds, button.convertPointFromView(event.locationInWindow, null));
-}
-
-// Distances relative to the opening pointer. No absolute locations or display identifiers.
-function placement({x, anchor, sameDisplay}, button, popup, stripWidth, displays) {
-  const left = popup.origin.x - x, right = left + popup.size.width;
-  if (left <= 0 && right >= 0) return null;
-  return [left, right, anchor - x, button.origin.x + button.size.width / 2 - x,
-    button.size.width, stripWidth, displays].map(Math.round).concat(sameDisplay ? "yes" : "no");
+/* Where the menu's top left corner goes, in AppKit's coordinates (up is more). With two displays macOS
+   shows a copy of the icon on one of them, at another place where a notch pushes icons aside. The first
+   click on the copy moves the real icon there, by way of a wrong place: until it is done, the icon's
+   window and the click itself both say one hundreds of points away, and a menu macOS places itself
+   opened there (seen 2026-12-26: 260). The pointer is always where it is. `pointer` with `inside`, how far into the
+   icon it was pressed, is null for a key or a screen reader. */
+const MENU_LEFT = 5, MENU_DOWN = 6;   // where macOS starts a menu of its own, from its icon
+const NEAR = 40;   // a hand moves on this far while the click is on its way
+function menuSpot(icon, pointer, screens) {
+  const spot = (left, under) => ({ x: left - MENU_LEFT, y: under - MENU_DOWN });
+  const wide = icon.size.width, x = icon.origin.x, top = (frame) => frame.origin.y + frame.size.height;
+  const on = (frame) => pointer.x >= frame.origin.x && pointer.x < frame.origin.x + frame.size.width &&
+    pointer.y >= frame.origin.y && pointer.y <= top(frame);
+  const screen = pointer && screens.find((one) => on(one.frame));
+  if (!screen) return spot(x, icon.origin.y);
+  // A menu bar that hides itself is not taken off what is visible.
+  const hides = top(screen.visible) >= top(screen.frame);
+  const under = hides ? top(screen.frame) - icon.size.height : top(screen.visible);
+  const there = x >= screen.frame.origin.x && pointer.x >= x - NEAR && pointer.x <= x + wide + NEAR;
+  const inside = pointer.inside >= 0 && pointer.inside <= wide ? pointer.inside : wide / 2;
+  return spot(there ? x : pointer.x - inside, under);
 }

@@ -83,7 +83,7 @@ function run(argv) {
   /* Drawing. */
   let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: the button whose rows are shown
   let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
-  let painted = null, opening = false, sample = null;
+  let painted = null, opening = false;
   function show() {
     if (!item) return;
     const v = view(m, seconds());
@@ -115,33 +115,22 @@ function run(argv) {
     show();
   }
 
-  function clickSample() {
-    const event = app.currentEvent, button = item.button;
-    if (!event.js || !iconDown(event, button, Number($.NSEventTypeLeftMouseDown),
-        Number($.NSEventTypeRightMouseDown))) return null;
-    // Read the pointer independently of the status window, which can move between displays.
-    const point = $.NSEvent.mouseLocation, frame = button.window.frame, screen = button.window.screen;
-    if (screen.isNil()) return null;
-    return { x: point.x, anchor: frame.origin.x + frame.size.width / 2,
-      sameDisplay: containsPoint(screen.frame, point) };
-  }
-
   function prepare() {
     opening = true;
-    try {
-      const click = clickSample();
-      release();
-      sample = plain ? null : click;
-    } finally { opening = false; }
+    try { release(); } finally { opening = false; }
   }
 
-  // Only the custom strip gives us a public view into the actual menu window.
-  function measure() {
-    if (!sample || !isOpen || strip.view.window.isNil()) return;
-    const gap = placement(sample, item.button.window.frame, strip.view.window.frame,
-      strip.view.frame.size.width, Number($.NSScreen.screens.count));
-    if (gap) console.log("menu offset " + JSON.stringify(gap));
-    sample = null;
+  // The icon was pressed, by a pointer, a key or a screen reader: its menu, right under it (menuSpot).
+  function openMenu() {
+    if (isOpen) return;
+    const at = $.NSEvent.mouseLocation, event = app.currentEvent, button = item.button;   // the pointer first: it moves on
+    const pressed = event.js && [$.NSEventTypeLeftMouseDown, $.NSEventTypeRightMouseDown].map(Number).includes(Number(event.type));
+    const spot = menuSpot(button.window.frame, pressed ? { x: at.x, y: at.y, inside: event.locationInWindow.x } : null,
+      ObjC.unwrap($.NSScreen.screens).map((one) => ({ frame: one.frame, visible: one.visibleFrame })));
+    button.highlight(true);
+    try {
+      menu.popUpMenuPositioningItemAtLocationInView($(), $.NSMakePoint(spot.x, spot.y), $());
+    } finally { button.highlight(false); }
   }
 
   function pressed(row) {   // one of the small buttons
@@ -214,13 +203,12 @@ function run(argv) {
       "clicked:": { types: id, implementation: (sender) => clicked(JSON.parse(ObjC.unwrap(sender.representedObject))) },
       "menuNeedsUpdate:": { types: id, implementation: prepare },   // just before it opens
       "menu:willHighlightItem:": { types: ["void", ["id", "id"]], implementation: (of, one) => lit(of, one) },
-      "menuDidClose:": { types: id, implementation: () => { isOpen = false; sample = null; later(CLOSED_S, "release:", false); } },
+      "menuDidClose:": { types: id, implementation: () => { isOpen = false; later(CLOSED_S, "release:", false); } },
       "release:": { types: id, implementation: release },
-      "measure:": { types: id, implementation: measure },
+      "press:": { types: id, implementation: openMenu },
       "menuWillOpen:": { types: id, implementation: () => {
         isOpen = true;
         opened = rows;
-        if (sample) later(0.1, "measure:", false);
         const seen = seenRun(m.said);
         if (seen) task(seen);
       } },
@@ -238,7 +226,9 @@ function run(argv) {
   menu = newMenu();
   strip = buttonStrip(pressed);
   menu.setDelegate(target);
-  item.setMenu(menu);
+  item.button.setTarget(target);   // not `item.setMenu`: macOS would place the menu itself (menuSpot)
+  item.button.setAction("press:");
+  item.button.sendActionOn($.NSEventMaskLeftMouseDown | $.NSEventMaskRightMouseDown);
   later(TICK_S, "tick:", true);
   $.NSWorkspace.sharedWorkspace.notificationCenter.addObserverSelectorNameObject(target, "woke:", $.NSWorkspaceDidWakeNotification, $());
   startFeed();

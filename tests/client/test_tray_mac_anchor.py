@@ -1,5 +1,7 @@
 """The Mac status button during menu updates, without starting an icon."""
 
+from mulebox.client import tray_macos
+
 from .test_tray_mac_view import javascript
 
 
@@ -21,21 +23,24 @@ def test_only_changes_to_the_button_reach_it_and_tracking_defers_them():
     })()""") == [[], [], ["Image", "Title", "ImagePosition", "ToolTip", "AccessibilityLabel"], ["Title"]]
 
 
-def test_offset_is_measured_from_click_even_on_a_screen_left_of_the_main_one():
+def test_the_menu_opens_under_the_icon_that_was_clicked_on_either_display():
     assert javascript(["view.js"], """(() => {
-      const frame = (x, width) => ({origin: {x}, size: {width}});
-      const screen = {origin: {x: -1512, y: 0}, size: {width: 1512, height: 982}};
-      const at = x => placement({x: -500, anchor: -500, sameDisplay: containsPoint(screen, {x, y: 900})},
-                                frame(-512, 24), frame(x, 336), 308, 2);
-      return [at(-700), at(-250), at(0)];
-    })()""") == [None, [250, 586, 0, 0, 24, 308, 2, "yes"], [500, 836, 0, 0, 24, 308, 2, "no"]]
+      const frame = (x, y, width, height) => ({origin: {x, y}, size: {width, height}});
+      const screens = [{frame: frame(0, 0, 1920, 1080), visible: frame(0, 0, 1920, 1050)},
+                       {frame: frame(-1512, -53, 1512, 982), visible: frame(-1512, -53, 1512, 949)}];
+      const big = frame(1017, 1050, 34, 30), small = frame(-1163, 896, 34, 33);
+      const on = {x: 1034, y: 1068, inside: 17}, built = {x: -1143, y: 913, inside: 17};
+      const hidden = [{frame: screens[0].frame, visible: screens[0].frame}];
+      return [menuSpot(big, on, screens), menuSpot(small, built, screens), menuSpot({...big, origin: {x: 1017, y: 1053}}, {...on, x: 1080}, screens),
+              menuSpot(frame(757, 1047, 34, 33), on, screens), menuSpot(frame(-903, 899, 34, 30), built, screens),
+              menuSpot(small, on, screens), menuSpot(small, null, screens), menuSpot(frame(757, 1047, 34, 30), on, hidden)];
+    })()""") == [
+        {"x": 1012, "y": 1044}, {"x": -1168, "y": 890}, {"x": 1012, "y": 1044},  # under it, the hand moving on or not
+        {"x": 1012, "y": 1044}, {"x": -1165, "y": 890},  # the first click after the other display: still on its way
+        {"x": 1012, "y": 1044}, {"x": -1168, "y": 890},  # not yet moved at all; a key means the icon where it is
+        {"x": 1012, "y": 1044}]                          # a menu bar that hides itself
 
 
-def test_only_mouse_down_inside_the_status_button_is_sampled():
-    assert javascript(["view.js"], """(() => {
-      const button = {window: {windowNumber: 7}, convertPointFromView: p => p,
-                      bounds: {origin: {x: 0, y: 0}, size: {width: 24, height: 22}}};
-      const down = (type, windowNumber = 7, x = 12) =>
-        iconDown({type, windowNumber, locationInWindow: {x, y: 10}}, button, 1, 3);
-      return [iconDown(null, button, 1, 3), down(10), down(2), down(1, 8), down(1, 7, 24), down(1), down(3)];
-    })()""") == [False, False, False, False, False, True, True]
+def test_macos_does_not_place_the_menu():
+    app = tray_macos.script()
+    assert "item.setMenu(" not in app and "menuSpot(button.window.frame" in app

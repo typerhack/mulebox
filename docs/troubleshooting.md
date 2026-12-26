@@ -967,30 +967,16 @@ after `systemctl --user restart mulebox-tray.service`.
 
 ## The Mac menu opens under other icons
 
-**What you see** Even when idle, the menu sometimes opens under other icons. In the
-reported screenshot its left edge was about 270 points right of the click, away from the screen edge.
+**What you see** On a Mac with two displays, a click on mulebox's icon sometimes opens the menu hundreds of
+points away, under other apps' icons. A second click opens it in the right place.
 
-**Why** Unknown. One possibility is that AppKit placed the attached menu using the status
-window's earlier position, perhaps on another display. On macOS 27.3 the same window moved
-between two active displays. Its left edge was 903 points from the right on the 1920 by 1080
-main display and 378 on the 1512 by 982 built-in display to its left (663.5 points beside
-the notch on the right). The menu followed the window on both displays in the drill.
+**Why** macOS keeps the icon on one display and shows a copy on the other, at another place where a notch pushes
+icons aside. The first click on the copy moves the icon there, but macOS placed the menu by where the icon was
+before: with a 1920 point display beside a built-in one, 260 points off, every time (reproduced 2026-12-26).
 
-With the old icon redrawing every second, all 16 programmatic openings put the menu five
-points left of the window. Changing image, label and width five times a second gave at most
-23 points of displacement with either version. Neither test reproduced the reported gap.
+**Confirm** `mulebox --version` is below 1.200.2, and it happens on the first click after using the other display.
 
-**Confirm** Look for `menu offset` in `~/Library/Logs/mulebox/tray.log`. On mouse-down
-inside the icon, the custom button strip lets the icon check the menu window after 0.1 seconds.
-If it misses the opening pointer horizontally, the line gives the left and right edges and the
-status window centre before and after opening, all in points relative to the pointer. Next
-come the status window width, strip width, display count and whether the pointer and status
-window were on the same display at opening (`yes` or `no`). A centre near zero both times
-with a large positive left edge suggests the menu alone was displaced. Short openings,
-plain menus, keyboard and programmatic openings may leave no sample.
-
-**Fix** No confirmed fix yet. The Mac owner can update the icon for the diagnostic and
-report the offset line if it recurs. Deferring button writes during tracking is a precaution.
+**Fix** Upgrade mulebox on the Mac. From 1.200.2 the icon places the menu itself, under the icon that was clicked.
 
 ## The Mac menu shows an empty strip where its three buttons were
 

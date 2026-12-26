@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.200.2 - 2026-12-26 - patch
+- Mac with two displays: the icon's menu opens under the icon that was clicked. The first click after using the other
+  display opened it hundreds of points away, as macOS placed it by where the icon was before (M31.9)
+- Mac: an upgrade starts the icon again also when its own script did not change; its rows stayed the old version's
+
 ## 1.200.1 - 2026-12-26 - patch
 - The dashboard always opens on the queue. It opened on the jobs tab used last in that browser, so on an old
   Failed tab the page looked empty with jobs running
