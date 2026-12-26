@@ -9,6 +9,15 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.201.0 - 2026-12-26 - minor
+- Mac: the icon is "mulebox" with its logo in Login Items and in macOS's message, where it was `osascript` (M31.11). The logo is
+  drawn in the Mac's own icon style: in colour, or grey for clear and tinted
+- Mac: `mulebox tray status`, `tray on` and `doctor` say when the icon is switched off in Login Items; before, it came back
+  with `tray on` and was gone again after the next login, with no word why
+- Mac: an installed icon brings itself up to date after `uv tool install`; before, only `mulebox setup` did. An upgrade keeps the
+  PATH it was installed with
+- Roadmap: progress for Playwright's dots (M33.18)
+
 ## 1.200.3 - 2026-12-26 - patch
 - docs/features.md names the downloads while a job waits in line (M16.22)
 

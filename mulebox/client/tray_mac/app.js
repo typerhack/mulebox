@@ -18,6 +18,7 @@ function run(argv) {
   const [program, agentFile, hiddenFile] = argv;
   if (!program || !hiddenFile) throw new Error("usage: bar.js <mulebox> <agent file> <hidden.json>");
   const files = $.NSFileManager.defaultManager;
+  const ownFile = ObjC.unwrap($(hiddenFile).stringByDeletingLastPathComponent) + "/mulebox";   // what the agent starts
   const m = { said: null, heard: seconds(), ended: seconds(), woke: false, trouble: null, failed: null };
   let feed = null, tries = 0, again = 0, ticked = seconds();
   const clicks = [];
@@ -83,10 +84,15 @@ function run(argv) {
   /* Drawing. */
   let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: the button whose rows are shown
   let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
-  let painted = null, opening = false;
+  let painted = null, opening = false, listed = null;   // `listed`: the picture macOS lists the icon with
   function show() {
     if (!item) return;
     const v = view(m, seconds());
+    const look = tileNow();
+    if (m.said && listed !== v.logo + look) {
+      listed = v.logo + look;
+      givePicture(ownFile, v.logo, look);
+    }
     if (opened) v.rows = held(opened, v.rows, m.said && Array.isArray(m.said.running) ? m.said.running.map((j) => j && j.job_id) : null);
     painted = updateButton(item.button, painted, v, opening || isOpen, logoImage, $.NSImageLeading, $.NSImageOnly);
     const now = JSON.stringify([v, list, plain]);

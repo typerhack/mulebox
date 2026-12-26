@@ -861,6 +861,10 @@ work); M33.4 also asks Astra.
       2026-12-24: on the real dashboard in Edge with its one node, the row 494 px, the headings and the
       panel with all 23 labels. Changed 2026-12-24 (1.183.2, the owner: the headings said the panel
       twice): one line, "What it offers, 23 labels", for one or two machines. Open: the done-when with two real nodes.
+- [ ] M33.18 Progress for Playwright's dots (the owner, 2026-12-26, a `security` job that showed none). Its `dot` reporter,
+      the default in CI, prints one `·` a test, and the test server's log goes on in the same line
+      (`···[WebServer] {...}`), so no line was dots alone and none was counted, though the log said `Running 53 tests` and had 53 dots.
+      Done when: on the real node such a job's card shows its count while it runs.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
@@ -976,12 +980,7 @@ through the relay).
       when: the owner sees both on the Mac, idle and with jobs running.
       Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
       facts, not yet on GNOME. Open: the owner's look.
-- [ ] M31.11 The Mac icon under mulebox's own name (the owner, 2026-12-26): after `mulebox tray on` macOS says that
-      `osascript` can run in the background, and Login Items has no mulebox. Checked the same day: it is
-      registered and allowed, but macOS names it after the program its LaunchAgent starts, `/usr/bin/osascript`. To
-      check: whether a small app of mulebox's own, made on the Mac with no Apple Developer ID, gets the name
-      and logo there with no Gatekeeper refusal (it could also be what M31.5 lacks for the Mac's notifications). Done when:
-      on the owner's Mac both the message and Login Items say mulebox, and its switch there turns the icon off.
+- [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

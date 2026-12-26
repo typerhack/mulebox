@@ -4,8 +4,10 @@ plain data (`status()`'s) and raises ServiceError with what to do.
 
 The menu-bar item is a script for macOS's own `osascript` (JavaScript and AppKit, in tray_mac/),
 not a program of mulebox's: it comes in the wheel, needs nothing built, downloaded, signed or
-allowed by Gatekeeper, and runs the same on both chips. A LaunchAgent, `mulebox-tray`, runs it.
+allowed by Gatekeeper, and runs the same on both chips. A LaunchAgent, `mulebox-tray`, runs it
+through a file named `mulebox`, the name macOS lists it by (tray_login_item.py).
 
+    ~/.mulebox/tray/mulebox             what the agent starts: it becomes osascript
     ~/.mulebox/tray/bar.js              tray_mac/'s files as one, as osascript loads one file
     ~/.mulebox/tray/mulebox-tray.plist  the agent as it is loaded
     ~/.mulebox/tray/hidden.json         who hid it and when; gone once it starts again
@@ -23,12 +25,14 @@ import os
 import platform
 import plistlib
 import shutil
+import subprocess
 import sys
 import time
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from mulebox.client import tray_login_item
 from mulebox.common import disclaim, icon_state, private_file
 from mulebox.common.icon_state import FOR_GOOD, UNTIL_LOGIN
 from mulebox.services.base import MISSING, RUNNING, STOPPED, ServiceError
@@ -36,7 +40,7 @@ from mulebox.services.launchd import LaunchdServices, logs_dir
 from mulebox.version import get_version
 
 LABEL = "mulebox-tray"
-PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "menu.js", "app.js")
+PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "menu.js", "program.js", "app.js")
 SCRIPT = "bar.js"
 SETTLE_S = 5.0
 
@@ -82,6 +86,10 @@ class TrayAgent(LaunchdServices):
         return self.agent_dir / SCRIPT
 
     @property
+    def program_file(self) -> Path:
+        return self.agent_dir / tray_login_item.NAME
+
+    @property
     def hidden_file(self) -> Path:
         return icon_state.hidden_file(self.home)
 
@@ -89,12 +97,15 @@ class TrayAgent(LaunchdServices):
     def installed(self) -> bool:
         return self._plist(LABEL).is_file()
 
+    def arguments(self, mulebox: str) -> list[str]:
+        return [str(self.program_file), str(self.script_file), mulebox, str(self.login_file),
+                str(self.hidden_file)]
+
     def definition(self, mulebox: str) -> dict[str, Any]:
         log = str(logs_dir(self.home) / "tray.log")
         return {
             "Label": LABEL,
-            "ProgramArguments": ["/usr/bin/osascript", "-l", "JavaScript", str(self.script_file),
-                                 mulebox, str(self.login_file), str(self.hidden_file)],
+            "ProgramArguments": self.arguments(mulebox),
             "EnvironmentVariables": {"PATH": self._env_path(), "PYTHONUNBUFFERED": "1",
                                      disclaim.SERVICE_ENV: "launchd"},
             "WorkingDirectory": str(self.home),
@@ -109,7 +120,24 @@ class TrayAgent(LaunchdServices):
 
     def write(self, mulebox: str) -> None:
         self._write(LABEL, self.definition(mulebox))
+        self.write_programs()
+
+    def write_programs(self) -> None:
         private_file.write(self.script_file, script())
+        tray_login_item.write(self.program_file)
+
+    def renew(self) -> None:
+        """This mulebox's files for an installed icon. Its definition keeps the `mulebox` it runs and
+        the PATH it was installed with, as an upgrade over ssh has a bare one."""
+        plist, mulebox = self._read(), self.written_for()
+        if plist is None or mulebox is None:
+            plist = self.definition(mulebox or program())
+        else:
+            plist["ProgramArguments"] = self.arguments(mulebox)
+        self._write(LABEL, plist)
+        self.write_programs()
+        if self.login_file.is_file():
+            self.at_login(True)
 
     def start(self) -> None:
         self._unload(LABEL)
@@ -126,20 +154,31 @@ class TrayAgent(LaunchdServices):
         self.login_file.parent.mkdir(parents=True, exist_ok=True)
         private_file.write(self.login_file, self._plist(LABEL).read_text(encoding="utf-8"))
 
-    def written_for(self) -> str | None:
-        """The mulebox the agent runs, from its definition."""
+    def _read(self) -> dict[str, Any] | None:
         try:
-            return plistlib.loads(self._plist(LABEL).read_bytes())["ProgramArguments"][4]
-        except (OSError, ValueError, KeyError, IndexError, plistlib.InvalidFileException):
+            plist = plistlib.loads(self._plist(LABEL).read_bytes())
+        except (OSError, ValueError, plistlib.InvalidFileException):
             return None
+        return plist if isinstance(plist, dict) else None
+
+    def written_for(self) -> str | None:
+        """The mulebox the agent runs, from its definition: third from the end, also in those from
+        before 1.201.0, which started osascript itself."""
+        arguments = (self._read() or {}).get("ProgramArguments") or []
+        return arguments[-3] if len(arguments) >= 5 else None
+
+    def switched_off(self) -> bool:
+        return tray_login_item.switched_off(self.login_file, self._run)
 
     def hidden(self) -> dict[str, Any] | None:
         return icon_state.hidden(self.home) or None
 
     def current(self) -> bool:
-        """Whether the script there is this mulebox's."""
+        """Whether what is there is this mulebox's."""
+        arguments = (self._read() or {}).get("ProgramArguments") or [None]
         try:
-            return self.script_file.read_text(encoding="utf-8") == script()
+            return arguments[0] == str(self.program_file) and tray_login_item.is_there(self.program_file) \
+                and self.script_file.read_text(encoding="utf-8") == script()
         except OSError:
             return False
 
@@ -169,10 +208,12 @@ def _installed(agent: TrayAgent | None) -> TrayAgent:
 
 def _facts(agent: TrayAgent, state: str) -> dict[str, Any]:
     hidden = agent.hidden() if state != RUNNING else None
-    return {"desktop": "macos", "installed": agent.installed, "running": state == RUNNING,
+    off = agent.switched_off()
+    facts = {"desktop": "macos", "installed": agent.installed, "running": state == RUNNING,
             "hidden": hidden and hidden.get("hidden"), "hidden_at": hidden and hidden.get("at"),
-            "autostart": agent.login_file.is_file(), "program": agent.written_for(),
+            "autostart": agent.login_file.is_file() and not off, "program": agent.written_for(),
             "current": agent.installed and agent.current()}
+    return {**facts, "notes": [tray_login_item.SWITCHED_OFF]} if off else facts
 
 
 def _up(agent: TrayAgent, mulebox: str) -> dict[str, Any]:
@@ -215,7 +256,7 @@ def uninstall(agent: TrayAgent | None = None) -> dict[str, Any]:
     """Take the icon away and every file of it; `removed` names them."""
     agent = _agent(agent)
     agent.unload()
-    files = (agent.login_file, agent._plist(LABEL), agent.script_file, agent.hidden_file,
+    files = (agent.login_file, agent._plist(LABEL), agent.program_file, agent.script_file, agent.hidden_file,
              logs_dir(agent.home) / "tray.log")
     removed = [str(path) for path in files if path.is_file()]
     for path in files:
@@ -227,13 +268,14 @@ def uninstall(agent: TrayAgent | None = None) -> dict[str, Any]:
 
 def status(agent: TrayAgent | None = None) -> dict[str, Any]:
     """`installed`, `running`, `hidden` (`until-login`, `for-good` or None) with `hidden_at`,
-    `autostart`, the `program` it runs, and `current`: whether the script is this mulebox's."""
+    `autostart`, the `program` it runs, `current`: whether its files are this mulebox's, and `notes`
+    when macOS has it switched off."""
     agent = _agent(agent)
     return _facts(agent, agent.state_now())
 
 
 def refresh(agent: TrayAgent | None = None) -> bool:
-    """After an upgrade: an installed icon gets this mulebox's script, and starts again if it was
+    """After an upgrade: an installed icon gets this mulebox's files, and starts again if it was
     running. Hidden stays hidden. True if anything changed."""
     if agent is None and platform.system() != "Darwin":
         return False
@@ -241,7 +283,21 @@ def refresh(agent: TrayAgent | None = None) -> bool:
     if not agent.installed or agent.current():
         return False
     running = agent.state_now() == RUNNING
-    private_file.write(agent.script_file, script())
+    agent.renew()
     if running:
         agent.start()
     return True
+
+
+def refresh_beside() -> None:
+    """An upgrade by `uv tool install` or pipx brings no icon along; its feed, which starts again
+    after a sleep and at login, does. In a session of its own, as the icon that started the feed is
+    stopped and started by it."""
+    try:
+        agent = _agent(None)
+        if agent.installed and not agent.current() and (mulebox := agent.written_for()):
+            subprocess.Popen([mulebox, "tray", "refresh"], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+    except (ServiceError, OSError):
+        pass

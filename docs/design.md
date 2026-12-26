@@ -6237,8 +6237,18 @@ would be one more download to sign and check; a Rust one needs an Objective-C cl
 which takes `unsafe`, and the safe crates (tray-icon with muda 0.22) cannot draw a row's icon as a
 template image, tell that the menu opened, or name the icon for VoiceOver. The script needs no
 build, no signature and no Gatekeeper, and is the same on both chips; the program macOS runs is
-Apple's. Its cost: macOS names it `osascript` where it lists background items, and Apple has not
+Apple's. Its cost: Apple has not
 developed JavaScript for Automation for years, so a macOS that drops it needs the Swift program.
+*Its name* (M31.11, 1.201.0; client/tray_login_item.py): macOS names a background item after the file its
+LaunchAgent starts, so as `/usr/bin/osascript` it was "osascript" in Login Items and in macOS's message. The agent now starts
+`~/.mulebox/tray/mulebox`, two lines of shell that become osascript. Tried on macOS 27.3: an app bundle around
+it gives the same name and no picture; `AssociatedBundleIdentifiers` alone changes nothing without a developer's
+signature. The list shows the file's own picture, which tray_mac/program.js sets to the picked logo. macOS restyles
+apps' pictures but not a file's, so it is drawn in the style of `AppleIconAppearanceTheme`: in colour, or in
+greys for clear and tinted (a tint's own colour is not followed). The switch there ends the icon at once; one started by hand after that runs until the next
+login only, so `status`, `on` and `doctor` ask macOS (`SMAppService.statusForLegacyURL`, no root, no question) and say so. The
+dashboard's Bar icon does not know of that switch. An icon from before is brought along by `mulebox setup`, or by its own feed
+as that starts (`refresh_beside`), as `uv tool install` runs nothing.
 It keeps no facts of its own, but says when the feed says nothing: after sleep the old rows are
 greyed under "As it was at 14:02" until the node answers; 60 s after the feed ended, or 180 s
 with no line from a live one, the icon is `unreachable`. So the feed prints at least once a minute.

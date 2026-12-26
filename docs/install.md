@@ -389,12 +389,15 @@ struck through when the node does not answer. A click opens [a short menu](deskt
 whose rows stay in place while it is open. "More" in it turns the icon off, for good or until you log in again; `mulebox tray on` brings it back.
 
 It installs no program: macOS's own `osascript` runs a script that comes with mulebox, so there is
-nothing to build or to allow. macOS may list it as `osascript` in System Settings > General >
-Login Items & Extensions. Its files are in `~/.mulebox/tray/`, its log is
+nothing to build or to allow. The first time, macOS says that "mulebox" can run in the background. System
+Settings > General > Login Items & Extensions lists it as `mulebox`, with the logo in the icon style picked for the Mac, and its
+switch there turns the icon off too; `mulebox tray status` says when it is off there. After `mulebox tray off` or
+`uninstall` macOS takes the entry off its list by itself, within about a minute. Its files are in `~/.mulebox/tray/`, its log is
 `~/Library/Logs/mulebox/tray.log`. `mulebox tray autostart off` keeps it from starting at login.
 There are no notifications on a Mac yet, only [on Linux](desktop-bar-linux.md#notifications).
 Run `mulebox tray install` again if you move `mulebox` to
-another folder; `mulebox setup` brings the icon up to date after an upgrade.
+another folder. After an upgrade `mulebox setup` brings the icon up to date, and otherwise it does so itself
+the next time it starts or the Mac wakes.
 
 Next: [set up a project](getting-started.md#2-decide-where-the-projects-tools-come-from).
 

@@ -2959,3 +2959,14 @@ Design: design.md, One full gate per change set.
       Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Released 2026-12-25 (1.196.3, signed).
       Seen that day on the real node: after its owner logged out and in, the icon was there by itself,
       in mulebox's own panel (M31.8), and it had shown the running jobs and a real upgrade.
+- [x] M31.11 The Mac icon under mulebox's own name (the owner, 2026-12-26): after `mulebox tray on` macOS says that
+      `osascript` can run in the background, and Login Items has no mulebox. Checked the same day: it is
+      registered and allowed, but macOS names it after the program its LaunchAgent starts, `/usr/bin/osascript`. To
+      check: whether a small app of mulebox's own, made on the Mac with no Apple Developer ID, gets the name
+      and logo there with no Gatekeeper refusal (it could also be what M31.5 lacks for the Mac's notifications). Done when:
+      on the owner's Mac both the message and Login Items say mulebox, and its switch there turns the icon off.
+      Done 2026-12-26 (1.201.0), with tests: no app was needed, only a file of mulebox's own for the LaunchAgent to start, with the
+      logo as its picture (design.md, mulebox in the desktop's bar, Its name). On the owner's Mac Login Items lists "mulebox"
+      with the logo in the Mac's icon style; its switch there ended the icon and `status`, `on` and `doctor` said so; `off` and
+      `uninstall` left no file, and the entry was gone within a minute; an icon of the version before was brought along by its own feed.
+      macOS's message was seen naming test files of the same kind after themselves. It is not what the Mac's notifications lack (M31.5): the program macOS runs is still osascript.

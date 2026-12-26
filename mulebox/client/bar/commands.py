@@ -9,14 +9,14 @@ import json
 import sys
 import time
 
-from mulebox.client import node_here
+from mulebox.client import node_here, tray_macos
 from mulebox.client.bar import status
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.follow import Bar, Follower
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
 from mulebox.client.guard import UsageError
-from mulebox.common import icon_state, interrupts
+from mulebox.common import disclaim, icon_state, interrupts
 
 OPTIONS = ("follow", "waybar", "menu", "seen", "told")
 FRESH_S = 90.0  # facts older than the time three tries take under --follow
@@ -71,6 +71,8 @@ def run(args: argparse.Namespace) -> int:
         return 0
     if args.follow:
         icon_state.started()
+        if args.menu and disclaim.needed():  # the Mac icon's own feed
+            tray_macos.refresh_beside()
         with interrupts.killed_as(interrupts.as_ctrl_c):  # so an ssh it holds is closed too
             try:
                 return Follower(bar, sys.stdout).run()

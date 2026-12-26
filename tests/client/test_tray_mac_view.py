@@ -360,3 +360,31 @@ def test_a_menu_that_turns_dark_draws_its_pictures_again():
       const dark = [look($.NSAppearanceNameDarkAqua), draw()];
       return [first[0], same[0], first[1] === same[1], dark[0], dark[1] === same[1]]; }})()""")
     assert found == [False, False, True, True, False]
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_macos_lists_the_icon_with_the_logo(tmp_path):
+    from mulebox.client import tray_login_item
+    starter = tmp_path / "mulebox"
+    tray_login_item.write(starter)
+    given = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      return LETTERS.flatMap((logo) => Object.keys(TILES).map((look) =>
+        givePicture({json.dumps(str(starter))}, logo, look))); }})()""")
+    assert given == [True] * 20
+    assert tray_login_item.is_there(starter)   # the picture is beside the file's content
+    assert "com.apple.ResourceFork" in subprocess.run(["xattr", starter], capture_output=True, text=True).stdout
+
+
+def test_the_tile_has_the_design_systems_colours():
+    tiles = javascript(["program.js"], "TILES")
+    tokens = (Path(__file__).parents[2] / "docs/design-system/tokens.css").read_text().lower()
+    assert all(colour in tokens for look in ("dark", "light") for colour in tiles[look].values())
+
+
+@pytest.mark.parametrize(("theme", "style", "look"), [
+    (None, "Dark", "light"), ("RegularDark", None, "dark"), ("RegularAutomatic", "Dark", "dark"),
+    ("RegularAutomatic", None, "light"), ("ClearDark", None, "clear dark"),
+    ("ClearAutomatic", None, "clear light"), ("TintedLight", "Dark", "clear light"),
+    ("SomethingNew", "Dark", "light")])
+def test_the_tile_follows_macoss_icon_style(theme, style, look):
+    assert javascript(["program.js"], f"tileOf({json.dumps(theme)}, {json.dumps(style)})") == look
