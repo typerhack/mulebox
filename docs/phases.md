@@ -572,6 +572,10 @@ from the skill alone.
       perhaps the dev machine's own mulebox serves it to that machine alone and asks the node over the route it has;
       what a device may see and do there is what M27.14 and principal.py let it. Done when: from a network away from
       home, a click on the icon opens the dashboard with the live queue, and at home it opens as today.
+      Design note 2026-12-26 (1.201.2): design.md, The dashboard from away: the dev machine serves the page to itself, one new read.
+- [ ] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22: every explanation checked against
+      what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from
+      away), every picture retaken. Done when: each page was read against the code and each picture is of the released version.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
@@ -861,10 +865,11 @@ work); M33.4 also asks Astra.
       2026-12-24: on the real dashboard in Edge with its one node, the row 494 px, the headings and the
       panel with all 23 labels. Changed 2026-12-24 (1.183.2, the owner: the headings said the panel
       twice): one line, "What it offers, 23 labels", for one or two machines. Open: the done-when with two real nodes.
-- [ ] M33.18 Progress for Playwright's dots (the owner, 2026-12-26, a `security` job that showed none). Its `dot` reporter,
+- [~] M33.18 Progress for Playwright's dots (the owner, 2026-12-26, a `security` job that showed none). Its `dot` reporter,
       the default in CI, prints one `·` a test, and the test server's log goes on in the same line
       (`···[WebServer] {...}`), so no line was dots alone and none was counted, though the log said `Running 53 tests` and had 53 dots.
       Done when: on the real node such a job's card shows its count while it runs.
+      Built 2026-12-26 (1.201.1), with tests; the log of that job read again counts 3 to 53 of 53. Open: the done-when.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)

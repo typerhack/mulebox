@@ -5632,10 +5632,38 @@ start estimate, the order per system in place of `priority`, and the agent's cho
 nodes`, `--prefer`, `--why`); 5. the pages (Where jobs go as picked, A), the skill and docs; 6. the drill with the stand-in node
 (phases.md, M27.11). Step 6 passed on 2026-12-23.
 
+### The dashboard from away (M27.22, design note 2026-12-26, not built)
+
+Away from home the icon's "Open the dashboard" and `mulebox dashboard open` should open the dashboard as at home. The
+page is never the VPS's to give: whoever breaks into it could then change what the owner's browser runs.
+
+**Who serves it: the dev machine's own mulebox**, to that machine alone. The package a dev machine installs already
+holds the page and its server. `dashboard open` starts that server on 127.0.0.1 when the route is the relay, and gives it the
+node's facts over the route every command takes: end to end with the device's certificate, so the relay sees ciphertext as today.
+
+- **One new read, `board`**, answered by the coordinator from the same code as the node's own dashboard
+  (dashboard/data.py): the queue, the machines, a job, its log, the history. So the page is the same one and no reply is built twice.
+  It goes through `shape()` as every reply to a device does. The gateway's list (allow.rs) and the coordinator's
+  (principal.py) both name it, with its kinds, each default-deny. An older node or gateway does not
+  announce it, and the click says to upgrade.
+- **What is seen**: the device's projects only, as in `mulebox queue` from away. The node's own readings (cores,
+  memory, disk) are shown; the owner's settings, remote access, storage and the password are not sent, and their pages say "only at home".
+- **What can be done**: what principal.py lets a device do and no more. That is cancelling the jobs this device sent. The coordinator decides, not
+  the page: a button left out is not the lock.
+- **How often**: one held session, asked every 3 s while a page is open and a job runs, every 15 s when none does. The question has a
+  mark of what was last seen, and "nothing new" is a few bytes. No page open for 1 minute: no questions; for 15: the server ends.
+- **On the dev machine**: 127.0.0.1 only, the Host check as today, and a key in the address opened, traded at once for a
+  cookie, as another user of the same machine can reach its 127.0.0.1 too. One server a machine; a second click opens a page of the same one.
+- **Home again**: the page keeps to the relay until it is closed, or away mode ends, which it says. The next click goes to the node.
+
+**In steps**: 1. `board` in the coordinator and the gateway, with their tests kept equal; 2. the local server and `dashboard
+open`; 3. the page's "away" state and the icon's row; 4. a security review, then the drill from another network. The gateway part needs a signed
+release on the node before any of it works from away.
+
 ### Left out
 
 Hole punching (it makes a way into the home network and fails on filtered networks); the
-dashboard served from the VPS (a broken-into VPS could serve its own page); setup and a shell
+dashboard served from the VPS (a broken-into VPS could serve its own page; the dev machine serves it instead: above); setup and a shell
 from away (upgrades from away: M27.20, above); other people's workers. A phone app later must get its code from somewhere
 other than the relay.
 

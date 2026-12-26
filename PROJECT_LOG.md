@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.201.2 - 2026-12-26 - patch
+- Design note: the dashboard from away, served by the dev machine to itself (M27.22)
+- Roadmap: docs, website and pictures after it (M27.23)
+
 ## 1.201.1 - 2026-12-26 - patch
 - A job whose Playwright prints dots, its default in CI, shows how many tests are done of how many, also when the test server's
   log goes on in the same line. Before, its card showed no progress (M33.18)
