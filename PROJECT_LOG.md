@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.202.1 - 2026-12-26 - patch
+- Roadmap: data a project keeps fresh, such as a security scanner's list, fetched by the node between jobs (M16.23)
+
 ## 1.202.0 - 2026-12-26 - minor
 - The dashboard opens away from home, from the icon and with `mulebox dashboard open`: the dev machine serves the page to itself and
   the node's facts come through the relay as they change. The queue, live logs, machines and history of this machine's projects, and
