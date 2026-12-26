@@ -220,6 +220,10 @@ Use `mulebox gate on` to restore smart mode.
 
 ## Light jobs
 
+- **Downloads while a job waits.** A job fetches its container images while it is still in line, and takes
+  a slot when it is ready, so slots are for work. Two jobs download at a time, or as many as you set; a job
+  with nothing to download goes past them. Name any other download in one `download:` line of `.mulebox.yml`
+  (`mulebox guide downloads`).
 - **A place beside the slots.** Some jobs run for many minutes and use almost no cores: a script
   that waits, shell tests, a security scan. mulebox finds them by itself and runs them beside a
   node's slots, one at a time, so the slots stay free for the jobs that need them.

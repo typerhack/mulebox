@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.200.3 - 2026-12-26 - patch
+- docs/features.md names the downloads while a job waits in line (M16.22)
+
 ## 1.200.2 - 2026-12-26 - patch
 - Mac with two displays: the icon's menu opens under the icon that was clicked. The first click after using the other
   display opened it hundreds of points away, as macOS placed it by where the icon was before (M31.9)
