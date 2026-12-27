@@ -17,3 +17,5 @@ _REGISTRY = (r"dial tcp", r"connection refused", r"unexpected EOF", r"toomanyreq
 
 LOST = re.compile("|".join(_LOST), re.IGNORECASE)
 REGISTRY = re.compile("|".join((*_LOST, *_REGISTRY)), re.IGNORECASE)
+REGISTRY_ERE = "|".join((*_LOST, *_REGISTRY)).replace(r"\b", "")  # for `grep -Ei` in a job's script
+OUT_OF_REACH = "a source was out of reach"  # image_pull.py's last word, read by pull_failure.py

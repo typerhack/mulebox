@@ -9,6 +9,16 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.2 - 2026-12-27 - patch
+- Fixed: a job whose images were downloaded in line now says in its own log which source (Docker Hub or a mirror) served each one;
+  only the download's log had it, which was thrown away (M16.17)
+- Fixed: images that no mirror could serve because the network was down end the job as one that could not start (exit 5,
+  `images.unreachable`), not as a failed check that the same files then gave back again
+- `mulebox mirrors --help` says what each action does, and `add` that no address was tried yet; `remote.away_off` says to wait and
+  run it again when at home; the network hint of a failure names `--again`; the guide says that `download: false` leaves out only the step
+- Settings, Fresh data: a node's name is no longer cut and an age no longer runs into the words beside it
+- Roadmap: tests and CI under five minutes is done (M34.12); fresh data and Docker mirrors as drilled on the real node
+
 ## 1.204.1 - 2026-12-27 - patch
 - The full check takes about 1.5 minutes on a node, where it took 5 to 6: tests no longer force what they write to disk, copy a ready store
   instead of building one, and make light venvs. AGENTS.md has the rule: tests and CI always under 5 minutes, waiting apart (M34.12)

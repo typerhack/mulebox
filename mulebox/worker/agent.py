@@ -241,6 +241,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
 
     def _launch(self, job: ActiveJob, claim: dict[str, Any], log_path: Path, now: float) -> None:
         try:
+            self._ahead_came(job)
             spec = self._prepare(job, claim, log_path)
             reply = self._call(request(MessageType.JOB_UPDATE, job_id=job.job_id,
                                        state=JobState.RUNNING.value, attempt_id=job.attempt_id),

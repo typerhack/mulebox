@@ -5942,6 +5942,11 @@ the sources tried. Two jobs pulling one image at once each tag it, and a tag or 
 other's done is no error. With Docker Hub alone there are no lines: nothing changes for a node
 without mirrors.
 
+Images downloaded while the job waits in line are pulled the same way, by the download's own script;
+its lines on where each came from are kept and written into the job's log when it starts. A pull that
+no source could serve while one was out of reach ends the job as never started (exit 5,
+`images.unreachable`), unless Docker Hub itself said there is no such image, which the project must fix.
+
 **What is pulled this way.** A compose job's service images (those it does not build); the
 `FROM` images of its builds, read from each Dockerfile inside the checkout (never outside it, nor
 a remote context) or `dockerfile_inline`, with `ARG` defaults and `build.args`, stages and

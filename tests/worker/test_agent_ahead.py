@@ -80,10 +80,13 @@ def until(agent, check, seconds=15):
 
 def test_the_step_runs_before_the_slot_and_not_again_in_it(agent, home, tmp_path):
     ran = tmp_path / "ran"
-    first = home.add("a", ("sh", "-c", f"echo job >> {ran}"), download=f"cat README.md >> {ran}")
+    first = home.add("a", ("sh", "-c", f"echo job >> {ran}"), 
+                     download=f"cat README.md >> {ran}; echo 'mulebox: image redis:7 from m.example.com'")
     until(agent, lambda: job(home, first)["state"] == "finished")
     assert job(home, first)["outcome"] == "passed"
     assert ran.read_text() == "hello\njob\n"  # the job's own files, once
+    logs = "".join(p.read_text() for p in home.staging.logs_dir.rglob("*") if p.is_file())
+    assert "mulebox: image redis:7 from m.example.com, while the job waited in line" in logs
 
 
 def test_a_job_with_nothing_to_download_goes_first_and_a_slot_never_downloads(agent, home, tmp_path):

@@ -19,7 +19,7 @@ function Copy({ copy, now, can, problem }: { copy: FreshCopy; now: number; can: 
   return (
     <li className="fresh-copy">
       <StateIcon state={copy.state} />
-      <span className="fresh-node">{copy.node}</span>
+      <span className="fresh-node" title={copy.node}>{copy.node}</span>
       <AgeBar copy={copy} />
       <span className="fresh-age">{copy.age === null ? "No copy" : span(copy.age)}</span>
       <div className="fresh-say">

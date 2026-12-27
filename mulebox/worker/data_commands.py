@@ -100,6 +100,10 @@ def _path(args: argparse.Namespace) -> int:
     return 0
 
 
+def _failed(tries: int) -> str:
+    return "failed" if tries == 1 else f"failed {tries} times in a row"
+
+
 def _list(args: argparse.Namespace) -> int:
     _, paths = _node()
     found = [data_store.said(entry) for entry in data_store.entries(paths)]
@@ -110,7 +114,7 @@ def _list(args: argparse.Namespace) -> int:
         age = ("no copy yet" if one["copy_at"] is None
                else f"{units.duration(max(0.0, time.time() - one['copy_at']))} old")
         print("\t".join((one["project"], one["key"], age, f"every {units.duration(one['every_s'])}",
-                         f"failed {one['failed']['tries']} times: {one['failed']['why']}" if one["failed"] else "ok")))
+                         f"{_failed(one['failed']['tries'])}: {one['failed']['why']}" if one["failed"] else "ok")))
     if not found:
         _say("no project keeps data fresh here")
     return 0

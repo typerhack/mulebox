@@ -360,6 +360,16 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   it again. For a private repository, `gh auth login` on the node as the repository's admin.
 - **Who**: the owner of the node.
 
+### A check failed at stage `images` with "none of its sources had it", while the network was down
+
+- **Why**: before 1.204.2 a pull through a list of Docker mirrors that failed on the network ended as
+  a failed check (exit 1), and the same files gave that failure back without a new run. Now it ends as
+  a job that could not start (exit 5, `images.unreachable`), and says that a source was out of reach.
+- **Confirm**: `mulebox logs <id>`: the lines above it name the network (`no such host`, `no route to
+  host`), not `manifest unknown`.
+- **Fix**: `mulebox check --again` once the network is back; `mulebox setup <host>` for the new version.
+- **Who**: the agent; the upgrade, the user or an agent on the user's word.
+
 ### `error: unable to normalize alternate object path: /mulebox-mirror/objects` in a job's git
 - **What you see**: every git command of a job on an isolated runner prints that line.
 - **Why**: the job's container was given `GIT_ALTERNATE_OBJECT_DIRECTORIES` with no copy mounted

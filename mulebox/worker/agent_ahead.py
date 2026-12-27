@@ -32,6 +32,7 @@ IDLE_S = 5.0
 STALL_S = 300.0
 SILENT_S = 1800.0
 CLEAN_AGAIN_S = 10.0
+CAME_KEPT = 50
 QUIET_KIB_S = 8.0  # the node receives less than this: nothing downloads
 
 
@@ -52,12 +53,13 @@ class Download:
     stopped: bool = False
     stopping: bool = False  # the coordinator no longer wants it
     seen: dict[str, Any] = field(default_factory=dict)
+    came: list[str] = field(default_factory=list)  # where each image came from, for the job's own log
 
 
 class DownloadingAhead:
     def _ahead_state(self) -> dict[str, Any]:
         return self.__dict__.setdefault("_ahead", {
-            "offered": False, "next": 0.0, "going": {}, "done": {}})
+            "offered": False, "next": 0.0, "going": {}, "done": {}, "came": {}})
 
     def _ahead_able(self) -> bool:
         return self.node.isolation != isolation.CONTAINER and not self.pace.far
@@ -175,6 +177,9 @@ class DownloadingAhead:
             state["going"].pop(one.job_id, None)
             if not one.stopping:
                 state["done"][one.job_id] = one.worked
+                state["came"][one.job_id] = one.came
+                while len(state["came"]) > CAME_KEPT:  # of jobs that left the line since
+                    state["came"].pop(next(iter(state["came"])))
             return
         if task.error is not None:
             LOG.warning("could not download for %s: %s", one.job_id, task.error)
@@ -201,8 +206,14 @@ class DownloadingAhead:
                 one.stopped = True
             if one.ready is not None:
                 ahead_script.note_images(self.machine, one.ready[1])
+                one.came = one.came or ahead_script.came_from(one.ready[0].log_path)
             self.cleaner.clean(one.project, one.job_id, uses_docker=False)
         one.task = background.start_thread(work)
+
+    def _ahead_came(self, job: Any) -> None:
+        """Its images were downloaded in line: the job's own log says from where."""
+        for line in self._ahead_state()["came"].pop(job.job_id, ()):
+            job.tailer.note(f"{line}, while the job waited in line\n")
 
     def _ahead_shutdown(self) -> list[background.Task]:
         """Stop what runs; the coordinator hears of it by the restart."""

@@ -12,7 +12,7 @@ registry answered, and the project has to fix the name.
 
 from __future__ import annotations
 
-from mulebox.common.network_errors import REGISTRY
+from mulebox.common.network_errors import OUT_OF_REACH, REGISTRY
 from mulebox.common.protocol import Outcome
 from mulebox.common import start_note
 from mulebox.common.status import IMAGES
@@ -26,7 +26,7 @@ def network_failed(stage: str | None, last_line: str | None) -> bool:
     """Whether a job that failed in `stage`, printing `last_line`, failed on the network."""
     if stage != IMAGES or not last_line or _BUILD_STEP in last_line:
         return False
-    return REGISTRY.search(last_line) is not None
+    return OUT_OF_REACH in last_line or REGISTRY.search(last_line) is not None
 
 
 def checked(outcome: Outcome, exit_code: int | None, tailer: LogTailer) -> int | None:

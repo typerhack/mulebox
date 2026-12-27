@@ -6,13 +6,14 @@ download inside a job's own command, so the project names it. Tell the user what
 
 ## Name the download step
 
-    download: bash scripts/fetch-browsers.sh     # top level, or on one job; `false` on a job turns it off
+    download: bash scripts/fetch-browsers.sh     # top level, or on one job; `false` on a job: not this step
 
 - One command that only downloads, into a folder that lasts: a package cache (`needs: [cache-pnpm]` and
   the like). What it writes in the checkout is lost.
 - It runs with one core, with the job's files and environment, and with no compose services.
 - It must be safe to run twice, and quick when everything is there already.
 - The job's own command then uses what is there. If the step fails, it runs again in the job's slot.
+- `false` leaves out only this step: the job's images are still downloaded in line.
 - No build, no tests and no install scripts in it: those are work, and belong in a slot.
 
 A GitHub run cannot download ahead: GitHub gives its steps only when it starts. Use the next part there.

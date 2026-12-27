@@ -168,7 +168,7 @@ def _network_hint(lines: list[str]) -> list[str]:
     """A hint, not a verdict: the job ran and failed, and only someone reading it can tell why."""
     if any(LOST.search(line) for line in lines[-HINT_LINES:]):
         return ["this reads like a network failure, not a fault in the code: the last lines show "
-                "a lost connection or lookup. If so, run it again"]
+                "a lost connection or lookup. If so, run it again (add --again)"]
     return []
 
 

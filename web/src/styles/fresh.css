@@ -17,7 +17,7 @@
   .fresh-title > span { font-size: var(--text-sm); color: var(--text-2); }
   .fresh-box[data-off] :is(h5, .fresh-node) { color: var(--text-2); }
 
-  .fresh-copy { display: grid; grid-template-columns: var(--icon) calc(var(--space-8) + var(--space-3)) calc(var(--space-7) * 3) calc(var(--space-8) + var(--space-3)) minmax(0, 1fr) auto;
+  .fresh-copy { display: grid; grid-template-columns: var(--icon) calc(var(--space-8) * 2 + var(--space-3)) calc(var(--space-8) * 2) calc(var(--space-8) * 2) minmax(0, 1fr) auto;
     align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-top: 1px solid var(--border); }
   .fresh-node { overflow: hidden; font-weight: var(--font-weight-medium); white-space: nowrap; text-overflow: ellipsis; }
   .fresh-age { font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }

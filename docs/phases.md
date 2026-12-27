@@ -178,6 +178,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       serving a compose project, both lists shown and reordered on the deployed dashboard).
       Seen 2026-12-24 on the real node: both parts of the page are there, but no real project has a
       mirror of its own yet, and the only changes ever were the drill's.
+      Drilled 2026-12-27 (1.204.0) by a subagent with mulebox's own help alone: it put two mirrors the owner named after Docker Hub
+      in every node's list, and both served images with Docker Hub's own digests. Found: with images downloaded in line the
+      job's log no longer named the source, and a pull that failed on the network ended as a failed check; both fixed 1.204.2.
+      Open: the source seen in a job's log again, and the lists reordered on the deployed dashboard.
 - [x] M16.12 A GitHub run's clock starts when there is room (2026-12-16, 1.139.0)
 - [x] M16.15 A run cancelled on GitHub while it waits leaves the line (2026-12-12, 1.109.8)
 - [~] M16.13 When a waiting job starts, and what would change it (the user's ask, 2026-12-10).
@@ -276,7 +280,10 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       node a project's scanner list is fetched on time with no job running, a CI run scans with it and downloads nothing, a fetch cut
       off leaves the old copy in use, and retiring a scratch project stops its fetches and removes its files.
       Built 2026-12-26 (1.203.0), with tests (design.md, Data a project keeps fresh), and the Settings view (1.204.0; picked the same
-      day: A of design-system/m16/data-fresh.html), seen against the dev server. Open: the done-when, isolated runners, and the
+      day: A of design-system/m16/data-fresh.html), seen against the dev server. Drilled 2026-12-27 on the real node (1.204.0) with a
+      scratch project: the first run fetched, the next read the copy and downloaded nothing, Fetch now and the switch worked from the
+      deployed dashboard, a fetch killed half-way left the old copy in use and said so, and a reset removed the files. Open: a fetch
+      when due with no job running, a real CI run reading a copy, retiring a project with data, isolated runners, and the
       progress of a fetch (the owner, the same day): how much has come, and of how much when the tool says so.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
@@ -754,11 +761,7 @@ Astra and Sol. Design: design.md, One full gate per change set.
       its first job command after the upgrade, and read past it, so a project's own rules must say it too. Done when: a real session is told of changed rules after an upgrade, and a day of that account
       measures under 5%.
 
-- [~] M34.12 Tests and CI under five minutes (the owner, 2026-12-27; the job's own work, not its wait in line). The full check
-      took 5 to 6 minutes on the node, mostly waiting for the disk (a forced write took 70 ms beside other jobs) and starting programs.
-      No test was slow for being many: 30 of 6,862 took a quarter of the time. Built 2026-12-27 (1.204.1): 1 min 35 s on the real node, no
-      test dropped but those of removed code; CI skips the front end when a push does not touch it and no longer runs Python 3.13 twice. Done
-      when: a full `mulebox check` and every job of a push's CI end under 5 minutes, none cancelled for its wait.
+- [x] M34.12 Tests and CI under five minutes (2026-12-27, 1.204.1)
 
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI

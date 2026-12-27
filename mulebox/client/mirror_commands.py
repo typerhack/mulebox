@@ -35,7 +35,9 @@ HERE = "."  # --project without a name: this folder's project
 def register(sub: argparse._SubParsersAction) -> None:
     found = sub.add_parser("mirrors", help="where jobs pull Docker images from: Docker Hub and "
                                            "mirrors, in order")
-    found.add_argument("action", choices=ACTIONS, nargs="?", default="list")
+    found.add_argument("action", choices=ACTIONS, nargs="?", default="list",
+                       help="add (last in the list unless --at; a project's own list goes "
+                            "before every node's), remove, move, set (the whole list), clear")
     found.add_argument("sources", nargs="*", help="a source (docker.io, or a mirror's address); "
                                                   "for move, then its new position")
     found.add_argument("--at", type=int, help="for add: the position, from 1")
@@ -111,6 +113,9 @@ def _mirrors(args: argparse.Namespace) -> int:
         else:
             sys.stderr.write(f"mulebox: {name} has no list of its own and pulls as every node "
                              f"(add one: mulebox mirrors add <mirror> --project)\n")
+    if args.action in ("add", "set"):
+        sys.stderr.write("mulebox: no address was tried yet; the log of the next job that needs "
+                         "an image the node lacks names the source it came from\n")
     sys.stderr.write("mulebox: mirrors serve Docker Hub's images; an image of another registry "
                      "comes from where its name says\n")
     return 0

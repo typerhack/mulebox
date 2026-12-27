@@ -2910,6 +2910,13 @@ Design: design.md, One full gate per change set.
       tests passed) and landed nothing itself; landed as 1.139.0. It found the skill's update
       check naming schema 44, its footer's version stale, no example train name, no word on a
       worktree for the train or on a caller who already said to wait (fixed in the skill next).
+- [x] M34.12 Tests and CI under five minutes (the owner, 2026-12-27; the job's own work, not its wait in line). The full check
+      took 5 to 6 minutes on the node, mostly waiting for the disk (a forced write took 70 ms beside other jobs) and starting programs.
+      No test was slow for being many: 30 of 6,862 took a quarter of the time. Built 2026-12-27 (1.204.1): 1 min 35 s on the real node, no
+      test dropped but those of removed code; CI skips the front end when a push does not touch it and no longer runs Python 3.13 twice. Done
+      when: a full `mulebox check` and every job of a push's CI end under 5 minutes, none cancelled for its wait.
+      Done 2026-12-27 (1.204.1): the full check 98.6 s of tests, 1 min 53 s in all; the push's CI green in every job, none over
+      4 minutes of its own work and none cancelled for its wait.
 
 ## M35: The dashboard's password, from the dashboard (the owner's ask, 2026-12-22)
 - [x] M35.3 2FA without a relay, seen in Settings (the owner, 2026-12-24: 2FA could only be set up on

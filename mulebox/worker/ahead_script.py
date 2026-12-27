@@ -121,6 +121,15 @@ def build(machine: runspec.Machine, job_id: str, claim: dict[str, Any], src: Pat
                    log_path=scratch / "out.log", cores=CORES), images
 
 
+def came_from(log: Path) -> list[str]:
+    """The download's own lines on where each image came from (image_pull.py)."""
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    return [line for line in lines if line.startswith("mulebox: image ") and " from " in line]
+
+
 def note_images(machine: runspec.Machine, images: Images) -> None:
     """For the storage cleanup: a pulled image is a job's, not the owner's. Never fails."""
     try:

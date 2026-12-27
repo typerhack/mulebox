@@ -334,7 +334,8 @@ _ALL = (
          "to end; for the owner: `mulebox remote-gateway limits` on the node shows and changes "
          "them"),
     Code("remote.away_off", UNREACHABLE, "away mode is off, so the node holds no connection to "
-         "the relay", "ask your user: away mode is turned on at home (`mulebox remote-gateway "
+         "the relay", "at home the node only did not answer in time: wait a moment and run it again. "
+         "Away from home, ask your user: away mode is turned on at home (`mulebox remote-gateway "
          "away on` on the node)"),
     Code("remote.nodes_off", UNREACHABLE, "nodes in other places are switched off on the "
          "coordinator's node, so the gateway lets none in", "for the owner: `mulebox remote "
