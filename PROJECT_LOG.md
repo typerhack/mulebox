@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.6 - 2026-12-27 - patch
+- Docs corrected: GitHub's time limit counts a paused machine's wait for an isolated runner too, only not for one in `jit` or `once` mode
+- Roadmap: the pause drilled on the real node with a GitHub run waiting (M16.24)
+
 ## 1.204.5 - 2026-12-27 - patch
 - Fixed: a paused machine still started a waiting GitHub run when one of its slots came free. Now nothing starts there until it is
   resumed, and the run says which machine is paused, by whom and how to resume it (M16.24)

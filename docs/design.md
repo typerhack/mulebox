@@ -2351,8 +2351,8 @@ carries it in `activity.progress`; a GitHub job has no check-ins or `progress` e
   `workers.draining` column, schema 15), stop it, then `mulebox machine remove`, refused while
   it is online or has jobs, as its next claim would bring it back. A drain holds its GitHub runs too
   (the owner, 2026-12-27, M16.24; before 1.204.5 one still started in a free slot): the run waits in
-  line until the resume and says why, on GitHub's side for an isolated runner (M16.12), in its hook for
-  another. The runners stay registered.
+  line until the resume and says why, on GitHub's side for a runner in `jit` or `once` mode (M16.12), in its
+  hook, with GitHub's time limit counting, for one in `listen` mode or isolated. The runners stay registered.
   Moving the coordinator is a documented manual step (docs/install.md).
 
 ### Which node runs a job (the user's ask, 2026-11-14)

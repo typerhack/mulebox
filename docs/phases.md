@@ -291,8 +291,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       started during either pause that day. Cause: `try_grant` (coordinator/reservations.py) asks whether the machine is paused only for the
       places beside the slots, never for a free slot, and docs/install.md says that a drained machine still runs its GitHub runners.
       A run already given to a runner waits, and is told that the machine is paused; GitHub's own time limit counts that wait, so the page
-      says so (it turned out to count only for runners that are not isolated). Built 2026-12-27 (1.204.5), with tests; the runners stay
-      registered while paused. Done when: on the
+      says so. Built 2026-12-27 (1.204.5), with tests; the runners stay registered while paused. Seen the same day on the real node: paused
+      with both slots free, a CI job waited 71 s, `queue` naming who paused and how to resume, and it started about a second before the resume
+      was confirmed. Open: its card seen on the dashboard. Done when: on the
       real node, paused with a GitHub run waiting and a slot coming free, the run starts only after the resume, and its card says why it waits.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)

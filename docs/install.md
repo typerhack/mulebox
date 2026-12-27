@@ -682,8 +682,8 @@ mulebox machine remove build-2     # forget a stopped machine and take its key o
 ```
 
 A drained machine starts no GitHub run either (from 1.204.5): a run for one of its runners waits
-until the machine is resumed, and says why. An isolated runner's run waits on GitHub, where its time limit does
-not count yet; another runner's waits in its hook, where it does. The runners stay registered, so
+until the machine is resumed, and says why. For a runner in `jit` or `once` mode the run waits on GitHub, where its
+time limit does not count yet; one in `listen` mode or isolated has taken the run already, so the limit counts. The runners stay registered, so
 remove them too (`mulebox runner remove` there) before taking the machine away. To take one away:
 
 1. `mulebox machine drain build-2 --wait`.
