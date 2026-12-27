@@ -909,6 +909,10 @@ work); M33.4 also asks Astra.
       (`···[WebServer] {...}`), so no line was dots alone and none was counted, though the log said `Running 53 tests` and had 53 dots.
       Done when: on the real node such a job's card shows its count while it runs.
       Built 2026-12-26 (1.201.1), with tests; the log of that job read again counts 3 to 53 of 53. Open: the done-when.
+- [ ] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
+      that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
+      script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured
+      before and after on the same line, and the page is never blank while it loads.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
@@ -1025,7 +1029,7 @@ through the relay).
       Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
       facts, not yet on GNOME. Open: the owner's look.
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
-- [ ] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26). The icon has a look
+- [ ] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
       for "unreachable" (M31.1), yet the owner does not see from it that the connection is gone. First find when it shows and when it does not (a node
       slow to answer, asleep, away from home with away mode off). Then the icon itself says it soon after, apart from idle and from a failure, the
       menu says since when and why, and both clear by themselves when it is back. Done when: on the owner's Mac and on a Linux

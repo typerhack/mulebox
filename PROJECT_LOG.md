@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.7 - 2026-12-27 - patch
+- Roadmap: the dashboard's files sent compressed (M33.19), then the icon's lost connection (M31.12), then docs and pictures (M27.23)
+
 ## 1.204.6 - 2026-12-27 - patch
 - Docs corrected: GitHub's time limit counts a paused machine's wait for an isolated runner too, only not for one in `jit` or `once` mode
 - Roadmap: the pause drilled on the real node with a GitHub run waiting (M16.24)
