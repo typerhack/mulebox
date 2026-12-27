@@ -360,6 +360,13 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
   it again. For a private repository, `gh auth login` on the node as the repository's admin.
 - **Who**: the owner of the node.
 
+### "Pause all machines" on the dashboard seems to do nothing
+
+- **Why**: before 1.204.4 the menu showed nothing while the node was asked, which takes seconds on a slow line or a busy node.
+- **Confirm**: `mulebox machine list` says `draining` and who paused it.
+- **Fix**: none needed, the pause holds; `mulebox setup <host>` for the version that says so on the page.
+- **Who**: the user, or an agent on the user's word.
+
 ### A check failed at stage `images` with "none of its sources had it", while the network was down
 
 - **Why**: before 1.204.2 a pull through a list of Docker mirrors that failed on the network ended as

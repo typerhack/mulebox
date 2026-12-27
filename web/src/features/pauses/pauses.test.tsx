@@ -96,7 +96,7 @@ describe("the notices of pauses", () => {
     expect(said[0]).not.toContain("upgrade. an upgrade");  // nobody's reason: the title says it
     expect(said[1]).toContain("It installs once build-1 is free.");
     expect(said[2]).toContain("build-1 is held (the whole node).");
-    expect(said[3]).toContain("build-2 is draining.");
+    expect(said[3]).toContain("build-2 is paused.");
     expect(said[3]).toContain("No reason given.");
     expect(said[4]).toContain("1 job waits for it.");
     expect(said[5]).toContain("example-shop / integration is paused.");
@@ -111,15 +111,15 @@ describe("the notices of pauses", () => {
     lay([EVERY, NODE, APP]);
     render(<TipProvider><OpenNotices /></TipProvider>);
     expect(group("Stops work").textContent).toContain("Every node is stopped for an upgrade.");
-    expect(group("To know").textContent).toContain("build-2 is draining.");
+    expect(group("To know").textContent).toContain("build-2 is paused.");
     expect(within(group("Stops work")).queryByRole("button", { name: "Hide for now" })).toBeNull();
     fireEvent.click(within(group("To know")).getAllByRole("button", { name: "Hide for now" })[0]);
-    expect(group("To know").textContent).not.toContain("build-2 is draining.");
+    expect(group("To know").textContent).not.toContain("build-2 is paused.");
     cleanup();
     resetNotices();
     lay([NODE, APP], [], "token", []);  // build-2 is the only node
     render(<TipProvider><OpenNotices /></TipProvider>);
-    expect(group("Stops work").textContent).toContain("build-2 is draining.");
+    expect(group("Stops work").textContent).toContain("build-2 is paused.");
     expect(group("To know").textContent).toContain("example-app is paused.");
   });
 
@@ -127,7 +127,7 @@ describe("the notices of pauses", () => {
     const resting = machine({ name: "build-3", state: "resting", health: { resting: true, withheld: [], answers: 0, checked_at: NOW, problems: [] } });
     lay([NODE], [], "token", [resting]);
     render(<TipProvider><OpenNotices /></TipProvider>);
-    const stops = within(group("Stops work")).getAllByRole("listitem").find((row) => row.textContent?.includes("build-2 is draining."));
+    const stops = within(group("Stops work")).getAllByRole("listitem").find((row) => row.textContent?.includes("build-2 is paused."));
     expect(stops && within(stops).getByRole("button", { name: "Resume build-2" })).toBeTruthy();
     expect(stops && within(stops).queryByRole("button", { name: "Hide for now" })).toBeNull();
   });
@@ -138,7 +138,7 @@ describe("the notices of pauses", () => {
     fireEvent.click(within(group("To know")).getByRole("button", { name: "Hide for now" }));
     expect(screen.queryByRole("listitem")).toBeNull();
     act(() => { lay([{ ...NODE, at: NOW - 5, why: "a disk swap" }]); });
-    expect(group("To know").textContent).toContain("build-2 is draining.");
+    expect(group("To know").textContent).toContain("build-2 is paused.");
   });
 
   it("asks again before it resumes another node, when the first stopped node gives way to the next", async () => {

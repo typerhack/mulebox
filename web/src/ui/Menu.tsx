@@ -1,11 +1,12 @@
 // An actions menu: each item has an icon, a bold name and one plain hint (design-system.md,
 // Components). An item that loses work asks twice: the first choice arms it, the second
 // sends. An item with `ask` puts its question in the menu's place, the answer that changes
-// nothing first, where the pointer and the focus already are. A refusal stays in the menu, in
+// nothing first, where the pointer and the focus already are. Until the node has answered, the
+// chosen item turns and says what it is doing, and nothing else can be chosen. A refusal stays in the menu, in
 // the server's own words.
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import type { LucideIcon } from "lucide-react";
+import { LoaderCircle, type LucideIcon } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { problemText } from "../lib/api";
@@ -16,6 +17,7 @@ export interface MenuItem {
   Icon: LucideIcon;
   label: string;
   hint: string;
+  doing?: string;                      // said while its answer is awaited, such as "Pausing"
   danger?: boolean;
   sure?: string;                       // the armed label of a danger item
   ask?: { words: string; keep: string; go: string };  // a danger item's question and its two answers
@@ -29,6 +31,7 @@ const ANSWER = "inline-flex h-ctl cursor-pointer items-center gap-2 rounded-m bo
 export function ActionMenu({ groups, label, children }: Props) {
   const [open, setOpen] = useState(false);
   const [armed, setArmed] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const shown = groups.filter((group) => group.length);
   const asking = shown.flat().find((item) => item.ask && item.id === armed) ?? null;
@@ -41,12 +44,17 @@ export function ActionMenu({ groups, label, children }: Props) {
     setProblem(null);
   };
   const choose = async (item: MenuItem) => {
+    if (sending) return;
     if (item.danger && armed !== item.id) { setArmed(item.id); return; }
+    setProblem(null);
+    setSending(item.id);
     try {
       await item.run();
       change(false);
     } catch (failure) {
       setProblem(problemText(failure));
+    } finally {
+      setSending(null);
     }
   };
 
@@ -75,16 +83,18 @@ export function ActionMenu({ groups, label, children }: Props) {
             <Fragment key={group[0].id}>
               {index > 0 && <Dropdown.Separator className="my-1 border-t border-line" />}
               {group.map((item) => {
-                const isArmed = armed === item.id;
+                const isArmed = armed === item.id, isSending = sending === item.id;
+                const Icon = isSending ? LoaderCircle : item.Icon;
                 return (
-                  <Dropdown.Item key={item.id} onSelect={(event) => { event.preventDefault(); void choose(item); }}
-                    className="flex cursor-pointer items-start gap-3 rounded-s px-3 py-2 outline-none lit:bg-surface-3 touch:min-h-ctl-touch">
-                    <item.Icon aria-hidden className={cx("mt-px size-icon", item.danger && "text-danger")} />
+                  <Dropdown.Item key={item.id} aria-disabled={sending !== null || undefined} aria-busy={isSending || undefined} onSelect={(event) => { event.preventDefault(); void choose(item); }}
+                    className={cx("flex items-start gap-3 rounded-s px-3 py-2 outline-none touch:min-h-ctl-touch",
+                      sending ? "cursor-default" : "cursor-pointer lit:bg-surface-3", isSending && "bg-surface-3", sending && !isSending && "text-ink-3")}>
+                    <Icon aria-hidden className={cx("mt-px size-icon", isSending ? "animate-spin text-running" : item.danger && "text-danger")} />
                     <span className="grid min-w-0">
                       <b className="font-semibold">
-                        {isArmed ? (item.sure ?? `Yes, ${item.label.toLowerCase()}`) : item.label}
+                        {isSending ? (item.doing ?? "Sending") : isArmed ? (item.sure ?? `Yes, ${item.label.toLowerCase()}`) : item.label}
                       </b>
-                      <small className="text-sm text-ink-2">{isArmed ? "Choose again to confirm" : item.hint}</small>
+                      <small className={cx("text-sm", sending && !isSending ? "text-ink-3" : "text-ink-2")}>{isSending ? "Waiting for the node's answer" : isArmed ? "Choose again to confirm" : item.hint}</small>
                     </span>
                   </Dropdown.Item>
                 );

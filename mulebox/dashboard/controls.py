@@ -68,6 +68,7 @@ async def job_control(request: web.Request) -> web.Response:
     except CoordinatorError as exc:
         raise refused(exc, "job") from None
     _log.info("job %s: %s from the dashboard by %s", job_id, action, request.remote)
+    await request.app[keys.HUB].changed()
     body = reply.body
     return web.json_response({"job_id": job_id, "action": action, "state": body.get("state"),
                               "position": body.get("position"),
@@ -84,6 +85,7 @@ async def release_hold(request: web.Request) -> web.Response:
     except CoordinatorError as exc:
         raise refused(exc, "hold") from None
     _log.info("hold %s released from the dashboard by %s", job_id, request.remote)
+    await request.app[keys.HUB].changed()
     body = reply.body
     return web.json_response({"job_id": job_id, "state": body.get("state"),
                               "outcome": body.get("outcome"), "node": body.get("node")})
@@ -99,6 +101,7 @@ async def machine_control(request: web.Request) -> web.Response:
     except CoordinatorError as exc:
         raise refused(exc, "machine") from None
     _log.info("machine %s: %s from the dashboard by %s", name, action, request.remote)
+    await request.app[keys.HUB].changed()
     return web.json_response({"machine": name, "action": action,
                               "running": reply.body.get("running", [])})
 
@@ -114,6 +117,7 @@ async def project_control(request: web.Request) -> web.Response:
     except CoordinatorError as exc:
         raise refused(exc, "project") from None
     _log.info("project %s: %s from the dashboard by %s", name, action, request.remote)
+    await request.app[keys.HUB].changed()
     return web.json_response({"project": name, "action": action,
                               "paused": name in (reply.body.get("paused") or {})})
 

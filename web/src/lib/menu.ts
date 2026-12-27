@@ -11,9 +11,10 @@ import { choiceText } from "./estimate";
 import { holdNode, holder } from "./hold";
 import { RUNNING, WAITING, jobHref, plural, safeUrl } from "./format";
 import { go } from "./router";
-import type { Job, MachinesPanel, QueueSnapshot } from "./types";
+import type { Job, Machine, MachinesPanel, QueueSnapshot } from "./types";
 import { keyOf, lightNameOf } from "./light";
 import { sayBoost } from "../state/boost";
+import { say } from "../state/notices";
 import { openSettings } from "../state/settings";
 import { copyText } from "../ui/Copy";
 import type { MenuGroups, MenuItem } from "../ui/Menu";
@@ -21,6 +22,7 @@ import type { MenuGroups, MenuItem } from "../ui/Menu";
 const item = (id: string, Icon: LucideIcon, label: string, hint: string, run: MenuItem["run"],
               danger: { sure?: string } | null = null): MenuItem =>
   ({ id, Icon, label, hint, run, danger: Boolean(danger), sure: danger?.sure });
+const doing = (word: string, one: MenuItem): MenuItem => ({ ...one, doing: word });
 const control = (job: Job, action: JobAction) => () => controlJob(job.job_id, action);
 // A boost that took another job's says so (state/boost.ts): the queue redrawn alone does not.
 const boostIt = (job: Job) => async () => sayBoost(job, await controlJob(job.job_id, "boost"));
@@ -163,6 +165,30 @@ async function each<T>(list: T[], send: (one: T) => Promise<unknown>) {
   }
 }
 
+// What an action on every machine or job did, said once the node has answered: the menu is closed by then.
+const named = (list: Machine[]) => (list.length === 1 ? `${list[0].name} is` : `${list.length} machines are`);
+async function pauseAll(list: Machine[]) {
+  await each(list, (m) => controlMachine(m.name, "pause"));
+  const left = list.reduce((sum, m) => sum + m.jobs.length, 0);
+  say({ head: `${named(list)} paused.`,
+        rest: `No new job starts.${left ? ` ${plural(left, "running job")} ${left === 1 ? "finishes" : "finish"} first.` : ""}` });
+}
+async function resumeAll(list: Machine[]) {
+  await each(list, (m) => controlMachine(m.name, "resume"));
+  say({ head: `${named(list)} taking jobs again.` });
+}
+async function steerAll(list: Job[], action: "pause" | "resume") {
+  await each(list, (job) => controlJob(job.job_id, action));
+  say({ head: `${plural(list.length, "job")} ${action === "pause" ? "frozen" : "resumed"}.` });
+}
+
+// How much of what can take jobs is paused, for the button in the header: null when nothing is.
+export function pausedWord(machines: MachinesPanel | null): string | null {
+  const rows = (machines?.machines ?? []).filter((m) => m.state !== "offline");
+  const held = rows.filter((m) => m.state === "draining").length;
+  return !held ? null : held === rows.length ? "Paused" : `${held} of ${rows.length} paused`;
+}
+
 // "Queue actions": every machine and every job at once.
 export function queueGroups(snapshot: QueueSnapshot | null, machines: MachinesPanel | null): MenuGroups {
   const jobs = [...(snapshot?.running ?? []), ...(snapshot?.queued ?? [])]
@@ -172,16 +198,16 @@ export function queueGroups(snapshot: QueueSnapshot | null, machines: MachinesPa
   const rows = (machines?.machines ?? []).filter((m) => m.state !== "offline");
   const taking = rows.filter((m) => m.state !== "draining"), held = rows.filter((m) => m.state === "draining");
   return [
-    [taking.length && item("pause-machines", Pause, "Pause all machines", "No new job starts; what runs finishes",
-                           () => each(taking, (m) => controlMachine(m.name, "pause"))),
-     held.length && item("resume-machines", Play, "Resume all machines",
+    [taking.length && doing("Pausing", item("pause-machines", Pause, "Pause all machines", "No new job starts; what runs finishes",
+                           () => pauseAll(taking))),
+     held.length && doing("Resuming", item("resume-machines", Play, "Resume all machines",
                          held.length === 1 ? "The machine takes jobs again" : `${held.length} machines take jobs again`,
-                         () => each(held, (m) => controlMachine(m.name, "resume")))],
-    [toFreeze.length && item("freeze-jobs", Snowflake, `Freeze ${plural(toFreeze.length, "running job")}`,
+                         () => resumeAll(held)))],
+    [toFreeze.length && doing("Freezing", item("freeze-jobs", Snowflake, `Freeze ${plural(toFreeze.length, "running job")}`,
                              "Each stops where it is; nothing is lost",
-                             () => each(toFreeze, (j) => controlJob(j.job_id, "pause"))),
-     paused.length && item("resume-jobs", Play, `Resume ${plural(paused.length, "paused job")}`,
+                             () => steerAll(toFreeze, "pause"))),
+     paused.length && doing("Resuming", item("resume-jobs", Play, `Resume ${plural(paused.length, "paused job")}`,
                            "Frozen ones go on, paused ones can start",
-                           () => each(paused, (j) => controlJob(j.job_id, "resume")))],
+                           () => steerAll(paused, "resume")))],
   ].map((group) => group.filter(Boolean) as MenuItem[]);
 }

@@ -116,3 +116,17 @@ def test_no_docker_is_no_count_and_still_reads_the_job_units(data):
               clock=lambda: NOW)
     asyncio.run(hub.docker_step())
     assert hub.docker is None and hub.jobs_memory == 0 and seen == [[]]
+
+
+def test_a_change_from_a_page_is_told_at_once_and_a_failure_to_tell_it_is_no_error(hub, run_job, monkeypatch):
+    async def go():
+        await hub.changed()
+        run_job()
+        await hub.changed()  # with none of the loops running
+
+        async def broken():
+            raise OSError("store")
+        monkeypatch.setattr(hub, "machines_step", broken)
+        await hub.changed()
+    asyncio.run(go())
+    assert len(hub.current_queue()["running"]) == 1

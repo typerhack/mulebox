@@ -290,6 +290,9 @@ Drawn in the specimen, in both themes:
 - Meter (6px high), live line graph, machine row with slot boxes.
 - Running job card with its three-dots menu. Menu items have an icon, a bold name and one plain
   hint.
+- An action answers the click at once: until the node has answered, the chosen menu item turns and says what
+  it is doing ("Pausing"), the others are greyed, and a second click does nothing; then a toast says what was
+  done. While machines are paused, Queue actions reads "Paused" or "1 of 2 paused", in amber.
 - A card whose job just ended (the owner's pick, 2026-12-16, option A of
   [design-system/m33/job-ends.html](design-system/m33/job-ends.html); M33.15): it keeps today's
   content, as last heard (cores go to 0.0, the Output row stays, its cursor gone; a bar, a

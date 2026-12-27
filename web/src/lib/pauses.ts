@@ -6,7 +6,7 @@
 // says for each, and what Resume does for it (docs/design-system/pauses/, option A).
 
 import { clockTime, jobName, plural, shortId } from "./format";
-import type { Job, Machine, QueueSnapshot } from "./types";
+import type { Job, QueueSnapshot } from "./types";
 
 export type PauseKind = "node" | "upgrade" | "restart" | "hold" | "machine" | "project" | "job";
 export interface PauseBy { agent?: string; session?: string; machine?: string; from?: string; person?: string }
@@ -39,17 +39,13 @@ function jobOf(p: Pause, snapshot: QueueSnapshot | null): Job | undefined {
 }
 
 // What is paused, as the line's bold head.
-export function pauseTitle(p: Pause, snapshot: QueueSnapshot | null, machines: Machine[]): string {
+export function pauseTitle(p: Pause, snapshot: QueueSnapshot | null): string {
   switch (p.kind) {
     case "node": return "Every node is stopped for an upgrade";
     case "upgrade": return running(p) ? `${p.target} is upgrading` : `An upgrade of ${p.target} ${waitsFor(p)}`;
     case "restart": return running(p) ? `${p.target} is restarting its services` : `A restart of ${p.target} ${waitsFor(p)}`;
     case "hold": return running(p) ? `${p.target} is held (${p.holds ?? "the whole node"})` : `A hold of ${p.target} waits in line`;
-    case "machine": {
-      const busy = machines.find((m) => m.name === p.target)?.jobs.length;
-      return `${p.target} is ${busy ? "draining" : "paused"}`;
-    }
-    case "project": return `${p.target} is paused`;
+    case "machine": case "project": return `${p.target} is paused`;
     case "job": {
       const job = jobOf(p, snapshot);
       return `${job ? jobName(job) : `${p.project ?? "A job"} (${shortId({ job_id: p.target })})`} is paused`;

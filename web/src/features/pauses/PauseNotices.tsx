@@ -14,8 +14,8 @@ import { NoticeBody, type Notice } from "../notices/NoticeRow";
 import { PauseLift } from "./PauseLift";
 import { PauseWho, PauseWhy } from "./PauseWho";
 
-function PauseBody({ pause, snapshot, machines }: { pause: Pause; snapshot: QueueSnapshot; machines: Machine[] }) {
-  const title = pauseTitle(pause, snapshot, machines);
+function PauseBody({ pause, snapshot }: { pause: Pause; snapshot: QueueSnapshot }) {
+  const title = pauseTitle(pause, snapshot);
   const why = (whyShown(pause) || pause.kind !== "node") && <PauseWhy pause={pause} quoted={whyQuoted(pause)} />;
   return (
     <NoticeBody head={`${title}.`} rest={why}
@@ -41,7 +41,7 @@ export function pauseNotices(pauses: Pause[], snapshot: QueueSnapshot | null, ma
       // With its start: a new pause of the same thing is a new notice, not one hidden earlier.
       id: `pause:${keyOf(pause)}@${pause.at ?? ""}`, group: stops ? "stops" : "know", level: "calm", hideable: !stops,
       Icon: pause.kind === "hold" ? (pause.by?.agent ? Bot : Hand) : PauseIcon,
-      content: <PauseBody pause={pause} snapshot={snapshot} machines={machines} />,
+      content: <PauseBody pause={pause} snapshot={snapshot} />,
     };
   });
 }

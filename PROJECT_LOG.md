@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.4 - 2026-12-27 - patch
+- Fixed: a click on "Pause all machines" showed nothing until the node had answered, and little after. Every actions menu now says what it
+  is doing while it waits ("Pausing") and takes no second click; a message says what was done; and the Queue actions button reads "Paused"
+  (or "1 of 2 paused") for as long as it is
+- The dashboard tells every open page of a pause, resume or other steering at once, where it took up to 2 seconds more
+- A paused machine with jobs still running says "Paused", where it said "Draining"; its tooltip says how many finish first
+
 ## 1.204.3 - 2026-12-27 - patch
 - Roadmap: a paused machine still starts a waiting GitHub run when a slot comes free (M16.24)
 

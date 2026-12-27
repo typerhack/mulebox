@@ -70,10 +70,15 @@ class Hub:
         self._queue_print: tuple | None = None
         self._machines_print: tuple | None = None
         self._tasks: list[asyncio.Task] = []
+        self._one_at_a_time = asyncio.Lock()  # an older reading never follows a newer one
 
     # One step of each loop; the loops below only repeat them (tests call them directly).
 
     async def queue_step(self) -> bool:
+        async with self._one_at_a_time:
+            return await self._queue_step()
+
+    async def _queue_step(self) -> bool:
         """Publish a `queue` event if the queue changed; True when one was published."""
         now = self.clock()
         jobs = await asyncio.to_thread(self.data.queue_jobs, now)
@@ -88,6 +93,10 @@ class Hub:
         return True
 
     async def machines_step(self) -> bool:
+        async with self._one_at_a_time:
+            return await self._machines_step()
+
+    async def _machines_step(self) -> bool:
         """Publish a `machines` event if the panel changed; True when one was published."""
         now = self.clock()
         panel, found = await asyncio.to_thread(self.data.fleet, now)
@@ -99,6 +108,14 @@ class Hub:
         self._machines_print = mark
         self.bus.publish("machines", panel)
         return True
+
+    async def changed(self) -> None:
+        """Something was steered from a page: tell every page now, not at the loops' next look."""
+        try:
+            await self.machines_step()
+            await self.queue_step()
+        except Exception:  # noqa: BLE001 - the change is made; the loops say it in a moment
+            _log.exception("could not tell the pages of a change at once")
 
     async def metrics_step(self) -> dict[str, Any]:
         fast = await asyncio.to_thread(self.sampler.fast)

@@ -1,11 +1,11 @@
 // The pieces every view of a machine shares: its state, the host mark, the out-of-step mark,
 // its slots and places as icon boxes, its network, what it offers and its Pause button.
 
-import { ArrowDown, ArrowUp, Cpu, Feather, House, OctagonAlert, Pause, Play, Rabbit, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, Cpu, Feather, House, LoaderCircle, OctagonAlert, Pause, Play, Rabbit, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { controlMachine, problemText, tokenStore } from "../../lib/api";
-import { rate } from "../../lib/format";
+import { plural, rate } from "../../lib/format";
 import { heldText } from "../../lib/hold";
 import { useStore } from "../../lib/store";
 import type { Machine, Notice } from "../../lib/types";
@@ -17,12 +17,12 @@ import { Tip } from "../../ui/Tip";
 export const isLive = (m: Machine) => m.state !== "offline";
 export const isHeld = (m: Machine) => m.state === "draining";
 
-// The server says `draining` for a paused machine; with nothing running it is simply paused.
+// The server says `draining` for a paused machine; to a person it is paused, whatever still finishes.
 export function shownState(m: Machine): { state: string; word: string; tip?: string } {
   if (m.state === "offline") return { state: "offline", word: "Offline" };
   if (m.state === "draining") {
-    return m.jobs.length ? { state: "draining", word: "Draining", tip: "Draining: takes no new jobs; what runs finishes" }
-                         : { state: "paused", word: "Paused", tip: "Paused: takes no new jobs" };
+    const left = m.jobs.length;
+    return { state: "paused", word: "Paused", tip: `Paused: takes no new jobs${left ? `; ${plural(left, "running job")} ${left === 1 ? "finishes" : "finish"} first` : ""}` };
   }
   if (m.state === "dev") return { state: "dev", word: "Dev", tip: "Dev mode: takes only jobs sent to it with --on" };
   if (m.state === "resting") return { state: "resting", word: "Resting", tip: "Resting: takes no job until its check passes" };
@@ -163,7 +163,7 @@ export function MachinePause({ machine }: { machine: Machine }) {
         label={`${held ? "Resume" : "Pause"} ${machine.name}`}
         tip={waiting ? (held ? "Resuming" : "Pausing")
           : held ? "Let this machine take jobs again" : "Take no new jobs here; what runs finishes"}>
-        {held ? <Play aria-hidden className="size-icon-s" /> : <Pause aria-hidden className="size-icon-s" />}
+        {waiting ? <LoaderCircle aria-hidden className="size-icon-s animate-spin" /> : held ? <Play aria-hidden className="size-icon-s" /> : <Pause aria-hidden className="size-icon-s" />}
       </IconButton>
     </span>
   );

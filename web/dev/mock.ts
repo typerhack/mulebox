@@ -302,7 +302,8 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     if (!row) return text(res, "no such machine", 404);
     if (action === "check") setTimeout(() => { checked(row); checkedNet(row.name); publish(); }, 1500);
     else if (action === "check-internet") setTimeout(() => { checkedNet(row.name, true); publish(); }, 1500);
-    else row.state = action === "pause" ? "draining" : row.free_slots ? "available" : "busy";
+    else await new Promise((done) => { setTimeout(done, 2500); });  // a busy node on a slow line
+    if (action === "pause" || action === "resume") row.state = action === "pause" ? "draining" : row.free_slots ? "available" : "busy";
     if (action === "resume") dropPause(queue.pauses, "machine", row.name);
     publish();
     return json(res, { machine: row.name, action, running: row.jobs.length });
