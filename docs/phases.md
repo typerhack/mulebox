@@ -285,6 +285,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       deployed dashboard, a fetch killed half-way left the old copy in use and said so, and a reset removed the files. Open: a fetch
       when due with no job running, a real CI run reading a copy, retiring a project with data, isolated runners, and the
       progress of a fetch (the owner, the same day): how much has come, and of how much when the tool says so.
+- [ ] M16.24 A pause holds GitHub runs too (the owner, 2026-12-27: a new card came up after "Pause all machines"). The page promises "No
+      new job starts", but a paused machine still starts a waiting GitHub run once one of its slots is free. Seen on the real node: paused at
+      14:10:12, two jobs then ended, and a CI job that had waited since 13:45 started at 14:10:19 and ran for 2 minutes; no job of an agent
+      started during either pause that day. Cause: `try_grant` (coordinator/reservations.py) asks whether the machine is paused only for the
+      places beside the slots, never for a free slot, and docs/install.md says that a drained machine still runs its GitHub runners.
+      A run already given to a runner waits, and is told that the machine is paused; GitHub's own time limit counts that wait, so the page
+      says so. To decide in the build: whether paused runners also stop taking runs from GitHub, so that another runner can. Done when: on the
+      real node, paused with a GitHub run waiting and a slot coming free, the run starts only after the resume, and its card says why it waits.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 

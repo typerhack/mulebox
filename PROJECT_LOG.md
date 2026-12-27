@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.3 - 2026-12-27 - patch
+- Roadmap: a paused machine still starts a waiting GitHub run when a slot comes free (M16.24)
+
 ## 1.204.2 - 2026-12-27 - patch
 - Fixed: a job whose images were downloaded in line now says in its own log which source (Docker Hub or a mirror) served each one;
   only the download's log had it, which was thrown away (M16.17)
