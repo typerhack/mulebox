@@ -61,14 +61,17 @@ def controls(job: dict[str, Any]) -> dict[str, Any]:
 
 
 def waiting_for(conn: Any, job: dict[str, Any], now: float, order: Any = None) -> str | None:
-    """Why a queued agent job or upgrade cannot start yet (needs.py, upgrades.py); None for
-    anything else. `order`: the line (line.py) when the caller read it already."""
+    """Why a queued agent job or upgrade cannot start yet (needs.py, upgrades.py), or a GitHub
+    run on a paused machine; None for anything else. `order`: the line (line.py) when the caller read it already."""
     from mulebox.coordinator import upgrades  # upgrades -> views
 
     if job["state"] == JobState.QUEUED and job["kind"] == "hold":
         return (f"it takes {job['pinned_worker']} once "
                 f"{'it is' if not job['hold_slots'] else 'its slots are'} free and nothing ahead "
                 "in line could start there")
+    if job["state"] == JobState.QUEUED and job["kind"] == "runner":
+        row = next((w for w in workers.listing(conn) if w["worker"] == job["pinned_worker"]), None)
+        return needs.paused_reason([row]) if row and row.get("draining") else None
     if job["state"] != JobState.QUEUED or job["kind"] not in ("job", upgrades.UPGRADE_KIND):
         return None
     if job["kind"] == upgrades.UPGRADE_KIND:

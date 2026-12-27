@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.5 - 2026-12-27 - patch
+- Fixed: a paused machine still started a waiting GitHub run when one of its slots came free. Now nothing starts there until it is
+  resumed, and the run says which machine is paused, by whom and how to resume it (M16.24)
+
 ## 1.204.4 - 2026-12-27 - patch
 - Fixed: a click on "Pause all machines" showed nothing until the node had answered, and little after. Every actions menu now says what it
   is doing while it waits ("Pausing") and takes no second click; a message says what was done; and the Queue actions button reads "Paused"

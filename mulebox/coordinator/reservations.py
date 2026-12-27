@@ -106,6 +106,7 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
               cluster_slots: int, order: line.Line | None = None) -> dict[str, Any]:
     """Grant a queued reservation if it is first in line and slots are free.
 
+    Nothing is granted on a paused machine, CI's question job included (M16.24).
     Returns the job, `running` when granted, unchanged otherwise. `order`: the line as the
     caller read it in this transaction.
     """
@@ -113,6 +114,8 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     if job["state"] != JobState.QUEUED or holds.draining(conn, now):
         return job
     worker = job["pinned_worker"]
+    if workers.is_draining(conn, worker):
+        return job
     if gate_job.may_pass(conn, job):  # CI's question job: seconds, past the line (M34.4)
         return _beside(conn, job, now, lambda started: quick_place.take(conn, started))
     if upgrades.blocks(conn, worker, job, order) or job["project"] in project_pause.paused(conn, now):
@@ -125,16 +128,15 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
                             holds.held(conn, now) | set(project_pause.paused(conn, now)),
                             dev=bool(known and workers.is_dev(known))
                             or workers.dev_asked(conn, worker))
-    beside_ok = not (queue.held_slots(conn, worker) or queue.boosted_on(conn, worker)
-                     or workers.is_draining(conn, worker))
+    beside_ok = not (queue.held_slots(conn, worker) or queue.boosted_on(conn, worker))
     if beside_ok and (verdict := light_place.for_grant(conn, job, order, here)):
         return _beside(conn, job, now, lambda started: light_place.take(conn, started, verdict))
     slots, used = worker_slots(conn, worker, cluster_slots), queue.active_on(conn, worker)
     if used > slots and light_place.left_on(conn, worker):
         return job  # one over its slots since a light job turned heavy: no place either
     if used >= slots:
-        # Only the quick place, beside the full slots: never on a node with a hold, beside a
-        # boosted job, or on one paused (quick_place.py).
+        # Only the quick place, beside the full slots: never on a node with a hold or beside a
+        # boosted job (quick_place.py).
         if not beside_ok or not quick_place.for_grant(conn, job, order, here):
             return job
         return _beside(conn, job, now, lambda started: quick_place.take(conn, started))

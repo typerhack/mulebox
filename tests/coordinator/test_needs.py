@@ -214,6 +214,32 @@ def test_a_job_on_a_drained_machine_says_why_in_status(store, staging):
     assert "draining" in body.get("waiting_for", "")
 
 
+def test_a_paused_machine_starts_no_github_run_until_resumed_and_the_run_says_why(store, staging):
+    """Paused with a run in line and a slot free: it started, though the page promised none would (M16.24)."""
+    from mulebox.common.gate_files import GATE_JOB
+    from mulebox.coordinator import api, reservations
+
+    from .helpers import request
+
+    def ask(kind, **body):
+        return api.handle(store, staging, request(kind, **body), NOW).body
+
+    seen(store, "build-1")
+    with store.write() as conn:
+        runs = [reservations.create(conn, {
+            "pinned_worker": "build-1", "project": "example-org__app", "job": name, "runner": name,
+            "idempotency_key": name}, NOW) for name in ("ci", GATE_JOB)]
+    ask("machine", worker="build-1", action="drain")
+    for run in runs:
+        with store.write() as conn:
+            assert reservations.try_grant(conn, run, NOW, 10)["state"] == "queued"
+        assert "machine resume" in ask("status", job_id=run["job_id"])["waiting_for"]
+    ask("machine", worker="build-1", action="resume")
+    assert "waiting_for" not in ask("status", job_id=runs[0]["job_id"])
+    with store.write() as conn:
+        assert reservations.try_grant(conn, runs[0], NOW, 10)["state"] == "running"
+
+
 def test_a_fresh_list_needs_a_worker_that_knows_it_even_from_an_older_client():
     from mulebox.common import fresh_paths
     assert fresh_paths.CAPABILITY in needs.required([], {fresh_paths.KEY: ".next/types"})
