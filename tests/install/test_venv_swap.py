@@ -6,13 +6,13 @@ import os
 import subprocess
 import sys
 
-from .helpers import INSTALL_SH
+from .helpers import INSTALL_SH, light_env
 
 
 def steps(home, *names, env_extra=None):
     """Source install.sh and run these functions in one shell, as main would."""
     script = 'source "$1"; ' + "; ".join(names)
-    env = {**os.environ, "HOME": str(home), "MULEBOX_PYTHON": sys.executable, **(env_extra or {})}
+    env = {**light_env(home), **(env_extra or {})}
     done = subprocess.run(["bash", "-c", script, "t", str(INSTALL_SH)], capture_output=True,
                           text=True, env=env, check=False)
     assert done.returncode == 0, done.stderr
@@ -45,7 +45,8 @@ def test_an_upgrade_copies_the_venv_in_use_and_swaps_the_link(tmp_path):
 
 def test_a_venv_from_before_is_moved_once_and_kept_as_the_previous(tmp_path):
     old = tmp_path / ".mulebox" / "venv"
-    subprocess.run([sys.executable, "-m", "venv", str(old)], check=True)
+    python = light_env(tmp_path)["MULEBOX_PYTHON"]
+    subprocess.run([python, "-m", "venv", str(old)], check=True)
     steps(tmp_path, "new_venv", "swap_venv", "prune_venvs")
     names = sorted(p.name for p in (tmp_path / ".mulebox" / "venvs").iterdir())
     assert len(names) == 2 and any(n.endswith("-old") for n in names)
@@ -63,6 +64,7 @@ def test_prune_keeps_the_venv_in_use_and_the_one_before(tmp_path):
 
 
 def test_a_failed_install_leaves_the_venv_in_use(tmp_path):
+    subprocess.run([sys.executable, "-m", "venv", str(tmp_path / ".mulebox" / "venv")], check=True)
     steps(tmp_path, "new_venv", "swap_venv")
     before = link(tmp_path)
     script = 'source "$1"; new_venv; install_wheel /nowhere/mulebox-9.9.9-py3-none-any.whl'

@@ -754,6 +754,12 @@ Astra and Sol. Design: design.md, One full gate per change set.
       its first job command after the upgrade, and read past it, so a project's own rules must say it too. Done when: a real session is told of changed rules after an upgrade, and a day of that account
       measures under 5%.
 
+- [~] M34.12 Tests and CI under five minutes (the owner, 2026-12-27; the job's own work, not its wait in line). The full check
+      took 5 to 6 minutes on the node, mostly waiting for the disk (a forced write took 70 ms beside other jobs) and starting programs.
+      No test was slow for being many: 30 of 6,862 took a quarter of the time. Built 2026-12-27 (1.204.1): 1 min 35 s on the real node, no
+      test dropped but those of removed code; CI skips the front end when a push does not touch it and no longer runs Python 3.13 twice. Done
+      when: a full `mulebox check` and every job of a push's CI end under 5 minutes, none cancelled for its wait.
+
 ## M33: A tidier dashboard (the user's asks, 2026-12-09)
 From real use. Each UI task starts with Fable's opinion and mockups to pick from (CLAUDE.md, UI
 work); M33.4 also asks Astra.

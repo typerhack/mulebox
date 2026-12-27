@@ -9,6 +9,15 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.1 - 2026-12-27 - patch
+- The full check takes about 1.5 minutes on a node, where it took 5 to 6: tests no longer force what they write to disk, copy a ready store
+  instead of building one, and make light venvs. AGENTS.md has the rule: tests and CI always under 5 minutes, waiting apart (M34.12)
+- Faster commands: a request to a node loads the coordinator's part alone (about 40% less to start), and the system folders that no root
+  may be are looked up once
+- CI: no job that passed is cancelled for its wait in line any more, as the limit is on the steps. The front end runs only when a push
+  touches it, and the newest Python only on the Mac, where it also ran on the node
+- Removed two helpers nothing used
+
 ## 1.204.0 - 2026-12-26 - minor
 - Settings has a Fresh data category: what projects keep fresh on each node, by project, with each copy's age against the oldest
   the project allows, its last failure and when the node fetches next; Fetch now, and a switch that stops an entry on every node. The

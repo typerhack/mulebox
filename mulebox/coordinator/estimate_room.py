@@ -11,16 +11,10 @@ row behind it starts on that node before it: the node's `floor`.
 from __future__ import annotations
 
 import math
-from typing import Any, Protocol
+from typing import Any
 
 from mulebox.common import job_size
 from mulebox.common.job_size import Budget, Size
-
-
-class SlotLike(Protocol):
-    free_at: float | None
-    blocker: str | None
-    size: Size | None
 
 
 def earliest(slots: list[Any], budget: Budget | None, size: Size | None, now: float,

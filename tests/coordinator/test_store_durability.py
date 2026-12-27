@@ -1,5 +1,5 @@
 """The store commits so that a power cut keeps what the coordinator answered (design.md, Sudden
-power loss). The suite runs with NORMAL (tests/conftest.py); here the real setting is used."""
+power loss). The suite runs without (tests/unsynced.py); here the real setting is used."""
 
 from pathlib import Path
 

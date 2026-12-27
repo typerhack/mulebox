@@ -9,6 +9,9 @@ connection fail as a dropped ssh does. It is removed after `$LOCAL_SSH_DOWN_COUN
 import os
 import shlex
 import sys
+from pathlib import Path
+
+UNSYNCED = str(Path(__file__).resolve().parent.parent / "unsynced.py")
 
 
 def down() -> bool:
@@ -33,7 +36,7 @@ def main() -> None:
     command = shlex.split(args[args.index("--") + 1])[1:]
     if command[0].startswith("rpc"):
         command += ["--node-config", os.environ["LOCAL_NODE"]]
-    os.execv(sys.executable, [sys.executable, "-m", "mulebox.cli", *command])
+    os.execv(sys.executable, [sys.executable, UNSYNCED, *command])
 
 
 if __name__ == "__main__":

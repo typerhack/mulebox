@@ -116,6 +116,7 @@ def shape(conn):
 def store_at(path, version):
     """A database as a mulebox of that schema left it, with its job and worker."""
     conn = sqlite3.connect(path)
+    conn.execute("PRAGMA synchronous = OFF")
     conn.executescript(V1_SCHEMA)
     for step in range(1, version):
         for statement in migrate._STEPS[step]:
@@ -129,10 +130,15 @@ def test_one_sequence_with_no_gap():
     assert sorted(migrate._STEPS) == list(range(1, st.SCHEMA_VERSION))
 
 
+@pytest.fixture(scope="module")
+def fresh(tmp_path_factory):
+    """The shape of a new store."""
+    with Store(tmp_path_factory.mktemp("fresh") / "new.db").open() as store, store.read() as conn:
+        return shape(conn)
+
+
 @pytest.mark.parametrize("version", range(1, st.SCHEMA_VERSION + 1))
-def test_every_old_schema_reaches_what_a_new_store_has(version, staging, tmp_path):
-    with Store(tmp_path / "new.db").open() as store, store.read() as conn:
-        fresh = shape(conn)
+def test_every_old_schema_reaches_what_a_new_store_has(version, staging, fresh):
     store_at(staging.db_path, version)
     with Store(staging.db_path).open() as store:
         assert store.schema_version() == st.SCHEMA_VERSION

@@ -3,11 +3,19 @@
 no worker made in a test lists or removes the machine's own simulators. Tests of xcode.py pass
 their own folders."""
 
+import itertools
+import sys
+from pathlib import Path
+
 import pytest
 
 from mulebox.common import rust_release, ssh_mux
-from mulebox.coordinator import fresh_day, remote_entry, store
+from mulebox.coordinator import fresh_day, remote_entry
 from mulebox.worker import internet, tool_path, xcode
+
+sys.path.insert(0, str(Path(__file__).parent))
+import ready_store  # noqa: E402
+import unsynced  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -22,10 +30,18 @@ def no_login_shell(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def stores_without_disk_syncs(monkeypatch):
-    """A synced commit costs about 6 ms on a node's disk, which tripled the suite's time; what the
-    tests check does not rest on it (test_store_durability.py checks the real setting)."""
-    monkeypatch.setattr(store, "SYNCHRONOUS", "NORMAL")
+def nothing_forced_to_disk(monkeypatch):
+    """Neither mulebox nor git waits for the disk in a test (tests/unsynced.py says why);
+    test_store_durability.py checks the real setting."""
+    unsynced.turn_off(monkeypatch.setattr)
+    monkeypatch.setenv("GIT_TEST_FSYNC", "0")
+
+
+@pytest.fixture(autouse=True)
+def new_stores_copied(request, monkeypatch, tmp_path_factory):
+    """tests/ready_store.py."""
+    if request.module.__name__.rpartition(".")[2] not in ready_store.REAL:
+        ready_store.use(monkeypatch, tmp_path_factory.getbasetemp())
 
 
 @pytest.fixture(autouse=True)
@@ -70,11 +86,13 @@ def no_remote_entry_of_this_machine(monkeypatch, tmp_path_factory):
     """On a node with remote access the real entry's folder exists: a test that starts the
     coordinator's service must never listen there (it once cut the live entry)."""
     monkeypatch.delenv("MULEBOX_REMOTE_ENTRY", raising=False)
-    monkeypatch.setattr(remote_entry, "SYSTEM_DIR", tmp_path_factory.mktemp("no") / "remote")
-    home = tmp_path_factory.mktemp("home")
-    monkeypatch.setattr(remote_entry, "_home", lambda: home)
+    nowhere = tmp_path_factory.getbasetemp() / f"no-remote-entry-{next(_COUNT)}"
+    nowhere.mkdir()  # not mktemp, which reads through every folder there to number one
+    monkeypatch.setattr(remote_entry, "SYSTEM_DIR", nowhere / "remote")
+    monkeypatch.setattr(remote_entry, "_home", lambda: nowhere)
 
 
+_COUNT = itertools.count()
 _AGENT_MARKERS = ("MULEBOX_AGENT", "AI_AGENT", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID",
                   "CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_SANDBOX")
 

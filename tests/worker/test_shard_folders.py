@@ -33,7 +33,6 @@ def test_folder_names_and_their_branch():
     assert branch_folder.folder("feature/a") == own
     assert branch_folder.folder("feature/a", "api") == f"{own}@api"
     assert branch_folder.base(f"{own}@api") == own and branch_folder.base(own) == own
-    assert branch_folder.shard_of(f"{own}@api") == "api" and branch_folder.shard_of(own) is None
     for bad in ("", "Api", "a/b", "..", "x" * 21, "a@b"):
         with pytest.raises(ValueError):
             branch_folder.folder("main", bad)

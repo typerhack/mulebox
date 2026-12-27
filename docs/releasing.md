@@ -80,6 +80,11 @@ committed; a test holds that. To update one, change both with `npm install --sav
   own runs there and the rest to GitHub's machines, so a contributor's CI still runs. The
   release always runs on GitHub's machines. Never register a plain runner here; list them with
   `gh api repos/typerhack/mulebox/actions/runners --jq '.runners[].name'`.
+- **What runs.** The node is asked first; on its yes the Python 3.12 suite is skipped. The Mac runs the
+  suite on the newest Python. The front end and the Rust run only when a push touches them, compared with
+  the last commit that passed. No job works longer than 5 minutes (AGENTS.md, Tests): on the node the
+  limit is on its long steps, as GitHub's limit on a job counts the wait for a slot too. Upgrade the node
+  after a push's CI has ended, not beside it: the runs wait for the upgrade.
 - **Back to GitHub's machines** with no code change: set the repository variable `CI_RUNS_ON` to
   `["ubuntu-24.04"]` (`gh variable set CI_RUNS_ON -R typerhack/mulebox --body '["ubuntu-24.04"]'`),
   and remove the runner with `mulebox runner unregister --repo typerhack/mulebox --name mulebox-ci`.

@@ -81,6 +81,14 @@ no known advisory, a license that keeps mulebox MIT, crates.io only.
   (`ignore_changes:` in [.mulebox.yml](.mulebox.yml)). Do not run the suite for it.
 - While coding, `mulebox check related` runs only the tests a change reaches (tools/related_tests.py
   picks them); the full `mulebox check` stays the gate before a code commit.
+- **Always under 5 minutes** (the owner's rule, 2026-12-27): the full `mulebox check` and every CI job do
+  their work in under 5 minutes, waiting in line not counted; `ci.yml` holds its long steps to it. Read
+  the time of each full run. Over 4 minutes, find the cause before you add more: `pytest -n auto
+  --durations=30` on the node names the slowest.
+- Keep it so: extend or parametrize the test that is there, never add a near copy; call the function
+  rather than start the `mulebox` command; no real waiting; the test of removed code goes with it. Forced
+  disk writes are off in the suite and new stores are copied (tests/unsynced.py, tests/ready_store.py).
+  That a test has never failed is no reason to remove it: those of deletes, access and secrets must not.
 - `docs/design-system/tokens.css` and `mulebox/client/skill/` (SKILL.md and its guide topics) are
   code: the dashboard imports the one, the package ships the other.
 

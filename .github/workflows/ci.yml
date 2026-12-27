@@ -13,6 +13,10 @@ name: ci
 # - A change to docs alone runs nothing (paths-ignore below, the user's call, 2026-11-11).
 # - The node is asked first whether exactly these files passed `mulebox check` (mulebox-gate);
 #   on a yes the Python 3.12 run is skipped (the owner's choice, 2026-12-16).
+# - No job works longer than 5 minutes, waiting in line apart (the owner's rule, 2026-12-27;
+#   AGENTS.md, Tests). GitHub's limit on a job also counts its wait for a slot on the node, and
+#   cancelled jobs that had passed; so on the node the steps carry the limit, not the job.
+# - The front end and the Rust run only when a push touches them (changed, below).
 
 on:
   push:
@@ -49,7 +53,7 @@ jobs:
   mulebox-gate:
     # CI asks the node whether exactly these files passed `mulebox check` (docs/agents.md, CI
     # asks the node; M34.4). On a yes the Python 3.12 run below, the one that equals that check
-    # (the node's own Python), is skipped; 3.13, the Mac and the web front end always run. The
+    # (the node's own Python), is skipped; the Mac always runs, on the newest Python. The
     # job id matters: its run takes the node's quick place, so it answers in seconds with every
     # slot busy. On GitHub's machines (a fork, another account) there is no mulebox: the answer
     # is no and everything runs. `mulebox passed` always exits 0; any doubt is a no.
@@ -63,7 +67,7 @@ jobs:
       || github.event.pull_request.head.repo.full_name == github.repository)
       && fromJSON(vars.CI_GATE_RUNS_ON || '["self-hosted","Linux","X64","mulebox-gate"]')
       || 'ubuntu-24.04' }}
-    timeout-minutes: 5
+    timeout-minutes: 60  # its wait for the node too; the question has its own limit
     outputs:
       passed: ${{ steps.ask.outputs.passed }}
     steps:
@@ -72,6 +76,7 @@ jobs:
           persist-credentials: false
       - id: ask
         name: Did these files pass on the node?
+        timeout-minutes: 1
         run: |
           if command -v mulebox >/dev/null; then
             mulebox passed check
@@ -92,12 +97,12 @@ jobs:
       || github.event.pull_request.head.repo.full_name == github.repository)
       && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
       || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 60  # its wait for a slot too
     strategy:
       matrix:
         # The minimum, requires-python in pyproject.toml.
         python: ["3.12"]
-    steps: &python-suite
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
@@ -113,22 +118,8 @@ jobs:
       - name: File sizes
         run: python tools/check_line_counts.py
       - name: Tests
+        timeout-minutes: 4
         run: python -m pytest -n auto
-
-  test-newest:
-    # The newest Python, always: the node's check does not cover it.
-    name: test (Python ${{ matrix.python }})
-    runs-on: >-
-      ${{ github.triggering_actor == github.repository_owner
-      && (github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository)
-      && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
-      || 'ubuntu-24.04' }}
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        python: ["3.13"]
-    steps: *python-suite
 
   ci-done:
     # One check that says the suite passed: by the node's full check (the gate's yes) or by the
@@ -147,10 +138,10 @@ jobs:
 
   macos:
     # A Mac can be a node (docs/install.md, A Mac as a node): the suite runs there too, on the
-    # newest Python only. A version, not macos-latest, so the machine changes only when we say.
+    # newest Python, which no other job repeats. A version, not macos-latest, so the machine changes only when we say.
     name: test (macOS, Python 3.13)
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -165,18 +156,20 @@ jobs:
       - name: Tests
         run: python -m pytest -n auto
 
-  rust-changed:
-    # Whether this push or pull request touches mulebox's Rust: its crates, the drawings one of them
+  changed:
+    # Whether this push or pull request touches the dashboard's front end (web/ and the design
+    # tokens it imports) or mulebox's Rust: its crates, the drawings one of them
     # holds (assets/tray/), the workspace's
-    # Cargo files, the pinned toolchain, the dependency rules or this workflow. If not, the four
-    # `rust` machines (two of them GitHub's scarce Macs) are left out; GitHub counts a skipped job
-    # as passed. VERSION is read by the crates but changes on every commit, never their code. Any
-    # doubt (a new branch, a base it cannot fetch, a run started by hand) runs them.
-    name: rust changed?
+    # Cargo files, the pinned toolchain, the dependency rules or this workflow. If not, their
+    # jobs are left out (two of the Rust ones need GitHub's scarce Macs); GitHub counts a skipped job
+    # as passed. VERSION is read by both but changes on every commit, never their code. Any
+    # doubt (no base, one it cannot fetch, a run started by hand) runs them.
+    name: what changed?
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      changed: ${{ steps.diff.outputs.changed }}
+      rust: ${{ steps.diff.outputs.rust }}
+      web: ${{ steps.diff.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -186,28 +179,33 @@ jobs:
         id: diff
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          changed=true
-          if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
-             && files=$(git diff --name-only "$BASE" HEAD); then
-            if ! grep -Eq '^(crates/|assets/tray/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|deny\.toml$|\.cargo/|\.github/workflows/ci\.yml$)' <<< "$files"; then
-              changed=false
-            fi
+          # A push is compared with the last commit that passed: a run a newer push cancelled checked nothing.
+          if [ "$EVENT" = push ]; then
+            BASE=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""') || BASE=""
           fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
-          echo "Rust changed: $changed"
+          rust=true web=true
+          if [ "$EVENT" != workflow_dispatch ] && [ -n "$BASE" ] && files=$(git diff --name-only "$BASE" HEAD); then
+            touches() { grep -Eq "$1" <<< "$files"; }
+            touches '^(crates/|assets/tray/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|deny\.toml$|\.cargo/|\.github/workflows/ci\.yml$)' || rust=false
+            touches '^(web/|docs/design-system/tokens\.css$|\.github/workflows/ci\.yml$)' || web=false
+          fi
+          printf 'rust=%s\nweb=%s\n' "$rust" "$web" | tee -a "$GITHUB_OUTPUT"
 
   rust:
     # mulebox's Rust parts (crates/, docs/phases.md M28) on GitHub's machines, Linux on both chips
     # and one Mac (Apple chip): the node's runner is a single Linux x86 machine. No Intel Mac: the
     # code is the same there, and its binary is cross-built and read by rust-mac. Only when the
-    # Rust changed (rust-changed, above); the release still builds every target every time.
+    # Rust changed (changed, above); the release still builds every target every time.
     name: rust (${{ matrix.os }})
-    needs: rust-changed
-    if: needs.rust-changed.outputs.changed == 'true'
+    needs: changed
+    if: needs.changed.outputs.rust == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -230,10 +228,10 @@ jobs:
     # The macOS binaries cross-built on Linux as the release builds them (binaries.yml), and their
     # headers read (tools/macho_check.py), so a change that breaks that build shows before a tag.
     name: rust (macOS binaries, from Linux)
-    needs: rust-changed
-    if: needs.rust-changed.outputs.changed == 'true'
+    needs: changed
+    if: needs.changed.outputs.rust == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
@@ -268,7 +266,7 @@ jobs:
     # crates.io as the only source (deny.toml). Once, as the lock file is the same everywhere.
     name: rust dependencies
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -279,6 +277,8 @@ jobs:
 
   web:
     name: web (dashboard front end)
+    needs: changed
+    if: needs.changed.outputs.web == 'true'
     # The owner's own runs on the node's isolated runner, every other run on GitHub's machines.
     runs-on: >-
       ${{ github.triggering_actor == github.repository_owner
@@ -286,7 +286,7 @@ jobs:
       || github.event.pull_request.head.repo.full_name == github.repository)
       && fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","mulebox-ci"]')
       || 'ubuntu-24.04' }}
-    timeout-minutes: 15
+    timeout-minutes: 60  # its wait for a slot too
     defaults:
       run:
         working-directory: web
@@ -308,6 +308,7 @@ jobs:
       - name: Types
         run: npm run typecheck
       - name: Tests
+        timeout-minutes: 3
         run: npm test
       - name: Build
         run: npm run build

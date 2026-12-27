@@ -41,8 +41,3 @@ def folder(branch: str | None, shard: str | None = None) -> str:
 def base(name: str) -> str:
     """The branch's folder name for a folder name, a shard's or the branch's own."""
     return name.split(SHARD_MARK, 1)[0]
-
-
-def shard_of(name: str) -> str | None:
-    """The shard a folder name is for, or None for a branch's own folder."""
-    return name.split(SHARD_MARK, 1)[1] if SHARD_MARK in name else None

@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 import pytest
+import unsynced
 
 from mulebox import cli
 from mulebox.common.protocol import encode
@@ -23,7 +24,7 @@ def node_toml(tmp_path, root_map):
 
 def mulebox(args, node_toml, stdin=b""):
     return subprocess.run(
-        [sys.executable, "-m", "mulebox.cli", *args, "--node-config", str(node_toml)],
+        [sys.executable, unsynced.__file__, *args, "--node-config", str(node_toml)],
         input=stdin, capture_output=True, timeout=60,
     )
 

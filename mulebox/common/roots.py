@@ -8,6 +8,7 @@ path components on resolved paths, never by string prefix.
 import os
 import stat
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
@@ -40,17 +41,21 @@ class RemovalDenied(UnsafePath):
     """The operating system denied a deletion or creation (permission). Never escalated here."""
 
 
+@lru_cache(maxsize=1)
+def _system_paths() -> frozenset[Path]:
+    """The system's folders, as named and as they really are. Read once: they do not move while a
+    program runs, and every store and job asks."""
+    return frozenset({Path("/")} | {Path(form) for item in _SYSTEM_DIRS
+                                    for form in (item, os.path.realpath(item))})
+
+
 def _protected_paths() -> set[Path]:
-    protected = {Path("/")}
-    candidates = list(_SYSTEM_DIRS)
+    protected = set(_system_paths())
     try:
-        candidates.append(str(Path.home()))
+        home = str(Path.home())
     except (RuntimeError, KeyError):
-        pass
-    for item in candidates:
-        protected.add(Path(item))
-        protected.add(Path(os.path.realpath(item)))
-    return protected
+        return protected
+    return protected | {Path(home), Path(os.path.realpath(home))}
 
 
 def _check_root(path: Path) -> tuple[Path, tuple[int, int]]:

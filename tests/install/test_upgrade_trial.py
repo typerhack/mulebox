@@ -1,11 +1,10 @@
 """An upgrade on trial (install.sh: trial_services, undo_on_failure; venv.sh: roll_back). Real
-venvs in a temporary home, with a stand-in `mulebox` in each that records what it was asked."""
+venvs (their pip a stand-in) in a temporary home, with a stand-in `mulebox` in each that records what it was asked."""
 
 import os
 import subprocess
-import sys
 
-from .helpers import INSTALL_SH
+from .helpers import INSTALL_SH, light_env
 
 FAKE = """#!/bin/sh
 echo "{name} $*" >> "$HOME/calls"
@@ -26,8 +25,7 @@ def upgrade(home, trial_exit, previous=True, then="trial_services 0"):
         '> "$NEW_VENV/bin/mulebox"; chmod +x "$NEW_VENV/bin/mulebox"; }; '
         f"{first}sleep 1; new_venv; swap_venv; fake new {trial_exit}; "
         f"trap undo_on_failure EXIT; {then}; SWAPPED=''")
-    env = {**os.environ, "HOME": str(home), "MULEBOX_PYTHON": sys.executable, "FAKE": FAKE,
-           "MULEBOX_TRIAL_S": "1"}
+    env = {**light_env(home), "FAKE": FAKE, "MULEBOX_TRIAL_S": "1"}
     done = subprocess.run(["bash", "-c", script, "t", str(INSTALL_SH)], capture_output=True,
                           text=True, env=env, check=False)
     calls = (home / "calls").read_text().splitlines() if (home / "calls").exists() else []
