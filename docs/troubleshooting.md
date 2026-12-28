@@ -1036,6 +1036,14 @@ Until then click again: it works when the node answers in time. With the fix, "N
 did not answer a second try either.
 **Who** You.
 
+## A click on "History" in the Mac menu opens nothing
+
+- **What you see**: History, or the row of waiting jobs, has an arrow, and a click on it does nothing.
+- **Why**: before 1.208.0 their lists were submenus of macOS's own, which did not open by a click. Why is not known.
+- **How to confirm**: `mulebox version` on that Mac says less than 1.208.0.
+- **The fix**: upgrade mulebox there, then `mulebox tray install`. A click then opens the list right under its row.
+- **Who does it**: anyone with a terminal on that Mac, an agent too.
+
 ## The Mac menu shows an empty strip where its three buttons were
 
 **Why** From 1.196.0 to 1.197.0, when the rows above the buttons became fewer while the menu was closed (a failure

@@ -77,14 +77,23 @@ function held(drawn, next, running) {
   });
 }
 
-/* The rows as the menu draws them: those with a role are one item of small buttons, and under it the
-   rows of the button that is pressed (`open`), those of the others hidden. `plain`: for a keyboard or
+// Which list a row opens: a button's by its role, the others' by their picture.
+const listOf = (row) => row.role || row.icon;
+
+/* The rows as the menu draws them. One with a list (what waits, History) is a `fold`, its rows right
+   under it, hidden until it is the one opened (`open`, listOf). Those with a role are one item of small
+   buttons, and under it the rows of the button that is pressed, those of the others hidden. `plain`: for a keyboard or
    a screen reader, which reach nothing inside such an item, they stay rows with a submenu. */
 function laid(rows, open, plain) {
+  if (plain) return rows;
   const tools = rows.filter((r) => r.role);
-  if (plain || !tools.length) return rows;
-  const lists = tools.flatMap((t) => t.rows.map((r) => ({ ...r, hidden: t.role !== open })));
-  return rows.flatMap((r) => (r === tools[0] ? [{ ...fact(""), kind: "buttons", tools, open }, ...lists] : r.role ? [] : [r]));
+  const under = (row) => row.rows.map((r) => ({ ...r, hidden: listOf(row) !== open }));
+  const folds = (r) => !r.role && r.rows.length && ["clock", "history"].includes(r.icon);
+  return rows.flatMap((r) => {
+    if (r === tools[0]) return [{ ...fact(""), kind: "buttons", tools, open }, ...tools.flatMap(under)];
+    if (folds(r)) return [{ ...r, kind: "fold", open: listOf(r) === open }, ...under(r)];
+    return r.role ? [] : [r];
+  });
 }
 
 // The same rows with nothing left to click but what the bar itself does.

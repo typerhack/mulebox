@@ -69,15 +69,15 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 | --- | --- |
 | faint | idle |
 | solid | running |
-| with a dot | needs you |
+| with a dot | needs you: an agent's request or a pause |
 | faint, struck through | no connection to the node; the menu says since when and why |
 | with an arrow up, filling from below | a node is being upgraded; the fill is how far, from how long it usually takes |
 
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
 ([below](#the-number-beside-the-icon)); the tooltip says it either way.
 
-A click opens a short menu: what needs you on top, then the running jobs and how far each is, those that
-wait, and what you can do.
+A click opens a short menu: the running jobs and how far each is, those that wait, the last results under
+History, and what you can do. An agent's request or a pause is on top, when there is one.
 
 - Every running job says a time: "about 5m left" is an estimate from how long it usually takes, "40s so far" means
   that is not known. "44%, about 2m left" has the share of its tests the job itself reported in front. The picture at
@@ -85,8 +85,8 @@ wait, and what you can do.
   A clock is for what waits, a green check for a pass, a red cross for a failure.
 - A job is named without its project, unless two would read the same. Click it for its page.
 - "3 waiting" opens the list of the waiting jobs in their order, each with when it should start (nothing there: not
-  known). One that downloads while it waits says "downloading, 45%", then "ready". On a Mac point at the row; on GNOME click it. A click on a job opens its page.
-- When nothing runs or waits the menu says "Idle". Open "History" at any time while connected to see
+  known). One that downloads while it waits says "downloading, 45%", then "ready". Click the row to open the list and again to close it. A click on a job opens its page.
+- When nothing runs or waits the menu says "Idle". Click "History" at any time while connected to see
   up to five recent passes and failures from this machine, newest first. Each says how long ago it
   ended. Click a result to open its page.
 - Under History are three small buttons: open the dashboard, cancel a job, more. In a plain menu they are rows.
@@ -97,7 +97,7 @@ wait, and what you can do.
 - While the menu is open its rows stay where they are, so a click never hits another job. New jobs show when
   you open it again.
 - "More" pauses or resumes a node, and has "Turn the icon off", the same as `mulebox tray off`.
-- Opening the menu marks the failures it lists as seen. They stay in it for 5 more minutes.
+- A failed job is only under History. It neither fills the menu nor changes the icon.
 
 Away from home (through the relay) the menu shows your own projects, opens the dashboard ([served by this machine to
 itself](away.md)), and cancels the jobs you sent. Pausing, and answering an agent's ask, are at home only.

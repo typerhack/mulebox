@@ -1045,6 +1045,9 @@ through the relay).
       when: the owner sees both on the Mac, idle and with jobs running.
       Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
       facts, not yet on GNOME. Open: the owner's look.
+      The owner, 2026-12-28: History did not open on the Mac by a click, and failed jobs filled the top. Built the same day (1.208.0),
+      with tests: no failure in the menu or the icon's state, and both lists open inside the menu. Why macOS's own submenu stayed shut
+      is not known: by the keyboard it opened in a drill, and a pointer cannot be tried without taking the owner's. Open: the owner's look.
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
 - [~] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
       for "unreachable" (M31.1), yet the owner does not see from it that the connection is gone. First find when it shows and when it does not (a node

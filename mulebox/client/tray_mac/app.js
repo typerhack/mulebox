@@ -82,7 +82,7 @@ function run(argv) {
   }
 
   /* Drawing. */
-  let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: the button whose rows are shown
+  let item = null, menu = null, shown = "", strip = null, list = null, plain = false;   // `list`: whose rows are shown (listOf)
   let rows = [], opened = null, isOpen = false;   // the rows drawn; the ones an open menu holds on to
   let painted = null, opening = false, listed = null;   // `listed`: the picture macOS lists the icon with
   function show() {
@@ -118,6 +118,7 @@ function run(argv) {
     plain = byKeyboard();
     if (lookedAt(app.effectiveAppearance)) shown = "";   // the pictures in the other colours
     strip.rest();
+    strip.folds.rest();
     show();
   }
 
@@ -139,9 +140,9 @@ function run(argv) {
     } finally { button.highlight(false); }
   }
 
-  function pressed(row) {   // one of the small buttons
+  function pressed(row) {   // one of the small buttons, or a row with a list
     if (row.rows.length) {
-      list = list === row.role ? null : row.role;
+      list = list === listOf(row) ? null : listOf(row);
       return show();
     }
     menu.cancelTracking;
@@ -231,6 +232,7 @@ function run(argv) {
   item.button.setFont($.NSFont.monospacedDigitSystemFontOfSizeWeight($.NSFont.menuBarFontOfSize(0).pointSize, $.NSFontWeightRegular));
   menu = newMenu();
   strip = buttonStrip(pressed);
+  strip.folds = foldRows(pressed);
   menu.setDelegate(target);
   item.button.setTarget(target);   // not `item.setMenu`: macOS would place the menu itself (menuSpot)
   item.button.setAction("press:");

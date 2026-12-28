@@ -24,7 +24,7 @@ one of five things by its shape:
 | the logo, faint | idle: nothing is running or waiting |
 | the logo | running: anything is running or waiting |
 | the logo with an arrow up, filling from below | a node is being upgraded |
-| the logo with a dot | needs you: a failure you have not seen, an agent's request, or a pause |
+| the logo with a dot | needs you: an agent's request, or a pause |
 | the faint logo, struck through | no connection to the node; the menu says since when and why |
 
 `mulebox tray count on` puts the number of running jobs beside the icon when more than one runs. KDE
@@ -67,7 +67,7 @@ client.toml.
 - On another node it asks that machine with the node's own key. It shows the queue; cancelling and pausing stay with a
   dev machine, as a node's key may not.
 - A node in another place, reached through the relay, cannot have it: it may read only its own jobs.
-- "Needs you" and notifications count failures of jobs sent from the machine the icon is on. A node
+- Notifications count failures of jobs sent from the machine the icon is on. A node
   sends none, so there you see agents' questions and pauses, and other machines' jobs only as running.
 
 `mulebox setup` from your dev machine brings the node's icon along with an upgrade.

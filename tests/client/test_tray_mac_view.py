@@ -285,6 +285,38 @@ def test_the_waiting_list_follows_in_an_open_menu_and_keeps_its_rows():
     assert row["text"] == "1 waiting" and [(r["text"], r["enabled"]) for r in row["rows"]] == [("a gone", False), ("b, 8m", True)]
 
 
+RESULT = {**COLUMNS, "icon": "circle-x", "text": "lint on main failed, 2m ago", "name": "lint", "said": "failed, 2m ago",
+          "run": ["dashboard", "open", "--job", "j-1"]}
+WAITS = {"kind": "row", "icon": "clock", "text": "1 waiting", "enabled": True, "rows": [{**COLUMNS, "icon": "clock"}]}
+PAST = {"kind": "row", "icon": "ellipsis", "role": "history", "text": "History", "enabled": True, "rows": [RESULT]}
+
+
+@pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
+def test_a_click_opens_history_under_its_row_and_the_next_closes_it_however_often_the_feed_speaks():
+    found = javascript(NATIVE, f"""(() => {{ ObjC.import('Cocoa');
+      const menu = newMenu(), strip = buttonStrip(() => {{}}), out = [];
+      let list = null, ago = 0;
+      const draw = () => fillMenu(menu, laid({json.dumps([COLUMNS, WAITS, PAST, *PANEL[1:]])}.map(tidy).map((r) => (r.icon === "history"
+        ? {{ ...r, rows: r.rows.map((one) => ({{ ...one, said: `failed, ${{ago}}m ago` }})) }} : r)), list, false), $(), ROW_PT, strip);
+      strip.folds = foldRows((row) => {{ list = list === listOf(row) ? null : listOf(row); draw(); }});
+      const see = () => {{ const r = [];
+        for (let i = 0; i < menu.numberOfItems; i++) {{ const x = menu.itemAtIndex(i), row = x.representedObject.js && JSON.parse(x.representedObject.js);
+          if (row && row.icon && !row.role && !row.tray) r.push([row.icon, !x.view.isNil(), Boolean(x.isHidden), Boolean(x.hasSubmenu)]); }}
+        return r.slice(0, 5); }};
+      draw(); out.push(see());
+      for (const key of ["history", "history", "clock", "history"]) {{
+        strip.folds.rows[key].button.performClick($());
+        for (let i = 0; i < 3; i++) {{ ago += 1; draw(); }}
+        out.push(see());
+      }}
+      return out; }})()""")
+    shows = [[icon for icon, view, hidden, _ in one if not view and not hidden] for one in found]
+    assert shows == [["ring-3"], ["ring-3", "circle-x"], ["ring-3"], ["ring-3", "clock"], ["ring-3", "circle-x"]]
+    for one in found:
+        assert [icon for icon, view, *_ in one if view] == ["clock", "history"]  # each keeps its own row's view
+        assert not any(submenu for *_, submenu in one)
+
+
 @pytest.mark.skipif(not OSASCRIPT, reason="AppKit is on a Mac only")
 def test_the_buttons_stay_when_rows_above_them_come_and_go():
     fails = [{**COLUMNS, "text": f"f{i}", "run": ["open", f"f{i}"]} for i in range(3)]

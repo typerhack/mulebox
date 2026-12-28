@@ -60,7 +60,7 @@ def test_a_failure_is_one_notice_that_opens_its_page_and_is_told_once(bar, monke
     assert cli.main(one["told_run"]) == 0 and capsys.readouterr().out == ""
     assert told(bar, finished=[failed(1)]) == []
     assert bar.said()[1] != before  # so the feed prints again
-    assert bar.said()[0]["state"] == "needs_you"  # told is not seen
+    assert "j-1" not in bar.keep.seen(bar.facts)  # told is not seen
 
 
 def test_an_ask_is_told_and_a_pause_or_a_seen_failure_is_not(bar):

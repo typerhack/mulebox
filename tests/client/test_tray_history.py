@@ -44,6 +44,8 @@ def test_history_has_no_retry_picture_and_is_separate_from_the_buttons():
     found = rows(BUSY)
     drawn = javascript(["view.js"], f"laid({json.dumps(found)}.map(tidy), null, false)")
     i = next(i for i, r in enumerate(drawn) if r["text"] == "History")
-    assert found[i]["icon"] == "ellipsis"
+    assert next(r for r in found if r["text"] == "History")["icon"] == "ellipsis"
     assert drawn[i]["icon"] == "history"
-    assert [r["kind"] for r in drawn[i-1:i+3]] == ["separator", "row", "separator", "buttons"]
+    after = [r["kind"] for r in drawn[i:]]
+    assert drawn[i-1]["kind"] == "separator" and after[:after.index("buttons")] == ["fold", *["row"] * 3, "separator"]
+    assert all(r["hidden"] for r in drawn[i+1:i+4])

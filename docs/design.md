@@ -6203,7 +6203,7 @@ away); each desktop gets the thinnest piece that shows them. No new port, no sec
 CLI. Mockups: design-system/m31/bar.html.
 Picked 2026-12-24 (the owner): Fable's, icon B (the head itself is the state), menu A (one flat
 native menu) and Waybar A (marks and counts), with the smaller points as drawn: "pause" pauses a
-node, unreachable wins over a waiting failure, opening the menu marks its failures seen, and the
+node, unreachable wins over a waiting failure, opening the menu marks its failures seen (until 1.208.0), and the
 filled head means anyone's jobs. The icon and the menu were drawn again on 2026-12-25 after the owner
 used them (option B of design-system/m31/tray-2.html): below.
 
@@ -6284,7 +6284,9 @@ first: Wayland lets no program place one, and Ubuntu's tray says no single left 
 separators, submenus; no second column, bars or buttons. It is short, as it is opened for one look: today's
 state, not a list of everything known. In order:
 
-1. What needs the owner: a failure ("check on main failed 3m ago, exit 1"), an ask, a pause.
+1. An agent's ask and a pause, when there is one. Never a failure (the owner, 2026-12-28: they filled the top, "and 12
+   more", when the menu is opened to see what runs): those are under History, and a failure nobody saw does not
+   take the icon either, which goes on saying running or idle (status.for_icon). Waybar and notifications still tell of them.
 2. The running jobs, this machine's first, at most 4 and then "and N more". Each says how far it is: "check on
    main, about 5m left" from its usual time; "test on fix-login, 44%, about 2m left" when the job also reports how many
    of its tests are done (never 100% when the total is its last pass's); "lint on main, 40s so far" with no usual time. So
@@ -6296,9 +6298,11 @@ state, not a list of everything known. In order:
    the Lucide history clock on Mac and Linux. The feed sends `ellipsis` so older Linux readers
    can still open the list (they disable rows with unfamiliar pictures).
    "History" opens the newest five passes and failures among the results in `mine`, even during a run.
-   Each says how long ago it ended. This is a normal submenu with `role: "history"` so an older GNOME
-   panel gives it a button separate from its one waiting list. Older Mac icons distinguish it from
-   waiting by its picture. Only failures shown above the jobs count as seen on opening.
+   Each says how long ago it ended. Its `role: "history"` gives it a button of its own in an older GNOME
+   panel, separate from its one waiting list. Older Mac icons distinguish it from
+   waiting by its picture. On macOS its list and the waiting jobs' open inside the menu, right under their row,
+   by a click, and close by the next (tray_mac/folds.js), as on GNOME: as submenus of macOS's own the owner's
+   click opened nothing (2026-12-28). For VoiceOver and the keyboard they are still submenus, which do open there.
 3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, turn the icon off).
 
 A job is named without its project; the project is added only where two rows would read the same. A job's
@@ -6463,12 +6467,8 @@ it does not know as a plain greyed row, and an `icon` it does not know as none. 
 printed again each minute under `--follow`, and every 10 s in the first minute of a job with no usual time.
 
 **What opening the menu marks seen.** Beside `menu` the object has `seen_run`: the arguments to run when
-this menu opens (`["status", "--bar", "--seen", "<job ids, commas between>"]`), or null when nothing
-drawn in it is a new failure. A tray runs those of the object it has drawn, so a failure that came
-while the menu opened is never marked unread. Only the ids named are marked, and with facts under 90 s
-old the node is not asked. A failure marked this way stays on top of the menu for 5 minutes, so it does not
-vanish under the pointer; the icon's dot goes at once. With nothing to mark and a node that does not stream,
-`seen_run` is `["status", "--bar"]`, which asks it. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
+this menu opens (`["status", "--bar"]`, which asks a node that does not stream, or null. Until 1.208.0 it also named the failures
+drawn in the menu, as seen; a tray still runs that from an older feed, and a notification's click still does. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
 failure last heard. A `--follow` running beside either takes it within a second.
 
 **A failure waits until it is seen.** The node says only the last 20 results, so the dev machine keeps

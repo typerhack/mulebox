@@ -79,6 +79,11 @@ function fill(item, row, target, room, strip) {
     if (item.view.isNil()) item.setView(strip.view);
     return;
   }
+  if (row.kind === "fold") {
+    const view = strip.folds.lay(row);
+    if (item.view.isNil()) item.setView(view);
+    return;
+  }
   const drawnAs = title(row, room, Boolean(item.isHighlighted));
   item.setTitle(row.text);
   item.setAttributedTitle(drawnAs.line);
@@ -101,7 +106,7 @@ function newMenu() {
   return menu;
 }
 
-const doing = (row) => (row.kind === "buttons" ? row.kind : JSON.stringify([row.run, row.tray]));
+const doing = (row) => (row.kind === "buttons" ? row.kind : row.kind === "fold" ? `fold ${row.icon}` : JSON.stringify([row.run, row.tray]));
 const does = (item) => (item.representedObject.js ? doing(JSON.parse(item.representedObject.js)) : "");
 
 // The pointer came to `item`, or left the menu: a picture is white on the colour under the pointer, which
@@ -109,7 +114,7 @@ const does = (item) => (item.representedObject.js ? doing(JSON.parse(item.repres
 function lit(menu, item) {
   for (let i = 0; i < menu.numberOfItems; i++) {
     const one = menu.itemAtIndex(i), row = one.representedObject.js && JSON.parse(one.representedObject.js);
-    if (!row || row.kind === "buttons" || !row.icon) continue;
+    if (!row || ["buttons", "fold"].includes(row.kind) || !row.icon) continue;
     const now = Boolean(item.js) && Boolean(one.isEqual(item));
     if (now || one.isHighlighted) one.setAttributedTitle(title(row, ROW_PT, now).line);
   }
@@ -122,11 +127,12 @@ function drop(menu, i) {
 }
 
 // An item is one row's for good: a row that does something else gets an item of its own, as a click
-// may be on its way from the old one. `strip` draws a row of buttons (buttons.js); its view is one
-// item's alone, as a second one that holds it, even hidden, takes it away and leaves the first empty.
+// may be on its way from the old one. `strip` draws a row of buttons (buttons.js) and its `folds` those with a
+// list (folds.js); each view is one item's alone, as a second one that holds it, even hidden, takes it away and leaves the first empty.
 function fillMenu(menu, rows, target, room = ROW_PT, strip = null) {
   for (let i = 0; i < menu.numberOfItems; i++) {
-    if (!menu.itemAtIndex(i).view.isNil() && (!rows[i] || rows[i].kind !== "buttons")) menu.itemAtIndex(i).setView($());
+    const one = menu.itemAtIndex(i);
+    if (!one.view.isNil() && (!rows[i] || doing(rows[i]) !== does(one))) one.setView($());
   }
   rows.forEach((row, i) => {
     const apart = row.kind === "separator", old = i < menu.numberOfItems ? menu.itemAtIndex(i) : null;

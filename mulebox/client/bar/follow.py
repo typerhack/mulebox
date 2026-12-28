@@ -43,7 +43,6 @@ SLEPT_S = 15.0  # a tick this much late: the machine slept
 SILENT_S = 40.0  # the node speaks every 30 s; a stream quiet this long is dead
 SHORT_S, NO_STREAM_S = 5.0, 300.0  # a stream that ends at once is not opened again for a while
 SAVE_S = 30.0
-READ_S = 300.0  # a failure just seen stays in the menu, as opening it is what marks it
 ANSWER_S = 120.0  # how long a cancel's answer is said
 
 
@@ -80,8 +79,6 @@ class Bar:
         self.since = clock()  # it runs, and was awake, from then on
         self.asks = False  # it asks a node that can stream: its gateway refused, or the stream broke
         self.saved_at, self.stamp = 0.0, keep.stamp()
-        self.waited: dict[str, dict[str, Any]] = {}  # the failures not seen when last looked at
-        self.read: dict[str, tuple[float, dict[str, Any]]] = {}  # those seen since, until when
 
     def ask(self) -> bool:
         """One try; whether the node answered."""
@@ -161,28 +158,18 @@ class Bar:
         if self.for_waybar:
             return waybar.of(found, tries, now), (key,)
         if self.with_menu:
-            read = self._just_read(found, now)
             answer = self.keep.answer()
             answer = answer if 0 <= now - answer.get("at", 0) < ANSWER_S else {}
             streamed = self.facts is not None and self.facts.watch and not self.asks
+            told = self._notices(found, pending, answer)  # these are of failures too
+            found = status.for_icon(found)
             found["title"], found["label"] = words.title(found, now), words.label(found)
             found["upgrade"] = pictures.upgrade(found, now)
-            found["menu"] = menu.rows_of(found, tries, now, read=read, answer=answer.get("text"))
-            found["seen_run"] = menu.opening_run(found, read, streamed=streamed)
-            found["notices"] = self._notices(found, pending, answer)
-            return found, (key, json.dumps([found["notices"], answer, found["upgrade"], [n["job_id"] for n in read]]))
+            found["menu"] = menu.rows_of(found, tries, now, answer=answer.get("text"))
+            found["seen_run"] = menu.opening_run(found, streamed=streamed)
+            found["notices"] = told
+            return found, (key, json.dumps([found["notices"], answer, found["upgrade"]]))
         return found, (key,)
-
-    def _just_read(self, found: dict[str, Any], now: float) -> list[dict[str, Any]]:
-        """The failures seen in the last READ_S: a row that went as its menu opened could be
-        neither read nor clicked."""
-        waits = {n["job_id"]: n for n in found["needs_you"] if n["kind"] == "failed"}
-        seen = self.keep.seen(self.facts)
-        self.read.update({i: (now + READ_S, need) for i, need in self.waited.items()
-                          if i not in waits and i in seen})
-        self.waited = waits
-        self.read = {i: said for i, said in self.read.items() if now < said[0]}
-        return [need for _, need in self.read.values()]
 
     def _notices(self, found: dict[str, Any], pending: list[dict[str, Any]],
                  answer: dict[str, Any]) -> list[dict[str, Any]]:

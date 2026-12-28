@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.208.0 - 2026-12-28 - minor
+- The icon's menu starts with what runs: failed jobs are gone from its top, and one nobody saw no longer puts the "needs you" dot
+  on the icon. They are under History, with the last five results. An agent's request and a pause still show (the owner's ask)
+- Fixed on macOS: a click on History opened nothing. Its list, and that of the waiting jobs, now open inside the menu, right under
+  their row, and close with the next click
+- `mulebox status --bar` with no `--menu`, Waybar and notifications tell of failures as before
+
 ## 1.207.1 - 2026-12-28 - patch
 - Fixed: in a browser window under about 750 px high, Settings showed an empty pane for a category low in the list (Agents, Password,
   Logo): the whole window scrolled with the click. Now only the list and the pane scroll, each on its own

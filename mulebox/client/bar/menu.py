@@ -49,21 +49,6 @@ def _named(said: dict[str, Any], now: float) -> list[tuple[dict[str, Any], str]]
     return list(zip(jobs, words.running_names(jobs, now)))
 
 
-def _need_parts(need: dict[str, Any], text: str) -> dict[str, str]:
-    """A failure in columns; an ask and a pause are a sentence."""
-    if need["kind"] != "failed":
-        return {}
-    name, _, rest = text.partition(f" {words.outcome_words(need)}")
-    return {**words.parts(need, name), "said": f"{words.outcome_words(need)}{rest}"}
-
-
-def on_top(said: dict[str, Any], read: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """What needs the owner: the failures newest first, `read` ones among them, then the rest."""
-    failed = [need for need in said["needs_you"] if need["kind"] == "failed"]
-    return [*sorted([*failed, *read], key=lambda need: -(need["at"] or 0)),
-            *(need for need in said["needs_you"] if need["kind"] != "failed")]
-
-
 def _line(said: dict[str, Any], moment: float) -> list[Row]:
     """The waiting jobs in the line's order, each with when it starts; a click opens its page. `gone` is
     said of one that left the list while the menu is open: it started, ended or was moved back."""
@@ -80,7 +65,7 @@ def _line(said: dict[str, Any], moment: float) -> list[Row]:
     return _capped(out, max(said["counts"]["waiting"], len(out)), LINE)
 
 
-def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list[Row]:
+def _facts(said: dict[str, Any], now: float) -> list[Row]:
     """The rows above the actions."""
     home, counts = said["route"]["via"] != "relay", said["counts"]  # an ask is answered at home
     moment = said["at"] if said["old"] else now  # an old fact does not go on counting
@@ -88,10 +73,9 @@ def _facts(said: dict[str, Any], now: float, read: list[dict[str, Any]]) -> list
     if said["old"]:
         out.append(fact(None, f"As it was at {clock(said['at'], now)}, {ago(said['at'], now)}; "
                               "trying again"))
-    needs = on_top(said, read)
-    if needs:
-        rows = [row(pictures.NEEDS[need["kind"]], text, _page(need.get("job_id"))
-                    if need["kind"] == "failed" else OPEN if home else None, **_need_parts(need, text))
+    # Never a failure: those are under History (the owner, 2026-12-28; status.for_icon).
+    if needs := [need for need in said["needs_you"] if need["kind"] != "failed"]:
+        rows = [row(pictures.NEEDS[need["kind"]], text, OPEN if home else None)
                 for need, text in zip(needs, words.need_texts(needs, now))]
         out += [*_capped(rows, len(needs), NEEDS), SEPARATOR]
     if counts["running"]:
@@ -191,30 +175,17 @@ def _more(rows: list[Row]) -> Row:
         fact(pictures.TYPED, "Bring it back: mulebox tray on")])
 
 
-def drawn(said: dict[str, Any], read: list[dict[str, Any]]) -> list[str]:
-    """The failures nobody saw yet that this object's menu draws."""
-    if said["state"] == UNREACHABLE:
-        return []
-    known = {need["job_id"] for need in read}
-    ids = [need["job_id"] for need in on_top(said, read)[:NEEDS] if need["kind"] == "failed"]
-    return [i for i in ids if i not in known and argument(i)]
-
-
-def opening_run(said: dict[str, Any], read: list[dict[str, Any]], *, streamed: bool) -> list[str] | None:
-    """What a tray runs when the menu of this object opens. The failures drawn in it are seen, and
-    none that came since. With none, a node that is asked now and then, not streamed, is asked."""
-    if ids := drawn(said, read):
-        return [*ASK, "--seen", ",".join(ids)]
+def opening_run(said: dict[str, Any], *, streamed: bool) -> list[str] | None:
+    """What a tray runs when the menu of this object opens: a node that is asked now and then, not
+    streamed, is asked."""
     return None if streamed or said["state"] == UNREACHABLE else ASK
 
 
-def rows_of(said: dict[str, Any], tries: Tries, now: float, *,
-            read: list[dict[str, Any]] | None = None, answer: str | None = None) -> list[Row]:
-    """`read`: failures seen a moment ago, which stay for a while, as opening the menu is what marks
-    them. `answer`: how the last cancel asked from here went (cancel.py)."""
+def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | None = None) -> list[Row]:
+    """`answer`: how the last cancel asked from here went (cancel.py)."""
     first = [fact(None, answer), SEPARATOR] if answer else []
     if said["state"] == UNREACHABLE:
         return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
     board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board")
-    return [*first, *_facts(said, now, read or []), _history(said, now), SEPARATOR,
+    return [*first, *_facts(said, now), _history(said, now), SEPARATOR,
             board, *_cancel(said, now), _more(_pauses(said))]

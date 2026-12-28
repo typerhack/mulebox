@@ -25,7 +25,7 @@ def said_of(found, tries=FRESH, seen=SEEN, pending=None):
 
 
 def rows(found, tries=FRESH, now=NOW, seen=SEEN, **more):
-    return menu.rows_of(said_of(found, tries, seen), tries, now, **more)
+    return menu.rows_of(status.for_icon(said_of(found, tries, seen)), tries, now, **more)
 
 
 def lines(found):
@@ -72,13 +72,27 @@ def test_idle_keeps_results_in_history_and_offers_nothing_to_cancel():
     assert under(rows(IDLE), "History") == ["lint on main passed, 12m ago", "check on main failed, 1h ago"]
 
 
-def test_needs_you_is_on_top():
+def test_an_ask_and_a_pause_are_on_top_and_a_failure_only_in_history():
     found = shown(NEEDS)
-    assert found[:6] == [
-        "check on main failed 3m ago, exit 1",
+    assert found[:5] == [
         "An agent in example-app asks for more space on build-1, 30GB",
         "mac-1 paused by alice 20m ago: macOS update", SEP, "test on fix-login, 44%, about 2m left", SEP]
     assert under(rows(NEEDS), "More")[:2] == ["Resume mac-1", "Pause build-1"]
+
+
+def test_failures_nobody_saw_neither_fill_the_menu_nor_take_the_icon():
+    failures = [finished(f"j-{n}", "example-app", f"job{n}", "failed", n * MIN, 1) for n in range(12)]
+    for found, state, first in ((facts(finished=failures), "running", "check on main, about 5m left"),
+                                (facts(finished=failures, running=[], waiting=0, queued=[]), "idle", "Idle")):
+        said = said_of(found, seen=set())
+        icon = status.for_icon(said)
+        assert (said["state"], icon["state"], icon["counts"]["needs_you"]) == ("needs_you", state, 0)
+        assert not words.title(icon, NOW).startswith("Needs you")
+        drawn = rows(found, seen=set())
+        assert drawn[0]["text"] == first and not any("failed" in r["text"] for r in drawn)
+        assert under(drawn, "History") == [f"job{n} on main failed, {n}m ago" if n else "job0 on main failed, just now"
+                                           for n in range(5)]
+    assert status.for_icon(said_of(facts(finished=failures), LOST, set()))["state"] == "unreachable"
 
 
 def test_with_no_answer_the_old_facts_are_grey_and_say_no_progress():
@@ -152,7 +166,7 @@ def test_a_row_has_a_picture_where_it_says_how_something_is():
         until = [r["text"] for r in rows(*of)].index("Open the dashboard" if of[0] is not BUSY or len(of) == 1
                                                      else "Try again")
         return [r["icon"] for r in rows(*of)[:until] if r["icon"]]
-    assert icons(NEEDS)[:3] == ["circle-x", "bot", "pause"]
+    assert icons(NEEDS)[:2] == ["bot", "pause"]
     assert icons(BUSY) == ["ring-3", "pie-3", "clock", "ellipsis"] and icons(IDLE) == ["ellipsis"]
     assert not icons(BUSY, LOST)  # a picture would claim to know
 
@@ -309,30 +323,15 @@ def test_a_name_can_neither_add_a_row_nor_turn_the_text_nor_be_an_option():
     assert not any("--port=1" in run or "-x" in run for run in runs)
 
 
-def opening(found, tries=FRESH, seen=SEEN, pending=None, read=(), streamed=True):
-    return menu.opening_run(said_of(found, tries, seen, pending), list(read), streamed=streamed)
-
-
-def test_opening_the_menu_marks_only_the_failures_drawn_in_it():
-    assert opening(BUSY) is None and opening(IDLE) is None
-    assert opening(NEEDS) == ["status", "--bar", "--seen", "j-9"]
-    five = [finished(f"j-{n}", "example-app", f"job{n}", "failed", n * MIN, 1) for n in range(5)]
-    assert opening(facts(finished=five), seen=set()) == ["status", "--bar", "--seen", "j-0,j-1,j-2"]
-    assert opening(facts(finished=MINE), LOST, set(), five) is None  # with no answer it draws none
-    assert build_parser().parse_args(opening(NEEDS)).seen == "j-9"
+def opening(found, tries=FRESH, streamed=True):
+    return menu.opening_run(said_of(found, tries), streamed=streamed)
 
 
 def test_opening_the_menu_asks_a_node_that_does_not_stream():
+    assert opening(BUSY) is None and opening(NEEDS) is None  # it marks no failure seen, as it shows none
     run = opening(BUSY, streamed=False)
     assert run == ["status", "--bar"] and build_parser().parse_args(run).bar
     assert opening(BUSY, LOST, streamed=False) is None  # "Try again" is there
-
-
-def test_a_failure_just_seen_stays_on_top_and_is_not_marked_twice():
-    read = said_of(NEEDS)["needs_you"][:1]
-    quiet = facts(running=[], waiting=0, finished=[])
-    assert shown(quiet, read=read)[0] == "check on main failed 3m ago, exit 1"
-    assert opening(quiet, read=read) is None
 
 
 def test_the_answer_to_a_cancel_is_the_first_row():
@@ -344,9 +343,7 @@ def test_a_failure_older_than_the_last_results_is_still_said():
     old = finished("j-old", "example-app", "check", "failed", 3 * MIN, 1)
     passed = [finished(f"p-{n}", "example-api", "test", "passed", n) for n in range(20)]
     said = said_of(facts(finished=passed), FRESH, set(), [old])
-    texts = {r["text"]: r["run"] for r in menu.rows_of(said, FRESH, NOW)}
-    assert said["state"] == "needs_you"
-    assert texts["check on main failed 3m ago, exit 1"] == ["dashboard", "open", "--job", "j-old"]
+    assert said["state"] == "needs_you" and said["needs_you"][0]["job_id"] == "j-old"
 
 
 def test_a_long_name_is_cut_for_the_eye_and_whole_in_the_command():

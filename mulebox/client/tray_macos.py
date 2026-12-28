@@ -40,7 +40,7 @@ from mulebox.services.launchd import LaunchdServices, logs_dir
 from mulebox.version import get_version
 
 LABEL = "mulebox-tray"
-PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "menu.js", "program.js", "app.js")
+PARTS = ("logos.js", "icons.js", "view.js", "rows.js", "buttons.js", "folds.js", "menu.js", "program.js", "app.js")
 SCRIPT = "bar.js"
 SETTLE_S = 5.0
 

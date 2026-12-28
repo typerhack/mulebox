@@ -79,6 +79,17 @@ def state_of(facts: Facts | None, needs: list[dict[str, Any]], gone: bool) -> st
     return RUNNING if facts.running or facts.waiting else IDLE
 
 
+def for_icon(found: dict[str, Any]) -> dict[str, Any]:
+    """The object for an icon with a menu: what runs and waits. A failed job is in its History and
+    neither on top nor in the icon's state (the owner, 2026-12-28); an ask and a pause still are."""
+    needs = [need for need in found["needs_you"] if need["kind"] != "failed"]
+    state, counts = found["state"], found["counts"]
+    if state == NEEDS_YOU and not needs:
+        state = RUNNING if counts["running"] or counts["waiting"] else IDLE
+    known = counts["needs_you"] is not None
+    return {**found, "state": state, "needs_you": needs, "counts": {**counts, "needs_you": len(needs) if known else None}}
+
+
 def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
           pending: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """`pending`: the failures not seen, older ones too (keep.py); those in the facts without it."""
