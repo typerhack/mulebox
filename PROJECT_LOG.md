@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.4 - 2026-12-28 - patch
+- Roadmap: M27.24 done, the dashboard is told what changed; what still asks is in the parking lot
+
 ## 1.211.3 - 2026-12-28 - patch
 - Roadmap: M31.9 done, the Mac menu opens under its icon in the owner's use
 

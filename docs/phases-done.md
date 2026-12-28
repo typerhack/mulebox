@@ -2211,6 +2211,15 @@ workers. A phone app later needs its code from somewhere other than the relay.
       job's log; its service reached the database by name; no builder, image, container or volume
       left after. Done 2026-12-21 (1.162.1).
 
+- [x] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
+      (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
+      minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
+      told by a stream that is open anyway, asking only against an older node. GitHub is asked every 10 s and stays so, as it
+      cannot reach a node at home. Done when: with the dashboard open on each of these pages for a minute the node gets no repeated request.
+      The dashboard's pages built 2026-12-28 (1.210.0), with tests. Measured the same day on the deployed dashboard (1.210.0): Statistics,
+      Usage, Storage, Remote access, Machines and a running job's page asked for nothing in 30 s each, Settings only once in 60 s, as a job
+      started. Closed by the owner the same day; what is left is in the
+      parking lot.
 - [x] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22 and M16.23's Settings
       view, and before the next release (the owner, the same day: no release until it is done): every explanation checked against
       what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from

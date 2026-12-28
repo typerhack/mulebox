@@ -616,14 +616,7 @@ from the skill alone.
       Built 2026-12-26 (1.202.0), with tests, one of them through the real relay, gateway and link. Open: the done-when, after a signed release on
       the node and the relay (from 1.202.0 the relay takes 16 connections of a device); `--web-server other` on a real VPS.
 - [x] M27.23 Docs, wiki, website and pictures brought up to date (2026-12-28, 1.211.1)
-- [~] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
-      (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
-      minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
-      told by a stream that is open anyway, asking only against an older node. GitHub is asked every 10 s and stays so, as it
-      cannot reach a node at home. Done when: with the dashboard open on each of these pages for a minute the node gets no repeated request.
-      The dashboard's pages built 2026-12-28 (1.210.0), with tests. Measured the same day on the deployed dashboard (1.210.0): Statistics,
-      Usage, Storage, Remote access, Machines and a running job's page asked for nothing in 30 s each, Settings only once in 60 s, as a job
-      started. Open: a node in another place, the page away from home (an open job), and the commands that wait.
+- [x] M27.24 Pushed, not asked (2026-12-28, 1.210.0)
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.
@@ -1014,6 +1007,8 @@ through the relay).
       a phone's hotspot (`mulebox away on` first, `away off` after), which also covers M27.22's click on "Open the dashboard".
 
 ## Parking lot
+- Left from M27.24, what still asks again and again: an open job's page away from home, terminal commands that wait (`hold`,
+  `setup`, `machine drain`), and a node in another place asking for work every 5 s.
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a
   service's own images pulled through the walled builder too, rather than by the node's engine
   after a check of their registry.
