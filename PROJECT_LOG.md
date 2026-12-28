@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.204.8 - 2026-12-28 - patch
+- Security: `zbus` 6.9.0 (RUSTSEC-2026-0724), as one message with a header field it did not know could cut `mulebox-slices` and the
+  Linux tray icon off from D-Bus until they were restarted. Also tokio 1.55.0, libc 0.2.192 and rustix 1.1.7 (Dependabot, #23)
+
 ## 1.204.7 - 2026-12-27 - patch
 - Roadmap: the dashboard's files sent compressed (M33.19), then the icon's lost connection (M31.12), then docs and pictures (M27.23)
 
