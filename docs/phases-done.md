@@ -3007,6 +3007,15 @@ Design: design.md, One full gate per change set.
       Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Released 2026-12-25 (1.196.3, signed).
       Seen that day on the real node: after its owner logged out and in, the icon was there by itself,
       in mulebox's own panel (M31.8), and it had shown the running jobs and a real upgrade.
+- [x] M31.9 The Mac menu opens far from its icon (the owner, 2026-12-25, 1.198.0): sometimes a click on the icon opens
+      the menu well to the right of it, about 250 points, under other apps' icons, not under its own. Seen twice within a
+      minute, in an idle menu; cause not known. Done when: the cause is found and shown by a test or a drill, and on the
+      owner's Mac the menu opens under its icon every time, for a day of use.
+      Looked into 2026-12-26 (1.199.0): not reproduced in 16 openings on two displays, cause still not known. The
+      icon now writes the distance to its log when a click opens the menu elsewhere.
+      Found 2026-12-26 from the owner's picture and fixed (1.200.2): the first click on the display the icon is not on
+      (docs/troubleshooting.md); reproduced, then right in 14 of 14 real clicks between the two displays. The owner, 2026-12-28: it
+      opens under its icon, nothing else seen; closed.
 - [x] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
       text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
       native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and

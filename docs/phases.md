@@ -995,15 +995,7 @@ through the relay).
       findings fixed; seen in Edge against the dev server. Open: the done-when.
 - [x] M31.7 The icon on the node's own desktop (2026-12-25, 1.196.3)
 - [x] M31.8 A better menu for the icon (2026-12-28, 1.208.0)
-- [~] M31.9 The Mac menu opens far from its icon (the owner, 2026-12-25, 1.198.0): sometimes a click on the icon opens
-      the menu well to the right of it, about 250 points, under other apps' icons, not under its own. Seen twice within a
-      minute, in an idle menu; cause not known. Done when: the cause is found and shown by a test or a drill, and on the
-      owner's Mac the menu opens under its icon every time, for a day of use.
-      Looked into 2026-12-26 (1.199.0): not reproduced in 16 openings on two displays, cause still not known. The
-      icon now writes the distance to its log when a click opens the menu elsewhere.
-      Found 2026-12-26 from the owner's picture and fixed (1.200.2): the first click on the display the icon is not on
-      (docs/troubleshooting.md); reproduced, then right in 14 of 14 real clicks between the two displays. Open: the owner's
-      day of use.
+- [x] M31.9 The Mac menu opens under its icon (2026-12-28, 1.200.2)
 - [x] M31.10 Idle says idle, and a short history (2026-12-28, 1.208.0)
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
 - [~] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
