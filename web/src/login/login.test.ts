@@ -42,6 +42,6 @@ it("carries every mark, one the default, and a rule that shows each", () => {
   body.innerHTML = loginMarks();
   expect([...body.querySelectorAll("svg")].map((svg) => svg.dataset.mark)).toEqual(LOGO_KEYS);
   expect(body.querySelectorAll(".logo-default")).toHaveLength(1);
-  const css = file("src/login/login.css");
-  for (const key of LOGO_KEYS) expect(css).toContain(`:root[data-logo="${key}"] .logo[data-mark="${key}"]`);
+  const css = file("src/styles/logo-mark.css");
+  for (const key of LOGO_KEYS) expect(css).toContain(`:root[data-logo="${key}"] svg.logo[data-mark="${key}"]`);
 });

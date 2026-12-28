@@ -2,6 +2,7 @@
 otherwise, all under the same guards. The classic page is gone, and so are its routes."""
 
 import asyncio
+import gzip
 import re
 from pathlib import Path
 from xml.etree import ElementTree
@@ -55,6 +56,30 @@ def test_with_a_build_the_react_app_is_the_page(serve):
     assert missing[0] == 404
 
 
+def test_a_browser_gets_the_compressed_copy_it_takes_and_keeps_a_file_named_by_its_hash(serve, tmp_path):
+    folder = fake_app(tmp_path / "app")
+    script = folder / "assets" / "index-abc.js"
+    plain = script.read_bytes()
+    (folder / "assets" / "index-abc.js.gz").write_bytes(gzip.compress(plain))
+    (folder / "assets" / "index-abc.js.br").write_bytes(b"brotli")
+
+    async def go(client):
+        out = {}
+        for takes in ("gzip, deflate, br", "gzip, deflate", "identity"):
+            async with client.get("/app/assets/index-abc.js", headers={"Accept-Encoding": takes},
+                                  auto_decompress=False) as reply:
+                out[takes] = (await reply.read(), reply.headers)
+        return out, (await fetch(client, "/app/assets/none.js"))[2]
+    sent, missing = serve(go, built=True)
+    for takes, encoding, body in (("gzip, deflate, br", "br", b"brotli"), ("gzip, deflate", "gzip", None),
+                                  ("identity", None, plain)):
+        got, headers = sent[takes]
+        assert headers.get("Content-Encoding") == encoding, takes
+        assert (gzip.decompress(got) if body is None else got) == (plain if body is None else body)
+        assert "javascript" in headers["Content-Type"] and "immutable" in headers["Cache-Control"]
+    assert missing["Cache-Control"] == "no-cache"  # a file not there yet is asked for again
+
+
 @pytest.mark.parametrize("built", [False, True])
 def test_the_classic_routes_are_gone(serve, built):
     async def go(client):
@@ -71,13 +96,14 @@ def test_every_page_and_file_keeps_the_guards(serve, built):
         bad = [await fetch(client, path, headers={"Host": "evil.example"}) for path in paths]
         return good, bad
     good, bad = serve(go, built=built)
-    for status, _, headers in good:
+    for path, (status, _, headers) in zip(paths, good):
         assert status == (200 if built else 503)
         assert headers["Content-Security-Policy"] == CSP
         assert headers["X-Content-Type-Options"] == "nosniff"
         assert headers["Referrer-Policy"] == "no-referrer"
         assert headers["X-Frame-Options"] == "DENY"
-        assert headers["Cache-Control"] == ("no-cache" if built else "no-store")
+        kept = "private, max-age=31536000, immutable" if path.startswith("/app/assets/") else "no-cache"
+        assert headers["Cache-Control"] == (kept if built else "no-store")
     assert [status for status, _, _ in bad] == [421] * len(paths)
 
 

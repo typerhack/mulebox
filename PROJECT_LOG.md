@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.205.0 - 2026-12-28 - minor
+- The dashboard opens faster on a slow line: its script is sent compressed (246 KB with Brotli, 300 KB with gzip, was 1,000 KB), and a browser
+  keeps it until an upgrade changes it. The build makes the compressed copies, so a node compresses nothing while it serves (M33.19)
+- The page is no longer blank while the script comes: its empty boxes and "Loading the dashboard" show at once
+
 ## 1.204.9 - 2026-12-28 - patch
 - Roadmap: how far a waiting job's download is, also with Docker mirrors (M16.25), and what each mirror gave, in Statistics (M33.20)
 

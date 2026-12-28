@@ -44,7 +44,7 @@ page that is not its own, so try the controls against the stand-in.
 npm run lint         # eslint, then scripts/check-classes.mjs
 npm run typecheck
 npm test             # vitest
-npm run build        # into ../mulebox/dashboard/app/, which the Python package ships
+npm run build        # into ../mulebox/dashboard/app/, with compressed copies, which the Python package ships
 ```
 
 The repository's CI runs the same four (`web` job).

@@ -3,7 +3,7 @@
 
 @layer components {
   /* The header's name: the mark at the height of its capitals and a little over. */
-  .brand > svg.logo { width: 1.25em; height: 1.25em; }
+  .brand svg.logo { width: 1.25em; height: 1.25em; }
 
   /* The Logo window: a card per mark, two to a row, the one in use outlined in the accent. */
   .logo-picks { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }

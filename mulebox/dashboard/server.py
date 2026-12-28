@@ -68,6 +68,8 @@ async def headers(request: web.Request, response: web.StreamResponse) -> None:
     out["X-Frame-Options"] = "DENY"
     if request.path.startswith("/api/"):
         out.setdefault("Cache-Control", "no-store")
+    elif request.path.startswith(pages.HASHED) and response.status in (200, 206, 304):
+        out.setdefault("Cache-Control", "private, max-age=31536000, immutable")
     else:  # the page's files: asked after every load, or an upgrade would not reach the browser
         out.setdefault("Cache-Control", "no-cache")
 

@@ -917,7 +917,7 @@ work); M33.4 also asks Astra.
       (`···[WebServer] {...}`), so no line was dots alone and none was counted, though the log said `Running 53 tests` and had 53 dots.
       Done when: on the real node such a job's card shows its count while it runs.
       Built 2026-12-26 (1.201.1), with tests; the log of that job read again counts 3 to 53 of 53. Open: the done-when.
-- [ ] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
+- [~] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
       that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
       script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured
       before and after on the same line, and the page is never blank while it loads.

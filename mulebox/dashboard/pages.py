@@ -4,7 +4,8 @@ The front end lives in `web/` in the repository and is built to static files at 
 and by `mulebox setup` (client/webbuild.py); a node never needs Node.
 
 - With `app/index.html` present, `/` is the React app and its files are under `/app/`, the
-  sign-in page of `lan` mode among them (`app/login.html`, login.py).
+  sign-in page of `lan` mode among them (`app/login.html`, login.py). The build puts a `.br` and a
+  `.gz` copy beside each script and stylesheet, which aiohttp sends where the browser takes it.
 - Without a build (a checkout nobody built), `/` and the sign-in page answer 503 with a short
   page that says how to get one. The API works either way.
 
@@ -24,6 +25,7 @@ from mulebox.dashboard import logo_api
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 APP_DIR = Path(__file__).with_name("app")
 APP_ROUTE = "/app/"
+HASHED = "/app/assets/"  # a file here has its content's hash in its name, so a browser may keep it for good
 NOT_BUILT = """<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

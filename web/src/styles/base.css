@@ -16,6 +16,7 @@
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   [hidden] { display: none !important; }
   svg { flex: none; }
+  @media (scripting: none) { .loading-page { display: none; } }  /* index.html says that it needs scripts */
   svg.lucide { stroke-width: var(--icon-stroke); }
   svg.lucide.status-icon { stroke-width: calc(var(--icon-stroke) + 0.25); }
   /* The search box has its own clear control (features/history/HistorySearch.tsx). */

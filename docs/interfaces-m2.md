@@ -14,6 +14,11 @@ The contract for `mulebox/dashboard/`, `mulebox/common/status.py` and
   the event streams keep working. `mulebox setup` builds before it makes a wheel and stops,
   naming Node.js and npm, when the build is missing or stale and npm is not there
   (`client/webbuild.py`).
+- **A slow line** (M33.19): the build writes a `.br` and a `.gz` copy beside every script, stylesheet and SVG
+  (`web/dev/precompress.ts`), and the server sends the one the browser takes (Brotli only over HTTPS or on
+  localhost, as browsers have it). Files under `/app/assets/` have their content's hash in the name, so a browser
+  keeps them for good; everything else is asked for again on each load. Until the script has come, `index.html` shows the page's empty
+  boxes and "Loading the dashboard", made at build time from the page's own parts (`web/src/features/loading/LoadingPage.tsx`).
 - **Sign-in page**: `web/login.html` with `web/src/login/login.css`, built to `app/login.html`
   and `app/login.css`, the fonts to `app/fonts/` by fixed names (`web/vite.config.ts`), so
   the LAN guard can let exactly those through. The server fills in its message. Its one script is the app's own

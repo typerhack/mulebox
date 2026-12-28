@@ -9,9 +9,11 @@ import { readFileSync } from "node:fs";
 
 import { defineConfig, type Plugin } from "vitest/config";
 
+import { loadingPagePlugin } from "./dev/loadingPage.tsx";
 import { loginMarksPlugin } from "./dev/loginMarks.ts";
 import { logoOnPage } from "./dev/logo.ts";
 import { mockApi } from "./dev/mock.ts";
+import { precompressPlugin } from "./dev/precompress.ts";
 
 const dashboard = process.env.MULEBOX_DASHBOARD;
 const PROXIED = ["/api", "/healthz", "/login", "/logout", "/seen"];
@@ -39,7 +41,7 @@ function versionedIcons(): Plugin {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), ...(dashboard ? [] : [logoOnPage(), mockApi()])],
+  plugins: [react(), tailwindcss(), versionedIcons(), loginMarksPlugin(), loadingPagePlugin(), precompressPlugin(), ...(dashboard ? [] : [logoOnPage(), mockApi()])],
   build: {
     outDir: "../mulebox/dashboard/app",
     emptyOutDir: true,

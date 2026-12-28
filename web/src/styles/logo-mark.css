@@ -7,4 +7,14 @@
   .logo .acc { fill: var(--accent); }
   .logo .ink-s { fill: none; stroke: var(--text-1); }
   .logo .acc-s { fill: none; stroke: var(--accent); }
+
+  /* A page drawn before the app runs (the sign-in page, the loading page) holds every mark
+     (web/dev/loginMarks.ts) and shows the one theme.js names, or the default. */
+  svg.logo[data-mark] { display: none; }
+  :root:not([data-logo]) svg.logo-default,
+  :root[data-logo="a"] svg.logo[data-mark="a"],
+  :root[data-logo="b"] svg.logo[data-mark="b"],
+  :root[data-logo="c"] svg.logo[data-mark="c"],
+  :root[data-logo="d"] svg.logo[data-mark="d"],
+  :root[data-logo="e"] svg.logo[data-mark="e"] { display: block; }
 }

@@ -43,14 +43,8 @@ body.login-page {
   line-height: 1.2;
 }
 
-/* Every mark is in the page (web/dev/loginMarks.ts); the viewer's one shows. */
-.login .logo { display: none; width: 1.6em; height: 1.6em; }
-:root:not([data-logo]) .logo-default,
-:root[data-logo="a"] .logo[data-mark="a"],
-:root[data-logo="b"] .logo[data-mark="b"],
-:root[data-logo="c"] .logo[data-mark="c"],
-:root[data-logo="d"] .logo[data-mark="d"],
-:root[data-logo="e"] .logo[data-mark="e"] { display: block; }
+/* Every mark is in the page (web/dev/loginMarks.ts); the viewer's one shows (logo-mark.css). */
+.login .logo { width: 1.6em; height: 1.6em; }
 
 .login .lead { margin: var(--space-1) 0 var(--space-5); color: var(--text-2); }
 

@@ -565,6 +565,9 @@ Drawn in the specimen, in both themes:
   that fits every run, on a running job's Cores meter its peak so far, on the disk ruler the
   reserve. What it means there is said in the key beside the bar.
 - Tooltip, empty state.
+- The page before its script (M33.19): the header's bar with the mark and "Loading" at its end, the top row's boxes with their
+  titles alone, and in the Jobs box "Loading the dashboard" with what to do if it stays. No motion and no grey bars in place of
+  text: the boxes are the page's own, so what follows is drawn into them.
 - Tables: the first and the last cell of a row keep `--space-3` from the row's edges, header
   included, so a shaded row never has its name or its buttons on its border (the user's ask,
   2026-11-13).
