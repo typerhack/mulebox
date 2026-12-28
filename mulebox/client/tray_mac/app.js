@@ -229,6 +229,7 @@ function run(argv) {
   app.setDelegate(target);
   files.removeItemAtPathError(hiddenFile, null);   // started again, so no longer hidden
   item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStatusItemLength);
+  item.setVisible(true);   // macOS keeps "hidden" for every script osascript runs, so another's would hide this one
   item.button.setFont($.NSFont.monospacedDigitSystemFontOfSizeWeight($.NSFont.menuBarFontOfSize(0).pointSize, $.NSFontWeightRegular));
   menu = newMenu();
   strip = buttonStrip(pressed);

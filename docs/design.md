@@ -6467,7 +6467,7 @@ it does not know as a plain greyed row, and an `icon` it does not know as none. 
 printed again each minute under `--follow`, and every 10 s in the first minute of a job with no usual time.
 
 **What opening the menu marks seen.** Beside `menu` the object has `seen_run`: the arguments to run when
-this menu opens (`["status", "--bar"]`, which asks a node that does not stream, or null. Until 1.208.0 it also named the failures
+this menu opens (`["status", "--bar"]`, which asks a node that does not stream), or null. Until 1.208.0 it also named the failures
 drawn in the menu, as seen; a tray still runs that from an older feed, and a notification's click still does. `mulebox status --bar --seen` with no ids, for a Waybar click, marks every
 failure last heard. A `--follow` running beside either takes it within a second.
 

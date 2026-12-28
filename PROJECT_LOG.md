@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.208.1 - 2026-12-28 - patch
+- Fixed on macOS: the icon ran without being in the menu bar once macOS remembered it as hidden, which another script run by
+  `osascript` can cause. It now asks to be shown each time it starts
+
 ## 1.208.0 - 2026-12-28 - minor
 - The icon's menu starts with what runs: failed jobs are gone from its top, and one nobody saw no longer puts the "needs you" dot
   on the icon. They are under History, with the last five results. An agent's request and a pause still show (the owner's ask)

@@ -1036,6 +1036,16 @@ Until then click again: it works when the node answers in time. With the fix, "N
 did not answer a second try either.
 **Who** You.
 
+## The Mac icon runs and is not in the menu bar
+
+- **What you see**: `mulebox tray status` says it is running, `mulebox tray on` changes nothing, and there is no icon.
+- **Why**: macOS remembers for a program that its icon is hidden. The icon runs in macOS's own `osascript`, so another
+  script that hid an icon of its own there hides this one too. Before 1.208.1 it did not ask to be shown.
+- **How to confirm**: `defaults read com.apple.osascript` has a line `"NSStatusItem VisibleCC Item-0" = 0`.
+- **The fix**: from 1.208.1, `mulebox tray on`. Before: `mulebox tray off`, then
+  `defaults delete com.apple.osascript "NSStatusItem VisibleCC Item-0"`, then `mulebox tray on`.
+- **Who does it**: anyone with a terminal on that Mac, an agent too.
+
 ## A click on "History" in the Mac menu opens nothing
 
 - **What you see**: History, or the row of waiting jobs, has an arrow, and a click on it does nothing.
