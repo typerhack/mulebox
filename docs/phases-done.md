@@ -2926,6 +2926,22 @@ Design: design.md, One full gate per change set.
       4 minutes of its own work and none cancelled for its wait.
 
 ## M35: The dashboard's password, from the dashboard (the owner's ask, 2026-12-22)
+- [x] M35.1 Set, change and remove it in Settings, applied with no restart, with "Sign out
+      everywhere" and a word that plain HTTP can be read on the network. Setting it takes the
+      owner's 2FA code, so a passer-by on an open dashboard cannot lock the owner out; with no
+      2FA set up, only the node's command line sets it. Changing or removing it takes the
+      current password or the code. An agent may open the step for the user, who types the
+      password on the page; it never passes through the agent. Forgotten: `mulebox dashboard
+      password` on the node, as today. Mockups first. Done when: on a deployed dashboard with no
+      password, a wrong code sets none, the right one does and the next visit asks for it, an
+      agent opens the step from the skill alone, and removing it opens the page again.
+      Mockups 2026-12-24 (1.181.4): design-system/m35/password.html, options A to C. Picked the same day
+      (the owner): A, Fable's (a Password category, each act done in its pane with its own button), and
+      "Sign out everywhere" keeps the browser it was pressed in signed in.
+      Built 2026-12-24 (1.182.0), with tests (design.md, The dashboard's password, from the
+      dashboard); Astra's five findings fixed; seen in Edge against the dev server, dark, light and at
+      390 px. Open: the done-when on the deployed dashboard, with the owner's code.
+      Done 2026-12-28: the owner set and removed the password on the deployed dashboard.
 - [x] M35.3 2FA without a relay, seen in Settings (the owner, 2026-12-24: 2FA could only be set up on
       the way to a relay, and nothing showed whether it is on). Two ways, the owner's pick, both with
       one sudo step, as jobs run as the node's user and must not read the secret: `mulebox 2fa setup`
@@ -2973,6 +2989,31 @@ Design: design.md, One full gate per change set.
       Built 2026-12-25 (1.191.0), with tests against the real coordinator code (client/node_here.py). Released 2026-12-25 (1.196.3, signed).
       Seen that day on the real node: after its owner logged out and in, the icon was there by itself,
       in mulebox's own panel (M31.8), and it had shown the running jobs and a real upgrade.
+- [x] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
+      text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
+      native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and
+      light. No fill for progress in the icon, as it cannot say several jobs; a small number of the
+      running jobs beside the icon in its place, off by default. The rows' small pictures, first turned down too, asked
+      for again the same day (the plain menu read as text alone) and built as drawn for Linux and the Mac (1.194.0). The owner then asked for an upgrade in the icon: the logo with an
+      arrow up, filling (1.195.0), and for a panel with columns and three small buttons (Astra's design, 1.196.0: a
+      small GNOME extension, the same in the Mac's menu). Built 2026-12-25 (1.193.0), with tests; Astra's
+      five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
+      owner saw as slow is not explained. Released 2026-12-25 (1.196.3): the owner
+      approved the panel on the node after a login. Done when: the owner uses it on the node and on the
+      Mac, with jobs running. Used on the Mac the same day, its owner found the
+      colours too dim, the buttons gone, percentages beside minutes and the waiting jobs only counted: fixed
+      1.198.0, with the list of waiting jobs in the menu and "Turn the icon off". Open: the owner's look at that.
+      Done 2026-12-28: the owner uses it on the node and the Mac with jobs running, and likes it ("I do love the tray icon").
+- [x] M31.10 Idle says idle, and a short history (the owner, 2026-12-25): with nothing running the menu shows the last job
+      that passed, which the owner does not like. In its place idle alone, and a history to open with the last five results,
+      passed and failed, each with when it ended and a click to its page; on the Mac, GNOME and the plain menu. Done
+      when: the owner sees both on the Mac, idle and with jobs running.
+      Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
+      facts, not yet on GNOME. Open: the owner's look.
+      The owner, 2026-12-28: History did not open on the Mac by a click, and failed jobs filled the top. Built the same day (1.208.0),
+      with tests: no failure in the menu or the icon's state, and both lists open inside the menu. Why macOS's own submenu stayed shut
+      is not known: by the keyboard it opened in a drill, and a pointer cannot be tried without taking the owner's. Open: the owner's look.
+      Done 2026-12-28: the owner saw both on the Mac and is happy with them.
 - [x] M31.11 The Mac icon under mulebox's own name (the owner, 2026-12-26): after `mulebox tray on` macOS says that
       `osascript` can run in the background, and Login Items has no mulebox. Checked the same day: it is
       registered and allowed, but macOS names it after the program its LaunchAgent starts, `/usr/bin/osascript`. To

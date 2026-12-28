@@ -145,6 +145,7 @@ What it writes, and nothing else:
 | `/etc/mulebox-relay/tls/` | the certificate given with `--cert` and `--key` (the key root's, mode 600; Caddy's group can read it with Caddy) |
 | `/var/lib/mulebox-relay/` | the homes (mode 700, the relay's user) |
 | `/var/lib/mulebox-relay-acme/` | certbot's webroot (nginx with Let's Encrypt only) |
+| `/etc/sudoers.d/mulebox-relay` | the rule that lets the owner switch the relay with no password (section 7) |
 | `/etc/mulebox-relay/installed.json` | what install wrote, for uninstall and check |
 
 It also makes the system user `mulebox-relay`. Both sites come from one description, so they
@@ -322,7 +323,7 @@ switched on, as the program does, and a VPS that restarts leaves it off. The con
 
 `mulebox relay home add|list|remove` runs the image on the volume with no network, whether the
 relay is on or off. `mulebox away on` sets away mode's end the same way, through the sudo rule,
-whose third line is that one `docker run` in place of the program's.
+whose last line is that one `docker run` in place of the program's.
 
 What install does in place of the user, the program and the state folder: pull the image by its
 digest, name it `mulebox-relay:installed` on the VPS (the name the sudo rule uses), and make the

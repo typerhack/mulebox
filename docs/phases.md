@@ -622,7 +622,7 @@ from the skill alone.
       Done 2026-12-28 (1.207.1): every change since 1.196.5 looked up in the README, the guides and the website, what was missing
       written, and all 48 dashboard pictures retaken, which showed a real bug (Settings empty in a low window, fixed). Open: the
       icon's pictures, `bar-panel.png`, `bar-menu.png` and `bar-cancel.png`, are of 1.198.0, before History; they need the GNOME container on the node
-      (221 MB to download). Pages not read whole: install.md, relay.md, github-runners.md, troubleshooting.md.
+      (221 MB to download). The four pages not read whole then were read against the code the same day (1.209.2).
 - [ ] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
       (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
       minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
@@ -938,21 +938,7 @@ work); M33.4 also asks Astra.
 mulebox already has an optional password for `lan` mode, set only by `mulebox dashboard password`
 on the node and a restart. Asked of Fable and Astra; both: keep it optional, make it easy to
 manage, no 2FA at sign-in, no passkeys (they need HTTPS and a real host name). Picked by the owner.
-- [~] M35.1 Set, change and remove it in Settings, applied with no restart, with "Sign out
-      everywhere" and a word that plain HTTP can be read on the network. Setting it takes the
-      owner's 2FA code, so a passer-by on an open dashboard cannot lock the owner out; with no
-      2FA set up, only the node's command line sets it. Changing or removing it takes the
-      current password or the code. An agent may open the step for the user, who types the
-      password on the page; it never passes through the agent. Forgotten: `mulebox dashboard
-      password` on the node, as today. Mockups first. Done when: on a deployed dashboard with no
-      password, a wrong code sets none, the right one does and the next visit asks for it, an
-      agent opens the step from the skill alone, and removing it opens the page again.
-      Mockups 2026-12-24 (1.181.4): design-system/m35/password.html, options A to C. Picked the same day
-      (the owner): A, Fable's (a Password category, each act done in its pane with its own button), and
-      "Sign out everywhere" keeps the browser it was pressed in signed in.
-      Built 2026-12-24 (1.182.0), with tests (design.md, The dashboard's password, from the
-      dashboard); Astra's five findings fixed; seen in Edge against the dev server, dark, light and at
-      390 px. Open: the done-when on the deployed dashboard, with the owner's code.
+- [x] M35.1 The dashboard's password, from Settings (2026-12-28, 1.182.0)
 - [x] M35.3 2FA without a relay, seen in Settings (2026-12-24, 1.184.1)
 - [x] M35.2 Docs, website and pictures brought up to date (2026-12-24, 1.182.1)
 
@@ -1016,20 +1002,7 @@ through the relay).
       same day (1.193.0), with tests, with one logo for every browser and icon kept on the node; Astra's four
       findings fixed; seen in Edge against the dev server. Open: the done-when.
 - [x] M31.7 The icon on the node's own desktop (2026-12-25, 1.196.3)
-- [~] M31.8 A better menu for the icon (the owner, 2026-12-25, after trying it on the node: slow to open, mostly
-      text, too much about projects). Asked of Astra and Fable; design-system/m31/tray-2.html. Picked: B, a short
-      native menu, a job named without its project, cancel in two clicks, the icon in the logo picked in Settings, dark and
-      light. No fill for progress in the icon, as it cannot say several jobs; a small number of the
-      running jobs beside the icon in its place, off by default. The rows' small pictures, first turned down too, asked
-      for again the same day (the plain menu read as text alone) and built as drawn for Linux and the Mac (1.194.0). The owner then asked for an upgrade in the icon: the logo with an
-      arrow up, filling (1.195.0), and for a panel with columns and three small buttons (Astra's design, 1.196.0: a
-      small GNOME extension, the same in the Mac's menu). Built 2026-12-25 (1.193.0), with tests; Astra's
-      five findings fixed. In a hidden GNOME a click drew the old menu in about 21 ms and the new in 12, so what the
-      owner saw as slow is not explained. Released 2026-12-25 (1.196.3): the owner
-      approved the panel on the node after a login. Done when: the owner uses it on the node and on the
-      Mac, with jobs running. Used on the Mac the same day, its owner found the
-      colours too dim, the buttons gone, percentages beside minutes and the waiting jobs only counted: fixed
-      1.198.0, with the list of waiting jobs in the menu and "Turn the icon off". Open: the owner's look at that.
+- [x] M31.8 A better menu for the icon (2026-12-28, 1.208.0)
 - [~] M31.9 The Mac menu opens far from its icon (the owner, 2026-12-25, 1.198.0): sometimes a click on the icon opens
       the menu well to the right of it, about 250 points, under other apps' icons, not under its own. Seen twice within a
       minute, in an idle menu; cause not known. Done when: the cause is found and shown by a test or a drill, and on the
@@ -1039,15 +1012,7 @@ through the relay).
       Found 2026-12-26 from the owner's picture and fixed (1.200.2): the first click on the display the icon is not on
       (docs/troubleshooting.md); reproduced, then right in 14 of 14 real clicks between the two displays. Open: the owner's
       day of use.
-- [~] M31.10 Idle says idle, and a short history (the owner, 2026-12-25): with nothing running the menu shows the last job
-      that passed, which the owner does not like. In its place idle alone, and a history to open with the last five results,
-      passed and failed, each with when it ended and a click to its page; on the Mac, GNOME and the plain menu. Done
-      when: the owner sees both on the Mac, idle and with jobs running.
-      Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
-      facts, not yet on GNOME. Open: the owner's look.
-      The owner, 2026-12-28: History did not open on the Mac by a click, and failed jobs filled the top. Built the same day (1.208.0),
-      with tests: no failure in the menu or the icon's state, and both lists open inside the menu. Why macOS's own submenu stayed shut
-      is not known: by the keyboard it opened in a drill, and a pointer cannot be tried without taking the owner's. Open: the owner's look.
+- [x] M31.10 Idle says idle, and a short history (2026-12-28, 1.208.0)
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
 - [~] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
       for "unreachable" (M31.1), yet the owner does not see from it that the connection is gone. First find when it shows and when it does not (a node

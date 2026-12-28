@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from mulebox.relay import install, paths, uninstall
+from mulebox.relay import certs, install, paths, uninstall
 from mulebox.relay.errors import RelayError
 from mulebox.relay.system import Done
 
@@ -17,7 +17,7 @@ def at(vps, path):
     return vps.layout.at(path)
 
 
-def test_it_takes_away_what_install_wrote_and_keeps_the_homes(vps, pem):
+def test_it_takes_away_what_install_wrote_and_keeps_the_homes_and_the_certificate(vps, pem):
     at(vps, "/etc/nginx/sites-available/other-site.conf").write_text("server {}\n")
     before = tree(vps)
     run(vps, name=NAME, cdn="cloudflare", cert=pem[0], key=pem[1])
@@ -27,7 +27,9 @@ def test_it_takes_away_what_install_wrote_and_keeps_the_homes(vps, pem):
     assert ("systemctl", "disable", "--now", paths.SERVICE) in vps.ran
     assert vps.ran.index(("nginx", "-t")) < vps.ran.index(("systemctl", "reload", "nginx"))
     after = tree(vps)
-    assert {k for k in after if k not in before} == {paths.STATE, f"{paths.STATE}/homes.json"}
+    given = {str(path) for path in certs.given_paths(NAME)}
+    assert {k for k in after if k not in before} == {
+        paths.STATE, f"{paths.STATE}/homes.json", paths.ETC, paths.TLS, *given}
     assert all(after[k] == v for k, v in before.items())
     with pytest.raises(RelayError) as caught:
         uninstall.uninstall(vps, lambda line: None)

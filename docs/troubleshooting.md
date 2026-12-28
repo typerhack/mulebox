@@ -685,13 +685,13 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Who**: the user; an agent may say what it found.
 
 ### `pip` inside the node's venv fails
-- **Why**: the venv is built in a temp folder and moved, so its `bin/pip` script may point at the
-  old path.
+- **Why**: an upgrade copies the venv in use to a new folder, so its `bin/pip` script may point at
+  the old path.
 - **Fix**: `~/.mulebox/venv/bin/python -m pip ...`
 - **Who**: the user.
 
 ### Old venvs and copied wheels pile up on the node
-- **Fix**: everything in `~/.mulebox/tmp/` is safe to delete by hand.
+- **Fix**: everything in `~/.mulebox/tmp/` is safe to delete by hand while no upgrade waits or installs.
 - **Who**: the user.
 
 ### `compose:` services cannot reach each other (`Host is unreachable`), or a published port resets, while `docker0` containers work

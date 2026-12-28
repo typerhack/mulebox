@@ -204,7 +204,7 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
 - `capabilities`: see [interfaces.md](interfaces.md). A project's `needs` must be
   in `capabilities` of some worker, or its jobs are refused with that message. Add `docker`
   on a machine with Docker Engine and Compose v2 whose user is in the `docker` group, to
-  run `compose:` projects, then restart the worker. mulebox fetches one small helper image
+  run `compose:` projects. mulebox fetches one small helper image
   the first time, and never removes images.
 - `mulebox setup` adds `docker` by itself to an empty list; a list you wrote is left alone.
 - Add `playwright` for browser tests, once this has run on the machine, which needs root:
@@ -212,7 +212,7 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   mulebox toolchain). Browsers themselves are fetched by jobs into
   `<cache>/playwright`, once per version, and are kept, each some hundreds of MB, until you
   remove them. On a slow network, the first job with a new Playwright version takes minutes.
-- Package caches need no setting: a project asks for one with `cache-pnpm` or `cache-composer`
+- Package caches need no setting: a project asks for one, such as `cache-pnpm` or `cache-pip`,
   in `needs`, and they live in `<cache>/packages/<project>/`. Nothing removes them by itself.
   `mulebox cache list` shows their size, and `mulebox cache clear <project>` removes them,
   with no job of that project running. What sharing means: [agents.md](agents.md), 2a-1.
@@ -261,8 +261,8 @@ passes `CODE_SIGNING_ALLOWED=NO`; signing for a device or the App Store stays wi
   `"off"` turns it off; `"lan"` also serves it to your network, see "Dashboard on the LAN"
   below. Contract: [interfaces-m2.md](interfaces-m2.md).
 
-The installer never overwrites this file. `slots`, `priority`, `dev`, `keep_cores`,
-`keep_memory`, `capabilities`, `isolation`, `[storage]` and `job_path` apply without a restart
+The installer never overwrites this file. `slots`, `priority`, `dev`, `boosts`, `downloads`, `slices`,
+`slice_weight`, `keep_cores`, `keep_memory`, `capabilities`, `isolation`, `[storage]` and `job_path` apply without a restart
 (worker/live_config.py): the worker reads the file again within 2 s of a change and counts them
 from its next job,
 and a file that does not read leaves the old values (the worker's log says why). For anything
@@ -384,7 +384,7 @@ mulebox tray uninstall   # take it away with every file of it
 
 The icon is the logo picked in the dashboard's settings, and its shape is the state: faint when nothing
 runs or waits, solid while anything does, with a
-dot when something needs you (a failed job of this dev machine, an agent's ask, a pause), faint and
+dot when something needs you (an agent's ask, a pause), faint and
 struck through when the node does not answer. A click opens [a short menu](desktop-bar.md#the-icon-and-its-menu),
 whose rows stay in place while it is open. "More" in it turns the icon off, for good or until you log in again; `mulebox tray on` brings it back.
 
@@ -493,7 +493,7 @@ a runner downloads through its own, so a package the gate already has can still 
 in CI. On the node, point a runner at the project's caches (the name in `.mulebox.yml`):
 
 ```sh
-~/.mulebox/bin/mulebox runner caches build-1-example-app --project example-app   # all four
+~/.mulebox/bin/mulebox runner caches build-1-example-app --project example-app   # all of them
 ~/.mulebox/bin/mulebox runner caches build-1-example-app --project example-app --only cache-npm
 ~/.mulebox/bin/mulebox runner caches build-1-example-app --off
 ```
@@ -535,7 +535,7 @@ job at a time in either mode. Before you go back to a mulebox older than 1.124.0
 ~/.mulebox/bin/mulebox runner mode build-1-example-app jit
 ```
 
-It sets `npm_config_cache`, `pnpm_config_store_dir`, `COMPOSER_CACHE_DIR`, `PIP_CACHE_DIR` and
+`runner caches` sets `npm_config_cache`, `pnpm_config_store_dir`, `COMPOSER_CACHE_DIR`, `PIP_CACHE_DIR` and
 `MULEBOX_CACHE_<TOOL>` (for a workflow's compose file) in the runner's `.env` and restarts its
 service; a runner with a job running is refused. CI then writes into the cache the gate reads,
 so do it only for a runner of a private repository whose pull requests you trust.
@@ -599,7 +599,7 @@ gets:
   since the node last fetched; the worker makes it in the background after `add`, and until then
   jobs check out as before ([A checkout that fetches only what changed](github-runners.md#a-checkout-that-fetches-only-what-changed-isolated-runners)).
 
-`--count 2` runs two jobs at once, as two places, `mulebox-ci` and `mulebox-ci-2`, each with its
+`--count 2` runs two jobs at once, as two places, `build-1-example-app` and `build-1-example-app-2`, each with its
 own container, slot and tool cache (so each downloads a new Python or Node once). Without it the
 jobs of a run go one after another. Register again with a larger count to grow it; the places it
 has keep their caches. Each job still takes a build slot, so the node never runs more than it
@@ -1190,7 +1190,7 @@ From away a device runs, follows, cancels and fetches its own jobs (`check`, `ru
 `status`, `logs`, `events`, `ok`, `cancel`, `fetch`) and reads `queue`, `history`, `projects` and
 the machines, filtered to its projects; moving, pausing or boosting a job, `hold`, project and
 queue settings, `stats`, `usage` and `storage` work at home only (`remote.not_allowed`), as do
-the owner's commands (setup, upgrades, `machine`, `remote-gateway`). A dropped connection
+the owner's commands (setup, `machine`, `remote-gateway`). A dropped connection
 does not start a transfer again: an upload or `mulebox fetch` goes on from where it stopped,
 up to six drops. One session is kept warm between commands (`MULEBOX_LINK_HOLD=0` turns that
 off). A device fetches only the files of jobs it sent itself.

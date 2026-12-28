@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.209.2 - 2026-12-28 - patch
+- Fixed: `mulebox relay uninstall` took away the certificate given with `--cert`, though it says that it keeps it. Now only `--purge` does
+- The install, relay, GitHub runners and troubleshooting guides read whole against the code, and what was out of date corrected: what
+  applies with no restart, six package caches, the names of a runner's places, upgrades from away, the relay's sudo rule (M27.23)
+- `mulebox runner caches --help` names all six caches
+- Roadmap: the dashboard's password in Settings, the icon's menu and its History are done, seen by the owner (M35.1, M31.8, M31.10)
+
 ## 1.209.1 - 2026-12-28 - patch
 - Roadmap: the relay's mark and the dashboard from away wait for one try from another network (M31.13, M27.22)
 

@@ -29,9 +29,10 @@ def make_plan(system: System, purge: bool = False) -> Plan:
                            undo=("systemctl", "start", paths.SERVICE)
                            if active.out.strip() == "active" else ()))
     for path in sorted(record.get("files", []), key=lambda p: p != web.link):
+        if path.startswith(f"{paths.TLS}/"):
+            continue  # the owner's certificate, marked as install's copy: `--purge` alone takes it
         if _ours(system, path, web):
-            is_web = path.startswith(("/etc/nginx/", "/etc/caddy/")) or path.startswith(
-                paths.TLS) or path == paths.CLOUDFLARE
+            is_web = path.startswith(("/etc/nginx/", "/etc/caddy/")) or path == paths.CLOUDFLARE
             plan.steps.append(Step("remove", path, web=is_web))
     if record.get("import"):
         here = system.layout.at(record["import"])
@@ -80,7 +81,7 @@ def uninstall(system: System, say: Say, purge: bool = False) -> Plan:
 def _ours(system: System, path: str, web: webserver.Web) -> bool:
     """A path install could have written that still carries its mark (or is its link)."""
     allowed = (paths.UNIT, paths.SETTINGS, paths.CLOUDFLARE, sudo_rule.PATH, *web.files())
-    if path not in allowed and not path.startswith(f"{paths.TLS}/"):
+    if path not in allowed:
         return False
     here = system.layout.at(path)
     if here.is_symlink():

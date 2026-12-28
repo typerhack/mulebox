@@ -28,7 +28,7 @@ import sys
 from collections.abc import Callable
 
 from mulebox.client import report
-from mulebox.common import job_size
+from mulebox.common import job_size, package_cache
 from mulebox.common.config import ConfigError, load_client_config, load_node_config
 from mulebox.common import error_report
 from mulebox.common.errors import MuleboxError
@@ -67,8 +67,7 @@ def register(sub: argparse._SubParsersAction) -> None:
         "caches", help="let a runner use a project's package caches, as its mulebox jobs do")
     shared.add_argument("runner", help="runner name (see `mulebox runner list`)")
     shared.add_argument("--project", help="the project name in .mulebox.yml")
-    shared.add_argument("--only", help="comma-separated caches (default all: "
-                        "cache-pnpm,cache-composer,cache-npm,cache-pip)")
+    shared.add_argument("--only", help=f"comma-separated caches (default all: {','.join(package_cache.CAPABILITIES)})")
     shared.add_argument("--off", action="store_true", help="stop sharing")
     shared.add_argument("--config", help="node config file")
     shared.set_defaults(func=_guarded(_caches))
