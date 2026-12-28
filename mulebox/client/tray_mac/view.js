@@ -156,6 +156,8 @@ function view(m, now) {
   if (m.failed) out.rows = [fact(`Did not work: ${m.failed}`), line(), ...out.rows];
   const part = m.said && m.said.upgrade;   // eighths of an upgrade, which the logo fills up with
   out.icon = out.state === "running" && Number.isInteger(part) && part >= 0 ? `upgrade_${Math.min(part, 7)}` : out.state;
+  // The way in, from the feed's last answer; a lost one has none.
+  if (out.state !== "unreachable" && m.said.route && m.said.route.via === "relay") out.icon += "_relay";
   out.logo = m.said && LETTERS.includes(m.said.logo) ? m.said.logo : LETTERS[4];
   return out;
 }

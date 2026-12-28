@@ -6230,6 +6230,13 @@ at 0.6 it is hard to tell from the solid one. The drawings come from web/src/lib
 writes the SVG files of assets/tray/ and client/tray_mac/logos.js, and a test fails when a logo
 changed and they were not made again.
 
+**The relay has a mark, not a state** (M31.13, the owner's ask, 2026-12-28; Astra's drawing): a small chevron at the lower left, clear of
+the dot and the arrow, on every state but `unreachable`, solid also on the faint logo. It is `route.via` of the feed, which is the way the
+last answer came, never one being tried: while connecting or changing over the icon stays as it was. There is no look of its own for "the
+relay is lost", as then home does not answer either: that is `unreachable`, and `why` says whether away mode is off, the relay
+silent or refusing. An older tray leaves the mark out and shows the state as before. The tooltip says "through the relay", the
+menu one grey line under History, with until when, so its top stays with what runs.
+
 **How many run** can be a small number beside the icon, "2", "3", "9+" from ten, when more than one job
 runs anywhere, and nothing for one job or none. It is off by default (the owner, 2026-12-25) and shows only when
 `show_count` in the node's reply is true; missing, null or false is no number. That is decided in one place

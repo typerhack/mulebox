@@ -73,9 +73,10 @@ def _many(count: int, one: str) -> str:
 def title(said: dict[str, Any], now: float) -> str:
     """The state in words: the icon's tooltip, and what a screen reader says of it. Old facts say
     when they are from."""
+    way = f"{state_text(said)}, through the relay" if said["route"]["via"] == "relay" else state_text(said)
     if said["old"] and said["state"] != UNREACHABLE:
-        return f"{state_text(said)}, as it was at {clock(said['at'], now)}"
-    return state_text(said)
+        return f"{way}, as it was at {clock(said['at'], now)}"
+    return way
 
 
 def why_lost(error: str | None, offline: bool) -> str | None:

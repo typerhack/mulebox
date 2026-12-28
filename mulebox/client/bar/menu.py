@@ -187,5 +187,7 @@ def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | Non
     if said["state"] == UNREACHABLE:
         return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
     board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board")
-    return [*first, *_facts(said, now), _history(said, now), SEPARATOR,
+    # Under History, as the top is for what runs. Capitals are the row's: Waybar has it in a sentence.
+    way = [fact(None, "A" + words.route_text(said, now)[1:])] if said["route"]["via"] == "relay" else []
+    return [*first, *_facts(said, now), _history(said, now), *way, SEPARATOR,
             board, *_cancel(said, now), _more(_pauses(said))]

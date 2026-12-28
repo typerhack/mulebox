@@ -1,5 +1,5 @@
 """Draws the desktop's bar (docs/design.md, mulebox in the desktop's bar): the four states of each
-logo and its eight steps of an upgrade, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
+logo and its eight steps of an upgrade, both also with the relay's mark, for Linux in assets/tray/ and for macOS in mulebox/client/tray_mac/logos.js, and the small ones
 at the end of a menu's rows, for both. Run by hand when a drawing changes:
 
     uv run --with fonttools --with skia-pathops tools/tray_icons.py \
@@ -10,7 +10,8 @@ made for 16 px, and joins it into one shape, as a bar's icon has one colour. Eac
 drawing it was made from by its hash, so a test finds one that was not drawn again
 (tests/client/test_tray_logos.py). A logo's states are made one way for all: faint when idle, solid
 while anything runs, solid with a dot when something needs the owner, faint and struck through when
-the node is out of reach.
+the node is out of reach. The mark, a chevron at the lower left, says that the node answers through
+the relay; the struck one has none, as nothing answers.
 
 A file is one or two filled paths, with no stroke and no mask: GTK colours a `-symbolic` icon by
 setting every shape's fill, which would leave a stroke as it is and turn a mask inside out; it leaves
@@ -40,6 +41,7 @@ FAINT = 0.5  # at 16 px still 3:1 against a light bar; 0.4 is not
 SLASH = "M4 3 L29 30"
 DOT = (26, 6.5, 5.5)
 ARROW = "M25 0.5 L31.5 8 L27.5 8 L27.5 14 L22.5 14 L22.5 8 L18.5 8 Z"  # an upgrade, where the dot is
+RELAY = "M3 20 L9 25 L3 30"  # lower left, clear of the dot and the arrow
 LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-stop", "circle-x", "clock",
           "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "rotate-cw", "terminal")
 PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
@@ -148,6 +150,14 @@ def upgrades(logo) -> dict:
     return out
 
 
+def relayed(drawn: dict) -> dict:
+    """The same states where the node answers through the relay: the mark, whole also on a faint logo."""
+    path = path_of(RELAY)
+    mark, room = stroked(path, 3.5), stroked(path, 8)
+    return {f"{state}-relay": [*((opacity, joined(part, cut=room)) for opacity, part in layers), (1, mark)]
+            for state, layers in drawn.items() if state != "unreachable"}
+
+
 def lucide(package: Path, name: str):
     """A Lucide icon's strokes, 2 wide with round ends, as one filled shape."""
     from fontTools.svgLib import SVGPath
@@ -240,9 +250,11 @@ def main() -> None:
     (OUT / "rows").mkdir(parents=True, exist_ok=True)
     drawings = favicons(LOGOS.read_text(encoding="utf-8"))
     hashes = {key: hash_of(drawing) for key, drawing in drawings.items()}
-    drawn = {key: {state: [(opacity, d_of(flat(path))) for opacity, path in layers]
-                   for state, layers in {**states(shape(drawing)), **upgrades(shape(drawing))}.items()}
-             for key, drawing in drawings.items()}
+    drawn = {}
+    for key, drawing in drawings.items():
+        plain = {**states(shape(drawing)), **upgrades(shape(drawing))}
+        drawn[key] = {state: [(opacity, d_of(flat(path))) for opacity, path in layers]
+                      for state, layers in {**plain, **relayed(plain)}.items()}
     for key, of in drawn.items():
         for state, layers in of.items():
             (OUT / f"mulebox-{key}-{state}-symbolic.svg").write_text(

@@ -35,6 +35,7 @@ pub enum Asked {
 pub struct Shown {
     pub state: State,
     pub logo: Logo,
+    pub relay: bool,
     pub words: String,
     pub label: String,
     pub menu: Menu,
@@ -72,6 +73,7 @@ impl Shared {
         let shown = Shown {
             state: State::Unreachable,
             logo: Logo::default(),
+            relay: false,
             words: "mulebox".into(),
             label: String::new(),
             menu: Menu::default(),
@@ -101,12 +103,12 @@ impl Shared {
             .map(|(_, drawn)| held(drawn, &said.menu, said.running.as_deref()));
         now.open = open;
         let changes = Changes {
-            icon: (now.state, now.logo) != (said.state, said.logo),
+            icon: (now.state, now.logo, now.relay) != (said.state, said.logo, said.relay),
             label: now.label != said.label,
             words: now.words != said.words(),
             menu: now.menu.replace(rows.as_deref().unwrap_or(&said.menu)),
         };
-        (now.state, now.logo) = (said.state, said.logo);
+        (now.state, now.logo, now.relay) = (said.state, said.logo, said.relay);
         now.label.clone_from(&said.label);
         now.seen_run.clone_from(&said.seen_run);
         said.words().clone_into(&mut now.words);

@@ -71,6 +71,7 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 | solid | running |
 | with a dot | needs you: an agent's request or a pause |
 | faint, struck through | no connection to the node; the menu says since when and why |
+| any but the struck one with a small `>` at the lower left | connected through the relay, as you are away from home |
 | with an arrow up, filling from below | a node is being upgraded; the fill is how far, from how long it usually takes |
 
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first
@@ -99,7 +100,9 @@ History, and what you can do. An agent's request or a pause is on top, when ther
 - "More" pauses or resumes a node, and has "Turn the icon off", the same as `mulebox tray off`.
 - A failed job is only under History. It neither fills the menu nor changes the icon.
 
-Away from home (through the relay) the menu shows your own projects, opens the dashboard ([served by this machine to
+Away from home (through the relay) the icon has its `>`, and a line under History says so, with when away mode ends. While the
+way is being tried the icon stays as it was; when neither home nor the relay answers it is struck through, and the menu
+says which failed: away mode is off, the relay does not answer, or it refused. The menu shows your own projects, opens the dashboard ([served by this machine to
 itself](away.md)), and cancels the jobs you sent. Pausing, and answering an agent's ask, are at home only.
 
 ## The number beside the icon

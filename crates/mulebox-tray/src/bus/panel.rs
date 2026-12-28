@@ -48,7 +48,7 @@ fn rows(menu: &Menu, id: i32) -> Vec<Value> {
 
 fn shown(now: &Shown, icons: &str) -> String {
     json!({
-        "icon": icons::name(now.logo, now.state), "icons": icons, "words": now.words,
+        "icon": icons::name(now.logo, now.state, now.relay), "icons": icons, "words": now.words,
         "label": now.label, "rows": rows(&now.menu, ROOT),
     })
     .to_string()

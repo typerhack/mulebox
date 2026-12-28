@@ -78,6 +78,7 @@ pub fn said(last: Option<&Said>) -> Said {
     Said {
         state: State::Unreachable,
         logo: last.map_or_else(Logo::default, |last| last.logo),
+        relay: false,
         title: Some(SILENT.into()),
         label: String::new(),
         menu,

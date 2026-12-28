@@ -156,7 +156,7 @@ fn icon(shared: &Shared, folder: &str) -> String {
     if folder.is_empty() {
         return String::new();
     }
-    let name = icons::name(shared.now().logo, State::NeedsYou);
+    let name = icons::name(shared.now().logo, State::NeedsYou, false);
     format!("file://{folder}/{name}.svg")
 }
 

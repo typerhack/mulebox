@@ -123,6 +123,8 @@ pub struct Said {
     pub state: State,
     /// The logo picked in the dashboard's settings.
     pub logo: Logo,
+    /// The node answers through the relay, not at home.
+    pub relay: bool,
     /// The state in words, for a tooltip and a screen reader.
     pub title: Option<String>,
     /// The number beside the icon, where the desktop draws one; empty for none.
@@ -157,6 +159,8 @@ impl Said {
             #[serde(default)]
             upgrade: Option<serde_json::Value>,
             #[serde(default)]
+            route: Option<serde_json::Value>,
+            #[serde(default)]
             title: Option<String>,
             #[serde(default, deserialize_with = "or_default")]
             label: String,
@@ -190,6 +194,9 @@ impl Said {
                 (state, _) => state,
             },
             logo: Logo::read(line.logo.as_ref()),
+            relay: line
+                .route
+                .is_some_and(|route| route["via"].as_str() == Some("relay")),
             title: line.title.filter(|title| !title.is_empty()),
             label: line.label,
             menu: line.menu,
@@ -250,6 +257,19 @@ mod tests {
         is(r#"{"state": "running", "upgrade": null}"#, State::Running);
         is(r#"{"state": "running", "upgrade": "3"}"#, State::Running);
         is(r#"{"state": "needs_you", "upgrade": 3}"#, State::NeedsYou);
+    }
+
+    #[test]
+    fn the_way_in_is_the_relay_only_where_the_feed_says_so() {
+        let relay = |route: &str| {
+            let line = format!(r#"{{"state":"idle","route":{route}}}"#);
+            Said::read(&line).unwrap().relay
+        };
+        assert!(relay(r#"{"via":"relay"}"#));
+        for other in [r#"{"via":"lan"}"#, r#"{"via":null}"#, "{}", "null", "3"] {
+            assert!(!relay(other), "{other}");
+        }
+        assert!(!Said::read(r#"{"state":"idle"}"#).unwrap().relay);
     }
 
     #[test]

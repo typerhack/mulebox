@@ -74,6 +74,16 @@ def test_an_upgrade_is_the_icons_while_it_runs(state, upgrade, icon):
     assert shown(said={**SAID, "state": state, "upgrade": upgrade})["icon"] == icon
 
 
+@pytest.mark.parametrize(("route", "more", "icon"), [
+    ({"via": "relay"}, {}, "running_relay"), ({"via": "relay"}, {"upgrade": 3}, "upgrade_3_relay"),
+    ({"via": "relay"}, {"state": "needs_you"}, "needs_you_relay"), ({"via": "lan"}, {}, "running"),
+    ({"via": "relay"}, {"state": "unreachable"}, "unreachable"), (None, {}, "running")])
+def test_the_relays_mark_is_on_every_state_but_no_connection(route, more, icon):
+    said = {**SAID, "route": route, **more}
+    assert shown(said=said)["icon"] == icon
+    assert shown(said=said, now=NOW + 61, ended=NOW)["icon"] == "unreachable"
+
+
 def test_a_feed_that_just_ended_keeps_the_icon_and_then_gives_up():
     assert shown(now=NOW + 40, ended=NOW)["state"] == "running"
     v = shown(now=NOW + 61, ended=NOW)
@@ -226,7 +236,7 @@ def test_a_native_menu_is_changed_in_place():
                        ["", False, False, False, True],
                        ["Pause a node", True, True, True, False], ["Refresh", True, False, True, False]]
     assert [r[0] for r in rows[1]] == ["1 running", "example-app check, 2m", "Pause a node", "Refresh"]
-    assert rows[2] is True and rows[3] == [3] * 60
+    assert rows[2] is True and rows[3] == [3] * 115
 
 
 COLUMNS = {"kind": "row", "icon": "ring-3", "text": "check on main, about 5m left", "name": "check",
@@ -305,7 +315,8 @@ def test_a_click_opens_history_under_its_row_and_the_next_closes_it_however_ofte
         return r.slice(0, 5); }};
       draw(); out.push(see());
       for (const key of ["history", "history", "clock", "history"]) {{
-        strip.folds.rows[key].button.performClick($());
+        const button = strip.folds.rows[key].button;   // not performClick, as with the small buttons below
+        button.target.performSelectorWithObject("press:", button);
         for (let i = 0; i < 3; i++) {{ ago += 1; draw(); }}
         out.push(see());
       }}

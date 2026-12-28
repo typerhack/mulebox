@@ -1058,6 +1058,9 @@ through the relay).
       2026-12-28 (1.206.0), with tests (design.md, `unreachable`): 45 s without a word. Drilled the same day on a Mac with the real
       node, the feed's own ssh frozen: shown after 46 s with since when and why, cleared 11 s after its return. Open: the
       icon itself, on the owner's Mac (they turned it off on 2026-12-27) and on a Linux desktop.
+- [~] M31.13 The icon shows the relay (the owner, 2026-12-28): at home and through the relay looked the same. Built the same day (1.209.0),
+      with tests: a small chevron at the lower left while the node answers through the relay, a line under History, the
+      tooltip. Done when: on the owner's Mac, with away mode on and away from home, the icon has the mark, and at home it goes.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

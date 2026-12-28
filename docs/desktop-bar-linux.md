@@ -24,6 +24,7 @@ one of five things by its shape:
 | the logo, faint | idle: nothing is running or waiting |
 | the logo | running: anything is running or waiting |
 | the logo with an arrow up, filling from below | a node is being upgraded |
+| the logo with a small `>` at the lower left | connected through the relay |
 | the logo with a dot | needs you: an agent's request, or a pause |
 | the faint logo, struck through | no connection to the node; the menu says since when and why |
 

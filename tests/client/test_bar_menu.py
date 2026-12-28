@@ -116,6 +116,15 @@ def test_away_the_dashboard_opens_and_only_its_own_jobs_may_be_cancelled():
     assert shown(AWAY)[1] == "1 waiting, starts in about 6m >"
 
 
+def test_the_relay_is_said_under_history_and_in_the_tooltip():
+    away = facts(via="relay")
+    drawn = shown(away)
+    assert drawn[drawn.index("History >") + 1].startswith("Away, through the relay")
+    assert words.title(said_of(away), NOW).endswith(", through the relay")
+    assert not any("relay" in text for text in shown(BUSY)) and "relay" not in words.title(said_of(BUSY), NOW)
+    assert "relay" not in words.title(said_of(away, LOST), NOW)
+
+
 def test_only_what_the_node_would_take_can_be_cancelled():
     no = [{**job, "may_cancel": False} for job in (CHECK, TEST)]
     assert "Cancel a job: none of these can be cancelled from here" in shown(facts(running=no))

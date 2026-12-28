@@ -9,6 +9,12 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.209.0 - 2026-12-28 - minor
+- The icon shows when this machine reaches the node through the relay: a small chevron at the logo's lower left, on macOS and Linux,
+  with every logo and state. The tooltip says so too, and a line under History, with until when away mode is on (M31.13, the owner's
+  ask). When neither home nor the relay answers the logo is struck through as before, and the menu says why
+- Fixed: the test of a click on History failed on GitHub's Mac, where a made click does nothing as nobody is at its screen
+
 ## 1.208.1 - 2026-12-28 - patch
 - Fixed on macOS: the icon ran without being in the menu bar once macOS remembered it as hidden, which another script run by
   `osascript` can cause. It now asks to be shown each time it starts

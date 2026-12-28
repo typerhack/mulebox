@@ -29,7 +29,7 @@ impl Item {
 
     fn state_icon(&self) -> &'static str {
         let now = self.shared.now();
-        icons::name(now.logo, now.state)
+        icons::name(now.logo, now.state, now.relay)
     }
 }
 
@@ -82,7 +82,7 @@ impl Item {
     #[zbus(property)]
     fn icon_pixmap(&self) -> Vec<Pixmap> {
         let now = self.shared.now();
-        icons::pixmaps(now.logo, now.state)
+        icons::pixmaps(now.logo, now.state, now.relay)
     }
 
     /// For a screen reader, on the desktops that ask.

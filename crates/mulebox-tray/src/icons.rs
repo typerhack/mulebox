@@ -1,4 +1,5 @@
-//! The icons: the four states of each of the five logos and the steps of an upgrade, and the few pictures beside the menu's rows,
+//! The icons: the four states of each of the five logos and the steps of an upgrade, both also with the
+//! relay's mark, and the few pictures beside the menu's rows,
 //! from assets/tray/ (`tools/tray_icons.py`).
 //!
 //! A logo goes to the desktop by name, `mulebox-<logo>-<state>-symbolic`, from a folder this program
@@ -82,6 +83,17 @@ macro_rules! drawings {
             drawings!(@ $logo, "upgrade-5"),
             drawings!(@ $logo, "upgrade-6"),
             drawings!(@ $logo, "upgrade-7"),
+            drawings!(@ $logo, "idle-relay"),
+            drawings!(@ $logo, "running-relay"),
+            drawings!(@ $logo, "needs-you-relay"),
+            drawings!(@ $logo, "upgrade-0-relay"),
+            drawings!(@ $logo, "upgrade-1-relay"),
+            drawings!(@ $logo, "upgrade-2-relay"),
+            drawings!(@ $logo, "upgrade-3-relay"),
+            drawings!(@ $logo, "upgrade-4-relay"),
+            drawings!(@ $logo, "upgrade-5-relay"),
+            drawings!(@ $logo, "upgrade-6-relay"),
+            drawings!(@ $logo, "upgrade-7-relay"),
         ]),*]
     };
     (@ $logo:literal, $state:literal) => {
@@ -94,24 +106,32 @@ macro_rules! drawings {
     };
 }
 
-/// In the order of `Logo::ALL`, each in the order of `State::ALL`, then an upgrade's steps.
-static DRAWINGS: [[Drawing; 12]; 5] = drawings!["a", "b", "c", "d", "e"];
+/// In the order of `Logo::ALL`, each in the order of `State::ALL`, then an upgrade's steps; then those again
+/// with the relay's mark, but for `Unreachable`, which has none.
+static DRAWINGS: [[Drawing; 23]; 5] = drawings!["a", "b", "c", "d", "e"];
 
-fn drawing(logo: Logo, state: State) -> Drawing {
-    let at = match state {
+fn drawing(logo: Logo, state: State, relay: bool) -> Drawing {
+    let plain = match state {
         State::Idle => 0,
         State::Running => 1,
         State::NeedsYou => 2,
         State::Unreachable => 3,
         State::Upgrading(part) => State::ALL.len() + usize::from(part.min(UPGRADE_STEPS - 1)),
     };
+    let steps = State::ALL.len() + usize::from(UPGRADE_STEPS);
+    let at = match state {
+        State::Unreachable => plain,
+        State::Upgrading(_) if relay => steps + plain - 1,
+        _ if relay => steps + plain,
+        _ => plain,
+    };
     DRAWINGS[logo as usize][at]
 }
 
 /// The icon's name, as the desktop looks it up.
 #[must_use]
-pub fn name(logo: Logo, state: State) -> &'static str {
-    drawing(logo, state).0
+pub fn name(logo: Logo, state: State, relay: bool) -> &'static str {
+    drawing(logo, state, relay).0
 }
 
 /// One picture as the tray's protocol wants it: width, height, and ARGB bytes.
@@ -119,12 +139,12 @@ pub type Pixmap = (i32, i32, Vec<u8>);
 
 /// The state's icon in every size a bar may ask for.
 #[must_use]
-pub fn pixmaps(logo: Logo, state: State) -> Vec<Pixmap> {
+pub fn pixmaps(logo: Logo, state: State, relay: bool) -> Vec<Pixmap> {
     let [r, g, b] = GREY;
     SIZES
         .iter()
         .filter_map(|size| {
-            let alpha = raster::coverage(drawing(logo, state).1, *size)?;
+            let alpha = raster::coverage(drawing(logo, state, relay).1, *size)?;
             let argb = alpha.iter().flat_map(|a| [*a, r, g, b]).collect();
             Some((i32::from(*size), i32::from(*size), argb))
         })
@@ -203,13 +223,13 @@ mod tests {
     fn an_upgrade_fills_the_logo_step_by_step() {
         for logo in Logo::ALL {
             let ink = |part| {
-                let (_, _, argb) = &pixmaps(logo, State::Upgrading(part))[4];
+                let (_, _, argb) = &pixmaps(logo, State::Upgrading(part), false)[4];
                 argb.iter().step_by(4).map(|a| u32::from(*a)).sum::<u32>()
             };
             assert!((1..UPGRADE_STEPS).all(|part| ink(part) > ink(part - 1)));
             assert_eq!(ink(200), ink(UPGRADE_STEPS - 1));
         }
-        let name = name(Logo::E, State::Upgrading(3));
+        let name = name(Logo::E, State::Upgrading(3), false);
         assert_eq!(name, "mulebox-e-upgrade-3-symbolic");
     }
 
@@ -219,11 +239,13 @@ mod tests {
             assert!(row(name).is_some(), "{name}");
         }
         assert_eq!(row("no-such-icon"), None);
+        let ways = || states().flat_map(|s| [(s, false), (s, true)]);
+        let ways = || ways().filter(|way| *way != (State::Unreachable, true));
         let all = Logo::ALL
             .iter()
-            .flat_map(|l| states().map(|s| pixmaps(*l, s)));
+            .flat_map(|l| ways().map(|(s, relay)| pixmaps(*l, s, relay)));
         let drawn: Vec<_> = all.collect();
-        assert_eq!(drawn.len(), 60);
+        assert_eq!(drawn.len(), 115);
         for (i, one) in drawn.iter().enumerate() {
             assert_eq!(one.len(), SIZES.len());
             for (w, h, argb) in one {
@@ -237,7 +259,7 @@ mod tests {
     fn idle_is_the_running_logo_made_faint() {
         for logo in Logo::ALL {
             let alpha = |state| {
-                let (_, _, argb) = &pixmaps(logo, state)[0];
+                let (_, _, argb) = &pixmaps(logo, state, false)[0];
                 argb.iter().step_by(4).map(|a| u32::from(*a)).sum::<u32>()
             };
             let (idle, running) = (alpha(State::Idle), alpha(State::Running));
@@ -247,10 +269,20 @@ mod tests {
             );
         }
         assert_eq!(
-            name(Logo::E, State::NeedsYou),
+            name(Logo::E, State::NeedsYou, false),
             "mulebox-e-needs-you-symbolic"
         );
-        assert_eq!(name(Logo::A, State::Idle), "mulebox-a-idle-symbolic");
+        assert_eq!(name(Logo::A, State::Idle, false), "mulebox-a-idle-symbolic");
+    }
+
+    #[test]
+    fn the_relays_mark_goes_with_every_state_but_no_connection() {
+        for state in states() {
+            let (plain, relay) = (name(Logo::B, state, false), name(Logo::B, state, true));
+            let marked = plain.replace("-symbolic", "-relay-symbolic");
+            let lost = state == State::Unreachable;
+            assert_eq!(relay, if lost { plain } else { &marked });
+        }
     }
 
     #[test]
