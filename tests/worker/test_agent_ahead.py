@@ -198,3 +198,16 @@ def test_a_folder_that_cannot_be_removed_keeps_the_job_from_its_slot(agent, home
     one = home.add("a", download="true")
     until(agent, lambda: job(home, one)["state"] == "finished")
     assert job(home, one)["outcome"] == "passed" and not fails
+
+
+def test_a_step_that_gives_no_amount_says_that_it_goes_on(agent, home, tmp_path):
+    gate = tmp_path / "gate"
+    quiet = home.add("a", download=f"echo Fetching the list; while [ ! -e {gate} ]; do sleep 0.05; done")
+
+    def said():
+        with home.read() as conn:
+            found = ahead.for_rows(conn, [st.require_job(conn, quiet)]).get(quiet) or {}
+        return found.get("download") or {}
+    until(agent, lambda: said().get("last_line"))
+    assert said()["what"] == "step" and said()["last_line"] == "Fetching the list" and said()["quiet_s"] < 15
+    gate.touch()

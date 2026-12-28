@@ -6057,6 +6057,11 @@ downloading jobs could leave, and more jobs than slots could work at once).
 looks at two more jobs at a time, first in line first: one with every image is ready at once, one that lacks some
 waits for its turn. A `download:` step cannot be looked at, only run, so such a job always takes a turn.
 
+**How far it is.** Images are counted as they come, from Docker Hub or a mirror: Compose pulls them in both cases, as
+`docker pull` gives no amounts without a terminal (M16.25). A project's own step counts when its tool prints
+amounts mulebox knows; one that does not says that it goes on, what it printed last and how long ago. The row on an
+open page moves in steps, as a running card's download does.
+
 **When it goes wrong.** A download that fails, prints nothing for 5 minutes while the node receives next to nothing, or
 prints nothing for 30 minutes whatever the node receives, is tried once more; after that the
 job is ready as it is, and the download runs in its slot as before, where its error is the job's own. Cancel

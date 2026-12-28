@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.207.0 - 2026-12-28 - minor
+- A waiting job's download shows how much has come and how fast with Docker mirrors in the list too: Compose pulls the image, as
+  `docker pull` prints no amounts without a terminal. A running job's card has them as well, and a pull of over 30 minutes
+  is no longer taken for dead (M16.25)
+- A project's `download:` step whose tool gives no amount says that it goes on, what it printed last and how long ago
+- An open dashboard page moves a waiting download's figures by itself; until now they came only with another change of the queue
+
 ## 1.206.0 - 2026-12-28 - minor
 - The bar's icon shows a lost connection within a minute, where it took about 4: 45 seconds without a word from the node, in place
   of three tries in a row, and a break shorter than that changes nothing. It clears itself within half a minute of the node's return (M31.12)

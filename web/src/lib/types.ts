@@ -45,6 +45,7 @@ export interface Download {
   waiting_on_network?: boolean | null;
   quiet_s?: number | null;
   stalled?: boolean | null;
+  last_line?: string | null;   // of a `step` (a project's own download that gives no amount)
 }
 
 // A waiting job's download before its slot (coordinator/ahead.py).

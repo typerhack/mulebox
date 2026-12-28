@@ -23,6 +23,13 @@ describe("a waiting job's download", () => {
     expect(screen.queryByRole("meter")).toBeNull();
   });
 
+  it("says that a step with no amount goes on, and what it said last", () => {
+    render(<AheadLine job={ahead("downloading", "downloading", { what: "step", quiet_s: 125, last_line: "Fetching the list" })} />);
+    expect(screen.getByText("No amount given, last output 2m 05s ago")).toBeTruthy();
+    expect(screen.getByText("Fetching the list")).toBeTruthy();
+    expect(screen.queryByRole("meter")).toBeNull();
+  });
+
   it("gives the coordinator's words once it is ready, and the reason is not said twice", () => {
     const row = ahead("ready", "downloaded, ready for a slot");
     render(<AheadLine job={row} />);

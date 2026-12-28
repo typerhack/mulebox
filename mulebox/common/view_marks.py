@@ -25,6 +25,8 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
     only: its quiet time ticks in the viewer from `since`. An upgrade's steps (`upgrade_mark`). A
     transfer through the relay in steps (`transfer_mark`), and the relay mark (`via_relay`). The node picked for it and the owner's answer (`pick_mark`).
 
+    A waiting job's download before its slot (`ahead_mark`).
+
     Elapsed times are left out on purpose: viewers tick them locally from the timestamps.
     """
     return tuple(
@@ -34,7 +36,7 @@ def fingerprint(jobs: list[dict[str, Any]]) -> tuple:
          bool(j.get("paused")), bool(j.get("boost")), j.get("priority") or 0, j.get("moved"),
          j.get("place_reason"), (j.get("light") or {}).get("text"), j.get("place"), (j.get("looks") or {}).get("verdict"),
          (j.get("hold") or {}).get("quiet_since"), upgrade_mark(j), estimate_mark(j),
-         transfer_mark(j.get("transfer")), j.get("via_relay"), pick_mark(j))
+         transfer_mark(j.get("transfer")), j.get("via_relay"), pick_mark(j), ahead_mark(j))
         for j in jobs
     )
 
@@ -97,6 +99,7 @@ def upgrade_mark(job: dict[str, Any]) -> tuple[Any, ...]:
 DOING_CPU_STEP = 10.0  # percent of one core; a finer change is not worth an event
 DOWNLOAD_PCT_STEP = 5.0  # of a download's total
 DOWNLOAD_BYTES_STEP = 4 * 1024 * 1024  # of one with no total
+SILENT_STEP_S = 30.0  # of how long a step that gives no amount has said nothing
 PROGRESS_PCT_STEP = 5  # of a running job's progress
 PROGRESS_COUNT_STEP = 50  # tests, of a count with no percentage (common/progress.py, 5.)
 OUTPUT_STEP_S = 5.0  # of when the last line came; the card's cursor blinks for 10 s
@@ -144,6 +147,18 @@ def download_mark(download: Any) -> tuple[Any, ...] | None:
         amount = None if done is None else int(done // DOWNLOAD_BYTES_STEP)
     return (download.get("what"), download.get("name"), amount,
             download.get("waiting_on_network"), download.get("stalled"))
+
+
+def ahead_mark(job: dict[str, Any]) -> tuple[Any, ...] | None:
+    """A waiting job's download (coordinator/ahead.py): its state, how far in steps, and for a step that
+    gives no amount what it said last and how long ago, in steps of SILENT_STEP_S."""
+    ahead = job.get("ahead")
+    if not isinstance(ahead, dict):
+        return None
+    got = ahead.get("download") if isinstance(ahead.get("download"), dict) else {}
+    silent = got.get("what") == "step"
+    return (ahead.get("state"), download_mark(got or None), got.get("last_line"),
+            int((number(got.get("quiet_s")) or 0.0) // SILENT_STEP_S) if silent else None)
 
 
 def left_mark(job: dict[str, Any]) -> tuple[Any, int] | None:

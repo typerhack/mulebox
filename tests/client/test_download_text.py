@@ -1,6 +1,6 @@
 """A download as `mulebox status` says it, and as a card's fingerprint sees it change."""
 
-from mulebox.client.attention import activity_text, status_lines
+from mulebox.client.attention import activity_text, download_text, status_lines
 from mulebox.common import status, view_marks
 
 CACHE = {"what": "cache", "name": "pip cache", "step": "Run actions/setup-python@6d4fd22",
@@ -37,3 +37,21 @@ def test_a_cards_fingerprint_follows_the_download_in_steps():
     assert view_marks.download_mark({"what": "image", "done_bytes": 9 * 1024 * 1024}) == (
         "image", None, 2, None, None)
     assert view_marks.download_mark(None) is None
+
+
+def test_a_waiting_row_moves_with_its_download_and_a_silent_step_says_it_goes_on():
+    def row(state="downloading", **download):
+        return [{"job_id": "job-1", "state": "queued", "ahead": {"state": state, "download": download or None}}]
+
+    images = view_marks.fingerprint(row(what="image", done_bytes=2 ** 20))
+    assert view_marks.fingerprint(row(what="image", done_bytes=2 ** 20 + 1000)) == images
+    assert view_marks.fingerprint(row(what="image", done_bytes=2 ** 24)) != images
+    silent = {"what": "step", "last_line": "Fetching the list", "quiet_s": 125.0}
+    step = view_marks.fingerprint(row(**silent))
+    assert view_marks.fingerprint(row(**{**silent, "quiet_s": 130.0})) == step
+    assert view_marks.fingerprint(row(**{**silent, "quiet_s": 160.0})) != step
+    assert view_marks.fingerprint(row(**{**silent, "last_line": "Done"})) != step
+    assert view_marks.fingerprint(row("ready")) != view_marks.fingerprint(row())
+    assert download_text(silent) == ("going on, its step gives no amount; last output 2m 05s ago: "
+                                     "Fetching the list")
+    assert download_text({"what": "step", "quiet_s": 3.0}) == "going on, its step gives no amount"

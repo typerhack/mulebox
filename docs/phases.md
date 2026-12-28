@@ -295,7 +295,7 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       with both slots free, a CI job waited 71 s, `queue` naming who paused and how to resume, and it started about a second before the resume
       was confirmed. Open: its card seen on the dashboard. Done when: on the
       real node, paused with a GitHub run waiting and a slot coming free, the run starts only after the resume, and its card says why it waits.
-- [ ] M16.25 How far a waiting job's download is, also with Docker mirrors (the owner, 2026-12-28: two rows said "Downloading" for minutes
+- [~] M16.25 How far a waiting job's download is, also with Docker mirrors (the owner, 2026-12-28: two rows said "Downloading" for minutes
       with no amount; after M33.19). Two causes, both seen that day on the real node. With a mirror in the list an image comes by
       `docker pull --quiet` (worker/image_pull.py), which prints nothing: one had pulled a PHP image for 5 minutes with an empty log. So its
       row and a running job's card have no figures, and a pull of over 30 minutes is taken for dead and stopped (`SILENT_S`). And a
@@ -303,6 +303,9 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       pull counted by layers, with or without a mirror; a tool that says nothing gets a line that says so, with its last
       output and since when. Done when: on the real node, an image from a mirror shows its amount and speed in line and on a running card,
       and a silent step's row says that it goes on.
+      A third cause found: a waiting row's download did not count as a change of the queue, so an open page never moved it. Built
+      2026-12-28 (1.207.0), with tests. The new pull run on the real node the same day: a mirror that refused (403), then
+      Docker Hub with its amount in the log, an unknown host told as the network, nothing left. Open: the done-when.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 

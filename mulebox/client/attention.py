@@ -106,6 +106,11 @@ def activity_text(activity: dict[str, Any]) -> str:
 
 def download_text(download: dict[str, Any]) -> str:
     """What a job is downloading (common/download_watch.py), as far as the readings go."""
+    if download.get("what") == "step":  # the project's own `download:`, which gives no amount
+        ago, last = number(download.get("quiet_s")), download.get("last_line")
+        return ("going on, its step gives no amount"
+                + (f"; last output {format_duration(ago)} ago" if ago is not None and last else "")
+                + (f": {last}" if last else ""))
     name = download.get("name") or download.get("what")
     done, total = number(download.get("done_bytes")), number(download.get("total_bytes"))
     words = f"downloading {name}" if name != "network" else "downloading, by its own traffic"

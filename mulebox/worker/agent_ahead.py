@@ -18,6 +18,7 @@ from typing import Any
 
 from mulebox.common import isolation
 from mulebox.common.archive import extract_tar
+from mulebox.common.download_watch import MAX_TEXT
 from mulebox.common.errors import MuleboxError
 from mulebox.common.log import get_logger
 from mulebox.common.protocol import MessageType
@@ -54,6 +55,12 @@ class Download:
     stopping: bool = False  # the coordinator no longer wants it
     seen: dict[str, Any] = field(default_factory=dict)
     came: list[str] = field(default_factory=list)  # where each image came from, for the job's own log
+
+
+def _silent(one: Download, now: float) -> dict[str, Any]:
+    """The reading of a step whose output gives no amount: that it goes on, and what it said last."""
+    return {"what": "step", "quiet_s": round(now - one.said_at, 1),
+            "last_line": (one.tailer.steps.last_line or "")[:MAX_TEXT] or None}
 
 
 class DownloadingAhead:
@@ -145,7 +152,7 @@ class DownloadingAhead:
         elif (self.meter.net_kib_s or 0.0) >= QUIET_KIB_S:
             one.moved_at = now
         watch, _ = one.tailer.readings()
-        one.seen = (watch.reading(now) if watch is not None else None) or {}
+        one.seen = (watch.reading(now) if watch is not None else None) or _silent(one, now)
         try:
             code = self.executor.poll(one.handle)
         except MuleboxError as exc:

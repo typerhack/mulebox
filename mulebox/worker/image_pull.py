@@ -7,6 +7,10 @@ then finds every image on the node, so neither `docker compose up` nor a build a
 for it (BuildKit prefers an image the node has for `FROM`). One line in the log says where each
 came from. With Docker Hub alone (no mirror) there are no lines at all, as before.
 
+Compose pulls each one, from a file of its own in a folder made for it, as without a terminal only
+Compose prints how much of a layer has arrived (pullnoise.py reads it; M16.25). Where there is no
+Compose, `docker pull` names the layers without their sizes.
+
 An image no source had fails the job there, naming the sources tried. When Docker Hub did not say
 that there is no such image and a source could not be reached, the last line says so, and the job
 counts as never started (pull_failure.py). Two jobs pulling the
@@ -23,13 +27,25 @@ from mulebox.common.network_errors import OUT_OF_REACH, REGISTRY_ERE
 
 FUNCTION = "mulebox_image"
 _DEFINE = (
+    f"{FUNCTION}_pull() {{",  # its output, and whether it worked in $mb_dir/ok
+    '  if docker compose version >/dev/null 2>&1; then',
+    '    printf \'services: {image: {image: "%s"}}\\n\' "$1" > "$mb_dir/pull.yml"',
+    '    docker compose --project-name mulebox-pull --file "$mb_dir/pull.yml" pull 2>&1 && : > "$mb_dir/ok"',
+    '  else',
+    '    docker pull "$1" 2>&1 && : > "$mb_dir/ok"',
+    '  fi',
+    '  return 0',
+    '}',
     f"{FUNCTION}() {{",
     '  mb_want=$1; shift',
     '  docker image inspect "$mb_want" >/dev/null 2>&1 && return 0',
     '  mb_tried=""; mb_lost=""; mb_gone=""',
     '  for mb_from in "$@"; do',
     '    if [ "$mb_from" = "$mb_want" ]; then mb_src="Docker Hub"; else mb_src=${mb_from%%/*}; fi',
-    '    if mb_err=$(docker pull --quiet "$mb_from" 2>&1 >/dev/null); then',
+    '    mb_dir=$(mktemp -d) || return 1',
+    f'    {FUNCTION}_pull "$mb_from" | tee "$mb_dir/said" >&2',
+    '    if [ -e "$mb_dir/ok" ]; then',
+    '      rm -rf "$mb_dir"',
     '      if [ "$mb_from" != "$mb_want" ]; then',
     '        docker tag "$mb_from" "$mb_want" 2>/dev/null'
     ' || docker image inspect "$mb_want" >/dev/null 2>&1 || return 1',
@@ -38,9 +54,9 @@ _DEFINE = (
     '      echo "mulebox: image $mb_want from $mb_src${mb_tried:+ (not from$mb_tried)}"',
     '      return 0',
     '    fi',
-    '    printf "%s\\n" "$mb_err" >&2',
-    f'    if printf "%s\\n" "$mb_err" | grep -Eiq {shlex.quote(REGISTRY_ERE)}; then mb_lost=1',
+    f'    if grep -Eiq {shlex.quote(REGISTRY_ERE)} "$mb_dir/said"; then mb_lost=1',
     '    elif [ "$mb_from" = "$mb_want" ]; then mb_gone=1; fi',
+    '    rm -rf "$mb_dir"',
     '    mb_tried="$mb_tried $mb_src"',
     '  done',
     '  if [ -n "$mb_lost" ] && [ -z "$mb_gone" ]; then',

@@ -1,5 +1,5 @@
-// Jobs that download while they wait (M16.22) for `npm run dev`: both slots busy, two waiting jobs
-// downloading, one ready, one with nothing to download, one waiting for its turn.
+// Jobs that download while they wait (M16.22) for `npm run dev`: both slots busy, three waiting jobs
+// downloading, one by a step that gives no amount, one ready, one with nothing to download, one waiting for its turn.
 
 import { job } from "./fixtures.ts";
 
@@ -19,6 +19,8 @@ export function aheadScene() {
       { what: "image", name: null, done_bytes: 312 * MB, total_bytes: 906 * MB, rate_bytes_s: 1.4 * MB, as_of_s: 1, stalled: false }) }),
     wait("5A2100", { project: "docs-site", job: "links", branch: "nav-rework", ...going("downloading, moves to a slot when ready",
       { what: "browser", name: "Chromium 141", done_bytes: 38 * MB, total_bytes: null, rate_bytes_s: 0.6 * MB, as_of_s: 1, stalled: false }) }),
+    wait("5A2150", { job: "security", branch: "main", ...going("downloading, moves to a slot when ready",
+      { what: "step", quiet_s: 125, last_line: "INFO [vulndb] Downloading artifact... repo=\"registry.example.com/trivy-db:2\"" }) }),
     wait("5A2200", { job: "e2e", branch: "fix/login", ahead: { state: "ready", text: "downloaded, ready for a slot", worker: "build-1", since: at - 30, download: null },
                      estimate: { start_at: at + 210, end_at: at + 630 } }),
     wait("5A2300", { job: "lint", branch: "fix/path-guards", usual_s: 40, estimate: { start_at: at + 290, end_at: at + 330 } }),

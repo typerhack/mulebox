@@ -169,3 +169,5 @@ import time, no global state except loggers. Base exception in `mulebox/common/e
   printed figures, null when there are none; `net_bytes_s` is measured now, `net_scope` `job`
   (its own network) or `machine` (the node's, never judged); `quiet_s` and `stalled` (60 s
   with no byte) are null when nothing tells.
+- A waiting job's download (`ahead.download`) can also be `{"what": "step", "quiet_s": 125.0, "last_line":
+  "Fetching the list"}` (1.207.0): a project's own step that gives no amount, `quiet_s` since its last output.

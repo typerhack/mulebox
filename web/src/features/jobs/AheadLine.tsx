@@ -5,8 +5,20 @@
 import { Download, PackageCheck, TriangleAlert } from "lucide-react";
 
 import { downloadView } from "../../lib/download";
+import { duration } from "../../lib/format";
 import type { Job } from "../../lib/types";
 import { MeterBar } from "../../ui/Meter";
+
+// A project's own step whose tool prints no amount: that it goes on, and what it said last.
+function SilentStep({ quiet, last }: { quiet?: number | null; last?: string | null }) {
+  const when = typeof quiet === "number" && last ? `, last output ${quiet < 5 ? "now" : `${duration(quiet)} ago`}` : "";
+  return (
+    <>
+      <span className="num">No amount given{when}</span>
+      {last && <span title={last} className="min-w-0 basis-full truncate">{last}</span>}
+    </>
+  );
+}
 
 export function AheadLine({ job }: { job: Job }) {
   const ahead = job.ahead;
@@ -20,7 +32,8 @@ export function AheadLine({ job }: { job: Job }) {
       </span>
     );
   }
-  const view = downloadView(ahead.download);
+  const silent = ahead.download?.what === "step" ? ahead.download : null;
+  const view = silent ? null : downloadView(ahead.download);
   const figures = view && [view.amount !== "size not known" && view.amount, view.quiet ?? (view.wholeNode ? null : view.speed)].filter(Boolean).join(", ");
   return (
     <span className="flex min-w-0 basis-full flex-wrap items-center gap-x-2 text-sm text-ink-2">
@@ -30,6 +43,7 @@ export function AheadLine({ job }: { job: Job }) {
       </span>
       {view && view.share !== null && <MeterBar value={view.share} level={view.quiet ? "warn" : null} className="meter-flat w-col-s flex-none" label={`Downloaded ${view.amount}`} />}
       {figures && <span className="num">{figures}</span>}
+      {silent && <SilentStep quiet={silent.quiet_s} last={silent.last_line} />}
     </span>
   );
 }
