@@ -9,7 +9,7 @@ See what the queue does without opening the dashboard. Nothing shows until you a
 | Hyprland, Sway, Omarchy | text in Waybar | [Waybar](#waybar), below |
 | your own script or status line | JSON | `mulebox status --bar`, below |
 
-![The icon's panel on GNOME: running jobs, the waiting list, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+![The icon's panel on GNOME: running jobs, the waiting list, History, the list to cancel from, what needs you; dark and light](images/bar-panel.png)
 
 On GNOME and on a Mac it opens as above; on KDE, Xfce and others as a plain menu with the same rows:
 

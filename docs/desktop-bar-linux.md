@@ -34,7 +34,7 @@ Plasma draws no text beside an icon: there it is in the tooltip and the menu.
 On GNOME the click opens mulebox's own panel, after you logged out and in once; elsewhere, and until
 then, the desktop's plain menu with the same rows:
 
-![The panel on GNOME: running jobs, the waiting list, the list to cancel from, a failure, an upgrade; dark and light](images/bar-panel.png)
+![The panel on GNOME: running jobs, the waiting list, History, the list to cancel from, what needs you; dark and light](images/bar-panel.png)
 
 The panel is a small extension of GNOME that `mulebox tray install` puts in your home. Turn it off in GNOME's
 Extensions app and the plain menu is back; mulebox does not turn it on again. A GNOME it is not made for yet has the
@@ -44,7 +44,7 @@ A click opens the menu, described in [mulebox in your desktop's bar](desktop-bar
 A click that did not work is said at the top of it. "More", then "Turn the icon off", does what `mulebox
 tray off` does.
 
-![The menu with a failure on top, and the list to cancel from](images/bar-cancel.png)
+![The plain menu with History open, and with the list to cancel from](images/bar-cancel.png)
 
 ## Notifications
 

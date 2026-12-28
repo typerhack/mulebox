@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.1 - 2026-12-28 - patch
+- Docs: the pictures of the Linux icon's panel and menus retaken with History in them (M27.23, done); the dashboard measured to ask
+  for nothing again and again (M27.24)
+
 ## 1.211.0 - 2026-12-28 - minor
 - Statistics has a Docker images tab: what each source of images gave (Docker Hub and every mirror), in the order they are asked:
   how much, images served, speed, and how many it passed on to the next and why. `mulebox stats` says it too. Counted from this

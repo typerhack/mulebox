@@ -2211,6 +2211,15 @@ workers. A phone app later needs its code from somewhere other than the relay.
       job's log; its service reached the database by name; no builder, image, container or volume
       left after. Done 2026-12-21 (1.162.1).
 
+- [x] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22 and M16.23's Settings
+      view, and before the next release (the owner, the same day: no release until it is done): every explanation checked against
+      what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from
+      away), every picture retaken. Done when: each page was read against the code and each picture is of the released version.
+      Done 2026-12-28 (1.207.1): every change since 1.196.5 looked up in the README, the guides and the website, what was missing
+      written, and all 48 dashboard pictures retaken, which showed a real bug (Settings empty in a low window, fixed). Left then: the
+      icon's pictures, `bar-panel.png`, `bar-menu.png` and `bar-cancel.png`, are of 1.198.0, before History; they need the GNOME container on the node
+      (221 MB to download). The four pages not read whole then were read against the code the same day (1.209.2).
+      Done 2026-12-28 (1.211.1): the icon's three pictures retaken in GNOME 46 on the node, of 1.211.0, with History; nothing left there.
 - [x] M27.20 Upgrading the node from away (the user's ask, 2026-12-09). Today a device from away
       may not upgrade a node (`upgrade` and setup are the owner's, over ssh at home). A paired device
       asks, with one 2FA code, for the node to upgrade to a version; the relay carries only that
