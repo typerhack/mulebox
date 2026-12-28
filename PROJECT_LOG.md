@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.207.1 - 2026-12-28 - patch
+- Fixed: in a browser window under about 750 px high, Settings showed an empty pane for a category low in the list (Agents, Password,
+  Logo): the whole window scrolled with the click. Now only the list and the pane scroll, each on its own
+- Docs, website and pictures brought up to date: downloads in line and data kept fresh have their own part in Features and a picture
+  each, the README names them, the agent guide has `download:` and `data:`; every dashboard picture retaken (M27.23)
+- `tools/screenshots.py` takes the sign-in page in the theme it is asked for
+
 ## 1.207.0 - 2026-12-28 - minor
 - A waiting job's download shows how much has come and how fast with Docker mirrors in the list too: Compose pulls the image, as
   `docker pull` prints no amounts without a terminal. A running job's card has them as well, and a pull of over 30 minutes

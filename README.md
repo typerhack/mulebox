@@ -26,6 +26,8 @@ the output and exit code. No commit or push needed.
   what happened. If its session goes away the job goes on, and `mulebox wait <id>` collects it.
 - **Small jobs do not wait for big ones.** mulebox learns which jobs hardly use the node and runs
   them [beside the full slots](docs/features.md#light-jobs), with nothing to set up.
+- **Downloads do not hold a slot.** A job fetches its images [while it waits in line](docs/features.md#downloads), and
+  the node keeps what scans need, such as a list of vulnerabilities, fresh between jobs.
 - **CI does not repeat your work.** With [smart CI](docs/features.md#smart-ci) set up, GitHub
   Actions skips a job when the same files already passed it on your node.
 
@@ -33,8 +35,8 @@ the output and exit code. No commit or push needed.
 
 ## See what is running
 
-Follow a job's live log, see when a waiting one should start, and move, pause or cancel it. Open it
-from your phone too, with a password you set in Settings if you want one.
+Follow a job's live log, see when a waiting one should start, and move, pause or cancel it. Away from
+home it opens on your dev machine [through your own relay](docs/away.md). Open it from your phone too, with a password you set in Settings if you want one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-dark.png">

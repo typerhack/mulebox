@@ -3,9 +3,11 @@
    of them at a time, with a bar above for the search or the way back. No stripe marks the open
    line: its whole box does, a surface step, a full ring and a heavier word. */
 @layer components {
-  /* One height whichever category is open: the list and the pane scroll each on their own. */
+  /* One height whichever category is open, less in a low window: the list and the pane scroll each on
+     their own, and the window's body never does, or it would carry the pane's top out of sight. */
   .set-split { display: grid; grid-template-columns: var(--spacing-col-m) minmax(0, 1fr);
-    height: var(--spacing-pop-tall); }
+    flex: 0 1 var(--spacing-pop-tall); min-height: 0; }
+  :has(> .set-split) { display: flex; flex-direction: column; }
   .set-split > .set-rail, .set-split > .set-pane { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .set-back { grid-column: 1 / -1; padding: var(--space-3) var(--space-4) 0; }
   .set-rail { padding: var(--space-3) var(--space-2); border-right: 1px solid var(--border); background: var(--surface-2); }
@@ -30,7 +32,8 @@
   .set-pane[data-ground] { background: var(--surface-0); }
 
   @variant max-md {
-    .set-split { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .set-split { grid-template-columns: minmax(0, 1fr); flex: none; }
+    :has(> .set-split) { display: block; }
     .set-split > .set-rail, .set-split > .set-pane { overflow-y: visible; }
     .set-rail { border-right: 0; background: none; }
     .set-cat { min-height: var(--spacing-ctl-touch); }

@@ -85,6 +85,9 @@ SHOTS = [
     Shot("downloads-dark", "#/", height=700, env={**CLEAN, "MULEBOX_MOCK_SCENE": "downloads"},
          script="[...document.querySelectorAll('h1,h2,h3')].find(h => h.textContent.trim() === 'Jobs')"
                 "?.scrollIntoView(); window.scrollBy(0, -88)"),
+    Shot("waiting-downloads-dark", "#/", height=1000, env={**CLEAN, "MULEBOX_MOCK_SCENE": "ahead"}, script=JOBS),
+    Shot("fresh-data-light", "#/", "light", height=1000, env={**CLEAN, "MULEBOX_MOCK_SCENE": "fresh"},
+         script=settings("Fresh data")),
     Shot("tests-light", "#/", "light", height=820, env={**CLEAN, "MULEBOX_MOCK_SCENE": "tests"},
          script="(async () => { [...document.querySelectorAll('[role=tab]')]"
                 ".find(t => t.textContent.startsWith('Recent')).click();"
@@ -228,6 +231,9 @@ async def take(page: Page, shot: Shot, base: str | None) -> None:
         await asyncio.sleep(1)
     elif shot.route.startswith("page:"):
         await page.send("Page.navigate", url=base + shot.route[5:])
+        await asyncio.sleep(1)  # the page keeps this browser's theme, so not the last shot's
+        await page.eval(f"localStorage.clear(); localStorage.setItem('mulebox-theme', {json.dumps(shot.theme)});")
+        await page.send("Page.reload", ignoreCache=True)
     else:
         route = await job_route(base, shot.route[4:]) if shot.route.startswith("job:") else shot.route
         await page.send("Page.navigate", url=base)

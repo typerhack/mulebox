@@ -593,6 +593,9 @@ env:                            # throwaway CI values only, never real secrets
   APP_URL: http://localhost:3000
   DATABASE_URL: mongodb://localhost:27017/example_app_ci_${MULEBOX_JOB_SLUG}
 setup: pnpm install --frozen-lockfile
+download: pnpm fetch            # optional: run while a job waits in line, before it takes a slot (below)
+data:                           # optional: what the node fetches between jobs and keeps fresh (below)
+  trivy: {fetch: 'trivy image --download-db-only --timeout 1h --cache-dir "$MULEBOX_DATA_DIR"', every: 6h, max_age: 3d}
 jobs:
   check: pnpm check              # required: the full gate
   test: pnpm exec vitest run
@@ -609,6 +612,12 @@ os: any                         # linux, macos or any; default linux, macos for 
 tests: required                 # true (default), false, or required: a pass must show a summary (1b)
 size: {cores: 4, memory: 6GB}   # optional: what a job needs, for placement only (below)
 ```
+
+   `download:` names what a job downloads besides its compose images, which mulebox fetches by itself: one
+   command that only downloads, into a package cache. It runs while the job waits in line, so a slot is for work
+   (`mulebox guide downloads`). `data:` names what scans and tests need from the internet again and again, such as a
+   scanner's list of vulnerabilities: the node fetches it between jobs, and a job or GitHub run there reads the copy at
+   `mulebox data path trivy` (`mulebox guide data`).
 
    `size:` (for all jobs, or under one job) lets a node fit jobs by cores and memory rather
    than one per slot. It caps nothing: a job that uses more slows the jobs beside it. Set it only

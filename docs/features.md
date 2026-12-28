@@ -218,15 +218,20 @@ Use `mulebox gate on` to restore smart mode.
   one of another registry comes from where its name says
   ([design](design.md#docker-mirrors-m1617-the-owners-ask-2026-12-19)).
 
-## Light jobs
+## Downloads
 
 - **Downloads while a job waits.** A job fetches its container images while it is still in line, and takes
   a slot when it is ready, so slots are for work. Two jobs download at a time, or as many as you set; a job
   with nothing to download goes past them. Name any other download in one `download:` line of `.mulebox.yml`
-  (`mulebox guide downloads`).
+  (`mulebox guide downloads`). The line shows how much has come and how fast, from a mirror too.
 - **Data kept fresh.** What a scan or a test needs from the internet, such as a scanner's list of vulnerabilities, is
   fetched by the node between jobs and read by every job and GitHub run there. Your agent names it under `data:`
   in `.mulebox.yml` (`mulebox guide data`); it goes with the project when you retire it.
+
+  ![Waiting jobs that download before they take a slot, each with how much has come and how fast; one ready, one waiting for its turn](images/waiting-downloads-dark.png)
+
+## Light jobs
+
 - **A place beside the slots.** Some jobs run for many minutes and use almost no cores: a script
   that waits, shell tests, a security scan. mulebox finds them by itself and runs them beside a
   node's slots, one at a time, so the slots stay free for the jobs that need them.

@@ -2734,6 +2734,13 @@ Open tasks in [phases.md](phases.md).
       Run 2026-12-22 (1.162.4) on the real dashboard in Edge: a new vitest `run` went from 30 to 40
       "tests so far by vitest, nothing earlier to measure against", with no percentage; the same
       command after a pass said "about 83%, 100 tests so far of the 120 its last pass ran".
+- [x] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
+      that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
+      script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured
+      before and after on the same line, and the page is never blank while it loads.
+      Built 2026-12-28 (1.205.0), with tests, and deployed the same day (1.207.0): on the real dashboard the script comes with gzip, 299,864 bytes in
+      0.10 to 0.18 s; before, 999,755 bytes in 4.8, 27 and 78 s on a bad line, and 0.32 s in the same minute as the after. The empty boxes
+      show at once: 0.4 s at 55 KB/s, measured against a slowed copy.
 - [x] M33.13 A quiet job that is working says so (the owner, 2026-12-16). Some stages use no cores
       and print a line only every minute or two, so a card looks dead and feels stuck though the
       job works; "Looks stuck" has no counterpart. After 30 s of quiet, with evidence only: what of

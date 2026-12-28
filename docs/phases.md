@@ -615,10 +615,14 @@ from the skill alone.
       live queue, and at home it opens as today.
       Built 2026-12-26 (1.202.0), with tests, one of them through the real relay, gateway and link. Open: the done-when, after a signed release on
       the node and the relay (from 1.202.0 the relay takes 16 connections of a device); `--web-server other` on a real VPS.
-- [ ] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22 and M16.23's Settings
+- [~] M27.23 Docs, wiki, website and pictures brought up to date (the owner, 2026-12-26), after M27.22 and M16.23's Settings
       view, and before the next release (the owner, the same day: no release until it is done): every explanation checked against
       what mulebox does now, the new features added (downloads in line, the icon and its name, History, the dashboard from
       away), every picture retaken. Done when: each page was read against the code and each picture is of the released version.
+      Done 2026-12-28 (1.207.1): every change since 1.196.5 looked up in the README, the guides and the website, what was missing
+      written, and all 48 dashboard pictures retaken, which showed a real bug (Settings empty in a low window, fixed). Open: the
+      icon's pictures, `bar-panel.png`, `bar-menu.png` and `bar-cancel.png`, are of 1.198.0, before History; they need the GNOME container on the node
+      (221 MB to download). Pages not read whole: install.md, relay.md, github-runners.md, troubleshooting.md.
 - [ ] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
       (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
       minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
@@ -920,10 +924,7 @@ work); M33.4 also asks Astra.
       (`···[WebServer] {...}`), so no line was dots alone and none was counted, though the log said `Running 53 tests` and had 53 dots.
       Done when: on the real node such a job's card shows its count while it runs.
       Built 2026-12-26 (1.201.1), with tests; the log of that job read again counts 3 to 53 of 53. Open: the done-when.
-- [~] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
-      that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
-      script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured
-      before and after on the same line, and the page is never blank while it loads.
+- [x] M33.19 The dashboard opens fast on a slow line (2026-12-28, 1.205.0)
 - [ ] M33.20 What each Docker mirror gave, in Statistics (the owner, 2026-12-28). With more than one source for images, how much was
       downloaded from each (Docker Hub and every mirror), and what else helps to judge them, such as images served, speed, and
       how often one failed and the next was tried. Nothing keeps this today: only a job's log names the source, with no size.

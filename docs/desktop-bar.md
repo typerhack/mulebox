@@ -58,8 +58,8 @@ Pack mule, `e` Mule head), null until somebody picks one or from an older node.
 `show_count` says whether to show the number of running jobs (`counts.running`) beside the icon when more than
 one runs; null, from an older node, means no.
 
-At home a node that can streams its changes, so one shows within a second or two. An older node, and
-any node through the relay, is asked every 5 seconds while jobs run or wait and every 30 when idle.
+The node streams its changes, at home and through the relay, so one shows within a second or two. An older node or
+gateway is asked instead, every 5 seconds while jobs run or wait and every 30 when idle.
 
 ## The icon and its menu
 
@@ -134,7 +134,7 @@ dashboard when there is none; a right click marks them all seen. If Waybar canno
 | `○` | `idle` | nothing running or waiting |
 | `● 2 +3` | `running` | 2 running, 3 waiting |
 | `! 1  ● 1` | `needs` | 1 thing needs you, 1 job running |
-| `× 14:02` | `unreachable`, `old` | no answer since 14:02 |
+| `× 14:02` | `unreachable`, `old` | no connection since 14:02 |
 | `● 1 +1 ⇄` | `running`, `away` | through the relay |
 
 `old` is also set beside any other class while an answer is late. Style them in

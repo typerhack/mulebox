@@ -7,7 +7,7 @@ head; Settings, Logo has four others, and the pick is for every browser and bar 
 it needs no sign-in, and its controls are not gated.
 
 - **Settings**: every setting is in one window, opened by the gear in the header: the queue's
-  Order, each node's settings (Nodes), each node's disk rules (Storage), GitHub CI, Light jobs, Docker
+  Order, each node's settings (Nodes), each node's disk rules (Storage), Retiring, GitHub CI, Light jobs, Fresh data, Docker
   mirrors, Agents, Password, 2FA, Bar icon, Logo, and This browser (theme, meters, the CPU box's view). The open category unfolds its parts,
   with a line per node, each saying its state in words; one search finds a setting by its words
   across all of them. One Save sends what changed, each to where it is kept, and says where a
@@ -19,6 +19,9 @@ it needs no sign-in, and its controls are not gated.
   used. It decides by itself; a switch makes a job always take a slot, or takes a node's light
   place away. "Light job settings" in a light job's three dots opens it there
   ([how it is judged](features.md#light-jobs)).
+- **Fresh data** (in Settings): what projects keep [fresh on each node](features.md#downloads), such as a
+  scanner's list of vulnerabilities: each copy's age against the oldest its project allows, its last failure and
+  when the node fetches it next. Fetch now gets it at once; a switch stops an entry on every node.
 - **Bar icon** (in Settings): mulebox's icon in each machine's [desktop bar](desktop-bar.md), a row a
   machine: shown, hidden or not installed, with the one command to run there or to give your agent.
   The node that serves the page has switches in place of a command.
@@ -38,7 +41,8 @@ it needs no sign-in, and its controls are not gated.
   boot of a day they start empty; older jobs are in History. Each waiting row shows its kind (as in
   History), when it should start ("Starts in about"), its usual time and why
   it stands where it does. A GitHub run likely to pass its time limit says so, and a row's three
-  dots say what would start it sooner. When a running job ends, its card's
+  dots say what would start it sooner. One that downloads before it takes a slot says how much has
+  come and how fast; where the tool gives no amount, what it printed last and how long ago. When a running job ends, its card's
   turning ring closes into the passed, failed or cancelled icon and its card says the result and
   time, then holds a moment (5 s, a failure 8 s, a cancel 4 s; longer while the pointer or the
   focus is on it, and only while the page is in view) before it leaves its lane. The tab that
@@ -65,10 +69,12 @@ it needs no sign-in, and its controls are not gated.
   `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
   memory, with the stage they came in; the page shows each job's usual and highest peak of cores and memory on its node's
   scale, and the size that fits every run; also `mulebox usage`).
+- **Pauses**: "Pause all machines" under Queue actions, or one node's own button. The running jobs finish and nothing
+  new starts, GitHub runs included, until you resume; the button reads "Paused" (or "1 of 2 paused") meanwhile.
 - **Holds**: a node held for someone shows who holds it and for how long, with its slots hatched
   and Release in its menu.
 - **Light and dark** themes and two meter styles, remembered per browser, and a layout that works
-  on a phone. Light on the node: about 0.6% of one core and 46 MB with a page open.
+  on a phone. On a slow line its empty boxes show at once, and a browser keeps the page's script until an upgrade changes it. Light on the node: about 0.6% of one core and 46 MB with a page open.
 
 | | |
 | --- | --- |
@@ -115,6 +121,11 @@ check" while it runs or waits, and ends as "Related passed", "Related failed" or
 never the green of a pass: it is not a pass of the gate. A full run of the job CI asks about is
 marked "Full gate" throughout; its pass is the one that counts. A job's page says so in a sentence
 under its name.
+
+| | |
+| --- | --- |
+| ![Waiting jobs that download before they take a slot: images with their amount and speed, a browser with what has come so far, a step that gives no amount with its last output, one downloaded and ready, one waiting for its turn](images/waiting-downloads-dark.png) | ![Settings on Fresh data: by project, each copy's age against the oldest allowed, a failed fetch with its reason, one switched off and one being fetched, with Fetch now](images/fresh-data-light.png) |
+| Downloads while jobs wait, so the slots are for work | Data kept fresh between jobs |
 
 ## Notices in one place
 

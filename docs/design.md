@@ -2124,7 +2124,7 @@ mulebox: fix: mulebox doctor (or ask your user to check that the node is on)
   theme and logo) are open without a session.
 - Layout: a live monitor in boxes that fills the window, machine load first and the jobs
   box below, one theme over the whole page, and a system, light or dark switch remembered
-  per browser. System is the default; the sign-in page always follows the system.
+  per browser. System is the default; the sign-in page takes the one this browser picked (theme.js).
 - Honest about the queue: a waiting job is not assigned until a worker claims it, so the
   lanes only ever say where a job can go, never where it will.
 - What a running job does, on its card: its stage in words (a CI job's GitHub step) and a meter
