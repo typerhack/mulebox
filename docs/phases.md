@@ -295,6 +295,14 @@ Decided by the user on 2026-11-05: the Jobs box comes before more project adopti
       with both slots free, a CI job waited 71 s, `queue` naming who paused and how to resume, and it started about a second before the resume
       was confirmed. Open: its card seen on the dashboard. Done when: on the
       real node, paused with a GitHub run waiting and a slot coming free, the run starts only after the resume, and its card says why it waits.
+- [ ] M16.25 How far a waiting job's download is, also with Docker mirrors (the owner, 2026-12-28: two rows said "Downloading" for minutes
+      with no amount; after M33.19). Two causes, both seen that day on the real node. With a mirror in the list an image comes by
+      `docker pull --quiet` (worker/image_pull.py), which prints nothing: one had pulled a PHP image for 5 minutes with an empty log. So its
+      row and a running job's card have no figures, and a pull of over 30 minutes is taken for dead and stopped (`SILENT_S`). And a
+      project's `download:` step whose tool prints no amount, as Trivy without a terminal, shows nothing at all. Fix: the
+      pull counted by layers, with or without a mirror; a tool that says nothing gets a line that says so, with its last
+      output and since when. Done when: on the real node, an image from a mirror shows its amount and speed in line and on a running card,
+      and a silent step's row says that it goes on.
 - [x] M16.20 Docker's builds measured (2026-12-24, 1.180.1)
 - [x] M16.21 Plain `docker run` measured (2026-12-24, 1.181.2)
 
@@ -913,6 +921,11 @@ work); M33.4 also asks Astra.
       that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
       script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured
       before and after on the same line, and the page is never blank while it loads.
+- [ ] M33.20 What each Docker mirror gave, in Statistics (the owner, 2026-12-28). With more than one source for images, how much was
+      downloaded from each (Docker Hub and every mirror), and what else helps to judge them, such as images served, speed, and
+      how often one failed and the next was tried. Nothing keeps this today: only a job's log names the source, with no size.
+      After M16.25, which counts the bytes. Fable's opinion and mockups first. Done when: the owner picked one, and on the deployed
+      dashboard Statistics shows real downloads from at least two sources.
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
