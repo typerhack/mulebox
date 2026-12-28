@@ -10,6 +10,7 @@ import { routeStore } from "./route";
 import { liveStream, type Stream } from "../lib/live";
 import { isNewer, otherBuild, reloadWhenFree } from "../lib/upgraded";
 import { createStore, useStore } from "../lib/store";
+import { heardHello, heardTold, isTold, streamLost } from "../lib/watched";
 import type { MachinesPanel, QueueSnapshot, Sample } from "../lib/types";
 
 export const MAX_SAMPLES = 150;  // the server keeps 5 minutes of samples
@@ -55,7 +56,7 @@ async function sessionEnded() {
 // the dashboard was upgraded under it (lib/upgraded.ts). Read when the stream opens, when the page
 // comes back into view, and every minute: a tab the browser put to sleep in the background runs no
 // code while the dashboard restarts, and missed the reopening that would have told it (seen in
-// Edge, 1.32.2).
+// Edge, 1.32.2). Not every minute while the stream is open: a server that restarts ends it.
 const HEALTH_EVERY_MS = 60_000;
 let loaded: string | undefined;
 let waiting: (() => void) | undefined;
@@ -182,6 +183,8 @@ const hearing = (handle: (event: MessageEvent<string>) => void) => (event: Messa
 export function startLive(): () => void {
   if (!restoreCarried()) askFirst();
   const stop = stream = liveStream(() => "/api/events", Object.fromEntries(Object.entries({
+    hello: (event: MessageEvent<string>) => heardHello(parse<{ key: string }>(event)),
+    told: (event: MessageEvent<string>) => heardTold(parse<Parameters<typeof heardTold>[0]>(event)),
     queue: (event: MessageEvent<string>) => streamQueue(parse<QueueSnapshot>(event)),
     machines: (event: MessageEvent<string>) => { machinesHeard += 1; takePanel(parse<MachinesPanel>(event)); },
     metrics: (event: MessageEvent<string>) => samplesStore.set((samples) => [...samples, parse<Sample>(event)].slice(-MAX_SAMPLES)),
@@ -197,6 +200,7 @@ export function startLive(): () => void {
       void readHealth();
     },
     lost: (closed) => {
+      streamLost();
       // The time last heard stays the one from before the loss, however often it is retried.
       connStore.set({ state: "lost", text: "Reconnecting", heard: connStore.get().heard ?? (heard || Date.now()) });
       // The browser retries a dropped connection by itself, but gives up on a refused one.
@@ -204,7 +208,7 @@ export function startLive(): () => void {
     },
   });
   const clock = setInterval(() => { if (!document.hidden) tickStore.set((n) => n + 1); }, 1000);
-  const health = setInterval(() => void readHealth(), HEALTH_EVERY_MS);
+  const health = setInterval(() => { if (!isTold() || buildDue) void readHealth(); }, HEALTH_EVERY_MS);
   const seen = () => { if (!document.hidden) void readHealth(); };
   document.addEventListener("visibilitychange", seen);
   window.addEventListener("pageshow", seen);  // back from the browser's page cache

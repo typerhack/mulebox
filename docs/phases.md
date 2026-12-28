@@ -623,11 +623,13 @@ from the skill alone.
       written, and all 48 dashboard pictures retaken, which showed a real bug (Settings empty in a low window, fixed). Open: the
       icon's pictures, `bar-panel.png`, `bar-menu.png` and `bar-cancel.png`, are of 1.198.0, before History; they need the GNOME container on the node
       (221 MB to download). The four pages not read whole then were read against the code the same day (1.209.2).
-- [ ] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
+- [~] M27.24 Pushed, not asked (the owner, 2026-12-26: "always use websocket"). What still asks again and again: an open job's page
       (5 s), another machine's graphs (2 s), Settings history and the Remote access page (5 s), Statistics, Usage and Storage (about a
       minute), a node in another place asking for work (5 s, through the relay), and commands that wait (`hold`, `setup`, `machine drain`). Each
       told by a stream that is open anyway, asking only against an older node. GitHub is asked every 10 s and stays so, as it
       cannot reach a node at home. Done when: with the dashboard open on each of these pages for a minute the node gets no repeated request.
+      The dashboard's pages built 2026-12-28 (1.210.0), with tests. Open: the done-when on the deployed dashboard; a node in another
+      place, the page away from home (an open job), and the commands that wait.
 Left out: hole punching (it opens a way into the home network and fails on filtered networks),
 the dashboard served from the VPS (a hacked VPS could serve its own page), other people's
 workers. A phone app later needs its code from somewhere other than the relay.

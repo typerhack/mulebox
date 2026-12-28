@@ -28,7 +28,7 @@ from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, bar_icon_api, cancel, controls, files_api, gate_api, keys, login,
                                fresh_data_api, light_api, logo_api, metrics_api, mirrors_api, node_settings, order_api, pages,
                                password_api, pick_answer, placement_api, remote_api, retired_api, storage_api, streams, two_factor_api,
-                               usage_api)
+                               usage_api, watched)
 from mulebox.dashboard.canceller import Canceller
 from mulebox.dashboard.data import HISTORY_DEFAULT, DashboardData
 from mulebox.dashboard.hub import Hub
@@ -120,6 +120,7 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
     app.router.add_get("/api/jobs/{job_id}/files.tar.gz", files_api.download)
     app.router.add_get("/api/jobs/{job_id}/log", streams.log_stream)
     app.router.add_get("/api/events", streams.events)
+    watched.add_routes(app)
     if start_hub:
         app.on_startup.append(_start_hub)
         app.on_cleanup.append(_stop_hub)

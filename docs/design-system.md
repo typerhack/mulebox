@@ -610,7 +610,7 @@ Drawn in the specimen, in both themes:
   and their rows (the meaning, Suggested, Yours, Runs with) line up across the row, each panel's
   rows taken from the grid it sits in (`Panel` with `subgrid`, `.setting-panels`), with the
   controls on the panel's right edge. While a save is on its way its
-  controls take no edit, and the open window reads its nodes again every few seconds, keeping
+  controls take no edit, and the open window is told of its nodes' changes, keeping
   what the viewer has changed and not saved.
   A panel is `--pop-width` (380px) wide or as wide as its host, whichever is less, and at most
   `--pop-height` (640px) tall: its head and foot stay and its body scrolls. It hangs under the

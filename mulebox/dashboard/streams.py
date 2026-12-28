@@ -1,7 +1,8 @@
 """Streaming endpoints: `/api/events` (queue + metrics) and a job's live log over SSE.
 
-`/api/events`: replays what a reconnecting viewer missed (`Last-Event-ID`), or sends a
-snapshot (`queue`, `machines`, `metrics_history`) when that is not possible, then every bus event.
+`/api/events`: `hello` (the page then says what else it shows, told here too: watched.py), then what a
+reconnecting viewer missed (`Last-Event-ID`), or a snapshot (`queue`, `machines`, `metrics_history`) when
+that is not possible, then every bus event.
 A viewer that is too slow is dropped by the bus and its stream ends here.
 
 Both streams send a `beat` event while nothing else happens. It is an event and not an SSE
@@ -21,7 +22,7 @@ from typing import Any
 
 from aiohttp import web
 
-from mulebox.dashboard import keys, login
+from mulebox.dashboard import keys, login, watched
 from mulebox.dashboard.events import BEAT, count, encode, frame
 
 POLL_S = 0.5
@@ -45,31 +46,33 @@ async def events(request: web.Request) -> web.StreamResponse:
     sub = bus.subscribe()  # before `since`: nothing is published between the two calls
     replay = bus.since(last_id)
     try:
-        response = await opened(request)
-        if replay is None:
-            data, now = request.app[keys.DATA], request.app[keys.CLOCK]()
-            # Always a fresh queue snapshot: the last published one carries the elapsed
-            # times of its moment, and a viewer ticks from the moment it connects.
-            queue = await asyncio.to_thread(data.queue_snapshot, now)
-            panel = hub.current_machines() or await asyncio.to_thread(data.machines, now)
-            await response.write(frame("queue", queue, bus.last_id))
-            await response.write(frame("machines", panel, bus.last_id))
-            await response.write(frame("metrics_history", {"history": list(hub.history)},
-                                       bus.last_id))
-        else:
-            for event in replay:
-                await response.write(encode(event))
-        while True:
-            try:
-                event = await asyncio.wait_for(sub.queue.get(), BEAT_S)
-            except TimeoutError:
-                if not login.still_in(request):
+        async with watched.watching(request, sub) as page:
+            response = await opened(request)
+            await response.write(frame("hello", {"key": page.key}))
+            if replay is None:
+                data, now = request.app[keys.DATA], request.app[keys.CLOCK]()
+                # Always a fresh queue snapshot: the last published one carries the elapsed
+                # times of its moment, and a viewer ticks from the moment it connects.
+                queue = await asyncio.to_thread(data.queue_snapshot, now)
+                panel = hub.current_machines() or await asyncio.to_thread(data.machines, now)
+                await response.write(frame("queue", queue, bus.last_id))
+                await response.write(frame("machines", panel, bus.last_id))
+                await response.write(frame("metrics_history", {"history": list(hub.history)},
+                                           bus.last_id))
+            else:
+                for event in replay:
+                    await response.write(encode(event))
+            while True:
+                try:
+                    event = await asyncio.wait_for(sub.queue.get(), BEAT_S)
+                except TimeoutError:
+                    if not login.still_in(request):
+                        break
+                    await response.write(BEAT)
+                    continue
+                if event is None or not login.still_in(request):  # too slow, or signed out
                     break
-                await response.write(BEAT)
-                continue
-            if event is None or not login.still_in(request):  # too slow, or signed out
-                break
-            await response.write(encode(event))
+                await response.write(encode(event))
     except (ConnectionResetError, ConnectionError):
         pass
     finally:

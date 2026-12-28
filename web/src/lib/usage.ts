@@ -87,12 +87,15 @@ const quiet = <T>(failure: unknown): T | null => {
   throw failure;
 };
 
+export function usageUrl(filters: UsageFilters, all: boolean, more: Record<string, string> = {}): string {
+  const chosen = Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) as Record<string, string>;
+  return `/api/usage?${new URLSearchParams({ ...chosen, ...(all ? { all: "1" } : {}), ...more })}`;
+}
+
 // The summary, a group per node. A job that ran on several nodes is asked for once per node, so
 // every bar of a node is that node's own runs on that node's scale. Null: no usage on this server.
 export async function askUsage(filters: UsageFilters, all: boolean): Promise<UsageView | null> {
-  const chosen = Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) as Record<string, string>;
-  const ask = (more: Record<string, string> = {}) =>
-    getJson<UsageBody>(`/api/usage?${new URLSearchParams({ ...chosen, ...(all ? { all: "1" } : {}), ...more })}`);
+  const ask = (more: Record<string, string> = {}) => getJson<UsageBody>(usageUrl(filters, all, more));
   const whole = await ask().catch(quiet<UsageBody>);
   if (!whole) return null;
   const ran = whole.jobs.filter((job) => job.machines.length > 0);

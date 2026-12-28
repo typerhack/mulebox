@@ -1,12 +1,13 @@
 // Which machine CPU, Memory and Disk show (docs/design-system.md, More than one machine).
-// The host is the default and keeps the live stream; any other machine is asked for every
-// 2 s while it is picked (`/api/metrics?machine=`). A server from before that route answers
+// The host is the default and keeps the live stream; any other machine's readings are told
+// as they come while it is picked (`/api/metrics?machine=`, lib/watched.ts). A server from before that route answers
 // with the host's samples or a 404: then the panels say there is no per-core data.
 
 import { useEffect, useState } from "react";
 
 import { getJson } from "../lib/api";
 import { createStore, useStore } from "../lib/store";
+import { watched } from "../lib/watched";
 import type { Machine, MachineMetrics, MachinesPanel, Sample } from "../lib/types";
 import { samplesStore, useMachines } from "./live";
 
@@ -46,12 +47,12 @@ export function useShown(): Shown {
     if (!remote) return undefined;
     const machine = remote.name;
     let gone = false;
-    const ask = () => getJson<MachineMetrics>(`/api/metrics?machine=${encodeURIComponent(machine)}`)
+    const address = `/api/metrics?machine=${encodeURIComponent(machine)}`;
+    const ask = () => getJson<MachineMetrics>(address)
       .then((body) => { if (!gone) setReply({ name: machine, body: body.machine === machine ? body : null }); })
       .catch(() => { if (!gone) setReply({ name: machine, body: null }); });
-    void ask();
-    const timer = setInterval(() => { if (!document.hidden) void ask(); }, ASK_EVERY_MS);
-    return () => { gone = true; clearInterval(timer); };
+    const stop = watched(() => [address], ask, ASK_EVERY_MS);
+    return () => { gone = true; stop(); };
   }, [remote?.name]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!remote) return { machine: host, isHost: true, samples: hostSamples, detailed: true, lastSeen: host?.last_seen ?? null };

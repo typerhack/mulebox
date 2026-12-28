@@ -85,9 +85,11 @@ def test_a_new_viewer_gets_elapsed_times_of_now_not_of_the_last_event(data, hub,
         app = build_app(data, hub, clock=lambda: NOW + 600, start_hub=False, app_dir=tmp_path)
         async with TestClient(TestServer(app)) as client:
             reply = await client.get("/api/events")
-            text = (await reply.content.read(4096)).decode()
+            text = b""
+            while text.count(b"event:") < 3:  # `hello` comes before it
+                text += await asyncio.wait_for(reply.content.read(4096), 5)
             reply.close()
-            return text
+            return text.decode()
     queue = next(d for e, d in sse(asyncio.run(go())) if e == "queue")
     assert queue["running"][0]["elapsed_s"] == 600.0
     assert hub.current_queue()["running"][0]["elapsed_s"] == 0.0
@@ -109,17 +111,19 @@ def test_events_start_with_a_snapshot_then_replay_by_id(call, hub):
     async def go(client):
         fresh = await client.get("/api/events")
         chunk = b""
-        while chunk.count(b"event:") < 3:  # the stream may arrive in more than one read
+        while chunk.count(b"event:") < 4:  # the stream may arrive in more than one read
             chunk += await asyncio.wait_for(fresh.content.read(4096), 5)
         fresh.close()
         resumed = await client.get("/api/events", headers={"Last-Event-ID": first.id})
-        again = await resumed.content.read(4096)
+        again = b""
+        while again.count(b"event:") < 2:
+            again += await asyncio.wait_for(resumed.content.read(4096), 5)
         resumed.close()
         return fresh.headers["Content-Type"], chunk.decode(), again.decode()
     kind, snapshot, replay = call(go)
     assert kind == "text/event-stream"
-    assert [event for event, _ in sse(snapshot)] == ["queue", "machines", "metrics_history"]
-    assert sse(replay) == [("metrics", {"t": NOW})]
+    assert [event for event, _ in sse(snapshot)] == ["hello", "queue", "machines", "metrics_history"]
+    assert sse(replay)[1:] == [("metrics", {"t": NOW})]
 
 
 def test_log_stream_of_a_finished_job_ends(call, run_job, write_log, finish_job):

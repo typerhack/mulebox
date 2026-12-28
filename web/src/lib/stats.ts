@@ -42,14 +42,16 @@ export function midnights(count: number, now = new Date()): number[] {
     new Date(now.getFullYear(), now.getMonth(), now.getDate() - (count - 1 - i)).getTime() / 1000);
 }
 
-export async function askStats(filters: Partial<Record<Dim, string>>): Promise<{ today: Stats; all: Stats }> {
+// The two addresses the page reads: today, and the days of its chart.
+export function statsUrls(filters: Partial<Record<Dim, string>>): [string, string] {
   const days = midnights(DAYS);
   const chosen = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
   const query = (extra: Record<string, string>) => new URLSearchParams({ ...chosen, ...extra });
-  const [today, all] = await Promise.all([
-    getJson<Stats>(`/api/stats?${query({ from: String(days.at(-1)) })}`),
-    getJson<Stats>(`/api/stats?${query({ day_starts: days.join(",") })}`),
-  ]);
+  return [`/api/stats?${query({ from: String(days.at(-1)) })}`, `/api/stats?${query({ day_starts: days.join(",") })}`];
+}
+
+export async function askStats(filters: Partial<Record<Dim, string>>): Promise<{ today: Stats; all: Stats }> {
+  const [today, all] = await Promise.all(statsUrls(filters).map((address) => getJson<Stats>(address)));
   return { today, all };
 }
 

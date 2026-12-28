@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.210.0 - 2026-12-28 - minor
+- The dashboard no longer asks again and again: a page says what it shows, and is told on the stream it has open anyway, only when it
+  changed (`hello`, `told`, `POST /api/watched`; design.md, Pushed, not asked). An open job, another machine's graphs, Settings, the
+  Remote access page, Statistics, Usage, Storage, requests and retired projects. With no such stream a page asks as before (M27.24)
+
 ## 1.209.2 - 2026-12-28 - patch
 - Fixed: `mulebox relay uninstall` took away the certificate given with `--cert`, though it says that it keeps it. Now only `--purge` does
 - The install, relay, GitHub runners and troubleshooting guides read whole against the code, and what was out of date corrected: what

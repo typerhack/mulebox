@@ -1,5 +1,5 @@
-// The Remote access page's data (M27.10): `GET /api/remote`, read when the page opens and every
-// few seconds while it is shown, as away mode, sessions and the relay's state change on their own.
+// The Remote access page's data (M27.10): `GET /api/remote`, told as it changes while it is
+// shown (lib/watched.ts), as away mode, sessions and the relay's state change on their own.
 // Revoking a device and turning away mode off lower exposure, so they ask no code; the limits
 // and a device's projects may raise it, and the gateway then asks the owner's code, which is sent
 // once with the change and never kept. The audit log is read a page at a time.
@@ -10,6 +10,7 @@ import { getJson, post, problemText } from "../lib/api";
 import type { Limits, RemoteBody } from "../lib/remote";
 import type { AuditPage } from "../lib/remoteAudit";
 import { createStore, useStore } from "../lib/store";
+import { watched } from "../lib/watched";
 import { routeStore } from "./route";
 
 interface State { body: RemoteBody | null; problem: string | null }
@@ -26,14 +27,13 @@ export async function refreshRemote(): Promise<void> {
 }
 
 const EVERY_MS = 5000;
-let watchers = 0, timer: ReturnType<typeof setInterval> | undefined;
+let watchers = 0, stop: (() => void) | undefined;
 function watch(): () => void {
   watchers += 1;
-  void refreshRemote();
-  timer ??= setInterval(() => { if (!document.hidden) void refreshRemote(); }, EVERY_MS);
+  stop ??= watched(() => ["/api/remote"], refreshRemote, EVERY_MS);
   return () => {
     watchers -= 1;
-    if (!watchers) { clearInterval(timer); timer = undefined; }
+    if (!watchers) { stop?.(); stop = undefined; }
   };
 }
 

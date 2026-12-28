@@ -134,7 +134,7 @@ export function asSuggested(view: NodeSettings): Draft {
            ...(view.current?.min_free !== undefined ? { min_free: MIN_FREE_DEFAULT } : {}) };
 }
 
-const url = (name: string) => `/api/machines/${encodeURIComponent(name)}/settings`;
-export const readSettings = (name: string) => getJson<NodeSettings>(url(name));
-export const saveSettings = (name: string, body: Draft) => post<NodeSettings>(url(name), body);
-export const dropPending = (name: string) => post<NodeSettings>(url(name), { cancel: true });
+export const settingsUrl = (name: string) => `/api/machines/${encodeURIComponent(name)}/settings`;
+export const readSettings = (name: string) => getJson<NodeSettings>(settingsUrl(name));
+export const saveSettings = (name: string, body: Draft) => post<NodeSettings>(settingsUrl(name), body);
+export const dropPending = (name: string) => post<NodeSettings>(settingsUrl(name), { cancel: true });

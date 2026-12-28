@@ -1,10 +1,10 @@
-// One job's detail, asked for again every 5 s while it is unfinished, and when the tab comes
-// back. The live log's `end` event brings the final state, after which nothing is asked.
+// One job's detail, told as it changes while it is unfinished (lib/watched.ts). The live log's `end` event brings the final state, after which nothing is asked.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getJson } from "../../lib/api";
 import type { JobDetail } from "../../lib/types";
+import { watched } from "../../lib/watched";
 
 const ASK_EVERY_MS = 5000;
 
@@ -23,34 +23,35 @@ export function useJob(jobId: string): JobState {
   const ended = useRef(false);
   // A finished job sent through the relay: asked again, as its kept files may be fetched from away (M27.21).
   const moving = useRef(false);
+  const stop = useRef<() => void>(undefined);
 
   useEffect(() => {
-    let gone = false;
+    let gone = false, opened = false;
     ended.current = false;
+    moving.current = false;
     setJob(null);
     setFirst(null);
     setError(null);
-    const ask = (opening: boolean) => getJson<JobDetail>(`/api/jobs/${encodeURIComponent(jobId)}`)
+    const address = `/api/jobs/${encodeURIComponent(jobId)}`;
+    const ask = () => getJson<JobDetail>(address)
       .then((fresh) => {
         if (gone || (ended.current && !moving.current)) return;
         // a job sent through the relay may be fetched from away at any time: its page keeps asking
         moving.current = Boolean((fresh.transfer && fresh.transfer.state !== "done") || fresh.via_relay);
         setJob(fresh);
-        if (opening) setFirst(fresh);
+        if (!opened) setFirst(fresh);
+        opened = true;
+        if (ended.current && !moving.current) stop.current?.();
       })
       .catch((failure: unknown) => {
         // Later failures are left to the next try, and the log shows the connection.
-        if (!gone && opening) setError(failure instanceof Error ? failure.message : "no answer");
+        if (!gone && !opened) setError(failure instanceof Error ? failure.message : "no answer");
       });
-    void ask(true);
-    const asking = () => !document.hidden && (!ended.current || moving.current);
-    const timer = setInterval(() => { if (asking()) void ask(false); }, ASK_EVERY_MS);
-    const onShow = () => { if (asking()) void ask(false); };
-    document.addEventListener("visibilitychange", onShow);
-    return () => { gone = true; clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
+    stop.current = watched(() => [address], ask, ASK_EVERY_MS);
+    return () => { gone = true; stop.current?.(); };
   }, [jobId]);
 
-  const finish = useCallback((final: JobDetail) => { ended.current = true; setJob(final); }, []);
+  const finish = useCallback((final: JobDetail) => { ended.current = true; if (!moving.current) stop.current?.(); setJob(final); }, []);
   const merge = useCallback((part: Partial<JobDetail>) => setJob((had) => (had ? { ...had, ...part } : had)), []);
   return { job, first, error, finish, merge };
 }

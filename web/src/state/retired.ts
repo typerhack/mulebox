@@ -8,6 +8,7 @@
 import { problemText } from "../lib/api";
 import { readRetired, sendAuto, sendBack, sendKeepHere, sendRetire, type Auto, type RetiredBody } from "../lib/retired";
 import { createStore, until, useStore } from "../lib/store";
+import { isTold, watched } from "../lib/watched";
 import { refreshStorage } from "./storage";
 
 const EVERY_MS = 60_000, BUSY_MS = 5_000;  // every 5 s while a node is removing a project's files
@@ -26,14 +27,12 @@ export async function refreshRetired(): Promise<void> {
 const removing = () => (retiredStore.get().body?.retirements ?? []).some((r) => r.nodes.some((part) => part.state === "running"));
 
 export function startRetired(): () => void {
-  let last = Date.now();
-  void refreshRetired();
-  const timer = setInterval(() => {
-    if (document.hidden || (Date.now() - last < EVERY_MS && !removing())) return;
+  let last = -Infinity;
+  return watched(() => ["/api/retired"], () => {
+    if (!isTold() && Date.now() - last < EVERY_MS && !removing()) return;
     last = Date.now();
     void refreshRetired();
   }, BUSY_MS);
-  return () => clearInterval(timer);
 }
 
 export const useRetired = () => useStore(retiredStore);

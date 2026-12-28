@@ -1,5 +1,4 @@
-// The storage reply, read once when the page opens and again every minute while it is in
-// view: the Storage page, the Disk panel's line, the header's count and the low-space line all
+// The storage reply, told as it changes while the page is in view (lib/watched.ts): the Storage page, the Disk panel's line, the header's count and the low-space line all
 // read this one copy. A report changes with a node's sweep, hourly, so a minute is often
 // enough; a change made here reads it again at once.
 //
@@ -10,6 +9,7 @@ import { problemText } from "../lib/api";
 import { createStore, useStore } from "../lib/store";
 import { branchOf, readStorage, type Keep, type Report, type StorageBody } from "../lib/storage";
 import { sendRemove } from "../lib/storageOrders";
+import { watched } from "../lib/watched";
 
 const EVERY_MS = 60_000;
 interface State { body: StorageBody | null; problem: string | null }
@@ -27,11 +27,7 @@ export async function refreshStorage(): Promise<void> {
   }
 }
 
-export function startStorage(): () => void {
-  void refreshStorage();
-  const timer = setInterval(() => { if (!document.hidden) void refreshStorage(); }, EVERY_MS);
-  return () => clearInterval(timer);
-}
+export const startStorage = (): (() => void) => watched(() => ["/api/storage"], refreshStorage, EVERY_MS);
 
 export const setKeeps = (keeps: Keep[]) =>
   storageStore.set((had) => (had.body ? { ...had, body: { ...had.body, keeps } } : had));

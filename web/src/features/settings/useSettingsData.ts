@@ -1,13 +1,15 @@
 // What the open Settings window reads: the order rules, GitHub CI's modes, Docker mirrors, where jobs go, the Agents option
-// (with the settings history, state/asks.ts) and every node's settings, once as it opens and
-// again every few seconds while the page is in view, keeping what the viewer has not saved. A
+// (with the settings history, state/asks.ts) and every node's settings, as it opens and
+// told as it changes while the page is in view (lib/watched.ts), keeping what the viewer has not saved. A
 // node is read again too whenever its row changes: that is how the page hears it took a change,
 // went away, was paused or upgraded, or started a job.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
+import { settingsUrl } from "../../lib/nodeSettings";
 import { REREAD_MS } from "../../lib/turns";
 import type { Machine } from "../../lib/types";
+import { watched } from "../../lib/watched";
 import { useAsksBody } from "../../state/asks";
 import { barIconStore, loadBarIcon } from "../../state/barIcon";
 import { loadGate } from "../../state/gateEdits";
@@ -22,26 +24,36 @@ import { refreshRetired } from "../../state/retired";
 
 const rowOf = (m: Machine) => [m.name, m.settings_pending, m.slots, m.state, m.version, m.jobs.length].join("|");
 
+// Each part's address and its way of reading, which leaves alone what is on its way to the server.
+const READS: [string, (opening: boolean) => void][] = [
+  ["/api/queue/rules", (opening) => { if (opening || !isReading()) void loadRules(); }],
+  ["/api/password", () => void loadPassword()],
+  ["/api/two-factor", () => void loadTwoFactor()],
+  ["/api/bar-icon", (opening) => { if (opening || !barIconStore.get().busy) void loadBarIcon(); }],
+  ["/api/light", (opening) => { if (opening || !lightStore.get().busy) void loadLight(); }],
+  ["/api/mirrors", (opening) => { if (opening || !mirrorsStore.get().busy) void loadMirrors(); }],
+  ["/api/placement", (opening) => { if (opening || !placementStore.get().busy) void loadPlacement(); }],
+];
+
 export function useSettingsData(machines: Machine[]): void {
   useAsksBody();
-  useEffect(() => { void loadRules(); void loadGate(); void loadLight(); void loadMirrors(); void loadPlacement(); void loadPassword(); void loadTwoFactor(); void loadBarIcon(); void refreshRetired(); }, []);
-  const rows = machines.map(rowOf).join(" ");
   useEffect(() => {
-    for (const row of rows.split(" ").filter(Boolean)) void readNode(row.split("|")[0]);
+    void loadGate();
+    void refreshRetired();
+    const stops = READS.map(([address, load]) => watched(() => [address], load, REREAD_MS));
+    return () => { for (const stop of stops) stop(); };
+  }, []);
+  const rows = machines.map(rowOf).join(" ");
+  const had = useRef<string[]>(null);  // the rows as last seen: a node read as it opens needs no second read
+  useEffect(() => {
+    const now = rows.split(" ").filter(Boolean), before = had.current;
+    had.current = now;
+    if (before) for (const row of now) if (!before.includes(row)) void readNode(row.split("|")[0]);
   }, [rows]);
   const names = machines.map((m) => m.name).join(" ");
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.hidden) return;
-      if (!isReading()) void loadRules();
-      void loadPassword();
-      void loadTwoFactor();
-      if (!barIconStore.get().busy) void loadBarIcon();
-      if (!lightStore.get().busy) void loadLight();
-      if (!mirrorsStore.get().busy) void loadMirrors();
-      if (!placementStore.get().busy) void loadPlacement();
-      for (const name of names.split(" ").filter(Boolean)) if (!isReadingNode(name)) void readNode(name);
-    }, REREAD_MS);
-    return () => clearInterval(timer);
+    const stops = names.split(" ").filter(Boolean).map((name) =>
+      watched(() => [settingsUrl(name)], (opening) => { if (opening || !isReadingNode(name)) void readNode(name); }, REREAD_MS));
+    return () => { for (const stop of stops) stop(); };
   }, [names]);
 }

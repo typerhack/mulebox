@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { useMachines } from "../../state/live";
 import { useRetiredNames } from "../../state/retired";
 import { label } from "../../lib/stats";
-import { askUsage, type UsageFilters, type UsageView } from "../../lib/usage";
+import { askUsage, usageUrl, type UsageFilters, type UsageView } from "../../lib/usage";
+import { watched } from "../../lib/watched";
 import { FilterSelect } from "../../ui/FilterSelect";
 import { Empty, Panel } from "../../ui/Panel";
 import { Segmented } from "../../ui/Segmented";
@@ -47,9 +48,8 @@ export function UsagePage() {
       setError(null);
       if (found?.projects) { kept.projects = found.projects; setProjects(found.projects); }
     }, (failure: unknown) => { if (!gone) setError(failure instanceof Error ? failure.message : "no answer"); });
-    void load();
-    const timer = setInterval(() => { if (!document.hidden && !choosing.current) void load(); }, REFRESH_MS);
-    return () => { gone = true; clearInterval(timer); };
+    const stop = watched(() => [usageUrl(filters, all)], (opening) => { if (opening || !choosing.current) void load(); }, REFRESH_MS);
+    return () => { gone = true; stop(); };
   }, [filters, all]);
 
   if (view === null) {

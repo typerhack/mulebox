@@ -27,7 +27,7 @@ The contract for `mulebox/dashboard/`, `mulebox/common/status.py` and
   `web/src/state/` (the stream into stores, the picked machine) and `web/src/features/` (one
   folder per view). Pages: the queue (`#/`), a job (`#/job/<id>`), history (`#/history`), statistics
   (`#/stats`), usage (`#/usage`) and machines (`#/machines`); the machine picked for CPU, Memory and Disk
-  (`/api/metrics?machine=`, asked every 2 s while another machine than the host is picked),
+  (`/api/metrics?machine=`, told every 2 s while another machine than the host is picked),
   the meter style switch (Auto, Gauge, Rainbow, kept per browser as `mulebox-meters`), and a
   GitHub job's log drawn as its steps, each with its length (live while it runs) and result
   (`web/src/lib/cilog.ts` reads the lines `runners/live_log.py` writes from the runner's own
@@ -183,7 +183,7 @@ today and all time side by side, each with its split between mulebox jobs and Gi
 and what is apart (runs still going, runs with no recorded length); a note that run time is
 added up; the last 14 days as stacked columns; one table, by project, type, source, machine or
 job name, for today or all time, the top 8 with a way to show all. Two `/api/stats` requests
-per change, with this browser's own midnights; again each minute while the page is open. The
+per change, with this browser's own midnights; told anew within a minute while the page is open. The
 design is option A of three the user was shown on 2026-11-10.
 
 ## Usage page and a run's usage (`web/src/features/usage/`, `web/src/features/job/UsageLines.tsx`, `web/src/lib/usage.ts`)
@@ -196,10 +196,10 @@ is that node, solid to the usual peak, soft to the highest, an ink tick at the s
 every run, the numbers in words under each. When jobs ran on several nodes the page asks once
 more per node (`worker=`), so a node's bars are its own runs on its own scale. A job's name
 opens its runs in History. A gap is said in words (too short for cores; not measured, with
-`mulebox setup <node>` when the node's mulebox is older than 1.36.0). Asked again each minute.
+`mulebox setup <node>` when the node's mulebox is older than 1.36.0). Told anew within a minute.
 
-On a job's page nothing new is drawn: `GET /api/usage/<job_id>`, once for a finished job and
-every 10 s while it runs and its page is in view, puts each peak as one line under the stage
+On a job's page nothing new is drawn: `GET /api/usage/<job_id>`, asked once for a finished job and
+told every 10 s at most while it runs and its page is in view, puts each peak as one line under the stage
 it happened in (a GitHub run's two lines under its one bar, naming the step), the average
 cores as the panel's last line, and an ink tick on the running job's Cores meter at its peak
 so far. A 404 from an older coordinator shows nothing on a job's page and one calm sentence
@@ -212,8 +212,8 @@ What mulebox holds on each node, from `GET /api/storage` (HTTP API below): each 
 measures nothing: a report is what the node's last sweep measured, an hour old at most, and the page
 says how old.
 
-- **One copy for the whole page.** `state/storage.ts` reads `/api/storage` when the page opens and
-  every minute while it is in view, and again after a change. The Storage page, the Disk panel's
+- **One copy for the whole page.** `state/storage.ts` is told `/api/storage` when the page opens and
+  as it changes while it is in view, and reads it again after a change. The Storage page, the Disk panel's
   line ("Storage: mulebox holds 76.3 GB"), the count on the header's Storage entry and the
   low-space notice all read it.
 - **The page** shows the node the top row shows (a picker when there is more than one). On top, on
@@ -593,7 +593,7 @@ What the protection below keeps out is other web pages in the same browser.
 
 | Route | Reply |
 | --- | --- |
-| `GET /healthz` | `{ok, version, lan, sign_in}`; `lan` is true on the LAN listener, `sign_in` when it needs a password. The page reads it each time its live stream opens, when it comes back into view and every minute, and reloads itself when `version` differs from the one it loaded with, once no window is open (1.31; view and minute 1.32.3, for a tab the browser put to sleep in the background) |
+| `GET /healthz` | `{ok, version, lan, sign_in}`; `lan` is true on the LAN listener, `sign_in` when it needs a password. The page reads it each time its live stream opens, when it comes back into view and, while no stream is open, every minute, and reloads itself when `version` differs from the one it loaded with, once no window is open (1.31; view and minute 1.32.3, for a tab the browser put to sleep in the background) |
 | `GET`, `POST /login` | sign-in page and form; LAN listener only, else 404 |
 | `POST /seen` | a person is using the page: this sign-in's 7 days start again; 204, 404 where none is asked for (1.184) |
 | `POST /logout` | ends the session, 204; LAN listener only, else 404 |
@@ -648,7 +648,7 @@ What the protection below keeps out is other web pages in the same browser.
 | `GET /api/jobs/{id}/log.txt` | the stored log as plain text |
 | `GET /api/jobs/{id}/files.tar.gz` | the job's kept files, the pack `mulebox fetch` gets (`<staging>/files/<job_id>.tar.gz`), as `application/gzip` with `Content-Disposition: attachment; filename="mulebox-files-<job_id>.tar.gz"`. Read-only: the id is checked, the pack opened inside the staging folder with no symlink followed (`coordinator/files.py` `pack`), nothing unpacked. 404 for an unknown or unfinished job, one that kept nothing, and a pack gone after `files_days` (`dashboard/files_api.py`) |
 | `GET /api/jobs/{id}/log` | live log, SSE (below) |
-| `GET /api/events` | queue, machines and metrics, SSE (below) |
+| `GET /api/events` | queue, machines, metrics and what the page says it shows, SSE (below) |
 | `GET /api/metrics?machine=` | no `machine`, or the host's own name: `{history, drops, machine, host: true}`, the kept samples, viewers dropped so far and the host's worker name (null when none runs there). Another worker: `{machine, host: false, last_seen, history}` (Metrics, below); 404 for a name the store does not know |
 | `GET /api/stats?from=&to=&day_starts=&by=&project=&job=&client=&worker=&kind=` | job minutes, the `stats_ok` body of interfaces-m1.md (`day_starts` and `by` comma-separated); 400 on a bad value |
 | `GET /api/usage?project=&job=&worker=&kind=&runs=&all=1` | what jobs really used, the `usage_ok` body of interfaces-m1.md; 400 on a bad value |
@@ -722,7 +722,7 @@ Node settings. Both GET and POST answer the same body, the coordinator's `node_s
   priority, dev mode) and a Storage tab (`tab-storage`; the disk settings, `StorageSettings.tsx`, and
   those of 1.26, `StorageLimits.tsx`, which sends a size off as `"OFF"`): it reads on open,
   again when the machine's row changes (state, jobs, slots, priority, version,
-  `settings_pending`) and every 5 s while it is open, as a row reads `settings_pending` before
+  `settings_pending`) and as it changes while it is open (`told`, below), as a row reads `settings_pending` before
   and after a failed write and only this body has `error`. An answer older than a newer request
   is dropped, and after every POST it reads once more. It sends only the settings that differ
   from what was last sent; one pending setting is dropped by asking for the value the node has.
@@ -733,6 +733,14 @@ Node settings. Both GET and POST answer the same body, the coordinator's `node_s
 
 - Events: `queue` and `machines` (snapshots, sent only when they change), `metrics` (every
   2 s) and `metrics_history` (`{history}`, only in a snapshot).
+- `hello` (`{key}`): first on every stream. With it the page says what else it shows: `POST /api/watched`
+  `{key, turn, paths, again}`, all of them each time, `turn` counting up (an older one that comes late changes nothing);
+  those in `again` are told anew though unchanged.
+  `paths` are addresses of the GETs above, at most 1000, of those in `watched.py` (`EVERY`); another is a 400, a closed
+  stream's key a 404. Needs no token, as it changes nothing.
+- `told` (`{path, body}`, or `{path, status, text}` when the GET would be refused): at once for a new path, then when its
+  answer changed. For `/api/metrics` the later ones are `{path, more, from}`: `more` is the body with the new readings
+  alone, and readings before `from` are to be dropped. `hello` and `told` have no id and are not replayed.
 - Ids are `<epoch>-<seq>`; the epoch is random per server process. A reconnect with
   `Last-Event-ID` gets what it missed from the last 256 events. If the id is from another
   process or too old, the viewer gets a fresh snapshot instead.
@@ -780,5 +788,5 @@ entry per worker each time its `last_seen` moved on by 1.5 s or more: `{t, cpu, 
 `viewers`, `swap`, `jobs_memory` and `docker_disk`. Up to 5 minutes and 200 entries per worker, in the dashboard process only; a worker
 removed from the store is forgotten, and a restart starts empty. An offline worker answers
 `history: []` with its `last_seen`. A worker before these readings gives `cpu: []`,
-`memory: null` and `disk: []`. The page polls this every 2 s while such a machine is picked; the
+`memory: null` and `disk: []`. The page is told this every 2 s (`told`, above) while such a machine is picked; the
 host's samples keep coming on the event stream.

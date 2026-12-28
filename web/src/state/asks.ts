@@ -10,6 +10,7 @@ import { problemText } from "../lib/api";
 import { groupAsks, readAsks, sendAgents, sendAnswer, sendUndo, type AgentsOption, type Ask, type AskGroup, type AsksBody, type Change } from "../lib/asks";
 import { decidedLine, type Line } from "../lib/asksText";
 import { createStore, useStore } from "../lib/store";
+import { watched } from "../lib/watched";
 import { useMachines } from "./live";
 import { dropKeyed, say } from "./notices";
 
@@ -53,22 +54,22 @@ export async function refreshAsks(): Promise<void> {
   try { took(await readAsks()); } catch (failure) { asksStore.set((had) => ({ ...had, problem: problemText(failure) })); }
 }
 
-// Read now and every few seconds while a view shows the history, or a decided line waits.
+// Told as it changes (lib/watched.ts) while a view shows the history, or a decided line waits.
 const EVERY_MS = 5000;
-let watchers = 0, timer: ReturnType<typeof setInterval> | undefined;
-function tick() {
-  if (document.hidden) return;
-  if (watchers > 0 || decidedStore.get().some((d) => d.approve)) void refreshAsks();
+let watchers = 0, stop: (() => void) | undefined;
+function needed() {
+  const on = watchers > 0 || decidedStore.get().some((d) => d.approve);
+  if (on) stop ??= watched(() => ["/api/asks?history=50"], refreshAsks, EVERY_MS);
+  else { stop?.(); stop = undefined; }
 }
 function watch(): () => void {
   watchers += 1;
-  void refreshAsks();
-  timer ??= setInterval(tick, EVERY_MS);
-  return () => { watchers -= 1; };
+  needed();
+  return () => { watchers -= 1; needed(); };
 }
 export function startAsks(): () => void {
-  timer ??= setInterval(tick, EVERY_MS);
-  return () => { clearInterval(timer); timer = undefined; };
+  const leave = decidedStore.subscribe(needed);
+  return () => { leave(); stop?.(); stop = undefined; };
 }
 export function useAsksBody(): State {
   useEffect(() => watch(), []);

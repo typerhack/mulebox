@@ -5,7 +5,8 @@ import { CircleHelp, Clock, Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { duration } from "../../lib/format";
-import { DAYS, DIMS, FILTERS, SERIES, askStats, dayName, int, label, runsText, share, type Dim } from "../../lib/stats";
+import { DAYS, DIMS, FILTERS, SERIES, askStats, dayName, int, label, runsText, share, statsUrls, type Dim } from "../../lib/stats";
+import { watched } from "../../lib/watched";
 import type { Stats } from "../../lib/types";
 import { cx } from "../../ui/cx";
 import { FilterSelect } from "../../ui/FilterSelect";
@@ -97,11 +98,8 @@ export function StatsPage() {
       setError(failure instanceof Error ? failure.message : "no answer");
     }
   }, []);
-  useEffect(() => {
-    void load(filters);
-    const timer = setInterval(() => { if (!document.hidden && !choosing.current) void load(filters); }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [filters, load]);
+  useEffect(() => watched(() => statsUrls(filters),
+    (opening) => { if (opening || !choosing.current) void load(filters); }, REFRESH_MS), [filters, load]);
 
   if (error && !data) {
     return (

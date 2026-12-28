@@ -16,10 +16,31 @@ export class ApiError extends Error {
   }
 }
 
+// What the live stream told of an address, while the view that shows it reads it (lib/watched.ts).
+export interface Told { path: string; body?: unknown; status?: number; text?: string }
+export const handed = new Map<string, Told>();
+
+// Told of every read and change this page made by itself, so that lib/watched.ts can have the server
+// say again what it may have missed: it says only what changed since it last told.
+export const WATCHED = "/api/watched";
+export const own: { read: (url: string, answered: boolean) => void; changed: () => void } = { read: () => {}, changed: () => {} };
+
 export async function getJson<T>(url: string): Promise<T> {
-  const reply = await fetch(keyed(url), { headers: { Accept: "application/json" } });
-  if (!reply.ok) throw new ApiError(`${reply.status} ${(await reply.text()).trim()}`, reply.status);
-  return reply.json() as Promise<T>;
+  const told = handed.get(url);
+  if (told) {
+    handed.delete(url);
+    if (told.status) throw new ApiError(`${told.status} ${told.text ?? ""}`.trim(), told.status);
+    return told.body as T;
+  }
+  let answered = false;
+  try {
+    const reply = await fetch(keyed(url), { headers: { Accept: "application/json" } });
+    answered = reply.status < 500;
+    if (!reply.ok) throw new ApiError(`${reply.status} ${(await reply.text()).trim()}`, reply.status);
+    return await reply.json() as T;
+  } finally {
+    own.read(url, answered);
+  }
 }
 
 // What the page may change: `undefined` until the server answered, null with the controls off.
@@ -50,6 +71,7 @@ export async function post<T = Record<string, unknown>>(url: string, body: unkno
   let reply = await once(url, body, await actionToken() ?? awayKey());
   if (reply.status === 403) reply = await once(url, body, await actionToken(true) ?? awayKey());
   if (!reply.ok) throw new ApiError((await reply.text()).trim(), reply.status);
+  if (url !== WATCHED) own.changed();
   return reply.json() as Promise<T>;
 }
 

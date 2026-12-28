@@ -6143,6 +6143,35 @@ Trivy, which also gives up after 5 minutes by itself: the guide's examples give 
 
 **Not built.** Isolated runners reading a copy.
 
+## Pushed, not asked (M27.24, the owner's ask, 2026-12-26)
+
+The queue, the machines and the graphs came on one open stream; everything else a page showed it asked for
+again and again: an open job every 5 s, another machine's graphs every 2 s, Settings nine questions and one
+more per node every 5 s, Statistics, Usage and Storage each minute. Now a page asks once, by saying what it
+shows, and is told on the stream it has open anyway. A second stream per view was not chosen: over plain HTTP a browser opens
+six connections to a host, in all its tabs together.
+
+**How.** `/api/events` begins with `hello`, whose key names that one stream. The page sends the key with the
+addresses it shows (`POST /api/watched`) when they change, and none while it is hidden. The server
+(dashboard/watched.py) reads each address by the handler of its own GET, at the pace pages asked at before, on the node
+itself, and sends the answer (`told`) only when it changed. So an answer has one shape and one place in the code, a
+view keeps its way of reading it (web/src/lib/watched.ts hands `getJson` what was told), and a read costs the
+node no more than a question did. Of a graph only the new readings go. A running job's times move, so it is told at each read.
+
+**What may be watched** is a fixed list of read-only addresses. The key gives nothing by itself: the request passes the same
+address range and sign-in as every other, and a sign-in that ends stops the reads and closes the stream.
+
+**What the page read by itself.** The server tells only what changed since it last told, so it must know when the page has
+something else: after a change the page made, a read of its own (also one begun while the stream was away that ends late), or new
+readings of a graph it has not got, the page names the address in `again`, and is told it whole, changed or not. After a read that
+failed it does so for all it shows, 5 s apart at most. A viewer too slow for its stream has its reads stopped.
+
+**When there is no such stream** (a page served by the dev machine away from home, or a stream that is lost) a view
+asks as before. Told nothing 5 s after it opened, a view asks once.
+
+**Still asked.** With several nodes the Usage page reads each node's part when its summary changed; `/healthz` each minute only while the stream is away or an upgrade is being checked; GitHub every 10 s, as
+it cannot reach a node at home.
+
 ## Whether the node reaches the internet (M33.16, the owner's ask, 2026-12-20)
 
 Jobs download a lot (images, packages, browsers); when the node loses the internet they fail in
