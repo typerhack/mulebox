@@ -84,6 +84,8 @@ it needs no sign-in, and its controls are not gated.
 | A GitHub Actions run, step by step | Every machine at a glance |
 | ![History with search and filters](images/history-light.png) | ![How long jobs ran, today and since the first job, split into mulebox jobs and GitHub Actions, with filters for type, project, source and machine](images/statistics-dark.png) |
 | History, searchable | Job minutes today and since the first job, filtered by type, project, source and machine |
+| ![Statistics on Docker images: each source in the order it is asked, with how much came from it, images served, speed, and what it passed on](images/statistics-images-light.png) | |
+| What Docker Hub and each mirror gave | |
 | ![The Settings window on Nodes, build-1: slots, dev mode and boosts, each setting with mulebox's suggestion beside yours, the categories down the left with one line per node](images/node-settings-dark.png) | ![The Settings window on Order's Rules, in Custom mode: the rules strongest first with their switches, Order's parts unfolded on the left with the levels set for projects, a branch and GitHub runs](images/order-light.png) |
 | A node's slots and dev mode, with the suggestion | The order of the line: a mode, switches and levels |
 | ![Holds: build-1 held whole by one dev machine with jobs waiting for it, build-2 with one slot held beside a running job, and a hold waiting in line](images/holds-dark.png) | ![A finished job's Files panel: each keep entry, what was left out and why, when the files go, Download all and the fetch command](images/files-light.png) |

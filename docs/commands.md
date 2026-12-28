@@ -47,7 +47,7 @@ command prints. The ones you and your agents use:
 | `mulebox logs <id>` | a job's log; `--summary` gives only the failure summary |
 | `mulebox ok <id>` | answer a long job's question: all is well, let it go on |
 | `mulebox projects` | every project that has run, with its folder and size on the node |
-| `mulebox stats` | how long jobs ran, today, by day and in total |
+| `mulebox stats` | how long jobs ran, today, by day and in total; and, with a Docker mirror in the list, what each source of images gave |
 | `mulebox history` | finished jobs, newest first, each with its kind: this project's unless `--all`, with `--result`, `--job`, `--search`, `--kind` (gate, related, ordinary, ci, upgrade, hold, or job for every agent job), `--period` (today, yesterday, 7d, 30d, first saying the count) and `--json`; a node too old for `--kind` gate, related, ordinary, upgrade or hold, or for `--period`, is said so with no rows (exit 1) |
 | `mulebox usage` | the peak cores and memory each job really used, and a size that fits it |
 

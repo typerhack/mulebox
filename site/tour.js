@@ -8,6 +8,7 @@ const views = [
   ['job', 'Job', 'Follow the live log alongside a waterfall of stages. Compare each stage with its usual time.'],
   ['order', 'Order', 'Choose an order mode and see how many waiting jobs qualify for the quick lane.'],
   ['statistics', 'Statistics', 'Find where the minutes went by project, node and source, including GitHub Actions.'],
+  ['statistics-images', 'Docker images', 'See how much came from Docker Hub and each mirror, how fast, and what each could not serve.'],
   ['usage', 'Usage', 'Compare peak cores and memory with typical usage before you set a job’s size.'],
   ['storage', 'Storage', 'See what each branch keeps on disk and when automatic cleanup will reclaim it.'],
   ['notices', 'Notices', 'Find what’s blocking work, review requests for space and resume paused projects.'],

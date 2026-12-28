@@ -67,7 +67,10 @@ SHOTS = [
     Shot("job-dark", "job:running-agent", height=1120, env=CLEAN),
     Shot("ci-run-light", "job:running-runner", "light", env=CLEAN),
     Shot("history-light", "#/history", "light", env=CLEAN),
-    Shot("statistics-dark", "#/stats", env=CLEAN),
+    Shot("statistics-dark", "#/stats", height=1200, env=CLEAN),
+    Shot("statistics-images-light", "#/stats", "light", height=1060, env=CLEAN,
+         script="(async () => { [...document.querySelectorAll('[role=tab]')].find(t => t.textContent.trim() === 'Docker images').click();"
+                " await new Promise(r => setTimeout(r, 400)); })()"),
     Shot("machines-dark", "#/machines", height=1160, env={**CLEAN, "MULEBOX_MOCK_MACHINES": "5"}),
     Shot("cpu-compact-light", "#/", "light", env={**CLEAN, "MULEBOX_MOCK_CORES": "32"},
          prefs={"mulebox-cpu-view": "compact"}),

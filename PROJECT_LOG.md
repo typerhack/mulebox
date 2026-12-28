@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.5 - 2026-12-28 - patch
+- Docs and website: the Docker images tab of Statistics in the guides, the commands page and the dashboard tour; both pictures of
+  Statistics retaken
+
 ## 1.211.4 - 2026-12-28 - patch
 - Roadmap: M27.24 done, the dashboard is told what changed; what still asks is in the parking lot
 

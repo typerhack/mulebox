@@ -217,6 +217,10 @@ Use `mulebox gate on` to restore smart mode.
   keeps its own name, so the project's files change nothing. Mirrors serve Docker Hub's images;
   one of another registry comes from where its name says
   ([design](design.md#docker-mirrors-m1617-the-owners-ask-2026-12-19)).
+- **What each source gave**: how much was downloaded, images served, speed, and what it could not serve, on the dashboard
+  under Statistics, Docker images, and in `mulebox stats`. Counted once a mirror is in the list, for jobs, not GitHub runs.
+
+  ![Statistics on Docker images: each source in the order it is asked, with how much came from it, images served, speed, and what it passed on](images/statistics-images-light.png)
 
 ## Downloads
 
