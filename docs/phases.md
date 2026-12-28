@@ -1061,6 +1061,8 @@ through the relay).
 - [~] M31.13 The icon shows the relay (the owner, 2026-12-28): at home and through the relay looked the same. Built the same day (1.209.0),
       with tests: a small chevron at the lower left while the node answers through the relay, a line under History, the
       tooltip. Done when: on the owner's Mac, with away mode on and away from home, the icon has the mark, and at home it goes.
+      Released 2026-12-28 (1.209.0), on the dev machine, the node and the relay. Open, put off by the owner the same day: one try from
+      a phone's hotspot (`mulebox away on` first, `away off` after), which also covers M27.22's click on "Open the dashboard".
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

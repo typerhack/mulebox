@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.209.1 - 2026-12-28 - patch
+- Roadmap: the relay's mark and the dashboard from away wait for one try from another network (M31.13, M27.22)
+
 ## 1.209.0 - 2026-12-28 - minor
 - The icon shows when this machine reaches the node through the relay: a small chevron at the logo's lower left, on macOS and Linux,
   with every logo and state. The tooltip says so too, and a line under History, with until when away mode is on (M31.13, the owner's
