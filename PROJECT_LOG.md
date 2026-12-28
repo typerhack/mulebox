@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.0 - 2026-12-28 - minor
+- Statistics has a Docker images tab: what each source of images gave (Docker Hub and every mirror), in the order they are asked:
+  how much, images served, speed, and how many it passed on to the next and why. `mulebox stats` says it too. Counted from this
+  version on, for images that jobs needed and the node lacked (M33.20, the owner's ask; schema 58)
+
 ## 1.210.0 - 2026-12-28 - minor
 - The dashboard no longer asks again and again: a page says what it shows, and is told on the stream it has open anyway, only when it
   changed (`hello`, `told`, `POST /api/watched`; design.md, Pushed, not asked). An open job, another machine's graphs, Settings, the

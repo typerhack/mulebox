@@ -346,7 +346,7 @@ export interface MachinesPanel {
 }
 
 export type { Disk, MachineMetrics, Sample } from "./metricTypes";
-export type { Saved, SavedCi, SavedRelated, StatDay, StatRow, Stats } from "./statTypes";
+export type { ImageSource, ImageStats, Saved, SavedCi, SavedRelated, StatDay, StatRow, Stats } from "./statTypes";
 
 // What kind of run a job is (coordinator/run_kinds.py, M33.14).
 export type RunKind = "gate" | "related" | "ordinary" | "ci" | "upgrade" | "hold";

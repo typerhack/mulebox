@@ -166,6 +166,7 @@ class DownloadingAhead:
                    or now - one.told_at >= STALL_S)
         if code is None and not stalled and not one.stopping:
             return
+        one.tailer.finish()  # what it wrote since: the last image's mark
         one.worked = code == 0
         if not one.worked and not one.stopping:
             LOG.warning("the download for %s %s; last line: %s", one.job_id,
@@ -184,7 +185,7 @@ class DownloadingAhead:
             state["going"].pop(one.job_id, None)
             if not one.stopping:
                 state["done"][one.job_id] = one.worked
-                state["came"][one.job_id] = one.came
+                state["came"][one.job_id] = one.came, one.tailer.pulls.tries
                 while len(state["came"]) > CAME_KEPT:  # of jobs that left the line since
                     state["came"].pop(next(iter(state["came"])))
             return
@@ -219,7 +220,9 @@ class DownloadingAhead:
 
     def _ahead_came(self, job: Any) -> None:
         """Its images were downloaded in line: the job's own log says from where."""
-        for line in self._ahead_state()["came"].pop(job.job_id, ()):
+        came, tries = self._ahead_state()["came"].pop(job.job_id, ((), ()))
+        job.tailer.pulls.tries += tries
+        for line in came:
             job.tailer.note(f"{line}, while the job waited in line\n")
 
     def _ahead_shutdown(self) -> list[background.Task]:

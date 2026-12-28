@@ -1,5 +1,6 @@
 // The Statistics page (`#/stats`): how long jobs ran, today and since the first job, with
-// filters, the last 14 days and one breakdown table, then the time saved apart from them. Asked again each minute while open.
+// filters, the last 14 days and one breakdown table, then the time saved apart from them; in a tab of its own what each
+// source of Docker images gave. Told anew within a minute while open.
 
 import { CircleHelp, Clock, Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -16,12 +17,16 @@ import { Tabs } from "../../ui/Tabs";
 import { Tip } from "../../ui/Tip";
 import { Breakdown } from "./Breakdown";
 import { DayChart, Legend } from "./DayChart";
+import { ImagesTab } from "./ImagesTab";
 import { SavedBand } from "./SavedBand";
 
 const REFRESH_MS = 60_000;
 type Range = "today" | "all";
+type Tab = "time" | "images";
+const TABS: { id: Tab; label: string }[] = [{ id: "time", label: "Run time" }, { id: "images", label: "Docker images" }];
 // Kept between visits to the page, not between reloads.
-const kept = { filters: {} as Partial<Record<Dim, string>>, by: "project" as Dim, range: "all" as Range, saved: "today" as Range };
+const kept = { filters: {} as Partial<Record<Dim, string>>, by: "project" as Dim, range: "all" as Range, saved: "today" as Range,
+  tab: "time" as Tab, images: "all" as Range };
 
 function Apart({ total }: { total: Stats["total"] }) {
   return (
@@ -87,6 +92,8 @@ export function StatsPage() {
   const [by, setBy] = useState<Dim>(kept.by);
   const [range, setRange] = useState<Range>(kept.range);
   const [savedRange, setSavedRange] = useState<Range>(kept.saved);
+  const [tab, setTab] = useState<Tab>(kept.tab);
+  const [imagesRange, setImagesRange] = useState<Range>(kept.images);
   const [open, setOpen] = useState(false);
   const choosing = useRef(false);
 
@@ -117,6 +124,7 @@ export function StatsPage() {
 
   return (
     <Panel title="Statistics" label="Statistics" strong bodyClassName="grid gap-4">
+      <Tabs items={TABS} value={tab} label="Statistics, its parts" panelId="stats-part" onChange={(next) => { kept.tab = next; setTab(next); }} />
       <div className="flex flex-wrap gap-3">
         {FILTERS.map(([dim, title, everything]) => (
           <FilterSelect key={dim} title={title} everything={everything} value={filters[dim] ?? ""}
@@ -125,6 +133,11 @@ export function StatsPage() {
             onFocus={() => { choosing.current = true; }} onBlur={() => { choosing.current = false; }} />
         ))}
       </div>
+      <div role="tabpanel" id="stats-part" aria-labelledby={`tab-${tab}`} className="grid gap-4">
+      {tab === "images" ? (
+        <ImagesTab today={today.images} all={all.images} range={imagesRange}
+          onRange={(next) => { kept.images = next; setImagesRange(next); }} />
+      ) : <>
       <div className="grid gap-gap md:grid-cols-2"><Head range="today" found={today} /><Head range="all" found={all} /></div>
       <p className="flex items-start gap-2 text-sm text-ink-2">
         <Info aria-hidden className="mt-px size-icon-s" />
@@ -151,6 +164,8 @@ export function StatsPage() {
       </div>
       <SavedBand today={today.saved} all={all.saved} range={savedRange}
         onRange={(next) => { kept.saved = next; setSavedRange(next); }} />
+      </>}
+      </div>
     </Panel>
   );
 }

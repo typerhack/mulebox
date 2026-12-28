@@ -23,7 +23,24 @@ export interface Stats {
   days?: StatDay[];
   choices?: Record<string, string[]>;
   saved?: Saved;
+  images?: ImageStats;
 }
+
+// `images`: what each source of Docker images gave, in the order they are asked (coordinator/image_tries.py, M33.20).
+export interface ImageSource {
+  source: string;
+  place: number | null;   // in the list shown; null for one only projects have, or that left the lists
+  projects: string[];
+  left: boolean;
+  asked: number;
+  served: number;
+  bytes: number;          // at least, of the served images whose size is known
+  unsized: number;        // served, size not known
+  speed: number | null;   // bytes a second
+  waited_s: number;       // on tries that failed
+  passed_on: { absent: number; lost: number; refused: number; failed: number };
+}
+export interface ImageStats { since: number | null; hub_alone: boolean; sources: ImageSource[]; unserved: number }
 
 // `saved`: time saved apart from job minutes (coordinator/time_saved.py, M34.6).
 export interface SavedCi {

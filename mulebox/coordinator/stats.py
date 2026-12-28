@@ -32,7 +32,7 @@ _GOING = (JobState.STARTING.value, JobState.RUNNING.value)
 _END = "CASE WHEN state IN (?, ?) THEN ? ELSE started_at + duration_s END"
 
 
-def _filters(filters: dict[str, str]) -> tuple[str, tuple]:
+def job_filters(filters: dict[str, str]) -> tuple[str, tuple]:
     sql, params = f"kind IN ({', '.join('?' * len(KINDS))}) AND started_at IS NOT NULL", KINDS
     for name in GROUPS:
         if filters.get(name):
@@ -72,7 +72,7 @@ def summary(conn: sqlite3.Connection, start: float, end: float, now: float,
     one breakdown per name in `by`, and per day when `day_starts` (ascending, the first at or
     after `start`) is given, each day ending at the next start or at `end`, with its seconds
     split by kind (`kinds`)."""
-    where, params = _filters(filters or {})
+    where, params = job_filters(filters or {})
     sql, ranged = _ranged(start, end, now, where, params)
     first = conn.execute(f"SELECT MIN(started_at) FROM jobs WHERE {where}", params).fetchone()[0]
     days = []
@@ -94,7 +94,7 @@ def summary(conn: sqlite3.Connection, start: float, end: float, now: float,
 
 def choices(conn: sqlite3.Connection, only: frozenset[str] | None = None) -> dict[str, list[str]]:
     """Every value each filter can take, from the job history (of the projects in `only`)."""
-    where, params = _filters({})
+    where, params = job_filters({})
     if only is not None:
         where, params = f"{where} AND project IN ({', '.join('?' * len(only))})", [*params, *sorted(only)]
     return {group: [row[0] for row in conn.execute(

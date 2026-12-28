@@ -15,6 +15,7 @@ import sys
 import time
 from typing import Any
 
+from mulebox.client import stats_images
 from mulebox.client.commands import connect, guarded
 from mulebox.client.remote import request
 from mulebox.client.report import format_duration
@@ -115,5 +116,6 @@ def _stats(args: argparse.Namespace) -> int:
     if args.json:
         sys.stdout.write(json.dumps(found, indent=2) + "\n")
     else:
-        sys.stdout.write("\n".join(render(found, args.by) + saved_lines(found.get("saved"))) + "\n")
+        sys.stdout.write("\n".join(render(found, args.by) + saved_lines(found.get("saved"))
+                                   + stats_images.lines(found.get("images"))) + "\n")
     return 0

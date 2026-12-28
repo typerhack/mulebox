@@ -737,6 +737,10 @@ Drawn in the specimen, in both themes:
   an All meter, the busiest cores by number (six with four to a row, four on narrower screens,
   kept steady until another is 10 points busier) and one line for the rest with their average and
   highest. The switch shows only when compact would hide a core. Neither view scrolls.
+- Statistics has two tabs, Run time and Docker images, under one row of filters (M33.20, option A of
+  [design-system/m33/mirror-stats.html](design-system/m33/mirror-stats.html)): the second is one table of the sources in the
+  order an image asks them, numbered as in Settings and never sorted by amount, with the amount as a bar and a figure, images
+  served of those asked, speed, and what was passed on and why. In code: `web/src/features/stats/ImagesTab.tsx`.
 - Time saved on Statistics (M34.6, option A of
   [design-system/m34/time-saved.html](design-system/m34/time-saved.html)): a band last on the
   page, after a strong rule (`--border-strong`), "Time saved, apart from job minutes": above the

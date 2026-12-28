@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mulebox mockup: what each Docker mirror gave, in Statistics (M33.20)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+/* The idea under its title, never beside it. */
+.opt-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr); justify-items: start; }
+.opt-idea { grid-column: 1 / -1; }
+
+/* The situation switch: stays in sight while the options scroll under it. */
+.sits { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5);
+  padding: var(--space-2) 0; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+.sits > b { font-weight: 600; margin-right: var(--space-1); }
+.sits .btn[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: var(--surface-1); font-weight: 600; }
+
+/* The Statistics page as web/src/features/stats draws it; what no option changes is a dashed box. */
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.pickr { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl); padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--surface-1); font-size: var(--text-sm); font-weight: 500; }
+.heads { display: grid; gap: var(--app-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.head { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-2); }
+.head .big { font-size: var(--text-xl); font-weight: 600; line-height: 1.25; }
+.asis { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.asis .top-stub { min-height: calc(var(--space-7) * 2); }
+.panel-b.stat { gap: var(--space-4); }
+html.frame .heads, html.frame .asis { grid-template-columns: minmax(0, 1fr); }
+html.frame .asis .top-stub { min-height: 0; }
+
+/* The new part. One heading row and one line that says what the order means, in every option. */
+.imgs { display: grid; gap: var(--space-3); min-width: 0; padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.imgs-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.imgs-h h3 { font-size: var(--text-base); font-weight: 600; }
+.lede { max-width: var(--read); font-size: var(--text-sm); color: var(--text-2); }
+.lede b, .line b { color: var(--text-1); font-weight: 600; }
+.line { display: flex; align-items: flex-start; gap: var(--space-2); max-width: var(--read); }
+.line > svg { margin-top: var(--hair); }
+.pos { display: inline-grid; place-items: center; min-width: var(--space-5); height: var(--space-5); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s); font-size: var(--text-xs); font-weight: 600; flex: none; }
+.src { font-weight: 600; overflow-wrap: anywhere; }
+.amt-bar { height: var(--meter-h); border-radius: var(--meter-r); background: var(--meter-track); min-width: var(--space-7); }
+.amt-bar > i { display: block; height: 100%; width: var(--v); min-width: var(--hair); border-radius: var(--meter-r); background: var(--meter-fill); }
+.amt-bar > i.none { min-width: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrn { display: inline-flex; align-items: flex-start; gap: var(--space-1); }
+.wrn > svg { margin-top: var(--hair); }
+
+/* A: one table, rows in the order of the list. */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { padding: var(--space-2) var(--space-4) var(--space-2) 0; border-bottom: 1px solid var(--border-strong); text-align: left;
+  font-size: var(--text-sm); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.tbl td { padding: var(--space-2) var(--space-4) var(--space-2) 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tbl th:first-child, .tbl td:first-child { padding-left: var(--space-3); }
+.tbl th:last-child, .tbl td:last-child { padding-right: var(--space-3); }
+.tbl .r { text-align: right; }
+.tbl td.w { width: 28%; padding-top: calc(var(--space-2) + var(--space-2)); }
+.tbl td.pass { width: 30%; font-size: var(--text-sm); color: var(--text-2); }
+.tbl td.pass b { color: var(--text-1); font-weight: 600; }
+.tbl tfoot td { border-bottom: 0; font-size: var(--text-sm); color: var(--text-2); }
+.tbl .src, .tbl .r { white-space: nowrap; }
+.tbl .sub { margin-top: var(--space-1); }
+.sub { display: block; font-size: var(--text-sm); color: var(--text-2); white-space: normal; }
+.cards { display: grid; }
+.cards > li { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.cards > li:last-child { border-bottom: 1px solid var(--border); }
+.cards .sub { font-size: var(--text-sm); color: var(--text-2); }
+.cards .nm { display: flex; align-items: center; gap: var(--space-2); }
+.cards .amt { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cards dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.cards dt { color: var(--text-2); }
+
+/* B: the way an image takes down the list. A step's bar is as wide as the images that reached it. */
+.path { display: grid; }
+.step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.step:last-of-type { border-bottom: 1px solid var(--border); }
+.step > .pos { grid-row: 1; }
+.step .nm { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.step .body { grid-column: 2; display: grid; gap: var(--space-2); min-width: 0; }
+.reach { display: flex; gap: var(--hair); height: var(--space-3); width: var(--w); min-width: var(--space-2); }
+.reach > i { flex: var(--n) 0 0; min-width: var(--hair); border-radius: var(--meter-r); background: var(--meter-fill); }
+.reach > i.on { background: none; border: 1px solid var(--border-strong); }
+.reach.void { width: 100%; border: 1px dashed var(--border-strong); border-radius: var(--meter-r); }
+.outs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-5); font-size: var(--text-sm); }
+.outs > p { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-2); }
+.outs > p > svg { margin-top: var(--hair); }
+.outs b { color: var(--text-1); font-weight: 600; }
+html.frame .outs { grid-template-columns: minmax(0, 1fr); }
+.key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-2); }
+.key span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.key i { width: var(--space-4); height: var(--space-2); border-radius: var(--meter-r); background: var(--meter-fill); }
+.key i.on { background: none; border: 1px solid var(--border-strong); }
+
+/* C: one bar of the amount, then what stands out, in sentences. */
+.two { display: grid; gap: var(--space-4) var(--space-6); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+html.frame .two { grid-template-columns: minmax(0, 1fr); }
+.sum { display: grid; gap: var(--space-2); }
+.sum .big { font-size: var(--text-xl); font-weight: 600; line-height: 1.25; }
+.split { display: flex; gap: var(--hair); height: var(--space-5); }
+.split > i { flex: var(--n) 0 0; min-width: var(--space-1); border-radius: var(--meter-r); }
+.split.void { border: 1px dashed var(--border-strong); border-radius: var(--meter-r); }
+.k1 { background: var(--chart-3); } .k2 { background: var(--chart-4); } .k3 { background: var(--chart-6); }
+.legend { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.legend li { display: flex; align-items: center; gap: var(--space-2); }
+.legend i { width: var(--space-3); height: var(--space-3); border-radius: var(--hair); flex: none; }
+.legend i.no { border: 1px dashed var(--border-strong); }
+.legend .sh { min-width: 5ch; text-align: right; color: var(--text-2); }
+.finds { display: grid; }
+.finds > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.finds > li:first-child { border-top: 0; padding-top: 0; }
+.finds > li > svg { margin-top: var(--hair); }
+.finds p { color: var(--text-2); }
+.finds p b { color: var(--text-1); font-weight: 600; }
+.finds .act { grid-column: 2; font-size: var(--text-sm); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <div class="doc-top">
+    <div>
+      <h1>What each Docker mirror gave, in Statistics</h1>
+      <p class="doc-lead">M33.20. With more than one source for images (Docker Hub and the mirrors of Settings, Docker mirrors), Statistics says how much came from each, and what else helps to judge them. An image is asked of the first source in the list, and of the next only when that one fails, so the first source gets nearly everything: a large share says "first", not "better". Each option therefore shows what a source did with the images that reached it. Three ideas, each in its place on the page, between "Where the time went" and "Time saved".</p>
+      <nav class="doc-nav" aria-label="M33 mockups"><a href="internet.html">M33.16 Internet in the header</a><a href="machines-box.html">M33.17 The Machines box</a><a href="mirror-stats.html" aria-current="page">M33.20 Mirrors in Statistics</a></nav>
+    </div>
+    <button type="button" class="btn" id="theme"></button>
+  </div>
+  <ul class="index">
+    <li><a href="#a">A, a table in the order of the list</a> <span class="pick">Fable's pick</span> <span class="what">how much, how many, how fast, and what each passed on</span></li>
+    <li><a href="#b">B, the way an image takes</a> <span class="what">each source as a step: what reached it, what it served, what went on</span></li>
+    <li><a href="#c">C, what stands out, in sentences</a> <span class="what">one bar of the amount, then only the findings worth acting on</span></li>
+    <li><a href="#same">The same in all three, and what must be recorded</a></li>
+    <li><a href="#verdict">Fable's pick, and why</a></li>
+  </ul>
+
+  <div class="sits" id="sits" role="group" aria-label="Situation"><b>Situation</b></div>
+
+  <section class="opt" id="a">
+    <div class="opt-head"><span class="opt-letter">A</span><h3>A table in the order of the list</h3><span class="pick">Fable's pick</span>
+      <p class="opt-idea">One row a source, numbered and ordered as in Settings, never sorted by amount. It reads like "Where the time went" above it: a name, a bar, the figures. The last column is the one that judges a source: how many images it passed on to the next, why, and how long jobs waited for that.</p></div>
+    <dl class="facts">
+      <dt>Good</dt><dd>Answers the owner's question in the first two columns. Looks like the rest of the page, so nothing new to learn. Every case is one more row or one sentence in a row.</dd>
+      <dt>Weak</dt><dd>Seven columns at desktop width. The reader must connect "passed on 15" in one row with "15 asked" in the next.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot" data-screen="a"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="a" data-h="1080"><figcaption><b>Phone, 390 px.</b> A source becomes a block: its amount and bar, then the same facts by name.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="b">
+    <div class="opt-head"><span class="opt-letter">B</span><h3>The way an image takes</h3>
+      <p class="opt-idea">The list drawn as steps. Each step's bar is as wide as the images that reached it, filled for those it served and open for those it passed on, so the bars narrow down the list. The amount and speed are words beside "Served". It answers "is my order right?" before "how much?".</p></div>
+    <dl class="facts">
+      <dt>Good</dt><dd>The order explains itself: nobody reads the first source's share as a win. A source that always fails is a full-width open bar; one never reached has no bar.</dd>
+      <dt>Weak</dt><dd>It counts images, so the amount, the owner's main question, is text. Taller than A. A new kind of drawing on a page of tables.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot" data-screen="b"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="b" data-h="1040"><figcaption><b>Phone, 390 px.</b> The same steps; the two outcomes one under the other.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="opt" id="c">
+    <div class="opt-head"><span class="opt-letter">C</span><h3>What stands out, in sentences</h3>
+      <p class="opt-idea">The least on the page. One bar splits the amount by source, with its legend. Beside it mulebox says, in whole sentences, only what is worth knowing: a source that serves nothing, one never asked, sizes that are not known. With nothing to say, it says so. The figures per source are behind one link.</p></div>
+    <dl class="facts">
+      <dt>Good</dt><dd>A stranger needs no column explained. Quietest when all is well. The action (open Docker mirrors) sits on the finding.</dd>
+      <dt>Weak</dt><dd>mulebox decides what stands out, and its rules must be right. Images served and speed are a click away. The bar shows shares, the very thing that misleads, so it leans on the sentence under the heading.</dd>
+    </dl>
+    <div class="shots">
+      <figure><div class="shot" data-screen="c"></div></figure>
+      <div class="phones"><figure class="phone" data-phone="c" data-h="960"><figcaption><b>Phone, 390 px.</b> The bar first, the findings under it.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="part" id="same">
+    <h2>The same in all three</h2>
+    <p>Docker Hub alone: one line, no table, as there is nothing to compare. Nothing recorded yet: one line that says since when it counts. The part follows the page's filters (project, machine) and has "Today" and "All time", as the table above it. The numbers are of every node's list; a source only in a project's own list carries the project's name where the others have their number. An image that was on the node already is not downloaded and not counted.</p>
+    <dl class="facts">
+      <dt>Recorded today</dt><dd>Only a line in the job's log: "image X from mirror.example.com (not from ...)". No size, no time, no reason, and with Docker Hub alone no line at all. Nothing is kept on the coordinator.</dd>
+      <dt>New, for all three</dt><dd><b>One record a try</b>: the job, the image, the source and its place in the list, when, and how it ended (served; did not have it; out of reach; refused, such as a 403 or a login). The pull's script knows all of these now and throws them away.</dd>
+      <dt>New, amount</dt><dd><b>Bytes downloaded</b> of a served image, from the layer lines M16.25 already counts. Not known where Docker tells no sizes (a node without Compose): shown as "size not known", never as zero, and left out of shares.</dd>
+      <dt>New, time</dt><dd><b>Seconds a try took</b>. For a failed try it is the wait a job paid for that source (A's and B's "waited", C's findings). For a served one, bytes by seconds is the speed, unpacking included unless the first and last "Downloading" lines are timed apart.</dd>
+      <dt>Docker Hub alone</dt><dd>The one line needs the same record written when no mirror is set, where today the pull is left to Compose. Without that, the part stays away until a mirror is added.</dd>
+      <dt>Not possible</dt><dd>Pulls a job's own command makes, images of other registries and images pinned by digest never go down the list (design.md, Docker mirrors), so they are not here. Whether a mirror "would have been faster" for an image it was never asked for cannot be known.</dd>
+    </dl>
+  </section>
+
+  <div class="verdict" id="verdict"><h2>Fable's pick <span class="pick">A</span></h2>
+    <p><b>A</b>, because it answers "how much from each" in the page's own language, and its last column gives the honest reading of an ordered list without a new kind of chart.</p>
+    <ul>
+      <li>From <b>C</b> it could take one thing later: the sentence for a source that serves nothing, as a notice in the header's panel, where the owner sees it without opening Statistics.</li>
+      <li><b>B</b> is the clearest about order, and worth it only if the owner finds A's "passed on" column hard to follow.</li>
+    </ul>
+  </div>
+  <p class="foot">Example data throughout: docker.io, mirror.example.com, registry.example.org, build-1. The rest of the Statistics page and the top row are dashed boxes; no option changes them.</p>
+</div>
+
+<script src="mock.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const SITS = [["hub", "Docker Hub alone"], ["two", "Two sources"], ["three", "Three sources"], ["fails", "One always fails"],
+  ["unreached", "Some never asked"], ["unknown", "Sizes not known"], ["empty", "Nothing recorded yet"]];
+let SIT = SITS.some(([k]) => k === Q.get("c")) ? Q.get("c") : "two";
+
+/* A source: asked, served, gb (known amount), nosize (served images with no size), speed in MB/s,
+   and why it passed images on: miss (did not have it), reach (out of reach), refused; lost in seconds. */
+const M = "mirror.example.com", R = "registry.example.org", H = "Docker Hub";
+const DATA = {
+  two: [{ n: M, asked: 212, served: 197, gb: 11.8, speed: 6.4, miss: 9, reach: 6, lost: 100 },
+        { n: H, asked: 15, served: 15, gb: 0.9, speed: 1.1 }],
+  three: [{ n: M, asked: 340, served: 301, gb: 18.2, speed: 6.1, miss: 22, reach: 17, lost: 240 },
+          { n: R, asked: 39, served: 31, gb: 2.1, speed: 3.8, miss: 8, lost: 12 },
+          { n: H, asked: 8, served: 8, gb: 0.4, speed: 0.9 }],
+  fails: [{ n: M, asked: 86, served: 0, gb: 0, speed: null, reach: 86, lost: 1290 },
+          { n: H, asked: 86, served: 86, gb: 5.2, speed: 1.2 }],
+  unreached: [{ n: M, asked: 128, served: 128, gb: 7.4, speed: 5.9 },
+              { n: R, asked: 0, served: 0, gb: 0, speed: null },
+              { n: H, asked: 0, served: 0, gb: 0, speed: null }],
+  unknown: [{ n: M, asked: 212, served: 197, gb: 9.6, nosize: 23, speed: 6.4, miss: 9, reach: 6, lost: 100 },
+            { n: H, asked: 15, served: 15, gb: 0, nosize: 15, speed: null }],
+};
+const gb = (v) => (v >= 1 ? `${v.toFixed(1)} GB` : `${Math.round(v * 1000)} MB`);
+const dur = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`);
+const pct = (part, whole) => (whole > 0 ? `${Math.round(100 * part / whole)}%` : "");
+const imgs = (n) => `${n} ${n === 1 ? "image" : "images"}`;
+const passed = (s) => s.asked - s.served;
+const whys = (s) => [[s.miss, "did not have it"], [s.reach, "out of reach"], [s.refused, "refused"]].filter(([n]) => n)
+  .map(([n, w]) => (n === passed(s) && n === s.asked ? `${w} every time` : `${n} ${w}`)).join(", ");
+const sums = (rows) => ({ gb: rows.reduce((a, s) => a + s.gb, 0), n: rows[0].asked, nosize: rows.reduce((a, s) => a + (s.nosize || 0), 0) });
+const amount = (s) => (s.served === 0 ? "Nothing" : s.gb === 0 ? "Size not known" : gb(s.gb));
+
+/* What all three share: the heading row, the sentence on order, and the two one-line cases. */
+const head = `<div class="imgs-h"><h3>Images downloaded, by source</h3>${seg(["Today", "All time"], "All time")}</div>`;
+const lede = `<p class="lede">In the order of <a class="link" href="#">Settings, Docker mirrors</a>. An image is asked of the first source, and of the next only when that one fails, so the first gets nearly everything.</p>`;
+function oneLine() {
+  if (SIT === "hub") return `<section class="imgs" aria-label="Images downloaded">${head}
+    <p class="line">${ic("package", "t2")}<span><b>6.1 GB in 48 images, all from Docker Hub</b>, at 1.2 MB/s on average. It is the only source. With a mirror in <a class="link" href="#">Settings, Docker mirrors</a>, this part compares them.</span></p></section>`;
+  if (SIT === "empty") return `<section class="imgs" aria-label="Images downloaded">${head}
+    <p class="line">${ic("circle-dashed", "t2")}<span><b>No image downloaded yet.</b> mulebox counts them since 28 Dec; an image the node already has is not downloaded again. Sources: mirror.example.com, then Docker Hub.</span></p></section>`;
+  return "";
+}
+const total = (rows) => { const t = sums(rows);
+  return `${gb(t.gb)} in ${imgs(t.n - t.nosize)}${t.nosize ? `, and ${imgs(t.nosize)} more whose size is not known` : ""}. No image was refused by every source.`; };
+const never = "Not asked. Every image came from a source above it.";
+const allFail = (s) => s.asked > 0 && s.served === 0;
+
+/* ---- A ---- */
+function passCell(s, last) {
+  if (s.asked === 0) return never;
+  if (!passed(s)) return last ? "Served every image it was asked for." : "None passed on.";
+  const txt = `<b>${allFail(s) ? `All ${passed(s)}` : passed(s)} to the next</b>: ${whys(s)}. Jobs waited ${dur(s.lost)} for it in all.`;
+  return allFail(s) ? `<span class="wrn">${ic("triangle-alert", "s c-warning")}<span>${txt}</span></span>` : txt;
+}
+function optA(phone) {
+  const rows = DATA[SIT], t = sums(rows), max = Math.max(...rows.map((s) => s.gb), 0.001);
+  const bar = (s) => `<div class="amt-bar" style="--v:${100 * s.gb / max}%"><i class="${s.gb ? "" : "none"}"></i></div>`;
+  const more = (s) => (s.nosize && s.gb ? `<span class="sub">and ${imgs(s.nosize)} more, size not known</span>` : "");
+  const share = (s) => (s.gb && rows.length > 1 && !t.nosize ? pct(s.gb, t.gb) : "");
+  if (phone) return `<ol class="cards">${rows.map((s, i) => `<li>
+    <div class="nm"><span class="pos num">${i + 1}</span><span class="src">${s.n}</span></div>
+    ${s.asked ? `<div class="amt"><b class="b num">${amount(s)}</b><span class="num t2 sm">${share(s)}</span></div>${bar(s)}${more(s)}
+    <dl><dt>Images</dt><dd class="num">${s.served} of ${s.asked} asked</dd><dt>Speed</dt><dd class="num">${s.speed ? `${s.speed} MB/s` : "Not known"}</dd>
+    <dt>Passed on</dt><dd>${passCell(s, i === rows.length - 1)}</dd></dl>` : `<p class="sm t2">${never}</p>`}</li>`).join("")}</ol>
+    <p class="sm t2">All sources: ${total(rows)}</p>`;
+  return `<table class="tbl"><thead><tr><th scope="col"><span class="sr">Place in the list</span></th><th scope="col">Source</th><th scope="col">Downloaded</th>
+    <th scope="col" class="r"></th><th scope="col" class="r">Images served</th><th scope="col" class="r">Speed</th><th scope="col">Passed on to the next source</th></tr></thead>
+    <tbody>${rows.map((s, i) => `<tr><td><span class="pos num">${i + 1}</span></td><td><span class="src">${s.n}</span></td>
+      ${s.asked ? `<td class="w">${bar(s)}${more(s)}</td><td class="r"><b class="b num">${amount(s)}</b> <span class="num t2 sm">${share(s)}</span></td>
+      <td class="num r">${s.served} of ${s.asked}</td><td class="num r">${s.speed ? `${s.speed} MB/s` : `<span class="t2">Not known</span>`}</td>
+      <td class="pass">${passCell(s, i === rows.length - 1)}</td>` : `<td colspan="5" class="t2 sm">${never}</td>`}</tr>`).join("")}</tbody>
+    <tfoot><tr><td></td><td colspan="6">All sources: ${total(rows)}</td></tr></tfoot></table>`;
+}
+
+/* ---- B ---- */
+function optB() {
+  const rows = DATA[SIT], n = rows[0].asked;
+  const step = (s, i) => {
+    const last = i === rows.length - 1;
+    const body = s.asked === 0 ? `<div class="reach void" aria-hidden="true"></div><p class="sm t2">${never}</p>` :
+      `<div class="reach" style="--w:${100 * s.asked / n}%" role="img" aria-label="${s.served} served, ${passed(s)} passed on">${
+        s.served ? `<i style="--n:${s.served}"></i>` : ""}${passed(s) ? `<i class="on" style="--n:${passed(s)}"></i>` : ""}</div>
+      <div class="outs"><p>${ic("check", "s c-passed")}<span><b>Served ${s.served}</b>${s.served ? `: ${s.gb ? gb(s.gb) : "size not known"}${
+        s.nosize && s.gb ? `, and ${s.nosize} more of unknown size` : ""}${s.speed ? `, at ${s.speed} MB/s` : ""}` : ""}</span></p>
+      <p>${ic(allFail(s) ? "triangle-alert" : "arrow-down", `s ${allFail(s) ? "c-warning" : ""}`)}<span>${passed(s)
+        ? `<b>Passed on ${allFail(s) ? `all ${passed(s)}` : passed(s)}</b>: ${whys(s)}. Jobs waited ${dur(s.lost)} for it in all.`
+        : last ? "<b>None left over</b>: no job failed for an image." : "<b>Passed on none</b>"}</span></p></div>`;
+    return `<li class="step"><span class="pos num">${i + 1}</span><div class="nm"><span class="src">${s.n}</span><span class="sm t2 num">${
+      s.asked ? `${imgs(s.asked)} reached it` : "none reached it"}</span></div><div class="body">${body}</div></li>`;
+  };
+  return `<p class="sm"><b class="b num">${imgs(n)}</b> <span class="t2">had to be downloaded. A bar is as wide as the images that reached that source.</span></p>
+    <ol class="path">${rows.map(step).join("")}</ol>
+    <p class="key"><span><i></i>served</span><span><i class="on"></i>passed on to the next</span></p>`;
+}
+
+/* ---- C ---- */
+const FINDS = {
+  two: [["circle-check", "c-passed", "<b>Nothing stands out.</b> mirror.example.com served 197 of 212 images. Docker Hub served the other 15: 9 the mirror did not have, 6 times it was out of reach."]],
+  three: [["clock", "t2", "<b>mirror.example.com was out of reach 17 times.</b> Jobs waited 4m 00s for it in all before the next source was asked."],
+          ["circle-check", "c-passed", "<b>No image was refused by every source.</b> Docker Hub served the last 8 that neither mirror had."]],
+  fails: [["triangle-alert", "c-warning", "<b>mirror.example.com is first and has served nothing.</b> It was out of reach in all 86 tries, and jobs waited 21m 30s for it in all. Docker Hub served every image.", "Open Docker mirrors to remove it or move it down"]],
+  unreached: [["circle-question-mark", "t2", "<b>registry.example.org and Docker Hub were never asked.</b> mirror.example.com served all 128 images, so nothing here says how good the other two are."]],
+  unknown: [["circle-question-mark", "t2", "<b>The size of 38 images is not known</b>, 15 of them all that Docker Hub served. Docker told no sizes for them, so the amounts are the least that came."],
+            ["circle-check", "c-passed", "<b>Each source that was asked answered.</b> Docker Hub served the 15 that mirror.example.com passed on."]],
+};
+function optC() {
+  const rows = DATA[SIT], t = sums(rows), top = rows.reduce((a, s) => (s.gb > a.gb ? s : a));
+  const some = rows.filter((s) => s.gb > 0);
+  return `<div class="two"><div class="sum">
+    <p class="big num">${gb(t.gb)}${t.nosize ? " or more" : ""}</p>
+    <p class="sm t2">in ${imgs(t.n)}${t.nosize ? `, ${t.nosize} of them of unknown size` : `, ${pct(top.gb, t.gb) === "100%" ? "all" : pct(top.gb, t.gb)} of it from ${top.n}`}</p>
+    <div class="split" role="img" aria-label="${some.map((s) => `${s.n} ${pct(s.gb, t.gb)}`).join(", ")}">${rows.map((s, i) => (s.gb ? `<i class="k${i + 1}" style="--n:${s.gb}"></i>` : "")).join("")}</div>
+    <ul class="legend">${rows.map((s, i) => `<li><i class="${s.gb ? `k${i + 1}` : "no"}"></i><span class="pos num">${i + 1}</span><span class="grow">${s.n}</span>
+      <span class="num b">${s.asked === 0 ? `<span class="t2">Not asked</span>` : amount(s)}</span><span class="num sh">${s.gb && !t.nosize ? pct(s.gb, t.gb) : ""}</span></li>`).join("")}</ul>
+    </div>
+    <div class="stack s3"><h4 class="sub-h">What stands out</h4>
+    <ul class="finds">${FINDS[SIT].map(([icon, tone, text, act]) => `<li>${ic(icon, tone)}<p>${text}</p>${act ? `<a class="link act" href="#">${act}</a>` : ""}</li>`).join("")}</ul>
+    <p class="sm"><button type="button" class="link">Show the figures per source</button></p></div></div>`;
+}
+
+/* The Statistics page around the part. */
+function page(phone, part) {
+  const section = oneLine() || `<section class="imgs" aria-label="Images downloaded">${head}${lede}${part(phone)}</section>`;
+  const pickr = (w) => `<span class="pickr">${w}${ic("chevron-down", "s t2")}</span>`;
+  const body = panel("Statistics", "chart-column", "", phone ? `<div class="top-stub">Filters, Today, All time, Last 14 days and Where the time went, as today</div>
+    ${section}<div class="top-stub">Time saved, as today</div>` : `
+    <div class="filters">${["All types", "All projects", "All sources", "All machines"].map(pickr).join("")}</div>
+    <div class="heads"><div class="head"><p class="sm t2"><b class="b t1">Today</b>, Monday 28 Dec</p><p class="big num">3h 12m</p><p class="sm t2 num">192 minutes in 41 runs</p></div>
+      <div class="head"><p class="sm t2"><b class="b t1">All time</b>, since the first job on 3 Nov 2026</p><p class="big num">212h 40m</p><p class="sm t2 num">12,760 minutes in 2,930 runs</p></div></div>
+    <div class="asis"><div class="top-stub">Last 14 days, as today</div><div class="top-stub">Where the time went, as today</div></div>
+    ${section}
+    <div class="top-stub">Time saved, as today</div>`, { strong: true, cls: "stat" });
+  return app({ phone, current: "Statistics", top: false, body: `<div class="top-stub">CPU, Memory, Disk and Machines, exactly as today</div>${body}` });
+}
+const SCREENS = { a: (p) => page(p, optA), b: (p) => page(p, optB), c: (p) => page(p, optC) };
+
+/* ?only=a (b, c): one desktop shot alone, at the window's width. */
+if (SCREENS[Q.get("only")]) {
+  document.documentElement.dataset.theme = Q.get("t") === "light" ? "light" : "dark";
+  document.querySelector(".doc").hidden = true;
+  document.body.insertAdjacentHTML("beforeend", SCREENS[Q.get("only")](false));
+} else Mock.start(SCREENS);
+
+/* The situation switch redraws every shot and phone in place; the theme button keeps the situation. */
+const bar = document.getElementById("sits"), theme = document.documentElement.dataset.theme;
+function draw() {
+  document.querySelectorAll("[data-screen]").forEach((el) => { el.innerHTML = SCREENS[el.dataset.screen](false); });
+  document.querySelectorAll("[data-phone] iframe").forEach((f) => { f.src = `?s=${f.parentElement.dataset.phone}&t=${theme}&c=${SIT}`; });
+  bar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === SIT));
+}
+if (!document.documentElement.classList.contains("frame") && !Q.get("only")) {
+  bar.insertAdjacentHTML("beforeend", SITS.map(([k, w]) => `<button type="button" class="btn small" data-c="${k}">${w}</button>`).join(""));
+  bar.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { SIT = b.dataset.c; draw(); } });
+  const old = document.getElementById("theme"), sw = old.cloneNode(true);
+  old.replaceWith(sw);
+  sw.addEventListener("click", () => { location.search = `?t=${theme === "dark" ? "light" : "dark"}&c=${SIT}`; });
+  draw();
+}
+</script>
+</body>
+</html>

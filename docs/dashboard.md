@@ -66,7 +66,7 @@ it needs no sign-in, and its controls are not gated.
   run with what the node answered a smart CI run and the time a skip saved, Upgrade; a period, Today to Last 30 days or two
   dates, with its count; search and filters you can share as a link), Statistics
   (job minutes today, by day and since the first job, by kind, project, source and machine; also
-  `mulebox stats`) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
+  `mulebox stats`; its Docker images tab says what each source of images gave: how much, how fast, and what it could not serve) and Usage (every job and GitHub run keeps its peak cores, its busiest 10 s, and
   memory, with the stage they came in; the page shows each job's usual and highest peak of cores and memory on its node's
   scale, and the size that fits every run; also `mulebox usage`).
 - **Pauses**: "Pause all machines" under Queue actions, or one node's own button. The running jobs finish and nothing

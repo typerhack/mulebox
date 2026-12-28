@@ -26,7 +26,8 @@ esac
 """
 
 
-def run(tmp_path, images, sources, have=(), serves=(), says="manifest unknown", compose=True):
+def run(tmp_path, images, sources, have=(), serves=(), says="manifest unknown", compose=True,
+        named="MULEBOX_JOB_ID"):
     (tmp_path / "tmp").mkdir()
     if not compose:
         (tmp_path / "no-compose").touch()
@@ -38,8 +39,8 @@ def run(tmp_path, images, sources, have=(), serves=(), says="manifest unknown", 
     (tmp_path / "says").write_text(f"{says}\n")
     script = "set -e\n" + "\n".join(image_pull.lines(images, sources)) + "\necho done\n"
     done = subprocess.run(["sh", "-c", script], capture_output=True, text=True, timeout=20,
-                          env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}",
-                               "DIR": str(tmp_path), "TMPDIR": str(tmp_path / "tmp")})
+                          env={**{k: v for k, v in os.environ.items() if k != "MULEBOX_JOB_ID"}, "PATH": f"{tmp_path}:{os.environ['PATH']}",
+                               "DIR": str(tmp_path), named: "job-1", "TMPDIR": str(tmp_path / "tmp")})
     assert not list((tmp_path / "tmp").iterdir())  # nothing of a pull is left
     return done, (tmp_path / "have").read_text().split()
 

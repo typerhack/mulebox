@@ -7,6 +7,9 @@ then finds every image on the node, so neither `docker compose up` nor a build a
 for it (BuildKit prefers an image the node has for `FROM`). One line in the log says where each
 came from. With Docker Hub alone (no mirror) there are no lines at all, as before.
 
+A mark before and after each try tells the node which source it was and how long it took; the log
+reader takes them out (pull_tally.py).
+
 Compose pulls each one, from a file of its own in a folder made for it, as without a terminal only
 Compose prints how much of a layer has arrived (pullnoise.py reads it; M16.25). Where there is no
 Compose, `docker pull` names the layers without their sizes.
@@ -24,8 +27,11 @@ from collections.abc import Iterable, Sequence
 
 from mulebox.common import image_sources
 from mulebox.common.network_errors import OUT_OF_REACH, REGISTRY_ERE
+from mulebox.worker.pull_tally import MARK
 
 FUNCTION = "mulebox_image"
+CARRIED = "MULEBOX_CARRIED_"  # an isolated job's values while its lines run on the node (isolated.py)
+_JOB = f"${{MULEBOX_JOB_ID:-${CARRIED}MULEBOX_JOB_ID}}"
 _DEFINE = (
     f"{FUNCTION}_pull() {{",  # its output, and whether it worked in $mb_dir/ok
     '  if docker compose version >/dev/null 2>&1; then',
@@ -43,7 +49,10 @@ _DEFINE = (
     '  for mb_from in "$@"; do',
     '    if [ "$mb_from" = "$mb_want" ]; then mb_src="Docker Hub"; else mb_src=${mb_from%%/*}; fi',
     '    mb_dir=$(mktemp -d) || return 1',
+    f'    echo "{MARK} {_JOB} begin $mb_want $mb_from ${{EPOCHREALTIME:-}}" >&2',
     f'    {FUNCTION}_pull "$mb_from" | tee "$mb_dir/said" >&2',
+    '    if [ -e "$mb_dir/ok" ]; then mb_how=served; else mb_how=not; fi',
+    f'    echo "{MARK} {_JOB} end $mb_how ${{EPOCHREALTIME:-}}" >&2',
     '    if [ -e "$mb_dir/ok" ]; then',
     '      rm -rf "$mb_dir"',
     '      if [ "$mb_from" != "$mb_want" ]; then',

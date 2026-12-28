@@ -172,7 +172,20 @@ export function stats(days: number[]) {
     choices: { kind: ["job", "runner"], project: ["example-app", "example-api", "docs-site"], client: ["laptop.local", "github"],
                worker: ["build-1", "build-2"] },
     saved: saved(days.length ? 1 : 0.2),
+    images: images(days.length ? 1 : 0.1),
   };
+}
+
+// What each source of Docker images gave (M33.20).
+function images(scale: number) {
+  const n = (value: number) => Math.round(value * scale);
+  const one = (source: string, place: number | null, asked: number, served: number, gb: number, speed: number | null,
+               passed: Record<string, number> = {}, more = {}) => ({
+    source, place, projects: [], left: false, asked: n(asked), served: n(served), bytes: gb * 1e9 * scale, unsized: 0, speed,
+    waited_s: Object.keys(passed).length ? 100 * scale : 0, passed_on: { absent: 0, lost: 0, refused: 0, failed: 0, ...passed }, ...more });
+  return { since: now() - 86400 * 3, hub_alone: false, unserved: 0, sources: [
+    one("docker.io", 1, 212, 150, 7.8, 1.1e6, { lost: n(62) }), one("mirror.example.com", 2, 62, 60, 3.1, 6.4e6, { absent: n(62) - n(60) }),
+    one("registry.example.org", 3, 0, 0, 0, null), one("hub.example.net", null, 4, 4, 0.2, 3e6, {}, { projects: ["example-app"] })] };
 }
 
 // Time saved apart from job minutes (M34.6): all time, or a fifth of it for today.

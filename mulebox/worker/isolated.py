@@ -56,7 +56,7 @@ FORWARD_READY = "/tmp/.mulebox-forward-ready"  # in the container's own memory
 DOCKER_CLI = "/usr/local/bin/docker"
 COMPOSE_PLUGIN = "/usr/local/lib/docker/cli-plugins/docker-compose"
 _UNPASSED = ("PATH", "HOME")  # the container's own
-CARRIED = "MULEBOX_CARRIED_"  # a value on its way into the container, unused on the node
+CARRIED = image_pull.CARRIED  # a value on its way into the container, unused on the node
 # In the container, before the job's own lines: each carried value under its own name again.
 # Its loop variable is a MULEBOX name, which no project may set (env_rules.py).
 UNCARRY = (f'for MULEBOX_V in $(compgen -e); do case "$MULEBOX_V" in {CARRIED}*) '

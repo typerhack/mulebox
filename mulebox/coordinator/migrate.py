@@ -222,6 +222,7 @@ _STEPS: dict[int, tuple[str, ...]] = {
     54: ("ALTER TABLE clients ADD COLUMN icon TEXT", "ALTER TABLE workers ADD COLUMN icon TEXT"),
     55: ("ALTER TABLE jobs ADD COLUMN download TEXT",),
     56: fresh_data_tables.STEPS,
+    57: image_source_tables.TRIES,
 }
 # Indexes on columns that older schemas lack; created once the columns exist.
 _INDEXES = (

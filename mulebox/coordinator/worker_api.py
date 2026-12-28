@@ -12,7 +12,7 @@ from typing import Any
 from mulebox.common import progress_lines, slices_feature, usage
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import kept as held
-from mulebox.coordinator import (ahead, bar_icons, ci_steps, far_nodes, files, fresh_data, health, image_sources, internet,
+from mulebox.coordinator import (ahead, bar_icons, ci_steps, far_nodes, files, fresh_data, health, image_sources, image_tries, internet,
                                  leases, light_place,
                                  line_rules, node_settings, project_orders, queue, recovery,
                                  reservations, retire_cleanup, steps, storage, test_proof,
@@ -206,6 +206,7 @@ def result(req: Request) -> Message:
         job = _current_job(conn, req)
         if job["state"] == JobState.FINISHED:
             raise Conflict(f"job {job['job_id']} already finished ({job['outcome']})")
+        image_tries.record(conn, job, req.body.get("pulls"), req.now)
         note = health.retry(conn, job, req.body, outcome, exit_code)
         if note is not None:  # its node could not set it up: back in line, once
             size = req.staging.append_log(job["job_id"], job["log_size"], note.encode("utf-8"))

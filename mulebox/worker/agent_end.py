@@ -101,6 +101,7 @@ class Ending:
                 MessageType.RESULT, job_id=job.job_id, outcome=job.outcome.value,
                 exit_code=job.exit_code, duration_s=round(job.duration_s, 3),
                 attempt_id=job.attempt_id, usage=job.meter.peaks.as_dict(),
+                **({"pulls": job.tailer.pulls.report(now)} if job.tailer.pulls.tries else {}),
                 **self._node_fault(job), **self._kept_result(job, now),
                 **self._files_result(job)), now)
         except LinkError:

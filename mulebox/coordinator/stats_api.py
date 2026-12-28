@@ -3,7 +3,8 @@
 Body: `from` and `to` in epoch seconds (`to` defaults to now, `from` to the first job),
 optional filters named as stats.GROUPS, `by` (breakdowns, default all) and `day_starts`.
 The reply also lists every value each filter can take, so a caller can offer them, and `saved`,
-the time saved apart from job minutes (time_saved.py, M34.6). A retired project is left out of
+the time saved apart from job minutes (time_saved.py, M34.6), and `images`, what each source of
+Docker images gave (image_tries.py, M33.20). A retired project is left out of
 the project breakdown and the choices unless asked by name or with `retired: true`; the totals
 keep its minutes (retired_views.py), and so does the time saved, whose rows leave it out too.
 """
@@ -11,7 +12,7 @@ keep its minutes (retired_views.py), and so does the time saved, whose rows leav
 from __future__ import annotations
 
 from mulebox.common.protocol import Message, MessageType
-from mulebox.coordinator import retired_views, stats, time_saved
+from mulebox.coordinator import image_tries, retired_views, stats, time_saved
 from mulebox.coordinator import validate as v
 from mulebox.coordinator.context import Request
 from mulebox.coordinator.errors import BadRequest
@@ -50,7 +51,8 @@ def answer(store: Store, body: dict, now: float) -> dict:
         for part in ("ci", "related"):  # its rows, not the totals, as for the minutes
             saved[part]["by"] = retired_views.without(saved[part]["by"], left_out)
         return {**found, "choices": retired_views.choices(stats.choices(conn), left_out),
-                "saved": saved}
+                "saved": saved,
+                "images": image_tries.summary(conn, asked["start"], asked["end"], asked["filters"])}
 
 
 def summary(req: Request) -> Message:

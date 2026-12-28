@@ -30,6 +30,7 @@ from mulebox.common.progress_lines import ProgressLines
 from mulebox.common.redact import StreamRedactor
 from mulebox.common.protocol import Message, MessageType
 from mulebox.worker.fetch_note import FetchNote
+from mulebox.worker.pull_tally import PullTally
 from mulebox.worker.pullnoise import PullNoise
 from mulebox.worker.steps import StepTracker
 
@@ -68,6 +69,7 @@ class LogTailer:
         self._redactor = redactor or StreamRedactor()
         self.steps = steps or StepTracker()
         self._noise = PullNoise()
+        self.pulls = PullTally(job_id)  # what each source of Docker images gave (pull_tally.py)
         self.download = DownloadWatch() if watch_downloads else None
         self._fetched = FetchNote()
         self.progress = ProgressLines()  # how far its tests are (common/progress_lines.py)
@@ -125,6 +127,8 @@ class LogTailer:
         self._queue_text("".join(self._kept(line) for line in _LINE.findall(buffer[:end])))
 
     def _kept(self, line: str) -> str:
+        if self.pulls.line(line):
+            return ""
         pieces = self._noise.line(line)
         self.progress.step(self.steps.stage)
         hidden = self.progress.line(line)  # a runner's dots: counted, never the last line

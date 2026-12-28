@@ -5976,6 +5976,16 @@ carries `base`, the list it was made from, and the coordinator refuses it when t
 since (an agent's or a terminal's change meanwhile), so it is never overwritten unseen; the CLI
 sends none and changes the list as it is.
 
+**What each source gave (M33.20).** The script prints a mark before and after each try (worker/image_pull.py); the
+node's log reader takes the marks out, and from what Docker said between them reads the bytes of the layers and why a try
+failed: the source did not have the image, was out of reach (a rate limit counts as that), refused, or something else
+(worker/pull_tally.py). A mark names its job, so a log that another job prints counts nothing. The tries of a download in line go to its job. A job's result carries them (`pulls`), and the
+coordinator keeps one row a try (coordinator/image_tries.py, schema 58). `mulebox stats` and the Docker images tab of
+Statistics (the owner's pick A of design-system/m33/mirror-stats.html, in a tab of its own) give each source in the order
+asked: how much, images served, speed, and what it passed on. The amounts are a lower bound, as Compose does not print a
+layer's last piece, and the time includes unpacking. Not counted: with Docker Hub alone nothing (images are then not
+tried one by one), images of other registries, GitHub runs, and a download in line whose job never started.
+
 ## The light place (M16.18)
 
 Some jobs hold a slot for many minutes and use almost no cores (shell tests, a scan, a script that
