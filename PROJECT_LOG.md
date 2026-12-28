@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.2 - 2026-12-28 - patch
+- Roadmap: M33.20 done, seen with real downloads from two sources on the deployed dashboard
+
 ## 1.211.1 - 2026-12-28 - patch
 - Docs: the pictures of the Linux icon's panel and menus retaken with History in them (M27.23, done); the dashboard measured to ask
   for nothing again and again (M27.24)

@@ -2743,6 +2743,15 @@ Open tasks in [phases.md](phases.md).
       Run 2026-12-22 (1.162.4) on the real dashboard in Edge: a new vitest `run` went from 30 to 40
       "tests so far by vitest, nothing earlier to measure against", with no percentage; the same
       command after a pass said "about 83%, 100 tests so far of the 120 its last pass ran".
+- [x] M33.20 What each Docker mirror gave, in Statistics (the owner, 2026-12-28). With more than one source for images, how much was
+      downloaded from each (Docker Hub and every mirror), and what else helps to judge them, such as images served, speed, and
+      how often one failed and the next was tried. Nothing keeps this today: only a job's log names the source, with no size.
+      After M16.25, which counts the bytes. Fable's opinion and mockups first. Done when: the owner picked one, and on the deployed
+      dashboard Statistics shows real downloads from at least two sources.
+      Picked 2026-12-28 (the owner): A, Fable's (a table in the order of the list), in a tab of its own. Built the same day (1.211.0),
+      with tests; seen in Edge against the dev server at 1416, 900 and 390 wide, dark and light. Seen the same day on
+      the deployed dashboard: a scratch project's two images, one from Docker Hub (2.1 MB, 114 KB/s) and one from a mirror (2.1 MB,
+      186 KB/s), each in its row; the project's files, images and list removed after.
 - [x] M33.19 The dashboard opens fast on a slow line (the owner, 2026-12-27; next). Its script, about 1 MB, is sent uncompressed: measured
       that day from a dev machine, 18 s, with the page blank until it came. Send the page's files compressed, and show something before the
       script is there. Done when: on the deployed dashboard the script arrives compressed, its size and time measured

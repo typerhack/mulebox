@@ -921,13 +921,7 @@ work); M33.4 also asks Astra.
       Done when: on the real node such a job's card shows its count while it runs.
       Built 2026-12-26 (1.201.1), with tests; the log of that job read again counts 3 to 53 of 53. Open: the done-when.
 - [x] M33.19 The dashboard opens fast on a slow line (2026-12-28, 1.205.0)
-- [~] M33.20 What each Docker mirror gave, in Statistics (the owner, 2026-12-28). With more than one source for images, how much was
-      downloaded from each (Docker Hub and every mirror), and what else helps to judge them, such as images served, speed, and
-      how often one failed and the next was tried. Nothing keeps this today: only a job's log names the source, with no size.
-      After M16.25, which counts the bytes. Fable's opinion and mockups first. Done when: the owner picked one, and on the deployed
-      dashboard Statistics shows real downloads from at least two sources.
-      Picked 2026-12-28 (the owner): A, Fable's (a table in the order of the list), in a tab of its own. Built the same day (1.211.0),
-      with tests; seen in Edge against the dev server at 1416, 900 and 390 wide, dark and light. Open: the done-when.
+- [x] M33.20 What each Docker mirror gave, in Statistics (2026-12-28, 1.211.0)
 - [x] M33.13 A quiet job that is working says so (2026-12-22, 1.162.5)
 - [x] M33.9 A running card that looks dead (2026-12-22, 1.162.5)
 - [x] M33.10 No progress for a `mulebox run` command (2026-12-22, 1.162.5)
