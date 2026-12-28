@@ -63,7 +63,7 @@ def _tooltip(said: dict[str, Any], tries: Tries, now: float) -> str:
     title = words.state_text(said)
     if said["state"] == UNREACHABLE:
         tried = "tried at home and through the relay" if tries.paired else "tried at home, over ssh"
-        parts = [[f"mulebox: {title}", tried, _updated(said, tries, now)]]
+        parts = [[f"mulebox: {title}", *filter(None, [said["why"]]), tried, _updated(said, tries, now)]]
         return "\n\n".join("\n".join(part) for part in [*parts, *([_was(said, now)] if said["at"] else [])])
     moment, jobs = said["at"] if said["old"] else now, said["running"][:3]
     parts = [[f"mulebox: {title[0].lower()}{title[1:]}"], words.need_texts(said["needs_you"][:3], now),

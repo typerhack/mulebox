@@ -1042,11 +1042,15 @@ through the relay).
       Built 2026-12-26 (1.199.0), with tests: "Idle", and History with five results; seen on a Mac with made-up
       facts, not yet on GNOME. Open: the owner's look.
 - [x] M31.11 The Mac icon under mulebox's own name (2026-12-26, 1.201.0)
-- [ ] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
+- [~] M31.12 The icon shows when this dev machine is not connected to the coordinator (the owner, 2026-12-26; after M33.19). The icon has a look
       for "unreachable" (M31.1), yet the owner does not see from it that the connection is gone. First find when it shows and when it does not (a node
       slow to answer, asleep, away from home with away mode off). Then the icon itself says it soon after, apart from idle and from a failure, the
       menu says since when and why, and both clear by themselves when it is back. Done when: on the owner's Mac and on a Linux
       desktop, cutting the connection shows in the icon within a minute, and its return clears it.
+      Cause: three tries had to fail, 30 s apart, after a stream quiet for 75 s, so a cut took about 4 minutes to show. Built
+      2026-12-28 (1.206.0), with tests (design.md, `unreachable`): 45 s without a word. Drilled the same day on a Mac with the real
+      node, the feed's own ssh frozen: shown after 46 s with since when and why, cleared 11 s after its return. Open: the
+      icon itself, on the owner's Mac (they turned it off on 2026-12-27) and on a Linux desktop.
 
 ## Parking lot
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a

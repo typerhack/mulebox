@@ -6204,14 +6204,15 @@ used them (option B of design-system/m31/tray-2.html): below.
 
 **States, and which wins.** The icon shows one; the menu says the rest. First that holds:
 
-1. `unreachable`: the node answered neither at home nor through the relay, three tries in a row.
-   Not a failure of a job. The last facts are kept and shown as old ("As it was at 14:02").
+1. `unreachable`: no word from the node, at home or through the relay, for 45 seconds, and a try that failed
+   (M31.12; before 1.206.0 three tries in a row, which took about 4 minutes). A shorter break, such as a restart of
+   the node's service, changes nothing. After a sleep it is three tries, about 10 seconds. Not a failure of a job. The last facts are kept and shown as old ("As it was at 14:02").
 2. `needs_you`: a job sent from this dev machine failed since it was last seen, an agent's ask
    waits for the owner, or a node or project is paused.
 3. `running`: at least one job is running or waiting, whoever sent it.
 4. `idle`: nothing is running or waiting.
 
-Old facts are shown as old, never as a failure: one or two missed refreshes keep the icon and
+Old facts are shown as old, never as a failure: a missed refresh keeps the icon and
 say so at the top of the menu; the needs-you mark is never used for a lost connection. The icon
 does not spin, pulse or blink; a change is one swap.
 
@@ -6296,7 +6297,8 @@ state, not a list of everything known. In order:
 3. "Open the dashboard", "Cancel a job", "More" (pause or resume a node or project, turn the icon off).
 
 A job is named without its project; the project is added only where two rows would read the same. A job's
-row opens its page. Unreachable, the last facts stay under "As it was at 14:02, 9m ago:", all grey and with
+row opens its page. Unreachable, the top says "No connection to build-1 since 14:02" and why as far as this
+machine can tell (`why`: no network here, away mode off, the relay silent too), and the last facts stay under "As it was then, 9m ago:", all grey and with
 nothing of how far a job is, then "Try again". Away from home opening and pausing are greyed with why ("only at
 home"): the dashboard is never served through the relay, and a device from away may not steer (principal.py).
 
@@ -6426,8 +6428,8 @@ says `mine`, from the key that sent it, and `usual_s`; the paused projects and, 
 `away_until` are there from away too, for the device's own projects. Only an older node is asked the
 ways above, and `mine` compared by name.
 
-Keys added since the note: `error` (the last miss's error code, null while the node answers),
-`coordinator` (its name, for "build-1 does not answer"), `route.projects` (from away, the projects
+Keys added since the note: `error` (the last miss's error code, null while the node answers), `why` (the same in
+words, while `unreachable`), `coordinator` (its name, for "No connection to build-1"), `route.projects` (from away, the projects
 shown), `exit_code` and `branch` in `mine`; `project`, and for a failure `job`, `outcome` and
 `exit_code`, in `needs_you`; `logo`, the letter (`a` to `e`) of the logo picked for this mulebox, null until one is
 picked and from an older node; `show_count`, whether the icon has the number of running jobs beside it, null from

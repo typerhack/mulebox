@@ -40,7 +40,7 @@ mulebox status --bar --told <id>,<id>     # a tray showed the notifications of t
 
 | State | Means |
 | --- | --- |
-| `unreachable` | the node did not answer three tries in a row; the facts are the last ones heard, and `old` is true |
+| `unreachable` | no word from the node for 45 seconds, or for three tries after a sleep; `why` says why, as far as this machine can tell, and the facts are the last ones heard, and `old` is true |
 | `needs_you` | a job from this dev machine failed since you last looked, an agent's request waits, or a node or project is paused |
 | `running` | anything is running or waiting, whoever sent it |
 | `idle` | nothing is |
@@ -49,7 +49,7 @@ A failure waits until you saw it, however many jobs end after it, or until the s
 the same project and branch. The newest 20 are kept.
 
 A missed try or a sleep never shows as a failure: `old` turns true and the state stays until the
-node answers or the third try fails. The command always exits 0 with an object: a node that does
+node answers or it counts as `unreachable`. The command always exits 0 with an object: a node that does
 not answer is a state here, not an error. What stays on this dev machine (the last facts, which
 failures you saw) is in `~/.mulebox/bar/`. Every key is in [the design note](design.md#mulebox-in-the-desktops-bar-m31-design-note-2026-12-24);
 one your script does not know may be ignored, and a null one is "not known", never zero.
@@ -70,7 +70,7 @@ The icon is the logo picked in the dashboard's settings. Its state is in its sha
 | faint | idle |
 | solid | running |
 | with a dot | needs you |
-| faint, struck through | unreachable |
+| faint, struck through | no connection to the node; the menu says since when and why |
 | with an arrow up, filling from below | a node is being upgraded; the fill is how far, from how long it usually takes |
 
 How many jobs run can be a small number beside it ("2", "3", "9+"), when more than one does. It is off at first

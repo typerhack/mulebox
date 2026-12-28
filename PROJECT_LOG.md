@@ -9,6 +9,13 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.206.0 - 2026-12-28 - minor
+- The bar's icon shows a lost connection within a minute, where it took about 4: 45 seconds without a word from the node, in place
+  of three tries in a row, and a break shorter than that changes nothing. It clears itself within half a minute of the node's return (M31.12)
+- The menu says since when there is no connection and why, as far as this machine can tell: no network here, away mode off, or the relay
+  silent too. `mulebox status --bar` has it as `why`
+- An icon that starts no longer shows "no connection" from an earlier run before it has tried
+
 ## 1.205.0 - 2026-12-28 - minor
 - The dashboard opens faster on a slow line: its script is sent compressed (246 KB with Brotli, 300 KB with gzip, was 1,000 KB), and a browser
   keeps it until an upgrade changes it. The build makes the compressed copies, so a node compresses nothing while it serves (M33.19)

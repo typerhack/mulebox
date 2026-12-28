@@ -93,17 +93,40 @@ def test_a_quiet_minute_prints_again_as_the_words_age(tmp_path):
     assert [at for at, _ in world.lines] == [0, 60, 120]
 
 
-def test_two_misses_keep_the_state_and_the_third_is_unreachable(tmp_path):
-    world = World(lambda now: no_watch(BUSY) if now < 5 or now > 80 else None,
+@pytest.mark.parametrize(("no_way_out", "why"), [
+    (False, "It does not answer on this network"), (True, "This machine has no network")])
+def test_45_s_without_a_word_is_no_connection_and_an_answer_clears_it(tmp_path, monkeypatch, no_way_out, why):
+    monkeypatch.setattr(follow, "offline", lambda: no_way_out)
+    world = World(lambda now: no_watch(BUSY) if now < 5 or now > 60 else None,
                   until=100).run(tmp_path)
-    assert world.asked[:5] == [0, 5, 35, 65, 95]
-    states = [(line["state"], line["old"]) for _, line in world.lines]
-    first = states[0][0]
-    assert states == [(first, False), (first, True), (first, True), ("unreachable", True),
-                      (first, False)]
-    lost = world.lines[3][1]
-    assert lost["at"] == int(T0) and lost["tried_at"] == int(T0) + 65 and lost["running"]
-    assert lost["error"] == "node.unreachable"
+    assert world.asked[:10] == [0, 5, 10, 15, 20, 25, 30, 35, 40, 45] and world.asked[10] == 75
+    first = world.lines[0][1]["state"]
+    turns = [(at, line["state"]) for (_, before), (at, line) in zip(world.lines, world.lines[1:])
+             if line["state"] != before["state"]]
+    assert [state for _, state in turns] == ["unreachable", first]
+    assert turns[0][0] == 45 and turns[1][0] == 75
+    lost = next(line for _, line in world.lines if line["state"] == "unreachable")
+    assert lost["at"] == int(T0) and lost["running"]
+    assert lost["error"] == "node.unreachable" and lost["why"] == why
+    assert world.lines[-1][1]["why"] is None
+
+
+def test_a_short_break_never_shows_as_no_connection(tmp_path):
+    world = World(lambda now: None if 5 <= now < 40 else no_watch(BUSY), until=60).run(tmp_path)
+    assert "unreachable" not in [line["state"] for _, line in world.lines] and len(world.asked) > 6
+
+
+def test_a_cut_shows_within_a_minute_while_the_node_streams(tmp_path):
+    streams = Streams([(30, BUSY)])  # cut right after it spoke
+    world = World(lambda now: BUSY if now < 30 else None, until=200, streams=streams)
+    quick = world.ask
+
+    def ask():
+        world.now += 0 if world.now == T0 else 10  # each try takes its time to fail
+        return quick()
+    world.ask = ask
+    lines = world.run(tmp_path).lines
+    assert next(at for at, line in lines if line["state"] == "unreachable") - 30 <= 60
 
 
 def test_waking_from_sleep_says_old_first_and_asks_at_once(tmp_path):
@@ -165,7 +188,7 @@ def test_through_the_relay_it_listens_too_and_asks_only_when_refused(tmp_path):
 
 def test_a_silent_stream_is_dropped_and_the_node_asked(tmp_path):
     world = World(lambda now: IDLE, until=200, streams=Streams([])).run(tmp_path)
-    assert world.asked == [0, 75, 150]
+    assert world.asked == [0, 40, 80, 120, 160]
 
 
 def test_a_stream_that_ends_at_once_is_not_opened_again_and_again(tmp_path):
@@ -241,8 +264,9 @@ def test_options_that_do_not_go_together(fake, argv):
     assert main(argv) == 2
 
 
-def test_what_was_known_is_drawn_at_once_as_old(tmp_path):
-    Keep("build-1", tmp_path / "bar").write_last(facts(at=T0 - 3600), 0, T0 - 3600)
+@pytest.mark.parametrize("missed", [0, 5])
+def test_what_was_known_is_drawn_at_once_as_old(tmp_path, missed):
+    Keep("build-1", tmp_path / "bar").write_last(facts(at=T0 - 3600), missed, T0 - 3600)
     world = World(lambda now: no_watch(IDLE), until=3)
     slow = world.ask
 
@@ -253,6 +277,7 @@ def test_what_was_known_is_drawn_at_once_as_old(tmp_path):
     lines = world.run(tmp_path).lines
     assert [(at, line["old"], line["at"]) for at, line in lines] == [
         (0, True, int(T0) - 3600), (4, False, int(T0) + 4)]
+    assert lines[0][1]["state"] != "unreachable"  # not before a try
 
 
 def test_two_bars_that_share_their_facts_do_not_hurry_each_other(tmp_path):

@@ -85,9 +85,10 @@ def test_with_no_answer_the_old_facts_are_grey_and_say_no_progress():
     now = NOW + 9 * MIN
     found = rows(BUSY, LOST, now)
     assert lines(found) == [
-        "build-1 does not answer", "As it was at 14:02, 9m ago:", "check on main",
+        "No connection to build-1 since 14:02", "It does not answer on this network, and away mode is off",
+        "As it was then, 9m ago:", "check on main",
         "test on fix-login", "3 waiting", SEP, "Try again", "More >"]
-    assert not any(r["enabled"] or r["run"] for r in found[:6])
+    assert not any(r["enabled"] or r["run"] for r in found[:7])
     assert under(found, "More")[0].startswith("Turn")
 
 
@@ -217,7 +218,7 @@ def test_the_tooltip_says_when_old_counts_are_from():
     assert words.title(said_of(BUSY), NOW) == "2 running, 3 waiting"
     once = said_of(BUSY, Tries(NOW + 30, missed=1))
     assert words.title(once, NOW + 30) == "2 running, 3 waiting, as it was at 14:02"
-    assert words.title(said_of(BUSY, LOST), NOW) == "build-1 does not answer"
+    assert words.title(said_of(BUSY, LOST), NOW) == "No connection to build-1 since 14:02"
 
 def test_this_machines_jobs_are_first():
     theirs = {**TEST, "mine": False}
@@ -247,7 +248,7 @@ def test_no_facts_at_all_is_unreachable_with_nothing_known():
     assert said["state"] == "unreachable" and said["at"] is None and said["old"]
     assert said["counts"] == {"running": None, "waiting": None, "needs_you": None}
     assert lines(menu.rows_of(said, Tries(NOW, missed=1), NOW)) == [
-        "build-1 does not answer", SEP, "Try again", "More >"]
+        "No connection to build-1", SEP, "Try again", "More >"]
 
 
 def test_the_schema_has_every_key_the_note_names():

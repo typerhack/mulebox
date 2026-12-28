@@ -63,4 +63,5 @@ AWAY = facts(via="relay", running=[CHECK], waiting=1, queued=[{**WAITING[0], "st
              nodes=[node("build-1", 2, None)], dashboard=None, away_until=NOW + 448 * MIN,
              projects=["example-app", "example-api"])
 FRESH = Tries(tried_at=NOW)
-LOST = Tries(tried_at=NOW + 9 * MIN, missed=3, next_s=30.0, paired=True, error="node.unreachable")
+LOST = Tries(tried_at=NOW + 9 * MIN, missed=3, next_s=30.0, paired=True, error="remote.away_off",
+             why="It does not answer on this network, and away mode is off")

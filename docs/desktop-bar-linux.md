@@ -25,7 +25,7 @@ one of five things by its shape:
 | the logo | running: anything is running or waiting |
 | the logo with an arrow up, filling from below | a node is being upgraded |
 | the logo with a dot | needs you: a failure you have not seen, an agent's request, or a pause |
-| the faint logo, struck through | unreachable: the node does not answer |
+| the faint logo, struck through | no connection to the node; the menu says since when and why |
 
 `mulebox tray count on` puts the number of running jobs beside the icon when more than one runs. KDE
 Plasma draws no text beside an icon: there it is in the tooltip and the menu.

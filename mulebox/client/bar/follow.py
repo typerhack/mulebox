@@ -4,8 +4,10 @@
 Against a node that can, it holds the node's `queue_watch`, at home and through the relay, and hears a
 change within a second or two. Only a node or gateway too old for that is asked instead: every BUSY_S
 while anything runs or waits, every IDLE_S when idle.
-A missed try is followed by the next after RETRY_S; the third in a row is `unreachable`. With facts
-from before a sleep or an earlier run, the first retries come after SOON_S, so they do not linger.
+A missed try is followed by the next after SOON_S. LOST_S without a word from the node is `unreachable`,
+however many tries that was, so a cut shows within a minute and a restart of the node's service does not
+(M31.12); from then on it is tried every RETRY_S. With facts from before a sleep or an earlier run it is
+the third miss, so they do not linger.
 
 After a sleep nothing held or half-read is trusted: the line printed first says the facts are old,
 then the node is asked anew. Printed again each minute, as the words age ("3m ago"), and when
@@ -18,6 +20,7 @@ import json
 import os
 import queue
 import select
+import socket
 import time
 from collections.abc import Callable
 from typing import Any, TextIO
@@ -31,12 +34,13 @@ from mulebox.client.bar.stream import Stream
 from mulebox.common.errors import MuleboxError
 
 BUSY_S, IDLE_S, RETRY_S = 5.0, 30.0, 30.0
-STALE_S, SOON_S = 90.0, 5.0  # facts this old (after a sleep, at the start) are made sure of sooner
+SOON_S = 5.0
+LOST_S = 45.0  # this long without a word from the node, and a try that failed: no connection
 TICK_S = 1.0
 MINUTE_S = 60.0
 YOUNG_S = 10.0  # while a job's own seconds are shown ("40s so far")
 SLEPT_S = 15.0  # a tick this much late: the machine slept
-SILENT_S = 75.0  # the node speaks every 30 s; a stream quiet this long is dead
+SILENT_S = 40.0  # the node speaks every 30 s; a stream quiet this long is dead
 SHORT_S, NO_STREAM_S = 5.0, 300.0  # a stream that ends at once is not opened again for a while
 SAVE_S = 30.0
 READ_S = 300.0  # a failure just seen stays in the menu, as opening it is what marks it
@@ -53,6 +57,16 @@ def reader_gone(out: TextIO) -> bool:
         return False
 
 
+def offline() -> bool:
+    """Whether this machine has no way out at all; nothing is sent (a UDP socket only picks its route)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))
+        return False
+    except OSError:
+        return True
+
+
 class Bar:
     """What is known, and how it is printed."""
 
@@ -62,7 +76,8 @@ class Bar:
         self.with_menu, self.for_waybar, self.here = with_menu, for_waybar, here
         self.facts, self.missed, tried = keep.last()
         self.tried_at = tried or 0.0
-        self.suspect, self.next_s, self.error = False, None, None
+        self.suspect, self.next_s, self.error, self.why = False, None, None, None
+        self.since = clock()  # it runs, and was awake, from then on
         self.asks = False  # it asks a node that can stream: its gateway refused, or the stream broke
         self.saved_at, self.stamp = 0.0, keep.stamp()
         self.waited: dict[str, dict[str, Any]] = {}  # the failures not seen when last looked at
@@ -76,6 +91,7 @@ class Bar:
         except (MuleboxError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             self.missed, self.tried_at = self.missed + 1, self.clock()
             self.error = getattr(exc, "error_code", None) or "node.protocol"
+            self.why = words.why_lost(self.error, offline())
             self._save()
             return False
         if self.clock() - began > 60:  # it slept with the answer on its way: how old is it?
@@ -121,11 +137,21 @@ class Bar:
             job["started_at"] and not job["usual_s"] and now - job["started_at"] < MINUTE_S + YOUNG_S
             for job in self.facts.running)
 
+    @property
+    def lost(self) -> bool:
+        """No connection: long enough without a word, if this run was there to hear one."""
+        if self.facts is None:
+            return True
+        now = self.clock()
+        if now - self.facts.at < LOST_S or not self.missed:
+            return False
+        return self.missed >= status.MISSES or now - self.since >= LOST_S
+
     def said(self) -> tuple[dict[str, Any], tuple]:
         """The object to print, and what makes it worth printing again at once."""
         now = self.clock()
         tries = Tries(self.tried_at, self.missed, self.suspect, self.next_s,
-                      route.paired_with(self.asker.target), self.error, self.here)
+                      route.paired_with(self.asker.target), self.error, self.here, self.lost, self.why)
         pending = self.keep.pending(self.facts)
         found = status.build(self.facts, self.keep.seen(self.facts), tries, self.asker.target,
                              pending)
@@ -215,14 +241,14 @@ class Follower:
         try:
             wait = 0.0
             if self.bar.facts is not None:  # an answer takes a second or more: until then, as old
-                self.bar.suspect = True
+                self.bar.suspect, self.bar.missed = True, 0  # an earlier run's misses say nothing of now
                 self.show()
             while True:
                 try:
                     self._rest(wait)
                     wait = self._round()
                 except Slept:
-                    self.bar.suspect, self.bar.next_s = True, None
+                    self.bar.suspect, self.bar.next_s, self.bar.since = True, None, self.clock()
                     self.bar.asker.afresh()
                     self.show()
                     wait = 0.0 if self._answers() else self._retry_s()
@@ -246,9 +272,7 @@ class Follower:
         return found
 
     def _retry_s(self) -> float:
-        facts = self.bar.facts
-        stale = facts is not None and self.clock() - facts.at > STALE_S
-        return SOON_S if stale and self.bar.missed < status.MISSES else RETRY_S
+        return RETRY_S if self.bar.lost else SOON_S
 
     def _round(self) -> float:
         """One try, then the stream for as long as it holds; the seconds until the next."""

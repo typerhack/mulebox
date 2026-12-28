@@ -131,12 +131,15 @@ def _as_it_was(said: dict[str, Any], tries: Tries, now: float) -> list[Row]:
     """The rows of a node that does not answer: the last facts grey, with nothing of how far a
     job is, as that is not known."""
     out = [fact(None, words.title(said, now))]
+    if said["why"] and tries.here != "coordinator":
+        out.append(fact(None, said["why"]))
     if tries.here == "coordinator":
         out.append(fact(None, "See why: mulebox service status"))
     if said["at"] is None:
         return [*out, SEPARATOR]
     counts = said["counts"]
-    out.append(fact(None, f"As it was at {clock(said['at'], now)}, {ago(said['at'], now)}:"))
+    past = ago(said["at"], now)
+    out.append(fact(None, "As it was then:" if past == "just now" else f"As it was then, {past}:"))
     out += _capped([fact(None, name) for _, name in _named(said, now)], counts["running"], JOBS, False)
     if counts["waiting"] or not counts["running"]:
         out.append(fact(None, f"{counts['waiting']} waiting" if counts["waiting"]

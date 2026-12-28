@@ -13,7 +13,7 @@ from mulebox.client.bar.words import UNREACHABLE, failure_text, names
 from mulebox.version import get_version
 
 SCHEMA = 1
-MISSES = 3  # tries in a row that make the node unreachable
+MISSES = 3  # tries in a row that make the node unreachable, where no time says so (Tries.lost)
 IDLE, RUNNING, NEEDS_YOU = "idle", "running", "needs_you"
 
 
@@ -28,6 +28,12 @@ class Tries:
     paired: bool = False  # a relay was tried too
     error: str | None = None  # the last miss's error code (common/error_codes.py)
     here: str | None = None  # on a node's own desktop: its role (client/node_here.py)
+    lost: bool | None = None  # by the time without a word from it (follow.py); None: by `missed`
+    why: str | None = None  # in words (words.why_lost)
+
+    @property
+    def gone(self) -> bool:
+        return self.missed >= MISSES if self.lost is None else self.lost
 
 
 def need_text(need: dict[str, Any]) -> str:
@@ -65,8 +71,8 @@ def needs_of(facts: Facts, pending: list[dict[str, Any]]) -> list[dict[str, Any]
     return new + facts.needs
 
 
-def state_of(facts: Facts | None, needs: list[dict[str, Any]], missed: int) -> str:
-    if facts is None or missed >= MISSES:
+def state_of(facts: Facts | None, needs: list[dict[str, Any]], gone: bool) -> str:
+    if facts is None or gone:
         return UNREACHABLE
     if needs:
         return NEEDS_YOU
@@ -79,12 +85,13 @@ def build(facts: Facts | None, seen: set[str], tries: Tries, target: str,
     known = facts or Facts(target=target, at=0.0, via="lan")
     needs = needs_of(known, unseen(known.finished, seen) if pending is None else pending)
     old = facts is None or tries.missed > 0 or tries.suspect
-    state = state_of(facts, needs, tries.missed)
+    state = state_of(facts, needs, tries.gone)
     via = None if facts is None or state == UNREACHABLE else known.via
     return {
         "schema": SCHEMA, "mulebox": get_version(), "node_version": known.node_version,
         "state": state, "at": int(known.at) if facts else None, "tried_at": int(tries.tried_at),
         "old": old, "error": tries.error if old else None,
+        "why": tries.why if state == UNREACHABLE else None,
         "coordinator": clean(target.rpartition("@")[2]),
         "route": {"via": via, "away_until": known.away_until,
                   "here": tries.here,

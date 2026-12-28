@@ -78,10 +78,23 @@ def title(said: dict[str, Any], now: float) -> str:
     return state_text(said)
 
 
+def why_lost(error: str | None, offline: bool) -> str | None:
+    """Why the node cannot be reached, as far as this machine can tell; None when it cannot."""
+    if offline:
+        return "This machine has no network"
+    return {"remote.away_off": "It does not answer on this network, and away mode is off",
+            "relay.unreachable": "It does not answer on this network, nor does the relay",
+            "relay.refused": "It does not answer on this network, and the relay refused",
+            "node.unreachable": "It does not answer on this network",
+            "node.connection_lost": "The connection to it broke off",
+            "node.timeout": "It took too long to answer"}.get(error or "")
+
+
 def state_text(said: dict[str, Any]) -> str:
     counts = said["counts"]
     if said["state"] == UNREACHABLE:
-        return f"{said['coordinator']} does not answer"
+        since = f" since {clock(said['at'], said['tried_at'])}" if said["at"] else ""
+        return f"No connection to {said['coordinator']}{since}"
     if said["needs_you"]:
         kinds = [need["kind"] for need in said["needs_you"]]
         parts = [_many(kinds.count(kind), word) for kind, word in

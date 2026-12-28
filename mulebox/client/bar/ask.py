@@ -28,7 +28,7 @@ from mulebox.common.protocol import Message, MessageType
 from mulebox.common.status import number
 
 FEATURE = "queue-watch"  # coordinator/bar.py FEATURE
-CALL_TIMEOUT_S = 25.0  # a bar's try that takes longer is a miss; the next one starts afresh
+CALL_TIMEOUT_S = 15.0  # a bar's try that takes longer is a miss; the next one starts afresh
 FINISHED = 20
 SHOWN = 3  # running jobs an older node is asked the usual time of
 REST_S = 30.0
