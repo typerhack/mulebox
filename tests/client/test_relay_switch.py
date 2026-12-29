@@ -17,6 +17,7 @@ class Vps:
 
     def __init__(self, on, end=None, nodes=False, stuck=False):
         self.on, self.end, self.nodes, self.said, self.between, self.no_start = on, end, nodes, [], {}, False
+        self.enabled, self.port_taken = None, False
         self.stuck = json.dumps({"until": end, "nodes": False}) if stuck else None
 
     def __call__(self, target, argv, stdin=None, **_):
@@ -27,8 +28,9 @@ class Vps:
                 other(self)
         told = {}
         if word.startswith("back "):
-            self.said.append(word)
             _, asked, before = word.split(" ", 2)
+            if asked != before:  # else only asked how things are
+                self.said.append(word)
             told = {"back": self.end == int(asked), "nodes": self.nodes}
             if told["back"]:
                 self.end = {"off": 0, "no end": None}.get(before) if not before.isdigit() else int(before)
@@ -38,7 +40,9 @@ class Vps:
         elif " start " in line:
             if self.no_start:
                 raise ssh.SSHUnavailable("no route to vps-1")
-            self.on = True
+            self.on = not self.port_taken
+        elif "able " in line:
+            self.enabled = " enable " in line
         assert " stop " not in line, "the relay stops itself, under its lock"
         self.on = self.on and (self.nodes or self.end != 0)
         if "is-active" in line:
@@ -86,6 +90,33 @@ def test_the_relays_answer_confirms_its_end_also_with_a_stuck_status_file(on, en
     assert relay_switch.start("vps-1", ASKED, vps, must_end=True) is False
     assert relay_switch.start("vps-1", ASKED + 60, vps, must_end=True) is False
     assert (vps.on, vps.end, vps.said) == (True, ASKED + 60, [])
+
+
+def always(vps):
+    vps.end, vps.enabled = None, True
+
+
+def far_nodes(vps):
+    vps.nodes = vps.enabled = True
+
+
+@pytest.mark.parametrize("other, nodes, enabled", [(None, False, False), (far_nodes, True, True), (always, False, True)])
+def test_what_needs_the_relay_after_a_restart_of_the_vps_keeps_it(other, nodes, enabled):
+    """Another machine lets nodes in, or turns it on for good, between this one's end and its `disable`."""
+    vps = Vps(False)
+    if other:
+        vps.between[" disable "] = other
+    assert relay_switch.start("vps-1", ASKED, vps, must_end=True) is nodes
+    assert (vps.on, vps.enabled) == (True, enabled)
+
+
+@pytest.mark.parametrize("must_end, words", [(True, "does not run; it is off again"), (False, "does not run$")])
+def test_a_relay_that_does_not_come_up_is_no_success(monkeypatch, must_end, words):
+    monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
+    vps = Vps(False)
+    vps.port_taken = True
+    with pytest.raises(MuleboxError, match=words):
+        relay_switch.start("vps-1", ASKED, vps, must_end=must_end)
 
 
 def test_a_relay_that_nodes_need_is_not_started_for_a_time(monkeypatch):

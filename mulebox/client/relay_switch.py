@@ -135,6 +135,9 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
         raise failed from exc
     if knows:  # its answer comes from the files the relay goes by; the status file may be old, or stuck
         nodes: bool | None = told.get("nodes") is True
+        if not _came_up(target, run):
+            now = f"; {_put_back(target, until, before, knows, run)}" if before else ""
+            raise error(f"the relay was told to start but does not run{now}", "remote.relay_switch")
     else:
         nodes = until is not None and _for_nodes(target, until, run)
     if before and nodes is not False:
@@ -150,6 +153,29 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
             service(target, "disable", run)
         except RemoteError:
             pass  # its end stands, also after a restart of the VPS
+        if knows:
+            nodes = _enabled_by_another(target, until, run)
+    return nodes
+
+
+def _came_up(target: str, run: Run | None) -> bool:
+    """Whether a relay just started runs: systemd calls it started before it has its port. Its status file is new with
+    each start, written once it listens; one that cannot write it counts when it still runs after the wait."""
+    ends = time.monotonic() + END_WAIT_S
+    while True:
+        found = look(target, run)
+        if found["said"] or time.monotonic() >= ends:
+            return found["state"] == "on"
+        time.sleep(1)
+
+
+def _enabled_by_another(target: str, until: int, run: Run | None) -> bool:
+    """After `disable`: what another machine switched since needs the relay after a restart of the VPS, so that is given
+    back. Whether nodes in other places need it. Putting an end back as itself only asks how things are."""
+    now = _back(target, until, until, run)
+    nodes = now.get("nodes") is True
+    if nodes or (now.get("back") is False and relay_state(target, run) == "on"):
+        service(target, "enable", run)
     return nodes
 
 

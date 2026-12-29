@@ -5817,7 +5817,9 @@ Docker the volume is the same folder. A wait for the lock ends after 10 s with a
 - A relay whose end is reached takes the lock, looks again, and keeps it until its process is gone. A switch at that moment is seen, or waits,
   then gives systemd 2 s to see the process gone, and starts the relay anew. A lock that the relay cannot have does not keep it running.
 - The answer to an end time says what end it replaced (`was`), whether nodes keep the relay on (`nodes`; the page then does not start it) and
-  that it knows the word (`can: ["back"]`). That answer confirms the end, as the relay goes by the same files; only a start that fails is undone. For a relay that does not say so the page undoes in two steps, as before, and a switch between them is lost.
+  that it knows the word (`can: ["back"]`). That answer confirms the end, as the relay goes by the same files; only a start that fails, or
+  after which the relay does not run, is undone. After its `disable` the dev machine asks once more (an end put back as itself changes nothing), and enables
+  the relay again if another machine let nodes in or turned it on for good meanwhile. For a relay that does not say so the page undoes in two steps, as before, and a switch between them is lost.
 - Two machines that ask for the very same second are one change to it: the undoing of the one is that of the other.
 
 #### Several relays (M36.4)

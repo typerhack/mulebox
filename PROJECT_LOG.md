@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.13 - 2026-12-29 - patch
+- A relay that is told to start but does not come up, as when its port is taken, is said so and not called on; a start for a time no longer
+  keeps the relay from coming back after a restart of the VPS when another machine let nodes in at that moment
+
 ## 1.221.12 - 2026-12-29 - patch
 - A relay started for a time confirms its end in its own answer, not through its status file some seconds later: quicker, and a status file that
   cannot be written no longer has a start refused and undone
