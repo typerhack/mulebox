@@ -152,6 +152,7 @@ DENIED = {  # the owner's, a worker's, or not a request
     MessageType.ACQUIRE, MessageType.RELEASE, MessageType.RUNNER_JOBS, MessageType.TAKEN,
     MessageType.ORDER_DONE, MessageType.UPLOAD_DONE, MessageType.ERROR, MessageType.CLAIM_NONE,
     MessageType.GH_QUEUE,  # a worker's alone (M16.12)
+    MessageType.REMOTE_READ, MessageType.REMOTE_CHANGE,  # the gateway answers them itself (M36)
     MessageType.BOARD,  # a device away from home; at home the node's own dashboard opens (M27.22)
 }
 

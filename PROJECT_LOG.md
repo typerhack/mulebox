@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.215.1 - 2026-12-29 - patch
+- Tests: `remote_read` and `remote_change` are on the list of messages a dev machine's key on the LAN may not send, as they already were in the code
+
 ## 1.215.0 - 2026-12-29 - minor
 - The Remote access page in the dashboard a paired dev machine opens away from home: its own projects and permissions, limits and audit log.
   With a one-time code it allows compose, adds a project or revokes another dev machine; without one it takes its own back or shuts the lock. The
