@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.211.6 - 2026-12-29 - patch
+- Roadmap: M36, the relay controlled from anywhere (the owner's asks): `sudo mulebox` and `relay on --for` on the VPS, on from the dashboard
+  and always connected, a page on the VPS for the phone, several relays
+
 ## 1.211.5 - 2026-12-28 - patch
 - Docs and website: the Docker images tab of Statistics in the guides, the commands page and the dashboard tour; both pictures of
   Statistics retaken

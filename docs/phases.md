@@ -701,6 +701,30 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
       Checked 2026-12-24: the page says "Upgraded to X" for 15 minutes to anyone, so only a page
       watched through an upgrade proves it, the probe put back right after the page's own reload.
 
+## M36: The relay, controlled from anywhere (the owner's asks, 2026-12-29; next)
+From real use: with a phone alone, on a trip, there is no way to stop the relay, and turning it on takes an ssh to the VPS
+or a dev machine at home. Decided by the owner the same day; each part's design is a section of design.md before it is built, and
+each screen has mockups to pick from.
+- [ ] M36.1 `sudo mulebox` works on the VPS by itself: `relay install` links mulebox at `/usr/local/bin/mulebox`, where sudo
+      looks, never over another program there; `plan` lists it and `uninstall` takes away only its own. `mulebox relay on --for 3h`:
+      the relay stops by itself, with no `--for` as today. Docs and messages say `sudo mulebox`. Done when: on the owner's VPS, after an
+      upgrade, `sudo mulebox relay on --for 5m` starts it, `relay status` says until when, and it stops by itself.
+- [ ] M36.2 On from the dashboard, and always connected. The Remote access page turns remote access on: the relay the
+      coordinator has or a new one, how long (3h, 5h, a time of one's own, until turned off), the 2FA code; a step that fails says
+      which one and leaves nothing half on. "Always connected": the node stays connected to the relay until the owner turns it off, and a dev
+      machine goes on trying the LAN first. The default for a new relay setup; an existing one asks the code once. Done when: on the deployed
+      dashboard both are turned on and off, a wrong code and a relay that is off are each said plainly, and after a restart
+      of the node it connects again by itself.
+- [ ] M36.3 A page on the VPS for the phone: stop the relay, start it for a time or until stopped, and see whether it is on, until when, whether the
+      node is connected and how many connections are open; no job, log or project, as the relay cannot read them. Signed in with a
+      passkey by default, several of them, each named and removable; a username, password and 2FA code for those without one, off until set
+      up, and never the node's code. A service and system user of its own that can only switch the relay, at a long private address, every other
+      one a 404 as today; short sessions, a new confirmation to start, failures held back, a log, and a reset over ssh. Done
+      when: from the owner's phone away from home the relay is stopped and started, and the node connects again by itself.
+- [ ] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
+      the one the owner picks, with another as an optional backup; no relay knows of or trusts another. Done when: two dev machines
+      reach one coordinator through two relays, one relay stopped leaves the other's connections alone, and a backup takes over.
+
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI
 on the same node); CI was about half the node's running time. The owner's workflow: agents test
@@ -1007,6 +1031,8 @@ through the relay).
       a phone's hotspot (`mulebox away on` first, `away off` after), which also covers M27.22's click on "Open the dashboard".
 
 ## Parking lot
+- Different people's muleboxes linked, one using another's nodes (the owner's idea, 2026-12-29): code of one would run on the
+  other's machine, so it needs a design of its own; M36.4 is built so that it does not stand in the way.
 - Left from M27.24, what still asks again and again: an open job's page away from home, terminal commands that wait (`hold`,
   `setup`, `machine drain`), and a node in another place asking for work every 5 s.
 - Builds from away with a layer cache of the project's own (M27.8 stage 3 starts each cold), and a
