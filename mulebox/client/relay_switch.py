@@ -32,6 +32,7 @@ SSH_TIMEOUT_S = 30
 END_WAIT_S = 8  # the relay writes its status as it starts and every 5 s: a running one says a new end by then
 LOOK = f"systemctl is-active {SERVICE}; cat {paths.STATUS} 2>/dev/null"
 STAYS_OFF = ("disabled", "static", "masked", "linked", "indirect", "not-found")  # systemctl is-enabled
+LEFT = "somebody else switched it just now, and that was left as it is"
 Run = Callable[..., ssh.RemoteResult]
 RULE_FIX = ("on the VPS, the owner runs `sudo \"$(command -v mulebox)\" relay install` again "
             "(mulebox 1.79.0 or later), which adds the rule that lets `mulebox away` switch the "
@@ -70,16 +71,21 @@ def service(target: str, act: str, run: Run | None = None) -> None:
     _sudo(target, ["systemctl", act, SERVICE], run=run)
 
 
-def tell(target: str, what: str, run: Run | None = None) -> None:
-    """The relay's end time, `no end` or `nodes on|off`, on its command's stdin."""
+def tell(target: str, what: str, run: Run | None = None) -> dict[str, Any]:
+    """The relay's end time, `no end`, `nodes on|off` or `back ...`, on its command's stdin; its answer."""
     told = f"{what}\n".encode()
     try:
-        _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"], told, run)
+        said = _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"], told, run)
     except RemoteError as first:
         try:  # sudo finds the full path of docker itself, as the rule names it
-            _sudo(target, docker.until_argv("docker"), told, run)
+            said = _sudo(target, docker.until_argv("docker"), told, run)
         except RemoteError:
             raise first from None
+    try:
+        answer = json.loads(said)
+    except ValueError:
+        answer = None
+    return answer if isinstance(answer, dict) else {}
 
 
 def relay_state(target: str, run: Run | None = None) -> str:
@@ -95,7 +101,7 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
     """Starts the relay until `until`, or until it is stopped when None. Whether nodes in other places keep it on,
     so that no time stops it (None: it does not say). With `must_end` it is a success only once the relay says
     that its time stops it, and else put back as it was: `mulebox relay on --for` refuses such nodes on the VPS too
-    (relay/state.py), but from here a relay that is off says so only once it runs."""
+    (relay/state.py). A relay without the word `back` says so from here only once it runs."""
     before = look(target, run) if must_end and until is not None else None
     if before:
         if before["nodes"]:
@@ -104,26 +110,32 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
             raise error(f"the VPS {target} did not say how the relay is, so nothing was changed: try again",
                         "remote.relay_switch")
     try:
-        tell(target, "no end" if until is None else str(until), run)
+        told = tell(target, "no end" if until is None else str(until), run)
     except RemoteError as exc:
         if until is None and exc.fix != RULE_FIX:
             exc.fix = OLD_RELAY_FIX
         raise
+    knows = "back" in (told.get("can") or [])
+    if before and knows:
+        before["until"] = told.get("was")  # what the relay had, where its status is some seconds old
+        if told.get("nodes"):  # not started for it: only the end goes back
+            try:
+                _back(target, until, before["until"], run)
+            except RemoteError as exc:
+                raise _held(f"the end asked for is still written there and counts once they are off ({exc})") from exc
+            raise _held()
     try:
         service(target, "start", run)
     except RemoteError as exc:
         if not before:
             raise
-        now = _put_back(target, before, run)  # its answer may be lost, and the relay run
+        now = _put_back(target, until, before, knows, run)  # its answer may be lost, and the relay run
         failed = error(f"{exc}; {now}", exc.error_code)
         failed.fix = exc.fix
         raise failed from exc
     nodes = until is not None and _for_nodes(target, until, run)
     if before and nodes is not False:
-        if not nodes and _by_another(look(target, run), before, until):
-            raise error("the relay names another end than the one asked for: somebody else switched it just now, and "
-                        "that was left as it is", "remote.relay_switch")
-        now = _put_back(target, before, run)
+        now = _put_back(target, until, before, knows, run)
         if nodes:
             raise _held(now)
         raise error(f"the relay did not say whether its time stops it, so its end could not be checked; {now}",
@@ -138,30 +150,54 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
     return nodes
 
 
-def _by_another(found: dict[str, Any], before: dict[str, Any], until: int) -> bool:
-    """Whether another machine switched it since: its status says another end than this one asked for and than it
-    said before (that would be an old status), or none though no node keeps it on. One from before 1.218 does not
-    say the last. A status from before a start is gone, so of a relay that was off none is old."""
-    if found["until"] == until or (before["state"] == "on" and found["until"] == before["until"]):
-        return False
-    return found["until"] is not None or found["nodes"] is False
-
-
 def _held(now: str = "") -> RemoteError:
     return error("nodes in other places keep the relay on, so no time stops it" + (f"; {now}" if now else ""),
                  "remote.relay_held")
 
 
-def _put_back(target: str, before: dict[str, Any], run: Run | None) -> str:
-    """The relay as `look` found it before a start for a time, and how it is now, in words."""
+def _put_back(target: str, asked: int, before: dict[str, Any], knows: bool, run: Run | None) -> str:
+    """The relay as it was before a start until `asked`, and how it is now, in words. One that `knows` the word
+    does the check that nobody else switched it since and the undoing in one step (until.rs)."""
+    off = before["state"] == "off"
     try:
-        if before["state"] == "off":
-            service(target, "stop", run)
-            return "it is off again"
-        tell(target, "no end" if before["until"] is None else str(before["until"]), run)
-        return "it runs as before"
+        if not knows:
+            return _put_back_old(target, asked, before, run)
+        said = _back(target, asked, "off" if off else before["until"], run)
+        if said.get("back") is False:
+            return LEFT
+        if said.get("back") is not True:
+            return "it did not say whether it was put back as it was"
+        if not off:
+            return "it runs as before"
+        if said.get("nodes"):
+            return "it runs on, as nodes in other places need it now"
+        ends = time.monotonic() + END_WAIT_S
+        while relay_state(target, run) != "off":  # it sees its end within 5 s
+            if time.monotonic() >= ends:
+                return "it was told to stop, which takes some seconds"
+            time.sleep(1)
+        return "it is off again"
     except RemoteError as exc:
         return f"it could not be put back as it was and may run with no end ({exc})"
+
+
+def _back(target: str, asked: int, before: int | str | None, run: Run | None) -> dict[str, Any]:
+    return tell(target, f"back {asked} {'no end' if before is None else before}", run)
+
+
+def _put_back_old(target: str, asked: int, before: dict[str, Any], run: Run | None) -> str:
+    """For a relay without that word: two steps. Another machine switched it when its status says
+    another end than this one asked for and than it said before (that would be an old status), or none though no
+    node keeps it on. A status from before a start is gone, so of a relay that was off none is old."""
+    found = look(target, run)
+    old = found["until"] == asked or (before["state"] == "on" and found["until"] == before["until"])
+    if not old and (found["until"] is not None or found["nodes"] is False):
+        return LEFT
+    if before["state"] == "off":
+        service(target, "stop", run)
+        return "it is off again"
+    tell(target, "no end" if before["until"] is None else str(before["until"]), run)
+    return "it runs as before"
 
 
 def stop(target: str, run: Run | None = None) -> None:

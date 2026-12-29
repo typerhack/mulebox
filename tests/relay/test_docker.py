@@ -158,8 +158,12 @@ def test_homes_and_on_go_through_the_image_and_the_volume(docker_vps, pem):
     assert call[-3:] == ("home", "add", "home-1")
     until = at(docker_vps, "/var/lib/docker/volumes/mulebox-relay/_data/until")
     until.write_text("1\n")
+    docker_vps.told.clear()
     state.switch(docker_vps, True)
-    assert not until.exists()
+    assert docker_vps.told == ["no end\n"] and until.exists(), "by the image, under the relay's lock"
+    docker_vps.answers[f"{DOCKER} run"] = Done(2, err="usage: mulebox-relay ...")
+    state.switch(docker_vps, True)
+    assert not until.exists(), "an older image refuses the word"
 
 
 def test_uninstall_takes_the_image_and_with_purge_the_volume(docker_vps, pem):

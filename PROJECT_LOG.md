@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.10 - 2026-12-29 - patch
+- Two machines that switch one relay at the same moment: every change of its end is made under one lock on the VPS, and a start that is taken
+  back is checked and undone there in one step (`back` on the `until` command's stdin), so another machine's switch is never lost
+
 ## 1.221.9 - 2026-12-29 - patch
 - Two dev machines that give a relay a time in the same moment: the one whose time does not hold says so and leaves the other's alone
 

@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from mulebox.relay import paths, state, sudo_rule, uninstall
+from mulebox.relay.system import Done
 
 from .conftest import NAME
 from .helpers import plan, run
@@ -79,8 +80,12 @@ def test_switching_on_by_hand_forgets_an_earlier_end(vps, pem):
     until = vps.layout.at(paths.UNTIL)
     until.parent.mkdir(parents=True, exist_ok=True)
     until.write_text("1\n")
+    vps.told.clear()
     state.switch(vps, True)
-    assert not until.exists()
+    assert vps.told == ["no end\n"] and until.exists(), "by the relay's own command, under its lock"
+    vps.answers[f"{paths.BINARY} --state"] = Done(2, err="usage: mulebox-relay ...")
+    state.switch(vps, True)
+    assert not until.exists(), "an older relay refuses the word"
 
 
 def test_off_by_hand_is_off_for_nodes_in_other_places_too(vps, pem):
@@ -90,8 +95,12 @@ def test_off_by_hand_is_off_for_nodes_in_other_places_too(vps, pem):
     nodes.write_text("on\n")
     state.switch(vps, True)
     assert nodes.exists(), "on by hand leaves them let in"
+    vps.told.clear()
     state.switch(vps, False)
-    assert not nodes.exists()
+    assert vps.told == ["nodes off\n"] and nodes.exists()
+    vps.answers[f"{paths.BINARY} --state"] = Done(1, err="mulebox-relay: no space left [relay.state]")
+    state.switch(vps, False)
+    assert not nodes.exists() and vps.ran[-1] == ("systemctl", "stop", paths.SERVICE), "off always works"
     assert ("systemctl", "disable", paths.SERVICE) in vps.ran, "and it stays off at boot"
 
 

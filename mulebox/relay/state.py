@@ -58,9 +58,9 @@ def switch(system: System, on: bool, seconds: int | None = None) -> int | None:
         until = int(time.time()) + seconds
         program.run(system, "until", stdin=f"{until}\n")
     elif on:  # by hand: on until switched off, whatever end an earlier one left
-        _forget(system, paths.UNTIL_FILE)
+        _forget(system, paths.UNTIL_FILE, "no end")
     else:  # off stays off: no node in another place brings it back, now or at boot
-        _forget(system, paths.NODES_FILE)
+        _forget(system, paths.NODES_FILE, "nodes off")
         system.run(["systemctl", "disable", paths.SERVICE])
     done = system.run(["systemctl", "start" if on else "stop", paths.SERVICE])
     if done.code != 0:
@@ -69,10 +69,15 @@ def switch(system: System, on: bool, seconds: int | None = None) -> int | None:
     return until
 
 
-def _forget(system: System, name: str) -> None:
-    here = _state_file(system, name)
-    if here is not None:  # else no volume yet: no end either
-        here.unlink(missing_ok=True)
+def _forget(system: System, name: str, word: str) -> None:
+    """By the relay's own command, one step among those of other machines (until.rs). Where that cannot be done (an
+    older relay does not know the word, Docker does not answer) the file is taken away here: `off` must always work."""
+    try:
+        program.run(system, "until", stdin=f"{word}\n")
+    except RelayError:
+        here = _state_file(system, name)
+        if here is not None:  # else no volume yet: no end either
+            here.unlink(missing_ok=True)
 
 
 def _state_file(system: System, name: str) -> Path | None:

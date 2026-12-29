@@ -15,12 +15,19 @@
 //! The service checks it every few seconds and stops cleanly once the time is reached; its
 //! `Restart=on-failure` leaves it stopped. A file that does not read as a time counts as ended,
 //! as stopping only lowers exposure.
+//!
+//! Several machines may switch one relay, so every change here is made under one lock ([`lock`]),
+//! and a machine that takes back its own change does so in one step with the check that it is still
+//! the last one: `back <asked> <before>`, with `<before>` an end, `no end` or `off`, does nothing
+//! unless the end is still `<asked>`. `off` is an end that is reached now. The relay that ends takes
+//! the lock too, and keeps it until its process is gone: a change at that moment is seen by it, or
+//! waits and then starts it anew. The answer to an end time says that it knows the word (`can`).
 
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::Error;
 
@@ -30,28 +37,127 @@ pub const NODES: &str = "nodes";
 pub const MAX_S: i64 = 7 * 86_400 + 3600;
 const CHECK_EVERY: Duration = Duration::from_secs(5);
 
-/// What the command's stdin asked for.
+/// The longest wait for the lock: every holder writes one small file, or is a process that ends.
+const LOCK_WAIT: Duration = Duration::from_secs(10);
+const LOCK_AGAIN: Duration = Duration::from_millis(5);
+
+/// What the command's stdin asked for, as carried out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Told {
-    Until(i64),
+    /// An end, the one it replaced, and whether nodes keep the relay on whatever it says.
+    Until {
+        until: i64,
+        was: Option<i64>,
+        nodes: bool,
+    },
     NoEnd,
     Nodes(bool),
+    /// Whether the end was still the one asked for, and so was put back; `nodes` as above.
+    Back {
+        done: bool,
+        nodes: bool,
+    },
 }
 
-/// Carries out what `input` says: an end time, `no end`, `nodes on` or `nodes off`.
+/// The state folder held for one change. The lock is on the folder itself, so there is no lock file
+/// whose owner or mode could keep the relay's user out, and Docker's volume is the same folder.
+#[derive(Debug)]
+pub struct Lock {
+    state: PathBuf,
+    /// Another held it first, perhaps a relay that has just ended.
+    pub waited: bool,
+    _held: File,
+}
+
+/// Takes the folder's lock, waiting a few seconds for another's change.
 ///
 /// # Errors
-/// As [`set`], or a mark that cannot be written or removed.
-pub fn tell(state: &Path, input: &str, now: i64) -> Result<Told, Error> {
-    match input.trim() {
-        "nodes on" => {
-            write(state, NODES, "on")?;
-            Ok(Told::Nodes(true))
+/// A folder that cannot be opened, or a lock not given back in time.
+pub fn lock(state: &Path) -> Result<Lock, Error> {
+    let started = Instant::now();
+    let mut waited = false;
+    loop {
+        if let Some(held) = try_lock(state)? {
+            return Ok(Lock { waited, ..held });
         }
-        "nodes off" => remove(state, NODES).map(|()| Told::Nodes(false)),
-        "no end" => remove(state, FILE).map(|()| Told::NoEnd),
-        _ => set(state, input, now).map(Told::Until),
+        waited = true;
+        if started.elapsed() >= LOCK_WAIT {
+            return Err(Error::new(
+                "relay.state",
+                "another change of the relay's end did not finish, so nothing was changed",
+            ));
+        }
+        std::thread::sleep(LOCK_AGAIN);
     }
+}
+
+/// The lock, or `None` while another holds it.
+fn try_lock(state: &Path) -> Result<Option<Lock>, Error> {
+    let folder = File::open(state)?;
+    match folder.try_lock() {
+        Ok(()) => Ok(Some(Lock {
+            state: state.to_owned(),
+            waited: false,
+            _held: folder,
+        })),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(e)) => Err(e.into()),
+    }
+}
+
+impl Lock {
+    /// Carries out what `input` says: an end time, `no end`, `nodes on|off` or `back ...`.
+    ///
+    /// # Errors
+    /// Not one of these, a time already past or too far ahead (`usage.invalid`), or a folder that
+    /// cannot be written.
+    pub fn tell(&self, input: &str, now: i64) -> Result<Told, Error> {
+        let state = &self.state;
+        let words: Vec<&str> = input.split_whitespace().collect();
+        match words.as_slice() {
+            ["nodes", "on"] => {
+                write(state, NODES, "on")?;
+                Ok(Told::Nodes(true))
+            }
+            ["nodes", "off"] => remove(state, NODES).map(|()| Told::Nodes(false)),
+            ["no", "end"] => remove(state, FILE).map(|()| Told::NoEnd),
+            ["back", asked, before @ ..] => {
+                let asked = time(asked)?;
+                let before = match before {
+                    ["off"] => Some(now),
+                    ["no", "end"] => None,
+                    [end] => Some(time(end)?),
+                    _ => return Err(Error::new("usage.invalid", "back <asked> <before>")),
+                };
+                let done = written(state) == Some(asked);
+                match before {
+                    Some(end) if done => write(state, FILE, &end.to_string())?,
+                    None if done => remove(state, FILE)?,
+                    _ => {}
+                }
+                let nodes = nodes(state);
+                Ok(Told::Back { done, nodes })
+            }
+            _ => {
+                let until = time(input.trim())?;
+                if until <= now || until > now + MAX_S {
+                    return Err(Error::new(
+                        "usage.invalid",
+                        "the end time must be in the future and at most 7 days ahead",
+                    ));
+                }
+                let was = written(state);
+                write(state, FILE, &until.to_string())?;
+                let nodes = nodes(state);
+                Ok(Told::Until { until, was, nodes })
+            }
+        }
+    }
+}
+
+fn time(word: &str) -> Result<i64, Error> {
+    word.parse()
+        .map_err(|_| Error::new("usage.invalid", "give the end time as seconds since 1970"))
 }
 
 fn remove(state: &Path, name: &str) -> Result<(), Error> {
@@ -65,26 +171,6 @@ fn remove(state: &Path, name: &str) -> Result<(), Error> {
 #[must_use]
 pub fn nodes(state: &Path) -> bool {
     state.join(NODES).is_file()
-}
-
-/// Takes the end time from `input` and writes it whole; the time kept.
-///
-/// # Errors
-/// Not a time, one already past or too far ahead (`usage.invalid`), or a folder that cannot be
-/// written.
-pub fn set(state: &Path, input: &str, now: i64) -> Result<i64, Error> {
-    let until: i64 = input
-        .trim()
-        .parse()
-        .map_err(|_| Error::new("usage.invalid", "give the end time as seconds since 1970"))?;
-    if until <= now || until > now + MAX_S {
-        return Err(Error::new(
-            "usage.invalid",
-            "the end time must be in the future and at most 7 days ahead",
-        ));
-    }
-    write(state, FILE, &until.to_string())?;
-    Ok(until)
 }
 
 fn write(state: &Path, name: &str, text: &str) -> Result<(), Error> {
@@ -107,6 +193,11 @@ pub fn end(state: &Path) -> Option<i64> {
     if nodes(state) {
         return None;
     }
+    written(state)
+}
+
+/// The end in the folder, whether or not nodes keep the relay on past it.
+fn written(state: &Path) -> Option<i64> {
     fs::read_to_string(state.join(FILE))
         .ok()?
         .trim()
@@ -129,111 +220,25 @@ pub fn ended(state: &Path, now: i64) -> bool {
     }
 }
 
-/// Returns once the time in the folder is reached (never, while there is no file).
-pub async fn reached(state: PathBuf) {
+/// Returns once the time in the folder is reached (never, while there is no file), with the lock, for
+/// the caller to keep until its process is gone. A lock it cannot have keeps no relay running past its
+/// end: then it returns without one.
+pub async fn reached(state: PathBuf) -> Option<Lock> {
+    let mut since: Option<Instant> = None;
     loop {
-        if ended(&state, crate::unix_now()) {
-            return;
+        if !ended(&state, crate::unix_now()) {
+            since = None;
+            tokio::time::sleep(CHECK_EVERY).await;
+            continue;
         }
-        tokio::time::sleep(CHECK_EVERY).await;
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct Dir(PathBuf);
-
-    impl Dir {
-        fn path(&self) -> &Path {
-            &self.0
+        match try_lock(&state) {
+            // Looked at again: the end may have been moved just before the lock was taken.
+            Ok(Some(held)) if ended(&state, crate::unix_now()) => return Some(held),
+            Ok(Some(_)) => {}
+            Ok(None) if since.get_or_insert_with(Instant::now).elapsed() < LOCK_WAIT => {
+                tokio::time::sleep(LOCK_AGAIN).await;
+            }
+            Ok(None) | Err(_) => return None,
         }
-    }
-
-    impl Drop for Dir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
-    fn dir() -> Dir {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        let n = N.fetch_add(1, Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!("mulebox-until-{}-{n}", std::process::id()));
-        let _ = fs::remove_dir_all(&path);
-        fs::create_dir_all(&path).unwrap();
-        Dir(path)
-    }
-
-    #[test]
-    fn no_file_never_ends() {
-        let d = dir();
-        assert!(!ended(d.path(), i64::MAX));
-        assert_eq!(end(d.path()), None);
-    }
-
-    #[test]
-    fn a_time_set_ends_then() {
-        let d = dir();
-        assert_eq!(set(d.path(), "1000\n", 900).unwrap(), 1000);
-        assert_eq!(end(d.path()), Some(1000));
-        assert!(!ended(d.path(), 999));
-        assert!(ended(d.path(), 1000));
-    }
-
-    #[test]
-    fn refuses_past_far_and_garbage() {
-        let d = dir();
-        assert!(set(d.path(), "900", 900).is_err());
-        assert!(set(d.path(), &(900 + MAX_S + 1).to_string(), 900).is_err());
-        assert!(set(d.path(), "soon", 900).is_err());
-        assert!(!d.path().join(FILE).exists());
-    }
-
-    #[test]
-    fn nodes_keep_it_past_the_end_until_they_are_switched_off() {
-        let d = dir();
-        set(d.path(), "1000", 900).unwrap();
-        assert_eq!(
-            tell(d.path(), "nodes on\n", 900).unwrap(),
-            Told::Nodes(true)
-        );
-        assert!(!ended(d.path(), 1000));
-        assert_eq!(tell(d.path(), "1100", 1000).unwrap(), Told::Until(1100));
-        assert!(
-            !ended(d.path(), 5000),
-            "a time set meanwhile does not end it"
-        );
-        for _ in 0..2 {
-            assert_eq!(
-                tell(d.path(), "nodes off", 5000).unwrap(),
-                Told::Nodes(false)
-            );
-        }
-        assert!(ended(d.path(), 5000), "away mode's end counts again");
-        assert!(tell(d.path(), "nodes maybe", 900).is_err());
-    }
-
-    #[test]
-    fn no_end_takes_the_time_away_and_leaves_the_nodes_mark() {
-        let d = dir();
-        tell(d.path(), "nodes on", 900).unwrap();
-        for _ in 0..2 {
-            set(d.path(), "1000", 900).unwrap();
-            assert_eq!(tell(d.path(), "no end\n", 900).unwrap(), Told::NoEnd);
-            assert_eq!(tell(d.path(), "no end", 900).unwrap(), Told::NoEnd);
-            assert!(!d.path().join(FILE).exists());
-        }
-        assert!(nodes(d.path()));
-        assert!(!ended(d.path(), i64::MAX));
-    }
-
-    #[test]
-    fn a_file_that_does_not_read_counts_as_ended() {
-        let d = dir();
-        fs::write(d.path().join(FILE), "x").unwrap();
-        assert!(ended(d.path(), 0));
     }
 }

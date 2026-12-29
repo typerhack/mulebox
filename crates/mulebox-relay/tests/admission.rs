@@ -178,7 +178,10 @@ async fn text(ws: &mut common::Ws) -> serde_json::Value {
 #[tokio::test]
 async fn a_home_on_version_2_hears_when_the_relay_stops_and_an_older_one_as_before() {
     let relay = start(|_| {}).await;
-    mulebox_relay::until::set(&relay.state, "4000000000", 3_999_999_000).unwrap();
+    mulebox_relay::until::lock(&relay.state)
+        .unwrap()
+        .tell("4000000000", 3_999_999_000)
+        .unwrap();
     let mut older = common::connect_as(relay.addr, &relay.home_token, "mulebox-relay-1").await;
     let hello = text(&mut older).await;
     assert_eq!(hello["proto"], 1);
@@ -192,7 +195,10 @@ async fn a_home_on_version_2_hears_when_the_relay_stops_and_an_older_one_as_befo
     );
     // What this relay does not know is passed over, and a new end time is told while connected.
     common::send_json(&mut home, &serde_json::json!({"t": "weather"})).await;
-    mulebox_relay::until::tell(&relay.state, "no end", 1).unwrap();
+    mulebox_relay::until::lock(&relay.state)
+        .unwrap()
+        .tell("no end", 1)
+        .unwrap();
     let said = text(&mut home).await;
     assert_eq!(
         (&said["t"], &said["until"]),

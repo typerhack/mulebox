@@ -8,7 +8,8 @@
 //!     mulebox-relay --state <dir> home remove <name>
 //!     mulebox-relay --state <dir> home list [--json]
 //!     mulebox-relay --state <dir> until             the time it stops by itself, on stdin
-//!                                                   (until.rs; away mode), or `nodes on|off`
+//!                                                   (until.rs; away mode), `no end`, `nodes on|off`
+//!                                                   or `back <asked> <before>`
 //!
 //! Exit 0 when done, 1 when it failed (`[relay.<code>]` on stderr), 2 for a usage error.
 
@@ -24,6 +25,7 @@ const USAGE: &str = "usage: mulebox-relay --version | serve [--config <file>] | 
                      [--config <file>] | --state <dir> home add <name> [--replace] | --state \
                      <dir> home remove <name> | --state <dir> home list [--json] | --state <dir> until";
 const CONFIG: &str = "/etc/mulebox-relay/relay.json";
+const SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -103,7 +105,11 @@ fn serve(settings: Settings) -> Result<(), Error> {
         let ends = async move {
             tokio::select! {
                 () = stopped() => {}
-                () = until::reached(state) => server::log("its time ended"),
+                held = until::reached(state) => {
+                    server::log("its time ended");
+                    // Kept until the process is gone: a switch at this moment waits, then starts it anew.
+                    std::mem::forget(held);
+                }
             }
         };
         server::serve(listener, hub, ends).await;
@@ -123,15 +129,27 @@ async fn stopped() {
     }
 }
 
-/// The end time, `no end` or `nodes on|off`, from stdin into the state folder (until.rs).
+/// What stdin says (until.rs) into the state folder, and what came of it as JSON. `can` names the words an
+/// older relay refuses, so that a dev machine uses them only where they are known.
 fn set_until(state: &Path) -> Result<(), Error> {
     let mut input = String::new();
     std::io::stdin().take(64).read_to_string(&mut input)?;
-    let told = match until::tell(state, &input, mulebox_relay::unix_now())? {
-        until::Told::Until(until) => serde_json::json!({ "until": until }),
+    let lock = until::lock(state)?;
+    let told = match lock.tell(&input, mulebox_relay::unix_now())? {
+        until::Told::Until { until, was, nodes } => {
+            serde_json::json!({ "until": until, "was": was, "nodes": nodes, "can": ["back"] })
+        }
         until::Told::NoEnd => serde_json::json!({ "until": null }),
         until::Told::Nodes(on) => serde_json::json!({ "nodes": on }),
+        until::Told::Back { done, nodes } => serde_json::json!({ "back": done, "nodes": nodes }),
     };
+    let waited = lock.waited;
+    drop(lock);
+    if waited {
+        // Perhaps for a relay that has just ended: systemd must have seen it go, or the `systemctl
+        // start` that follows finds it running and does nothing.
+        std::thread::sleep(SETTLE);
+    }
     println!("{told}");
     Ok(())
 }

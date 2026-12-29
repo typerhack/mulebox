@@ -271,8 +271,8 @@ home add <home> --replace` gives a new one, which cuts the node off until it is 
 **What makes the switch work.** Install writes `/etc/sudoers.d/mulebox-relay` for the user who ran sudo (or
 `--owner <user>`), checked by `visudo -c`. It allows exactly
 `systemctl start|stop|enable|disable mulebox-relay.service` and `mulebox-relay --state
-/var/lib/mulebox-relay until` (as the relay's user: the time it stops by itself, or `nodes on|off`,
-on stdin) and nothing else. Every program in it belongs to root. mulebox itself, in the owner's home, is not
+/var/lib/mulebox-relay until` (as the relay's user: the time it stops by itself, `no end`, `nodes on|off`, or
+`back ...`, which undoes a start unless another machine switched it since, on stdin) and nothing else. Every program in it belongs to root. mulebox itself, in the owner's home, is not
 one, as a rule for it would be root for anyone with the owner's user. Uninstall removes the rule. A relay
 installed by an older mulebox may not know all of it: run `relay install` again.
 
