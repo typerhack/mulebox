@@ -21,7 +21,7 @@ class Containers(dict):
 
     broken = frozenset()  # the verbs that fail
 
-    def run(self, verb, *args):
+    def run(self, verb, *args, **_):
         if verb in self.broken:
             raise DockerError("no answer from the daemon")
         if verb == "inspect":
@@ -177,6 +177,20 @@ def test_off_does_not_go_on_while_docker_cannot_be_asked(home, typed, containers
     containers.broken = {"inspect"}
     monkeypatch.setattr("mulebox.power.wait.WORKER_SAYS_S", -1.0)
     assert typed("off")[0] == 1 and containers and "worker" in home.on()
+
+
+def test_a_container_whose_marks_the_worker_took_away_is_still_ended(home, typed, containers, monkeypatch):
+    """The worker ended the round, Docker did not remove its container, and only the label tells of it."""
+    home.node()
+    folder = isolated(home, containers, "ci-1", RUNS)
+    (folder / ".mulebox-place").unlink()
+    monkeypatch.setattr(place_idle.time, "sleep", lambda s: None)
+    containers.broken = {"rm"}
+    assert typed("off", "--now")[0] == 1 and home.mark["state"] == "turning-off"
+    containers.broken = frozenset()
+    code, out, _ = typed("off", "--now")
+    assert code == 0 and "stopped runner ci-1" in out and not containers and home.mark["state"] == "off"
+    assert "stopped runner" not in typed("off")[1]  # none is left: nothing to say
 
 
 @pytest.mark.parametrize("broken", [{"rm"}, {"inspect", "ps"}])

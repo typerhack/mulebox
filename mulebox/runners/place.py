@@ -53,6 +53,7 @@ from mulebox.worker.paths import NodePaths
 
 LOG = get_logger("runners.place")
 POLL_S = 0.5
+ASK_AGAIN_S = 5.0  # while Docker cannot say whether the last worker's container runs
 PAUSE_S = (10.0, 30.0, 120.0, 300.0)  # after a failed round, growing
 VERSION_EVERY_S = 24 * 3600.0
 DECIDE_WAIT_S = 30.0  # a coordinator call in flight when the container ended
@@ -188,7 +189,8 @@ class Place:
 
     def _take_over(self, meta: dict[str, Any]) -> bool:
         """Follow a container an earlier worker left running to its end; False if none."""
-        found = place_handover.held(self.docker, self.name, self.folder, IO_PREFIX)
+        found = place_handover.held(self.docker, self.name, self.folder, IO_PREFIX,
+                                    lambda: self.stop.wait(ASK_AGAIN_S))
         if found is None:
             return False
         container, io_dir = found
@@ -217,9 +219,12 @@ class Place:
             try:
                 proc.stdin.write((runner.config + "\n").encode())
                 proc.stdin.close()
-                if not copy.started(lambda: place_container.running(self.docker, container),
-                                    lambda: proc.poll() is not None):
-                    place_container.remove(self.docker, container)  # its label may name no copy
+                while not copy.started(lambda: self._runs(container) is True,
+                                       lambda: proc.poll() is not None or self.stop.is_set()
+                                       and self._runs(container) is None):
+                    if self._runs(container) is False:  # else Docker cannot say: it may have a job
+                        place_container.remove(self.docker, container)  # its label may name no copy
+                        break
                 copy.release()
                 return self._watch(proc, container, io_dir, repo, [runner.id])
             finally:
@@ -233,12 +238,15 @@ class Place:
                     except subprocess.TimeoutExpired:
                         proc.kill()
 
+    def _runs(self, container: str) -> bool | None:
+        return place_container.known_running(self.docker, container)
+
     def _watch(self, proc: Any, container: str, io_dir: Path, repo: str,
                runner_ids: list[int] | None) -> bool:
         """Wait for the container to end, answering its hook once; True if a job asked.
 
         The container counts as running while its `docker` client does or Docker says it
-        does, as the client can die alone (the worker's stop signal reaches it too). A slot
+        does, or cannot say, as the client can die alone (the worker's stop signal reaches it too). A slot
         still being waited for when the container ends is given up (`gone`) and waited for, or
         it would be granted later and held by the next container, which has no job. When the
         worker stops, a container whose job has begun, or may have, is left to the next worker
@@ -247,7 +255,7 @@ class Place:
         gone = threading.Event()
         answered = (io_dir / place_hook.ANSWER).exists()  # by an earlier worker
         try:
-            while proc.poll() is None or place_container.running(self.docker, container):
+            while proc.poll() is None or self._runs(container) is not False:
                 if self.stop.is_set():
                     if place_handover.keep_on_stop(repo, self.name, io_dir, runner_ids,
                                                    self.gh):

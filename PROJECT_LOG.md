@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.5 - 2026-12-29 - patch
+- Isolated runners, after Astra's second look: a Docker that does not answer for a moment is never taken for a run that ended, so none is cut off
+  or loses its slot when the worker restarts; `mulebox off` looks for each one's containers itself before it says that it is off
+
 ## 1.221.4 - 2026-12-29 - patch
 - The gateway, after Astra's review: a relay whose lock cannot be written stays shut while the others go on; a relay change that is put back drops the
   tokens given meanwhile; a lock shut during a connection check is no success; a decoy never makes the device list too long for the relay, and

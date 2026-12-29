@@ -41,13 +41,14 @@ def on_a_run(folder: Path, tended: bool = True) -> bool | None:
     return any(Path(word).name in WORKER_NAMES for line in lines[1:] for word in line.split()[1:3])
 
 
-def remove(folder: Path) -> None:
-    """Its containers, whatever runs in them: the worker, which would have ended them, is stopped. Raises
-    while one is still there, or when Docker cannot say."""
+def remove(folder: Path) -> bool:
+    """Its containers by their label, whatever runs in them: the worker, which would have ended them, is
+    stopped, and what it wrote down of them may be gone. Whether there was one; raises while one is still
+    there, or when Docker cannot say."""
     docker = Docker()
-    place_container.remove_left(docker, folder.name)
+    found = place_container.remove_left(docker, folder.name)
     for _ in range(GONE_TRIES):  # one that ended by itself may take a moment to go
         if not (left := place_container.left(docker, folder.name)):
-            return
+            return bool(found)
         time.sleep(1.0)
     raise place_container.PlaceError(f"its container {left[0]} is still there")

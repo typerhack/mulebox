@@ -47,21 +47,18 @@ class NodeServices:
         GitHub run that was cut off, by its job id."""
         self._service_off(steps, "worker")
         for folder in self.runners():  # a stopped worker leaves one that has a run to the next worker
-            if not place_idle.isolated(folder):
-                continue
-            up = place_idle.up(folder) is not False  # not known counts as up: it must be seen gone
-            if up or layout.is_busy(folder):
-                steps.do(f"runner {folder.name}", lambda f=folder: self._isolated_off(f, let_go),
-                         f"stopped runner {folder.name}" if up else None)
+            if place_idle.isolated(folder):
+                steps.do(f"runner {folder.name}", lambda f=folder: self._isolated_off(steps, f, let_go), None)
         runners = [f.name for f in [*self.runners(), *jit_host.folders(self.paths)]]
         self.stop_runners(steps, runners)
         self._rounds(steps, runners)
         for name in STOP_ORDER[1:]:
             self._service_off(steps, name)
 
-    def _isolated_off(self, folder: Path, let_go: Callable[[str], None]) -> None:
+    def _isolated_off(self, steps: Steps, folder: Path, let_go: Callable[[str], None]) -> None:
         """Its container, then the slot of its run, which the stopped worker can no longer release."""
-        place_idle.remove(folder)
+        if place_idle.remove(folder):
+            steps.say(f"stopped runner {folder.name}")
         if (job_id := reservation_file.read(self.paths, folder.name)) is not None:
             let_go(job_id)
         reservation_file.remove(self.paths, folder.name)

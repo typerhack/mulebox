@@ -3588,6 +3588,8 @@ runner, the second for public repositories:
      `.mulebox-place`, follows it, answers its job if nothing has (the reservation key is the
      job's own, so asking again finds the same reservation; a gate job may then ask, After an
      upgrade in Asking from an isolated runner), and ends the round as usual;
+     while Docker cannot say whether the container runs, it counts as running: the worker asks
+     again and removes nothing, and one that stops meanwhile leaves it to the next;
      supervision keeps the slot meanwhile. A worker stopped for good leaves such a job waiting for
      an answer (up to 6 h); `mulebox runner remove` removes it.
    - Left over: the container shares the node's kernel, and can reach the node's network beyond
@@ -6395,7 +6397,8 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
 - **GitHub runs** are waited for by what runs here, never by the queue alone: a runner's process, GitHub's
   `Runner.Worker` inside an isolated runner's container (which is up while it only stands by, too; the worker ends those
   as soon as it sees the mark), its reservation, a just-in-time runner until it is through. What cannot be looked at counts as
-  not known, and only `--now` goes on. With `--now` its container must be seen gone, or the step failed; the slot of the run
+  not known, and only `--now` goes on. Once the worker is stopped, each isolated runner's containers are looked for
+  by their label, whatever the worker wrote down, and must be seen gone, or the step failed; the slot of the run
   it cut is then released as interrupted, as the stopped worker no longer can. A runner that listens and has no run is stopped at once, as it could
   take one during the wait. A run that a runner of this node took just before gets its slot past the line
   (`off.leaving`), else both would wait for ever.

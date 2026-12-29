@@ -28,6 +28,7 @@ one-job runner GitHub had just given a job: that job then hung until GitHub drop
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from mulebox.common import safefile
@@ -89,14 +90,17 @@ class Held:
         self.docker, self.container = docker, container
 
     def poll(self) -> int | None:
-        return None if place_container.running(self.docker, self.container) else 0
+        return 0 if place_container.known_running(self.docker, self.container) is False else None
 
     def wait(self, timeout: float | None = None) -> int:
         return 0
 
 
-def held(docker: Docker, place: str, folder: Path, io_prefix: str) -> tuple[str, Path] | None:
-    """(container, its io folder) when the container `.mulebox-place` names still runs."""
+def held(docker: Docker, place: str, folder: Path, io_prefix: str,
+         wait: Callable[[], bool]) -> tuple[str, Path] | None:
+    """(container, its io folder) when the container `.mulebox-place` names still runs. While Docker cannot
+    say, it is asked again after each `wait()`, until that says True: the worker stops, and what may
+    still run counts as held, so it is left to the next worker as any other."""
     name = place_container_name(folder)
     prefix = f"{CONTAINER_PREFIX}{place}-"
     if name is None or not name.startswith(prefix) or not _SUFFIX.fullmatch(name[len(prefix):]):
@@ -104,6 +108,6 @@ def held(docker: Docker, place: str, folder: Path, io_prefix: str) -> tuple[str,
     io_dir = folder / f"{io_prefix}{name[len(prefix):]}"
     if io_dir.is_symlink() or not io_dir.is_dir():
         return None
-    if not place_container.running(docker, name):
-        return None
-    return name, io_dir
+    while (runs := place_container.known_running(docker, name)) is None and not wait():
+        pass
+    return None if runs is False else (name, io_dir)

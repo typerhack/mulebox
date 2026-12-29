@@ -34,6 +34,7 @@ from mulebox.runners.place_hook import HOOKS_MOUNT, IO_MOUNT
 from mulebox.runners.place_image import PACKAGES, TOOL_CACHE
 from mulebox.worker.docker import Docker, DockerError
 
+ANSWER_S = 10.0  # for a question asked again anyway; a stuck Docker must not hold the worker's stop
 NETWORK = "mulebox-isolated"
 LABEL = "mulebox.place"
 DIAG = "/home/runner/_diag"
@@ -98,20 +99,17 @@ def left(docker: Docker, place: str) -> list[str]:
     return docker.run("ps", "--all", "--quiet", "--filter", f"label={LABEL}={place}").split()
 
 
-def running(docker: Docker, container: str) -> bool:
-    return known_running(docker, container) is True
-
-
 def known_running(docker: Docker, container: str) -> bool | None:
-    """Whether it runs; None when Docker cannot say. `inspect` fails for one that is gone as for a Docker
+    """Whether it runs; None when Docker cannot say, which is never taken for stopped. `inspect` fails for one that is gone as for a Docker
     in trouble, so the list of all containers decides."""
     try:
-        return docker.run("inspect", "--format", "{{.State.Running}}",
-                          container).strip() == "true"
+        return docker.run("inspect", "--format", "{{.State.Running}}", container,
+                          timeout_s=ANSWER_S).strip() == "true"
     except DockerError:
         pass
     try:
-        names = docker.run("ps", "--all", "--format", "{{.Names}}", "--filter", f"name={container}").split()
+        names = docker.run("ps", "--all", "--format", "{{.Names}}", "--filter", f"name={container}",
+                           timeout_s=ANSWER_S).split()
     except DockerError:
         return None
     return None if container in names else False

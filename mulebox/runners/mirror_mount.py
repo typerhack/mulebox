@@ -21,6 +21,7 @@ from pathlib import Path
 
 from mulebox.common.errors import MuleboxError
 from mulebox.runners import mirror, mirror_lock
+from mulebox.runners.place_container import ANSWER_S
 from mulebox.worker.docker import Docker, DockerError
 from mulebox.worker.paths import NodePaths
 
@@ -75,7 +76,7 @@ def gen_of(docker: Docker, container: str) -> str | None:
     """The generation a running container started with (one an earlier worker left)."""
     try:
         found = docker.run("inspect", "--format", f'{{{{index .Config.Labels "{LABEL}"}}}}',
-                           container).strip()
+                           container, timeout_s=ANSWER_S).strip()
     except DockerError:
         return None
     return found if found and found != "<no value>" else None

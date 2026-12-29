@@ -104,11 +104,12 @@ def place_container_name(runner_dir: Path) -> str | None:
 
 
 def place_alive(runner_dir: Path) -> bool:
+    """Also while Docker cannot say: a run that goes on must not lose its slot."""
     from mulebox.runners import place_container
     from mulebox.worker.docker import Docker
 
     name = place_container_name(runner_dir)
-    return name is not None and place_container.running(Docker(), name)
+    return name is not None and place_container.known_running(Docker(), name) is not False
 
 
 def ps_commands() -> list[str] | None:

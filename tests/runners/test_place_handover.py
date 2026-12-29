@@ -8,7 +8,8 @@ import pytest
 
 from mulebox.common.gate_files import ADMITTED
 from mulebox.runners.hooks import KEY_ENV
-from mulebox.runners import place, place_container, place_handover, place_manage
+from mulebox.runners import place, place_container, place_handover, place_manage, supervise
+from mulebox.worker.docker import DockerError
 
 from .test_place_parts import REPO, FakeDocker
 from .test_place_run import FakeGh, add
@@ -31,6 +32,8 @@ class DeleteGh(FakeGh):
 class LiveDocker(FakeDocker):
     """Docker with containers that keep running until `ended`."""
 
+    silent = False  # it answers no question
+
     def __init__(self, running=()):
         super().__init__()
         self.live = set(running)
@@ -38,6 +41,8 @@ class LiveDocker(FakeDocker):
     def run(self, *args, **kw):
         if args[:2] == ("rm", "--force"):
             self.live.discard(args[-1])
+        if self.silent and args[0] in ("inspect", "ps"):
+            raise DockerError("no answer from the daemon")
         if args[0] == "inspect":
             self.calls.append(args)
             return "true" if args[-1] in self.live else "false"
@@ -191,16 +196,20 @@ def test_a_held_container_is_kept_again_when_github_lists_no_runner(machine, pat
     assert runner.handed_over and container in docker.live
 
 
+def never():
+    raise AssertionError("Docker answers, so nothing is waited for")
+
+
 def test_held_needs_a_running_container_of_its_own_place(machine, paths):
     folder = add(machine, FakeGh())
     (folder / "io-abcd1234").mkdir()
     for marker in ("mulebox-place-other-abcd1234", "mulebox-place-place-1-../../x"):
         (folder / ".mulebox-place").write_text(marker + "\n")
-        assert place_handover.held(LiveDocker([marker]), "place-1", folder, "io-") is None
+        assert place_handover.held(LiveDocker([marker]), "place-1", folder, "io-", never) is None
     name = "mulebox-place-place-1-abcd1234"
     (folder / ".mulebox-place").write_text(name + "\n")
-    assert place_handover.held(LiveDocker(), "place-1", folder, "io-") is None  # not running
-    assert place_handover.held(LiveDocker([name]), "place-1", folder, "io-") == (
+    assert place_handover.held(LiveDocker(), "place-1", folder, "io-", never) is None  # not running
+    assert place_handover.held(LiveDocker([name]), "place-1", folder, "io-", never) == (
         name, folder / "io-abcd1234")
 
 
@@ -340,3 +349,97 @@ def test_remove_does_not_wait_for_a_round_left_to_a_worker_that_never_came(machi
     assert place_handover.vouched(paths, folder)
     place_manage.remove_isolated(machine, "place-1", gh=FakeGh(), docker=docker, wait_s=0)
     assert not folder.exists()
+
+
+def asked_again(monkeypatch, runner, then, times=3):
+    """What the place does each time it waits; `then` after `times` waits."""
+    waits, wait = [], runner.stop.wait
+
+    def waited(seconds):
+        waits.append(seconds)
+        if len(waits) == times:
+            then()
+        return wait(0)
+    monkeypatch.setattr(runner.stop, "wait", waited)
+    return waits
+
+
+def test_a_docker_that_cannot_say_ends_no_run_at_a_takeover(machine, paths, monkeypatch):
+    folder, runner, docker, container, io_dir, released = held_place(
+        machine, paths, monkeypatch, FakeGh(), request={"GITHUB_ACTOR": "alice"}, answer={"ok": True, "message": ""})
+    docker.silent = True
+    seen = []
+
+    def answers():
+        seen.append((container in docker.live, list(released), (folder / ".mulebox-place").exists()))
+        docker.silent = False
+        asked_again(monkeypatch, runner, lambda: docker.live.discard(container))  # taken over, and followed
+    waits = asked_again(monkeypatch, runner, answers)
+    runner.round()
+    assert seen == [(True, [], True)] and waits[:3] == [place.ASK_AGAIN_S] * 3
+    assert released == [1] and not docker.live and not (folder / ".mulebox-place").exists()
+
+
+def test_a_docker_that_cannot_say_ends_no_run_that_is_followed(machine, paths, monkeypatch):
+    folder, runner, docker, container, io_dir, released = held_place(
+        machine, paths, monkeypatch, FakeGh(), request={"GITHUB_ACTOR": "alice"}, answer={"ok": True, "message": ""})
+
+    came = []
+
+    def back():
+        came.append((container in docker.live, list(released)))
+        docker.live.discard(container)
+        docker.silent = False
+    asked_again(monkeypatch, runner, lambda: (setattr(docker, "silent", True),
+                                              asked_again(monkeypatch, runner, back)))
+    runner.round()
+    assert came == [(True, [])] and released == [1]
+
+
+def test_a_worker_stopped_while_docker_cannot_say_leaves_it_to_the_next(machine, paths, monkeypatch):
+    folder, runner, docker, container, io_dir, released = held_place(
+        machine, paths, monkeypatch, FakeGh(), request={"GITHUB_ACTOR": "alice"})
+    (folder / ".mulebox-round").write_text(f"unanswered {container}\n")
+    docker.silent = True
+    asked_again(monkeypatch, runner, runner.stop.set)
+    runner.round()
+    assert runner.handed_over and container in docker.live and not released
+    assert ("rm", "--force", container) not in docker.calls
+    assert (folder / ".mulebox-round").read_text() == f"unanswered {container}\n"  # its question is not lost
+
+
+@pytest.mark.parametrize("silent", [True, False])
+def test_a_new_container_is_removed_only_when_seen_not_running(silent, machine, paths, monkeypatch):
+    """Docker did not say in time whether it started (mirror_mount.Mount.started)."""
+    folder, runner, docker, container, io_dir, released = held_place(machine, paths, monkeypatch, FakeGh())
+    docker.silent, tries = silent, []
+
+    class Copy:
+        def started(self, up, ended):
+            tries.append(up() or ended())
+            if len(tries) == 3:
+                docker.silent = False
+            return tries[-1]
+
+        def release(self):
+            pass
+    if not silent:
+        docker.live.clear()
+    client = type("Client", (), {"stdin": type("In", (), {"write": lambda s, d: None, "close": lambda s: None})(),
+                                 "poll": lambda s: None, "wait": lambda s, timeout=None: 0})()
+    runner.popen = lambda *a, **k: client
+    monkeypatch.setattr(runner, "_watch", lambda *a: setattr(runner, "handed_over", True) or True)
+    client.kill = lambda: None
+    runner._start_and_watch([], place.jit.JitRunner(1, "place-1-abcd1234", "x"), container, io_dir, REPO, Copy())
+    assert (("rm", "--force", container) in docker.calls) is not silent
+    assert len(tries) == (4 if silent else 1)
+
+
+def test_a_run_keeps_its_slot_while_docker_cannot_say(machine, paths, monkeypatch):
+    folder, _, docker, *_ = held_place(machine, paths, monkeypatch, FakeGh())
+    monkeypatch.setattr("mulebox.worker.docker.Docker", lambda: docker)
+    docker.silent = True
+    assert supervise.place_alive(folder)
+    docker.silent = False
+    docker.live.clear()
+    assert not supervise.place_alive(folder)
