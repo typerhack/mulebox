@@ -9,6 +9,17 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.219.0 - 2026-12-29 - minor
+- Several relays in one coordinator, each with its own name, token, time and switch; the owner picks which one each dev machine and each node in another
+  place uses, and a backup that takes over by itself. No relay knows of another or gets its tokens. `mulebox away on|off --relay <name>`, `mulebox
+  remote status` says which is in use; with one relay nothing changes, and no step is needed (M36.4)
+- Fixed, from a security review of 1.218.0 (no way in without a code found): the lock shuts also when the disk is full; a relay's home token is taken
+  by the dashboard only over ssh or HTTPS; a failed turning on never leaves more open than was asked; the relay is probed once in 10 s at most, and
+  its messages cannot keep the disk busy
+
+## 1.218.3 - 2026-12-29 - patch
+- Roadmap: docs, wiki, website and pictures brought up to date before the release (M36.12)
+
 ## 1.218.2 - 2026-12-29 - patch
 - Tests: what the gateway says it can do is compared with its own list, not with one typed into three tests
 

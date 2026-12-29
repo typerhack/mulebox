@@ -720,9 +720,11 @@ each screen has mockups to pick from.
 - [-] M36.3 A page on the VPS for the phone, to stop and start the relay: dropped (the owner, 2026-12-29, after its mockups were accepted the same day):
       everything is controlled from the dev machine, and the relay only passes sealed messages. With only a phone at hand the relay is stopped over
       ssh, or by the time given to it.
-- [ ] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
+- [~] M36.4 Several relays in one coordinator, with no central server: each with its own name, token, time and switch; each node and dev machine uses
       the one the owner picks, with another as an optional backup; no relay knows of or trusts another. Done when: two dev machines
       reach one coordinator through two relays, one relay stopped leaves the other's connections alone, and a backup takes over.
+      Built 2026-12-29 (1.219.0), with tests, one of them with two real relays, a gateway and a link (design.md, Several relays). Open: the done-when, on
+      two real VPSes.
 - [~] M36.5 A permission asked for where the person is (the owner, 2026-12-29, on first real use: "super bad UI UX"). An agent away from home was
       refused a compose job (`remote.compose_refused`); its fix named a command that only works at home, the dashboard opened on the dev
       machine leaves the setting out without saying where it is, and on the node it hides behind a small arrow in a list of some 90
@@ -766,6 +768,10 @@ each screen has mockups to pick from.
       back all that ran before, the runners included.
       Built 2026-12-29 (1.214.0), with tests (design.md, Turning mulebox off). mulebox-gateway and mulebox-slices stay, as they are root's and hold about
       6 MB together. Open: the done-when; nothing was turned off for real yet.
+- [ ] M36.12 Docs, wiki, website and pictures brought up to date, before the release (the owner, 2026-12-29): README, install, commands, relay, away, dashboard and
+      troubleshooting read end to end as one path; the wiki and the website's tour; new pictures of the Remote access page at home and on a dev machine, the
+      relay's switch, a permission question, the error screens, `mulebox --help` and `mulebox status`; `mulebox off` and `on`; the skill and its guide. Every command
+      in them run as written. Done when: all of it is checked against the version to be released, and the website and wiki show it after.
 
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI
