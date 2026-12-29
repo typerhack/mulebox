@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.11 - 2026-12-29 - patch
+- Roadmap: `mulebox off` and `on` as seen on the real node, and what is open before and after the release
+
 ## 1.221.10 - 2026-12-29 - patch
 - Two machines that switch one relay at the same moment: every change of its end is made under one lock on the VPS, and a start that is taken
   back is checked and undone there in one step (`back` on the `until` command's stdin), so another machine's switch is never lost

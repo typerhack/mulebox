@@ -705,10 +705,11 @@ strip keeps the effect and who and why; the row shows the progress; no sentence 
 From real use: with a phone alone, on a trip, there is no way to stop the relay, and turning it on takes an ssh to the VPS
 or a dev machine at home. Decided by the owner the same day; each part's design is a section of design.md before it is built, and
 each screen has mockups to pick from.
-- [ ] M36.1 `sudo mulebox` works on the VPS by itself: `relay install` links mulebox at `/usr/local/bin/mulebox`, where sudo
+- [~] M36.1 `sudo mulebox` works on the VPS by itself: `relay install` links mulebox at `/usr/local/bin/mulebox`, where sudo
       looks, never over another program there; `plan` lists it and `uninstall` takes away only its own. `mulebox relay on --for 3h`:
       the relay stops by itself, with no `--for` as today. Docs and messages say `sudo mulebox`. Done when: on the owner's VPS, after an
       upgrade, `sudo mulebox relay on --for 5m` starts it, `relay status` says until when, and it stops by itself.
+      Built 2026-12-29 (1.212.0), with tests. Open: the done-when, after the release is on the VPS.
 - [~] M36.2 On from the dashboard, and always connected. The Remote access page turns remote access on: the relay the
       coordinator has or a new one, how long (3h, 5h, a time of one's own, until turned off), the 2FA code; a step that fails says
       which one and leaves nothing half on. "Always connected": the node stays connected to the relay until the owner turns it off, and a dev
@@ -767,7 +768,10 @@ each screen has mockups to pick from.
       Design note first. Done when: on the real node and on a dev machine, off leaves no process of mulebox's, also after a restart, and on brings
       back all that ran before, the runners included.
       Built 2026-12-29 (1.214.0), with tests (design.md, Turning mulebox off). mulebox-gateway and mulebox-slices stay, as they are root's and hold about
-      6 MB together. Open: the done-when; nothing was turned off for real yet.
+      6 MB together. Drilled the same day on the real node (1.220.6 to 1.220.7), three times: `off` waited for the running jobs, then stopped the worker, the
+      dashboard, the coordinator, the icon and five runners, a job sent meanwhile was refused, and `on` brought all of it back and the next job passed. Found there and
+      fixed: idle isolated runners taken for busy ones, an end with an error on a slice already gone, `on` held up by the icon's program (1.220.6, 1.220.7), a kept
+      failed job's containers left running (1.220.8). The icon shows paused and off (1.221.0). Open: a restart while off, a dev machine turned off.
 - [~] M36.13 An alarm for a relay's VPS (design.md, A decoy on the VPS): a token that lies only there, and a notice at home when somebody uses it. Built
       2026-12-29 (1.220.0), with tests. Done when: on a real VPS, as a program and in Docker, the token shown from another machine gives one notice on the
       deployed dashboard and lets nobody in, and the relay that was there before gets its alarm with the connection staying up.
