@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.218.2 - 2026-12-29 - patch
+- Tests: what the gateway says it can do is compared with its own list, not with one typed into three tests
+
 ## 1.218.1 - 2026-12-29 - patch
 - Gateway: setting a relay is a function of its own, as the one that answers requests had grown past clippy's length
 

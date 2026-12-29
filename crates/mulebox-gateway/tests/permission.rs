@@ -99,7 +99,10 @@ fn the_news_is_what_was_changed_from_away_and_each_lock_out() {
     let t = TempStore::new();
     let (store, key) = two(&t);
     let before = ask(&store, &json!({"command": "away_status"}), T0);
-    assert_eq!(before["features"], json!(["remote-page-v1", "asks-v1"]));
+    assert_eq!(
+        before["features"],
+        json!(mulebox_gateway::remote_page::FEATURES)
+    );
     mulebox_gateway::away::on(&store, Some(86_400), "test", T0 - 200).unwrap();
     let table: Devices = store.read_json(devices::FILE).unwrap().unwrap();
     let device = table.live("alice-laptop").unwrap();
@@ -232,7 +235,7 @@ async fn a_question_to_the_owner_is_passed_on_but_never_its_answer() {
     let echoed: Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(
         echoed["header"]["features"],
-        json!(["remote-page-v1", "asks-v1"])
+        json!(mulebox_gateway::remote_page::FEATURES)
     );
     for action in ["allow", "seen", ""] {
         let (_, exit) = call(&mut session, "rpc", &[], &line(action)).await;
