@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.216.1 - 2026-12-29 - patch
+- Roadmap: the approved maintenance screens are kept for later use
+
 ## 1.216.0 - 2026-12-29 - minor
 - Error screens in the dashboards, in Astra's design: an address or job that does not exist, something broke, too many wrong passwords, the node
   updating or turned off, a page that has closed, and on a dev machine away from home why the node is not reached (relay off, away mode off, or

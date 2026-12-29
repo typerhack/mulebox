@@ -742,7 +742,7 @@ each screen has mockups to pick from.
       relay's address first; the owner decided the same day that it keeps the web server's plain 404, so that nobody learns that mulebox is
       there. Done when: on the deployed dashboard and on the dev machine's own, each is seen, dark and light, at desktop and phone width.
       Built 2026-12-29 (1.216.0), with tests, seen in headless Edge against real servers and the stand-in, dark and light, at both widths. mulebox has no
-      state of maintenance with a time, so that screen is not built. Open: the done-when.
+      state of maintenance with a time, so that screen is not built; its design is kept for later (the owner, 2026-12-29). Open: the done-when.
 - [-] M36.8 Node settings from the relay's page: dropped the day it was asked (the owner, 2026-12-29). The relay only passes sealed messages
       between a dev machine and the node, holds no key and never makes a command; a page on the VPS that changes the node would break that. In its place
       M36.10. A phone could later get a page served by the node itself, the VPS passing only ciphertext; not planned.
@@ -1070,6 +1070,8 @@ through the relay).
       a phone's hotspot (`mulebox away on` first, `away off` after), which also covers M27.22's click on "Open the dashboard".
 
 ## Parking lot
+- Maintenance screens, with and without a time (design-system/m36/maintenance.html, maintenance-until.html): approved by the owner and kept,
+  unused, for a state that needs them. Updating has its own screen, built in M36.7.
 - Different people's muleboxes linked, one using another's nodes (the owner's idea, 2026-12-29): code of one would run on the
   other's machine, so it needs a design of its own; M36.4 is built so that it does not stand in the way.
 - Left from M27.24, what still asks again and again: an open job's page away from home, terminal commands that wait (`hold`,
