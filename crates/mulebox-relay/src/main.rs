@@ -141,7 +141,9 @@ fn set_until(state: &Path) -> Result<(), Error> {
         }
         until::Told::NoEnd => serde_json::json!({ "until": null }),
         until::Told::Nodes(on) => serde_json::json!({ "nodes": on }),
-        until::Told::Back { done, nodes } => serde_json::json!({ "back": done, "nodes": nodes }),
+        until::Told::Back { done, nodes, until } => {
+            serde_json::json!({ "back": done, "nodes": nodes, "until": until })
+        }
     };
     let waited = lock.waited;
     drop(lock);

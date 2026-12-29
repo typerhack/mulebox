@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.14 - 2026-12-29 - patch
+- Two machines that switch a relay within the same second: the relay also says which end is written now, so it is set to come back after a restart
+  of the VPS only when nodes need it or somebody turned it on for good, and an end that nodes undo is not promised on the page
+
 ## 1.221.13 - 2026-12-29 - patch
 - A relay that is told to start but does not come up, as when its port is taken, is said so and not called on; a start for a time no longer
   keeps the relay from coming back after a restart of the VPS when another machine let nodes in at that moment

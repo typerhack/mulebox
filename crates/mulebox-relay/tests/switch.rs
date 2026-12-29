@@ -211,10 +211,15 @@ fn back_to_off_stops_the_relay_and_the_answers_say_what_is_so() {
     let want = serde_json::json!({"until": asked, "was": null, "nodes": false, "can": ["back"]});
     assert_eq!(told, want);
     let left = answer(say(&d.0, &format!("back {} off", asked + 1)));
-    assert_eq!(left, serde_json::json!({"back": false, "nodes": false}));
+    let want = serde_json::json!({"back": false, "nodes": false, "until": asked});
+    assert_eq!(left, want);
     assert_eq!(serve.ended(Duration::from_secs(1)), None);
     let done = answer(say(&d.0, &format!("back {asked} off")));
-    assert_eq!(done, serde_json::json!({"back": true, "nodes": false}));
+    assert_eq!(
+        (&done["back"], &done["nodes"]),
+        (&true.into(), &false.into())
+    );
+    assert!(done["until"].as_i64().unwrap() < asked);
     let clean = serve.ended(Duration::from_secs(20));
     assert_eq!(
         clean,

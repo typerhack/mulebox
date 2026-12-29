@@ -121,27 +121,25 @@ fn a_file_that_does_not_read_counts_as_ended() {
 fn back_undoes_the_change_it_names_and_no_other() {
     let d = dir();
     let back = |words: &str| tell(d.path(), words, 1000).unwrap();
-    let (done, left) = (
-        Told::Back {
-            done: true,
-            nodes: false,
-        },
-        Told::Back {
-            done: false,
-            nodes: false,
-        },
-    );
+    let said = |done, until| Told::Back {
+        done,
+        nodes: false,
+        until,
+    };
     assert_eq!(
         back("back 2000 off"),
-        left,
+        said(false, None),
         "no end is not the one asked for"
     );
     assert!(!d.path().join(FILE).exists());
     for (before, then) in [("1500", Some(1500)), ("no end", None), ("off", Some(1000))] {
         set(d.path(), "2000", 1000).unwrap();
-        assert_eq!(back(&format!("back 2001 {before}")), left);
+        let left = back(&format!("back 2001 {before}"));
+        assert_eq!(left, said(false, Some(2000)));
         assert_eq!(end(d.path()), Some(2000));
-        assert_eq!(back(&format!("back 2000 {before}\n")), done);
+        assert_eq!(back("back 2000 2000"), said(true, Some(2000)), "only asks");
+        let done = back(&format!("back 2000 {before}\n"));
+        assert_eq!(done, said(true, then));
         assert_eq!(end(d.path()), then);
     }
     assert!(ended(d.path(), 1000), "`off` is reached at once");
@@ -167,6 +165,7 @@ fn back_to_off_stops_no_relay_that_nodes_need() {
     let done = Told::Back {
         done: true,
         nodes: true,
+        until: Some(1000),
     };
     assert_eq!(tell(d.path(), "back 2000 off", 1000).unwrap(), done);
     assert!(!ended(d.path(), i64::MAX));

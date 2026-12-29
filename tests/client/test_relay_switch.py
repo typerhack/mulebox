@@ -34,6 +34,7 @@ class Vps:
             told = {"back": self.end == int(asked), "nodes": self.nodes}
             if told["back"]:
                 self.end = {"off": 0, "no end": None}.get(before) if not before.isdigit() else int(before)
+            told["until"] = self.end
         elif word:
             told = {"until": int(word), "was": self.end, "nodes": self.nodes, "can": ["back"]}
             self.end = int(word)
@@ -100,14 +101,31 @@ def far_nodes(vps):
     vps.nodes = vps.enabled = True
 
 
-@pytest.mark.parametrize("other, nodes, enabled", [(None, False, False), (far_nodes, True, True), (always, False, True)])
+def another_time(vps):
+    vps.end, vps.enabled = ASKED + 60, False
+
+
+def turned_off(vps):
+    vps.on, vps.end, vps.enabled = False, None, False
+
+
+@pytest.mark.parametrize("other, nodes, enabled", [
+    (None, False, False), (far_nodes, True, True), (always, False, True), (another_time, False, False), (turned_off, False, False)])
 def test_what_needs_the_relay_after_a_restart_of_the_vps_keeps_it(other, nodes, enabled):
     """Another machine lets nodes in, or turns it on for good, between this one's end and its `disable`."""
     vps = Vps(False)
     if other:
         vps.between[" disable "] = other
-    assert relay_switch.start("vps-1", ASKED, vps, must_end=True) is nodes
-    assert (vps.on, vps.enabled) == (True, enabled)
+    assert relay_switch.start("vps-1", ASKED, vps) is nodes
+    assert (vps.on, vps.enabled) == (other is not turned_off, enabled)
+
+
+def test_an_end_that_nodes_let_in_meanwhile_undo_is_not_promised():
+    vps = Vps(False)
+    vps.between[" disable "] = far_nodes
+    with pytest.raises(MuleboxError, match="nodes in other places keep the relay on.*it runs on"):
+        relay_switch.start("vps-1", ASKED, vps, must_end=True)
+    assert (vps.on, vps.enabled) == (True, True)
 
 
 @pytest.mark.parametrize("must_end, words", [(True, "does not run; it is off again"), (False, "does not run$")])

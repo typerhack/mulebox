@@ -5812,7 +5812,7 @@ themselves only where the command cannot), under a lock on the state folder itse
 Docker the volume is the same folder. A wait for the lock ends after 10 s with an error and nothing changed.
 
 - `back <asked> <before>`, with `<before>` an end, `no end` or `off`, undoes a start in one step: nothing happens unless the end in the folder is
-  still `<asked>`, and the answer says whether it was. `off` is an end that is reached now, so the relay stops itself; one that nodes
+  still `<asked>`, and the answer says whether it was, what end is written now and whether nodes keep the relay on. `off` is an end that is reached now, so the relay stops itself; one that nodes
   in other places came to need runs on. The status file, some seconds old and older still when it cannot be written, decides nothing.
 - A relay whose end is reached takes the lock, looks again, and keeps it until its process is gone. A switch at that moment is seen, or waits,
   then gives systemd 2 s to see the process gone, and starts the relay anew. A lock that the relay cannot have does not keep it running.

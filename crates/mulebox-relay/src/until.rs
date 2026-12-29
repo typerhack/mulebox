@@ -52,10 +52,12 @@ pub enum Told {
     },
     NoEnd,
     Nodes(bool),
-    /// Whether the end was still the one asked for, and so was put back; `nodes` as above.
+    /// Whether the end was still the one asked for, and so was put back; `nodes` as above, and the
+    /// end that is written now, which after another machine's change is that machine's.
     Back {
         done: bool,
         nodes: bool,
+        until: Option<i64>,
     },
 }
 
@@ -135,8 +137,11 @@ impl Lock {
                     None if done => remove(state, FILE)?,
                     _ => {}
                 }
-                let nodes = nodes(state);
-                Ok(Told::Back { done, nodes })
+                Ok(Told::Back {
+                    done,
+                    nodes: nodes(state),
+                    until: written(state),
+                })
             }
             _ => {
                 let until = time(input.trim())?;

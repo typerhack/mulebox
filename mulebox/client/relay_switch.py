@@ -155,6 +155,8 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
             pass  # its end stands, also after a restart of the VPS
         if knows:
             nodes = _enabled_by_another(target, until, run)
+            if before and nodes:  # let in since the relay's first answer, and its end was promised
+                raise _held(_put_back(target, until, before, knows, run))
     return nodes
 
 
@@ -174,7 +176,8 @@ def _enabled_by_another(target: str, until: int, run: Run | None) -> bool:
     back. Whether nodes in other places need it. Putting an end back as itself only asks how things are."""
     now = _back(target, until, until, run)
     nodes = now.get("nodes") is True
-    if nodes or (now.get("back") is False and relay_state(target, run) == "on"):
+    for_good = now.get("back") is False and now.get("until") is None and relay_state(target, run) == "on"
+    if nodes or for_good:
         service(target, "enable", run)
     return nodes
 
