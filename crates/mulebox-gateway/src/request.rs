@@ -197,23 +197,7 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
             exposure::require_code(store, ask.code.as_deref(), what, &by, now, s)?;
             always::on(store, &by, now)
         }
-        "relay_set" => {
-            let ask: RelayAsk = serde_json::from_str(line)
-                .map_err(|_| invalid("`relay_set` takes an url, a token, a length and a code"))?;
-            if ask.always == ask.seconds.is_some() {
-                return Err(invalid("give `always` or `seconds`"));
-            }
-            relay_link::checked(&ask.url, &ask.token, now)?;
-            away::length(ask.seconds)?;
-            let what = "setting the relay and turning remote access on";
-            exposure::require_code(store, ask.code.as_deref(), what, &by, now, s)?;
-            relay_link::set(store, &ask.url, &ask.token, &by, now)?;
-            if ask.always {
-                always::on(store, &by, now)
-            } else {
-                away::on(store, ask.seconds, &by, now)
-            }
-        }
+        "relay_set" => relay_set(store, line, &by, now, s),
         "nodes_on" => {
             let ask = parse::<CodeAsk>(line)?;
             let what = "letting in nodes in other places";
@@ -270,5 +254,24 @@ fn run(store: &Store, line: &str, now: Now, s: &Settings) -> Result<Value, Error
             )
         }
         other => Err(invalid(format!("unknown command {other:?}"))),
+    }
+}
+
+/// Sets the relay and opens the lock with it, by one code; everything is checked before that is used up.
+fn relay_set(store: &Store, line: &str, by: &str, now: Now, s: &Settings) -> Result<Value, Error> {
+    let ask: RelayAsk = serde_json::from_str(line)
+        .map_err(|_| invalid("`relay_set` takes an url, a token, a length and a code"))?;
+    if ask.always == ask.seconds.is_some() {
+        return Err(invalid("give `always` or `seconds`"));
+    }
+    relay_link::checked(&ask.url, &ask.token, now)?;
+    away::length(ask.seconds)?;
+    let what = "setting the relay and turning remote access on";
+    exposure::require_code(store, ask.code.as_deref(), what, by, now, s)?;
+    relay_link::set(store, &ask.url, &ask.token, by, now)?;
+    if ask.always {
+        always::on(store, by, now)
+    } else {
+        away::on(store, ask.seconds, by, now)
     }
 }

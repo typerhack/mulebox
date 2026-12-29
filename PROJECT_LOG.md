@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.218.1 - 2026-12-29 - patch
+- Gateway: setting a relay is a function of its own, as the one that answers requests had grown past clippy's length
+
 ## 1.218.0 - 2026-12-29 - minor
 - Remote access turned on from the node's dashboard at home: 3 hours, another time or until turned off (always connected, also after a restart), with
   the 2FA code; off at once with none. The relay is asked first, so one that is off spends no code, and a step that fails puts the lock back.
