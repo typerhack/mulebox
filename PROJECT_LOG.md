@@ -9,6 +9,10 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.8 - 2026-12-29 - patch
+- The gateway, after Astra's second look: putting a relay's old address back never leaves a device with a token of the new one, and each decoy has
+  an id of its own, so an answer to an old alarm cannot hide one of a decoy that was set again
+
 ## 1.221.7 - 2026-12-29 - patch
 - Starting a relay for a time, after Astra's third look: only the very end that was asked for, read back from the relay, counts as confirmed; a start
   that fails says whether the relay could be put back; `mulebox away on --for` says when the relay did not confirm its end

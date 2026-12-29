@@ -318,7 +318,11 @@ pub fn add(store: &Store, config: &RelayConfig, by: &str, now: Now) -> Result<St
     Ok(id)
 }
 
-fn new_id() -> Result<String, Error> {
+/// A random id: of a relay, or of a decoy each time one is set.
+///
+/// # Errors
+/// No randomness.
+pub fn new_id() -> Result<String, Error> {
     let mut id = [0u8; ID_BYTES];
     aws_lc_rs::rand::fill(&mut id).map_err(|_| Error::Store("no randomness".into()))?;
     Ok(hex::encode(&id))

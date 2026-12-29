@@ -37,6 +37,10 @@ pub struct RelayConfig {
     /// The hash of the decoy token on its VPS (decoy.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoy: Option<String>,
+    /// Which setting of a decoy this is, for its notices (decoy.rs): random, and new each time one is set, the same
+    /// hash again after its relay was removed too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decoy_id: Option<String>,
 }
 
 impl RelayConfig {
@@ -110,8 +114,9 @@ pub fn to_set(store: &Store, url: &str, home_token: &str, now: Now) -> Result<Re
     if let Some(was) = was {
         config.name = was.name;
         // The same line again keeps it; a new one never has the decoy of the relay before it.
-        if (&was.url, &was.home_token) == (&config.url, &config.home_token) {
-            config.decoy = config.decoy.or(was.decoy);
+        let same_line = (&was.url, &was.home_token) == (&config.url, &config.home_token);
+        if same_line && (config.decoy.is_none() || config.decoy == was.decoy) {
+            (config.decoy, config.decoy_id) = (was.decoy, was.decoy_id);
         }
     }
     Ok(config)
@@ -190,6 +195,7 @@ pub fn checked(url: &str, home_token: &str, now: Now) -> Result<RelayConfig, Err
         set_at: now,
         name: None,
         decoy: decoy.map(str::to_owned),
+        decoy_id: decoy.map(|_| relays::new_id()).transpose()?,
     })
 }
 

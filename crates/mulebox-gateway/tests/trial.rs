@@ -9,7 +9,7 @@ use std::time::Duration;
 use common::fake::{fake, nobody, said, service};
 use common::{HOME_TOKEN, TempStore, app_code, audit_events, device_key, pair, status};
 use mulebox_gateway::relays::FIRST;
-use mulebox_gateway::{DAY, always, away, lock, now, relay_link, relay_uses};
+use mulebox_gateway::{DAY, always, away, lock, now, relay_link, relay_uses, trial};
 use serde_json::{Value, json};
 
 /// A store with 2FA set up, by a code from before the ones the tests use.
@@ -270,6 +270,46 @@ async fn a_token_given_for_a_relay_that_is_not_kept_goes_with_it() {
     let after = read();
     assert_eq!(after[0].relay_hash, before[0].relay_hash);
     assert_eq!(after[1].relay_hash, None, "nothing comes back to it");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_putting_back_that_fails_never_leaves_the_old_address_with_a_token_of_the_new_one() {
+    // The devices' table cannot be written any more, or the log, which comes after it and before the address.
+    for (blocks, tokens_gone) in [(".devices.json.new", false), ("audit.jsonl", true)] {
+        let t = TempStore::new();
+        relay_link::set(&t.open(), "ws://127.0.0.1:9", HOME_TOKEN, "test", now()).unwrap();
+        let key = device_key();
+        pair(&t.open(), "alice-laptop", &key, now() - 90);
+        let url = nobody().await;
+        let line = json!({"command": "relay_set", "url": url, "seconds": 600, "wait_s": 2,
+                          "token": HOME_TOKEN, "code": app_code(&t.open(), now())});
+        let dir = t.dir.clone();
+        let trying = tokio::task::spawn_blocking(move || {
+            trial::answer(&dir, &line.to_string(), now, &common::protected())
+        });
+        opened(&t).await;
+        // Read without the store's lock: a second one in this thread would wait for the first for ever.
+        let hers = || mulebox_gateway::table::peek(&t.dir).unwrap().devices[0].clone();
+        let fingerprint = hers().fingerprint;
+        relay_uses::tell(&t.open(), &fingerprint, &[], now()).unwrap();
+        let given = hers().relay_hash;
+        assert!(given.is_some());
+        let _ = std::fs::remove_file(t.dir.join(blocks));
+        std::fs::create_dir_all(t.dir.join(blocks).join("full")).unwrap();
+        let ended = tokio::time::timeout(Duration::from_secs(20), trying).await;
+        assert!(ended.unwrap().unwrap().is_err(), "{blocks}");
+        let kept: Value = t.open().read_json(relay_link::FILE).unwrap().unwrap();
+        assert!(
+            kept["url"].as_str().unwrap().starts_with(&url),
+            "{blocks}: {kept}"
+        );
+        assert_eq!(
+            hers().relay_hash,
+            given.filter(|_| !tokens_gone),
+            "{blocks}"
+        );
+        assert!(!lock::Lock::peek(&t.dir, FIRST).unwrap().on(now()));
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

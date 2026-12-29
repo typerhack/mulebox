@@ -104,9 +104,16 @@ pub fn answer(
     };
     let back = stands == written && before.no_wider(&written, clock());
     if back {
-        before.write(&store, relay, clock(), why.code())?;
         let moved = before.config().map(|c| c.url) != written.config().map(|c| c.url);
-        if moved && before.0[2].is_some() && relay == relays::FIRST {
+        let tokens = moved && before.0[2].is_some() && relay == relays::FIRST;
+        if tokens {
+            // Gone before the old address is there, with the lock shut: whatever fails from here on leaves a
+            // device with no token, never the old address with one that was given for the other.
+            lock::clear(&store, relay)?;
+            relay_link::forget_tokens(&store)?;
+        }
+        before.write(&store, relay, clock(), why.code())?;
+        if tokens {
             give_back(&store, relay, &given)?;
         }
     }
@@ -130,7 +137,7 @@ fn tokens(store: &Store, relay: &str) -> Result<BTreeMap<String, String>, Error>
 }
 
 /// The tokens as they were at the address that is put back. One that a device was given meanwhile, through its
-/// backup, was for the address that did not answer and goes with it: the device asks for a new one.
+/// backup, was for the address that did not answer and is gone by now: the device asks for a new one.
 fn give_back(store: &Store, relay: &str, had: &BTreeMap<String, String>) -> Result<(), Error> {
     let mut table = table::read(store)?;
     let before = table.clone();

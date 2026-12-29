@@ -47,8 +47,14 @@ fn uses(t: &TempStore, id: &str, hash: &str, count: u64) {
     decoy::keep(&t.dir, id, &used).unwrap();
 }
 
-fn seen_line(through: u64, hash: &str) -> Value {
-    json!({"command": "decoy_seen", "through": through, "generation": decoy::generation(hash)})
+fn seen_line(t: &TempStore, through: u64) -> Value {
+    json!({"command": "decoy_seen", "through": through, "generation": generation(t)})
+}
+
+/// The id of the first relay's decoy, as its notices have it.
+fn generation(t: &TempStore) -> String {
+    let relay = relays::load(&t.dir, T0).unwrap().remove(0);
+    relay.config.decoy_id.unwrap()
 }
 
 #[test]
@@ -153,7 +159,7 @@ fn seen_puts_it_away_until_the_next_use_and_no_further() {
     let t = node(&both(&hash));
     uses(&t, FIRST, &hash, 5);
     let seen = |through: u64| {
-        let said = ask(&t, &seen_line(through, &hash));
+        let said = ask(&t, &seen_line(&t, through));
         assert_eq!(said["ok"], true, "{said}");
         said["relays"][0]["decoy"]["used"].clone()
     };
@@ -202,8 +208,32 @@ fn a_notice_of_the_decoy_before_puts_away_nothing_of_the_new_one() {
     line.as_object_mut().unwrap().remove("generation");
     assert_eq!(ask(&t, &line)["error"], "remote.request_invalid");
     assert_eq!(row(&t, 0)["used"]["count"], 1);
-    ask(&t, &seen_line(1, &new));
+    ask(&t, &seen_line(&t, 1));
     assert_eq!(row(&t, 0)["used"], Value::Null);
+}
+
+#[test]
+fn the_same_decoy_set_again_after_its_relay_was_removed_is_another() {
+    let hash = hash_of("a");
+    let t = node(&both(&hash));
+    uses(&t, FIRST, &hash, 7);
+    let (late, id) = (seen_line(&t, 7), generation(&t));
+    // The same settings sent again, with the hash or without, by either way, leave it.
+    for line in [both(&hash), HOME_TOKEN.to_owned()] {
+        relay_link::set(&t.open(), "wss://m.example.com", &line, "test", T0).unwrap();
+        assert_eq!(generation(&t), id);
+    }
+    let mut give = json!({"command": "relay_decoy", "relay": FIRST, "decoy": hash});
+    give["code"] = json!(app_code(&t.open(), T0));
+    assert_eq!(ask(&t, &give)["ok"], true);
+    assert_eq!(generation(&t), id);
+
+    relays::remove(&t.open(), FIRST, "test", T0).unwrap();
+    relay_link::set(&t.open(), "wss://m.example.com", &both(&hash), "test", T0).unwrap();
+    assert_ne!(generation(&t), id);
+    uses(&t, FIRST, &hash, 1);
+    ask(&t, &late);
+    assert_eq!(row(&t, 0)["used"]["count"], 1, "a new use, not seen yet");
 }
 
 #[test]
@@ -211,7 +241,7 @@ fn no_use_passes_for_seen_when_the_count_went_back() {
     let hash = hash_of("a");
     let t = node(&both(&hash));
     uses(&t, FIRST, &hash, 12);
-    ask(&t, &seen_line(12, &hash));
+    ask(&t, &seen_line(&t, 12));
     // An older count put back, or none, as after another decoy was used and this one set again.
     uses(&t, FIRST, &hash, 5);
     let next = |t: &TempStore| decoy::used(&t.dir, FIRST, &hash).unwrap().count + 1;

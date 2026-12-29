@@ -159,6 +159,12 @@ async fn a_restart_changes_nothing_and_loses_no_count() {
     let line = format!("{}_{}", relay.home_token, token::hash(&decoy));
     let t = node(&relay.url(), &line);
     let row = || status(&t.open(), now())["relays"][0].clone();
+    // One set before decoys had ids gets its own at the start, and keeps it.
+    let kept = || -> Value { t.open().read_json(relay_link::FILE).unwrap().unwrap() };
+    let mut without = kept();
+    without.as_object_mut().unwrap().remove("decoy_id").unwrap();
+    t.open().write_json(relay_link::FILE, &without).unwrap();
+    let mut ids = Vec::new();
     for (round, all) in [(1, 3), (2, 6)] {
         let (stop, ran) = service(&t);
         until(&row, |r| {
@@ -172,9 +178,11 @@ async fn a_restart_changes_nothing_and_loses_no_count() {
         stop.send(()).unwrap();
         ran.await.unwrap();
         assert_eq!(row()["decoy"]["used"]["count"], all);
+        ids.push(row()["decoy"]["used"]["generation"].clone());
         // The status of a service that stopped must not count as the next one's.
         t.open().remove("status.json").unwrap();
     }
+    assert!(ids[0].is_string() && ids[0] == ids[1], "{ids:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

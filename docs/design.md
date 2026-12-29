@@ -5839,7 +5839,8 @@ As built (2026-12-29; the gateway's relays.rs, lock.rs, relay_uses.rs and serve/
   Such a token admits to the relay alone; the node still wants the device's certificate.
 - **A code for a device's relay** is asked only when that relay's lock is open. When it is shut, opening it asks.
 - **The first relay's address changed, or that relay removed**: its devices need a new token and get it at home, or through their backup.
-  An address that is put back, as its line did not come, has the tokens of before again; one given meanwhile was for the other address and is dropped.
+  An address that is put back, as its line did not come, has the tokens of before again; one given meanwhile was for the other address and is
+  dropped before the old address is written, so a write that fails leaves a device with no token rather than with one of another relay.
 - **A node in another place** asks once a day too. When its only relay is gone, `mulebox remote add-node` again, at home, brings it the new one.
 - **The backup** is not tried after a broken TLS handshake or a wrong certificate: that is somebody else at the other end, not a relay that is off.
 - **From away, "Shut the lock"** shuts the locks of all relays the device uses, or it would come back by the other.
@@ -6091,8 +6092,8 @@ dashboard has a notice under To answer: when, how often, from which address, and
   The plan names the file, never the token, which is made as it is written and is in no log, answer or command.
 - **A relay that makes uses up** fills nothing: a number in one small file, written once in 5 seconds at most; a line in the audit log and the journal at
   once, then a minute apart and ever more rarely, down to one an hour, until no use came for an hour. What it says for an address is kept only when it is one.
-- **Seen** puts the notice away until the next use. It names the decoy the notice was about (`generation`, made from the hash, never the hash
-  itself), so one that is late puts nothing of a new decoy's away; without it, as from a page loaded before an upgrade, the gateway refuses and says to load
+- **Seen** puts the notice away until the next use. It names the decoy the notice was about (`generation`, a random id made each time a
+  decoy is set, the same one again after its relay was removed too, and kept over restarts and the same settings sent again), so one that is late puts nothing of a new decoy's away; without it, as from a page loaded before an upgrade, the gateway refuses and says to load
   the page again. The service writes the uses and the request what was seen of them, each a file of its own, so a use
   between the two is never lost; both outlast a restart. It takes no code, so a job could say it too: the relay's row therefore keeps the number of
   all uses and the last one, whatever was marked seen. The count is never taken for less than what was seen, so an older file of uses put back,

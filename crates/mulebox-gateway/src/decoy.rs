@@ -62,13 +62,20 @@ struct Watched {
     url: String,
 }
 
-/// Which decoy a notice is about, for the answer to it: one that replaced it has another. Not the hash itself,
-/// which is never said back.
-#[must_use]
-pub fn generation(hash: &str) -> String {
-    let mut whole = token::hash(&format!("decoy generation {hash}"));
-    whole.truncate(16);
-    whole
+/// Gives each decoy that has none its id (`RelayConfig::decoy_id`), as the service starts: one that was set before
+/// there were ids. A relay whose file cannot be written goes on without, and its notice stays.
+///
+/// # Errors
+/// A store that does not read.
+pub fn identify(store: &Store, now: Now) -> Result<(), Error> {
+    for relay in relays::load(store.dir(), now)? {
+        let mut config = relay.config;
+        if relay.broken.is_none() && config.decoy.is_some() && config.decoy_id.is_none() {
+            config.decoy_id = Some(relays::new_id()?);
+            let _ = store.write_json(&file(&relay.id, relay_link::FILE), &config);
+        }
+    }
+    Ok(())
 }
 
 /// The one line `mulebox relay home add` gives, taken apart: the home's token, and the decoy's hash after
@@ -164,7 +171,7 @@ pub fn shown(dir: &Path, relay: &Relay, service: Option<&Value>) -> Value {
         .filter(|used| used.count > through)
         .map(|used| {
             json!({"count": used.count - through, "through": used.count, "first": used.first,
-                   "last": used.last, "from": used.from, "generation": generation(hash)})
+                   "last": used.last, "from": used.from, "generation": relay.config.decoy_id})
         });
     json!({"listed": service.map(|line| &line["decoy_listed"]),
            "refused": service.is_some_and(|line| line["decoy_refused"] == true),
@@ -235,6 +242,7 @@ pub fn set(store: &Store, relay: &Relay, hash: &str, by: &str, now: Now) -> Resu
     audit::write(store, &record)?;
     let mut config = relay.config.clone();
     config.decoy = Some(hash.trim().to_owned());
+    config.decoy_id = Some(relays::new_id()?);
     store.write_json(&file(&relay.id, relay_link::FILE), &config)
 }
 
@@ -242,7 +250,7 @@ pub fn set(store: &Store, relay: &Relay, hash: &str, by: &str, now: Now) -> Resu
 /// replaced since changes nothing, and the answer has the notice of the one there is.
 ///
 /// # Errors
-/// `remote.relay_unset`; `remote.request_invalid` without `said`, the notice's [`generation`], as from an older
+/// `remote.relay_unset`; `remote.request_invalid` without `said`, the notice's `generation`, as from an older
 /// page: it could hide a new decoy's uses; or a store that cannot be written.
 pub fn mark_seen(
     store: &Store,
@@ -262,7 +270,7 @@ pub fn mark_seen(
             "this page is older than the node's gateway and does not say which decoy it means: load it again",
         ));
     };
-    if said != generation(&hash) {
+    if relay.config.decoy_id.as_deref() != Some(said) {
         return Ok(());
     }
     // Never past what there was: a use to come is not seen.

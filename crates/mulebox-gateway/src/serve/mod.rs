@@ -31,7 +31,7 @@ use rustls::ServerConfig;
 use tokio::sync::{Notify, watch};
 
 use crate::store::Store;
-use crate::{Error, Now, Settings, always, authority, reserve};
+use crate::{Error, Now, Settings, always, authority, decoy, reserve};
 use decoys::Decoys;
 use lines::Links;
 use registry::Registry;
@@ -116,6 +116,7 @@ fn settle(dir: &Path) -> Result<(), Error> {
 /// said in the journal.
 fn begin(dir: &Path, now: Now) -> Result<(), Error> {
     settle(dir)?;
+    decoy::identify(&Store::open(dir)?, now)?;
     for line in always::open_again(dir, now)? {
         log::say(&line);
     }
