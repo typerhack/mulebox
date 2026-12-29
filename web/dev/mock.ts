@@ -13,6 +13,7 @@ import { relayTick } from "./relay.ts";
 import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { remoteAudit } from "./remoteAudit.ts";
 import { awayChange, awayRemote, isAway } from "./away.ts";
+import { screenAnswer } from "./screens.ts";
 import { endsTick } from "./ends.ts";
 import { gateBody, gateSwitch } from "./gate.ts";
 import { dataOff, freshChange, freshOf } from "./fresh.ts";
@@ -170,6 +171,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
   const url = new URL(req.url ?? "/", "http://mock");
   const path = url.pathname;
   const post = req.method === "POST";
+  if (screenAnswer(url, res, VERSION)) return undefined;
   if (post && !CONTROLS) return text(res, "405: Method Not Allowed", 405);
   if (post && !isAway && req.headers["x-mulebox-token"] !== TOKEN) return text(res, "the page's token is missing or old", 403);
   const jobMatch = /^\/api\/jobs\/([^/]+)(?:\/(.*))?$/.exec(path);

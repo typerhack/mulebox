@@ -14,7 +14,8 @@ import { away } from "../../lib/away";
 import type { Job, QueueSnapshot } from "../../lib/types";
 import { useStore } from "../../lib/store";
 import { marksStore, seenTab, watchEnded } from "../../state/ended";
-import { useHeard, useMachines, useQueue } from "../../state/live";
+import { connStore, useHeard, useMachines, useQueue } from "../../state/live";
+import { WithCode } from "../../ui/Code";
 import { Empty, Panel } from "../../ui/Panel";
 import { Tabs, type TabItem } from "../../ui/Tabs";
 import { GateButton } from "../gate/GateButton";
@@ -60,11 +61,13 @@ function Finished({ tab, jobs, kept, today }: { tab: TabId; jobs: Job[]; kept: n
 
 // While the page cannot hear the coordinator, the box keeps what it last heard and says so
 // (M32.5): never emptied by a restart or a reload after an upgrade (lib/carry.ts).
+// A dev machine's own page whose server has ended does not come back by itself, so it says how to open it.
 function Unheard({ at }: { at: number }) {
+  const closed = useStore(connStore, (conn) => Boolean(conn.gone)) && away() !== null;
   return (
     <span role="status" className="inline-flex items-center gap-2 text-sm font-medium text-ink-1">
       <Radio aria-hidden className="status-icon size-icon text-warning" />
-      <span>Not connected. Showing what the page last heard, at <span className="num">{clockSeconds(at)}</span>.</span>
+      <span>Not connected. Showing what the page last heard, at <span className="num">{clockSeconds(at)}</span>.{closed && <WithCode text=" This page has closed: `mulebox dashboard open` opens it again." />}</span>
     </span>
   );
 }

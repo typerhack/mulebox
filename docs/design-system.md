@@ -576,6 +576,12 @@ Drawn in the specimen, in both themes:
 - The page before its script (M33.19): the header's bar with the mark and "Loading" at its end, the top row's boxes with their
   titles alone, and in the Jobs box "Loading the dashboard" with what to do if it stays. No motion and no grey bars in place of
   text: the boxes are the page's own, so what follows is drawn into them.
+- Screens (M36.7, "The courier": [errors.html](design-system/m36/errors.html) and its neighbours): the mule with its parcels on a
+  dashed way to what is in it, mulebox's mark with the code beside it, one title, one or two lines, and the one command or button
+  that helps. Only where there is nothing to show: a page that has its data keeps it and says "Not connected. Showing what the page
+  last heard". In the app a screen stands under the header in the place of the page (`web/src/features/screens/`); alone in the
+  window where a server answers without the app. It says what is known, both reasons where two are left, and what still works.
+  Nothing on it moves.
 - Tables: the first and the last cell of a row keep `--space-3` from the row's edges, header
   included, so a shaded row never has its name or its buttons on its border (the user's ask,
   2026-11-13).

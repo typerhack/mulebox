@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getJson } from "../../lib/api";
+import { ApiError, getJson } from "../../lib/api";
 import type { JobDetail } from "../../lib/types";
 import { watched } from "../../lib/watched";
 
@@ -12,6 +12,7 @@ export interface JobState {
   job: JobDetail | null;
   first: JobDetail | null;   // as it was when the page opened
   error: string | null;
+  unknown: boolean;          // the node has no such job
   finish: (final: JobDetail) => void;
   merge: (part: Partial<JobDetail>) => void;
 }
@@ -20,6 +21,7 @@ export function useJob(jobId: string): JobState {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [first, setFirst] = useState<JobDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unknown, setUnknown] = useState(false);
   const ended = useRef(false);
   // A finished job sent through the relay: asked again, as its kept files may be fetched from away (M27.21).
   const moving = useRef(false);
@@ -32,6 +34,7 @@ export function useJob(jobId: string): JobState {
     setJob(null);
     setFirst(null);
     setError(null);
+    setUnknown(false);
     const address = `/api/jobs/${encodeURIComponent(jobId)}`;
     const ask = () => getJson<JobDetail>(address)
       .then((fresh) => {
@@ -45,7 +48,9 @@ export function useJob(jobId: string): JobState {
       })
       .catch((failure: unknown) => {
         // Later failures are left to the next try, and the log shows the connection.
-        if (!gone && !opened) setError(failure instanceof Error ? failure.message : "no answer");
+        if (gone || opened) return;
+        setUnknown(failure instanceof ApiError && failure.status === 404);
+        setError(failure instanceof Error ? failure.message : "no answer");
       });
     stop.current = watched(() => [address], ask, ASK_EVERY_MS);
     return () => { gone = true; stop.current?.(); };
@@ -53,5 +58,5 @@ export function useJob(jobId: string): JobState {
 
   const finish = useCallback((final: JobDetail) => { ended.current = true; if (!moving.current) stop.current?.(); setJob(final); }, []);
   const merge = useCallback((part: Partial<JobDetail>) => setJob((had) => (had ? { ...had, ...part } : had)), []);
-  return { job, first, error, finish, merge };
+  return { job, first, error, unknown, finish, merge };
 }

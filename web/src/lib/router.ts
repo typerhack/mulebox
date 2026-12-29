@@ -1,12 +1,12 @@
 // The hash routes of the page: `#/` the queue, `#/machines`, `#/storage`, `#/history`, `#/stats`, `#/usage`, `#/retired`,
 // `#/remote` (Remote access, opened from the Settings window and the header's route mark)
-// and `#/job/<id>`. A hash needs nothing from the server, so a reload stays where it was. A page
+// and `#/job/<id>`; another address after `#/` is a page that is not there (features/screens/). A hash needs nothing from the server, so a reload stays where it was. A page
 // may carry its own settings after `?`, as History does its filters (lib/history.ts).
 
 import { useSyncExternalStore } from "react";
 
 export type Route =
-  | { page: "queue" } | { page: "machines" } | { page: "storage" } | { page: "history" } | { page: "stats" } | { page: "usage" } | { page: "retired" } | { page: "remote" }
+  | { page: "queue" } | { page: "machines" } | { page: "storage" } | { page: "history" } | { page: "stats" } | { page: "usage" } | { page: "retired" } | { page: "remote" } | { page: "missing" }
   | { page: "job"; jobId: string };
 
 export function parseRoute(hash: string): Route {
@@ -14,12 +14,13 @@ export function parseRoute(hash: string): Route {
   if (path.startsWith("job/")) {
     let jobId = path.slice(4);
     try { jobId = decodeURIComponent(jobId); } catch { /* a broken escape: use it as typed */ }
-    return { page: "job", jobId };
+    return jobId ? { page: "job", jobId } : { page: "missing" };
   }
   for (const page of ["machines", "storage", "history", "stats", "usage", "retired", "remote"] as const) {
     if (path === page || path.startsWith(`${page}/`)) return { page };
   }
-  return { page: "queue" };
+  // `#/settings/password` opens a window over the queue (App.tsx); a hash with no `/` is a place on the page.
+  return path && hash.startsWith("#/") && path !== "settings/password" ? { page: "missing" } : { page: "queue" };
 }
 
 const subscribe = (listener: () => void) => {

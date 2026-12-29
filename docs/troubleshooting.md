@@ -790,7 +790,10 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 - **Who**: the owner, on the VPS.
 
 ### The dashboard opened away from home says "No answer"
-- **Why**: the page is this machine's own; the node's facts do not come through the relay. Point at the mark in the
+- **What you see**: a page that had the queue keeps it, marked as old. One with nothing to show says the cause in full, with the error code
+  and the one command that helps: the relay is off, away mode is off, the node cannot be reached, or another.
+- **Why**: the page is this machine's own; the node's facts do not come through the relay. "cannot be reached" with two reasons means that the
+  relay's answer fits both and the VPS did not say which (`mulebox away on --vps <host>`, once, keeps its name). Point at the mark in the
   page's header: it says why. "too old" means that the node's mulebox, or its gateway, is from before 1.202.0; else away mode is off, or this
   network does not reach the relay.
 - **Confirm**: `mulebox remote status`; the page server's own log is `~/.mulebox/away-page/server.log`.

@@ -136,8 +136,9 @@ function Loaded({ job, first, finish, merge }: { job: JobDetail; first: JobDetai
   );
 }
 
-export function JobPage({ jobId }: { jobId: string }) {
-  const { job, first, error, finish, merge } = useJob(jobId);
+export function JobPage({ jobId, onUnknown }: { jobId: string; onUnknown?: () => void }) {
+  const { job, first, error, unknown, finish, merge } = useJob(jobId);
+  useEffect(() => { if (unknown) onUnknown?.(); }, [unknown]);  // eslint-disable-line react-hooks/exhaustive-deps
   if (error) {
     return <div className="grid gap-gap"><Crumb /><Panel title="Job" label="Job" strong><p>Could not load this job: {error}</p></Panel></div>;
   }

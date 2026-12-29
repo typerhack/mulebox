@@ -22,13 +22,14 @@ from typing import Any
 from aiohttp import web
 
 from mulebox.common.log import get_logger
-from mulebox.dashboard import keys, logo_api, pages, streams
+from mulebox.dashboard import keys, login, logo_api, pages, screens, streams
 from mulebox.dashboard.away import door as doors
 from mulebox.dashboard.away import jobs, remote
-from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, SEEN
+from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, RELAY, SEEN
 from mulebox.dashboard.away.peer import another_users
 from mulebox.dashboard.away.facts import Facts
 from mulebox.dashboard.away.feed import Feed
+from mulebox.dashboard.away.relay_look import RelayLook
 from mulebox.dashboard.events import BEAT, encode, frame
 from mulebox.dashboard.server import LOCAL_HOSTS, guard, headers
 from mulebox.version import get_version
@@ -37,14 +38,6 @@ _log = get_logger(__name__)
 IDLE_S = 900.0  # with no page open this long, the server ends
 LOOK_S = 15.0
 WAY_IN = frozenset({"/open", "/prove", "/stop", "/closed"})
-CLOSED = """<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mulebox: open the dashboard again</title></head>
-<body><h1>This page has closed</h1>
-<p>Open the dashboard again from the mulebox icon, or with <code>mulebox dashboard open</code>.</p>
-</body></html>
-"""
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 
 
@@ -53,8 +46,10 @@ async def _known(request: web.Request, handler: Handler) -> web.StreamResponse:
     request.app[SEEN]["at"] = time.monotonic()
     door = request.app[DOOR]
     facts = request.path == "/healthz" or request.path.startswith("/api/")
-    if request.path in WAY_IN or (door.knows(request.cookies.get(doors.COOKIE))
-                                  and (not facts or door.opens(request.query.get("key")))):
+    # The page that has closed loads the theme and the fonts, as the sign-in page does.
+    anyone = request.path in WAY_IN or login.is_public(request.path)
+    if anyone or (door.knows(request.cookies.get(doors.COOKIE))
+                  and (not facts or door.opens(request.query.get("key")))):
         return await handler(request)
     if facts:
         return web.Response(status=401, text="open the dashboard again: mulebox dashboard open\n")
@@ -62,9 +57,10 @@ async def _known(request: web.Request, handler: Handler) -> web.StreamResponse:
 
 
 def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str], str], about: dict[str, Any],
-              app_dir: Path = pages.APP_DIR) -> web.Application:
+              app_dir: Path = pages.APP_DIR, relay: RelayLook | None = None) -> web.Application:
     """`about`: `node` and `device`, for the page's words."""
-    app = web.Application(middlewares=[guard, _known])
+    app = web.Application(middlewares=[guard, screens.middleware(app_dir, "broken-away"), _known])
+    app[RELAY] = relay or RelayLook()
     app[keys.ALLOWED_HOSTS] = LOCAL_HOSTS
     app[FEED], app[FACTS], app[DOOR], app[PROVE] = feed, facts, door, prove
     app[SEEN] = {"at": time.monotonic()}
@@ -73,8 +69,8 @@ def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str],
     add.add_get("/open", _come_in)
     add.add_get("/prove", _prove)
     add.add_post("/stop", _stop)
-    add.add_get("/closed", _closed)
-    add.add_get("/login", _closed)  # where the page goes when its sign-in ended
+    add.add_get("/closed", _closed(app_dir))
+    add.add_get("/login", _closed(app_dir))  # where the page goes when its sign-in ended
     if pages.has_app(app_dir):
         add.add_get("/", _page(app_dir / "index.html", about))
         add.add_static(pages.APP_ROUTE, app_dir, follow_symlinks=False)
@@ -135,8 +131,10 @@ async def _stop(request: web.Request) -> web.Response:
     return web.Response(text="stopping\n")
 
 
-async def _closed(request: web.Request) -> web.Response:
-    return web.Response(text=CLOSED, content_type="text/html")
+def _closed(app_dir: Path) -> Handler:
+    async def closed(request: web.Request) -> web.Response:
+        return await screens.answer(app_dir, "closed")
+    return closed
 
 
 async def _not_built(request: web.Request) -> web.Response:
@@ -158,8 +156,13 @@ def _page(path: Path, about: dict[str, Any]) -> Handler:
 
 
 async def _health(request: web.Request) -> web.Response:
+    """`problem`, `problem_code` and `standing`: why the node's facts are not here, as far as they say;
+    `relay`: whether the relay runs, when that may be why."""
+    feed = request.app[FEED]
     return web.json_response({"ok": True, "version": get_version(), "lan": False, "sign_in": False,
-                              "problem": request.app[FEED].problem})
+                              "problem": feed.problem, "problem_code": feed.problem_code,
+                              "standing": feed.standing() if feed.problem else None,
+                              "relay": await request.app[RELAY].state(feed.problem_code)})
 
 
 async def _session(request: web.Request) -> web.Response:

@@ -8,6 +8,7 @@ Read-only, and GET-only apart from signing in and out and the optional cancel bu
 - On the LAN listener (`lan` mode): the address range and a session (login.py).
 - Headers: a strict Content-Security-Policy (only this origin, no inline script), no
   sniffing, no referrer, no framing; API replies are not cached.
+- An address that is not there and a page that fails are said on a screen (screens.py).
 Pages and their files come from the package (pages.py): the React app's build, or a 503 page
 that says how to build it; no CDN.
 """
@@ -27,8 +28,8 @@ from mulebox.coordinator.stats import GROUPS as STAT_FILTERS
 from mulebox.coordinator import history_query
 from mulebox.dashboard import (asks_api, bar_icon_api, cancel, controls, files_api, gate_api, keys, login,
                                fresh_data_api, light_api, logo_api, metrics_api, mirrors_api, node_settings, order_api, pages,
-                               password_api, pick_answer, placement_api, remote_api, retired_api, storage_api, streams, two_factor_api,
-                               usage_api, watched)
+                               password_api, pick_answer, placement_api, remote_api, retired_api, screens, standing, storage_api, streams,
+                               two_factor_api, usage_api, watched)
 from mulebox.dashboard.canceller import Canceller
 from mulebox.dashboard.data import HISTORY_DEFAULT, DashboardData
 from mulebox.dashboard.hub import Hub
@@ -62,7 +63,7 @@ async def guard(request: web.Request, handler: Handler) -> web.StreamResponse:
 async def headers(request: web.Request, response: web.StreamResponse) -> None:
     """Runs for every response just before its headers go out (streams and errors too)."""
     out = response.headers
-    out["Content-Security-Policy"] = LOGIN_CSP if request.path == "/login" else CSP
+    out["Content-Security-Policy"] = screens.policy(LOGIN_CSP if request.path == "/login" else CSP, response)
     out["X-Content-Type-Options"] = "nosniff"
     out["Referrer-Policy"] = "no-referrer"
     out["X-Frame-Options"] = "DENY"
@@ -79,7 +80,8 @@ def build_app(data: DashboardData, hub: Hub, *, clock: Callable[[], float] = tim
               lan: LanAccess | None = None, canceller: Canceller | None = None,
               app_dir: Path = pages.APP_DIR) -> web.Application:
     """`app_dir` is the React build (pages.py)."""
-    app = web.Application(middlewares=[guard, login.lan_guard])
+    app = web.Application(middlewares=[
+        guard, screens.middleware(app_dir, standing=lambda: standing.standing(data)), login.lan_guard])
     app[keys.ALLOWED_HOSTS] = allowed_hosts
     if lan is not None:
         app[keys.LAN] = lan
@@ -137,7 +139,8 @@ async def _stop_hub(app: web.Application) -> None:
 
 async def _health(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "version": get_version(), "lan": login.on_lan(request),
-                              "sign_in": login.sign_in_needed(request)})
+                              "sign_in": login.sign_in_needed(request),
+                              "standing": await asyncio.to_thread(standing.standing, request.app[keys.DATA])})
 
 
 async def _queue(request: web.Request) -> web.Response:
