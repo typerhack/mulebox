@@ -9,6 +9,11 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.215.3 - 2026-12-29 - patch
+- Fixed, from a review of `mulebox off` and `on` (13 findings, all right): a GitHub run on a one-job runner is waited for; a dropped ssh, a full
+  pipe or a power cut at any step loses neither the list of what was on nor the pause to lift; no upgrade, service change or claim gets in
+  between; a Mac's agents stay off after a login; a pause the owner makes meanwhile stays; `status` answers within 14 s everywhere
+
 ## 1.215.2 - 2026-12-29 - patch
 - Fixed, from a security review of 1.215.0 (no way in found): codes sent on and on during a lock-out leave one audit line, not one each, which
   could push others out of view; the dev machine's page sends a code through the relay or not at all, never over ssh; a device does not

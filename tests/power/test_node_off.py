@@ -89,7 +89,7 @@ def test_a_node_its_owner_paused_stays_paused_through_it_all(home, typed):
     code, out, _ = typed("on")
     node = home.ask("machines").body["workers"][0]
     assert code == 0 and node["draining"] and node["drain_note"]["why"] == "a new disk"
-    assert "was paused before it was turned off, and still is" in out
+    assert "was paused by its owner, and still is" in out
 
 
 def test_now_names_the_jobs_it_interrupts(home, typed):
@@ -147,9 +147,9 @@ def test_root_s_services_away_mode_and_a_command_left_open_are_named_not_touched
 
 def test_one_at_a_time(home, typed):
     home.node()
-    with machine.alone():
+    with off_mark.alone():
         code, _, err = typed("off")
-    assert code == 1 and "another `mulebox off` or `mulebox on` is at work" in err and home.mark is None
+    assert code == 1 and "is at work on this machine" in err and home.mark is None
 
 
 @pytest.mark.parametrize("text", ["", "[]", "{", '{"state": "off"}'])
@@ -187,7 +187,7 @@ def test_only_this_node_is_off_where_the_queue_is_elsewhere(home, typed, monkeyp
     monkeypatch.setattr("mulebox.worker.commands.open_link", lambda node, paths: far)
     code, out, _ = typed("off", "--reason", "a holiday")
     assert code == 0 and "new jobs go to the other nodes; 1 sent to this one by name wait" in out
-    assert far.asked[1] == ("machine", {"worker": "build-1", "action": "drain", "off": True,
+    assert far.asked[0] == ("machine", {"worker": "build-1", "action": "drain", "off": True,
                                         "by": home.mark["by"], "why": "mulebox off: a holiday"})
     assert typed("on")[0] == 0
     assert far.asked[-1][1] == {"worker": "build-1", "action": "resume", "off": True}
@@ -195,7 +195,8 @@ def test_only_this_node_is_off_where_the_queue_is_elsewhere(home, typed, monkeyp
 
 def test_a_coordinator_that_cannot_be_told_leaves_it_to_the_worker(home, typed, monkeypatch):
     home.node('["worker"]', 'coordinator = "pc"')
-    monkeypatch.setattr("mulebox.worker.commands.open_link", lambda node, paths: Far({}))
+    far = Far({})
+    monkeypatch.setattr("mulebox.worker.commands.open_link", lambda node, paths: far)
     paths = machine.here().services.paths
 
     def says(*jobs):
@@ -210,4 +211,9 @@ def test_a_coordinator_that_cannot_be_told_leaves_it_to_the_worker(home, typed, 
     code, out, _ = typed("off")
     assert code == 0 and "waiting for 1 to end: job-1 (example-app)" in out
     assert "could not be told" in out and home.on() == set()
-    assert typed("on")[0] == 0 and home.on() == {"worker"}
+    # The pause was asked for and never answered: it may be there, so the mark stays until it is lifted.
+    code, out, _ = typed("on")
+    assert code == 1 and home.on() == {"worker"} and "the pause of build-1: failed" in out
+    assert home.mark["state"] == "turning-on"
+    far.answers = {"machine": {"already": False}}
+    assert typed("on")[0] == 0 and far.asked[-1][1]["action"] == "resume" and home.mark is None

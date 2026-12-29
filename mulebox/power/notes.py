@@ -58,6 +58,9 @@ def after(m: Machine) -> list[str]:
         if process.what == processes.FEED:
             out.append(f"still open: {process.what} (pid {process.pid}), which a bar of your own runs "
                        "(docs/desktop-bar.md); it is that bar's to stop")
+        elif process.what in processes.WAITERS.values():
+            out.append(f"still open: {process.what} (pid {process.pid}), which keeps its place in line and "
+                       "goes on after `mulebox on`; `mulebox cancel` takes it back")
         elif not process.system:
             out.append(f"still open: `{process.what}` (pid {process.pid}), which ends by itself or with "
                        "Ctrl-C where it runs")

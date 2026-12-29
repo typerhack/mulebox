@@ -151,7 +151,7 @@ class Agent(Ending, Skipping, Ordering, Storing, Checking, Keeping, KeepingFiles
                 pass
         turning_off = self._takes_none()  # `mulebox off` (agent_off.py)
         removing = self._housekeeping(now) if self._online(now) else self._removing()
-        self._data_tick(now, removing)  # what projects keep fresh (agent_data.py)
+        self._data_tick(now, removing or turning_off)  # what projects keep fresh (agent_data.py)
         if self._online(now) and not removing and not turning_off and (
                 self._free_slots() > 0 or self._place_free()) and self.pace.due(
                 "claim", now, CLAIM_EVERY_S, (len(self.active), len(self.finishing))):

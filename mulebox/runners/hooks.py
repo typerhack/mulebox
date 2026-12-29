@@ -201,6 +201,8 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
         try:
             if job_id is None:
                 reply = link.call(reserve)
+                if _refused(reply) and reply.body.get("error_code") == "node.off":
+                    raise LinkError(str(reply.body.get("message")))  # its owner turns it on again
                 if _refused(reply):
                     return _refusal(out, "reservation", reply)
                 job_id = reply.body["job_id"]
@@ -211,6 +213,9 @@ def started(env: Mapping[str, str], worker: str, link: CoordinatorLink, paths: N
             reply = link.call(request(MessageType.ACQUIRE, job_id=job_id))
         except LinkError as exc:
             LOG.warning("coordinator unreachable, retrying: %s", exc)
+            if job_id is None and noticed_at is None:
+                _say(out, f"no build slot can be asked for yet, waiting: {exc}")
+                noticed_at = clock()
             reply = None
         except (MuleboxError, OSError) as exc:
             return _failed(out, f"cannot reserve a build slot: {exc}")

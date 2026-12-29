@@ -156,10 +156,11 @@ def wait_and_restart(job_id: str, names: Sequence[str],
     _, link, _ = upgrade_wait.open_node()
     if not upgrade_wait.wait_turn(link, job_id):
         return 0  # cancelled, or let go
-    if off_mark.read() is None:
-        ok, log = restart_each(names)
-    else:  # turned off while it waited: `mulebox on` starts them afresh anyway
-        ok, log = False, "not restarted: mulebox was turned off on this node\n"
+    try:
+        with off_mark.changing("restarting a service"):
+            ok, log = restart_each(names)
+    except MuleboxError as exc:  # turned off meanwhile: `mulebox on` starts them afresh anyway
+        ok, log = False, f"not restarted: {exc}\n"
     print(log, end="", flush=True)
     end = clock() + LINK_PATIENCE_S
     while True:

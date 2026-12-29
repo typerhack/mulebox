@@ -122,12 +122,13 @@ def no_internet_checks(monkeypatch, request):
 
 
 @pytest.fixture(autouse=True)
-def not_off_on_this_machine(monkeypatch):
+def not_off_on_this_machine(monkeypatch, tmp_path_factory):
     """`mulebox off` on the machine the suite runs on turns nothing off in a test that keeps that
-    machine's home (common/off_mark.py)."""
+    machine's home (common/off_mark.py), and no test writes its mark or lock there."""
     real, theirs = off_mark.path, Path.home()
+    elsewhere = tmp_path_factory.getbasetemp() / f"no-mark-{next(_COUNT)}"
 
     def path(home=None):
         found = real(home)
-        return found if found != real(theirs) else theirs / ".mulebox" / "not-off-in-tests.json"
+        return found if found != real(theirs) else elsewhere / off_mark.FILE
     monkeypatch.setattr(off_mark, "path", path)

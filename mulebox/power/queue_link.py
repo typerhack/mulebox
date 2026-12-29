@@ -8,6 +8,7 @@ may only fetch jobs) stops nothing: the mark's `untold` keeps the node's own wor
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from mulebox.common import status
@@ -18,34 +19,40 @@ FINISHED = 50  # enough to say how the jobs waited for ended
 RUNNER, UPGRADE = "runner", "upgrade"
 
 
-class QueueLink:
-    def __init__(self, link: Any, node: str) -> None:
-        self.link, self.node = link, node
+# What a pause, or its end, came to: it is off's own; its owner's, which stays; or refused by a coordinator
+# that so has none of off's. None is no answer: it may have been done.
+OWN, OWNERS, REFUSED = "own", "owners", "refused"
 
-    def _ask(self, kind: MessageType, **body: Any) -> dict[str, Any] | None:
+
+class QueueLink:
+    def __init__(self, open_link: Callable[[], Any], node: str) -> None:
+        self.open_link, self.node, self.link = open_link, node, None  # opened by the first question
+
+    def _ask(self, kind: MessageType, **body: Any) -> dict[str, Any] | str | None:
+        """The reply's body, REFUSED, or None when there is no answer."""
         from mulebox.worker.link import request
 
         try:
+            self.link = self.link or self.open_link()
             reply = self.link.call(request(kind, **body))
         except (MuleboxError, OSError):
             return None
-        return None if reply.type is MessageType.ERROR else reply.body
+        return REFUSED if reply.type is MessageType.ERROR else reply.body
 
-    def pause(self, by: dict[str, Any], why: str | None) -> bool | None:
-        """True: paused by this; False: a pause made before stays; None: it could not be told."""
-        said = self._ask(MessageType.MACHINE, worker=self.node, action="drain", off=True, by=by,
-                         why="mulebox off" + (f": {why}" if why else ""))
-        if said is None or "already" not in said:  # an older one, which cannot tell whose it is
-            return None
-        return not said["already"]
+    def _machine(self, action: str, **more: Any) -> str | None:
+        said = self._ask(MessageType.MACHINE, worker=self.node, action=action, off=True, **more)
+        return (OWNERS if said.get("already") else OWN) if isinstance(said, dict) else said
 
-    def resume(self) -> bool:
-        return self._ask(MessageType.MACHINE, worker=self.node, action="resume", off=True) is not None
+    def pause(self, by: dict[str, Any], why: str | None) -> str | None:
+        return self._machine("drain", by=by, why="mulebox off" + (f": {why}" if why else ""))
+
+    def resume(self) -> str | None:
+        return self._machine("resume")
 
     def rows(self) -> list[dict[str, Any]] | None:
         """The queue: what runs, waits and just ended."""
         said = self._ask(MessageType.QUEUE, limit=FINISHED)
-        jobs = None if said is None else said.get("jobs")
+        jobs = said.get("jobs") if isinstance(said, dict) else None
         return [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else None
 
 

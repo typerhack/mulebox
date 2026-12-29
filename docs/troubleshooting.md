@@ -661,7 +661,10 @@ When it ends with `context deadline exceeded` after 5 minutes, the scanner gave 
 
 ### `[power.failed]` from `mulebox off` or `mulebox on` (exit 1)
 
-- **Why**: one part did not stop or start; the line above the error names it and says why.
+- **Why**: one part did not stop or start; the line above the error names it and says why. `the pause of
+  build-1: failed` means that the queue's machine did not answer, so the node may still get no job. `is at
+  work on this machine` means that another `off` or `on`, or a change of the services, has not ended. `could
+  not be read` means that what still runs is not known; `mulebox off --now` does not wait for it.
 - **Confirm**: `mulebox status` shows each service and what still runs.
 - **Fix**: type the same command again: it does only what is left. For a service that does not stay up,
   `mulebox service logs <name>`.

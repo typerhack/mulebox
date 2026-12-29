@@ -30,7 +30,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from mulebox.common import systems
+from mulebox.common import off_mark, systems
 from mulebox.common.ids import new_id
 from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.common.status import UPGRADE_STEPS
@@ -165,7 +165,9 @@ def _turn(req: Request) -> dict[str, Any]:
             # Let go already in effect: a late ask never brings a row back (Sol, 2026-12-10).
             job = st.finish(conn, job, Outcome.INTERRUPTED, req.now)
         if job["state"] == JobState.QUEUED:
-            if not job["paused"] and _due(conn, job, req.now):
+            # None while a machine that matters is off: this one, or the waiter's own, as it says.
+            held = req.body.get("off") is True or off_mark.read() is not None
+            if not job["paused"] and not held and _due(conn, job, req.now):
                 job = st.transition(conn, job, JobState.STARTING, worker=job["pinned_worker"],
                                     started_at=req.now, worker_lease_until=req.now + (
                                         RESTART_LEASE_S if job["job"] == RESTART_JOB

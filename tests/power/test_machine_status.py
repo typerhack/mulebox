@@ -9,6 +9,8 @@ from mulebox.common.errors import MuleboxError
 from mulebox.power import status
 from mulebox.power.processes import Process
 
+from .test_node_off import Far
+
 KEYS = {"machine", "services", "runners", "icon", "processes", "memory", "queue", "unreachable", "remote"}
 
 
@@ -112,3 +114,18 @@ def test_a_job_and_the_bar_keep_their_own_way(home, typed):
     home.dev()
     code, _, err = typed("status", "--follow")
     assert code == 2 and "--follow" in err and "--bar" in err
+
+
+def test_a_worker_whose_coordinator_never_answers_is_told_in_time_too(home, typed, monkeypatch):
+    home.node('["worker"]', 'coordinator = "pc"')
+    slow = type("Slow", (), {"call": lambda self, msg: time.sleep(5) or Far({}).call(msg)})
+    monkeypatch.setattr("mulebox.worker.commands.open_link", lambda node, paths: slow())
+    monkeypatch.setattr(status, "WAIT_S", 0.3)
+    real = home.manager.state
+    monkeypatch.setattr(home.manager, "state", lambda name: time.sleep(5) if name == "worker" else real(name))
+    monkeypatch.setattr("mulebox.power.processes.listing", lambda *a, **k: time.sleep(5))
+    began = time.monotonic()
+    code, out, _ = typed("status")
+    assert code == 0 and time.monotonic() - began < 2
+    assert "could not be asked for the queue" in out and "services: worker unknown" in out
+    assert "running here: not known" in out

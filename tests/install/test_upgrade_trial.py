@@ -79,3 +79,10 @@ def test_a_trial_that_fails_puts_the_store_back_with_the_new_version_before_goin
     restore = calls.index(next(c for c in calls if "store-copy restore" in c))
     assert calls[restore].startswith("new service store-copy restore --config")
     assert calls[-1].startswith("old service install --config") and restore < len(calls) - 1
+
+
+def test_going_back_starts_no_service_of_a_machine_that_is_off(tmp_path):
+    done, link, calls = upgrade(tmp_path, 0, then='echo "{}" > "$MB_HOME/off.json"; false')
+    assert done.returncode == 1 and link == f"venvs/{venvs(tmp_path)[0]}"
+    assert not any("service install" in call for call in calls), calls
+    assert "mulebox is off on this machine" in done.stderr

@@ -5,18 +5,27 @@ the start of `mulebox off` until `mulebox on` has brought everything back:
 
     v, state      turning-off, off or turning-on; every one of them counts as off
     since, by, why
-    was           what was on before: services, runners, icon, and whether the node had been paused
-    untold        the coordinator could not be told, so the worker itself takes no new job
-    paused        its worker's pause at the coordinator was made by `mulebox off`
+    was           what was on before: services, runners, icon; never written again, and gone from a mark
+                  that could not be read
+    node          its name, on a node
+    paused        `mulebox off` paused the node at its coordinator, or asked to and heard no answer
+    owner_paused  the node was paused by its owner, whose pause stays
+    untold        the coordinator did not take the pause, so the worker says what it still runs
+    resting       idle runners stopped while the jobs end, which an `off` undone starts again
 
-What refuses because of it reads it here: a node's coordinator (coordinator/off.py), the commands
-of a dev machine that send work (`refuse_dev`), an upgrade (`refuse_change`, install.sh).
+What refuses because of it reads it here: a node's coordinator (coordinator/off.py), its worker, which
+takes no job while there is a mark (worker/agent_off.py), the commands of a dev machine that send work
+(`refuse_dev`), and what starts a service or a runner (`changing`, install.sh), under one lock with
+`mulebox off` and `on`.
 """
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import time
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -61,7 +70,10 @@ def write(mark: Mark, home: Path | None = None) -> None:
 
 
 def remove(home: Path | None = None) -> None:
-    path(home).unlink(missing_ok=True)
+    where = path(home)
+    where.unlink(missing_ok=True)
+    if where.parent.is_dir():
+        private_file.sync_folder(where.parent)
 
 
 def when(at: Any) -> str:
@@ -91,3 +103,27 @@ def refuse_change(what: str, home: Path | None = None) -> None:
     if (mark := read(home)) is not None:
         raise MachineOff(f"on this machine mulebox is {describe(mark)}; {what} would turn it on",
                          error_code="node.off")
+
+
+@contextlib.contextmanager
+def alone(home: Path | None = None) -> Iterator[None]:
+    """One at a time on a machine: `mulebox off`, `mulebox on`, or a change of its services."""
+    where = path(home).with_name("off.lock")
+    where.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
+    with open(where, "w", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise MuleboxError("another `mulebox off` or `mulebox on`, or a change of the services, is at "
+                               "work on this machine; try again once it has ended (Ctrl-C there stops an "
+                               "`off` that waits for jobs)", error_code="power.failed") from None
+        yield
+
+
+@contextlib.contextmanager
+def changing(what: str, home: Path | None = None) -> Iterator[None]:
+    """For what starts a service or a runner: refused while there is a mark, and none is made meanwhile."""
+    refuse_change(what, home)
+    with alone(home):
+        refuse_change(what, home)
+        yield

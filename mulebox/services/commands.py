@@ -14,6 +14,7 @@ install.sh runs `install`; messages elsewhere name `restart` and `stop` rather t
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -77,7 +78,8 @@ def _install(args: argparse.Namespace) -> int:
         node = load_node_config(Path(args.config) if args.config else None)
         manager = for_platform()
         runs = wanted(node.roles)
-        manager.install(node.roles, print)
+        with off_mark.changing("installing the services"):
+            manager.install(node.roles, print)
         for name in runs:
             print(f"  service:  {name} ({settled_state(manager, name)})")
         print(f"Logs: mulebox service logs {' '.join(runs)}")
@@ -118,14 +120,15 @@ def _each(args: argparse.Namespace) -> int:
         print("mulebox: --detach goes with --when-idle", file=sys.stderr)
         return 2
     try:
-        if args.action == "restart":
-            off_mark.refuse_change("restarting a service")
+        restart = args.action == "restart"
         if getattr(args, "when_idle", False):
+            off_mark.refuse_change("restarting a service")
             from mulebox.services import restart_wait
             return restart_wait.when_idle(args.names, args.detach, _say)
         manager = for_platform()
-        for name in args.names:
-            getattr(manager, args.action)(name)
+        with off_mark.changing("restarting a service") if restart else contextlib.nullcontext():
+            for name in args.names:
+                getattr(manager, args.action)(name)
     except MuleboxError as exc:
         return _fail(exc)
     return 0

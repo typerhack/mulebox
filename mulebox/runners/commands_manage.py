@@ -174,7 +174,7 @@ def _machine(args: argparse.Namespace):
 def _add(args: argparse.Namespace) -> int:
     from mulebox.runners import manage
 
-    off_mark.refuse_change("adding a runner")
+    off_mark.refuse_change("adding a runner")  # before the token is asked for
     machine = _machine(args)
     name = args.name or default_name(machine.node, args.repo)
     labels = parse_labels(args.labels)
@@ -183,14 +183,15 @@ def _add(args: argparse.Namespace) -> int:
                                "(`runner register` fills in the account `gh` is signed in as)")
     actors = parse_actors(args.actors)
     size = runner_size.asked(args.cores, args.memory)
-    if args.isolated:
-        from mulebox.runners import place_manage
+    token = None if args.isolated else read_token("GitHub runner registration token: ")
+    with off_mark.changing("adding a runner"):
+        if args.isolated:
+            from mulebox.runners import place_manage
 
-        place_manage.add_isolated(machine, args.repo, name=name, labels=labels, actors=actors,
-                                  count=args.count)
-    else:
-        token = read_token("GitHub runner registration token: ")
-        manage.add(machine, args.repo, token, name=name, labels=labels, actors=actors)
+            place_manage.add_isolated(machine, args.repo, name=name, labels=labels, actors=actors,
+                                      count=args.count)
+        else:
+            manage.add(machine, args.repo, token, name=name, labels=labels, actors=actors)
     if size:
         runner_size.store(machine.paths, name, size)
     return 0
@@ -209,9 +210,9 @@ def _sized(args: argparse.Namespace) -> int:
 def _moded(args: argparse.Namespace) -> int:
     from mulebox.runners import runner_mode
 
-    off_mark.refuse_change("changing a runner's mode")
     m = _machine(args)
-    runner_mode.set_mode(m.paths, args.runner, args.mode, m.services)
+    with off_mark.changing("changing a runner's mode"):
+        runner_mode.set_mode(m.paths, args.runner, args.mode, m.services)
     if args.mode == runner_mode.LISTEN:
         print(f"runner {args.runner}: listens to GitHub all the time; a run waits for a slot "
               "in its hook, where GitHub's time limit counts the wait")
@@ -270,8 +271,8 @@ def _caches(args: argparse.Namespace) -> int:
     if args.off == bool(args.project):
         raise RunnerUsageError("give --project <name>, or --off")
     tools = [t.strip() for t in (args.only or "").split(",") if t.strip()]
-    env = runner_caches.share(_machine(args), args.runner, None if args.off else args.project,
-                              tools)
+    with off_mark.changing("restarting a runner"):
+        env = runner_caches.share(_machine(args), args.runner, None if args.off else args.project, tools)
     for name, value in env.items():
         print(f"{name}={value}")
     if place_manage.is_isolated(_machine(args), args.runner):

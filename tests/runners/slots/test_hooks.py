@@ -5,7 +5,7 @@ import io
 import pytest
 
 from mulebox import cli
-from mulebox.common.protocol import JobState, MessageType, Outcome
+from mulebox.common.protocol import JobState, Message, MessageType, Outcome
 from mulebox.coordinator import store as st
 from mulebox.runners import guard, hooks, reservation_file
 from mulebox.worker.link import LinkError, request
@@ -184,3 +184,20 @@ def test_a_runners_size_goes_with_its_reservation(gh_env, link, paths, store):
     assert code == 0
     assert store.get_job(reservation_file.read(paths, RUNNER))["size"] == {
         "cores": 3.0, "memory": 4 * 10**9}
+
+
+def test_started_waits_while_the_queue_is_off_as_for_one_out_of_reach(gh_env, link, paths):
+    class Off:
+        refusals = 3
+
+        def call(self, msg):
+            if msg.type is MessageType.RESERVE and self.refusals:
+                self.refusals -= 1
+                return Message(MessageType.ERROR, msg.request_id, {
+                    "code": "conflict", "message": "mulebox is off", "error_code": "node.off"})
+            return link.call(msg)
+
+    clock = Clock()
+    code, out = started(gh_env, Off(), paths, clock)
+    assert code == 0 and clock.sleeps == 3
+    assert out.count("no build slot can be asked for yet, waiting: mulebox is off") == 1

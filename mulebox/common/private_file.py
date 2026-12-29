@@ -15,3 +15,13 @@ def write(path: Path, text: str) -> None:
         out.flush()
         os.fsync(out.fileno())
     os.replace(temp, path)
+    sync_folder(path.parent)
+
+
+def sync_folder(folder: Path) -> None:
+    """Forces a file made, renamed or removed in `folder` to disk: a power cut does not undo it."""
+    fd = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)

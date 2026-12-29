@@ -16,6 +16,7 @@ from mulebox.coordinator import api, queue
 from mulebox.coordinator.node import open_local
 from mulebox.common.config import load_node_config
 from mulebox.power import dev, machine, notes, processes
+from mulebox.runners import supervise
 from mulebox.services import manager as service_manager
 from mulebox.services.launchd import LaunchdServices
 from mulebox.services.systemd import SystemdServices
@@ -88,6 +89,7 @@ class Home:
         self.icon, self.listed = FakeIcon(), []
         self.systemctl, self.launchctl = FakeSystemctl(), FakeLaunchd()
         self.now, self.claimed = 0.0, None
+        self.ps: list[str] | None = []  # every process's command line
         self.naps: list = []  # what happens, one by one, each time the command waits
 
     # --- what is there ----------------------------------------------------------------------------
@@ -171,6 +173,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setattr(icon_state, "read", lambda *a: {
         "os": "linux", "notify": None,
         "state": "none" if not made.icon.installed else made.icon.hidden or "on"})
+    monkeypatch.setattr(supervise, "ps_commands", lambda: made.ps)
     monkeypatch.setattr(processes, "listing", lambda *a, **k: list(made.listed))
     real = machine.here
 

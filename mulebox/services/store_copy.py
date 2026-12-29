@@ -25,6 +25,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from mulebox.common import private_file
 from mulebox.common.errors import MuleboxError
 from mulebox.coordinator import migrate
 
@@ -60,14 +61,6 @@ def needed(db: Path, floor: int = migrate.READABLE_FROM) -> bool:
     """Whether the version running now could not read the store once this one migrates it."""
     found = schema_of(db)
     return found is not None and floor > found
-
-
-def _sync_folder(folder: Path) -> None:
-    fd = os.open(folder, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def _write_meta(path: Path, key: str, value: str) -> None:
@@ -107,7 +100,7 @@ def save(db: Path, stop: Callable[[str], None], say: Say, *,
     with open(tmp, "rb") as f:
         os.fsync(f.fileno())
     os.replace(tmp, copy_path(db))
-    _sync_folder(db.parent)
+    private_file.sync_folder(db.parent)
     say(f"Kept the store for the trial ({size // 2**20} MB, schema {schema_of(db)}), as the "
         f"version before cannot read schema {floor} and later.")
     return True
@@ -134,7 +127,7 @@ def restore(db: Path, stop: Callable[[str], None], say: Say, *,
     for extra in ("-wal", "-shm"):  # the migrated store's, never to be read with the copy
         db.with_name(db.name + extra).unlink(missing_ok=True)
     os.replace(copy, db)
-    _sync_folder(db.parent)
+    private_file.sync_folder(db.parent)
     say("Put back the store kept for the trial; jobs sent during the trial are not in it.")
     return True
 
@@ -145,5 +138,5 @@ def drop(db: Path) -> bool:
     if not copy.is_file():
         return False
     copy.unlink()
-    _sync_folder(db.parent)
+    private_file.sync_folder(db.parent)
     return True

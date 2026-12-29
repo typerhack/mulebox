@@ -111,9 +111,16 @@ def try_grant(conn: sqlite3.Connection, job: dict[str, Any], now: float,
     caller read it in this transaction.
     """
     order = order or line.read(conn, now)
-    if job["state"] != JobState.QUEUED or off.stopped(conn, now):
+    if job["state"] != JobState.QUEUED:
         return job
     worker = job["pinned_worker"]
+    if off.leaving(conn, job, now):  # nothing else starts there, so the line does not count
+        room = queue.active_on(conn, worker) < worker_slots(conn, worker, cluster_slots) \
+            and sizes.room_for(conn, worker, job.get("size") or None) \
+            and job["project"] not in project_pause.paused(conn, now)
+        return _start(conn, job, now) if room else job
+    if off.stopped(conn, now):
+        return job
     if workers.is_draining(conn, worker):
         return job
     if gate_job.may_pass(conn, job):  # CI's question job: seconds, past the line (M34.4)
