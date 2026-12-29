@@ -4,6 +4,9 @@
 //          and a device connected with nothing moving; away mode's changes in the settings history.
 //   remote-off: away mode off, so the header shows its quiet icon and the route is not dialled.
 //   remote-unreachable: away mode on, the relay unreachable with the gateway's last error.
+//   remote-always: always connected. remote-lost: the relay went off while it was. remote-new: no relay set.
+//   remote-down: off, and the relay does not answer the probe. remote-short: the relay stops before the lock.
+//   remote-old: a gateway that cannot be turned on from the dashboard.
 //   remote-none: no gateway on this node (`installed: false`).
 // `POST /api/remote/revoke`, `/away-off`, `/limits` and `/projects` change this data as the gateway
 // would: a raised limit, an added project or compose turned on needs a code (any six digits but
@@ -22,7 +25,8 @@ const device = (name: string, paired: number, used: number, ends: number, projec
   name, short, fingerprint: `SHA256:${short}${"7f3a91c2e0b455d8".repeat(2)}`, projects, compose, paired_at: now() - paired * DAY,
   last_used: now() - used, trust_ends: now() + ends * DAY, state: "trusted", revoked_at: null, revoked_why: null });
 
-const away = WHICH === "remote" || WHICH === "remote-unreachable";
+const always = ["remote-always", "remote-lost"].includes(WHICH), up = ["remote", "remote-always", "remote-short"].includes(WHICH);
+const away = up || ["remote-unreachable", "remote-lost", "remote-old"].includes(WHICH);
 const state: Body = {
   installed: true, protected: true, two_factor: "set",
   devices: [
@@ -38,12 +42,14 @@ const state: Body = {
     { ...device("office-2", 9, 3 * 3600, 81, ["example-api"], "44d0aa17"), online: false, last_seen: now() - 3 * 3600, slots: 1, jobs: [] },
   ],
   far: { on: WHICH !== "remote-off", since: now() - 10 * DAY, set_by: "alice-laptop at home" },
-  away: away ? { on: true, until: now() + 9 * 3600, set_by: "alice-laptop at home" } : { on: false, until: null, set_by: null },
-  relay: "wss://m.example.com",
+  features: WHICH === "remote-old" ? [] : ["remote-page-v1", "always-v1"],
+  away: away ? { on: true, always, since: now() - 9 * DAY, until: always ? null : now() + 9 * 3600, set_by: "alice-laptop at home" } : { on: false, until: null, set_by: null },
+  relay: WHICH === "remote-new" ? null : "wss://m.example.com",
   limits: { sessions: 8, uploads: 2, upload_bytes: 2 * 1024 ** 3, watches: 8, queued_jobs: 20 },
   service: {
-    running: true, version: "1.153.5", at: now(), connected: WHICH === "remote", connected_since: now() - 3 * 3600,
-    last_error: WHICH === "remote-unreachable" ? "the relay refused the handshake: 502 from m.example.com" : null,
+    running: true, version: "1.153.5", at: now(), connected: up, connected_since: now() - 3 * 3600, relay_until: WHICH === "remote-short" ? now() + 5 * 3600 : null,
+    last_error: WHICH === "remote-unreachable" ? "the relay refused the handshake: 502 from m.example.com" : WHICH === "remote-lost" ? "the relay is off, or no longer knows this node" : null,
+    last_error_kind: WHICH === "remote-lost" ? "remote.relay_off" : null,
     sessions: WHICH === "remote" ? [{ device: "alice-laptop", since: now() - 600 }, { device: "alice-laptop", since: now() - 200 },
                                     { device: "alice-desktop", since: now() - 900 }, { device: "alice-mini", since: now() - 185 }] : [],
     held: WHICH === "remote" ? [{ device: "alice-laptop", uploads: 1, watches: 2 }, { device: "alice-desktop", uploads: 0, watches: 0 }] : [],
@@ -60,7 +66,7 @@ function route(): Body | null {
   if (!state.away.on && !state.far.on) return { state: "off" };
   if (!state.service.connected) return { state: state.service.last_error ? "unreachable" : "connecting", until: state.away.until };
   if (!state.away.on) return { state: "nodes" };
-  return { state: "away", until: state.away.until };
+  return { state: "away", until: state.away.until, always: state.away.always, trust_soon: [{ name: "alice-desktop", ends: now() + 3 * DAY, unused: false }] };
 }
 
 // The body of `GET /api/remote`; the service's report kept fresh.
@@ -97,8 +103,21 @@ function projects(said: Body): Body | null {
   return null;
 }
 
+// Turned on as the gateway does it: a code first, then the lock and the line.
+function turnOn(said: Body): Body | null {
+  const refused = needsCode(said.code);
+  if (refused) return refused;
+  if (said.token && said.token.length < 8) return { error: "remote.relay_off", message: `${said.url} refused this token` };
+  if (said.url) state.relay = said.url.includes("://") ? said.url : `wss://${said.url}`;
+  state.away = { on: true, always: Boolean(said.always), since: now(), until: said.always ? null : now() + said.seconds, set_by: "the owner on the dashboard" };
+  Object.assign(state.service, { connected: !said.anyway, connected_since: now(), last_error: null, last_error_kind: null });
+  return null;
+}
+
 // A POST: null when done, else the gateway's refusal as a 409 body.
 export function remotePost(path: string, said: Body): Body | null {
+  if (path.endsWith("/probe")) return WHICH === "remote-down" ? { error: "remote.relay_off", message: "the relay is off, or no longer knows this node" } : null;
+  if (path.endsWith("/on") || path.endsWith("/relay")) return turnOn(said);
   if (path.endsWith("/limits")) return limits(said);
   if (path.endsWith("/projects")) return projects(said);
   if (path.endsWith("/away-off")) {

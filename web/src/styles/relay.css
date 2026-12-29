@@ -1,0 +1,32 @@
+/* A relay's row with its switch (M36.2; docs/design-system/m36/relay-on.css, option B), and the boxed
+   lines and steps under it. Values are tokens or sizes named in theme.css. */
+
+@layer components {
+  .rly-row { container-type: inline-size; min-width: 0; border-block: 1px solid var(--border); }
+  .rly-row.open { padding-inline: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-l); background: var(--surface-2); }
+  .rly-top { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto; align-items: center;
+    gap: var(--space-1) var(--space-3); padding-block: var(--space-3); }
+  .rly-say { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+  .rly-say > span, .rly-say .num { min-width: 0; white-space: normal; }
+  .rly-use { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); min-width: 0; font-size: var(--text-sm); }
+  .rly-use > li { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .rly-end { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .rly-under { display: grid; gap: var(--space-3); padding-bottom: var(--space-3); }
+  .rly-in { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface-1); }
+  @container (max-width: 40rem) {
+    .rly-top { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .rly-top > .rly-say, .rly-top > .rly-use { grid-column: 2 / -1; }
+    .rly-top > .rly-end { grid-column: 3; grid-row: 1; }
+  }
+
+  .rly-tick { display: flex; align-items: flex-start; gap: var(--space-2); }
+  .rly-tick > input { flex: none; width: var(--icon); height: var(--icon); margin-top: var(--spacing-hair); accent-color: var(--accent); }
+
+  .rl-note { display: flex; align-items: flex-start; gap: var(--space-2); max-width: calc(var(--spacing-read) + var(--space-7)); min-width: 0;
+    padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-m); font-size: var(--text-sm); }
+  .rl-note > div { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; flex: 1; gap: var(--space-2); min-width: 0; }
+  .rl-note > div > * { max-width: 100%; }
+  .rl-note[data-tone="warn"] { border-color: var(--status-warning); background: var(--status-warning-soft); }
+  .rl-note[data-tone="stop"] { border-color: var(--status-danger); background: var(--status-failed-soft); }
+  .rl-code[aria-invalid="true"] { border-color: var(--status-danger); }
+}

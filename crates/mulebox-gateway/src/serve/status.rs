@@ -28,24 +28,28 @@ pub fn write(shared: &Shared, running: bool) {
         .into_iter()
         .map(|(device, uploads, watches)| json!({"device": device, "uploads": uploads, "watches": watches}))
         .collect();
-    let text = json!({
+    let mut said = json!({
         "running": running,
         "pid": std::process::id(),
         "version": mulebox_common::VERSION,
         "at": shared.now(),
         "away": snap.away_on,
         "nodes": snap.nodes_on,
+        "always": snap.always.is_some(),
         "relay": snap.relay.as_ref().map(|r| r.url.clone()),
         "connected": link.connected_since.is_some(),
         "connected_since": link.connected_since,
         "last_error": link.last_error,
+        "last_error_kind": link.last_error_kind,
+        "last_error_at": link.last_error_at,
+        "relay_set_at": link.relay_set_at,
         "devices_listed": link.listed,
         "sessions": sessions,
         "held": held,
         "store": snap.broken,
-    })
-    .to_string();
-    if let Err(e) = write_whole(&shared.dir, STATUS, &text) {
+    });
+    link.ends.tell(&mut said);
+    if let Err(e) = write_whole(&shared.dir, STATUS, &said.to_string()) {
         log::say(&format!("status.json could not be written: {e}"));
     }
 }
@@ -53,7 +57,10 @@ pub fn write(shared: &Shared, running: bool) {
 pub async fn keep_writing(shared: Arc<Shared>) {
     let mut tick = tokio::time::interval(Duration::from_secs(5));
     loop {
-        tick.tick().await;
+        tokio::select! {
+            _ = tick.tick() => {}
+            () = shared.told.notified() => {}
+        }
         let s = shared.clone();
         let _ = tokio::task::spawn_blocking(move || write(&s, true)).await;
     }

@@ -11,6 +11,7 @@ use std::time::Duration;
 use mulebox_relay::wire::DeviceToken;
 use tokio::sync::watch;
 
+use crate::always::{self, Always};
 use crate::away::{self, Away};
 use crate::devices::{self, Device, Devices, Role, State};
 use crate::limits::{self, Limits};
@@ -23,6 +24,8 @@ use crate::{Error, Now, Settings};
 pub struct Snapshot {
     pub devices: Devices,
     pub away: Option<Away>,
+    /// Always connected: the lock open until it is shut.
+    pub always: Option<Always>,
     pub relay: Option<RelayConfig>,
     pub limits: Limits,
     /// Worked out at the time it was read: whether away mode is on, and the keys trusted then.
@@ -49,7 +52,7 @@ impl Snapshot {
 
     fn read(dir: &Path, now: Now, settings: &Settings) -> Result<Self, Error> {
         let devices: Devices = peek_json(dir, devices::FILE)?.unwrap_or_default();
-        let away = away::peek(dir)?;
+        let (away, always) = (away::peek(dir)?, always::peek(dir)?);
         let trusted = devices
             .all()
             .filter(|d| d.state(now, settings) == State::Trusted)
@@ -57,14 +60,22 @@ impl Snapshot {
             .collect();
         Ok(Self {
             nodes_on: nodes::peek(dir)?,
-            away_on: away.as_ref().is_some_and(|a| a.on(now)),
+            away_on: always.is_some() || away.as_ref().is_some_and(|a| a.on(now)),
             away,
+            always,
             relay: peek_json(dir, relay_link::FILE)?,
             limits: peek_json(dir, limits::FILE)?.unwrap_or_default(),
             trusted,
             devices,
             broken: None,
         })
+    }
+
+    /// Until when the lock is open; none while it is shut or always open.
+    #[must_use]
+    pub fn until(&self) -> Option<Now> {
+        let timed = self.away_on && self.always.is_none();
+        self.away.as_ref().filter(|_| timed).map(|a| a.until)
     }
 
     /// Whether the service should hold a connection to the relay.

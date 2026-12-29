@@ -1,0 +1,51 @@
+// The relay on its VPS, as this dev machine's own ssh finds it (M36.2; `/api/relay` of the page's server,
+// mulebox/dashboard/away/relay.py). Asked when the switch is shown, after each act, and once a minute while
+// the node is silent and the page in sight; never while the node answers.
+
+import { useEffect } from "react";
+
+import { getJson, post } from "../lib/api";
+import type { Length } from "../lib/howLong";
+import { createStore, useStore } from "../lib/store";
+import { connStore } from "./live";
+import { refused, type Refusal } from "./remote";
+
+export interface Lock { on: boolean; always: boolean; until?: number | null; connected: boolean; can_always: boolean }
+export interface RelayBody {
+  node: string;
+  vps: boolean;      // whether a VPS was named here, in a terminal
+  home: boolean;     // the node answers on this network
+  relay: { state: "on" | "off" | "unknown"; until: number | null; nodes: boolean | null };
+  lock: Lock | null; // the node's own, told at home alone
+}
+interface State { body: RelayBody | null; problem: string | null }
+export const relayStore = createStore<State>({ body: null, problem: null });
+const EVERY_MS = 60_000;
+
+export async function readRelay(): Promise<void> {
+  try {
+    relayStore.set({ body: await getJson<RelayBody>("/api/relay"), problem: null });
+  } catch (failure) {
+    relayStore.set((had) => ({ ...had, problem: refused(failure).message }));
+  }
+}
+
+export function useRelay(): State {
+  useEffect(() => {
+    void readRelay();
+    const timer = setInterval(() => {
+      if (connStore.get().state !== "live" && !document.hidden) void readRelay();
+    }, EVERY_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return useStore(relayStore);
+}
+
+async function act(body: Record<string, unknown>): Promise<Refusal | null> {
+  try {
+    await post("/api/relay", body);
+    return null;
+  } catch (failure) { return refused(failure); } finally { await readRelay(); }
+}
+export const startRelay = (length: Length, code: string) => act({ act: "on", ...length, ...(code ? { code } : {}) });
+export const stopRelay = (lock: boolean) => act({ act: "off", ...(lock ? { lock } : {}) });

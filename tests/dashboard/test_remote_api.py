@@ -72,7 +72,8 @@ def test_the_page_has_devices_away_mode_limits_and_the_service_never_the_token(g
     body = call(go)
     assert body["installed"] and body["protected"] and body["two_factor"] == "set"
     assert body["devices"][0]["name"] == "alice-laptop" and "algorithm" not in body["devices"][0]
-    assert body["away"] == {"on": True, "until": NOW + 3600, "set_by": "the owner"}
+    assert body["away"] == {"on": True, "until": NOW + 3600, "always": False,
+                            "since": None, "set_by": "the owner"}
     assert body["relay"] == "wss://m.example.com" and body["route"]["state"] == "away"
     assert body["service"]["sessions"] == [{"device": "alice-laptop", "since": NOW - 60}]
     assert "never shown" not in str(body) and "pid" not in body["service"]
@@ -236,3 +237,47 @@ def test_a_refused_code_comes_back_in_the_gateway_s_words(gateway, lan):
 def test_a_change_that_is_not_one_is_refused_before_the_gateway(gateway, lan, path, body):
     status, _, _ = post(lan, path, body)
     assert status == 400 and gateway[1] == []
+
+
+HOME_TOKEN = "mbh1_" + "ab" * 32
+
+
+def test_turning_on_waits_for_the_line_unless_it_is_asked_not_to(gateway, lan):
+    replies, asked = gateway
+    replies.update(always_on={"ok": True, "always": True}, relay_probe={"ok": True, "answers": True},
+                   away_on={"ok": True, "away": True})
+    assert post(lan, "/api/remote/probe", {})[0] == 200
+    assert post(lan, "/api/remote/on", {"always": True, "code": "123456"})[0] == 200
+    assert post(lan, "/api/remote/on", {"seconds": 10800, "code": "123456", "anyway": True})[0] == 200
+    assert asked == [("relay_probe", {}), ("always_on", {"code": "123456", "wait_s": 20}),
+                     ("away_on", {"seconds": 10800, "code": "123456"})]
+
+
+def test_a_home_token_goes_to_the_gateway_alone(gateway, lan, caplog):
+    caplog.set_level("DEBUG")
+    replies, asked = gateway
+    body = {"url": "m.example.com", "token": f" {HOME_TOKEN} ", "seconds": 600, "code": "123456"}
+    for reply in ({"ok": True, "away": True}, {"ok": False, "error": "remote.relay_off", "message": "off"}):
+        replies["relay_set"] = reply
+        status, said, _ = post(lan, "/api/remote/relay", body)
+        assert status == (200 if reply["ok"] else 409) and HOME_TOKEN not in str(said)
+    assert asked[0] == ("relay_set", {"url": "wss://m.example.com", "token": HOME_TOKEN, "seconds": 600,
+                                      "code": "123456", "wait_s": 20})
+    status, said, _ = post(lan, "/api/remote/relay", {**body, "seconds": 5})
+    assert status == 400 and HOME_TOKEN not in said + caplog.text
+
+
+@pytest.mark.parametrize("path, body", [
+    ("on", {}), ("on", {"seconds": 60}), ("on", {"seconds": 600, "always": True}), ("on", {"always": 1}),
+    ("on", {"always": True, "code": "12"}), ("on", {"seconds": True}), ("relay", {"always": True}),
+    ("relay", {"url": "m.example.com", "token": ["x"], "always": True})])
+def test_a_turning_on_of_another_shape_asks_nothing(gateway, lan, path, body):
+    assert post(lan, f"/api/remote/{path}", body)[0] == 400
+    assert gateway[1] == []
+
+
+def test_always_and_a_trust_that_ends_soon_are_in_the_route():
+    soon = [{"name": "alice-laptop", "ends": NOW + 9, "unused": False}]
+    found = remote_route.route_of({"away": True, "always": True, "until": None, "service": SERVICE,
+                                   "trust_ends_soon": soon}, NOW)
+    assert found == {"state": "away", "until": None, "always": True, "trust_soon": soon}

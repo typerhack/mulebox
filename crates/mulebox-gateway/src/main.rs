@@ -5,7 +5,9 @@
 //!     mulebox-gateway --store <dir> serve [--entry <socket>]   the service, under the gateway's
 //!                                    own user: dials out to the relay while away mode is on
 //!     mulebox-gateway --store <dir> relay set --url <wss://...>   the home's relay token on stdin
-//!                                    (asked at a terminal with echo off), never as an argument
+//!                                    (asked at a terminal with echo off), never as an argument;
+//!                                    a node's first relay is always connected from then on, but
+//!                                    with `--for-a-time` after the address
 //!     mulebox-gateway systemd-unit [--store <dir>] [--entry <socket>]   the service's unit
 //!     mulebox-gateway --store <dir> init [--label <name>]   at a terminal: the trust root and
 //!                                    the owner's 2FA secret, kept once a first code came back
@@ -23,12 +25,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use mulebox_gateway::store::Store;
-use mulebox_gateway::{Error, Settings, admin, enroll, now, relay_link, request, serve, setup};
+use mulebox_gateway::{
+    Error, Settings, admin, enroll, now, relay_link, request, serve, setup, trial,
+};
 
 const USAGE: &str = "usage: mulebox-gateway --version | --store <dir> init [--on-page] [--label <name>] \
                      | --store <dir> request [--unprotected] | --store <dir> reset-2fa \
                      | --store <dir> serve [--entry <socket>] | --store <dir> relay set --url \
-                     <url> | systemd-unit [--store <dir>] [--entry <socket>]";
+                     <url> [--for-a-time] | systemd-unit [--store <dir>] [--entry <socket>]";
 const STORE: &str = "/var/lib/mulebox-gateway";
 
 fn usage() -> ExitCode {
@@ -63,7 +67,8 @@ fn main() -> ExitCode {
         }),
         ["serve"] => return serve(&dir, Path::new(serve::ENTRY)),
         ["serve", "--entry", entry] => return serve(&dir, Path::new(entry)),
-        ["relay", "set", "--url", url] => return relay_set(&dir, url),
+        ["relay", "set", "--url", url] => return relay_set(&dir, url, false),
+        ["relay", "set", "--url", url, "--for-a-time"] => return relay_set(&dir, url, true),
         ["init"] => return init(&dir, "home"),
         ["init", "--label", label] => return init(&dir, label),
         ["init", "--on-page"] => return offer(&dir, "home"),
@@ -81,7 +86,7 @@ fn main() -> ExitCode {
 
 fn answer(dir: &Path, settings: &Settings) -> Result<serde_json::Value, Error> {
     let line = read_request()?;
-    Store::open(dir).map(|s| request::answer(&s, &line, now(), settings))
+    trial::answer(dir, &line, now, settings)
 }
 
 fn read_request() -> Result<String, Error> {
@@ -213,7 +218,7 @@ async fn stopped() {
 
 /// Reads the home's token without showing it: echo off at a terminal (`stty`), else one line on
 /// stdin. Never an argument, which any user on the node could read with `ps`.
-fn relay_set(dir: &Path, url: &str) -> ExitCode {
+fn relay_set(dir: &Path, url: &str, for_a_time: bool) -> ExitCode {
     let terminal = std::io::stdin().is_terminal();
     let echo = |on: bool| {
         if terminal {
@@ -237,14 +242,20 @@ fn relay_set(dir: &Path, url: &str) -> ExitCode {
         eprintln!("mulebox-gateway: no token given");
         return ExitCode::from(2);
     }
-    let done = Store::open(dir)
-        .and_then(|s| relay_link::set(&s, url, &line, "the gateway's user on the node", now()));
+    let by = "the gateway's user on the node";
+    let done =
+        Store::open(dir).and_then(|s| relay_link::set_up(&s, url, &line, for_a_time, by, now()));
     line.clear();
     match done {
         Ok(kept) => {
             println!(
-                "kept: the gateway dials {} while away mode is on",
-                kept["url"].as_str().unwrap_or_default()
+                "kept: the gateway dials {} {}",
+                kept["url"].as_str().unwrap_or_default(),
+                if kept["always"] == true {
+                    "from now on, until you turn remote access off: always connected"
+                } else {
+                    "while away mode is on"
+                }
             );
             ExitCode::SUCCESS
         }

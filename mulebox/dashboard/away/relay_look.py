@@ -1,49 +1,78 @@
-"""Whether the relay on the VPS runs, for the page that hears nothing from the node (design.md, Relay off,
-or node not reachable?). The relay's own 404 cannot tell a stopped relay from a node that is not connected,
-so the VPS is asked over the user's ssh, as `mulebox away status` does. Only while the page's server has
-no way to the node, and at most once a minute; a VPS nobody named, or that does not answer, is "not known"
-(None), and the page then says both reasons."""
+"""The relay on the VPS as the user's own ssh finds it: whether it runs and until when (client/relay_switch.py).
+The one way this page's server asks it, for the page's switch (relay.py) and for a page that hears nothing
+from the node (design.md, Relay off, or node not reachable?): the relay's own 404 cannot tell a stopped
+relay from a node that is not connected.
+
+For a page with nothing to show at most once a minute, and only while the server has no way to the node;
+the switch asks anew when it is opened, and what it hears serves both. After an act `forget` has the next one ask at once. A VPS
+nobody named, or that does not answer, is "not known" (None), and the page then says both reasons."""
 
 from __future__ import annotations
 
 import asyncio
 import time
 from collections.abc import Callable
+from typing import Any
 
-from mulebox.client import away
+from mulebox.client import away, relay_switch
+from mulebox.common import ssh
 from mulebox.common.errors import MuleboxError
 
 ASK_EVERY_S = 60.0
 WAIT_S = 6.0  # how long an answer to the page waits for the VPS's; a later one is in the next answer
 CODES = frozenset({"remote.away_off", "relay.unreachable", "relay.refused"})  # that a relay which is off gives
+UNKNOWN = {"state": "unknown", "until": None, "nodes": None}
 
 
-def ask() -> str | None:
-    """`on`, `off`, or None when it is not known. Blocking."""
+def vps() -> str | None:
+    """The VPS named in a terminal (away.json), its name checked again before ssh gets it."""
     try:
-        target = away.vps(None)
-        found = away.relay_state(target) if target else None
+        found = away.vps(None)
+        if found:
+            ssh.check_target(found)
     except (MuleboxError, OSError):
         return None
-    return found if found in ("on", "off") else None
+    return found
+
+
+def ask() -> dict[str, Any]:
+    """`state` (`on`, `off`, `unknown`), `until` and `nodes`. Blocking."""
+    target = vps()
+    try:
+        found = relay_switch.look(target) if target else {}
+    except (MuleboxError, OSError):
+        found = {}
+    return {key: found.get(key, none) for key, none in UNKNOWN.items()}
 
 
 class RelayLook:
-    def __init__(self, asks: Callable[[], str | None] = ask,
+    def __init__(self, asks: Callable[[], dict[str, Any]] = ask,
                  clock: Callable[[], float] = time.monotonic) -> None:
         self._asks, self._clock = asks, clock
-        self._asked: float | None = None
-        self._task: asyncio.Task[str | None] | None = None
+        self._asked = 0.0
+        self._task: asyncio.Task[dict[str, Any]] | None = None
 
-    async def state(self, code: str | None) -> str | None:
-        """What the VPS says, for a feed that failed with `code`."""
-        if code not in CODES:
-            self._asked = None  # the next failure asks anew
-            return None
+    def forget(self) -> None:
+        """What was heard, or is being asked, is from before an act: the next one asks anew."""
+        self._task = None
+
+    def _ask(self, every_s: float) -> asyncio.Task[dict[str, Any]]:
         now = self._clock()
-        if self._task is None or (self._task.done()
-                                  and (self._asked is None or now - self._asked >= ASK_EVERY_S)):
+        if self._task is None or (self._task.done() and now - self._asked >= every_s):
             self._asked = now
             self._task = asyncio.create_task(asyncio.to_thread(self._asks), name="relay")
-        done, _ = await asyncio.wait({self._task}, timeout=WAIT_S)
-        return self._task.result() if done and self._task.exception() is None else None
+        return self._task
+
+    async def now(self) -> dict[str, Any]:
+        """Asked now, or with the one who is asking already."""
+        return dict(await asyncio.shield(self._ask(0.0)))
+
+    async def state(self, code: str | None) -> str | None:
+        """`on` or `off`, for a feed that failed with `code`; None when it is not known."""
+        if code not in CODES:
+            self.forget()  # the next failure asks anew
+            return None
+        task = self._ask(ASK_EVERY_S)
+        done, _ = await asyncio.wait({task}, timeout=WAIT_S)
+        found = task.result()["state"] if done and task.exception() is None else None
+        return found if found in ("on", "off") else None

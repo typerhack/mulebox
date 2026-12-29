@@ -20,6 +20,8 @@ pub struct Upgrade {
     pub accept: Option<String>,
     /// The client's address as the web server saw it (`X-Real-IP`), when it sent one.
     pub real_ip: Option<IpAddr>,
+    /// The version of the protocol to speak: the newest offered of those this relay knows.
+    pub version: u32,
 }
 
 /// Why a head was not an upgrade the relay serves. All answered alike, 404.
@@ -60,7 +62,7 @@ fn find_end(bytes: &[u8]) -> Option<usize> {
 ///
 /// # Errors
 /// [`NotOurs`] for anything but a WebSocket upgrade of [`wire::PATH`] offering
-/// [`wire::PROTOCOL`] with a bearer token.
+/// [`wire::PROTOCOL`] or its next version with a bearer token.
 pub fn parse(head: &[u8]) -> Result<Upgrade, NotOurs> {
     let mut headers = [httparse::EMPTY_HEADER; MAX_HEADERS];
     let mut request = httparse::Request::new(&mut headers);
@@ -88,10 +90,14 @@ pub fn parse(head: &[u8]) -> Result<Upgrade, NotOurs> {
     if !has_word("upgrade", "websocket")
         || !has_word("connection", "upgrade")
         || get("sec-websocket-version") != Some("13")
-        || !has_word("sec-websocket-protocol", wire::PROTOCOL)
     {
         return Err(NotOurs::NotUpgrade);
     }
+    let offered = |version| has_word("sec-websocket-protocol", wire::protocol(version));
+    let version = [wire::VERSION_2, wire::VERSION]
+        .into_iter()
+        .find(|v| offered(*v))
+        .ok_or(NotOurs::NotUpgrade)?;
     let key = get("sec-websocket-key").filter(|k| k.len() == 24 && k.ends_with("=="));
     let token = get("authorization").and_then(|v| v.strip_prefix("Bearer "));
     let (Some(key), Some(token)) = (key, token) else {
@@ -115,6 +121,7 @@ pub fn parse(head: &[u8]) -> Result<Upgrade, NotOurs> {
         token: token.trim().to_owned(),
         accept,
         real_ip: get("x-real-ip").and_then(|v| v.parse().ok()),
+        version,
     })
 }
 
@@ -144,16 +151,20 @@ pub async fn send<S: AsyncWrite + Unpin>(stream: &mut S, answer: Answer) {
     let _ = stream.shutdown().await;
 }
 
-/// Writes the 101 that starts the WebSocket.
+/// Writes the 101 that starts the WebSocket in `version` of the protocol.
 ///
 /// # Errors
 /// When the connection is gone.
-pub async fn switch<S: AsyncWrite + Unpin>(stream: &mut S, key: &str) -> std::io::Result<()> {
+pub async fn switch<S: AsyncWrite + Unpin>(
+    stream: &mut S,
+    key: &str,
+    version: u32,
+) -> std::io::Result<()> {
     let accept = tokio_tungstenite::tungstenite::handshake::derive_accept_key(key.as_bytes());
     let head = format!(
         "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Accept: {accept}\r\nSec-WebSocket-Protocol: {}\r\n\r\n",
-        wire::PROTOCOL
+        wire::protocol(version)
     );
     stream.write_all(head.as_bytes()).await?;
     stream.flush().await
@@ -182,6 +193,11 @@ mod tests {
         assert_eq!(up.token, "mbh1_x");
         assert_eq!(up.accept.as_deref(), Some("a1"));
         assert_eq!(up.real_ip, Some("203.0.113.7".parse().unwrap()));
+        assert_eq!(up.version, 1);
+        let both = String::from_utf8(head("Authorization: Bearer mbh1_x\r\n"))
+            .unwrap()
+            .replace("mulebox-relay-1", crate::wire::OFFER);
+        assert_eq!(parse(both.as_bytes()).unwrap().version, 2);
     }
 
     #[test]

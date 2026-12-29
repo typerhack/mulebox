@@ -4,7 +4,8 @@ as it knows it is away (`data-away` on its <html>, web/src/lib/away.ts); an addr
 is a 404.
 
 Every request but the way in needs the browser's cookie, and every fact the page's key too (door.py);
-a cancel and a change of remote access (remote.py) have the key in a header and this page's origin. The checks of the Host header and the response headers are the dashboard's own.
+a cancel, a change of remote access (remote.py) and the relay's switch (relay.py) have the key in a header and
+this page's origin. The checks of the Host header and the response headers are the dashboard's own.
 """
 
 from __future__ import annotations
@@ -24,8 +25,8 @@ from aiohttp import web
 from mulebox.common.log import get_logger
 from mulebox.dashboard import keys, login, logo_api, pages, screens, streams
 from mulebox.dashboard.away import door as doors
-from mulebox.dashboard.away import jobs, remote
-from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, PROVE, RELAY, SEEN
+from mulebox.dashboard.away import jobs, relay, relay_look, remote
+from mulebox.dashboard.away.app_keys import DOOR, FACTS, FEED, LOOK, PROVE, RELAY, SEEN
 from mulebox.dashboard.away.peer import another_users
 from mulebox.dashboard.away.facts import Facts
 from mulebox.dashboard.away.feed import Feed
@@ -57,10 +58,11 @@ async def _known(request: web.Request, handler: Handler) -> web.StreamResponse:
 
 
 def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str], str], about: dict[str, Any],
-              app_dir: Path = pages.APP_DIR, relay: RelayLook | None = None) -> web.Application:
-    """`about`: `node` and `device`, for the page's words."""
+              app_dir: Path = pages.APP_DIR, look: RelayLook | None = None,
+              switch: relay.Relay | None = None) -> web.Application:
+    """`about`: `node` and `device`, for the page's words. `switch`: the relay's (relay.py)."""
     app = web.Application(middlewares=[guard, screens.middleware(app_dir, "broken-away"), _known])
-    app[RELAY] = relay or RelayLook()
+    app[LOOK] = look or RelayLook()
     app[keys.ALLOWED_HOSTS] = LOCAL_HOSTS
     app[FEED], app[FACTS], app[DOOR], app[PROVE] = feed, facts, door, prove
     app[SEEN] = {"at": time.monotonic()}
@@ -84,6 +86,9 @@ def build_app(feed: Feed, facts: Facts, door: doors.Door, prove: Callable[[str],
     add.add_get("/api/metrics", _metrics)
     jobs.add_routes(add)
     remote.add_routes(add)
+    if switch is not None:
+        app[RELAY] = switch
+        relay.add_routes(add)
     app.cleanup_ctx.append(_life)
     return app
 
@@ -113,8 +118,9 @@ async def _come_in(request: web.Request) -> web.StreamResponse:
     job = request.query.get("job")
     if job:
         jobs.checked_id(job)
+    view = "&view=remote" if request.query.get("view") == "remote" else ""
     # After the #, which a browser sends to no server; the page takes it out of the address at once.
-    reply = web.HTTPSeeOther(f"/#key={door.token}" + (f"&job={job}" if job else ""))
+    reply = web.HTTPSeeOther(f"/#key={door.token}" + (f"&job={job}" if job else view))
     reply.set_cookie(doors.COOKIE, door.cookie, httponly=True, samesite="Strict", path="/")
     raise reply
 
@@ -162,7 +168,8 @@ async def _health(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "version": get_version(), "lan": False, "sign_in": False,
                               "problem": feed.problem, "problem_code": feed.problem_code,
                               "standing": feed.standing() if feed.problem else None,
-                              "relay": await request.app[RELAY].state(feed.problem_code)})
+                              "relay": await request.app[LOOK].state(feed.problem_code),
+                              "vps": relay_look.vps() is not None if feed.problem else None})
 
 
 async def _session(request: web.Request) -> web.Response:

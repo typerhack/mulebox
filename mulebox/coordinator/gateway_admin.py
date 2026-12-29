@@ -3,7 +3,7 @@ only): `mulebox remote-gateway`, which the dev machine runs over the user's own 
 key cannot (its gate runs only mulebox's job requests), and the relay takes no part.
 
 Its words, run on the node by the owner, switch the gateway's lock of away mode and its limits
-(M27.6): `away on [--for 12h]`, `away off`, `away status`, `limits [--uploads N ...]`. What raises
+(M27.6): `away on [--for 12h | --always]`, `away off`, `away status`, `limits [--uploads N ...]`. What raises
 exposure (away on, a higher limit) needs a code from the owner's authenticator app, as the
 gateway checks it (exposure.rs): `--code`, or asked at a terminal; what lowers it needs none.
 `mulebox away` (M27.9) wraps them, with the relay's lock and the rules for agents and 2FA.
@@ -52,8 +52,10 @@ SYSTEM_BIN = Path("/usr/local/bin/mulebox-gateway")
 COMMANDS = frozenset({"pair_begin", "pair_finish", "list", "revoke", "away_on", "away_off",
                       "away_status", "nodes_on", "nodes_off", "nodes_status",
                       "limits", "relay_forget", "projects", "audit",
+                      "always_on", "relay_set", "relay_probe",
                       "two_factor_begin", "two_factor_finish"})
 SWITCHES = {"away_on": "away", "away_off": "away",  # the setting each one changes
+            "always_on": "away", "relay_set": "away",
             "nodes_on": "far_nodes", "nodes_off": "far_nodes",
             "two_factor_finish": "two_factor"}
 LIMITS = ("sessions", "uploads", "upload_bytes", "watches", "queued_jobs")
@@ -80,6 +82,8 @@ def register(sub: argparse._SubParsersAction) -> None:
     p.add_argument("words", nargs="*", help="away on|off|status, nodes on|off|status, or limits")
     p.add_argument("--for", dest="for_", default=None, metavar="TIME",
                    help="with `away on`: how long, such as 30m, 12h or 2d (12h if left out)")
+    p.add_argument("--always", action="store_true",
+                   help="with `away on`: until you turn it off (always connected)")
     p.add_argument("--code", default=None,
                    help="a code from your authenticator app, for `away on` or a higher limit "
                         "(asked at a terminal when left out)")
@@ -227,7 +231,8 @@ def remember(ask: dict, reply: dict, node_config: Path | None) -> None:
     if ask["command"].endswith("_off"):
         new = "off"
     else:
-        new = str(reply.get("until")) if setting == "away" else "on"  # away is on until a time
+        # away is on until a time, or until it is turned off
+        new = ("always" if reply.get("always") else str(reply.get("until"))) if setting == "away" else "on"
     try:  # never in the way of the gateway's answer, which is what counts
         store, _ = open_local(load_node_config(node_config))
     except (MuleboxError, OSError, sqlite3.Error):
@@ -258,6 +263,10 @@ def asked(args: argparse.Namespace) -> dict:
     """The request the words on the command line stand for."""
     words = tuple(args.words)
     code = {"code": args.code} if getattr(args, "code", None) else {}
+    if words == ("away", "on") and getattr(args, "always", False):
+        if args.for_:
+            raise GatewayError("--for and --always say two lengths: give one", error_code="usage.invalid")
+        return {"command": "always_on", **code}
     if words == ("away", "on"):
         return {"command": "away_on",
                 **({"seconds": seconds(args.for_)} if args.for_ else {}), **code}
@@ -269,7 +278,7 @@ def asked(args: argparse.Namespace) -> dict:
         change = {name: getattr(args, name) for name in LIMITS
                   if getattr(args, name) is not None}
         return {"command": "limits", **({"set": change, **code} if change else {})}
-    raise GatewayError("give `away on [--for 12h]`, `away off`, `away status`, "
+    raise GatewayError("give `away on [--for 12h | --always]`, `away off`, `away status`, "
                        "`nodes on|off|status` or `limits "
                        "[--uploads N] [--watches N] [--queued-jobs N] [--sessions N]`",
                        error_code="usage.invalid")

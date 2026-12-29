@@ -45,6 +45,7 @@ static ROWS: &[(&str, &str)] = &rows![
     "pause",
     "play",
     "rotate-cw",
+    "route",
     "terminal",
     "ring-0",
     "ring-1",

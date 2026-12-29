@@ -19,6 +19,7 @@ use serde_json::{Map, Value, json};
 
 use crate::allow::DEV_MACHINE;
 use crate::devices::{Device, Role};
+use crate::serve::hello::Ends;
 use crate::serve::state::Snapshot;
 use crate::store::{Store, peek_json};
 use crate::two_factor::{self, TwoFactor};
@@ -26,6 +27,8 @@ use crate::{Error, Now, Settings, admin, audit_read, away, exposure, own_row, pa
 
 /// Named in `away_status`, in the entry's header and in `remote_read`'s answer.
 pub const FEATURE: &str = "remote-page-v1";
+/// What this gateway can beside the first ones' requests, in those three places.
+pub const FEATURES: [&str; 2] = [FEATURE, crate::always::FEATURE];
 /// The longest line of either message: one change of one project fits many times over.
 pub const MAX_BYTES: usize = 8 * 1024;
 /// The changes that take the owner's code, and those that take none.
@@ -196,6 +199,8 @@ fn device_now<'a>(snap: &'a Snapshot, device: &Device) -> Result<&'a Device, Err
 #[derive(Default)]
 pub struct Live {
     pub connected_since: Option<Now>,
+    /// When the relay stops by itself, as it says.
+    pub ends: Ends,
     /// Since when each of its sessions is open, and what they hold.
     pub sessions: Vec<Now>,
     pub uploads: u32,
@@ -230,13 +235,17 @@ pub fn read(
         .collect();
     let asker = two_factor::away_asker(&device.fingerprint);
     let relays: Vec<Value> = (snap.relay.iter())
-        .map(|r| json!({"url": r.url, "connected_since": live.connected_since}))
+        .map(|r| {
+            let mut relay = json!({"url": r.url, "connected_since": live.connected_since});
+            live.ends.tell(&mut relay);
+            relay
+        })
         .collect();
     Ok(json!({
-        "features": [FEATURE],
+        "features": FEATURES,
         "now": now,
         "device": admin::row(device, now, s),
-        "away": {"on": snap.away_on, "until": snap.away.as_ref().map(|a| a.until)},
+        "away": {"on": snap.away_on, "until": snap.until(), "always": snap.always.is_some()},
         "relays": relays,
         "limits": snap.limits,
         "sessions": live.sessions.iter().map(|at| json!({"since": at})).collect::<Vec<_>>(),

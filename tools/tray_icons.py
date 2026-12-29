@@ -43,7 +43,7 @@ DOT = (26, 6.5, 5.5)
 ARROW = "M25 0.5 L31.5 8 L27.5 8 L27.5 14 L22.5 14 L22.5 8 L18.5 8 Z"  # an upgrade, where the dot is
 RELAY = "M3 20 L9 25 L3 30"  # lower left, clear of the dot and the arrow
 LUCIDE = ("bot", "circle-check", "circle-dashed", "circle-slash", "circle-stop", "circle-x", "clock",
-          "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "rotate-cw", "terminal")
+          "ellipsis", "eye-off", "history", "layout-dashboard", "pause", "play", "rotate-cw", "route", "terminal")
 PARTS = 8  # a ring or a pie goes in eighths; which one a row has: mulebox/client/bar/pictures.py
 
 

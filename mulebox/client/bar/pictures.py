@@ -18,9 +18,10 @@ NEEDS = {"failed": FAILED, "ask": "bot", "paused": "pause"}
 BOARD, STOP, MORE, HOLD, GO, HIDE, TYPED, AGAIN = (
     "layout-dashboard", "circle-stop", "ellipsis", "pause", "play", "eye-off", "terminal", "rotate-cw")
 HISTORY = "history"
+RELAY = "route"
 RINGS = [f"ring-{part}" for part in range(PARTS)]
 PIES = [f"pie-{part}" for part in range(PARTS + 1)]
-ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, HISTORY, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
+ALL = [*NEEDS.values(), BOARD, STOP, MORE, GO, HIDE, TYPED, AGAIN, HISTORY, RELAY, PASSED, STOPPED, UNKNOWN, WAITING, *RINGS, *PIES]
 
 
 def _part(done: float, whole: float, most: int) -> int:

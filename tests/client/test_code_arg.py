@@ -28,7 +28,7 @@ def test_away_on_sends_the_code_from_stdin(monkeypatch, tmp_path):
     monkeypatch.setattr(away_commands.away.remote_state, "folder", lambda: tmp_path)
     monkeypatch.setattr("sys.stdin", io.StringIO("123456\n"))
     monkeypatch.setattr(away_commands.away, "turn_on",
-                        lambda config, target, seconds, code, *rest: seen.update(code=code)
+                        lambda config, target, seconds, code, *rest, **more: seen.update(code=code)
                         or {"until": 0, "relay": "on"})
     monkeypatch.setattr(away_commands, "load_client_config", lambda: None)
     parser = argparse.ArgumentParser()

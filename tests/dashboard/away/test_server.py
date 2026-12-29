@@ -15,9 +15,9 @@ from mulebox.common.relay_call import RelayRefused
 from mulebox.dashboard.away import door as doors
 from mulebox.dashboard.away import feed as feeds
 from mulebox.dashboard.away import peer, server
-from mulebox.dashboard.away.app_keys import RELAY
+from mulebox.dashboard.away.app_keys import LOOK
 from mulebox.dashboard.away.facts import Facts
-from mulebox.dashboard.away.relay_look import RelayLook
+from mulebox.dashboard.away.relay_look import UNKNOWN, RelayLook
 from mulebox.dashboard.away.server import build_app
 
 JOB = "job-01ARZ3NDEKTSV4RRFFQ69G5FAV"
@@ -53,6 +53,9 @@ class Node:
         self.streams, self.logs, self.asked, self.refuse = [], [], [], None
         self.route = route.Route(link="mulebox-link")
         self.job = {**ROW, "log_size": 4}
+
+    def pick(self):
+        return self.route
 
     def open_stream(self, msg):
         if self.refuse:
@@ -92,7 +95,7 @@ def run(tmp_path):
             feed, door = feeds.Feed(node), doors.Door("secret")
             app = build_app(feed, Facts(node, feed), door, lambda n: f"proof-{n}",
                             {"node": "build-1", "device": 'alice"s'}, app_dir=tmp_path,
-                            relay=RelayLook(asks=lambda: None))
+                            look=RelayLook(asks=lambda: dict(UNKNOWN)))
             async with TestClient(TestServer(app, host="127.0.0.1")) as client:
                 client.node, client.feed, client.door = node, feed, door
                 if enter:
@@ -142,7 +145,7 @@ def test_without_the_cookie_nothing_is_said(run):
 
 def test_a_failed_way_says_its_code_what_the_relay_does_and_an_update_going_on(run, monkeypatch):
     async def scene(client):
-        monkeypatch.setattr(client.app[RELAY], "_asks", lambda: "off")
+        monkeypatch.setattr(client.app[LOOK], "_asks", lambda: {**UNKNOWN, "state": "off"})
         reply = await client.get("/api/events")
         await _event(reply)
         assert (await (await client.get("/healthz")).json())["problem_code"] is None
@@ -164,7 +167,7 @@ def test_the_vps_is_asked_only_where_the_relay_may_be_why_and_not_again_at_once(
     asked, now = [], [0.0]
 
     async def main():
-        look = RelayLook(asks=lambda: asked.append(1) or "on", clock=lambda: now[0])
+        look = RelayLook(asks=lambda: asked.append(1) or {**UNKNOWN, "state": "on"}, clock=lambda: now[0])
         assert await look.state("remote.revoked") is None and not asked
         assert [await look.state("relay.unreachable") for _ in range(3)] == ["on"] * 3 and len(asked) == 1
         now[0] = 61.0

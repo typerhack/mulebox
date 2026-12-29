@@ -19,7 +19,8 @@ export interface FarNode extends Device { online?: boolean; last_seen?: number |
 export interface Limits { sessions: number; uploads: number; upload_bytes: number; watches: number; queued_jobs: number }
 export interface Service {
   running?: boolean; version?: string | null; at?: number | null; connected?: boolean;
-  connected_since?: number | null; last_error?: string | null; sessions?: { device: string; since?: number | null }[] | null;
+  connected_since?: number | null; last_error?: string | null; last_error_kind?: string | null;
+  relay_until?: number | null; relay_says?: string | null; sessions?: { device: string; since?: number | null }[] | null;
   held?: { device: string; uploads: number; watches: number }[] | null;
 }
 export interface KnownProject { name: string; last_run?: number | null; away?: Record<string, number> }  // `away`: when each device last sent a job of it from away
@@ -31,7 +32,8 @@ export interface RemoteBody {
   devices?: Device[];
   nodes?: FarNode[];
   far?: { on: boolean; since?: number | null; set_by?: string | null } | null;  // nodes in other places let in; null with a gateway before 1.163
-  away?: { on: boolean; until?: number | null; set_by?: string | null };
+  away?: { on: boolean; until?: number | null; always?: boolean; since?: number | null; set_by?: string | null };
+  features?: string[];  // what the gateway can, such as "always-v1" (lib/relayRow.ts)
   relay?: string | null;
   limits?: Limits | null;
   service?: Service | null;
@@ -40,7 +42,7 @@ export interface RemoteBody {
 }
 
 export const STALE_S = 30;      // the service writes its status every 5 s (dashboard/remote_route.py)
-export const SOON_DAYS = 7;     // a device's trust ending within this is said with a warning
+export const SOON_DAYS = 14;    // a device's trust ending within this is said with a warning (M36.2)
 
 // The relay's host from its address: "wss://m.example.com" is "m.example.com".
 export const hostOf = (relay: string | null | undefined) =>
@@ -59,6 +61,7 @@ export const byRelay = (body: RemoteBody) => Boolean(body.away?.on || body.far?.
 export function noteOf(body: RemoteBody, now: number): string {
   const away = body.away;
   if (!away?.on) return body.far?.on ? "Nodes in other places let in" : "LAN only";
+  if (away.always) return "Always connected";
   return away.until ? `Away until ${when(away.until, now)}` : "Away mode on";
 }
 
@@ -95,11 +98,12 @@ export function relayLink(body: RemoteBody, now: number): LinkWords {
 export function awayWords(body: RemoteBody, now: number): { title: string; left: string | null } {
   const away = body.away;
   if (!away?.on) return { title: "Away mode is off", left: null };
+  if (away.always) return { title: "Always connected", left: null };
   if (!away.until) return { title: "Away mode is on", left: null };
   return { title: `Away mode is on until ${when(away.until, now)}`, left: away.until > now ? `${duration(away.until - now)} left` : "ending now" };
 }
 
-// A device's trust in words: "Trusted until 18 Feb, or 30 days unused", or a warning within a week.
+// A device's trust in words: "Trusted until 18 Feb, or 30 days unused", or a warning two weeks before.
 export function trustWords(device: Device, now: number): { soon: boolean; text: string } {
   if (device.state === "revoked") {
     const at = device.revoked_at ? `Revoked ${day(device.revoked_at, now)}` : "Revoked";
@@ -140,6 +144,7 @@ export function remoteChanges(changes: { id: string; setting: string; new: strin
                               now: number): RemoteChange[] {
   return changes.filter((c) => c.setting === "away" || c.setting === "far_nodes").sort((a, b) => b.at - a.at).map((c) => {
     if (c.setting === "far_nodes") return { id: c.id, on: c.new !== "off", by: c.by, at: dayTime(c.at, now), title: `Nodes in other places ${c.new === "off" ? "not let in" : "let in"}` };
+    if (c.new === "always") return { id: c.id, on: true, by: c.by, at: dayTime(c.at, now), title: "Always connected" };
     const until = Number(c.new), on = c.new !== "off" && c.new !== null && Number.isFinite(until) && until > 0;
     return { id: c.id, on, by: c.by, at: dayTime(c.at, now),
              title: on ? `Away mode on until ${dayTime(until, now)}` : "Away mode off" };

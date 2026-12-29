@@ -10,12 +10,14 @@ each says it is not connected, and `problem` says why.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
 from mulebox.client.remote import decode_line, request
+from mulebox.client.route import Route
 from mulebox.common.log import get_logger
 from mulebox.common import status
 from mulebox.common.protocol import MAX_LINE_BYTES, Message, MessageType
@@ -28,6 +30,7 @@ SILENT_S = 30.0  # the node speaks every 5 s; a stream quiet this long is dead
 LINGER_S = 60.0
 UPDATING_S = 900.0  # an update that was installing when the node was last heard is not believed longer
 FIRST_WAIT_S, LONGEST_WAIT_S = 2.0, 60.0
+HURRY_S = 120.0  # after the relay was started: the node comes within about a minute
 FIRST_ANSWER_S = 15.0  # under the page's own 20 s of patience: how long a page that opens waits for the first facts
 _LIMIT = MAX_LINE_BYTES + 3
 
@@ -35,8 +38,10 @@ _LIMIT = MAX_LINE_BYTES + 3
 Why = tuple[str, str | None]  # in words, and the error code when there is one
 
 
-def _why(exc: Exception) -> Why:
+def _why(exc: Exception, home: bool = False) -> Why:
     code = getattr(exc, "error_code", None)
+    if home and code in ("remote.not_allowed", "node.refused", "worker.key_refused"):
+        return "you are at home, where the queue is on the node's own dashboard: `mulebox dashboard open`", code
     if code == "remote.not_allowed" or "unknown message type" in str(exc):
         return ("the node's mulebox is too old to show its dashboard away from home; upgrade it with "
                 "`mulebox setup`, or `mulebox remote upgrade` from here"), "remote.gateway_old"
@@ -44,6 +49,8 @@ def _why(exc: Exception) -> Why:
 
 
 class Opener(Protocol):
+    @property
+    def route(self) -> Route: ...
     def open_stream(self, msg: Message) -> Any: ...
 
 
@@ -62,6 +69,7 @@ class Feed:
         self._marks: dict[str, str] = {}  # each job's row, as it was last told
         self._viewers = 0
         self._task: asyncio.Task | None = None
+        self._sooner, self._hurry_until = asyncio.Event(), 0.0
         self._stream: Any = None
 
     def job_mark(self, job_id: str) -> str | None:
@@ -92,6 +100,11 @@ class Feed:
     def viewers(self) -> int:
         return self._viewers
 
+    def hurry(self) -> None:
+        """The relay was started here: tried again now, and every few seconds for a while."""
+        self._hurry_until = self.clock() + HURRY_S
+        self._sooner.set()
+
     async def stop(self) -> None:
         if self._task is not None:
             self._task.cancel()
@@ -112,8 +125,11 @@ class Feed:
                     wait = FIRST_WAIT_S
                     continue  # it ended by itself: the next one, with the pages kept open
                 self._lost(*(why or ("the node ended the connection", None)))
-                await asyncio.sleep(wait)
-                wait = FIRST_WAIT_S if heard else min(wait * 2, LONGEST_WAIT_S)
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(self._sooner.wait(), wait)
+                self._sooner.clear()
+                again = heard or self.clock() < self._hurry_until
+                wait = FIRST_WAIT_S if again else min(wait * 2, LONGEST_WAIT_S)
         finally:
             self.connected.clear()
             self._close()
@@ -134,7 +150,7 @@ class Feed:
                     tell(decode_line(line).body)
                 stream.finish()
             except Exception as exc:  # noqa: BLE001 - whatever ends it is said on the page
-                failed.append(_why(exc))
+                failed.append(_why(exc, home=not self.remote.route.relay))
             try:
                 tell(None)
             except RuntimeError:

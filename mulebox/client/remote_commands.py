@@ -221,7 +221,7 @@ def _setup(args: argparse.Namespace) -> int:
              "relay's home token and shows a 2FA QR code), then `mulebox remote setup` again:")
         print(report.owner_line)
     if left is None:
-        _say("remote access is set up; before leaving: `mulebox away on --for 12h --vps <vps>`")
+        _say("remote access is set up; start the relay: `mulebox away on --vps <vps>`")
         return 0
     raise remote_pair.error(f"{left.step}: {left.left}", left.code or "node.refused")
 

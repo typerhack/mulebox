@@ -50,8 +50,10 @@ yourself, and never ask for a code to type there.
 - `mulebox remote status` works from here. `mulebox away status --json` and `mulebox remote list` work
   at home only; you may run them alone.
 - `mulebox away off` you may run alone, also from away: it lowers exposure, and cuts you off too.
-- `mulebox away on [--for 12h]`: at home, only when the user wants it, with their code for that one
-  action.
+- `mulebox away on [--for 12h | --always]`: at home, only when the user wants it, with their code for that one
+  action. `--always` stays on until it is turned off: never your choice.
+- `mulebox dashboard open --relay` opens this machine's page at the relay's switch, also with the relay off. It
+  is the user's to press: name the command, never start the relay for a refusal.
 - On the node, `mulebox remote-gateway away off` also lowers exposure. Never raise its `limits`.
 - At home the user picks the projects: `mulebox remote projects` (`--json` shows them; you may
   propose a `--set` for them to confirm with their code).

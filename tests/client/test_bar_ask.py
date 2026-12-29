@@ -1,6 +1,7 @@
 """What a bar makes of a node's answers, a new one's and an older one's (M31.2)."""
 
 import json
+import sys
 import time
 from dataclasses import replace
 
@@ -205,6 +206,57 @@ def test_a_click_goes_home_when_the_relay_was_only_chosen_for_a_slow_node(
     monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
     code, url = opened("j-7", up=["http://127.0.0.1:8090"])
     assert code == 0 and url.startswith(where)
+
+
+@pytest.fixture
+def own_page(monkeypatch):
+    monkeypatch.setattr(running, "ensure", lambda target: {"port": 8097, "secret": "s"})
+
+
+@pytest.mark.usefixtures("own_page")
+def test_with_the_relay_off_the_page_opens_at_its_switch_without_waiting_for_the_node(
+        client_config, monkeypatch, capsys):
+    from threading import Event
+    never, urls = Event(), []
+    monkeypatch.setattr(route, "choose", lambda target: route.Route("mulebox-link", auto=True))
+    monkeypatch.setattr(page, "_away", lambda remote: never.wait(20))
+    monkeypatch.setattr(page, "relay_off", lambda: True)
+    began = time.monotonic()
+    assert page.open_page(client_config, "j-7", 8090, 8091, sys.stderr, opener=urls.append) == 0
+    never.set()
+    assert time.monotonic() - began < 5 and urls[0].endswith("&view=remote") and "job=" not in urls[0]
+    assert "the relay is off" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("own_page")
+def test_a_vps_that_says_on_or_nothing_leaves_the_way_to_the_node(client_config, monkeypatch):
+    urls = []
+    monkeypatch.setattr(route, "choose", lambda target: route.Route("mulebox-link", auto=True))
+    monkeypatch.setattr(page, "_away", lambda remote: True)
+    monkeypatch.setattr(page, "relay_off", lambda: False)
+    page.open_page(client_config, None, 8090, 8091, sys.stderr, opener=urls.append)
+    assert "view=" not in urls[0]
+
+
+@pytest.mark.usefixtures("own_page")
+def test_the_relays_switch_opens_at_home_too_and_not_on_the_node_itself(client_config, monkeypatch):
+    urls = []
+    monkeypatch.setattr(route, "choose", lambda target: pytest.fail("no node is asked"))
+    page.open_page(client_config, None, 8090, 8091, sys.stderr, opener=urls.append, relay=True)
+    assert urls[0].endswith("&view=remote")
+    with pytest.raises(page.PageError):
+        page.open_page(replace(client_config, here="coordinator"), None, 8090, 8091, sys.stderr, relay=True)
+
+
+def test_a_pairing_that_ends_within_two_weeks_is_said(client_config, monkeypatch, tmp_path):
+    from mulebox.client import remote_state, trust_note
+    monkeypatch.setenv("HOME", str(tmp_path))
+    kept = {"node": "build-1", "paired_at": 0, "total_days": 90}
+    remote_state.write(remote_state.folder() / remote_state.PAIRING, json.dumps(kept))
+    day = 86_400
+    assert trust_note.text("build-1", 75 * day) is None and trust_note.text("build-1", 90 * day) is None
+    assert "in 14 days" in trust_note.text("build-1", 76 * day)
+    assert trust_note.text("build-2", 80 * day) is None
 
 
 def test_the_latest_failure_is_the_newest_unseen_and_then_seen(client_config):

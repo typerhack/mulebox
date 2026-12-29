@@ -439,3 +439,14 @@ def test_a_waiting_job_says_how_its_download_goes():
     assert texts == ["downloading, 45%", "waits to download", "ready, starts in about 5m"]
     assert words.waiting_text(said, NOW) == "3 waiting, 1 downloading"
     assert words.waiting_parts(said, NOW)["detail"] == "1 downloading"
+
+
+def test_the_relays_switch_has_a_row_of_its_own_also_with_the_node_out_of_reach():
+    relay = {"text": "Relay", "run": ["dashboard", "open", "--relay"], "enabled": True, "icon": "route"}
+    for found, tries in ((BUSY, FRESH), (None, Tries(NOW, missed=3))):
+        row = next(r for r in menu.rows_of(status.for_icon(said_of(found, tries)), tries, NOW, relay=True)
+                   if r["text"] == "Relay")
+        assert {key: row[key] for key in relay} == relay
+    assert "Relay" not in shown(BUSY)
+    here = Tries(NOW, here="coordinator")
+    assert "Relay" not in shown(BUSY, here, relay=True), "the node switches no relay"

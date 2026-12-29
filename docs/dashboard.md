@@ -174,20 +174,20 @@ it is back a toast and a line under Done lately say how long it was out.
 A mark in the header, left of the internet cloud, leads to the Remote access page. It draws the
 relay's own icon, the one a job card sent through the relay carries:
 
-- away mode off: the relay icon crossed out, grey, no words: the page's settings, audit log and
+- remote access off: the relay icon crossed out, grey, no words: the page's settings, audit log and
   settings history stay one click away;
-- away mode on, the relay connecting: the relay icon, grey, "Relay connecting";
-- away mode on and connected: the relay icon in ink, "Away until 21:30";
+- turned on, the relay connecting: the relay icon, grey, "Connecting";
+- on and connected: the relay icon in ink, "Away until 21:30", or "Always connected";
 - the relay out of reach: the amber unplugged plug, "Relay unreachable", with the fix as a notice.
 
-On a phone the mark is its icon alone; its words are its tooltip. With away mode off and nodes in other places let in, the mark is the grey relay icon,
-and turns amber the same way. The page shows the route as a lines board: each dev machine away and
+On a phone the mark is its icon alone; its words are its tooltip. With remote access off and nodes in other places let in, the mark is the grey relay icon,
+and turns amber the same way. The page begins with your relay, a row with a switch: on for a time or until you turn it off, with your
+code, off at once with none ([away.md](away.md#always-connected-and-the-relays-switch)). Under it is the route, a lines board: each dev machine away and
 each node in another place has a line into the relay, with beads on it only while bytes move, under
-the switch that lets it in; one link leads home. Turning a switch off is a button, turning it on a
-command on a dev machine. Under it are what moves through the relay now, the paired devices and nodes with
+the switch that lets it in; one link leads home. Under that are what moves through the relay now, the paired devices and nodes with
 their projects and revoke, the settings and their history, and the gateway's audit log. A job or an upgrade asked
-from away has the relay icon on its card, the device in its tooltip. Away mode is turned on from a
-dev machine (`mulebox away on`), as it switches the relay on the VPS too.
+from away has the relay icon on its card, the device in its tooltip. The relay on the VPS is
+started from a dev machine (`mulebox dashboard open --relay` or `mulebox away on`), as the node has no way into the VPS.
 
 ## Storage and space
 

@@ -5692,7 +5692,8 @@ relay is there to avoid. The relay or a VPN is the way.
 
 ### The relay, controlled from anywhere (M36)
 
-Design note, 2026-12-29. Steps 1 and 2 of stage 1 are built (The Remote access page, from away); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
+Design note, 2026-12-29. Steps 1 and 2 of stage 1 are built (The Remote access page, from away), and M36.2 (Always connected, and on from the dashboard; The relay, switched
+from the dev machine); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1 (`sudo mulebox`, `relay on --for`) comes first.
 
 **The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
 never makes, reads or changes a command. Everything is controlled from a dev machine, on a page it serves to itself at 127.0.0.1.
@@ -5740,6 +5741,11 @@ Rows added to Who could attack, and what they get:
 | A second relay's owner or intruder | what the first one's gets, for those who use it | a token per device and relay, so no relay can pose as a device at another |
 
 #### Always connected, and on from the dashboard (M36.2)
+
+Built 2026-12-29: crates/mulebox-gateway (always.rs, trial.rs, trust.rs, serve/hello.rs), the relay's protocol 2 (crates/mulebox-relay, until.rs),
+client/relay_switch.py and away.py, dashboard/remote_on.py and dashboard/away/relay.py, the pages (web/src/features/remote/RelayPanel.tsx,
+features/away/RelaySwitch.tsx). As built: a plain `mulebox away on` on a node that is always connected only starts the relay and asks no
+code; the page shows two steps, the relay answers and then the code with the connection, as the gateway does those two in one request.
 
 - **One lock, one value**: off, on until a time, or always. `always.json` (`since`, `by`) stands beside `away.json`, and writing one
   removes the other, so the last word wins and `away on --for 8h` ends always connected in 8 hours, which the command says. A file of

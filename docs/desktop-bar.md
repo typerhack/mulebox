@@ -98,6 +98,8 @@ History, and what you can do. An agent's request or a pause is on top, when ther
 - While the menu is open its rows stay where they are, so a click never hits another job. New jobs show when
   you open it again.
 - "More" pauses or resumes a node, and has "Turn the icon off", the same as `mulebox tray off`.
+- "Relay" opens this dev machine's own page at the relay's switch, also when the node cannot be reached. It is there once
+  this machine is paired, and not on a node's own desktop.
 - A failed job is only under History. It neither fills the menu nor changes the icon.
 
 Away from home (through the relay) the icon has its `>`, and a line under History says so, with when away mode ends. While the

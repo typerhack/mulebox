@@ -83,8 +83,10 @@ pub async fn answer(
 fn live(shared: &Shared, name: &str) -> Live {
     let held = shared.registry.held().into_iter().find(|h| h.0 == name);
     let (uploads, watches) = held.map_or((0, 0), |h| (h.1, h.2));
+    let link = shared.link();
     Live {
-        connected_since: shared.link().connected_since,
+        connected_since: link.connected_since,
+        ends: link.ends,
         sessions: (shared.registry.sessions().into_iter())
             .filter(|(device, _)| device == name)
             .map(|(_, since)| since)

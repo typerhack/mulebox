@@ -75,7 +75,7 @@ def test_away_off_leaves_the_relay_running_for_the_nodes(known, capsys):
 def test_away_on_sets_its_end_beside_the_nodes_mark(known):
     known.gateway = [on_reply(), connected()]
     assert main(["away", "on", "--code", "123456"]) == 0
-    assert act("enable") not in known.ran and known.ran[-1] == act("start")
+    assert act("enable") not in known.ran and act("start") in known.ran
 
 
 def test_status_says_since_when(known, capsys):

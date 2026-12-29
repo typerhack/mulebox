@@ -7,6 +7,7 @@
 import { useEffect } from "react";
 
 import { getJson, post, problemText } from "../lib/api";
+import type { Length } from "../lib/howLong";
 import type { Limits, RemoteBody } from "../lib/remote";
 import type { AuditPage } from "../lib/remoteAudit";
 import { createStore, useStore } from "../lib/store";
@@ -45,13 +46,15 @@ export function useRemote(): State {
 
 // An action's refusal in the gateway's own words (a 409 body is `{error, message}`; a read's
 // failure starts with its status).
-export function refusal(failure: unknown): string {
+export interface Refusal { error: string; message: string }
+export function refused(failure: unknown): Refusal {
   const text = problemText(failure);
   try {
-    const said = JSON.parse(text.slice(Math.max(0, text.indexOf("{")))) as { message?: string; error?: string };
-    return said.message || said.error || text;
-  } catch { return text; }
+    const said = JSON.parse(text.slice(Math.max(0, text.indexOf("{")))) as Partial<Refusal>;
+    return { error: said.error ?? "", message: said.message || said.error || text };
+  } catch { return { error: "", message: text }; }
 }
+export const refusal = (failure: unknown): string => refused(failure).message;
 
 async function act(url: string, body: unknown): Promise<string | null> {
   try {
@@ -60,6 +63,18 @@ async function act(url: string, body: unknown): Promise<string | null> {
     return null;
   } catch (failure) { return refusal(failure); }
 }
+
+// Turning remote access on (M36.2). The gateway checks the code, opens its lock and waits up to 20 s
+// for its line to the relay; when that does not come it puts the lock back and says why.
+async function ask(url: string, body: unknown): Promise<Refusal | null> {
+  try {
+    await post(url, body);
+    return null;
+  } catch (failure) { return refused(failure); } finally { await refreshRemote(); }
+}
+export const probeRelay = () => ask("/api/remote/probe", {});
+export const turnRemoteOn = (length: Length, code: string, anyway: boolean) => ask("/api/remote/on", { ...length, code, ...(anyway ? { anyway } : {}) });
+export const setRelay = (url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { url, token, ...length, code });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });
 export const letNodesOut = () => act("/api/remote/nodes-off", {});

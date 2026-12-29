@@ -61,7 +61,7 @@ function Row({ row, now }: { row: ActiveRow; now: number }) {
 export function ActiveNow({ body, now }: { body: RemoteBody; now: number }) {
   const rows = activeRows(useQueue(), body);
   const relay = relayLink(body, now);
-  const none = !body.away?.on ? "Away mode is off, so no device is connected through the relay."
+  const none = !body.away?.on ? "Remote access is off, so no device is connected through the relay."
     : relay.look === "down" ? "Nothing can connect while the relay is unreachable."
     : rows.length ? null : "No device is connected now.";
   return (

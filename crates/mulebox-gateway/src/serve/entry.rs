@@ -79,7 +79,7 @@ pub async fn open(
         projects: &device.projects,
         compose_projects: &device.compose,
         queued_jobs,
-        features: &[crate::remote_page::FEATURE],
+        features: &crate::remote_page::FEATURES,
     };
     frames::write(&mut stream, &Frame::json(Kind::Open, &header)).await?;
     Ok(stream.into_split())

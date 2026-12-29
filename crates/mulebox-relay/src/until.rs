@@ -4,7 +4,8 @@
 //! relay's user with no password (the sudo rule of `mulebox relay install`), so `mulebox away on`
 //! from the dev machine sets it over SSH. With no file the relay runs until it is stopped, as when
 //! the owner starts it by hand with no time (`mulebox relay on` removes the file; `relay on --for 3h`
-//! writes one).
+//! writes one) or with none for good (`no end`, what "until I turn it off" says; it removes the file, and a
+//! relay from before it refuses the words).
 //!
 //! Beside it, `nodes`: the owner lets in nodes in other places (design.md, Nodes in other places),
 //! which need the relay all the time. While the mark is there no end time stops the relay. The same
@@ -33,10 +34,11 @@ const CHECK_EVERY: Duration = Duration::from_secs(5);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Told {
     Until(i64),
+    NoEnd,
     Nodes(bool),
 }
 
-/// Carries out what `input` says: an end time, `nodes on` or `nodes off`.
+/// Carries out what `input` says: an end time, `no end`, `nodes on` or `nodes off`.
 ///
 /// # Errors
 /// As [`set`], or a mark that cannot be written or removed.
@@ -46,12 +48,23 @@ pub fn tell(state: &Path, input: &str, now: i64) -> Result<Told, Error> {
             write(state, NODES, "on")?;
             Ok(Told::Nodes(true))
         }
-        "nodes off" => match fs::remove_file(state.join(NODES)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(Told::Nodes(false)),
-        },
+        "nodes off" => remove(state, NODES).map(|()| Told::Nodes(false)),
+        "no end" => remove(state, FILE).map(|()| Told::NoEnd),
         _ => set(state, input, now).map(Told::Until),
     }
+}
+
+fn remove(state: &Path, name: &str) -> Result<(), Error> {
+    match fs::remove_file(state.join(name)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+/// Whether nodes in other places keep the relay on, so that no end time stops it.
+#[must_use]
+pub fn nodes(state: &Path) -> bool {
+    state.join(NODES).is_file()
 }
 
 /// Takes the end time from `input` and writes it whole; the time kept.
@@ -91,7 +104,7 @@ fn write(state: &Path, name: &str, text: &str) -> Result<(), Error> {
 /// When the relay stops by itself, to show: none with no time, or while nodes need the relay.
 #[must_use]
 pub fn end(state: &Path) -> Option<i64> {
-    if state.join(NODES).is_file() {
+    if nodes(state) {
         return None;
     }
     fs::read_to_string(state.join(FILE))
@@ -104,7 +117,7 @@ pub fn end(state: &Path) -> Option<i64> {
 /// Whether the time in the folder is reached: false with no file, or while nodes need the relay.
 #[must_use]
 pub fn ended(state: &Path, now: i64) -> bool {
-    if state.join(NODES).is_file() {
+    if nodes(state) {
         return false;
     }
     match fs::read_to_string(state.join(FILE)) {
@@ -201,6 +214,20 @@ mod tests {
         }
         assert!(ended(d.path(), 5000), "away mode's end counts again");
         assert!(tell(d.path(), "nodes maybe", 900).is_err());
+    }
+
+    #[test]
+    fn no_end_takes_the_time_away_and_leaves_the_nodes_mark() {
+        let d = dir();
+        tell(d.path(), "nodes on", 900).unwrap();
+        for _ in 0..2 {
+            set(d.path(), "1000", 900).unwrap();
+            assert_eq!(tell(d.path(), "no end\n", 900).unwrap(), Told::NoEnd);
+            assert_eq!(tell(d.path(), "no end", 900).unwrap(), Told::NoEnd);
+            assert!(!d.path().join(FILE).exists());
+        }
+        assert!(nodes(d.path()));
+        assert!(!ended(d.path(), i64::MAX));
     }
 
     #[test]

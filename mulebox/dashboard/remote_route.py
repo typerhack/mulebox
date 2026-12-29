@@ -30,11 +30,21 @@ def ask(command: str, **body: Any) -> dict[str, Any]:
     return reply
 
 
-def route_of(away: dict[str, Any], now: float, nodes: bool | None = None) -> dict[str, Any] | None:
+def route_of(away: dict[str, Any], now: float, nodes: bool | None = None) -> dict[str, Any]:
     """The header's mark: off while neither away mode nor the switch for nodes in other places
     (`nodes`, else as the service last said) is on; else away (the relay connected; `nodes` with
     away mode off), connecting, unreachable (the service's last error), or unknown (its report is
-    stale)."""
+    stale). With it `always` when the lock has no end, and `trust_soon`, whose pairing ends within two
+    weeks."""
+    said = _state(away, now, nodes)
+    if away.get("always"):
+        said["always"] = True
+    if soon := away.get("trust_ends_soon"):
+        said["trust_soon"] = soon
+    return said
+
+
+def _state(away: dict[str, Any], now: float, nodes: bool | None) -> dict[str, Any]:
     service = away.get("service") if isinstance(away.get("service"), dict) else {}
     if not away.get("away") and not (service.get("nodes") if nodes is None else nodes):
         return {"state": "off"}

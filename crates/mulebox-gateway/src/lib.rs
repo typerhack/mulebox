@@ -12,6 +12,7 @@
 
 pub mod admin;
 pub mod allow;
+pub mod always;
 pub mod audit;
 pub mod audit_read;
 pub mod authority;
@@ -33,6 +34,8 @@ pub mod serve;
 pub mod setup;
 pub mod store;
 pub mod totp;
+pub mod trial;
+pub mod trust;
 pub mod two_factor;
 
 pub use error::Error;

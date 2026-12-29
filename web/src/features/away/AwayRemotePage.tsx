@@ -4,13 +4,14 @@
 // dead control.
 
 import { Ban, Globe, Lock, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Away } from "../../lib/away";
 import { LEFT_AT_HOME, lockedWords, wayWords } from "../../lib/remoteAway";
 import { useStore } from "../../lib/store";
-import { tickStore } from "../../state/live";
-import { changeAway, readRemoteAway, useRemoteAway } from "../../state/remoteAway";
+import { connStore, tickStore } from "../../state/live";
+import { relayStore } from "../../state/relaySwitch";
+import { changeAway, readRemoteAway, remoteAwayStore, useRemoteAway } from "../../state/remoteAway";
 import { Button } from "../../ui/Button";
 import { WithCode } from "../../ui/Code";
 import { Panel } from "../../ui/Panel";
@@ -19,6 +20,7 @@ import { AuditRow } from "../remote/AuditLog";
 import { CodeAsk } from "../remote/CodeAsk";
 import { LimitLines } from "../remote/LimitsCard";
 import { AwayDevices } from "./AwayDevices";
+import { RelaySwitch } from "./RelaySwitch";
 
 type Tab = "devices" | "limits" | "audit";
 const ICON = <Globe aria-hidden className="size-icon" />;
@@ -32,20 +34,26 @@ export function AwayRemotePage({ at }: { at: Away }) {
   const [tab, setTab] = useState<Tab>("devices"), [shutting, setShutting] = useState(false);
   useStore(tickStore);
   const now = Date.now() / 1000;
+  const lost = useStore(connStore).state === "lost", home = useStore(relayStore).body?.home;
+  useEffect(() => { if (!lost && remoteAwayStore.get().problem) void readRemoteAway(); }, [lost]);  // the node is back
+  const relay = <RelaySwitch at={at} now={now} />;
+  if (home) return <>{relay}<p className="max-w-read text-sm text-ink-2"><WithCode text={`You are at home. The devices, limits and audit log are on ${at.node}'s own dashboard: \`mulebox dashboard open\`.`} /></p></>;
+  if (lost && !ended) return relay;  // it says why the node is silent; what was read before is old, and nothing of it can be changed now
   if (ended || !body) {
     return (
-      <Panel title="Remote access" label="Remote access" icon={ICON} strong>
+      <>{relay}<Panel title="Remote access" label="Remote access" icon={ICON} strong>
         <div className="grid max-w-read justify-items-start gap-2">
           <p className="font-semibold">{ended ? (ended === "lock" ? "The lock is shut" : "This dev machine is revoked") : problem ? `${at.node} did not say its remote access` : "Reading remote access."}</p>
           {(ended || problem) && <p className="text-sm text-ink-2"><WithCode text={ended ? ENDED[ended] : problem!} /></p>}
           {!ended && problem && <Button onClick={() => void readRemoteAway()}>Try again</Button>}
         </div>
-      </Panel>
+      </Panel></>
     );
   }
   const locked = lockedWords(body, now);
   return (
     <>
+      {relay}
       <Panel title="Remote access" label="Remote access" icon={ICON} strong>
         <div className="grid gap-3">
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">

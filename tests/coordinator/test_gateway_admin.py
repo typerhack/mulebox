@@ -166,7 +166,7 @@ def test_away_switched_goes_into_the_settings_history(store, staging, monkeypatc
     from mulebox.coordinator import setting_changes
 
     replies = iter([(0, {"ok": True, "nodes": True}), (0, {"ok": True, "away": True, "until": 2_000_000_000}),
-                    (0, {"ok": True, "away": False}),
+                    (0, {"ok": True, "away": False}), (0, {"ok": True, "always": True, "until": None}),
                     (1, {"ok": False, "error": "remote.code_wrong"})])
     monkeypatch.setattr(gateway_admin, "locate", lambda env: None)
     monkeypatch.setattr(gateway_admin, "run", lambda gateway, ask: next(replies))
@@ -176,14 +176,14 @@ def test_away_switched_goes_into_the_settings_history(store, staging, monkeypatc
     env = {"SSH_CONNECTION": "192.168.1.50 50000 192.168.1.10 22"}
     for ask in ({"command": "nodes_on", "code": "123456"},
                 {"command": "away_on", "code": "123456"}, {"command": "away_off"},
-                {"command": "away_on", "code": "000000"}):
+                {"command": "always_on", "code": "123456"}, {"command": "away_on", "code": "000000"}):
         gateway_admin.answer(json.dumps(ask), None, env)
     with store.read() as conn:
         away = [r for r in setting_changes.recent(conn) if r["setting"] == "away"]
         assert [r["new"] for r in setting_changes.recent(conn) if r["setting"] == "far_nodes"] == [
             "on"]
         assert not any(setting_changes.undoable(conn, r) for r in away)
-    assert [r["new"] for r in reversed(away)] == ["2000000000", "off"], \
+    assert [r["new"] for r in reversed(away)] == ["2000000000", "off", "always"], \
         "a refused code changes nothing"
     assert all(r["how"] == "away" and "192.168.1.50" in r["by"] for r in away)
 

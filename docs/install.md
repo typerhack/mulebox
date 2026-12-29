@@ -895,7 +895,7 @@ agent may run every read-only step and check alone, and shows the user the rest.
 | 5 | The gateway's upgrader, once ([The gateway upgrades itself](#the-gateway-upgrades-itself)) | the node | the owner (one sudo line) |
 | 6 | The gateway's service and the relay's address with the home token of step 2 ([The gateway's service](#the-gateways-service-remote-access-from-away)) | the node | the owner (sudo) |
 | 7 | Pair each dev machine: `mulebox remote pair` ([Pairing](#pairing-a-dev-machine-for-remote-access)) | the dev machine, at home | the owner (a 2FA code) |
-| 8 | Before leaving: `mulebox away on --for 12h --vps vps-1` | the dev machine, at home | the owner (a 2FA code) |
+| 8 | Start the relay: `mulebox away on --vps vps-1` (a first relay's node is always connected already; else 12 hours, `--for`, or `--always`) | the dev machine, at home | the owner (a 2FA code, none where the node is always connected) |
 | 9 | Away: nothing to change, job commands go through the relay ([Using it from away](#the-gateways-service-remote-access-from-away)) | the dev machine | anyone |
 | 10 | Back home, or when in doubt: `mulebox away off` (no code) | the dev machine | anyone, an agent included |
 
@@ -1177,6 +1177,9 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   other user of the node reaches the coordinator through it. The coordinator's service starts
   its entry there when it starts, hence the restart. (`~/.mulebox/bin/mulebox` by its full path,
   as a shell over ssh that runs one command may not have it on its PATH.)
+- The first `relay set` turns remote access on, always connected; `--for-a-time` after the address leaves it off until
+  `mulebox away on`. A gateway that had a relay keeps what it had. The node's dashboard sets a relay too, with your code:
+  Remote access, Add a relay ([away.md](away.md#always-connected-and-the-relays-switch)).
 - `relay set` asks for the home token at the terminal, with nothing shown as you type (or reads
   it from stdin); it is never on a command line, in a log or in an answer, and lives only in the
   gateway's store (`relay.json`, mode 0600). Set the relay **before pairing**: a device gets its
@@ -1187,12 +1190,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now mulebox-gateway
   store and the entry's folder only. `journalctl -u mulebox-gateway` shows what it does; no
   request's content and no token is logged.
 
-**Away mode** is off until you turn it on, and ends by itself. From the dev machine, at home,
-both locks at once (from 1.79.0; the relay's VPS needs `relay install` of 1.79.0 or later, which
+**Away mode** ends by itself at its time, or stays until you turn it off (`--always`, always connected).
+From the dev machine, at home, both locks at once (from 1.79.0; the relay's VPS needs `relay install` of 1.79.0 or later, which
 writes the sudo rule that lets it switch with no password, relay.md, On and off):
 
 ```
 mulebox away on --for 12h --vps vps-1   # the VPS's ssh name, given once; asks your code
+mulebox away on --always               # until you turn it off, after restarts too
 mulebox away status                     # on or off, until when, the relay, and whether the
                                         # gateway reached it (--json)
 mulebox away off                        # both off now, no code (the relay stays on
@@ -1209,7 +1213,7 @@ off` still stops the relay, which ends every remote session at once, and passes 
 with `away off` at home. The gateway's lock alone, on the node:
 
 ```
-mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most
+mulebox remote-gateway away on --for 12h   # 12h if left out, 7 days at most; --always until turned off
 mulebox remote-gateway away status         # on or off, until when, and the relay connection
 mulebox remote-gateway away off
 mulebox remote-gateway limits              # per device: sessions, uploads at once,

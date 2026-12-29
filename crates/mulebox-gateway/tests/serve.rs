@@ -478,5 +478,8 @@ async fn remote_access_is_read_and_changed_here_and_nothing_reaches_the_node() {
     let said: Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(said["body"]["ends"], true);
     assert_eq!(world.status()["away"], false);
-    assert_eq!(world.status()["features"], json!(["remote-page-v1"]));
+    assert_eq!(
+        world.status()["features"],
+        json!(["remote-page-v1", "always-v1"])
+    );
 }

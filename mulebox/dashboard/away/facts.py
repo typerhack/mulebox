@@ -15,10 +15,11 @@ import time
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-from mulebox.client.remote import CoordinatorError, Remote, decode_line, request
+from mulebox.client.remote import CoordinatorError, decode_line, request
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MAX_LINE_BYTES, MessageType
 from mulebox.dashboard.away.feed import SILENT_S, Feed
+from mulebox.dashboard.away.way import Way
 
 FRESH_S = 60.0
 KEEP = 32
@@ -27,7 +28,7 @@ _LIMIT = MAX_LINE_BYTES + 3
 
 
 class Facts:
-    def __init__(self, remote: Remote, feed: Feed, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, remote: Way, feed: Feed, clock: Callable[[], float] = time.monotonic) -> None:
         self.remote, self.feed, self.clock = remote, feed, clock
         self._jobs: dict[str, tuple[str | None, float, dict[str, Any]]] = {}
 
@@ -66,7 +67,7 @@ class Facts:
     async def _ask_gateway(self, kind: MessageType, **body: Any) -> dict[str, Any]:
         """Through the relay or not at all: over ssh a code would reach the node's own user, who is
         never to see one. A route that may change to ssh by itself (`auto`) counts as ssh."""
-        route = self.remote.route
+        route = await asyncio.to_thread(self.remote.pick)
         if not route.relay or route.auto:
             raise MuleboxError("remote access is read and changed from here through the relay alone; at "
                                "home open the node's own dashboard", error_code="remote.not_allowed")

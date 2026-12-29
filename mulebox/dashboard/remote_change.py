@@ -32,7 +32,7 @@ def done(reply: dict[str, Any], what: str) -> web.Response:
     return web.json_response(reply)
 
 
-async def _said(request: web.Request, shape: str) -> dict[str, Any]:
+async def said_of(request: web.Request, shape: str) -> dict[str, Any]:
     cancel.check(request)
     try:
         said = await request.json()
@@ -43,7 +43,7 @@ async def _said(request: web.Request, shape: str) -> dict[str, Any]:
     return said
 
 
-def _code(said: dict[str, Any], shape: str) -> dict[str, str]:
+def code_of(said: dict[str, Any], shape: str) -> dict[str, str]:
     code = said.get("code")
     if code in (None, ""):
         return {}
@@ -62,20 +62,20 @@ def _names(listed: Any, shape: str) -> list[str]:
 
 async def limits(request: web.Request) -> web.Response:
     shape = 'send {"set": {"uploads": 2, ...}, "code": "123456" when raising one}\n'
-    said = await _said(request, shape)
+    said = await said_of(request, shape)
     change = said.get("set")
     if (not isinstance(change, dict) or not change or set(change) - set(LIMITS)
             or not all(type(v) is int and v >= 0 for v in change.values())):
         raise web.HTTPBadRequest(text=shape)
     reply = await asyncio.to_thread(remote_route.ask, "limits", set=change,
-                                    **_code(said, shape))
+                                    **code_of(said, shape))
     return done(reply, f"limits set to {change}")
 
 
 async def projects(request: web.Request) -> web.Response:
     shape = ('send {"name": device, "set": [project, ...]} or {"name", "compose": [...]}, with '
              '"code": "123456" when adding one\n')
-    said = await _said(request, shape)
+    said = await said_of(request, shape)
     name = said.get("name")
     if not isinstance(name, str) or not name.strip() or len(name) > 200:
         raise web.HTTPBadRequest(text=shape)
@@ -84,5 +84,5 @@ async def projects(request: web.Request) -> web.Response:
         raise web.HTTPBadRequest(text=shape)
     listed = _names(said[kinds[0]], shape)
     reply = await asyncio.to_thread(remote_route.ask, "projects", name=name,
-                                    **{kinds[0]: listed}, **_code(said, shape))
+                                    **{kinds[0]: listed}, **code_of(said, shape))
     return done(reply, f"{name}'s {'compose ' if kinds[0] == 'compose' else ''}projects set")

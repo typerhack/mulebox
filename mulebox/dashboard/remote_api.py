@@ -12,9 +12,10 @@ relay): what the gateway knows, read through the coordinator's request line to i
     POST /api/remote/projects    {"name", "set" | "compose": [...], "code"}: an added project needs
                                  the code, one taken off none (remote_change.py)
 
-Turning away mode on stays with `mulebox away on` on a dev machine, and letting nodes in other
-places in with `mulebox remote nodes on`: each switches the relay on the
-VPS too, which the node cannot reach. The gateway decides which change needs the 2FA code, never
+    POST /api/remote/probe|on|relay   turning it on (remote_on.py)
+
+The relay itself on the VPS is not switched from here, as the node cannot reach it: `mulebox away on` or
+the dev machine's own page starts it, and `mulebox remote nodes on` lets nodes in other places in. The gateway decides which change needs the 2FA code, never
 the page. Every route sits behind the dashboard's own session, never
 on the sign-in page or `/healthz`: devices and away times tell who is out (phases.md, M27.10).
 The header's mark comes from remote_route.py, in the machines panel.
@@ -29,13 +30,13 @@ from typing import Any
 from aiohttp import web
 
 from mulebox.coordinator import line_rules, retired, transfers
-from mulebox.dashboard import cancel, keys, remote_change, remote_nodes
+from mulebox.dashboard import cancel, keys, remote_change, remote_nodes, remote_on
 from mulebox.dashboard.remote_route import ask, installed, route_of
 
 DEVICE_FIELDS = ("name", "short", "fingerprint", "projects", "compose", "paired_at", "last_used",
                  "trust_ends", "state", "revoked_at", "revoked_why")
 SERVICE_FIELDS = ("running", "version", "at", "connected", "connected_since", "last_error",
-                  "sessions", "held")
+                  "last_error_kind", "relay_until", "relay_says", "sessions", "held")
 NODE_FIELDS = tuple(key for key in DEVICE_FIELDS if key != "compose")
 AUDIT_MOST = 500
 
@@ -64,7 +65,9 @@ def view(now: float, known: list[dict[str, Any]] | None = None,
                    **((at_work or {}).get(str(d.get("name"))) or {})}
                   for d in listed.get("nodes") or [] if isinstance(d, dict)],
         "far": far,
+        "features": [f for f in away.get("features") or [] if isinstance(f, str)],
         "away": {"on": bool(away.get("away")), "until": away.get("until"),
+                 "always": bool(away.get("always")), "since": away.get("since"),
                  "set_by": away.get("set_by")},
         "relay": (away.get("relay") or {}).get("url") if isinstance(away.get("relay"), dict) else None,
         "limits": away.get("limits") if isinstance(away.get("limits"), dict) else None,
@@ -147,5 +150,6 @@ def add_routes(app: web.Application, editable: bool) -> None:
         app.router.add_post("/api/remote/revoke", revoke)
         app.router.add_post("/api/remote/away-off", away_off)
         app.router.add_post("/api/remote/nodes-off", nodes_off)
+        remote_on.add_routes(app)
         app.router.add_post("/api/remote/limits", remote_change.limits)
         app.router.add_post("/api/remote/projects", remote_change.projects)

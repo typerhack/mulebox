@@ -165,7 +165,8 @@ class Bar:
             found = status.for_icon(found)
             found["title"], found["label"] = words.title(found, now), words.label(found)
             found["upgrade"] = pictures.upgrade(found, now)
-            found["menu"] = menu.rows_of(found, tries, now, answer=answer.get("text"))
+            found["menu"] = menu.rows_of(found, tries, now, answer=answer.get("text"),
+                                           relay=menu.has_relay())
             found["seen_run"] = menu.opening_run(found, streamed=streamed)
             found["notices"] = told
             return found, (key, json.dumps([found["notices"], answer, found["upgrade"]]))

@@ -1,5 +1,5 @@
 """A click in the bar that opens the dashboard: `mulebox dashboard open --direct`, `--job <id>` and
-`--latest-failure` (M31.2).
+`--latest-failure` (M31.2), and `--relay`, the relay's switch on this machine's own page (M36.2).
 
 A click must not leave a tunnel behind each time, as plain `dashboard open` keeps one until Ctrl-C.
 So where the node serves its dashboard on the LAN (`mode = "lan"`), the browser gets that address
@@ -8,15 +8,18 @@ is used. Only else is a tunnel opened, and kept, as `dashboard open` does.
 
 Away from home this machine serves the page itself (dashboard/away/running.py). That server keeps to the
 relay, so before it is opened the relay must have proved right: a node at home that was only slow to answer
-is found again here, by Remote.call."""
+is found again here, by Remote.call. The VPS is asked at the same time whether the relay runs: when it is
+off the page opens at once at its switch, with no wait for a node nothing can reach."""
 
 from __future__ import annotations
 
+import queue
+import threading
 import webbrowser
 from collections.abc import Callable
 from typing import TextIO
 
-from mulebox.client import node_here, report, route, tunnel
+from mulebox.client import away, node_here, relay_switch, report, route, tunnel
 from mulebox.client.bar.ask import Asker
 from mulebox.client.bar.keep import Keep
 from mulebox.client.bar.text import argument
@@ -28,6 +31,7 @@ from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import MessageType
 
 RELAY_ASK_S = 20.0  # a click waits no longer for the relay to answer
+HOME_WAIT_S = 3.0  # and with the relay off, for the node to answer at home after all
 
 
 class PageError(MuleboxError):
@@ -60,6 +64,43 @@ def _on_the_lan(url: object, probe: Callable[[str], bool]) -> str | None:
     return url if url.startswith("https://") or probe(url) else None
 
 
+def relay_off() -> bool:
+    """Whether the VPS says that the relay is stopped; False when it is not known here, or silent."""
+    try:
+        target = away.vps(None)
+        return bool(target) and relay_switch.relay_state(target) == "off"
+    except MuleboxError:
+        return False
+
+
+def _asked_both(remote: Remote) -> tuple[bool, bool]:
+    """Whether the relay is the way, and whether the VPS says that it is off, when nothing else is waited for."""
+    if not (remote.route.relay and remote.route.auto):
+        return remote.route.relay, False
+    said: queue.Queue[tuple[str, object]] = queue.Queue()
+
+    def ask(name: str, what: Callable[[], bool]) -> None:
+        try:
+            said.put((name, what()))
+        except Exception as exc:  # noqa: BLE001 - raised again below, on the click's own thread
+            said.put((name, exc))
+
+    for name, what in (("way", lambda: _away(remote)), ("off", relay_off)):
+        threading.Thread(target=ask, args=(name, what), daemon=True, name=name).start()
+    off, wait_s = False, None
+    while True:
+        try:
+            name, answer = said.get(timeout=wait_s)
+        except queue.Empty:
+            return True, True
+        if name == "off" and answer is True:
+            off, wait_s = True, HOME_WAIT_S  # a node at home that was only slow is found by then
+        if name == "way":
+            if isinstance(answer, Exception):
+                raise answer
+            return bool(answer), off and bool(answer)
+
+
 def _away(remote: Remote) -> bool:
     """Whether the relay is the way, asked of it when it was only chosen because the node was slow."""
     if remote.route.relay and remote.route.auto:
@@ -78,13 +119,22 @@ def _away(remote: Remote) -> bool:
 
 def open_page(config: ClientConfig, job_id: str | None, local_port: int, remote_port: int,
               out: TextIO, *, browser: bool = True, probe: Callable[[str], bool] = tunnel.healthy,
-              opener: Callable[[str], object] = webbrowser.open) -> int:
+              opener: Callable[[str], object] = webbrowser.open, relay: bool = False) -> int:
+    if relay:
+        if config.here:
+            raise PageError("this is the node itself: turn remote access on or off on its dashboard "
+                            "(`mulebox dashboard open`), and the relay from a dev machine")
+        from mulebox.dashboard.away import running
+        return running.open_page(config, None, out, browser=browser, opener=opener, relay=True)
     if job_id is not None and argument(job_id) is None:
         raise PageError(f"{job_id!r} is not a job id")
     remote = Remote(config)
-    if _away(remote):
+    is_away, off = _asked_both(remote)
+    if is_away:
         from mulebox.dashboard.away import running
-        return running.open_page(config, job_id, out, browser=browser, opener=opener)
+        if off:
+            report.status(out, "the relay is off, so its switch opens first")
+        return running.open_page(config, None if off else job_id, out, browser=browser, opener=opener, relay=off)
     asked = (request(MessageType.STATUS, job_id=job_id) if job_id and not config.here
              else request(MessageType.QUEUE, limit=0))
     where = remote.call(asked).body.get("dashboard")

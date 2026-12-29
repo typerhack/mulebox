@@ -1,13 +1,14 @@
 // The Remote access page (M27.10, page B of docs/design-system/remote-access-mockup.html, the
 // owner's pick): the route on top as a lines board (RouteBoard, M27.11) with
-// Active now under it, then tabs for Devices, Device history, Settings, Audit log and Settings history. Opened
+// Active now under it, the relay's row with its switch first (RelayPanel, M36.2), then tabs for Devices, Device history, Settings, Audit log and Settings history. Opened
 // from the header's route mark, shown while away mode is on. With no gateway on the node it says
 // how to set remote access up; a gateway that refused is said in its words.
 
-import { Globe } from "lucide-react";
+import { Globe, Route } from "lucide-react";
 import { useState } from "react";
 
 import { tokenStore } from "../../lib/api";
+import { canTurnOn } from "../../lib/relayRow";
 import { noteOf, sortDevices } from "../../lib/remote";
 import { useStore } from "../../lib/store";
 import { tickStore, useMachines } from "../../state/live";
@@ -21,6 +22,7 @@ import { DeviceHistory } from "./DeviceHistory";
 import { Devices } from "./Devices";
 import { RemoteHistory } from "./RemoteHistory";
 import { RemoteSettings } from "./RemoteSettings";
+import { RelayPanel } from "./RelayPanel";
 import { RouteBoard } from "./RouteBoard";
 
 type Tab = "devices" | "former" | "settings" | "audit" | "changes";
@@ -47,19 +49,21 @@ export function RemotePage() {
   if (!body) return <Plain title={problem ? "The dashboard could not read remote access." : "Reading remote access."} lines={problem ? [problem] : []} />;
   if (!body.installed) {
     return <Plain title="Remote access is not set up on this node." lines={[
-      "It lets a paired dev machine use mulebox away from home, through a relay on a VPS you have. Nothing is open until you turn away mode on.",
+      "It lets a paired dev machine use mulebox away from home, through a relay on a VPS you have.",
       "From a dev machine at home, `mulebox remote setup` does every step it can and gives the rest as one sudo line; then it pairs the machine with a code from your authenticator app.",
       "docs/install.md, Pairing a dev machine for remote access, says each step.",
     ]} />;
   }
   if (body.error) {
-    return <Plain title="The gateway did not answer the dashboard." lines={[body.error, "Away mode and devices are still in force as the gateway last set them; `mulebox away status` on a dev machine says them."]} />;
+    return <Plain title="The gateway did not answer the dashboard." lines={[body.error, "Remote access and devices are still in force as the gateway last set them; `mulebox away status` on a dev machine says them."]} />;
   }
   const node = machines.find((m) => m.host)?.name ?? machines[0]?.name ?? "The node";
   const trusted = sortDevices(body.devices ?? []).trusted.length + sortDevices(body.nodes ?? []).trusted.length;
   return (
     <>
-      <Panel title="Remote access" label="Remote access" icon={ICON} strong note={noteOf(body, now)}>
+      {canTurnOn(body) && <RelayPanel body={body} node={node} now={now} can={can} />}
+      <Panel {...(canTurnOn(body) ? { title: "The route", label: "The route", icon: <Route aria-hidden className="size-icon" /> }
+        : { title: "Remote access", label: "Remote access", icon: ICON, strong: true, note: noteOf(body, now) })}>
         <div className="grid gap-4">
           <RouteBoard body={body} node={node} machines={machines} now={now} can={can} />
           <ActiveNow body={body} now={now} />

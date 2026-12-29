@@ -45,8 +45,8 @@ fn config() -> WebSocketConfig {
         .accept_unmasked_frames(false)
 }
 
-async fn upgrade(mut stream: TcpStream, key: &str) -> Option<Ws> {
-    http::switch(&mut stream, key).await.ok()?;
+async fn upgrade(mut stream: TcpStream, key: &str, version: u32) -> Option<Ws> {
+    http::switch(&mut stream, key, version).await.ok()?;
     Some(WebSocketStream::from_raw_socket(stream, Role::Server, Some(config())).await)
 }
 
@@ -76,11 +76,11 @@ async fn handle(mut stream: TcpStream, peer: SocketAddr, hub: Arc<Hub>) {
     match hub.admit(&up, &addr) {
         Err(answer) => http::send(&mut stream, answer).await,
         Ok(Admission::Control { home, slot }) => {
-            let Some(ws) = upgrade(stream, &up.key).await else {
+            let Some(ws) = upgrade(stream, &up.key, up.version).await else {
                 return;
             };
             log(&format!("home {home} connected from {addr}"));
-            let why = control::run(ws, hub.clone(), home.clone(), addr.clone()).await;
+            let why = control::run(ws, hub.clone(), home.clone(), addr.clone(), up.version).await;
             log(&format!("home {home} left: {why}"));
             drop(slot);
         }
@@ -89,7 +89,7 @@ async fn handle(mut stream: TcpStream, peer: SocketAddr, hub: Arc<Hub>) {
                 http::send(&mut stream, Answer::NotFound).await;
                 return;
             };
-            let Some(ws) = upgrade(stream, &up.key).await else {
+            let Some(ws) = upgrade(stream, &up.key, up.version).await else {
                 return;
             };
             if let Err(Joined { mut ws, .. }) = waiting.send(Joined { ws, slot }) {
@@ -102,7 +102,7 @@ async fn handle(mut stream: TcpStream, peer: SocketAddr, hub: Arc<Hub>) {
             label,
             slot,
         }) => {
-            device(stream, &up.key, &hub, &home, &hash, &label, &addr).await;
+            device(stream, &up, &hub, &home, &hash, &label, &addr).await;
             drop(slot);
         }
     }
@@ -110,7 +110,7 @@ async fn handle(mut stream: TcpStream, peer: SocketAddr, hub: Arc<Hub>) {
 
 async fn device(
     mut stream: TcpStream,
-    key: &str,
+    up: &http::Upgrade,
     hub: &Arc<Hub>,
     home: &str,
     hash: &str,
@@ -126,7 +126,7 @@ async fn device(
         http::send(&mut stream, Answer::Unavailable).await;
         return;
     };
-    let Some(ws) = upgrade(stream, key).await else {
+    let Some(ws) = upgrade(stream, &up.key, up.version).await else {
         return;
     };
     let started = Instant::now();

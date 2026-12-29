@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from mulebox.client import trust_note
 from mulebox.common import off_mark, rust_bins, ssh, ssh_mux
 from mulebox.common.errors import MuleboxError
 from mulebox.common.relay_call import RelayRefused
@@ -118,6 +119,7 @@ def choose(target: str, env: Mapping[str, str] | None = None, home: Path | None 
 @lru_cache(maxsize=8)
 def _say_once(target: str) -> None:
     print(f"mulebox: {target} does not answer at home; going through the relay", file=sys.stderr)
+    trust_note.say(target)
 
 
 def retry_at_home(chosen: Route, target: str, error_code: str | None) -> bool:

@@ -60,6 +60,7 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "paired": return `Paired ${device}${e.detail ? `, ${e.detail}` : ""}`;
     case "revoked": return `Revoked ${device}`;
     case "confirmed": return `Gave a code for ${e.detail ?? "a change"}`;
+    case "always_on": return "Turned remote access on, always connected";
     case "away_on": return `Turned away mode on${untilSaid(e.detail, now)}`;
     case "away_off": return "Turned away mode off";
     case "limits_set": return `Set the limits: ${limitsSaid(e.detail)}`;

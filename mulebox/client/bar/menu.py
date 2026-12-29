@@ -10,12 +10,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from mulebox.client import away, remote_state
 from mulebox.client.bar import pictures, words
 from mulebox.client.bar.status import UNREACHABLE, Tries
 from mulebox.client.bar.text import ROW, ago, argument, clean, clock
+from mulebox.common.errors import MuleboxError
 
 NEEDS, JOBS, LINE, HISTORY = 3, 4, 8, 5
 OPEN = ["dashboard", "open", "--direct"]
+RELAY = ["dashboard", "open", "--relay"]
 ASK = ["status", "--bar"]  # asks the node, and a feed that runs beside it shows the answer
 WHY = ["--reason", "paused from the desktop's bar"]
 SEPARATOR = {"kind": "separator", "icon": None, "text": "", "enabled": False, "run": None, "rows": []}
@@ -168,6 +171,14 @@ def _pauses(said: dict[str, Any]) -> list[Row]:
     return resume + pause
 
 
+def has_relay() -> bool:
+    """Whether this dev machine has a relay to switch: it is paired through one, or knows its VPS."""
+    try:
+        return bool((remote_state.read() or {}).get("relay") or away.vps(None))
+    except (OSError, MuleboxError):
+        return False
+
+
 def _more(rows: list[Row]) -> Row:
     return row(pictures.MORE, "More", role="more", rows=[
         *rows, row(pictures.HIDE, "Turn the icon off", tray="hide"),
@@ -181,13 +192,17 @@ def opening_run(said: dict[str, Any], *, streamed: bool) -> list[str] | None:
     return None if streamed or said["state"] == UNREACHABLE else ASK
 
 
-def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | None = None) -> list[Row]:
-    """`answer`: how the last cancel asked from here went (cancel.py)."""
+def rows_of(said: dict[str, Any], tries: Tries, now: float, *, answer: str | None = None,
+            relay: bool = False) -> list[Row]:
+    """`answer`: how the last cancel asked from here went (cancel.py). `relay`: `has_relay`, for the row that
+    opens its switch on this machine's own page (M36.2), which works with the node out of reach."""
+    switch = [row(pictures.RELAY, "Relay", RELAY)] if relay and not tries.here else []
     first = [fact(None, answer), SEPARATOR] if answer else []
     if said["state"] == UNREACHABLE:
-        return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"), _more([])]
+        return [*first, *_as_it_was(said, tries, now), row(pictures.AGAIN, "Try again", tray="refresh"),
+                *switch, _more([])]
     board = row(pictures.BOARD, "Open the dashboard", OPEN, role="board")
     # Under History, as the top is for what runs. Capitals are the row's: Waybar has it in a sentence.
     way = [fact(None, "A" + words.route_text(said, now)[1:])] if said["route"]["via"] == "relay" else []
     return [*first, *_facts(said, now), _history(said, now), *way, SEPARATOR,
-            board, *_cancel(said, now), _more(_pauses(said))]
+            board, *switch, *_cancel(said, now), _more(_pauses(said))]

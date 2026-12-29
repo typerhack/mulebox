@@ -11,7 +11,12 @@ export type RouteState = "off" | "away" | "nodes" | "connecting" | "unreachable"
 export interface RemoteRoute {
   state: RouteState;          // away: away mode is on and the relay is connected
   until?: number | null;      // when away mode ends, in seconds
+  always?: boolean;           // no end: always connected (M36.2)
+  trust_soon?: TrustSoon[];   // pairings that end within two weeks (features/remote/trustNotices.tsx)
 }
+
+// `unused`: it ends because the machine was not used from away; else at the most a pairing lasts.
+export interface TrustSoon { name: string; ends: number; unused?: boolean }
 
 export type RouteLook = "calm" | "warning" | "quiet";
 export interface RouteWords { long: string; short: string; look: RouteLook }
@@ -19,11 +24,11 @@ export interface RouteWords { long: string; short: string; look: RouteLook }
 // The whole sentence for a wide bar and the tooltip, and one word for a narrower one.
 export function routeWords(route: RemoteRoute): RouteWords {
   switch (route.state) {
-    case "off": return { long: "Away mode off", short: "", look: "quiet" };
-    case "nodes": return { long: "Away mode off, nodes in other places let in", short: "", look: "quiet" };
-    case "away": return route.until ? { long: `Away until ${clockTime(route.until)}`, short: clockTime(route.until), look: "calm" }
+    case "off": return { long: "Remote access off", short: "", look: "quiet" };
+    case "nodes": return { long: "Remote access off, nodes in other places let in", short: "", look: "quiet" };
+    case "away": return route.always ? { long: "Always connected", short: "Connected", look: "calm" } : route.until ? { long: `Away until ${clockTime(route.until)}`, short: clockTime(route.until), look: "calm" }
       : { long: "Away mode on", short: "Away", look: "calm" };
-    case "connecting": return { long: "Relay connecting", short: "Connecting", look: "quiet" };
+    case "connecting": return { long: "Connecting", short: "Connecting", look: "quiet" };
     case "unreachable": return { long: "Relay unreachable", short: "Unreachable", look: "warning" };
     default: return { long: "Relay status unknown", short: "Unknown", look: "quiet" };
   }

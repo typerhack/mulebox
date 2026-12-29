@@ -23,15 +23,17 @@ function listed(name: string): string[] {
 }
 
 // The events of one file: the name given to `Record::new`; or, where that is a variable `event`,
-// each name it is chosen from (`let (event, ...`), or each name the file gives the helper that
+// each name it is chosen from (`let (event, ...` or `let event = match`), or each name the file gives the helper that
 // takes it.
 function events({ name, text }: { name: string; text: string }): string[] {
   const made = [...text.matchAll(/Record::new\(\s*[^,]+,\s*("?)(\w+)"?\s*,?\s*\)/g)];
   expect(made.length, `every Record::new of ${name} is read`).toBe(text.match(/Record::new\(/g)?.length ?? 0);
   return made.flatMap(({ index, 1: quote, 2: word }) => {
     if (quote) return [word];
+    const constant = new RegExp(`const ${word}: &str = "([^"]+)"`).exec(text)?.[1];
+    if (constant) return [constant];
     expect(word, `the event of a Record::new in ${name}`).toBe("event");
-    const chosen = text.lastIndexOf("let (event", index);
+    const chosen = Math.max(text.lastIndexOf("let (event", index), text.lastIndexOf("let event = match", index));
     if (chosen >= 0) return [...text.slice(chosen, index).matchAll(/"([a-z]+(?:_[a-z]+)+)"/g)].map((found) => found[1]);
     const helper = [...text.matchAll(/fn (\w+)\([^)]*\bevent: &/g)].map((found) => found[1])[0];
     const given = [...text.matchAll(new RegExp(`(?<!fn |::)\\b${helper}\\(([^;|]*)`, "g"))]

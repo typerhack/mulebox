@@ -26,7 +26,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); delete document.documentElement.dataset.away; vi.unstubAllGlobals(); });
 
 async function open(read: AwayRemote | { status: number; body: unknown }) {
-  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/relay")) return reply(200, { node: "build-1", vps: true, home: false, relay: { state: "on", until: null, nodes: false }, lock: null });
     if (init?.method === "POST") { sent.push(JSON.parse(String(init.body))); return reply(answer.status, answer.body); }
     return "status" in read ? reply(read.status, read.body) : reply(200, read);
   });

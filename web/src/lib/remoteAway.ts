@@ -10,7 +10,7 @@ export type AwayChange = "compose_on" | "project_add" | "revoke" | "compose_off"
 export interface AwayRemote {
   now: number;
   device: Device;
-  away: { on: boolean; until?: number | null };
+  away: { on: boolean; until?: number | null; always?: boolean };
   relays: { url: string; connected_since?: number | null }[];
   limits: Limits;
   sessions: { since: number }[];
@@ -22,7 +22,7 @@ export interface AwayRemote {
   audit: AuditEntry[];
 }
 
-export const LEFT_AT_HOME = "Only at home: pairing and 2FA codes, higher limits, opening the lock or a longer time, the relay, "
+export const LEFT_AT_HOME = "Only at home: pairing and 2FA codes, higher limits, opening the lock or a longer time, "
   + "nodes in other places, another machine's projects, and the node's settings.";
 
 // How this page's own way home stands: the lock, the relay, and what this machine holds open now.
@@ -31,7 +31,7 @@ export function wayWords(body: AwayRemote, node: string): string[] {
   const open = [plural(body.sessions.length, "session"), ...(body.uploads ? [plural(body.uploads, "upload")] : []),
                 ...(body.watches ? [`${plural(body.watches, "log")} followed`] : [])];
   return [
-    until ? `The lock is open until ${when(until, body.now)}, ${duration(Math.max(0, until - body.now))} left.` : "The lock is open.",
+    body.away.always ? "The lock is always open: this dev machine can reach the node at any time." : until ? `The lock is open until ${when(until, body.now)}, ${duration(Math.max(0, until - body.now))} left.` : "The lock is open.",
     ...(relay ? [`${node} is connected to the relay ${hostOf(relay.url)}${relay.connected_since ? ` since ${when(relay.connected_since, body.now)}` : ""}.`] : []),
     `Open from this dev machine now: ${open.join(", ")}.`,
   ];

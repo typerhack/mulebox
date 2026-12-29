@@ -242,7 +242,7 @@ the first install, or where your sudo leaves that folder out, it is `sudo "$(com
 Install never replaces another program at that path (it says so, and leaves it), and uninstall takes away
 only its own link. The relay lets a dev machine in only while the node's away mode is on too.
 
-Day to day the owner switches it from the dev machine with `mulebox away on|off` (install.md,
+Day to day the owner switches it from the dev machine with `mulebox away on|off` or on its page (install.md,
 The gateway's service), with no password: install writes `/etc/sudoers.d/mulebox-relay` for the
 user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows exactly
 `systemctl start|stop|enable|disable mulebox-relay.service` and `mulebox-relay --state
@@ -250,7 +250,10 @@ user who ran sudo (or `--owner <user>`), checked by `visudo -c`, which allows ex
 on stdin) and nothing else. Every program
 in it belongs to root; mulebox itself, in the owner's home, is not one, as a rule for it would be
 root for anyone with the owner's user. Started by hand with `relay on`, the relay runs until
-switched off, or to the end of its `--for`; started by `away on`, it stops by itself when away mode ends.
+switched off, or to the end of its `--for`; started by `away on --for`, it stops by itself when away mode ends, and by
+`away on --always` it runs until it is stopped and starts again when the VPS does. A dev machine's own page switches it the same way
+(`mulebox dashboard open --relay`, [away.md](away.md#always-connected-and-the-relays-switch)); `until` then takes `no end` too, which an
+older relay refuses: run `relay install` again.
 The last one given counts. While nodes in other places keep it on, `--for` is refused, as no end would hold. Uninstall removes the
 rule. A relay installed before 1.79.0 gets it from `relay install` again.
 

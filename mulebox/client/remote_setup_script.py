@@ -82,7 +82,7 @@ fi
 {gateway} systemd-unit > {unit}.new && mv -f {unit}.new {unit}
 systemctl daemon-reload
 systemctl enable --now mulebox-gateway >/dev/null
-say "the gateway's service runs; it connects out to the relay only while away mode is on"
+say "the gateway's service runs; it keeps a line to the relay until remote access is turned off on the dashboard"
 say "2FA: scan the QR code with your authenticator app (nothing changes if it is set up)"
 $GW init --label "$(hostname)"
 say "done: run \`mulebox remote setup\` again on the dev machine"

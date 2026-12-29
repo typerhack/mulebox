@@ -4,12 +4,12 @@ command, at home.
 - The gateway's lock, the one that counts: `away_on` and `away_off` to the node's gateway over
   the owner's own ssh (remote_pair.ask), as `mulebox remote` does. On needs a code of the owner's
   authenticator app; off needs none.
-- The relay's: over ssh to the VPS, with the sudo rule `mulebox relay install` wrote for the
-  owner (relay/sudo_rule.py), so no password: first the time the relay stops by itself
-  (`mulebox-relay ... until`, the gateway's own end), then `systemctl start`. Off is
-  `systemctl stop`. The relay on alone opens nothing. A relay installed in Docker takes the
-  time through its image (relay/docker.py, `until_argv`), tried when the program's line is
-  refused, so the dev machine need not know how the VPS runs it.
+- The relay's, over ssh to the VPS with no password (relay_switch.py). The relay on alone opens
+  nothing.
+
+Both are on for a time, or until turned off (`--always`: always connected, M36.2). A node that is always
+connected stays so when `away on` names no length: the relay is started and nothing more; `--for` ends it
+at that time.
 
 On turns the gateway on first, so a wrong code changes nothing on the VPS; a relay that will not
 start turns the gateway off again. Off turns off both, whatever one of them answers, but leaves the
@@ -24,24 +24,16 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from mulebox.client import remote_pair, remote_state
+from mulebox.client import relay_switch, remote_pair, remote_state
+from mulebox.client.relay_switch import Run, relay_state
 from mulebox.client.remote_pair import RemoteError, Say, error
 from mulebox.common import ssh
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
-from mulebox.relay import docker
 
 FILE = "away.json"
-SERVICE = "mulebox-relay.service"
-RELAY_USER = "mulebox-relay"
-RELAY_BIN = "/usr/local/bin/mulebox-relay"
-RELAY_STATE = "/var/lib/mulebox-relay"
-SSH_TIMEOUT_S = 30
 CONNECT_WAIT_S = 20
-Run = Callable[..., ssh.RemoteResult]
-RULE_FIX = ("on the VPS, the owner runs `sudo \"$(command -v mulebox)\" relay install` again "
-            "(mulebox 1.79.0 or later), which adds the rule that lets `mulebox away` switch the "
-            "relay with no password")
+ALWAYS = "always-v1"  # what a gateway that can be always connected names (always.rs)
 
 
 def vps(given: str | None) -> str | None:
@@ -61,84 +53,50 @@ def vps(given: str | None) -> str | None:
     return found if isinstance(found, str) and found else None
 
 
-def _on_vps(target: str, argv: list[str], stdin: bytes | None = None,
-            run: Run | None = None) -> ssh.RemoteResult:
-    try:
-        return (run or ssh.run_remote)(target, argv, stdin=stdin, timeout_s=SSH_TIMEOUT_S,
-                                       check=False)
-    except ssh.SSHError as exc:
-        raise error(f"the VPS {target} did not answer over ssh: {exc}",
-                    "remote.relay_switch") from exc
-
-
-def _sudo(target: str, argv: list[str], stdin: bytes | None = None,
-          run: Run | None = None) -> str:
-    done = _on_vps(target, ["sudo", "-n", *argv], stdin, run)
-    if done.exit_code != 0:
-        said = done.stderr.decode(errors="replace").strip()
-        missing = "password" in said or "not allowed" in said
-        failed = error(f"the relay on {target} could not be switched: "
-                       f"{said or done.exit_code}", "remote.relay_switch")
-        failed.fix = RULE_FIX if missing else (f"`mulebox relay check <name> --vps {target}` "
-                                               "says what is wrong on the VPS")
-        raise failed
-    return done.stdout.decode(errors="replace")
-
-
-def relay_on(target: str, until: int, run: Run | None = None) -> None:
-    tell(target, str(until), run)
-    service(target, "start", run)
-
-
-def relay_off(target: str, run: Run | None = None) -> None:
-    service(target, "stop", run)
-
-
-def service(target: str, act: str, run: Run | None = None) -> None:
-    """One of the sudo rule's acts (relay/sudo_rule.py, ACTS) on the relay's service."""
-    _sudo(target, ["systemctl", act, SERVICE], run=run)
-
-
-def tell(target: str, what: str, run: Run | None = None) -> None:
-    """The relay's end time, or `nodes on|off`, on its command's stdin."""
-    told = f"{what}\n".encode()
-    try:
-        _sudo(target, ["-u", RELAY_USER, RELAY_BIN, "--state", RELAY_STATE, "until"], told, run)
-    except RemoteError as first:
-        try:  # sudo finds the full path of docker itself, as the rule names it
-            _sudo(target, docker.until_argv("docker"), told, run)
-        except RemoteError:
-            raise first from None
-
-
-def relay_state(target: str, run: Run | None = None) -> str:
-    """`on`, `off`, or `unknown` when the VPS does not answer."""
-    try:
-        done = _on_vps(target, ["systemctl", "is-active", SERVICE], run=run)
-    except RemoteError:
-        return "unknown"
-    return "on" if done.stdout.decode(errors="replace").strip() == "active" else "off"
-
-
 def turn_on(config: ClientConfig, target: str, seconds: int | None, code: str | None,
             read_code: Callable[[], str] | None, say: Say,
-            run: Run | None = None) -> dict[str, Any]:
-    request: dict[str, Any] = {"command": "away_on", **({"seconds": seconds} if seconds else {})}
-    reply = remote_pair.with_code(config, request, "away mode", code, read_code, say)
-    until = int(reply["until"])
-    say(f"the gateway's lock is on until {_when(until)}")
+            run: Run | None = None, always: bool = False) -> dict[str, Any]:
+    """Both locks on for `seconds` (the gateway's own default when None), or `always`."""
+    opened = True
+    if always or seconds is None:
+        now = remote_pair.ask(config, {"command": "away_status"})
+        if always and ALWAYS not in (now.get("features") or []):
+            raise error(f"the gateway on {config.coordinator} is too old to be always connected",
+                        "remote.gateway_old")
+        if now.get("always"):
+            always, opened = True, False
+            say("the node is always connected already, so this only starts the relay "
+                "(`--for 12h` would end it at that time)")
+    until = None
+    if opened:
+        request: dict[str, Any] = {"command": "always_on"} if always else {
+            "command": "away_on", **({"seconds": seconds} if seconds else {})}
+        reply = remote_pair.with_code(config, request, "always connected" if always else "away mode",
+                                      code, read_code, say)
+        if not always:
+            until = int(reply["until"])
+        say("the gateway's lock is on " + ("until you turn it off" if always
+                                           else f"until {_when(int(reply['until']))}"))
+        if reply.get("was_always"):
+            say("the node was always connected: that ends at the same time")
     try:
-        relay_on(target, until, run)
+        relay_switch.start(target, until, run)
     except RemoteError:
-        try:
-            remote_pair.ask(config, {"command": "away_off"})
-            say("the gateway's lock is off again, as the relay did not start")
-        except MuleboxError as exc:
-            say(f"the gateway's lock could not be turned off again ({exc}): `mulebox away off`")
+        if opened:
+            _shut_again(config, say)
         raise
-    say(f"the relay on {target} is on, and stops by itself at the same time")
-    return {"away": True, "until": until, "relay": "on", "vps": target,
+    say(f"the relay on {target} is on, " + ("and stops by itself at the same time" if until else
+                                            "and comes back when the VPS restarts"))
+    return {"away": True, "always": always, "until": until, "relay": "on", "vps": target,
             "connected": connected(config)}
+
+
+def _shut_again(config: ClientConfig, say: Say) -> None:
+    try:
+        remote_pair.ask(config, {"command": "away_off"})
+        say("the gateway's lock is off again, as the relay did not start")
+    except MuleboxError as exc:
+        say(f"the gateway's lock could not be turned off again ({exc}): `mulebox away off`")
 
 
 def turn_off(config: ClientConfig, target: str | None, say: Say,
@@ -166,7 +124,7 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
             "now (`mulebox remote nodes off` ends that too)")
     elif target:
         try:
-            relay_off(target, run)
+            relay_switch.stop(target, run)
             relay = "off"
             say(f"the relay on {target} is off")
         except MuleboxError as exc:
@@ -179,7 +137,7 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
     if away_from_home:
         say("the node's own lock was not reached (away from home, its ssh is out of reach); "
             "with the relay off nothing reaches the node from outside, and the lock ends by "
-            "itself at its time, or with `mulebox away off` at home; nodes in other places, if you "
+            "itself at its time (never, when always connected), or with `mulebox away off` at home; nodes in other places, if you "
             "let them in, are cut off too, until `mulebox remote nodes on` at home")
     elif failed:
         raise failed[0]
@@ -191,9 +149,11 @@ def status(config: ClientConfig, target: str | None,
     reply = remote_pair.ask(config, {"command": "away_status"})
     service = reply.get("service") or {}
     return {"away": bool(reply.get("away")), "until": reply.get("until"),
-            "set_by": reply.get("set_by"), "connected": bool(service.get("connected")),
+            "always": bool(reply.get("always")), "set_by": reply.get("set_by"), "connected": bool(service.get("connected")),
             "relay": relay_state(target, run) if target else "not known", "vps": target,
-            "limits": reply.get("limits")}
+            "limits": reply.get("limits"),
+            "relay_until": service.get("relay_until"),
+            "trust_ends_soon": reply.get("trust_ends_soon") or []}
 
 
 def far_nodes_on(config: ClientConfig) -> bool:

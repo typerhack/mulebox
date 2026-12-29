@@ -15,7 +15,7 @@ export function RemoteHistory({ now }: { now: number }) {
   const rows = remoteChanges(body.changes, now);
   if (!rows.length) {
     return <Empty icon={<History aria-hidden className="size-icon" />} title="No change to remote access yet."
-      hint="Away mode switched on or off is listed here, with who did it." />;
+      hint="Remote access switched on or off is listed here, with who did it." />;
   }
   return (
     <section aria-label="Settings history" className="grid gap-1">

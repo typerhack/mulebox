@@ -123,12 +123,13 @@ async fn stopped() {
     }
 }
 
-/// The end time, or `nodes on|off`, from stdin into the state folder (until.rs).
+/// The end time, `no end` or `nodes on|off`, from stdin into the state folder (until.rs).
 fn set_until(state: &Path) -> Result<(), Error> {
     let mut input = String::new();
     std::io::stdin().take(64).read_to_string(&mut input)?;
     let told = match until::tell(state, &input, mulebox_relay::unix_now())? {
         until::Told::Until(until) => serde_json::json!({ "until": until }),
+        until::Told::NoEnd => serde_json::json!({ "until": null }),
         until::Told::Nodes(on) => serde_json::json!({ "nodes": on }),
     };
     println!("{told}");

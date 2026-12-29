@@ -59,7 +59,7 @@
     .lb { grid-template-columns: minmax(0, 1fr) var(--spacing-ctl-touch); }
     .lb-band { position: relative; z-index: 1; margin-bottom: -1px; padding-inline: 0; justify-items: center;
       border-bottom-color: var(--surface-2); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-    .lb-band > :not(h3), .lb-band > h3 > span { display: none; }
+    .lb-band > *:not(h3):not(h3), .lb-band > h3 > span { display: none; }
     .lb-relay { display: grid; grid-column: 1 / -1; border-top-right-radius: 0; }
     .lb-relay > h3 > svg { display: none; }
     .lb-link { grid-column: 1 / -1; grid-template-columns: var(--space-3) minmax(0, 1fr); gap: var(--space-3); padding: 0 var(--space-6); text-align: left; }

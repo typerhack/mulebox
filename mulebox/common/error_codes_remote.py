@@ -148,6 +148,18 @@ REMOTE = (
     Code("remote.node_name", REFUSED, "a node at home and a node in another place cannot have "
          "one name, as jobs belong to a node by its name", "for the owner: revoke it (`mulebox "
          "remote revoke <name>`) and add it again under another name"),
+    Code("remote.gateway_old", REFUSED, "the node's gateway is from before what was asked",
+         "for the owner, at home: `mulebox setup <node>` upgrades the node and its gateway; until "
+         "then `mulebox away on --for 12h` works as before"),
+    Code("remote.relay_unset", USAGE, "no relay is set on the node yet",
+         "for the owner, at home: add it on the node's dashboard, Remote access, or `mulebox remote "
+         "setup`; docs/relay.md installs one"),
+    Code("remote.relay_off", FAILED, "the relay is off, or no longer knows this node's home token",
+         "for the owner: `mulebox dashboard open --relay` on a dev machine starts the relay; if it "
+         "runs, `sudo mulebox relay home list` on the VPS shows whether it still knows the node"),
+    Code("remote.relay_unreachable", FAILED, "the node could not reach the relay",
+         "`mulebox relay check <name>` from a dev machine says what is wrong on the way; and check "
+         "that the node has internet"),
     Code("remote.session_ended", UNREACHABLE, "the session reached its longest time (24 hours)",
          "run the command again: it opens a new session"),
     Code("remote.session", UNREACHABLE, "the session with the node broke: its inner TLS failed or "

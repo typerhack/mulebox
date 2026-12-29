@@ -25,9 +25,9 @@ export interface QueueState {
 export type Conn = { state: "connecting" | "live" | "lost"; text: string; heard?: number; gone?: boolean };
 // `standing`: why the node may have nothing to say, `updating` or `off` (dashboard/standing.py). On a dev
 // machine's own page `problem` and its code say why the node does not answer, `relay` whether the VPS says
-// that the relay runs.
+// that the relay runs, `vps` whether this machine was told which VPS that is.
 export type Health = { version?: string; sign_in?: boolean; ok?: boolean; at?: number; standing?: string | null;
-                       problem?: string | null; problem_code?: string | null; relay?: string | null };
+                       problem?: string | null; problem_code?: string | null; relay?: string | null; vps?: boolean | null };
 
 export const queueStore = createStore<QueueState>({ snapshot: null, at: 0 });
 export const machinesStore = createStore<MachinesPanel | null>(null);

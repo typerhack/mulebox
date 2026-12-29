@@ -34,7 +34,7 @@ export function NoSuchJob({ id }: { id: string }) {
 }
 
 export const CauseScreen = ({ cause }: { cause: Cause }) => (
-  <Screen {...cause}>{cause.command && <Command text={cause.command} />}</Screen>
+  <Screen {...cause}>{cause.command && <Command text={cause.command} />}{cause.relay && <a className="screen-link" href="#/remote">{cause.relay}</a>}</Screen>
 );
 
 // What stands in the place of the page the hash names, if anything. Another page than the queue may still

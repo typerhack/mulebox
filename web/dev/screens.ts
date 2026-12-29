@@ -24,6 +24,8 @@ const STATES: Record<string, Said | "gone" | "fault"> = {
   "away-gone": "gone",
 };
 let shown = process.env.MULEBOX_MOCK_SCENE ?? "";
+export const shownScreen = () => shown;
+export const showScreen = (name: string) => { shown = name; };
 
 // Whether the request was answered as a page with nothing to show has it.
 export function screenAnswer(url: URL, res: ServerResponse, version: string): boolean {

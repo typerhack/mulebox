@@ -19,7 +19,7 @@ describe("why a page has nothing to show", () => {
   });
 
   it.each([
-    [{ problem_code: "remote.away_off", relay: "off" }, "The relay is off", "sudo mulebox relay on"],
+    [{ problem_code: "remote.away_off", relay: "off" }, "The relay is off", undefined],
     [{ problem_code: "remote.away_off", problem: `through the relay: ${LOCK_SHUT}` }, "Away mode is off", "mulebox away on"],
     [{ problem_code: "remote.away_off" }, "build-1 cannot be reached", "mulebox away on"],
     [{ problem_code: "relay.unreachable" }, "The relay does not answer", "mulebox relay status"],
@@ -33,6 +33,13 @@ describe("why a page has nothing to show", () => {
   ])("from away, %o", (health, title, command) => {
     expect(away(health)).toMatchObject({ title });
     expect(away(health)?.command).toBe(command);
+  });
+
+  it("leads to the relay's switch where this machine has ssh to its VPS, and keeps the command where not", () => {
+    expect(away({ problem_code: "remote.away_off", relay: "off" })?.relay).toBe("Start the relay");
+    expect(away({ problem_code: "remote.away_off", vps: true })).toMatchObject({ relay: "Look at the relay" });
+    expect(away({ problem_code: "remote.away_off", vps: false })).toMatchObject({ command: "mulebox away on" });
+    expect(away({ problem_code: "remote.away_off", relay: "on", vps: true })?.relay).toBeUndefined();
   });
 
   it("names both reasons where the relay's answer leaves two", () => {

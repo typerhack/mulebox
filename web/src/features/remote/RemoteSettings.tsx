@@ -6,6 +6,7 @@
 import { KeyRound, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { canTurnOn } from "../../lib/relayRow";
 import type { RemoteBody } from "../../lib/remote";
 import { Command } from "./Command";
 import { LimitsCard } from "./LimitsCard";
@@ -29,7 +30,13 @@ export function RemoteSettings({ body, can }: { body: RemoteBody; can: boolean }
   return (
     <div className="rs-grid">
       <LimitsCard limits={body.limits ?? null} can={can} />
-      <Card icon={<Timer aria-hidden className="size-icon" />} title="Away mode" says="How long the way in stays open. It always ends by itself."
+      {canTurnOn(body) ? (
+        <Card icon={<Timer aria-hidden className="size-icon" />} title="How long it stays on" says="Turned on with the relay's switch above, with your code, or from a dev machine at home. Off from either, with none."
+          how={<><p>From a dev machine, which starts the relay on its VPS too:</p><Command text="mulebox away on --always" /></>}>
+          <Line name="For a time">5 minutes to 7 days</Line>
+          <Line name="Or">until you turn it off</Line>
+        </Card>
+      ) : <Card icon={<Timer aria-hidden className="size-icon" />} title="Away mode" says="How long the way in stays open. It always ends by itself."
         how={<>
           <p>Turned on from a dev machine at home, with a code; off from anywhere, with none:</p>
           <Command text="mulebox away on --for 12h" />
@@ -37,7 +44,7 @@ export function RemoteSettings({ body, can }: { body: RemoteBody; can: boolean }
         </>}>
         <Line name="When no length is given">12 hours</Line>
         <Line name="At most">7 days</Line>
-      </Card>
+      </Card>}
       <Card icon={<KeyRound aria-hidden className="size-icon" />} title="Device trust" says="After either, the device is paired again at home."
         how={<p>Fixed by the gateway.</p>}>
         <Line name="Ends when unused for">30 days</Line>

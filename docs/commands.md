@@ -91,6 +91,7 @@ command prints. The ones you and your agents use:
 | `mulebox tray count [on\|off] [--json]` | whether every machine's icon shows how many jobs run when more than one does; one setting on the node, off at first |
 | `mulebox device add`, `list`, `remove` | mulebox's own key on this dev machine, made by `setup`; `remove` cuts it off |
 | `mulebox dashboard open` | the dashboard in your browser: at home through an ssh tunnel, away from it through the relay, served by this machine to itself ([away](away.md)) |
+| `mulebox dashboard open --relay` | this dev machine's own page at the relay's switch: start or stop the relay on its VPS, also while the node cannot be reached ([away](away.md#always-connected-and-the-relays-switch)) |
 | `mulebox dashboard password`, `firewall`, `cert` | on the node: sign-in, firewall and HTTPS for `lan` mode; `password --remove` asks for none any more |
 | `mulebox dashboard password --ask "<why>"`, `--asked` | from a dev machine, for agents: ask the owner to set the password on the dashboard, and what came of it |
 | `mulebox runner register`, `unregister` | add or remove a GitHub Actions runner; `--isolated` for a fresh container per job |
@@ -114,7 +115,7 @@ See [Away from home](away.md) for setup.
 | `mulebox remote add-node` | at home: add a node in another place, which works through the relay ([A node in another place](install.md#a-node-in-another-place)) |
 | `mulebox remote nodes on`, `off`, `status` | let your nodes in other places in through the relay, or not, apart from away mode |
 | `mulebox remote upgrade <version> --code -` | from away: the node upgrades itself to a signed release when idle (`--node`, `--detach`, `--follow <job>`, `--json`) |
-| `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
+| `mulebox away on`, `off`, `status` | at home, from the dev machine: remote access on for a time or, with `--always`, until you turn it off (the node's gateway and the relay together, with your 2FA code), off at once (no code), and where it stands |
 | `mulebox remote-gateway away on`, `off`, `status`, `nodes`, `limits` | on the node: the gateway's lock alone, for dev machines or for nodes in other places, and the limits per device; turning it on or raising a limit asks your 2FA code |
 | `mulebox relay plan`, `install`, `check`, `uninstall` | on your VPS: every change before it is made, then the relay behind its nginx or Caddy; check it end to end ([docs/relay.md](relay.md)) |
 | `mulebox relay on`, `off`, `status`, `home` | on your VPS, with `sudo`: switch the relay by hand (`on --for 3h`: it stops by itself), see who is connected, add, list or remove a home's token |

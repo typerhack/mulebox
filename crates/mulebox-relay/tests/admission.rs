@@ -6,7 +6,7 @@ mod common;
 use common::{close_code, connect, home, list, next, raw, read_json, start};
 use mulebox_relay::homes;
 use mulebox_relay::token::{self, Kind};
-use mulebox_relay::wire::{FromHome, ToHome, close};
+use mulebox_relay::wire::{self, FromHome, ToHome, close};
 
 const UPGRADE: &str = "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: \
                        13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n";
@@ -167,4 +167,40 @@ async fn a_token_another_home_listed_is_refused() {
     };
     common::send_json(&mut b, &theirs).await;
     assert_eq!(close_code(&mut b).await, Some(close::POLICY));
+}
+
+/// The next text message of the home's control connection, as JSON.
+async fn text(ws: &mut common::Ws) -> serde_json::Value {
+    let message = next(ws).await.unwrap().into_text().unwrap();
+    serde_json::from_str(&message).unwrap()
+}
+
+#[tokio::test]
+async fn a_home_on_version_2_hears_when_the_relay_stops_and_an_older_one_as_before() {
+    let relay = start(|_| {}).await;
+    mulebox_relay::until::set(&relay.state, "4000000000", 3_999_999_000).unwrap();
+    let mut older = common::connect_as(relay.addr, &relay.home_token, "mulebox-relay-1").await;
+    let hello = text(&mut older).await;
+    assert_eq!(hello["proto"], 1);
+    assert!(hello.get("until").is_none() && hello.get("features").is_none());
+
+    let mut home = common::connect_as(relay.addr, &relay.home_token, wire::OFFER).await;
+    let hello = text(&mut home).await;
+    assert_eq!(
+        (&hello["proto"], &hello["until"]),
+        (&2.into(), &4_000_000_000_i64.into())
+    );
+    // What this relay does not know is passed over, and a new end time is told while connected.
+    common::send_json(&mut home, &serde_json::json!({"t": "weather"})).await;
+    mulebox_relay::until::tell(&relay.state, "no end", 1).unwrap();
+    let said = text(&mut home).await;
+    assert_eq!(
+        (&said["t"], &said["until"]),
+        (&"until".into(), &serde_json::Value::Null)
+    );
+
+    let mut older = common::connect_as(relay.addr, &relay.home_token, "mulebox-relay-1").await;
+    text(&mut older).await;
+    common::send_json(&mut older, &serde_json::json!({"t": "weather"})).await;
+    assert_eq!(close_code(&mut older).await, Some(close::POLICY));
 }

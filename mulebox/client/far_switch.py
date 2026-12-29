@@ -13,8 +13,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from mulebox.client import away, remote_pair
-from mulebox.client.away import Run
+from mulebox.client import away, relay_switch, remote_pair
+from mulebox.client.relay_switch import Run
 from mulebox.client.remote_pair import RemoteError, Say
 from mulebox.common.config import ClientConfig
 from mulebox.common.errors import MuleboxError
@@ -31,9 +31,9 @@ def turn_on(config: ClientConfig, target: str, code: str | None,
                           read_code, say)
     say("the gateway lets in your nodes in other places until you switch it off")
     try:
-        away.tell(target, "nodes on", run)
-        away.service(target, "enable", run)
-        away.service(target, "start", run)
+        relay_switch.tell(target, "nodes on", run)
+        relay_switch.service(target, "enable", run)
+        relay_switch.service(target, "start", run)
     except RemoteError as exc:
         if not was_on:  # a second `on` that fails leaves a working switch as it was
             _undo(config, target, say, run)
@@ -44,8 +44,8 @@ def turn_on(config: ClientConfig, target: str, code: str | None,
 
 
 def _undo(config: ClientConfig, target: str, say: Say, run: Run | None) -> None:
-    for what in (lambda: away.tell(target, "nodes off", run),
-                 lambda: away.service(target, "disable", run)):
+    for what in (lambda: relay_switch.tell(target, "nodes off", run),
+                 lambda: relay_switch.service(target, "disable", run)):
         try:
             what()
         except RemoteError:
@@ -67,13 +67,16 @@ def turn_off(config: ClientConfig, target: str | None, say: Say,
         say("the VPS is not known here (`--vps <ssh name>` once), so its relay was not switched; "
             "the gateway alone keeps them out")
         return {"nodes": False, "relay": "not known", "vps": None}
-    is_away = bool(remote_pair.ask(config, {"command": "away_status"}).get("away"))
-    away.service(target, "disable", run)
-    away.tell(target, "nodes off", run)
+    now = remote_pair.ask(config, {"command": "away_status"})
+    is_away = bool(now.get("away"))
+    if not now.get("always"):  # always connected needs the relay back after a restart as well
+        relay_switch.service(target, "disable", run)
+    relay_switch.tell(target, "nodes off", run)
     if is_away:
-        say(f"the relay on {target} stays on until away mode ends")
+        say(f"the relay on {target} stays on "
+            + ("until you turn remote access off" if now.get("always") else "until away mode ends"))
     else:
-        away.relay_off(target, run)
+        relay_switch.service(target, "stop", run)
         say(f"the relay on {target} is off")
     return {"nodes": False, "relay": "on" if is_away else "off", "vps": target}
 
@@ -83,4 +86,4 @@ def status(config: ClientConfig, target: str | None, run: Run | None = None) -> 
     service = remote_pair.ask(config, {"command": "away_status"}).get("service") or {}
     return {"nodes": bool(found.get("nodes")), "since": found.get("since"),
             "set_by": found.get("set_by"), "connected": bool(service.get("connected")),
-            "relay": away.relay_state(target, run) if target else "not known", "vps": target}
+            "relay": relay_switch.relay_state(target, run) if target else "not known", "vps": target}

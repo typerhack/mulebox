@@ -447,13 +447,16 @@ Drawn in the specimen, in both themes:
   bottom right (`--surface-1`, a hairline, `--shadow-2`, `circle-check` in `--status-passed`),
   with Undo where there is one; it goes by itself after 8 s, not under the pointer or the focus.
   Left of the notices mark, the route mark of remote access (M27.10), drawn with the relay's own
-  icon as on a job card sent through it: `route` and "Away until 21:30" in ink once connected,
-  `route` and "Relay connecting" in `--text-2`, `unplug` and "Relay unreachable" in the warning
+  icon as on a job card sent through it: `route` and "Away until 21:30" or "Always connected" in ink once connected,
+  `route` and "Connecting" in `--text-2`, `unplug` and "Relay unreachable" in the warning
   strip's colours; the whole
-  sentence from 1361px, one word under it, the icon alone on a phone. Away mode off, `route-off`
+  sentence from 1361px, one word under it, the icon alone on a phone. Remote access off, `route-off`
   alone in `--text-2` with no box and no word, as quiet as the cloud, the door to the page's
   settings and logs (the owner, 2026-12-21); absent with no gateway on the node
   (`web/src/features/notices/`, `web/src/features/header/RouteMark.tsx`).
+  A relay (M36.2, the owner's pick: B of [design-system/m36/relay-on.html](design-system/m36/relay-on.html)) is a row with a
+  switch at its end; turning it on, and what is wrong, open under the row in place
+  (`web/src/features/remote/RelayPanel.tsx`; on a dev machine's page `web/src/features/away/RelaySwitch.tsx`).
   Between the two, the internet mark (M33.16; the owner's pick, 2026-12-20, of
   [design-system/m33/internet.html](design-system/m33/internet.html): A, a mark of its own):
   whether the nodes reach the internet. Connected, one outline `cloud` in `--text-2` with no box

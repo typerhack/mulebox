@@ -1,6 +1,6 @@
-//! The home's control connection to the relay (protocol `mulebox-relay-1`): held only while away
-//! mode is on and a relay is set, dialed again after a drop with a growing wait (1 s to 60 s, with
-//! jitter), pinged every 20 s and taken as gone after 60 s of silence. It lists the trusted
+//! The home's control connection to the relay (protocol `mulebox-relay-2`, or 1 with an older
+//! relay): held only while away mode is on, for a time or always, and a relay is set, dialed again after a
+//! drop with a growing wait (1 s to 60 s, with jitter), each reason written to the journal once, pinged every 20 s and taken as gone after 60 s of silence. It lists the trusted
 //! devices' token hashes, again whenever they change, so a revoked device's token is listed out
 //! (the relay then closes its pairs) within `BYE_GRACE`: its sessions end at once here (session.rs),
 //! and their `Bye` saying why gets to the device first, rather than a connection cut with no word.
@@ -12,15 +12,18 @@ use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt as _, StreamExt as _};
 use mulebox_relay::wire::{self, DeviceToken, FromHome, ToHome};
-use mulebox_remote::dial::{self, DialError, Ws};
+use mulebox_remote::dial::{self, Ws};
 use mulebox_remote::{HEARTBEAT, SILENCE};
+use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::Message;
 
+use super::hello::{self, Ends, Lost};
 use super::registry::Count;
-use super::{Shared, accept, log};
+use super::state::Snapshot;
+use super::{Link, Shared, accept, log};
 use crate::relay_link::RelayConfig;
 
-const HELLO_WAIT: Duration = Duration::from_secs(10);
+const FIRST_WAIT: Duration = Duration::from_secs(1);
 const MAX_WAIT: Duration = Duration::from_secs(60);
 /// How long a token taken off the list waits before the relay hears of it.
 const BYE_GRACE: Duration = Duration::from_secs(1);
@@ -28,39 +31,114 @@ const BYE_GRACE: Duration = Duration::from_secs(1);
 /// Holds the connection for as long as the service runs.
 pub async fn run(shared: Arc<Shared>) {
     let mut snapshot = shared.snapshot.clone();
-    let mut wait = Duration::from_secs(1);
+    let mut wait = FIRST_WAIT;
+    let mut said: Option<String> = None; // the reason last written to the journal
     loop {
         let snap = snapshot.borrow_and_update().clone();
         let Some(relay) = snap.relay.clone().filter(|_| snap.dial()) else {
-            shared.set_link(|l| l.connected_since = None);
+            shared.set_link(|l| *l = Link::default());
+            (wait, said) = (FIRST_WAIT, None);
             if snapshot.changed().await.is_err() {
                 return;
             }
             continue;
         };
-        let why = match dial::parse(&relay.url) {
-            Err(e) => e.to_string(),
-            Ok(target) => match dial::dial(&target, &relay.home_token, None).await {
-                Err(DialError::Status(404)) => {
-                    "the relay does not know this home's token (404)".to_owned()
+        let (lost, held) = match once(&shared, &relay).await {
+            (Ok(why), _) => {
+                log::say(&format!("the relay's connection ended: {why}"));
+                (wait, said) = (FIRST_WAIT, None);
+                if snapshot.has_changed().is_err() {
+                    return;
                 }
-                Err(e) => e.to_string(),
-                Ok(ws) => {
-                    let why = hold(&shared, ws, &target, &relay, &mut wait).await;
-                    shared.set_link(|l| l.connected_since = None);
-                    why
-                }
-            },
+                continue; // the snapshot changed: read again at the top
+            }
+            (Err(lost), held) => (lost, held),
         };
-        log::say(&format!("the relay's connection: {why}"));
-        shared.set_link(|l| l.last_error = Some(why));
-        // Wait before the next try, unless the settings change meanwhile.
-        let jitter = Duration::from_millis(u64::from(random_byte()) * 4);
-        tokio::select! {
-            () = tokio::time::sleep(wait + jitter) => {}
-            r = snapshot.changed() => if r.is_err() { return },
+        if held {
+            wait = FIRST_WAIT;
         }
-        wait = (wait * 2).min(MAX_WAIT);
+        if held || said.as_ref() != Some(&lost.why) {
+            log::say(&format!("the relay's connection: {}", lost.why));
+        }
+        let now = shared.now();
+        shared.set_link(|l| {
+            *l = Link {
+                last_error: Some(lost.why.clone()),
+                last_error_kind: Some(lost.kind),
+                last_error_at: Some(now),
+                relay_set_at: Some(relay.set_at),
+                ..Link::default()
+            }
+        });
+        // Another gateway with this token took the place: a quick try would only take it back.
+        let pause = if lost.kind == hello::REPLACED {
+            MAX_WAIT
+        } else {
+            wait
+        };
+        said = Some(lost.why);
+        match pause_until(&mut snapshot, &snap, pause).await {
+            Pause::Over => wait = (wait * 2).min(MAX_WAIT),
+            Pause::Changed => wait = FIRST_WAIT,
+            Pause::Stops => return,
+        }
+    }
+}
+
+enum Pause {
+    Over,
+    /// The owner said something about the lock or the relay: tried again at once.
+    Changed,
+    Stops,
+}
+
+/// Waits before the next try, unless the relay or a switch changes meanwhile. Any other change of the
+/// store, such as a device marked used, does not shorten it.
+async fn pause_until(
+    snapshot: &mut watch::Receiver<Arc<Snapshot>>,
+    was: &Snapshot,
+    pause: Duration,
+) -> Pause {
+    let jitter = Duration::from_millis(u64::from(random_byte()) * 4);
+    let mut over = std::pin::pin!(tokio::time::sleep(pause + jitter));
+    loop {
+        tokio::select! {
+            () = &mut over => return Pause::Over,
+            r = snapshot.changed() => {
+                if r.is_err() {
+                    return Pause::Stops;
+                }
+                let now = snapshot.borrow_and_update().clone();
+                if now.dial() != was.dial()
+                    || now.relay != was.relay
+                    || now.nodes_on != was.nodes_on
+                    || now.away != was.away
+                    || now.always != was.always
+                {
+                    return Pause::Changed;
+                }
+            }
+        }
+    }
+}
+
+/// One line to `relay`, to its end: why the owner's settings ended it, or how it was lost, and
+/// whether it stood.
+async fn once(shared: &Arc<Shared>, relay: &RelayConfig) -> (Result<String, Lost>, bool) {
+    let target = match dial::parse(&relay.url) {
+        Ok(target) => target,
+        Err(e) => return (Err(Lost::new("address", e.to_string())), false),
+    };
+    let (mut ws, version) = match dial::dial_home(&target, &relay.home_token).await {
+        Ok(line) => line,
+        Err(e) => {
+            let worked = hello::worked(&shared.dir, relay);
+            return (Err(hello::lost(&e, worked)), false);
+        }
+    };
+    match hello::take(&mut ws, version).await {
+        Ok(ends) => (hold(shared, ws, &target, relay, ends).await, true),
+        Err(lost) => (Err(lost), false),
     }
 }
 
@@ -70,29 +148,28 @@ fn random_byte() -> u8 {
     b[0]
 }
 
+fn broken(why: impl Into<String>) -> Lost {
+    Lost::new("lost", why)
+}
+
+/// Holds the line until the owner's settings end it (`Ok`) or it is lost.
 async fn hold(
     shared: &Arc<Shared>,
     ws: Ws,
     target: &dial::Target,
     relay: &RelayConfig,
-    wait: &mut Duration,
-) -> String {
+    ends: Ends,
+) -> Result<String, Lost> {
     let (mut tx, mut rx) = ws.split();
-    match tokio::time::timeout(HELLO_WAIT, rx.next()).await {
-        Ok(Some(Ok(Message::Text(text)))) => match serde_json::from_str::<ToHome>(&text) {
-            Ok(ToHome::Hello { proto, .. }) if proto == wire::VERSION => {}
-            Ok(ToHome::Hello { proto, .. }) => {
-                return format!("the relay speaks mulebox-relay-{proto}, this gateway 1");
-            }
-            _ => return "the relay's first message was not its hello".to_owned(),
-        },
-        _ => return "no hello from the relay".to_owned(),
-    }
-    *wait = Duration::from_secs(1);
     let now = shared.now();
+    hello::note(&shared.dir, relay, now);
     shared.set_link(|l| {
-        l.connected_since = Some(now);
-        l.last_error = None;
+        *l = Link {
+            connected_since: Some(now),
+            relay_set_at: Some(relay.set_at),
+            ends,
+            ..Link::default()
+        }
     });
     log::say(&format!("connected to the relay {}", target.host));
     let mut snapshot = shared.snapshot.clone();
@@ -103,11 +180,11 @@ async fn hold(
         let snap = snapshot.borrow_and_update().clone();
         if !snap.dial() || snap.relay.as_ref() != Some(relay) {
             let _ = tx.send(Message::Close(None)).await;
-            return if snap.away_on || snap.nodes_on {
+            return Ok(if snap.away_on || snap.nodes_on {
                 "the relay's settings changed".to_owned()
             } else {
                 "away mode and the nodes' switch are off".to_owned()
-            };
+            });
         }
         let tokens = snap.tokens();
         if listed.as_ref() != Some(&tokens) {
@@ -123,7 +200,7 @@ async fn hold(
             })
             .unwrap_or_default();
             if tx.send(Message::text(text)).await.is_err() {
-                return "the connection broke".to_owned();
+                return Err(broken("the connection broke"));
             }
             shared.set_link(|l| l.listed = count);
             listed = Some(tokens);
@@ -133,29 +210,42 @@ async fn hold(
                 heard = Instant::now();
                 match got {
                     Some(Ok(Message::Text(text))) => {
-                        if let Ok(ToHome::Incoming { id, device, from }) = serde_json::from_str(&text)
-                            && let Some(refuse) = incoming(shared, target, relay, id, device, from)
-                        {
+                        let refuse = match serde_json::from_str(&text) {
+                            Ok(ToHome::Incoming { id, device, from }) => {
+                                incoming(shared, target, relay, id, device, from)
+                            }
+                            Ok(ToHome::Until { until }) => {
+                                shared.set_link(|l| l.ends = Ends::of(until));
+                                None
+                            }
+                            _ => None, // of a later version: passed over
+                        };
+                        if let Some(refuse) = refuse {
                             let line = serde_json::to_string(&refuse).unwrap_or_default();
                             let _ = tx.send(Message::text(line)).await;
                         }
                     }
                     Some(Ok(Message::Close(frame))) => {
                         let code = frame.map_or(0, |f| u16::from(f.code));
-                        return format!("the relay closed it ({code})");
+                        return Err(if code == wire::close::REPLACED {
+                            Lost::new(hello::REPLACED, "another gateway uses this home token")
+                        } else {
+                            broken(format!("the relay closed it ({code})"))
+                        });
                     }
                     Some(Ok(_)) => {}
-                    Some(Err(e)) => return format!("broken: {e}"),
-                    None => return "the relay closed it".to_owned(),
+                    Some(Err(e)) => return Err(broken(format!("broken: {e}"))),
+                    None => return Err(broken("the relay closed it")),
                 }
             }
-            r = snapshot.changed() => if r.is_err() { return "the service stops".to_owned() },
+            r = snapshot.changed() => if r.is_err() { return Ok("the service stops".to_owned()) },
             _ = ping.tick() => {
                 if heard.elapsed() > SILENCE {
-                    return format!("nothing heard for {} s", SILENCE.as_secs());
+                    let quiet = format!("nothing heard for {} s", SILENCE.as_secs());
+                    return Err(broken(quiet));
                 }
                 if tx.send(Message::Ping(Vec::new().into())).await.is_err() {
-                    return "the connection broke".to_owned();
+                    return Err(broken("the connection broke"));
                 }
             }
         }

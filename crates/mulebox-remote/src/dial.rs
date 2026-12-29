@@ -113,18 +113,39 @@ fn config() -> WebSocketConfig {
         .max_frame_size(Some(wire::MAX_MESSAGE))
 }
 
+/// Connects as the home, for its control connection; the version of the relay's protocol it took.
+///
+/// # Errors
+/// As [`dial`].
+pub async fn dial_home(target: &Target, token: &str) -> Result<(Ws, u32), DialError> {
+    within(connect(target, token, None, wire::OFFER)).await
+}
+
+async fn within(
+    dialing: impl Future<Output = Result<(Ws, u32), DialError>>,
+) -> Result<(Ws, u32), DialError> {
+    tokio::time::timeout(CONNECT_TIMEOUT, dialing)
+        .await
+        .map_err(|_| DialError::Unreachable("it took too long".into()))?
+}
+
 /// Connects to the relay at `target` with `token`; `accept` names the device a home's accept
 /// connection answers.
 ///
 /// # Errors
 /// [`DialError`], each saying which step failed.
 pub async fn dial(target: &Target, token: &str, accept: Option<&str>) -> Result<Ws, DialError> {
-    tokio::time::timeout(CONNECT_TIMEOUT, connect(target, token, accept))
+    within(connect(target, token, accept, wire::PROTOCOL))
         .await
-        .map_err(|_| DialError::Unreachable("it took too long".into()))?
+        .map(|(ws, _)| ws)
 }
 
-async fn connect(target: &Target, token: &str, accept: Option<&str>) -> Result<Ws, DialError> {
+async fn connect(
+    target: &Target,
+    token: &str,
+    accept: Option<&str>,
+    offer: &str,
+) -> Result<(Ws, u32), DialError> {
     let tcp = TcpStream::connect((target.host.as_str(), target.port))
         .await
         .map_err(|e| DialError::Unreachable(e.to_string()))?;
@@ -149,7 +170,7 @@ async fn connect(target: &Target, token: &str, accept: Option<&str>) -> Result<W
     let headers = request.headers_mut();
     let value =
         |text: &str| HeaderValue::from_str(text).map_err(|_| DialError::Url("a header".into()));
-    headers.insert("sec-websocket-protocol", value(wire::PROTOCOL)?);
+    headers.insert("sec-websocket-protocol", value(offer)?);
     headers.insert("authorization", value(&format!("Bearer {token}"))?);
     if let Some(id) = accept {
         headers.insert(wire::ACCEPT_HEADER, value(id)?);
@@ -157,13 +178,12 @@ async fn connect(target: &Target, token: &str, accept: Option<&str>) -> Result<W
     match tokio_tungstenite::client_async_with_config(request, stream, Some(config())).await {
         Ok((ws, response)) => {
             let said = response.headers().get("sec-websocket-protocol");
-            if said.and_then(|v| v.to_str().ok()) != Some(wire::PROTOCOL) {
-                return Err(DialError::Protocol(format!(
-                    "it did not take {}",
-                    wire::PROTOCOL
-                )));
-            }
-            Ok(ws)
+            let said = said.and_then(|v| v.to_str().ok()).unwrap_or_default();
+            [wire::VERSION_2, wire::VERSION]
+                .into_iter()
+                .find(|v| wire::protocol(*v) == said && offer.contains(said))
+                .map(|version| (ws, version))
+                .ok_or_else(|| DialError::Protocol(format!("it did not take {offer}")))
         }
         Err(WsError::Http(response)) => Err(DialError::Status(response.status().as_u16())),
         Err(WsError::Io(e)) => Err(DialError::Unreachable(e.to_string())),

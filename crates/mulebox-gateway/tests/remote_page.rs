@@ -250,9 +250,10 @@ fn what_a_device_reads_is_its_own_and_names_what_it_may_change() {
         sessions: vec![T0 - 40],
         uploads: 1,
         watches: 2,
+        ..Live::default()
     };
     let said = remote_page::read(&t.dir, &alice, &live, T0 + 1, &protected()).unwrap();
-    assert_eq!(said["features"], json!(["remote-page-v1"]));
+    assert_eq!(said["features"], json!(["remote-page-v1", "always-v1"]));
     assert_eq!(said["device"]["name"], "alice-laptop");
     assert_eq!(said["device"]["projects"], json!(["example-app"]));
     assert_eq!(said["others"].as_array().unwrap().len(), 1);

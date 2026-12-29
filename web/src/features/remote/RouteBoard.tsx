@@ -7,12 +7,13 @@ import { ArrowLeft, ArrowRight, Check, CircleDashed, Cloud, Download, House, Lap
 import { useState, type ReactNode } from "react";
 
 import { hostOf, relayLink, type LinkLook, type RemoteBody } from "../../lib/remote";
+import { canTurnOn } from "../../lib/relayRow";
 import { bothWays, devicesGroup, fold, homeFlow, homeNodes, homeSays, nodesGroup, type BoardRow, type Flow, type Group, type RowState } from "../../lib/remoteBoard";
 import type { Machine } from "../../lib/types";
 import { useQueue } from "../../state/live";
 import { WithCode } from "../../ui/Code";
 import { Command } from "./Command";
-import { AwaySwitch, NodesSwitch } from "./LineSwitch";
+import { AwayState, AwaySwitch, NodesSwitch } from "./LineSwitch";
 
 const ICON: Record<RowState, LucideIcon> = { move: Check, up: Check, off: Minus, unknown: CircleDashed, warn: TriangleAlert };
 const LINK: Record<LinkLook, RowState> = { on: "up", down: "warn", idle: "off", trying: "unknown" };
@@ -70,8 +71,8 @@ function Relay({ body, down }: { body: RemoteBody; down: boolean }) {
     <>
       <h3><Cloud aria-hidden className="size-icon flex-none" /><span>Relay</span></h3>
       {host && <span className="font-mono wrap-anywhere">{host}</span>}
-      <span>{!host ? "No relay is set for this node yet." : down ? "Not answering home. The VPS can be checked from a dev machine:" : "Passes sealed bytes. It can read none of them."}</span>
-      {down && <Command text={`mulebox relay check ${host ?? "m.example.com"} --vps <your-vps>`} />}
+      <span>{!host ? "No relay is set for this node yet." : down ? canTurnOn(body) ? "Not answering home." : "Not answering home. The VPS can be checked from a dev machine:" : "Passes sealed bytes. It can read none of them."}</span>
+      {down && !canTurnOn(body) && <Command text={`mulebox relay check ${host ?? "m.example.com"} --vps <your-vps>`} />}
     </>
   );
 }
@@ -86,7 +87,7 @@ export function RouteBoard({ body, node, machines, now, can }: { body: RemoteBod
     <div className="lb-net">
       <div className="lb">
         <div className="lb-away">
-          <Rows title="Dev machines away" group={devices} control={<AwaySwitch body={body} now={now} can={can} />} />
+          <Rows title="Dev machines away" group={devices} control={canTurnOn(body) ? <AwayState body={body} now={now} /> : <AwaySwitch body={body} now={now} can={can} />} />
           <Rows title="Nodes in other places" group={nodes} control={<NodesSwitch body={body} now={now} can={can} />} />
         </div>
         <section className="lb-band" aria-label="Relay"><Relay body={body} down={link.look === "down"} /></section>

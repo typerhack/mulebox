@@ -10,6 +10,7 @@ mod accept;
 mod control;
 mod entry;
 mod exec;
+pub mod hello;
 pub mod log;
 mod own;
 pub mod registry;
@@ -23,10 +24,11 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use rustls::ServerConfig;
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 
 use crate::store::Store;
-use crate::{Error, Now, Settings, authority};
+use crate::{Error, Now, Settings, always, authority};
+use hello::Ends;
 use registry::Registry;
 use state::Snapshot;
 
@@ -50,7 +52,13 @@ pub struct Config {
 pub struct Link {
     pub connected_since: Option<Now>,
     pub last_error: Option<String>,
+    pub last_error_kind: Option<&'static str>,
+    pub last_error_at: Option<Now>,
     pub listed: usize,
+    /// When the relay stops by itself, while connected to one that says it.
+    pub ends: Ends,
+    /// Which relay this is about, by when its token was set.
+    pub relay_set_at: Option<Now>,
 }
 
 pub struct Shared {
@@ -60,6 +68,8 @@ pub struct Shared {
     tls: RwLock<Arc<ServerConfig>>,
     pub registry: Arc<Registry>,
     pub link: Mutex<Link>,
+    /// The link changed: the status is written at once.
+    pub told: Notify,
 }
 
 impl Shared {
@@ -92,6 +102,7 @@ impl Shared {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         );
+        self.told.notify_one();
     }
 
     #[must_use]
@@ -121,6 +132,11 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
     let dir: Arc<Path> = Arc::from(config.store.as_path());
     let now = (config.clock)();
     let tls = server_config(&dir, now)?;
+    if always::settle(&Store::open(&dir)?)? {
+        log::say(
+            "the lock was set for a time, or shut, by an older gateway: always connected is off",
+        );
+    }
     let (tx, rx) = watch::channel(Arc::new(Snapshot::load(&dir, now, &config.settings)));
     let shared = Arc::new(Shared {
         dir: dir.clone(),
@@ -128,6 +144,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
         tls: RwLock::new(tls),
         registry: Arc::new(Registry::default()),
         link: Mutex::new(Link::default()),
+        told: Notify::new(),
         config,
     });
     log::say(&format!(

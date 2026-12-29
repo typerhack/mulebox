@@ -57,6 +57,15 @@ export function AwaySwitch({ body, now, can }: Props) {
   );
 }
 
+// With the relay's own switch above it (RelayPanel) the board only says how it stands.
+export function AwayState({ body, now }: { body: RemoteBody; now: number }) {
+  const { on, always, until } = body.away ?? { on: false }, Icon = on ? LockOpen : Lock;
+  return (
+    <span className="lb-sw"><b><Icon aria-hidden className="size-icon-s" />{!on ? "Not let in" : always || !until ? "Let in, always" : "Let in"}</b>
+      {on && !always && until && <span className="num">until {when(until, now)}</span>}</span>
+  );
+}
+
 export function NodesSwitch({ body, now, can }: Props) {
   if (!body.far) return <span className="lb-sw">This node's gateway is older and knows no nodes in other places yet.</span>;
   const { on, since } = body.far;

@@ -12,6 +12,7 @@ export interface Cause {
   title: string;
   say: string[];
   command?: string;
+  relay?: string;    // the words of a link to the relay's switch, on a dev machine's own page (features/away/RelaySwitch.tsx)
 }
 
 const RETRIES = "This page tries again by itself.";
@@ -28,14 +29,18 @@ function fromAway(health: Health, node: string): Cause {
   const code = health.problem_code ?? undefined, at = { scene: "unavailable", code } as const;
   if (health.standing === "updating") return updating(node);
   if (health.relay === "off") {
-    return { ...at, title: "The relay is off", command: "sudo mulebox relay on",
-             say: [`${node} cannot be reached from away until it runs. Jobs there go on.`, "On the VPS, this starts it:"] };
+    return { ...at, title: "The relay is off", relay: "Start the relay",
+             say: [`${node} cannot be reached from away until it runs. Jobs there go on.`, "This machine can start it, with no code."] };
   }
   switch (code) {
     case "remote.away_off":
       if (health.problem?.includes(LOCK_SHUT)) {
         return { ...at, title: "Away mode is off", command: "mulebox away on",
                  say: [`${node} lets no machine in from away. Jobs there go on.`, "It can only be turned on at home, on a dev machine:"] };
+      }
+      if (health.relay !== "on" && health.vps) {
+        return { ...at, title: `${node} cannot be reached`, relay: "Look at the relay",
+                 say: [`The relay has no way to ${node}: away mode is off, or the relay is stopped.`, `${RETRIES} This machine can start the relay; away mode is turned on at home.`] };
       }
       return { ...at, title: `${node} cannot be reached`, command: "mulebox away on",
                say: [health.relay === "on" ? `The relay runs, but ${node} is not connected to it: away mode is off, or ${node} is off or has no internet.`

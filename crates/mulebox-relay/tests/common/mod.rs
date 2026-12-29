@@ -106,6 +106,25 @@ pub async fn connect(
     }
 }
 
+/// A home's control connection that offers `protocols`.
+pub async fn connect_as(addr: SocketAddr, token: &str, protocols: &'static str) -> Ws {
+    let mut request = format!("ws://{addr}{}", wire::PATH)
+        .into_client_request()
+        .unwrap();
+    let headers = request.headers_mut();
+    headers.insert(
+        "sec-websocket-protocol",
+        HeaderValue::from_static(protocols),
+    );
+    let bearer = HeaderValue::from_str(&format!("Bearer {token}")).unwrap();
+    headers.insert("authorization", bearer);
+    let stream = TcpStream::connect(addr).await.unwrap();
+    tokio_tungstenite::client_async(request, stream)
+        .await
+        .unwrap()
+        .0
+}
+
 /// The status a raw request gets, and whether its answer had no body.
 pub async fn raw(addr: SocketAddr, request: &str) -> (u16, bool) {
     let mut stream = TcpStream::connect(addr).await.unwrap();

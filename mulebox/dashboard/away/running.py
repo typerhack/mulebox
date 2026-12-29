@@ -90,7 +90,7 @@ def _start(where: Path) -> None:
     with open(where / "server.log", "w", encoding="utf-8") as log:
         subprocess.Popen([sys.executable, "-m", "mulebox", "dashboard", COMMAND], stdin=subprocess.DEVNULL,
                          stdout=log, stderr=log, start_new_session=True, cwd=Path.home(),
-                         env={**os.environ, route.ENV: "relay"})
+                         env={**os.environ})
 
 
 def ensure(target: str, where: Path | None = None, start: Callable[[Path], None] = _start,
@@ -115,16 +115,19 @@ def ensure(target: str, where: Path | None = None, start: Callable[[Path], None]
 
 
 def open_page(config: ClientConfig, job_id: str | None, out: TextIO, *, browser: bool,
-              opener: Callable[[str], object]) -> int:
+              opener: Callable[[str], object], relay: bool = False) -> int:
+    """`relay`: at the relay's switch on the Remote access page, at home or away."""
     found = ensure(config.coordinator)
-    query = {"pass": door.new_pass(found["secret"]), **({"job": job_id} if job_id else {})}
+    query = {"pass": door.new_pass(found["secret"]), **({"job": job_id} if job_id else {}),
+             **({"view": "remote"} if relay else {})}
     url = f"http://{HOST}:{found['port']}/open?{urllib.parse.urlencode(query)}"
+    what = (f"the relay of {config.coordinator}, on this machine's own page," if relay else
+            f"dashboard of {config.coordinator}, through the relay,")
     if browser:
-        report.status(out, f"dashboard of {config.coordinator}, through the relay, at http://{HOST}:{found['port']}")
+        report.status(out, f"{what} at http://{HOST}:{found['port']}")
         opener(url)
     else:
-        report.status(out, f"dashboard of {config.coordinator}, through the relay; good once, for a "
-                           f"minute: {url}")
+        report.status(out, f"{what}; good once, for a minute: {url}")
     return 0
 
 
@@ -154,15 +157,17 @@ def serve(config: ClientConfig) -> int:
     """Until no page is open for a while, or a newer one replaces it."""
     from aiohttp import web
 
-    from mulebox.client.remote import Remote
     from mulebox.dashboard.away.facts import Facts
     from mulebox.dashboard.away.feed import Feed
+    from mulebox.dashboard.away.relay import Relay
     from mulebox.dashboard.away.server import build_app
+    from mulebox.dashboard.away.way import Way
 
-    where, secret, remote = folder(), secrets.token_urlsafe(32), Remote(config)
+    where, secret, remote = folder(), secrets.token_urlsafe(32), Way(config)
     feed = Feed(remote)
     app = build_app(feed, Facts(remote, feed), door.Door(secret), lambda nonce: proof(secret, nonce),
-                    {"node": config.coordinator, "device": _device(config.coordinator)})
+                    {"node": config.coordinator, "device": _device(config.coordinator)},
+                    switch=Relay(config, remote))
     sock = _listen()
     where.mkdir(mode=0o700, parents=True, exist_ok=True)
     private_file.write(where / "server.json", json.dumps({

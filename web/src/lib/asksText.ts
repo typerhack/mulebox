@@ -110,7 +110,7 @@ export function stamp(at: number, now: number): string {
 // Away mode switched from the dev machine (`mulebox away`): `new` is "off", or the time it ends.
 function awayEntry(change: Change): Entry {
   const until = Number(change.new);
-  const title = change.new === "off" || !until ? "Away mode: off." : `Away mode: on until ${stamp(until, change.at)}.`;
+  const title = change.new === "always" ? "Away mode: always connected." : change.new === "off" || !until ? "Away mode: off." : `Away mode: on until ${stamp(until, change.at)}.`;
   return { title, how: "Remote access from outside the home network.",
            confirm: change.by ? `Changed ${via(change.by)}.` : "Nobody confirmed.", note: null, inForce: null };
 }

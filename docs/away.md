@@ -4,8 +4,8 @@ At home your dev machine reaches the node over ssh. Away, the same commands go t
 a VPS you already have, by themselves, when the node does not answer at home. The relay only
 joins connections and moves bytes it cannot read: every message is encrypted end to end between
 your dev machine and the node, with keys made at pairing. SSH never leaves your network, and
-nothing listens for the internet at home: the node connects out to the relay, and only while you
-have away mode on or let [nodes in other places](install.md#a-node-in-another-place) in.
+nothing listens for the internet at home: the node connects out to the relay, and only while
+remote access is on or you let [nodes in other places](install.md#a-node-in-another-place) in.
 
 Once, in this order ([install.md, Remote access, in order](install.md#remote-access-in-order)
 has every step, with who does it):
@@ -25,16 +25,44 @@ Or let your agent run `mulebox remote setup` for steps 2 and 3: it does what nee
 the rest into one sudo line for you to run on the node (where you type the relay's token and scan
 the 2FA code), then pairs with one code from your app.
 
-Then, each time you leave:
+Then, for one trip or for good:
 
 ```sh
-mulebox away on --for 12h --vps vps-1   # at home, with a 2FA code: the gateway and the relay on
+mulebox away on --always --vps vps-1    # at home, with a 2FA code: on until you turn it off
+mulebox away on --for 12h --vps vps-1   # or for a time
 mulebox check                           # away: as at home, through the relay
 mulebox dashboard open                  # away: the dashboard, served by this machine to itself
 mulebox away off                        # back home, or whenever in doubt; no code
 ```
 
-What holds from away:
+## Always connected, and the relay's switch
+
+Two things must be on: the node's own lock (its gateway) and the relay on the VPS. Each has its place:
+
+| Where | What it switches | Code |
+| --- | --- | --- |
+| The node's dashboard, at home: Remote access | the node's lock, for a time or until you turn it off; adds a relay by its address and home token | to turn on; never to turn off |
+| `mulebox dashboard open --relay` on a dev machine, or "Relay" in the icon's menu | the relay on the VPS, over your own ssh, at home and away, also while the relay is off; at home the lock with it | only at home, for the lock |
+| `mulebox away on`, `off`, at home | both | to turn on |
+| `sudo mulebox relay on`, `off` on the VPS | the relay | none |
+
+**Always connected** ("Until I turn it off", `--always`) keeps the node's line to the relay open, after a restart of
+the node or the VPS too. Your commands still try your home network first. What it gives up: the
+node's lock no longer ends by itself, so what keeps others out is each dev machine's certificate, its list of projects
+and the walls around its jobs. The relay itself is then stopped only from a dev machine or over ssh to the VPS. A node starts always connected
+when its first relay is set; one that had a relay before this keeps what it had, and the page offers it once.
+
+Turning on from the node's dashboard asks the relay first, so no code is spent on one that is off. If the node's line does not come
+within 20 seconds the lock goes back to what it was, and the page says which step failed. The node cannot start the
+relay, as it has no way into the VPS; a dev machine can. The page also says when the relay stops before the node's lock does.
+
+Stopping the relay from away cuts that page off too, with every other machine away and your nodes in other places. Start
+brings all back in about a minute, as the lock was left as it was, unless you ticked "Shut the lock too".
+
+A pairing lasts 90 days at most, or 30 unused. Two weeks before, the dev machine says so with its commands from
+away and the node has a notice: pair again at home, with `mulebox remote pair`.
+
+## What holds from away
 
 - **Your own jobs, nothing more.** On a paired dev machine, `check`, `run`, `wait`, `status`,
   `logs`, `cancel` and `fetch` reach the node through the relay with nothing to change, and the
@@ -80,9 +108,8 @@ What holds from away:
   their own, out of jobs' reach. A device's trust ends after 30 days unused or 90 in all, and
   `mulebox remote revoke` ends it at once, mid-stream too.
 - **A relay that reads nothing**: it only joins connections and moves bytes wrapped in mulebox's
-  own mutual TLS, which it cannot read or change; it keeps no payload, is off until you switch it
-  on, and answers 404 to everything else ([docs/relay.md](relay.md)).
+  own mutual TLS, which it cannot read or change; it keeps no payload, and answers 404 to everything else ([docs/relay.md](relay.md)).
 - **A gateway that dials out**: on the node, the gateway runs as its own user and connects out to
-  the relay only while away mode is on or nodes in other places are let in; nothing listens for the internet. Each request is checked
+  the relay only while remote access is on or nodes in other places are let in; nothing listens for the internet. Each request is checked
   against the device's certificate and written to an audit log, within limits you set
   (`mulebox remote-gateway limits` on the node).

@@ -1,6 +1,6 @@
 //! The status file (`/run/mulebox-relay/status.json`), written every few seconds while the relay
 //! runs, for `mulebox relay status`: which homes are connected and how many connections there
-//! are, when it stops by itself, never a token, a hash or a payload. Also one log line a minute when requests were refused,
+//! are, when it stops by itself, whether nodes in other places keep it on, never a token, a hash or a payload. Also one log line a minute when requests were refused,
 //! so a scan does not fill the log line by line.
 
 use std::path::{Path, PathBuf};
@@ -22,6 +22,7 @@ pub async fn keep_writing(hub: Arc<Hub>, path: Option<PathBuf>, state: PathBuf) 
         tick.tick().await;
         let mut now = hub.snapshot();
         now["until"] = until::end(&state).into();
+        now["nodes"] = until::nodes(&state).into();
         if let Some(path) = &path
             && let Err(e) = write(path, &now)
         {

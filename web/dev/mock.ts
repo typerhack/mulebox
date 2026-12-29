@@ -10,6 +10,7 @@ import { makeScene } from "./scenes.ts";
 import { looksTick } from "./looks.ts";
 import { quietTick } from "./quiet.ts";
 import { relayTick } from "./relay.ts";
+import { relayAct, relayBody } from "./relaySwitch.ts";
 import { isRemote, remoteBody, remotePost, remoteRoute } from "./remote.ts";
 import { remoteAudit } from "./remoteAudit.ts";
 import { awayChange, awayRemote, isAway } from "./away.ts";
@@ -241,13 +242,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, next: () => voi
     publish();
     return json(res, answer, status);
   }
+  if (isAway && path === "/api/relay") {
+    const refused = post ? relayAct(await body(req)) : null;
+    return refused ? json(res, refused, 409) : json(res, post ? { on: true } : relayBody());
+  }
   if (isAway && path.startsWith("/api/remote")) {
     const said = post ? awayChange(await body(req)) : awayRemote();
     return json(res, said, said.error ? 409 : 200);
   }
   if (path === "/api/remote") return json(res, remoteBody());
   if (path === "/api/remote/audit") return json(res, remoteAudit(url.searchParams.get("before")));
-  if (["/api/remote/revoke", "/api/remote/away-off", "/api/remote/nodes-off", "/api/remote/limits", "/api/remote/projects"].includes(path)) {
+  if (["/api/remote/probe", "/api/remote/on", "/api/remote/relay", "/api/remote/revoke", "/api/remote/away-off", "/api/remote/nodes-off", "/api/remote/limits", "/api/remote/projects"].includes(path)) {
     if (!post) return text(res, "405: Method Not Allowed", 405);
     const refused = remotePost(path, await body(req));
     if (refused) return json(res, refused, 409);

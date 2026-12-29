@@ -17,7 +17,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from mulebox.client import node_here, route, tunnel
+from mulebox.client import node_here, route, trust_note, tunnel
 from mulebox.client.bar import page
 from mulebox.client.commands import guarded
 from mulebox.common.config_project import FILES_DAYS
@@ -58,6 +58,9 @@ def register(sub: argparse._SubParsersAction) -> None:
     which.add_argument("--job", metavar="JOB_ID", help="this job's page")
     which.add_argument("--latest-failure", action="store_true",
                       help="the page of this dev machine's newest failed job not seen yet")
+    which.add_argument("--relay", action="store_true",
+                       help="the relay's switch, on this dev machine's own page: works at home and away, "
+                       "also while the relay is off")
     opener.add_argument("--direct", action="store_true",
                         help="the dashboard's own LAN address where it has one, with no tunnel left "
                         "open (so do --job and --latest-failure)")
@@ -74,8 +77,17 @@ def _serve_away(args: argparse.Namespace) -> int:
 
 def _open(args: argparse.Namespace) -> int:
     config = node_here.client_config()
+    trust_note.say(config.coordinator)
+    if args.relay:
+        return page.open_page(config, None, args.port, args.remote_port, sys.stderr,
+                              browser=not args.no_browser, relay=True)
     if args.job or args.latest_failure or args.direct or config.here or route.choose(config.coordinator).relay:
-        job_id = page.latest_failure(config) if args.latest_failure else args.job
+        try:
+            job_id = page.latest_failure(config) if args.latest_failure else args.job
+        except MuleboxError:
+            if config.here or not page.relay_off():
+                raise
+            job_id = None  # the relay is off: its switch opens
         return page.open_page(config, job_id, args.port, args.remote_port, sys.stderr,
                               browser=not args.no_browser)
     return tunnel.open_dashboard(config, args.port, args.remote_port,
