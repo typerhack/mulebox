@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.15 - 2026-12-29 - patch
+- Roadmap: 1.221.14 released, and what is left to see away from home
+
 ## 1.221.14 - 2026-12-29 - patch
 - Two machines that switch a relay within the same second: the relay also says which end is written now, so it is set to come back after a restart
   of the VPS only when nodes need it or somebody turned it on for good, and an end that nodes undo is not promised on the page

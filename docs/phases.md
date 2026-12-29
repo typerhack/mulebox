@@ -709,7 +709,8 @@ each screen has mockups to pick from.
       looks, never over another program there; `plan` lists it and `uninstall` takes away only its own. `mulebox relay on --for 3h`:
       the relay stops by itself, with no `--for` as today. Docs and messages say `sudo mulebox`. Done when: on the owner's VPS, after an
       upgrade, `sudo mulebox relay on --for 5m` starts it, `relay status` says until when, and it stops by itself.
-      Built 2026-12-29 (1.212.0), with tests. Open: the done-when, after the release is on the VPS.
+      Built 2026-12-29 (1.212.0), with tests. Released the same day (1.221.14): `sudo mulebox relay install` run as written on the owner's VPS, `relay check` from outside passed. Open: the timed
+      start there.
 - [~] M36.2 On from the dashboard, and always connected. The Remote access page turns remote access on: the relay the
       coordinator has or a new one, how long (3h, 5h, a time of one's own, until turned off), the 2FA code; a step that fails says
       which one and leaves nothing half on. "Always connected": the node stays connected to the relay until the owner turns it off, and a dev
@@ -779,8 +780,8 @@ each screen has mockups to pick from.
       troubleshooting read end to end as one path; the wiki and the website's tour; new pictures of the Remote access page at home and on a dev machine, the
       relay's switch, a permission question, the error screens, `mulebox --help` and `mulebox status`; `mulebox off` and `on`; the skill and its guide. Every command
       in them run as written. Done when: all of it is checked against the version to be released, and the website and wiki show it after.
-      Written 2026-12-29 (1.220.5); every command in the changed pages checked against the code. Open: the steps run on a real VPS and node, and the website after
-      the release.
+      Written 2026-12-29 (1.220.5); every command in the changed pages checked against the code. Released 2026-12-29 (1.221.14): the upgrade steps run on the real VPS, node and dev machine, the website
+      seen with the new pages. Open: the steps from away.
 
 ## M34: One full gate per change set (the owner's decision, 2026-12-12; next)
 Every change ran its full suite two or three times (the agent's checks, a pre-commit job, then CI
