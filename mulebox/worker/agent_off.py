@@ -1,6 +1,6 @@
-"""The worker while its machine is turned off (`mulebox off`, common/off_mark.py) and the coordinator
-could not be told: it takes no new job by itself, and writes what it still runs for the command that
-waits (`<staging>/worker-state/running`). Where the coordinator was told, its pause does it."""
+"""The worker while its machine is turned off, or on again (`mulebox off`, common/off_mark.py): it takes no
+new job for as long as there is a mark, whatever its coordinator was told, and writes what it still runs
+(`<staging>/worker-state/running`) for an `off` that could not tell the coordinator."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ class TurningOff:
 
     def _takes_none(self) -> bool:
         mark = off_mark.read()
-        if mark is None or not mark.get("untold"):
+        if mark is None:
             self._written = None
             return False
         jobs = {job.job_id: job.project for job in [*self.active.values(), *self.finishing]}

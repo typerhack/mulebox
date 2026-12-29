@@ -15,7 +15,7 @@ from mulebox.common.command import CommandError
 from mulebox.common.errors import MuleboxError
 from mulebox.power.steps import PowerError, Steps
 from mulebox.runners import jit_host, layout
-from mulebox.services.base import MISSING, RUNNING, SERVICES, settled_state
+from mulebox.services.base import MISSING, RUNNING, SERVICES, SETTLE_S, settled_state
 from mulebox.worker.paths import NodePaths
 
 STOP_WAIT_S = 330.0  # past a runner's own limit, 5 minutes, and a worker's, 90 s
@@ -46,14 +46,17 @@ class NodeServices:
         """Everything that is on now, whether or not it was when `off` began."""
         self._service_off(steps, "worker")
         runners = [f.name for f in [*self.runners(), *jit_host.folders(self.paths)]]
-        for name in runners:
+        self.stop_runners(steps, runners)
+        self._rounds(steps, runners)
+        for name in STOP_ORDER[1:]:
+            self._service_off(steps, name)
+
+    def stop_runners(self, steps: Steps, names: list[str]) -> None:
+        for name in names:
             if self.manager.runner_on(name):
                 steps.do(f"runner {name}", lambda n=name: self._stopped(
                     lambda: self.manager.runner_stop(n), lambda: self.manager.runner_on(n)),
                     f"stopped runner {name}")
-        self._rounds(steps, runners)
-        for name in STOP_ORDER[1:]:
-            self._service_off(steps, name)
 
     def _service_off(self, steps: Steps, name: str) -> None:
         if self.manager.is_on(name):
@@ -97,9 +100,8 @@ class NodeServices:
         for name in was.get("runners") or ():
             if name not in there:
                 steps.say(f"runner {name} was removed meanwhile; nothing to start")
-            elif not self.manager.runner_on(name):
-                steps.do(f"runner {name}",
-                         lambda n=name: self.manager.runner_start(n, there[n]),
+            elif self.manager.runner_state(name) != RUNNING:  # enabled is not enough: it may have failed
+                steps.do(f"runner {name}", lambda n=name: self._runner_on(n, there[n]),
                          f"started runner {name}")
 
     def _service_on(self, name: str) -> None:
@@ -109,6 +111,21 @@ class NodeServices:
             self.manager.start(name)
         if settled_state(self.manager, name, sleep=self.sleep, clock=self.clock) != RUNNING:
             raise PowerError(f"it does not stay up: mulebox service logs {name}")
+
+
+    def _runner_on(self, name: str, folder: Path) -> None:
+        self.manager.runner_start(name, folder)
+        end = self.clock() + SETTLE_S
+        ran = False
+        while self.clock() < end:  # it must stay: one that ends at once is restarted, and ends again
+            if self.manager.runner_state(name) == RUNNING:
+                if ran:
+                    return
+                ran = True
+            else:
+                ran = False
+            self.sleep(1.0)
+        raise PowerError(f"it does not stay up; its log is in {folder}/_diag")
 
 
 def close_slots(path: Path) -> None:

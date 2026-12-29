@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import plistlib
+import re
 import subprocess
 import time
 from collections.abc import Sequence
@@ -214,7 +215,20 @@ class LaunchdServices(LaunchdRunners):
             self._restart(label(name))  # of one not loaded: enabled and loaded, so it runs
 
     def is_on(self, name: str) -> bool:
-        return self._loaded(label(name)) is not None
+        return self._on(label(name))
+
+    def _on(self, lbl: str) -> bool:
+        """Loaded, or launchd would load it at the next login: installed and not disabled."""
+        if self._loaded(lbl) is not None:
+            return True
+        if not self._plist(lbl).is_file():
+            return False
+        for domain in self._domains():  # one that is not there now, or cannot say, is passed over
+            shown = self._launchctl("print-disabled", domain)
+            if shown.returncode == 0 and not re.search(
+                    rf'"{re.escape(lbl)}" => (disabled|true)\b', shown.stdout or ""):
+                return True
+        return False
 
     def halt(self, name: str) -> None:
         self._unload(label(name))  # not disabled: loaded again at the next login

@@ -5,6 +5,7 @@ import types
 
 import pytest
 
+from mulebox.common import off_mark
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message, MessageType
 from mulebox.services import commands, restart_wait
@@ -142,3 +143,15 @@ def test_detach_goes_only_with_when_idle(capsys):
     args = argparse.Namespace(action="restart", names=["worker"], when_idle=False, detach=True)
     assert commands._each(args) == 2
     assert "--detach goes with --when-idle" in capsys.readouterr().err
+
+
+def test_a_node_turned_off_after_the_turn_came_restarts_nothing(node, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    class Late(Link):
+        def call(self, msg):
+            off_mark.write({"state": off_mark.TURNING_OFF, "since": 1.0})
+            return super().call(msg)
+    node.link = Late([{"go": True, "state": "running"}, {"state": "finished"}])
+    assert restart_wait.wait_and_restart(JOB, ["worker"]) == 1
+    assert node.manager.restarted == [] and "not restarted" in node.link.sent[-1][1]["log"]

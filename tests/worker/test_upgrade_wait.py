@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 
+from mulebox.common import off_mark
 from mulebox.common.protocol import Message, MessageType
 from mulebox.worker import upgrade_wait
 
@@ -206,3 +207,12 @@ def test_steps_go_again_without_the_gateway_to_a_coordinator_before_it(monkeypat
     rows = [{"stage": "trial"}, {"stage": "gateway"}, {"stage": "programs"}]
     upgrade_wait.say_steps(None, "job-1", rows)
     assert sent == [["trial", "gateway", "programs"], ["trial", "programs"]]
+
+
+def test_its_waiter_says_that_the_node_is_off(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    link = FakeLink([{"go": False}, {"go": True}])
+    off_mark.write({"state": off_mark.OFF, "since": 1.0})
+    monkeypatch.setattr(upgrade_wait.time, "sleep", lambda s: off_mark.remove())
+    assert upgrade_wait.wait_turn(link, "job-1")
+    assert [m.get("off") for m in link.sent] == [True, None]

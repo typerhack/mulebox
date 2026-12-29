@@ -118,3 +118,23 @@ def test_nothing_starts_a_machine_that_is_off_behind_its_owners_back(words, fake
     assert cli.main(["service", *words]) != 0
     assert fake.done == [] and "error [node.off]" in capsys.readouterr().err
     assert cli.main(["service", "stop", "worker"]) == 0
+
+
+@pytest.mark.parametrize("words", [("install",), ("restart", "worker")])
+def test_no_service_starts_while_off_or_on_is_at_work(words, fake, monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    argv = [*words, "--config", str(node_toml(tmp_path))] if words == ("install",) else [*words]
+    with off_mark.alone():
+        assert cli.main(["service", *argv]) == 1
+    assert fake.done == [] and "is at work on this machine" in capsys.readouterr().err
+    seen = []
+    monkeypatch.setattr(fake, "restart", lambda name: seen.append(name) or off_mark.write({"state": "off"}))
+    monkeypatch.setattr(fake, "install", lambda *a: seen.append(a))
+    refuse, asked = off_mark.refuse_change, []
+
+    def late(what, home=None):  # the mark comes after the first look
+        refuse(what, home)
+        asked.append(what)
+        off_mark.write({"state": "off", "since": 1.0})
+    monkeypatch.setattr(off_mark, "refuse_change", late)
+    assert cli.main(["service", *argv]) == 1 and seen == [] and asked

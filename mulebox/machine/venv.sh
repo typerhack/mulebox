@@ -105,6 +105,10 @@ roll_back() {
     "$back/bin/python" -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$link" "$VENV"
     sync
     say "mulebox install: went back to $("$BIN" --version 2>/dev/null || echo mulebox), in venvs/$PREVIOUS_VENV" >&2
+    if [ -e "$MB_HOME/off.json" ]; then  # the version before may not know the mark, and would start them
+        say "mulebox install: mulebox is off on this machine; \`mulebox on\` starts the services" >&2
+        return 0
+    fi
     if ! "$BIN" service install --config "$NODE_TOML" >&2; then
         say "mulebox install: the earlier version's services did not start either (see above)" >&2
         return 1

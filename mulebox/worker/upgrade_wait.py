@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from mulebox.common import safepath
+from mulebox.common import off_mark, safepath
 from mulebox.common.config import load_node_config
 from mulebox.common.errors import MuleboxError
 from mulebox.common.protocol import Message, MessageType
@@ -128,7 +128,8 @@ def wait_turn(link: Any, job_id: str) -> bool:
     """Ask for the row's turn until it comes (True) or the row ends, cancelled or let go."""
     while True:
         try:
-            turn = call(link, action="turn", job_id=job_id)
+            held = {} if off_mark.read() is None else {"off": True}  # keeps its place, gets no turn
+            turn = call(link, action="turn", job_id=job_id, **held)
         except MuleboxError as exc:
             print(f"mulebox: asking for the turn failed, trying again: {exc}", file=sys.stderr)
             time.sleep(ASK_EVERY_S)

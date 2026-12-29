@@ -126,13 +126,17 @@ def page_off(steps: Steps, sleep: Sleep = time.sleep,
 
 def open_dashboards_off(steps: Steps, listed: list[processes.Process],
                         kill: Callable[[int, int], None] = os.kill) -> None:
-    """The dashboard's tunnel in a terminal: SIGINT, so it closes its ssh as at Ctrl-C."""
-    def end(pid: int) -> None:
+    """The dashboard's tunnel in a terminal: SIGINT, so it closes its ssh as at Ctrl-C. Only one that
+    runs this installation's own mulebox, and still does as it is told; any other is left and named."""
+    def end(process: processes.Process) -> None:
+        if processes.line_of(process.pid) != process.line.strip():
+            return  # it ended, and its number may be another program's by now
         try:
-            kill(pid, signal.SIGINT)
+            kill(process.pid, signal.SIGINT)
         except ProcessLookupError:
             pass
     for process in listed:
-        if process.uid == os.getuid() and process.words[:2] == processes.OPEN:
-            steps.do("`mulebox dashboard open`", lambda p=process.pid: end(p),
+        if process.uid == os.getuid() and process.words[:2] == processes.OPEN and \
+                processes.is_ours(process.line):
+            steps.do("`mulebox dashboard open`", lambda p=process: end(p),
                      "closed a `mulebox dashboard open`")

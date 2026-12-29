@@ -65,7 +65,7 @@ def runner_definition(name: str, folder: Path, path: str, logs: Path) -> dict[st
 
 class LaunchdRunners:
     """The runner half of LaunchdServices (launchd.py), which supplies `_reload`, `_stop`,
-    `_restart`, `_state`, `_loaded`, `_env_path` and `_logs`."""
+    `_restart`, `_state`, `_loaded`, `_on`, `_env_path` and `_logs`."""
 
     def runner_check(self, runners: Path) -> None:
         """Nothing to check: an agent runs a runner from wherever its folder is."""
@@ -83,7 +83,7 @@ class LaunchdRunners:
         self._restart(runner_label(name))
 
     def runner_on(self, name: str) -> bool:
-        return self._loaded(runner_label(name)) is not None
+        return self._on(runner_label(name))
 
     def runner_state(self, name: str) -> str:
         return RUNNING if self._state(runner_label(name)) == RUNNING else STOPPED

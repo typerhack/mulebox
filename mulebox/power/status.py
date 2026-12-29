@@ -6,11 +6,13 @@ that does not answer: a node out of reach is an answer, not an error, and the ex
 
     machine      name, version, roles (dev, coordinator, worker), state (on, off, turning-off,
                  turning-on), since, by, why; since, by and why null while it is on
-    services     each service of this node and its state; {} on a dev machine
-    runners      each GitHub runner with a service of its own, and its state
+    services     each service of this node and its state (running, stopped, missing, unknown); {} on a dev
+                 machine
+    runners      each GitHub runner with a service of its own, and its state; as above
     icon         where the desktop's icon stands (common/icon_state.py), or null
-    processes    pid, what, memory in bytes, system (root's, which `mulebox off` leaves)
-    memory       the sum, without the system ones
+    processes    pid, what, memory in bytes, system (root's, which `mulebox off` leaves); null when
+                 they could not be listed
+    memory       the sum, without the system ones; null as above
     queue        null when it could not be read; reached (home, relay, here), node, version, running,
                  waiting, nodes (name, online, paused, busy, slots) and off, the coordinator's own
                  machine's mark, or null
@@ -31,17 +33,25 @@ from typing import Any
 from mulebox.common import icon_state, off_mark, ssh, units
 from mulebox.common.config import client_config_path, load_client_config
 from mulebox.common.errors import MuleboxError
+from mulebox.common.log import get_logger
 from mulebox.power import machine, notes, processes, queue_link
 from mulebox.version import get_version
 
-CONNECT_S, CALL_S, WAIT_S = 5, 8.0, 14.0  # to connect, for an answer, and for all of it at most
+CONNECT_S, CALL_S, WAIT_S = 5, 8.0, 14.0  # to connect, for an answer, and for all of `status` at most
 ON = "on"
+LOG = get_logger("power.status")
 
 
 def _beside(work: Callable[[], Any]) -> Callable[[float], Any]:
-    """Runs `work` on a thread of its own; the result, or None once the time is over."""
+    """Runs `work` on a thread of its own; its result, or None when it failed or the time is over."""
     box: list[Any] = []
-    thread = threading.Thread(target=lambda: box.append(work()), daemon=True)
+
+    def run() -> None:
+        try:
+            box.append(work())
+        except (MuleboxError, OSError) as exc:
+            LOG.info("a part of the status could not be read: %s", exc)
+    thread = threading.Thread(target=run, daemon=True)
     thread.start()
 
     def result(until: float) -> Any:
@@ -101,7 +111,7 @@ def _relay(vps: str) -> str:
     return away.relay_state(vps, run)
 
 
-def _dev_part() -> dict[str, Any]:
+def _dev_part(until: float) -> dict[str, Any]:
     """The node and remote access, both asked at once."""
     from mulebox.client import away, remote_state
 
@@ -109,7 +119,7 @@ def _dev_part() -> dict[str, Any]:
         config = load_client_config()
     except MuleboxError as exc:
         return {"queue": None, "unreachable": str(exc), "remote": None}
-    until, vps = time.monotonic() + WAIT_S, None
+    vps = None
     paired = remote_state.read() is not None
     if paired:
         vps = away.vps(None)
@@ -123,35 +133,49 @@ def _dev_part() -> dict[str, Any]:
     return {"queue": found.get("queue"), "unreachable": found.get("unreachable"), "remote": remote}
 
 
-def _node_part(m: machine.Machine) -> dict[str, Any]:
+def _node_part(m: machine.Machine, until: float) -> dict[str, Any]:
     from mulebox.coordinator import gateway_admin
 
-    rows = m.queue.rows() if m.queue else None
-    away = None
-    if m.coordinates and gateway_admin.installed():
-        found = notes.away()
-        away = {"away": found is not None, "until": (found or {}).get("until"), "relay": "unknown"}
+    asks_away = m.coordinates and gateway_admin.installed()
+    rows, away = _beside(m.queue.rows), _beside(lambda: [notes.away()]) if asks_away else None
+    rows = rows(until)
+    remote = None
+    if away:
+        found = away(until)
+        remote = {"away": None if found is None else found[0] is not None,
+                  "until": ((found or [None])[0] or {}).get("until"), "relay": "unknown"}
     return {"queue": None if rows is None else _from_rows(
                 rows, reached="here" if m.coordinates else "home",
                 node=m.node.name if m.coordinates else m.node.coordinator, version=None, nodes=[],
                 off=None),
             "unreachable": None if rows is not None else "this node's coordinator could not be asked "
-            "for the queue", "remote": away}
+            "for the queue", "remote": remote}
+
+
+def _states(names: list[str], state: Callable[[str], str]) -> Callable[[float], dict[str, str]]:
+    """Each one's state, asked side by side; `unknown` for one that gave none in time."""
+    asked_for = {name: _beside(lambda n=name: state(n)) for name in names}
+    return lambda until: {name: said(until) or "unknown" for name, said in asked_for.items()}
 
 
 def facts() -> dict[str, Any]:
+    """All parts asked at once, under one deadline."""
+    until = time.monotonic() + WAIT_S
     m, dev = machine.here(), client_config_path().exists()
-    listed = processes.listing(m.services.paths.runners if m.services else None)
-    services, runners = {}, {}
+    listing = _beside(lambda: processes.listing(m.services.paths.runners if m.services else None,
+                                                 strict=True))
+    services = runners = _states([], str)
     if m.services:
         from mulebox.services.base import wanted
 
-        services = {n: m.services.manager.state(n) for n in wanted(m.node.roles)}
-        runners = {f.name: m.services.manager.runner_state(f.name) for f in m.services.runners()}
-    return {"machine": _machine(m, dev), "services": services, "runners": runners,
-            "icon": icon_state.read(), "processes": [p.as_json() for p in listed],
-            "memory": sum(p.memory for p in listed if not p.system),
-            **(_node_part(m) if m.node else _dev_part())}
+        services = _states(wanted(m.node.roles), m.services.manager.state)
+        runners = _states([f.name for f in m.services.runners()], m.services.manager.runner_state)
+    rest = _node_part(m, until) if m.node else _dev_part(until)
+    listed = listing(until)
+    return {"machine": _machine(m, dev), "services": services(until), "runners": runners(until),
+            "icon": icon_state.read(),
+            "processes": None if listed is None else [p.as_json() for p in listed],
+            "memory": None if listed is None else sum(p.memory for p in listed if not p.system), **rest}
 
 
 # --- in words -------------------------------------------------------------------------------------
@@ -166,7 +190,9 @@ def _kind(roles: list[str]) -> str:
                      and not (r == "worker" and "coordinator" in roles)) or "not set up"
 
 
-def _processes(listed: list[dict[str, Any]], memory: int) -> list[str]:
+def _processes(listed: list[dict[str, Any]] | None, memory: int | None) -> list[str]:
+    if listed is None:
+        return ["running here: not known, as the processes could not be listed in time"]
     mine: dict[str, list[int]] = {}
     for p in listed:
         mine.setdefault(p["what"] + (" (root's)" if p["system"] else ""), []).append(p["memory"])

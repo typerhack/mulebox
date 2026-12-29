@@ -46,7 +46,22 @@ def _node(parser: argparse.ArgumentParser) -> None:
 
 
 def _say(line: str) -> None:
-    print(f"mulebox: {line}", flush=True)
+    """Never in the way of what it tells: over a dropped ssh, or into a closed pipe, there is no one to
+    read it, and stopping half-way for that would be worse. Later lines go nowhere."""
+    try:
+        print(f"mulebox: {line}", flush=True)
+    except (OSError, ValueError):
+        _nowhere(sys.stdout)
+        _nowhere(sys.stderr)
+
+
+def _nowhere(out: Any) -> None:
+    try:
+        null = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(null, out.fileno())
+        os.close(null)
+    except (OSError, ValueError, AttributeError):
+        pass
 
 
 def _elsewhere(name: str | None) -> bool:
@@ -104,7 +119,7 @@ def _off(args: argparse.Namespace) -> int:
         return _there(args, ["off", *(["--now"] if args.now else [])])
     if args.told:
         _follow_the_line()
-    with machine.alone():
+    with off_mark.alone():
         machine.turn_off(machine.here(), asked["by"], asked["why"], _say, now=args.now)
     return 0
 
@@ -112,6 +127,6 @@ def _off(args: argparse.Namespace) -> int:
 def _on(args: argparse.Namespace) -> int:
     if _elsewhere(args.node):
         return _there(args, ["on"])
-    with machine.alone():
+    with off_mark.alone():
         machine.turn_on(machine.here(), _say)
     return 0

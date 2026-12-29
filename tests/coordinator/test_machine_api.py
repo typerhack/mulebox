@@ -9,8 +9,8 @@ from mulebox.coordinator.errors import BadRequest, Conflict, NotFound
 from .helpers import claimed, queued, request, submit_body
 
 
-def act(store, staging, name, action, now=1.0):
-    reply = api.handle(store, staging, request("machine", worker=name, action=action), now)
+def act(store, staging, name, action, now=1.0, **more):
+    reply = api.handle(store, staging, request("machine", worker=name, action=action, **more), now)
     if reply.type == "error":
         raise {"conflict": Conflict, "not_found": NotFound}.get(reply.body["code"], RuntimeError)(
             reply.body["message"])
@@ -118,3 +118,42 @@ def test_a_node_pauses_itself_by_off_alone_and_never_lifts_its_owners_pause(stor
     assert send("drain", off=True)["already"] is True and send("resume", off=True)["already"] is True
     queued(store, staging)
     assert queue.claim(store, "wrk-a", [], 2, 5, now=1.0) is None  # still the owner's pause
+
+
+def test_an_owners_pause_during_offs_takes_it_over(store, staging):
+    queue.claim(store, "wrk-a", [], 0, 5, now=1.0)
+    act(store, staging, "wrk-a", "drain", off=True, why="mulebox off")
+    act(store, staging, "wrk-a", "drain")  # said by no one, as an older dev machine does
+    assert act(store, staging, "wrk-a", "resume", off=True)["already"] is True
+    queued(store, staging)
+    assert queue.claim(store, "wrk-a", [], 2, 5, now=1.0) is None
+
+
+RUN = {"repository": "alice/example-app", "job": "test", "run_attempt": "1", "runner": "app-1"}
+
+
+def test_a_run_a_runner_took_ends_on_the_node_that_turns_off_and_no_new_one_is_taken(store, staging, off):
+    def ask(kind, **body):
+        return api.handle(store, staging, request(kind, **body), 1000.0, cluster_slots=2).body
+    queue.claim(store, "wrk-a", [], 2, 5, now=1000.0)
+    ahead = queued(store, staging)  # a job in line before the run, which nothing here will start
+    off_mark.write({"state": off_mark.TURNING_OFF, "since": 1000.0, "node": "wrk-a"})
+    took = ask("reserve", worker="wrk-a", run_id="1", **RUN)
+    assert ask("acquire", job_id=took["job_id"])["state"] == "running"
+    assert queue.claim(store, "wrk-a", [], 2, 5, now=1000.0) is None
+    assert ask("reserve", worker="wrk-b", run_id="2", **RUN)["error_code"] == "node.off"
+    off()  # off now, no longer waiting
+    assert ask("reserve", worker="wrk-a", run_id="3", **RUN)["error_code"] == "node.off"
+    assert ask("status", job_id=ahead)["state"] == "queued"
+
+
+def test_a_run_ends_on_a_node_that_turns_off_alone_but_waits_through_its_owners_pause(store, staging):
+    def ask(kind, **body):
+        return api.handle(store, staging, request(kind, **body), 1000.0, cluster_slots=2).body
+    queue.claim(store, "wrk-a", [], 2, 5, now=1000.0)
+    act(store, staging, "wrk-a", "drain")
+    job = ask("reserve", worker="wrk-a", run_id="1", **RUN)["job_id"]
+    assert ask("acquire", job_id=job)["state"] == "queued"
+    act(store, staging, "wrk-a", "resume")
+    act(store, staging, "wrk-a", "drain", off=True)
+    assert ask("acquire", job_id=job)["state"] == "running"

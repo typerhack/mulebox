@@ -2,6 +2,7 @@
 
 import pytest
 
+from mulebox.common import off_mark
 from mulebox.common.protocol import JobState, Outcome
 from mulebox.coordinator import api, leases, queue, reservations
 from mulebox.coordinator import store as st
@@ -196,3 +197,15 @@ def test_steps_are_refused_for_an_ended_upgrade_or_an_unknown_step(store, stagin
     ask(store, staging, action="done", job_id=upgrade["job_id"], passed=True)
     with pytest.raises(Conflict, match="has ended"):
         ask(store, staging, action="step", job_id=upgrade["job_id"], steps=[row("trial", 1.0)])
+
+
+def test_none_gets_its_turn_while_a_machine_is_off_and_it_keeps_its_place(store, staging, monkeypatch,
+                                                                         tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    upgrade = line_up(store, staging)["job_id"]
+    turn = ask(store, staging, now=1080.0, action="turn", job_id=upgrade, off=True)  # its node says so
+    assert (turn["go"], turn["state"]) == (False, "queued")
+    off_mark.write({"state": off_mark.TURNING_OFF, "since": 1.0})
+    assert ask(store, staging, now=1160.0, action="turn", job_id=upgrade)["go"] is False
+    off_mark.remove()
+    assert ask(store, staging, now=1240.0, action="turn", job_id=upgrade)["go"] is True

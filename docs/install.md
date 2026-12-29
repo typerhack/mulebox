@@ -317,21 +317,24 @@ runner or a dashboard you had stopped yourself stays stopped, and a node you had
 Both can be typed twice; if a step fails, it says which, and the same command again does the rest.
 
 - **On a node**: it takes no new job, waits for the running ones and says how each ended, then stops
-  the worker, the GitHub runners, the dashboard, the coordinator and the icon. Ctrl-C while it waits
-  leaves mulebox on. `--now` does not wait: those jobs end `interrupted` and are not run again.
+  the worker, the GitHub runners, the dashboard, the coordinator and the icon. A runner with no GitHub run
+  stops at once, so it takes none meanwhile. Ctrl-C while it waits leaves mulebox on.
+  `--now` does not wait: those jobs end `interrupted` and are not run again.
 - **What waits**: jobs in line stay there and start after `mulebox on`. A new one is refused with
   `node.off`; `mulebox queue`, `logs`, `status`, `history`, `fetch` and `cancel` still answer at home. From
   away nothing answers. GitHub runs that wait for its runners stay queued on GitHub, which cancels one after 24 hours.
+  An upgrade in line keeps its place and installs after `mulebox on`.
 - **With several nodes**: turn off a node that only works, and its jobs go to the others. Turn off the one
-  with the queue, and no node gets a new job; what runs on the others ends as usual.
+  with the queue, and no node gets a new job; what runs on the others ends as usual. A GitHub run that a runner on another
+  node takes then waits in its first step, where GitHub's time limit counts the wait.
 - **On a dev machine**: the icon goes, with its start at login, and so do the session through the relay
   and the dashboard from away. `check`, `run`, `warm`, `hold`, `setup` and `dashboard open` are refused
   with `dev.off`; the commands that only read still work.
 - **What stays**: `mulebox-slices` and `mulebox-gateway`, where you installed them. They belong to root, use a
   few MB and hold nothing for a job. Away mode stays as it is; `mulebox away off` closes it.
 
-An upgrade never turns a machine on: `mulebox setup`, `mulebox service install` and `restart`, and adding a
-runner are refused while it is off. Turn it on first.
+An upgrade never turns a machine on: `mulebox setup`, `mulebox service install` and `restart`, and adding or
+changing a runner are refused while it is off, and while `mulebox off` or `on` is at work. Turn it on first.
 
 The dashboard (`mulebox-dashboard`) is installed and started with the coordinator. It reads
 the queue's database read-only; what it changes (steering a job, a node's settings, an answer

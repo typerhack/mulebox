@@ -6233,26 +6233,44 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
   `on` has brought everything back: since when, by whom, why, and `was`, what was on. `was` is written once,
   before anything stops; a second `off` stops what it still finds and never changes the list. Its states
   `turning-off` and `turning-on` count as off, so a run that broke half-way is never taken for on.
-  One that cannot be read says off too; `on` then starts the services the node's roles need, and says
-  that runners and the icon are the owner's to start.
+  One that cannot be read says off too, and a second `off` keeps it known that the list is lost; `on` then
+  starts the services the node's roles need, lifts the pause if `off` made one, and says that runners and
+  the icon are the owner's to start. The file and its folder are synced, written and removed alike.
+- **While there is a mark, nothing begins**, whoever was told what: the worker claims no job and fetches no
+  data, no upgrade gets its turn, and what starts a service or a runner looks for the mark under the lock
+  that `off` and `on` hold themselves (`off_mark.changing`). `on` removes it last of all.
 - **On is what the owner has on**: enabled or running, so a service that crashed comes back and one its
   owner stopped does not. On a Mac `bootout` alone comes back at the next login; `stop` disables the
-  agent as well, and `start` undoes both.
+  agent as well, and `start` undoes both. So an agent installed and not disabled is on there, loaded or not.
+  `on` waits until each service and runner is seen running; one that is enabled and down is started again.
 - **Order.** The node's pause, the wait, the worker, the runners, the slices they left, the dashboard, the
   coordinator, then the icon and what a dev machine keeps. Until the first stop, Ctrl-C, a closed
-  terminal or a dropped ssh undoes everything; from then on they are ignored, as half stopped is worse.
-  An upgrade that installs now refuses it, also with `--now`.
+  terminal or a dropped ssh undoes everything; from then on they are ignored, as half stopped is worse,
+  and so is output that no one can read any more. An undo that cannot lift the pause keeps the mark and
+  says that the node takes no job. An upgrade that installs now refuses `off`, also with `--now`: the queue
+  names one that has its turn, and an installer at work is looked for among the processes before the mark
+  and again after it, so either `off` sees the installer or the installer sees the mark.
+- **GitHub runs** are waited for by what runs here, never by the queue alone: a runner's process or
+  container, its reservation, a just-in-time runner until it is through. What cannot be looked at counts as
+  not known, and only `--now` goes on. A runner that listens and has no run is stopped at once, as it could
+  take one during the wait. A run that a runner of this node took just before gets its slot past the line
+  (`off.leaving`), else both would wait for ever.
 - **The pause is the node's own** (`machine` with `off: true`): a worker's key may send it for itself alone;
-  it never replaces its owner's pause and lifts only its own. Where the coordinator cannot be told (out
-  of reach, older, or a node in another place, whose key may only fetch jobs) the mark says `untold`,
-  the worker itself claims nothing and writes what it still runs (worker/agent_off.py).
+  it never replaces its owner's pause and lifts only its own; an owner's pause meanwhile takes it over, and
+  stays. The mark says `paused` before the coordinator is asked, so one whose answer was lost is lifted
+  too, and a second `off` asks again. Where the coordinator cannot be told (out
+  of reach, older, or a node in another place, whose key may only fetch jobs) the mark says `untold`, and
+  what runs is what the worker itself writes down (worker/agent_off.py).
 - **The queue's machine.** Requests are answered by a process of their own over ssh, service or not, so a job
   sent to a coordinator that is off would be taken and never run. `coordinator/off.py` refuses what
   would only wait (a submit, a hold, an upgrade) with `node.off` and gives no node a job; reads, `cancel` and the
-  results of other nodes' jobs go on. From away the entry is the coordinator's service, which is gone, so
+  results of other nodes' jobs go on. A GitHub run on another node is refused its slot too, and its hook
+  waits and asks again, as for a coordinator out of reach (a hook before this version fails the GitHub
+  job). From away the entry is the coordinator's service, which is gone, so
   all is `remote.entry_down`, whose fix names `mulebox on`.
 - **A dev machine** ends only what is proven mulebox's and this user's: the held session by its socket, which it
-  watches; the page from away by its own secret; `dashboard open` by what Ctrl-C sends. A command that
+  watches; the page from away by its own secret; `dashboard open` by what Ctrl-C sends, only when it runs
+  this installation's own program and still does at that moment. A command that
   follows a job is named and left, as its result would be lost. Reads through the relay hold no
   session while it is off.
 - **Upgrades are refused**, before anything is built or changed (client/setup.py, install.sh, `service install`,
@@ -6263,7 +6281,8 @@ how it stands: `mulebox off [node]`, `mulebox on [node]`, `mulebox status`. In `
 - **From a dev machine** the same command runs there over the owner's ssh, with who asked (`--told`), never
   through the relay: what could turn a home node off from outside is not worth its risk. It holds the
   far side's stdin open; closed, the far side stops waiting.
-- **`status` with no job** gives an answer within 14 s whatever does not reply, and exit 0: a node out of reach is
+- **`status` with no job** gives an answer within 14 s whatever does not reply, on a node as on a dev machine: all
+  parts are asked at once under one deadline, and one that is late shows as unknown. Exit 0: a node out of reach is
   a fact, not an error. Its `--json` is described in power/status.py; keys are added, never changed.
 
 ## Docker mirrors (M16.17, the owner's ask, 2026-12-19)

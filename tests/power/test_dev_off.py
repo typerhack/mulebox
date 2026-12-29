@@ -119,11 +119,41 @@ def test_a_session_that_does_not_end_is_a_failed_step(home):
         steps.end("again")
 
 
-def test_only_this_users_open_dashboard_gets_ctrl_c():
-    def one(pid, uid, *words):
-        return processes.Process(pid, uid, 1, " ".join(("mulebox", *words)), words)
+@pytest.fixture
+def ours(tmp_path, monkeypatch):
+    """This installation's program, and a link to it on the path."""
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
+    (tmp_path / "venv" / "bin" / "mulebox").write_text("")
+    (tmp_path / "links").mkdir()
+    (tmp_path / "links" / "mulebox").symlink_to(tmp_path / "venv" / "bin" / "mulebox")
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "mulebox").write_text("")
+    real = processes.is_ours
+    monkeypatch.setattr(processes, "is_ours", lambda line: real(line, str(tmp_path / "venv")))
+    return tmp_path
+
+
+def test_a_mulebox_is_this_installations_by_its_path(ours):
+    for line, mine in ((f"/usr/bin/python3 {ours}/links/mulebox dashboard open", True),
+                       (f"{ours}/venv/bin/python -m mulebox dashboard open", True),
+                       (f"{ours}/other/mulebox dashboard open", False),
+                       ("/usr/bin/python3 -m mulebox dashboard open", False),
+                       ("mulebox dashboard open", False), ("", False)):
+        assert processes.is_ours(line) is mine, line
+
+
+def test_only_this_users_open_dashboard_gets_ctrl_c(ours, monkeypatch):
+    def one(pid, uid, *words, program="links"):
+        return processes.Process(pid, uid, 1, " ".join(("mulebox", *words)), words,
+                                 f"python {ours}/{program}/mulebox {' '.join(words)}")
     killed = []
     me = os.getuid()
+    reused = one(9, me, "dashboard", "open")
+    now = {5: one(5, me, "dashboard", "open").line, 9: "vim notes"}  # 9's number is another program's now
+    monkeypatch.setattr(processes, "line_of", now.get)
+    dev.open_dashboards_off(Steps(lambda _: None), [
+        reused, one(8, me, "dashboard", "open", program="other")], kill=lambda *a: killed.append(a))
+    assert killed == []
     dev.open_dashboards_off(Steps(lambda _: None), [
         one(5, me, "dashboard", "open"), one(6, me + 1, "dashboard", "open"), one(7, me, "wait", "job-1")],
         kill=lambda *a: killed.append(a))

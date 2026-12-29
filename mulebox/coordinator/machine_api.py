@@ -65,7 +65,8 @@ def machine(req: Request) -> Message:
             # `drain --wait` asks again to learn what still runs: that keeps the first note.
             if action != "drain":
                 pause_notes.drop(conn, "machine", name)
-            elif not was_draining or "by" in req.body:
+            elif not was_draining or "by" in req.body or (  # its owner's now, also said by no one
+                    pause_notes.read(conn, "machine", name) or {}).get("off") is True:
                 pause_notes.write(conn, "machine", name, req.body.get("by"),
                                   req.body.get("why"), req.now)
     return req.reply(MessageType.MACHINE_OK, {"worker": name, "action": action,

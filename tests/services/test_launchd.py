@@ -32,6 +32,10 @@ class FakeLaunchd:
                 code = 0 if self.gui or target.startswith("user/") else 113
             else:
                 code, out = (0, "\tstate = running\n") if target in self.loaded else (113, "")
+        elif verb == "print-disabled":
+            code = 0 if self.gui or args[0].startswith("user/") else 113
+            out = "".join(f'\t\t"{t.split("/")[-1]}" => disabled\n' for t in sorted(self.disabled)
+                          if t.startswith(f"{args[0]}/")) if code == 0 else ""
         elif verb == "bootout":
             self.loaded.discard(args[0])
         elif verb == "bootstrap":
@@ -205,3 +209,13 @@ def test_a_stopped_agent_stays_off_at_the_next_login_until_it_is_started(tmp_pat
     manager.start("worker")  # running already: left alone
     assert manager.is_on("worker") and "gui/501/mulebox-worker" not in fake.disabled
     assert [c[1] for c in fake.calls].count("bootstrap") == 2
+
+
+def test_an_agent_not_loaded_now_but_enabled_is_on_and_is_disabled_by_stop(tmp_path):
+    fake = FakeLaunchd()
+    manager = services(tmp_path, fake)
+    manager.install(["worker"], lambda _: None)
+    manager.halt("worker")  # as an upgrade does; it would load at the next login
+    assert manager.is_on("worker") and not manager.is_on("coordinator")  # the one is not installed
+    manager.stop("worker")
+    assert not manager.is_on("worker") and "gui/501/mulebox-worker" in fake.disabled
