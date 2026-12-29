@@ -120,6 +120,9 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
         raise failed from exc
     nodes = until is not None and _for_nodes(target, until, run)
     if before and nodes is not False:
+        if not nodes and _by_another(look(target, run), before, until):
+            raise error("the relay names another end than the one asked for: somebody else switched it just now, and "
+                        "that was left as it is", "remote.relay_switch")
         now = _put_back(target, before, run)
         if nodes:
             raise _held(now)
@@ -133,6 +136,15 @@ def start(target: str, until: int | None, run: Run | None = None, must_end: bool
         except RemoteError:
             pass  # its end stands, also after a restart of the VPS
     return nodes
+
+
+def _by_another(found: dict[str, Any], before: dict[str, Any], until: int) -> bool:
+    """Whether another machine switched it since: its status says another end than this one asked for and than it
+    said before (that would be an old status), or none though no node keeps it on. One from before 1.218 does not
+    say the last. A status from before a start is gone, so of a relay that was off none is old."""
+    if found["until"] == until or (before["state"] == "on" and found["until"] == before["until"]):
+        return False
+    return found["until"] is not None or found["nodes"] is False
 
 
 def _held(now: str = "") -> RemoteError:

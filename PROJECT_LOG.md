@@ -9,6 +9,9 @@ Entry format:
     ## <version> - <YYYY-MM-DD> - <patch|minor|major>
     - what changed and why (one line each)
 
+## 1.221.9 - 2026-12-29 - patch
+- Two dev machines that give a relay a time in the same moment: the one whose time does not hold says so and leaves the other's alone
+
 ## 1.221.8 - 2026-12-29 - patch
 - The gateway, after Astra's second look: putting a relay's old address back never leaves a device with a token of the new one, and each decoy has
   an id of its own, so an answer to an old alarm cannot hide one of a decoy that was set again

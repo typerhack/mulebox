@@ -338,6 +338,18 @@ def test_an_old_status_confirms_no_end(page, world, monkeypatch):
     assert relay_switch.start("vps-1", 2_000_000_000) is None, "`mulebox away on --for` says that it did not say"
 
 
+@pytest.mark.parametrize("other", [1_900_000_000, None])
+@pytest.mark.parametrize("was", ["on", "off"])
+def test_what_another_machine_did_at_the_same_moment_is_left_alone(world, monkeypatch, other, was):
+    monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
+    looks = iter([{"state": was, "until": 1_800_000_000 if was == "on" else None}, *[{"state": "on", "until": other}] * 2])
+    monkeypatch.setattr(relay_switch, "look", lambda *a: {"nodes": False, "said": True, **next(looks)})
+    with pytest.raises(MuleboxError, match="somebody else switched it just now"):
+        relay_switch.start("vps-1", 2_000_000_000, must_end=True)
+    assert [stdin for line, stdin in world.ran if line.endswith("until")] == [b"2000000000\n"]
+    assert not any(" stop " in line for line, _ in world.ran)
+
+
 def test_a_start_that_cannot_be_undone_says_that_the_relay_may_run(world, monkeypatch):
     usual = ssh.run_remote
 
@@ -352,7 +364,7 @@ def test_a_start_that_cannot_be_undone_says_that_the_relay_may_run(world, monkey
 
 def test_a_running_relay_that_did_not_say_gets_its_end_back(world, monkeypatch):
     monkeypatch.setattr(relay_switch, "END_WAIT_S", 0)
-    ends = iter([{"until": 1_900_000_000}, {"until": None}])
+    ends = iter([{"until": 1_900_000_000}, {"until": None}, {"until": None}])
     monkeypatch.setattr(relay_switch, "look", lambda *a: {"state": "on", "nodes": None, "said": True, **next(ends)})
     with pytest.raises(MuleboxError, match="it runs as before"):
         relay_switch.start("vps-1", 2_000_000_000, must_end=True)
