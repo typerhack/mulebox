@@ -23,6 +23,26 @@ def rows(away: dict[str, Any]) -> list[dict[str, Any]]:
     return [{**row, "service": {**whole, **(row.get("service") or {})}} for row in listed if isinstance(row, dict)]
 
 
+def decoys_used(away: dict[str, Any]) -> list[dict[str, Any]]:
+    """The relays whose decoy was used and not seen yet (remote_decoy.py), for the notice on every page."""
+    found = []
+    for row in away.get("relays") or []:
+        uses = (row.get("decoy") or {}).get("used")
+        if uses:
+            found.append({"relay": row.get("id"), "name": row.get("name"), "host": row.get("host"),
+                          **{key: uses.get(key) for key in ("count", "through", "first", "last", "from")}})
+    return found
+
+
+def _decoy(row: dict[str, Any]) -> dict[str, Any]:
+    """For the relay's row on the page: whether it has one and its relay took it. Nothing from a gateway
+    that knows no decoys."""
+    if "decoy" not in row:
+        return {}
+    decoy = row["decoy"]
+    return {"decoy": None if decoy is None else {"listed": decoy.get("listed")}}
+
+
 def shown(away: dict[str, Any]) -> list[dict[str, Any]] | None:
     """For the page; None from a gateway that knows one."""
     if FEATURE not in (away.get("features") or []):
@@ -31,7 +51,8 @@ def shown(away: dict[str, Any]) -> list[dict[str, Any]] | None:
              "away": {"on": bool(row.get("away")), "until": row.get("until"), "always": bool(row.get("always")),
                       "since": row.get("since"), "set_by": row.get("set_by")},
              "users": [{key: one.get(key) for key in ("name", "role", "backup")} for one in row.get("users") or []],
-             "service": {key: row["service"].get(key) for key in ("running", "at", *LINE)}} for row in rows(away)]
+             "service": {key: row["service"].get(key) for key in ("running", "at", *LINE)},
+             **_decoy(row)} for row in rows(away)]
 
 
 State = Callable[[dict[str, Any], float, bool | None], dict[str, Any]]

@@ -118,10 +118,13 @@ class FakeVps(System):
             if args[-1] not in self.volumes:
                 return Done(1, err="Error response from daemon: get x: no such volume")
             return Done(0, "/var/lib/docker/volumes/mulebox-relay/_data\n")
+        volume = self.layout.at("/var/lib/docker/volumes/mulebox-relay")
         if args[:2] == ("volume", "create"):
             self.volumes.add(args[-1])
+            (volume / "_data").mkdir(parents=True)
         if args[:2] == ("volume", "rm"):
             self.volumes.discard(args[-1])
+            shutil.rmtree(volume, ignore_errors=True)
         if args[:2] == ("container", "inspect"):
             return Done(1, err="Error: No such container")
         if args[0] == "run" and "home" in args:
@@ -176,6 +179,7 @@ def docker_vps(vps: FakeVps) -> FakeVps:
     vps.programs.add("docker")
     vps.layout.at(DOCKER).parent.mkdir(parents=True, exist_ok=True)
     vps.layout.at(DOCKER).write_text("")
+    vps.layout.at("/var/lib/docker/volumes").mkdir(parents=True)
     return vps
 
 

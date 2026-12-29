@@ -1045,6 +1045,27 @@ Fix (the owner): upgrade the node (`mulebox setup <host>`).
   program (relay.md, In Docker).
 - **Who**: the user.
 
+### The dashboard says "Somebody used the decoy token from ...'s VPS"
+
+**Why.** `relay install` puts a token on the VPS that no machine of yours has, in a file only root reads. Somebody showed it to the relay, so they
+were root on that VPS, or hold a copy or backup of its disk. It let nobody in, and mulebox stopped nothing.
+
+**Confirm.** Did you try the token yourself, or restore or scan that VPS's disk? Else take the VPS as broken into. Remote access, Audit log
+has a line for it (at most one a minute, fewer when it goes on); `journalctl -u mulebox-gateway` on the node has the same.
+
+**Fix (the owner).** Turn that relay off, set the VPS up anew, then remove the relay and add it with its new line: [relay.md, A
+decoy](relay.md#a-decoy). **Seen** puts the notice away until the token is used again.
+
+### Watch for a break-in says "Set, but not in use"
+
+**Why.** The node is not connected to that relay, or the relay closed the line when it heard the decoy: another home on the same relay gave the same
+hash, or the node lists over 256 tokens. The node then goes on without the decoy, so remote access works.
+
+**Confirm.** `journalctl -u mulebox-gateway` on the node says `the relay may not have taken the decoy`.
+
+**Fix (the owner).** Run `relay install` again on the VPS and give this home's own hash (install names each home); another hash is tried at once. The same one is tried again
+when the gateway starts: `sudo systemctl restart mulebox-gateway`.
+
 ### `[remote.apple_refused]` or `[remote.registry_private]`
 - **What you see**: an Apple job from away is refused before any upload; an image's registry only once the job started.
 - **Why**: an Apple job and an image from a registry on the LAN cannot be walled off from the home

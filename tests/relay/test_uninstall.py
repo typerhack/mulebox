@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from mulebox.relay import certs, install, paths, uninstall
+from mulebox.relay import certs, decoy, install, paths, uninstall
 from mulebox.relay.errors import RelayError
 from mulebox.relay.system import Done
 
@@ -29,7 +29,7 @@ def test_it_takes_away_what_install_wrote_and_keeps_the_homes_and_the_certificat
     after = tree(vps)
     given = {str(path) for path in certs.given_paths(NAME)}
     assert {k for k in after if k not in before} == {
-        paths.STATE, f"{paths.STATE}/homes.json", paths.ETC, paths.TLS, *given}
+        paths.STATE, f"{paths.STATE}/homes.json", f"{paths.STATE}/{decoy.FILE}", paths.ETC, paths.TLS, *given}
     assert all(after[k] == v for k, v in before.items())
     with pytest.raises(RelayError) as caught:
         uninstall.uninstall(vps, lambda line: None)

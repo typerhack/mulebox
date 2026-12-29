@@ -69,6 +69,7 @@ class RouteCache:
     def __init__(self, clock: Any = time.time) -> None:
         self._clock, self._at, self._route = clock, -ROUTE_EVERY_S, None
         self.access: dict[str, Any] | None = None
+        self.decoys: list[dict[str, Any]] = []  # those used on their VPS (remote_relays.py); kept while none answers
         self._one = threading.Lock()  # a page that reads while the panel asks waits for its answer
 
     def route(self) -> dict[str, Any] | None:
@@ -89,6 +90,8 @@ class RouteCache:
                 away = ask("away_status") if installed() else None
                 self._route = None if away is None else route_of(away, now)
                 self._look(away or {}, now)
+                if away is None or away.get("ok") is not False:
+                    self.decoys = remote_relays.decoys_used(away or {})
             except Exception:  # noqa: BLE001 - the panel never fails for the mark
                 _log.exception("reading the gateway's away mode")
                 self._route = self.access = None

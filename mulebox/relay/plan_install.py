@@ -7,8 +7,8 @@ import json
 import os
 from dataclasses import dataclass, replace
 
-from mulebox.relay import certs, command_link, docker, docker_plan, nginx, other, paths, sudo_rule, \
-    unit, webserver
+from mulebox.relay import certs, command_link, decoy, docker, docker_plan, nginx, other, paths, \
+    sudo_rule, unit, webserver
 from mulebox.relay.plan import Plan, Step
 from mulebox.relay.site import Site
 from mulebox.relay.system import System, has_user
@@ -49,6 +49,7 @@ def build(want: Want, system: System, found: dict, version: str) -> Plan:
             return plan
     else:
         files.folder(paths.STATE, 0o700, owner=paths.USER)
+    decoy.step(plan, system, want.name, path, want.image)
     files.folder(paths.ETC, 0o755)
     if not path and not want.program_ok:
         plan.steps.append(Step("program", paths.BINARY, want.program, 0o755))

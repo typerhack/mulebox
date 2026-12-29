@@ -158,6 +158,36 @@ fn the_relays_token_comes_on_stdin_and_is_never_printed() {
 }
 
 #[test]
+fn the_decoys_hash_comes_beside_the_token_or_later_and_neither_is_printed() {
+    let temp = TempStore::new();
+    let dir = temp.dir.to_str().unwrap();
+    let (token, hash) = (format!("mbh1_{}", "ab".repeat(32)), "cd".repeat(32));
+    let set = [
+        "--store",
+        dir,
+        "relay",
+        "set",
+        "--url",
+        "wss://m.example.com",
+    ];
+    let out = gateway(&["--store", dir, "relay", "decoy"], &format!("{hash}\n"));
+    assert_eq!(out.status.code(), Some(1), "no relay yet");
+    let out = gateway(&set, &format!("{token}\n"));
+    assert!(!format!("{out:?}").contains("decoy"), "nothing alarming");
+    let out = gateway(&["--store", dir, "relay", "decoy"], &format!("{hash}\n"));
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(!format!("{out:?}").contains(&hash));
+    let named = ["--store", dir, "relay", "decoy", "--name", "nobody"];
+    assert_eq!(gateway(&named, &format!("{hash}\n")).status.code(), Some(1));
+    let out = gateway(&["--store", dir, "relay", "decoy"], &format!("{token}\n"));
+    assert_eq!(out.status.code(), Some(1));
+    assert!(!format!("{out:?}").contains(&token));
+    let out = gateway(&set, &format!("{token}_{hash}\n"));
+    let shown = format!("{out:?}");
+    assert!(shown.contains("decoy") && !shown.contains(&token) && !shown.contains(&hash));
+}
+
+#[test]
 fn the_service_unit_runs_as_the_gateways_user_and_writes_only_its_folders() {
     let out = gateway(&["systemd-unit"], "");
     assert_eq!(out.status.code(), Some(0));

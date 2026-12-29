@@ -190,6 +190,7 @@ class DashboardData:
             panel["logo"] = {"logo": picked["logo"], "at": picked["at"]} if picked else None
             panel["order_asks"] = order_asks.live(conn)  # suggested orders of nodes (M27.11)
         panel["route"] = self._route.route() if self._route else None  # M27.10
+        panel["decoys_used"] = self._route.decoys if self._route else []  # remote_relays.py
         access = self.access()
         with self.store.read() as conn:  # questions from away, and what was allowed there (M36.5)
             panel.update(access_news.panel(conn, access, now))

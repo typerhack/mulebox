@@ -88,6 +88,8 @@ export const setRelay = (url: string, token: string, length: Length, code: strin
 export const addRelay = (name: string, url: string, token: string, length: Length, code: string) => ask("/api/remote/relay", { add: true, ...(name ? { name } : {}), url, token, ...length, code });
 export const renameRelay = (relay: string, name: string) => act("/api/remote/relay-name", { relay, name: name || null });
 export const removeRelay = (relay: string) => act("/api/remote/relay-remove", { relay });
+export const setDecoy = (relay: string, hash: string, code: string) => ask("/api/remote/decoy", { relay, hash, ...(code ? { code } : {}) });
+export const decoySeen = (relay: string, through: number) => act("/api/remote/decoy-seen", { relay, through });
 export const setDeviceRelays = (name: string, set: string[], code: string) => ask("/api/remote/device-relays", { name, set, ...(code ? { code } : {}) });
 
 export const revokeDevice = (name: string) => act("/api/remote/revoke", { name });

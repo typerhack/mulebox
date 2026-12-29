@@ -84,4 +84,4 @@ def uninstall_steps(plan: Plan, system: System, record: dict, purge: bool) -> No
     plan.steps.append(Step("later", argv=(path, "image", "rm", *images)))
     if purge:
         plan.steps.append(Step("later", argv=(path, "volume", "rm", docker.VOLUME),
-                               why="the homes"))
+                               why="the homes, and the decoy beside them"))

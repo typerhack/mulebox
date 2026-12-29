@@ -14,7 +14,10 @@ export interface Relay {
   away: NonNullable<RemoteBody["away"]>;
   users: RelayUser[];
   service?: Service | null;
+  decoy?: { listed?: boolean | null } | null;  // the decoy on its VPS; null: its gateway was told none, absent: an older gateway
 }
+// A relay whose decoy was used and not seen yet: whoever did it had the VPS's own files.
+export interface DecoyUsed { relay: string; name: string; host?: string | null; count: number; through: number; first: number; last: number; from?: string | null }
 // `id`: null with a gateway that knows one relay; nothing is then named in what is sent.
 export interface RelayRow extends Omit<Relay, "id"> { id: string | null }
 

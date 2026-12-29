@@ -24,7 +24,7 @@ const WRONG_CODE = new Set(["code_wrong", "locked_out", "code_while_locked", "tw
 
 // Whether a line is a refusal: a request refused or broken, a session refused, a wrong code.
 export const isRefused = (entry: AuditEntry) =>
-  entry.outcome === "refused" || entry.outcome === "broken" || entry.event === "session_refused" || WRONG_CODE.has(entry.event);
+  entry.outcome === "refused" || entry.outcome === "broken" || entry.event === "session_refused" || entry.event === "decoy_used" || WRONG_CODE.has(entry.event);
 
 // The time a row shows: with seconds today, with the day before that.
 export function auditTime(at: number, now: number): string {
@@ -68,6 +68,9 @@ function pairingWhat(e: AuditEntry, now: number): string {
     case "relay_set": return `Set the relay to ${mono(e.detail)}`;
     case "relay_named": return `Named a relay ${mono(e.detail)}`;
     case "relay_probed": return `Asked whether the relay ${mono(e.detail)} answers`;
+    case "decoy_set": return "Took the hash of the decoy token on the relay's VPS";
+    case "decoy_seen": return "Saw that the relay's decoy token was used";
+    case "decoy_used": return `Turned away somebody who used the decoy token on the relay's VPS${e.detail ? `: ${e.detail}` : ""}`;
     case "relay_token_given": return `Gave ${device} a new token for a relay it uses`;
     case "device_relays": return `Set the relays of ${device}: ${listOf(e.detail, "relays:")}`;
     case "relay_forgotten": return `Removed the relay${e.detail ? ` ${mono(e.detail)}` : ""}`;
@@ -139,6 +142,7 @@ function verdictOf(e: AuditEntry): { verdict: Verdict; says: string } {
   if (e.event === "locked_out" || e.event === "code_while_locked") return { verdict: "refused", says: `Refused (${mono("remote.code_locked")})` };
   if (e.event === "two_factor_key_wrong") return { verdict: "refused", says: `Refused (${mono("remote.setup_key_wrong")})` };
   if (e.event === "code_wrong") return { verdict: "refused", says: `Refused (${mono("remote.code_wrong")})` };
+  if (e.event === "decoy_used") return { verdict: "refused", says: "Refused" };
   if (e.event === "session_refused") return { verdict: "refused", says: code ? `Refused (${code})` : "Refused" };
   if (e.outcome === "refused") return { verdict: "refused", says: code ? `Refused (${code})` : "Refused" };
   if (e.outcome === "broken") return { verdict: "refused", says: code ? `Broke off (${code})` : "Broke off" };

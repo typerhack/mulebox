@@ -1,9 +1,11 @@
 //! The audit log (design.md, Audit log): one JSON line per pairing, confirmation, revocation, wrong
 //! code and lock-out, with when, which device and who asked; never a key, a code or the secret.
 
+use std::path::Path;
+
 use serde::Serialize;
 
-use crate::store::Store;
+use crate::store::{Store, append_line};
 use crate::{Error, Now};
 
 pub const FILE: &str = "audit.jsonl";
@@ -48,6 +50,14 @@ impl<'a> Record<'a> {
 /// When the log cannot be written: the request then fails, as an action with no record must not
 /// stand.
 pub fn write(store: &Store, record: &Record<'_>) -> Result<(), Error> {
+    append(store.dir(), record)
+}
+
+/// [`write`] without the store's lock, as each line is one write: for the service.
+///
+/// # Errors
+/// As [`write`].
+pub fn append(dir: &Path, record: &Record<'_>) -> Result<(), Error> {
     let line = serde_json::to_string(record).map_err(|e| Error::Store(e.to_string()))?;
-    store.append_line(FILE, &line)
+    append_line(dir, FILE, &line)
 }

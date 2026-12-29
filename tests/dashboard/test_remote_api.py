@@ -171,7 +171,7 @@ def test_the_machines_panel_carries_the_route_for_the_header(store, staging):
     quiet = DashboardData(store, staging).machines(NOW)
     assert quiet["route"] is None
     away = DashboardData(store, staging, route=SimpleNamespace(
-        route=lambda: {"state": "away", "until": NOW + 60}, allowed=lambda: None)).machines(NOW)
+        route=lambda: {"state": "away", "until": NOW + 60}, allowed=lambda: None, decoys=[])).machines(NOW)
     assert away["route"] == {"state": "away", "until": NOW + 60}
     assert fingerprint(quiet) != fingerprint(away)
 

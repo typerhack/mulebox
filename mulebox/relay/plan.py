@@ -17,7 +17,7 @@ WEB_KINDS = ("write", "link", "line", "remove", "unline")
 
 @dataclass
 class Step:
-    kind: str          # folder user program write copy link line command check reload remove unline
+    kind: str          # folder user program write copy decoy link line command check reload remove unline
     path: str = ""     # and, run only once all else passed: purge userdel later
     text: str = ""     # a file's whole text; a line; where a program comes from
     mode: int = 0
@@ -41,6 +41,7 @@ class Step:
                 "program": f"install {self.path}: {self.text}",
                 "write": f"write {self.path}{mode}",
                 "copy": f"copy {self.text} to {self.path}{mode}",
+                "decoy": f"write {self.path}{mode}",
                 "link": f"link {self.path} -> {self.text}",
                 "line": f"add the line `{self.text}` to {self.path}",
                 "remove": f"remove {self.path}",

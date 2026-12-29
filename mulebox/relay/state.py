@@ -103,3 +103,14 @@ def after_install(system: System, homes_found: list[str] | None) -> list[str]:
                     f"`{sudo} relay on [--for 3h]` and `relay off` here")
     said.append("`mulebox relay check --here` checks it")
     return said
+
+
+def about_decoys(watched: dict[str, str]) -> list[str]:
+    """What install says of the decoy (decoy.py) to a relay that has homes: their gateways may have been
+    set up before it was made. A hash is no secret."""
+    if not watched:
+        return []
+    return ["this VPS has a decoy token: used by anyone, your dashboard says so. A home added before "
+            "it was made is told its hash once: Remote access, the relay's three dots, Watch for a "
+            "break-in (docs/relay.md, A decoy)",
+            *(f"  the hash for {home}: {found}" for home, found in watched.items())]

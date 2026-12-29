@@ -5693,7 +5693,7 @@ relay is there to avoid. The relay or a VPN is the way.
 ### The relay, controlled from anywhere (M36)
 
 Design note, 2026-12-29. Steps 1, 2 and 4 of stage 1 are built (The Remote access page, from away; A permission asked for where the person is), as are its error
-screens and M36.2 (Always connected, and on from the dashboard; The relay, switched from the dev machine), M36.4 (Several relays); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1
+screens and M36.2 (Always connected, and on from the dashboard; The relay, switched from the dev machine), M36.4 (Several relays) and the decoy (A decoy on the VPS); the rest is not. It covers M36.2, M36.4 and M36.5; M36.1
 (`sudo mulebox`, `relay on --for`) comes first.
 
 **The rule (the owner, 2026-12-29).** The relay only passes sealed messages between a dev machine and the node. It holds no key to them, and
@@ -6037,14 +6037,27 @@ not answer, the screen says "build-1 cannot be reached through the relay" and bo
 **The relay's address stays as it is**: the web server's own plain 404 for everything, the relay stopped or a wrong token included, so nobody learns
 that mulebox is there. mulebox puts no page of its own on the VPS, for errors, maintenance or an update.
 
-**A decoy token.** `relay install` makes a device token that no device has, puts it where an intruder looks (`device-backup.json` in
-`/var/lib/mulebox-relay`, root's alone) and prints its hash, which goes to the gateway beside the home token. The gateway lists it to the relay as
-a device of its own. No program of mulebox's reads that file, so whoever shows the token took it from the VPS. The relay announces it as it does any
-device; the gateway turns it away before any TLS and raises a notice, first under To answer: "Someone used a token that lies only on
-m.example.com. Take that VPS as broken into: stop the relay, install the VPS anew, change its tokens." One notice, with a count and the last time
-and address. The relay needs no change.
+**A decoy token** (built). `relay install` makes a device token that no device has and puts it where an intruder looks: `device-backup.json`
+in `/var/lib/mulebox-relay`, or in the volume of a relay in Docker, root's alone (mulebox/relay/decoy.py). The gateway keeps its hash beside
+the home token and lists it to that relay as it lists a device's (crates/mulebox-gateway/src/decoy.rs, serve/decoys.rs). No program of mulebox's shows
+that token, so whoever does took it from the VPS. The relay announces it as it does any device; the gateway turns it away before any TLS and the
+dashboard has a notice under To answer: when, how often, from which address, and what to do. The relay needed no change.
+- **One line for both.** `relay home add` gives the home token and, after another `_`, the hash. Where that line is taken (`relay set`, `relay add`,
+  Add a relay) nothing else is asked. A plain home token is taken as before. A gateway older than this refuses the long line, and the VPS says so.
+- **A relay installed before.** `relay install` again makes the file and says the hash, each time it runs. The owner gives it once: the relay's three
+  dots, Watch for a break-in, or `relay decoy` at the node's terminal. A hash is no secret. The first needs no code; another in its place does, as
+  that silences the first. Until then nothing is said of it but in that menu.
+- **One a home.** A relay takes a hash from one home only, and closes the line of the second that lists it, so the file has a token for each home. A
+  gateway whose line is closed that way leaves its decoy out until its next start: the alarm never costs the connection.
+- **No device.** It is in no table: not in a list, not counted, not to be paired, named or revoked. The relay is told it is called `.backup`, which
+  no device can be, as names never begin with a dot. A new home token or address, or a relay removed, takes the hash with it.
 - **It gives nothing away.** Without a login on the VPS there is nothing to see: the file is on no address and in no page, only root reads it, and any
   other token gets the same plain 404. Whoever shows the decoy gets the 503 any device gets that the node turns away, and had root there already.
+  The plan names the file, never the token, which is made as it is written and is in no log, answer or command.
+- **A relay that makes uses up** fills nothing: a number in one small file, written once in 5 seconds at most; a line in the audit log and the journal at
+  once, then a minute apart and ever more rarely, down to one an hour. What it says for an address is kept only when it is one.
+- **Seen** puts the notice away until the next use. The service writes the uses and the request what was seen of them, each a file of its own, so a use
+  between the two is never lost; both outlast a restart.
 - **Its limits**: it works only while the relay runs and the node is connected; mulebox's code is public, so a careful intruder knows it and
   leaves it alone, or keeps the relay from telling. Silence proves nothing, and the docs say so. It never locks anything by itself, or
   whoever holds the VPS could shut the owner out with it.

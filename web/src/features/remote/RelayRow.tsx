@@ -2,7 +2,7 @@
 // the owner's pick): off at once and with no code, on in place under the row (TurnOn), and what is wrong said
 // there too. Its rare acts are behind the three dots; those that need the list of relays are RelayPanel's.
 
-import { CircleCheck, CircleDashed, Clock, Cloud, Infinity as Always, KeyRound, Laptop, LifeBuoy, LoaderCircle, MoreVertical, Pencil, RouteOff, Server, Timer, Trash2, Unplug, Users, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, Clock, Cloud, Infinity as Always, KeyRound, Laptop, LifeBuoy, LoaderCircle, MoreVertical, Pencil, RouteOff, Server, Siren, Timer, Trash2, Unplug, Users, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import type { Pick } from "../../lib/howLong";
@@ -16,6 +16,7 @@ import { ActionMenu, type MenuItem } from "../../ui/Menu";
 import { Switch } from "../../ui/Switch";
 import { Refused } from "./CodeField";
 import { Command } from "./Command";
+import { DecoyForm } from "./DecoyForm";
 import { Note } from "./Note";
 import { TextField } from "./TextField";
 import { TurnOn } from "./TurnOn";
@@ -24,7 +25,7 @@ const LOOK: Record<RowLook, [LucideIcon, string]> = {
   off: [RouteOff, "text-ink-2"], trying: [LoaderCircle, "animate-spin text-running motion-reduce:animate-none"], timed: [CircleCheck, "text-passed"],
   always: [Always, "text-passed"], lost: [Unplug, "text-warning"], unknown: [CircleDashed, "text-ink-2"] };
 const OFFERED = "mulebox.remote.always.offered", MOST = 4;
-type Open = { form: "on"; pick: Pick } | { form: "other" | "name" } | null;
+type Open = { form: "on"; pick: Pick } | { form: "other" | "name" | "decoy" } | null;
 
 function Uses({ relay, node, alone }: { relay: Relay; node: string; alone: boolean }) {
   const icon = (role: string) => (role === "node" ? Server : Laptop), backup = backupUsers(relay);
@@ -80,6 +81,9 @@ function Rename({ relay, onDone }: { relay: Relay; onDone: () => void }) {
   );
 }
 
+const watched = ({ decoy }: Relay) => (!decoy ? "A decoy token on its VPS tells you when somebody uses it."
+  : decoy.listed === false ? "Set, but not in use: the relay is off, or would not take it." : "On: you are told when the decoy token on its VPS is used.");
+
 interface Props { body: RemoteBody; relay: Relay; node: string; now: number; can: boolean; alone: boolean; busy: boolean; onUses?: () => void }
 
 // `busy`: a form is open under the list. `onUses` opens who uses which, with several.
@@ -103,12 +107,14 @@ export function RelayRow({ body: whole, relay, node, now, can, alone, busy: else
   ], onUses ? [{ id: "uses", Icon: Users, label: "Who uses it", hint: "Each machine's relay and its backup.", run: onUses }] : [],
   knows ? [
     { id: "name", Icon: Pencil, label: "Rename", hint: "A name of your own, in place of its address.", run: () => form({ form: "name" }) },
+    ...(relay.decoy === undefined ? [] : [{ id: "decoy", Icon: Siren, label: "Watch for a break-in", hint: watched(relay), run: () => form({ form: "decoy" }) }]),
     { id: "remove", Icon: Trash2, label: "Remove this relay", hint: "Its address and home token, here on the node.", doing: "Removing it", danger: true, run: remove,
       ask: { words: `Remove ${relay.name}? ${node} leaves it at once and forgets its token. ${users ? `${users === 1 ? "One machine uses" : `${users} machines use`} it and must be given another.` : "No machine uses it."} The relay on its VPS stays as it is.`, keep: "Keep it", go: "Remove it" } },
   ] : [{ id: "other", Icon: KeyRound, label: "Use another relay or token", hint: "Its address and home token, in place of these. Asks your code.", run: () => form({ form: "other" }) }]];
   const turning = open && (
     <div className="rly-in">
       {open.form === "name" ? <Rename relay={relay} onDone={() => setOpen(null)} />
+        : open.form === "decoy" ? <DecoyForm relay={relay} onDone={() => setOpen(null)} />
         : <TurnOn key={open.form === "on" ? open.pick : "other"} host={alone ? relay.host ?? relay.name : relay.name} relay={relay.id} node={node} now={now} first={open.form === "on" ? open.pick : "3h"}
             adding={open.form === "other"} sealed={whole.sealed} own={whole.protected === false} on={on && open.form === "on"} onDone={() => setOpen(null)} />}
     </div>

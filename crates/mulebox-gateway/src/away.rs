@@ -17,7 +17,7 @@ use crate::devices::{self, Devices};
 use crate::lock::Lock;
 use crate::relays::{self, FIRST, file};
 use crate::store::Store;
-use crate::{DAY, Error, Now, Settings, always, limits, permission, remote_page, trust};
+use crate::{DAY, Error, Now, Settings, always, decoy, limits, permission, remote_page, trust};
 
 pub const FILE: &str = "away.json";
 /// What the service writes of its state (serve/status.rs).
@@ -110,7 +110,11 @@ pub fn status(store: &Store, now: Now, s: &Settings) -> Result<Value, Error> {
     };
     let timed = lock.away.as_ref().filter(|_| lock.until(now).is_some());
     let rows: Vec<Value> = (relays.iter())
-        .map(|r| relays::row(r, now, &table, of(&r.id)))
+        .map(|r| {
+            let mut row = relays::row(r, now, &table, of(&r.id));
+            row["decoy"] = decoy::shown(store.dir(), r, of(&r.id));
+            row
+        })
         .collect();
     Ok(json!({
         "features": remote_page::FEATURES,

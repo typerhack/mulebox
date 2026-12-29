@@ -18,6 +18,8 @@ pub struct Link {
     pub last_error_kind: Option<&'static str>,
     pub last_error_at: Option<Now>,
     pub listed: usize,
+    /// Whether it was told the decoy too (decoys.rs), which is no device.
+    pub decoy: bool,
     /// When the relay stops by itself, while connected to one that says it.
     pub ends: Ends,
     /// Which relay this is about, by when its token was set.

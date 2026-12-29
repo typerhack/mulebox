@@ -8,6 +8,7 @@
 
 mod accept;
 mod control;
+mod decoys;
 mod entry;
 mod exec;
 pub mod hello;
@@ -30,6 +31,7 @@ use tokio::sync::{Notify, watch};
 
 use crate::store::Store;
 use crate::{Error, Now, Settings, always, authority, relays};
+use decoys::Decoys;
 use lines::Links;
 use registry::Registry;
 use state::Snapshot;
@@ -57,6 +59,8 @@ pub struct Shared {
     pub registry: Arc<Registry>,
     /// The line to each relay.
     pub links: Links,
+    /// The decoys on the relays' VPSes, and their uses.
+    decoys: Decoys,
     /// A line changed: the status is written at once.
     pub told: Notify,
 }
@@ -128,6 +132,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
         tls: RwLock::new(tls),
         registry: Arc::new(Registry::default()),
         links: Links::default(),
+        decoys: Decoys::default(),
         told: Notify::new(),
         config,
     });
@@ -148,6 +153,7 @@ pub async fn run(config: Config, stop: impl Future<Output = ()>) -> Result<(), E
         () = lines::hold_all(shared.clone()) => {}
         () = stop => {}
     }
+    shared.keep_decoys(true);
     status::write(&shared, false);
     log::say("stopped");
     Ok(())

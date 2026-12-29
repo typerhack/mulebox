@@ -17,6 +17,7 @@ pub mod audit;
 pub mod audit_read;
 pub mod authority;
 pub mod away;
+pub mod decoy;
 pub mod devices;
 pub mod enroll;
 pub mod error;
